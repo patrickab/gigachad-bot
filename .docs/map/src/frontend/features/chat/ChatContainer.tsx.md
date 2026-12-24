@@ -1,6 +1,29 @@
 # `src/frontend/features/chat/ChatContainer.tsx`
 
-?
+The chat view: the conversation's question and answer pairs, the floating composer and attachment previews.
+
+Turns a tab's message list into the turns of the shared conversation column and places the composer over it. It also scrolls to and highlights a search hit when the chat was opened from one. Sending, editing and saving are the caller's; this file only reports them.
+
+Consumes:
+- The chat's messages, streaming state and callbacks from the tab
+- A reveal request naming a chat, a pair and optionally a search match
+
+Provides:
+- The complete chat surface of a tab
+- The contract for revealing a pair or a search hit in a chat
+
+Invariants:
+- A reveal is settled once, only for its own chat and after its history loaded
+- Settled pairs get equal props on every streamed frame, else the whole conversation re-renders per token
+- The search highlight must match like the backend's chat search: the query verbatim, case-insensitive, counted by ordinal
+
+State:
+- Open preview, wide mode and the settled reveal in component state; wide mode survives a change of chat because the column remounts
+
+Facts:
+- An edit is not possible while a reply streams
+- A loading history keeps the composer at the bottom, since its empty message list must not show the empty state
+- A text attachment's preview waits for the fresh file, because Neovim starts from the text it is given; PDFs and images open at once
 
 ## Directory
 

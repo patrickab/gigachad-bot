@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/render/sync.ts`
 
-Make a folder hold exactly a set of rendered pages (contract markdown-sync): the one page sync of the user_memory…
+Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
+
+Both the user memory's topic pages and the repository map's pages are generated files that must follow their source. Each passes the complete set of pages and this brings the folder in line.
+
+Consumes:
+- Page texts by relative path, complete for the part of the folder they own
+
+Provides:
+- The lists of pages written and files removed
+
+Invariants:
+- Nothing outside the owned paths is written or removed
+- All paths are checked before the disk is touched; absolute paths and `..` are refused
+- A page whose bytes are unchanged is not rewritten, so its modification time stays
+
+Facts:
+- Without an owned list everything under the folder counts as owned: any file that is no page is deleted
+- A run is not atomic; a failed one is repaired by running it again
+- Empty owned folders are removed, the target folder itself never
 
 ## Directory
 

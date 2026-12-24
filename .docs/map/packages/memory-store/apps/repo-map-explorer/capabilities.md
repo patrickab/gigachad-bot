@@ -10,4 +10,4 @@
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
-| [`default.json`](capabilities/default.json.md) | ? |
+| [`default.json`](capabilities/default.json.md) | Lists which app commands the explorer desktop app's own page may call. |

@@ -4,7 +4,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WaveStage } from "../answers.ts";
-import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, waveTasksMerged, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, type WaveEvent } from "./wave-record.ts";
+import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, waveTasksMerged, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
@@ -213,4 +213,13 @@ describe("messages and a changed order", () => {
     expect(["building", "reviewing", "merging", "merged"].map((stage) => waveTasksMerged(stage as WaveStage))).toEqual([false, true, true, true]);
   });
 
+});
+
+test("a wave's changelog entry is its orchestrator's; an empty one falls back to its tasks' titles", async () => {
+  const landing = async (text: string) => {
+    const { id } = await read([{ at: "t1", kind: "tasks", tasks: [spec("a")] }, { at: "t2", kind: "changelog", text }]);
+    return waveLanding(await readWave(id));
+  };
+  expect((await landing("- you can press it")).text).toBe("- you can press it");
+  expect((await landing("")).text).toContain(spec("a").title);
 });

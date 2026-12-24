@@ -1,6 +1,20 @@
 # `src/frontend/features/pi/PreviewAppView.tsx`
 
-A thread workspace's preview opened as the app (contract thread-workspaces): the preview fills the whole window above…
+Full-window view of a thread workspace's live preview, with a slim bar that leads back to gigachad.
+
+Lets the user try the app a thread is building as if it were the running app. It lies over gigachad instead of navigating the window, so gigachad keeps its state underneath and it works the same in the browser and the desktop app.
+
+Consumes:
+- The preview's body from the caller, the same one the side panel shows, so restarts and crashes appear here too
+
+Provides:
+- A modal layer above every other overlay of the app, with a control that returns to gigachad
+
+Invariants:
+- Its layer (z-300) must stay above the app's highest overlay (z-200)
+
+Facts:
+- It does not check which tab is in front: its caller shows it only while the thread's tab is
 
 ## Directory
 

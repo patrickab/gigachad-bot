@@ -1,6 +1,37 @@
 # `packages/harness-bridge/src/pi/service/sessions.ts`
 
-The Pi service's sessions: what the session methods (`sessionMethods.ts`) answer, and the state every session operation…
+Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes.
+
+It is the shared core every session feature of the service builds on. A turn enters here, takes the session's writer lock, gets a Pi process and is announced when it ends. Features hook into these steps instead of managing processes or files themselves.
+
+Consumes:
+- The session catalogue, which reads summaries from the session files alone
+- The writer lock and the event log of the service
+- Archive and pin marks, laid over the catalogue's summaries
+
+Provides:
+- Session creation, summaries, lists, transcripts and turn results
+- Hooks for turn start and end, new Pi processes and deleted sessions
+- Writing to an idle session through its Pi process, checked as a turn start is
+- A warning notice when another writer appended to the file during a turn
+
+Invariants:
+- A session runs one turn at a time: the check and the recording of the new turn are one synchronous step
+- A turn holds the writer lock from before its marker until it ended
+- At a turn's end the listeners are told synchronously, then the session is announced, then the result resolves
+- The end listeners must stay synchronous, so the next queued turn starts before the session reads as idle
+
+State:
+- Running turns, live Pi processes and the service's notices, in memory
+- Each session's agent setup as a file in the state directory, never in the session file
+
+Facts:
+- The live conversation is used only while a turn runs; an idle session is read from its file, so another writer's entries show at once
+- A process whose file got outside entries is closed before the next turn, and the new one loads the file
+- Locking by bare id skips the check for an outside Pi
+- A new session's file goes where Pi would put it, for a git worktree under its main checkout, so Pi's own list there shows it
+- Deletion removes the session file first, so a crash midway never leaves a session without its setup
+- A session whose last turn has no end reads as failed
 
 ## Directory
 
@@ -26,6 +57,7 @@ The Pi service's sessions: what the session methods (`sessionMethods.ts`) answer
 ## Imported by
 
 - [`packages/harness-bridge/src/pi/engine.ts`](../engine.ts.md)
+- [`packages/harness-bridge/src/pi/service/btw.ts`](btw.ts.md)
 - [`packages/harness-bridge/src/pi/service/checkpoints.ts`](checkpoints.ts.md)
 - [`packages/harness-bridge/src/pi/service/commands.ts`](commands.ts.md)
 - [`packages/harness-bridge/src/pi/service/dialogs.ts`](dialogs.ts.md)
@@ -44,7 +76,7 @@ The Pi service's sessions: what the session methods (`sessionMethods.ts`) answer
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sessions`](#interface-Sessions) | class | ×13 | ×27 |  | `packages/harness-bridge/src/pi/service/sessions.ts:114-512` |
+| [`Sessions`](#interface-Sessions) | class | ×14 | ×29 |  | `packages/harness-bridge/src/pi/service/sessions.ts:114-512` |
 | [`CreateSessionInput`](#interface-CreateSessionInput) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:88-97` |
 | [`ListOptions`](#interface-ListOptions) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:99` |
 | [`RunningTurn`](#interface-RunningTurn) | type | ×1 | ×3 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:102` |
@@ -54,7 +86,7 @@ The Pi service's sessions: what the session methods (`sessionMethods.ts`) answer
 
 <a id="interface-Sessions"></a>
 
-**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:114-512` · class · ×13 files · ×27 uses
+**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:114-512` · class · ×14 files · ×29 uses
 
 ```ts
 export class Sessions

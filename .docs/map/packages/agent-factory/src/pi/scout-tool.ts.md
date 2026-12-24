@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/pi/scout-tool.ts`
 
-The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. Refused…
+The tool that sends a scout to answer a question about the code, and tracks the report owed to the caller
+
+A scout is a read-only agent that explores a repository for another agent, so the caller need not fill its own context with the reading. The tool starts one and either waits for the report or lets it follow. Its tracker makes sure each report arrives once, by the waiting call, before a coder's turn ends, or as a factory notice.
+
+Consumes:
+- The core's scout actions and the claim of a report notice, through the CLI child
+- From its session: whether it is a coder's and whether its turn end waits for scouts
+
+Provides:
+- The `scout` tool for supervisor sessions, and a variant for factory agents that always waits
+- The reports a coder is owed, which hold its turn end until every one of its scouts ended
+- The scouts a call is waiting for, which the notifier leaves alone
+
+Invariants:
+- A report is delivered once: a supervisor's waiting call and the notifier claim the same key in the core
+- A scout starts no scout
+
+State:
+- In memory per tracker: the scouts owed to the coder and those a call waits for
+
+Facts:
+- A waiting call gives up after 15 minutes; a supervisor's or coder's report still follows, a factory agent is told to go on without it
+- A waiting call whose report the notifier already claimed answers only that it was delivered there
+- The schema is read from the checkout's CLI in a blocking child process at registration
 
 ## Directory
 

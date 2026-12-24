@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/user_memory/lines.ts`
 
-The one line format of every text the user_memory plugin answers agents (contract user-memory-text).
+Formats what agents see of the user memory: the topic tree, a topic's facts and the result line of each edit.
+
+The agent tools and the prompt block both format through this file, so an agent meets one notation everywhere.
+
+Consumes:
+- The package's tree renderer, whose line shape the topic and fact lines follow
+
+Provides:
+- Texts without trailing newline
+- Result lines that start with `ok ` or `failed `
+
+Invariants:
+- Pure, no I/O
+- A failure is always one line: line breaks in its message are folded, since failures are recognised by line start
+
+Facts:
+- The `failed ` prefix is a contract: the tools derive their error flag from it
+- Further lines of a multi-line fact are indented by four spaces, so a fact text starting with `failed ` on a later line is not taken for a failure
 
 ## Directory
 

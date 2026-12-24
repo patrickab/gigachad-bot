@@ -1,6 +1,26 @@
 # `src/c4/ops/plan-files.ts`
 
-Planners that create whole files: systems, modules, saved views, a file's view.
+Plans new diagram files: a system in its own folder, a module beside it, a saved view, or a file's own view.
+
+Users create systems, modules and views by name; this decides the file, folder and starting text each one gets. The resulting layout is the convention every created workspace follows.
+
+Consumes:
+- Existing file paths, element names, view ids and element kinds of the workspace
+
+Provides:
+- A system as `<id>/<id>.c4` with its element and a view of it
+- A module as a file in its system's folder that extends the system with one container
+- A saved view as `views/<id>.c4`, empty at first
+
+Invariants:
+- A system never takes the id `views`, which is the folder of saved views
+- A new id collides with neither an element or view name nor an existing file
+
+Facts:
+- The starting element kinds are written only when the workspace defines none
+- When the usual kind (system or container) is not defined, the first defined kind is used instead
+- File names are cut assuming every source path ends in `.c4`, which the server checks
+- Modules are allowed only under a top-level system
 
 ## Directory
 

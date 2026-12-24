@@ -1,6 +1,14 @@
 # `src/c4/ops/ids.ts`
 
-Element ids: derived from titles, made unique.
+Derives identifiers for new diagram elements, views and files from their titles and makes them unique.
+
+Provides:
+- ASCII lowerCamelCase ids that never start with a digit
+- A numeric suffix, starting at 2, when an id is taken
+
+Facts:
+- A title without any ASCII letter or digit gives the id `element`
+- Accents are stripped rather than dropping the letter
 
 ## Directory
 

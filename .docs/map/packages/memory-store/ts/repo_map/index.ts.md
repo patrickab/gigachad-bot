@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/repo_map/index.ts`
 
-repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm,…
+Public library surface of the repository map: what other packages can import from it.
+
+Other programs, such as the agent factory, read and write the map through this file, imported as `memory-store/repo-map`. It gathers the operations for notes, directory pages, views, rendering, test selection and store lookup and holds no logic of its own.
+
+Consumes:
+- The map's own modules, whose names it passes on unchanged
+
+Provides:
+- The supported way to use the map from code; anything not exported here is internal
+
+Invariants:
+- The browser viewer is neither exported nor loaded from here
+
+Facts:
+- Removing or renaming an export breaks callers outside this directory, so it is a contract change
+- Filling the map through agents is not reachable through the library, only through the `repo-map populate` command
 
 ## Directory
 

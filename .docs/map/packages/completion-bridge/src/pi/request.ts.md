@@ -1,6 +1,25 @@
 # `packages/completion-bridge/src/pi/request.ts`
 
-Completion request -> pi-ai context and stream options.
+Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects.
+
+It is the inbound half of the Pi adapter's mapping. It carries messages, images, tool calls with their results and signed thinking over, and adapts options that a provider would refuse.
+
+Consumes:
+- The request as it came from an unvalidated body, and the resolved model
+- The network, for images given as a plain URL instead of a data URL
+
+Provides:
+- The context and stream options of one pi-ai call; malformed input rejects with status 400
+
+Invariants:
+- Earlier assistant messages are marked as coming from the target model: pi-ai drops signed thinking blocks of other models
+- Temperature is left out while the model thinks, because Anthropic rejects the two together
+
+Facts:
+- Every `tool_choice` except `none` becomes `auto`, so a forced tool is not enforced
+- System messages at the start form the system prompt, later ones stay in place as system messages
+- Mistral requests carry `metadata.call_source = "vibe_code"`, which bills them to the plan's quota instead of the API budget; Pi's own extension for this does not see the bridge's calls
+- The reasoning level is clamped to what the model supports
 
 ## Directory
 

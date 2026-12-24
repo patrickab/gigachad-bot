@@ -1,6 +1,23 @@
 # `src/frontend/features/factory/states.ts`
 
-What the factory screens show of a task's state. Consumes the core's task (`state`, `interrupted`, `running`), provides…
+Decides how a factory task's state is worded, coloured and placed on the board
+
+One place that turns the factory's recorded state into what every factory screen shows, so board, task screen and timeline agree.
+
+Consumes:
+- The factory's task record: its state, whether it was interrupted and whether a runner holds it
+
+Provides:
+- Shown states beyond the factory's own: starting (no state yet), interrupted, and unknown for a state this frontend does not know
+- The board columns and which states wait on the user or supervisor
+
+Invariants:
+- Every shown state belongs to exactly one board column, or its tasks vanish from the board or show twice
+
+Facts:
+- Which commands a task accepts is not decided here: that comes from the factory with the task
+- Old tasks can still store a state the factory has dropped, hence the unknown state in Working
+- On the board a dot pulses only while a runner holds the task, even in an active state
 
 ## Directory
 

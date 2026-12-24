@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/task/reviewer.ts`
 
-The reviewer child: an agent that sees the diff through `read_diff` and answers only with its verdict, on Pi through…
+Runs the reviewer agent on a diff and turns its answer into a checked verdict.
+
+The reviewer is a read-only agent that judges a change before it merges. This file writes the diff it may read, runs it and accepts only a verdict in the fixed form; prose never counts. Whether the findings approve the change is decided elsewhere from their severities.
+
+Consumes:
+- The shared launcher for read-only child agents, which handles worktree, rate limits and undoing edits
+- The run's event stream on Pi (`submit_verdict` calls) or the typed handoff of an engine thread
+
+Provides:
+- A review run with status, findings, UI checks, usage and duration
+- The diff text the reviewer reads, cut at a size limit with a list of what was left out
+- The prompt section on gates already passed, so the reviewer does not repeat them
+
+Invariants:
+- Findings and UI checks are empty unless the status is `ok`
+- A run that was cancelled, failed or ended on a rate limit never yields a verdict, even if a verdict call is in its stream
+- A reviewer that edited its worktree has its verdict voided as `failed`
+
+State:
+- Each review's diff is written as `<diffName>.diff.json` in the review's directory
+
+Facts:
+- A Pi reviewer that ends cleanly without a verdict gets one follow-up message; a thread gets none, since it is gone after its run
+- A failed UI check without a screenshot path makes the whole verdict malformed
+- A finding that claims a file is missing or unchanged is lowered to minor when that file is in the change
+- The last valid verdict call wins; invalid ones are ignored
+- The reviewer has no time limit
+- The cut patch header lists at most 500 paths, while the marker after the cut names every left-out file
 
 ## Directory
 

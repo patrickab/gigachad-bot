@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/clipboardPaste.ts`
 
-Pasting into LaTeX and Markdown files: clipboard text, or a screenshot stored in `imgs/` beside the document.
+Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files beside them.
+
+A document cannot hold a picture, so a pasted screenshot is saved in an `imgs/` folder next to it and the paste becomes a reference to that file.
+
+Consumes:
+- The backend route that stores the image and answers with its reference and the files it changed
+- The browser clipboard, which needs the user's permission
+
+Provides:
+- Text wins over a picture; an empty result when the clipboard holds neither
+- Every stored or changed file is announced to the app's file followers
+- Failures reject with a message fit to show the user
+
+Invariants:
+- Images are stored only for absolute `.tex` or `.md` paths
+
+Facts:
+- Only PNG pictures are recognised
 
 ## Directory
 

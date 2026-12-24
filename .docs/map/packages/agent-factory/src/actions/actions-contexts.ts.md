@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/actions/actions-contexts.ts`
 
-The contexts namespace: `contexts.get`, the recorded first contexts of an agent, by its handle (contract…
+Action that shows what an agent was given at each launch: its first context, part by part, and its cache share
+
+Used to find out why an agent acted on something it should or should not have known. The agent is named by a handle of the form `<type>:<id>`, as the agents table, tasks and scouts report it.
+
+Consumes:
+- The session records an agent handle leads to
+- The contexts recorded per session at launch
+
+Provides:
+- Every recorded launch of an agent across all its sessions, ordered by time
+
+Invariants:
+- The type in the handle must be a known model role or task role
+
+Facts:
+- An agent without a recorded context answers an empty list, not an error
+- The card prints the whole text of the latest launch only; earlier ones appear as one row each
 
 ## Directory
 

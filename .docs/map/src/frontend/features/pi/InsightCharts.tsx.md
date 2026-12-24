@@ -1,6 +1,29 @@
 # `src/frontend/features/pi/InsightCharts.tsx`
 
-Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars…
+Small hand-drawn chart kit for the factory's Analytics tab: bars, box plots, stacked bars and trends
+
+The analytics views map the factory's figures onto generic rows and points and hand them here to draw. Keeping the charts ignorant of the factory's data lets every view share one look and one way to show missing figures.
+
+Consumes:
+- Plain rows, segments and points with a caller-supplied value formatter
+
+Provides:
+- Bar, distribution, stacked and trend charts in ink tones
+- The shared wording and formatting for unknown figures, shares and partial per-role records
+
+Invariants:
+- A null value never draws as a zero bar or a zero point: it reads "unknown", or "not recorded" in the stacked chart and newer views
+- A null trend point keeps its slot on the axis and breaks the line
+- All box plots of one chart share a single axis that also covers the outliers
+
+State:
+- Whether a distribution chart shows bars or box plots, per chart
+
+Facts:
+- Bar lengths are relative to the largest value within the same chart, so bars of two charts are not comparable
+- In box mode the figure beside a row is the median, not the row's value
+- Segment tones follow the order of first appearance and repeat after twelve keys
+- An outlier is a button only when its point has a select handler
 
 ## Directory
 

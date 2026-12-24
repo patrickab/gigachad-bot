@@ -1,6 +1,22 @@
 # `packages/memory-store/apps/repo-map-explorer/page/shell.ts`
 
-The script the app runs at the start of every page its window shows: the explorer and the app's own page.
+Script the explorer app runs in every page it shows, giving the window its zoom keys and Ctrl+wheel zoom.
+
+The explorer page comes from a server and knows nothing of the desktop window. The app therefore adds this script to every page it loads; it restores the stored zoom and changes it on key presses.
+
+Consumes:
+- The app's commands for reading and setting the page zoom
+
+Provides:
+- The same zoom behaviour on the app's own page and on the explorer
+
+Invariants:
+- Zoom events are caught before the page and stopped, so the page never sees them
+- It is bundled as one self-contained script to `dist/shell.js`, which the Rust build embeds
+
+Facts:
+- It runs as a WebKit user script, so the explorer's content security policy neither blocks it nor has to be loosened
+- On a page that is neither the app's nor the stored server's the commands are refused and the zoom keys do nothing
 
 ## Directory
 

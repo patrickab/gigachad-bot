@@ -1,6 +1,24 @@
 # `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts`
 
-Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images.
+Puts new content on a canvas: pages, images, attachment windows and images pasted from the clipboard.
+
+Consumes:
+- The camera's view center, where new content is placed
+- Default sizes per attachment kind from the domain
+- The binary document API, which stores pasted images in the project
+
+Provides:
+- Every insertion is one undo step
+- Image paste by keyboard and at a given canvas point
+
+Invariants:
+- Only the outermost canvas of the frontmost tab may handle a paste, since every mounted canvas listens on the window
+
+Facts:
+- A PDF, document or canvas file already on the canvas is not added again; architecture windows and images may repeat
+- A new page goes to the right of the last page, not to the view's center
+- A canvas file window stores only its placement and path, a new inline canvas stores its contents in the parent document
+- Pasting without a project does nothing, and clipboard or upload errors are silent
 
 ## Directory
 

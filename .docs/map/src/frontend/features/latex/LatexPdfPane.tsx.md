@@ -1,6 +1,28 @@
 # `src/frontend/features/latex/LatexPdfPane.tsx`
 
-?
+PDF side of the LaTeX workbench: shows the built document and swaps in new builds without losing the reader's place.
+
+Wraps the shared PDF viewer with what a live build needs: a progress bar while building, a message without a PDF, jumps to a spot found from the source, and clickable gaps between slides that choose where the next slide goes.
+
+Consumes:
+- The shared PDF viewer, which reloads in place while the document key stays the same
+- Page layout box from the workbench, so pages line up with the editor
+
+Provides:
+- Zoom and scroll position survive a rebuild of the same document
+- Double-clicks as page, PDF-point position and nearest word, for source lookup
+- A marked gap between pages that Escape clears
+
+Invariants:
+- The document key must stay stable across builds of one root, only the URL changes
+
+State:
+- The URL whose pages are on screen, in component state; the progress bar runs until it matches the wanted one
+
+Facts:
+- A new PDF that never draws, e.g. one that failed to load, ends the progress bar after a 2 s timeout
+- The gap overlay callback is kept stable through a ref on purpose: otherwise every parent render redraws all page overlays
+- No gap is clickable below the last page
 
 ## Directory
 

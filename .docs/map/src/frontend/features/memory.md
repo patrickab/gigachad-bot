@@ -10,15 +10,19 @@
 
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
-| [`EditableText.tsx`](memory/EditableText.tsx.md)               | ? |
-| [`MemoryChrome.tsx`](memory/MemoryChrome.tsx.md)               | ? |
-| [`MemoryPage.tsx`](memory/MemoryPage.tsx.md)                   | An open topic of the Memory window: its descriptor and facts, newest change first, all editable in place. |
-| [`MemoryViewer.tsx`](memory/MemoryViewer.tsx.md)               | ? |
-| [`MemoryViewerContext.tsx`](memory/MemoryViewerContext.tsx.md) | ? |
-| [`MemoryWindow.tsx`](memory/MemoryWindow.tsx.md)               | The Memory window (sidebar's memory button): the host's user memory as topic tree and open topic, edited by hand. State… |
-| [`Overview.tsx`](memory/Overview.tsx.md)                       | The Memory window's topic tree: one row per topic (name, descriptor, fact count), subtopics indented under their… |
-| [`memoryUtils.ts`](memory/memoryUtils.ts.md)                   | Pure helpers of the Memory window over the user memory's topic tree and facts (shapes: lib/domain/memory.ts). |
-| [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md)         | The Memory window's state over the host's user memory (memory-store's user_memory plugin, through the backend relay):… |
+| [`EditableText.tsx`](memory/EditableText.tsx.md)               | Text in the Memory window that becomes an input on click and saves in place. |
+| [`MemoryChrome.tsx`](memory/MemoryChrome.tsx.md)               | Small shared pieces of the Memory window: its loading indicator and the header that leads back to the topic list. |
+| [`MemoryPage.tsx`](memory/MemoryPage.tsx.md)                   | An open topic in the Memory window: its description and facts, which the user edits, adds and deletes in place. |
+| [`MemoryViewer.tsx`](memory/MemoryViewer.tsx.md)               | Mounts the Memory window when it is open and loads its code only then. |
+| [`MemoryViewerContext.tsx`](memory/MemoryViewerContext.tsx.md) | Shares whether the Memory window is open, so any part of the app can open or close it. |
+| [`MemoryWindow.tsx`](memory/MemoryWindow.tsx.md)               | The window where the user reads and hand-edits what the assistant remembers about them, by topic. |
+| [`Overview.tsx`](memory/Overview.tsx.md)                       | The Memory window's start view: the tree of remembered topics and the form that creates a new one. |
+| [`memoryUtils.ts`](memory/memoryUtils.ts.md)                   | Pure helpers for the Memory window's topic tree and facts: flattening, naming, inserting and sorting. |
+| [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md)         | State of the Memory window: reads topics and facts and writes the user's hand edits back in order. |
+
+## Entry points
+
+- [`src/frontend/features/memory/MemoryWindow.tsx`](memory/MemoryWindow.tsx.md) — Memory window
 
 ## Imports from
 

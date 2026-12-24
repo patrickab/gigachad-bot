@@ -1,6 +1,7 @@
 // Entry `harness-bridge/conformance`: registers the `bun:test` suites an engine adapter must pass to be compatible.
 // Each suite lives in a file of its own and opens its own engine through `subject.connect()`; add a suite by
 // writing its file and registering it below. Suites use the `Engine` contract only.
+import { registerBtwSuite } from "./btw";
 import { registerCapabilitySuite } from "./capabilities";
 import { registerCheckpointSuite } from "./checkpoints";
 import { registerCommandSuite } from "./commands";
@@ -43,6 +44,7 @@ export function runConformance(subject: ConformanceSubject): void {
   registerContextUsageSuite(subject);
   registerDefinitionSuite(subject);
   registerStructuredOutputSuite(subject);
+  registerBtwSuite(subject);
   registerToolServerSuite(subject);
   registerModelSwitchSuite(subject);
   registerCommandSuite(subject);

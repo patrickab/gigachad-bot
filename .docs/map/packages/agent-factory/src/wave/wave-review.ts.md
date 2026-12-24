@@ -1,6 +1,36 @@
 # `packages/agent-factory/src/wave/wave-review.ts`
 
-The wave runner's stages reviewing and merging: the wave review, its gates and suites, the merge as one commit. The…
+Takes a built wave through its final checks and review and lands it on the target branch as one commit
+
+When all tasks of a wave (a group of coding tasks sharing one branch) are done, its runner process comes here. The branch is rebased onto its target, the full test suite runs, a reviewer judges the change as a whole where that adds something, and the target then moves forward to a single commit. A conflict or rejection sends the wave back to building with a repair task; other failures block it.
+
+Consumes:
+- The review worktree the runner process holds
+- The gates and review preview settings of the repository's factory configuration
+- The plan's steps, handed down by the runner entry: a closing task for minor findings, and recording a merged wave's points
+
+Provides:
+- The stage change that follows a review or a merge, for the runner to record
+- The landed commit's message and the git ref that keeps the wave's individual task commits
+- The failing tests and the path of the full output of a failed suite, for whoever rules on it
+
+Invariants:
+- Gates and reviewer see only committed content: a dirty worktree blocks the wave, before the gates and after them
+- A landing that already happened is recognised from git and finished, never made twice
+- The merge skips its gates only on the exact commit they passed on before the review
+- A landed merge is recorded even while the runner stops
+- An empty diff counts as merged unless a conflict had moved the branch and tasks are done: then the change was lost and the wave blocks
+
+State:
+- The output of the last failed suite, in suite-output.log in the wave's folder
+
+Facts:
+- The final review is skipped for a wave given one already reviewed task without a UI check due; the factory's own repair tasks do not count
+- After its closing task for minor findings a wave is reviewed again only if a task no reviewer judged passed since the last approval
+- A reviewer that edited its worktree voids its own verdict and the wave blocks
+- Changing the commit message format breaks recognising an earlier landing of several commits, which compares the message exactly
+- The review folder must be released before the branch is deleted: git refuses a checked-out branch
+- Failing to record the wave's points only notifies the supervisor; the landing stands
 
 ## Directory
 
@@ -34,7 +64,7 @@ The wave runner's stages reviewing and merging: the wave review, its gates and s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: the merge queue, merge gates and the fast-forward of the target to the wave's one commit. The merge gates… | `packages/agent-factory/src/wave/wave-review.ts:291-369` |
+| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: the merge queue, merge gates and the fast-forward of the target to the wave's one commit. The merge gates… | `packages/agent-factory/src/wave/wave-review.ts:291-371` |
 | [`review`](#interface-review) | function | ×1 | ×1 | `reviewing`: rebase, `merge_gates` (the full suite, once per wave: its tasks ran only their own tests; a failure… | `packages/agent-factory/src/wave/wave-review.ts:120-190` |
 | [`suiteRulingDetail`](#interface-suiteRulingDetail) | function | ×1 | ×1 | The ruling detail on failed suites: how it failed, the failing tests' names, the file with the whole output. | `packages/agent-factory/src/wave/wave-review.ts:83-89` |
 | [`waveCommitsRef`](#interface-waveCommitsRef) | function | ×1 | ×1 | `refs/factory/waves/&lt;tag with "/" as "-">-&lt;first 8 of the id>`: where a wave keeps its task commits. | `packages/agent-factory/src/wave/wave-review.ts:241-243` |
@@ -44,7 +74,7 @@ The wave runner's stages reviewing and merging: the wave review, its gates and s
 
 <a id="interface-merge"></a>
 
-**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:291-369` · function · ×1 files · ×1 uses
+**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:291-371` · function · ×1 files · ×1 uses
 
 ```ts
 export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise<Chooser | null>

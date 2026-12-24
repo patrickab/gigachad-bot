@@ -1,6 +1,22 @@
 # `src/frontend/features/editor/canvas/useCanvasView.ts`
 
-?
+Tracks what a tab's canvas mode shows: a canvas, the scratch canvas or a project's architecture diagram.
+
+Consumes:
+- The tab's workspace item, which is the only record of what is shown
+
+Provides:
+- The current view plus the actions to open a created canvas, close it or browse an architecture
+
+Invariants:
+- Canvas and architecture exclude each other, because both are derived from the tab's single workspace item
+
+State:
+- The selection lives in the tab; only the architecture's connection style is local state and starts as elbow
+
+Facts:
+- Closing a canvas returns to the scratch canvas of the tab's project
+- An architecture path with an empty file part opens the project's first system
 
 ## Directory
 

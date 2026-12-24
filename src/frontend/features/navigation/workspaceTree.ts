@@ -1,4 +1,4 @@
-import { Archive, Blocks, FileText, FolderPlus, GitCompare, MessageSquare, Shapes, Upload } from "lucide-react"
+import { Archive, Blocks, FileText, FolderPlus, GitCompare, History, MessageSquare, Shapes, Upload } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
 import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
@@ -299,7 +299,8 @@ function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
         // Dragging a mount adds its path, only unambiguous while it shows the clone itself.
         multiSelect: node.path === mount,
         actions: [
-          { label: `Open diff for ${node.name}`, menuLabel: "Open diff", icon: GitCompare, inline: true, onClick: () => context.onItemOpen?.({ kind: "diff", path: node.path, projectSlug: null }) },
+          { label: `Open changelog of ${node.name}`, menuLabel: "Open changelog", icon: History, inline: true, onClick: () => context.onItemOpen?.({ kind: "changelog", path: node.path, projectSlug: null }) },
+          { label: `Open diff for ${node.name}`, menuLabel: "Open diff", icon: GitCompare, onClick: () => context.onItemOpen?.({ kind: "diff", path: node.path, projectSlug: null }) },
           { label: `Archive ${node.name}`, menuLabel: "Archive", icon: Archive, onClick: () => context.setArchived(mount, true) },
           ...sessions.directoryActions(mount, node.name),
         ],

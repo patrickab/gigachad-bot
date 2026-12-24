@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/stats/insights-errors.ts`
 
-The `insights` answer's failure sections (contract insights-sections): failed tool calls per tool from the tool-failure…
+Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents.
+
+A probe is a command that fails as a normal way of looking something up, such as listing a missing path; it is counted apart so that failure figures show real trouble.
+
+Consumes:
+- Tool-failure entries and provider events that insights.ts has already read and limited to the scope
+- The probe rule of agents/session-figures.ts
+
+Provides:
+- Failures and probes per tool, split by agent role, most first
+- The provider error log, oldest first, with counts per kind and per provider
+
+Invariants:
+- No covering log or no covered wave gives null (unknown), never an empty list or 0
+
+Facts:
+- One provider incident records several events, so incidents are counted from `stop_reason` and `slow_response` only; summing the kinds overcounts
+- Entries of roles that are no agent type, such as the supervisor, are left out of the tool counts
+- Over all waves every provider event is listed, those outside any wave included
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `genai-host/src/tools/plugins.ts`
 
-The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of…
+The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
+
+Plugins are small apps a project brings along, run by the backend. With these tools an agent works on the same data the user sees on the plugin's page.
+
+Consumes:
+- The backend's plugin listing and calls, addressed by the thread's workspace
+
+Provides:
+- Listing with each action's signature, and calls that return JSON
+- The two tool names, by which the role setup grants them
+
+Invariants:
+- Only threads of a project that has a plugin are granted these tools
+
+Facts:
+- There are two fixed tools instead of one per action because a thread's tools are fixed by its grant: a new action needs no new grant
+- Results are cut at 50000 characters, so cut JSON is not parseable
+- A refusal by the backend becomes the tool's error result; other errors are thrown
+- Listing the plugins also starts their servers
 
 ## Directory
 

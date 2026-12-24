@@ -1,6 +1,36 @@
 # `src/frontend/features/pi/PiComposer.tsx`
 
-The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,…
+The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions
+
+It adapts the chat's general input to a running coding agent. While the agent works, a message can steer the current run or wait as a follow-up, and Escape stops the run. Questions the agent asks are answered in the same box, and queued messages, notices and extension status lines sit above it.
+
+Consumes:
+- The chat input component with its draft, chips, completion menu and attachment handling
+- The files of the repository or session folder for `@` completion, and the agent's commands plus the user's skills for `/`
+- Upload of pasted videos into the session folder, which returns the path to mention
+
+Provides:
+- One submit per send: the action, its images and how it queues during a run
+- Insertion of quoted text, chips or files from outside, each applied once by its id
+- Conversion of an image attachment into the image block the agent expects
+
+Invariants:
+- A submit that settles `false` counts as refused, and the draft returns to the box
+- The follow-up mode must be read before anything is awaited in a send: the flag set by Alt+Enter is cleared as the same key press bubbles out
+- The draft and its chips are keyed by the session key
+
+State:
+- Draft and staged chips live in the chat composer's stores under the session's draft key
+- Refused files and the counts of attached video names, per mounted composer
+
+Facts:
+- Escape during a run is caught before the input sees it; open menus and dialogs still get it first through their own escape layers
+- Stopping a run puts the queued messages back in front of the draft
+- A shell command does not use staged chips: they are staged again in a microtask, because the input clears them after every send
+- While a text question is open, the next send is its answer and not a prompt; choice questions use the completion menu
+- Only images and videos are accepted; a video is sent as an `@path` mention, which the user's own Pi extension turns into frames
+- Images go along only with prompts, not with shell or other commands
+- Two status keys of the background-process extension render inside the box as buttons that open the agent terminal; all others show above it
 
 ## Directory
 

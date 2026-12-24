@@ -1,6 +1,32 @@
 # `packages/harness-bridge/src/pi/service/eventLog.ts`
 
-The Pi service's durable event log: every `EngineEvent` the service's session code appends, readable by scope from a…
+Stores every engine event on disk and replays them to clients from where they left off.
+
+A client that reconnects passes the cursor of the last event it saw and gets everything after it, then live events. The log survives service restarts, so no event is lost to a client that was away.
+
+Consumes:
+- Events appended by the service's session code
+- A directory inside the service's state directory
+
+Provides:
+- Subscriptions to one session's events, or to the updates and deletions of all sessions
+- Replay from a cursor and live delivery without a gap or a duplicate, since the switch is one synchronous step
+- A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log (expired)
+
+Invariants:
+- Sequence numbers are reserved in blocks on disk before use, so a crash leaves gaps but never reuses a number
+- A session's deletion is its last event: nothing may be appended for that session afterwards
+- Records are appended in sequence order
+
+State:
+- In the events directory: the log's random id, the reserved sequence number, one file per session and one for all sessions
+- Current subscribers, in memory
+
+Facts:
+- A record torn by a crash is skipped on reading, and the next append starts on a fresh line
+- A deletion is stored only in the all-sessions file and removes the session's own file, so replaying a deleted session's scope gives nothing
+- Steps of a growing item are replayed one by one, not merged
+- Replay reads the scope's whole file into memory and appends are synchronous
 
 ## Directory
 

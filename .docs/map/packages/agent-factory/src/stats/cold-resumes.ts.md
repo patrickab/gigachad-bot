@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/stats/cold-resumes.ts`
 
-Cold resumes of a plan's sessions (`run/cold-resumes.jsonl` of its store, a `Log` of `memory-store`): requests sent…
+Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost.
+
+A cold resume is a request that comes so late that the provider has dropped the cached conversation and it is paid for again. The scan runs when a plan's report is written, over every agent session of the plan, and keeps the results in the plan's store with the reason the session was idle.
+
+Consumes:
+- Session entries of the plan's own agents, its waves' and their started tasks'
+- Agent records, for each session's role
+- The wave's event log, to tell which kind of turn an orchestrator was resumed for
+
+Provides:
+- One logged item per cold resume with idle time, rewritten tokens, extra cost and cause
+
+Invariants:
+- An item's key is session id plus entry id, so repeated scans add each resume once
+- The assumed cache lifetime follows the retention the agents run with: 5 minutes short, 60 minutes long
+
+State:
+- `run/cold-resumes.jsonl` in the plan's memory store, append only
+
+Facts:
+- A request is cold only when idle longer than the lifetime, after a call of the same model since the last compaction, and when it read less from the cache than was cached
+- Usage entries that are no message keep the cache warm but never count as resumes themselves
+- Extra cost is the tokens missed in the cache times the difference between the uncached rate and the cache read rate
 
 ## Directory
 

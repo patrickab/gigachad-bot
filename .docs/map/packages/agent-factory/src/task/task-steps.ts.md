@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/task/task-steps.ts`
 
-The steps of a task that need nothing of its wave: what removing it drops, a command to it at rest, and its diff.
+Task steps that need no wave: its diff, a command to a resting task, and the work a removal would drop.
+
+Consumes:
+- The task's branch and target branch in the repository, and its session log for the target's name
+
+Provides:
+- The patch of a task against where it branched off its target, with counts per file
+- Delivery of a command to a resting task through a new runner process
+- The check that refuses to remove a task with unmerged commits unless forced
+
+Invariants:
+- A command to a resting task is sent only after its last runner has ended, else it fails as `busy`
+
+Facts:
+- Steps that read or change the task's wave belong to `wave/wave-task-steps.ts`, not here
+- The refusal to drop work carries the detail `force`, which tells the caller that a forced removal is possible
+- A done task of a merged wave must be passed as `landed`: its commits were squashed or rebased, so git still counts them as unmerged
+- The diff shows the branch's committed state, not uncommitted files in the worktree
+- A task whose session has no recorded start yet has no diff and is refused
 
 ## Directory
 

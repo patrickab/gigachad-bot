@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/WorktreesIcon.tsx`
 
-Hierarchy glyph: one node branching into three, drawn like lucide icons.
+The icon for git worktrees: one node branching into three, drawn in lucide's style.
+
+Provides:
+- An icon that takes a size class and the current text colour like a lucide icon, hidden from assistive technology
 
 ## Directory
 

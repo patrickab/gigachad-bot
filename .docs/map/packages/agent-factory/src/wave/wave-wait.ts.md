@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/wave/wave-wait.ts`
 
-`tasks.wait`, the supervisor's completion signal: `waitForTasks` polls the watched tasks, waves and gate proofs until…
+Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention.
+
+It is the supervisor's signal that background work ended: tasks.wait calls it with a set of ids, one wave or a tag, and it looks twice a second until everything rests, something needs attention or the time is up.
+
+Consumes:
+- The rest and attention rules of the task, wave and gate proof views
+- A reader of workspace views handed in by the caller, because this area may not import the workspace area
+
+Provides:
+- The current views of everything watched, the ids needing attention, and whether the wait timed out
+- A wait on a tag also covers tasks and waves that appear under it later
+
+Invariants:
+- Ids are resolved once at the start, so a prefix that turns ambiguous later does not end the wait
+- A watched wave's task counts only once the wave names it as started: a fast coder may rest before the wave's view shows its id
+
+Facts:
+- A cancelled task of a watched wave needs no attention, since the wave goes on without it
+- A queued wave that can still start keeps the wait going
+- A workspace only holds the wait while it is landing or reviewing; it never counts as needing attention
+- An id no task has is tried as a gate proof's before it is reported as not found
+- An aborted wait throws, while a timeout answers normally
 
 ## Directory
 

@@ -33,6 +33,8 @@
 import {
   EngineError,
   type AgentDefinition,
+  type BtwResult,
+  type HandoffResult,
   type Capability,
   type Checkpoint,
   type CheckpointId,
@@ -276,6 +278,14 @@ export class PiThreadsEngine implements Engine {
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
     return this.onPi(id, (session) => this.pi.injectContext(session, input));
+  }
+
+  btw(id: SessionId, input: Parameters<Engine["btw"]>[1]): Promise<BtwResult> {
+    return this.onPi(id, (session) => this.pi.btw(session, input));
+  }
+
+  handoff(id: SessionId, input: Parameters<Engine["handoff"]>[1]): Promise<HandoffResult> {
+    return this.onPi(id, (session) => this.pi.handoff(session, input));
   }
 
   close(): Promise<void> {

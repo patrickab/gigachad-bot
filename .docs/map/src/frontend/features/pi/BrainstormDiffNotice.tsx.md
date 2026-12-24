@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/BrainstormDiffNotice.tsx`
 
-Renders the Pi custom message `brainstorm-diff` (the brainstorm logs the supervisor received at a turn) as a collapsed…
+Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card.
+
+Consumes:
+- The `brainstorm-diff` custom message: its details carry the repository and, per record kind, the first and last sequence number received
+
+Provides:
+- A transcript renderer for that message, registered as a side effect of importing the file
+
+Invariants:
+- Malformed details or no valid range pass the message to the next renderer instead of throwing
+- Rows follow the fixed record order of the domain list; record kinds outside it are ignored
+
+Facts:
+- The file exports nothing: dropping its import silently removes the card
 
 ## Directory
 

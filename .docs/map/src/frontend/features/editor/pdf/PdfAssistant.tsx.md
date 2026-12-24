@@ -1,6 +1,32 @@
 # `src/frontend/features/editor/pdf/PdfAssistant.tsx`
 
-The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF.
+Adds an AI assistant to a PDF: a side chat, questions about selected text, and the extracted text view
+
+Wraps a PDF viewer so a reader can ask a model about the document. Answers rest on the Markdown that MinerU, the PDF text extractor, produces; until it is ready the built-in chat and the questions are disabled.
+
+Consumes:
+- The extracted Markdown from the backend, asked for every 5 seconds until it is there
+- Page elements marked `.pdf-page[data-page-number]` in the wrapped viewer, to know the page of a selection
+- The model the caller chose
+
+Provides:
+- A chat in the file panel, which the owner can replace with its own, such as the PDF's agent chat
+- A one-shot question card for a selected passage; each question is a fresh call without earlier turns
+- A switch between the pages and the extracted text
+
+Invariants:
+- Owners key the component by `path`: extraction state and chat are not reset when it changes
+- The question card is rendered into the document body, so its key and pointer events do not reach the selection listeners
+
+State:
+- Chat history and extracted text live as long as the component; nothing is stored here
+
+Facts:
+- The whole extracted document goes into the system prompt of every chat turn and every question
+- A PDF stored in a project shares the extraction of its library copy, looked up as `PDFs/<file name>`
+- Only mounted files, library PDFs and project PDFs have an extraction; for any other path the assistant shows an error
+- An extraction error ends the polling for good; only a remount tries again
+- Copy in the empty question field copies the PDF selection, because focus has moved into the card
 
 ## Directory
 

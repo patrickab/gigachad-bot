@@ -11,7 +11,7 @@
  * - A round without a change ends `done`, unless the repository's main checkout changed during the task: the coder's
  *   work may sit there, so the task ends `blocked`, naming the changed paths
  */
-import { COMMIT_MESSAGE_PROMPT, commitMessageFallback, parseCommitMessage } from "./commitmsg.ts";
+import { COMMIT_MESSAGE_PROMPT, commitAnswerMessage, isConventionalTitle } from "./commitmsg.ts";
 import { protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { runGates, type GateRecord, type GateTree } from "./gates.ts";
 import type { TaskDiff } from "../base/git.ts";
@@ -37,8 +37,8 @@ export interface PipelineSteps {
   merge(config: FactoryConfig): Promise<MergeOutcome>;
   /** The conflicting files of a rebase in progress in the folder of the task's run, null when none is. */
   openRebase(): Promise<string[] | null>;
-  /** True when a passed round asks the coder for the commit message before it ends. */
-  askCommitMessage(): boolean;
+  /** True when a passed round asks the coder for the commit message before it ends; `inWave`: the task belongs to a wave. */
+  askCommitMessage(inWave: boolean): boolean;
   /**
    * True when the task belongs to a wave: a passed round rests `reviewing` for the wave's reviewer instead of
    * merging.
@@ -64,10 +64,14 @@ export function commitAskDraft(round: number): CommitAskDraft {
 
 /**
  * The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message
- * (the task title when the answer is not a valid one) and that state, or a message round when a user message is queued.
+ * (the task title when the answer is not a valid one, or when the task was given a conventional one) and that state, or a message round when a user message is queued.
  */
 export function commitAnswerDrafts(snapshot: Snapshot, answer: string, passedInto: State, pendingMessages: boolean): RoundResult {
-  const message = parseCommitMessage(answer) ?? commitMessageFallback(snapshot.task.title);
+  const { title } = snapshot.task;
+  const answered = commitAnswerMessage(answer, title);
+  // A follow-up run on a merged task is a commit of its own: the task title named the first one.
+  const keepsTitle = isConventionalTitle(title) && snapshot.mergedCommit === null;
+  const message = keepsTitle ? { ...answered, title } : answered;
   const entries: Draft[] = [customDraft("factory-commit-message", message), stateDraft(passedInto, snapshot.round, "passed")];
   return pendingMessages ? { entries: [...entries, ...messageRoundDrafts(snapshot.round)], continue: true } : { entries, continue: false };
 }
@@ -204,7 +208,7 @@ export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promis
     // The message is about a change that is neither approved nor merged yet: it goes first.
     if (steps.pendingMessages()) return messageRound();
     const passedInto: State = byWave ? "reviewing" : "merging";
-    if (steps.askCommitMessage()) {
+    if (steps.askCommitMessage(byWave)) {
       drafts.push(commitAskDraft(round));
       return { entries: drafts, continue: true, commitAsk: passedInto };
     }

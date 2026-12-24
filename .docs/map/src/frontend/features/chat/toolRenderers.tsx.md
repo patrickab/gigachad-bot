@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/toolRenderers.tsx`
 
-Renders a tool call's card in a chat message, choosing the renderer by the family `toolPayload` returns.
+Draws a chat's tool call: its row and, below it, the result such as a plot, diagram, sources or files.
+
+The row is the same one agent sessions use. The result under it is chosen by the kind of payload the call carries.
+
+Consumes:
+- The payload family that the shared tool-call reader assigns to a record
+
+Provides:
+- The rendering of one chat tool call, with its result visible without opening the row
+
+Invariants:
+- Tool names are never checked here: classifying a call belongs to `lib/toolCalls.ts`
+
+Facts:
+- It re-renders only when its record object is replaced
+- A running workspace call shows no result, since its outputs describe a finished run
 
 ## Directory
 

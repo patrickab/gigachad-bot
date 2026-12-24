@@ -1,6 +1,22 @@
 # `src/frontend/features/conversation/tools/format.ts`
 
-Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr).
+Turns a tool call's name and arguments into the category, preview, command and duration texts its row shows.
+
+Consumes:
+- Tool naming conventions of Pi and omp (the agent engines) and their argument names: command, path, file_path, pattern, query
+
+Provides:
+- A category per tool that decides its icon, whether its row starts open and whether its path can be clicked
+- A readable summary of a todo tool call
+- The web address behind a read of an http(s) URL, without read selectors such as :raw or :10-20
+
+Invariants:
+- Arguments are untrusted model output that is still incomplete while streaming: every reader checks types and falls back to an empty text or null
+
+Facts:
+- The category checks run in order: web_search counts as search, not web, because any name containing "search" matches first
+- Row previews are cut at 120 characters, and without a known argument name the first argument is shown
+- ls belongs to the read category but gets no file path, so its preview is not a link
 
 ## Directory
 

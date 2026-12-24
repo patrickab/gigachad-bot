@@ -1,6 +1,30 @@
 # `src/frontend/components/content/HtmlFrame.tsx`
 
-Shows an untrusted HTML document from an agent's tool inline in a tool row.
+Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs.
+
+HTML written by agents or plugins has to be displayed without giving it the user's session. Tool output, widgets, the file preview and plugin pages all show such documents through this one sandbox. Small scripts injected ahead of the document report its height and script errors back to the app.
+
+Consumes:
+- Untrusted HTML text, plus an optional app-written bridge script that runs before the page's own scripts
+- Messages posted by the frame, all of whose content is untrusted
+
+Provides:
+- Isolation: scripts run in an opaque origin without access to the app's cookies, storage or DOM, and without popups, top navigation or form posts
+- Inline frames grow to the document's height up to a cap; filling frames take the height of their flex column
+- A message bridge that lets a plugin page call the app and receive replies
+
+Invariants:
+- The sandbox must stay `allow-scripts` only: adding same-origin would hand the document the app's session
+- The content security policy must block connections and form posts, because requests from the frame are still same-site and would carry the app's cookies
+- Only messages whose source is this frame's window are handled
+- The injected preamble goes after the doctype, or the document falls out of standards mode
+
+Facts:
+- The message listener is attached in a layout effect: a passive effect can come after the frame's first message, which would be lost
+- The bridge handler receives every message of the frame, the height and error reports included, so it must ignore what it does not know
+- Replies are posted with target `*` because an opaque origin has no name to address
+- Scripts, styles and images may still load from any https address
+- A filling frame is painted white, otherwise default black text would be unreadable on the dark app; an inline frame is transparent
 
 ## Directory
 

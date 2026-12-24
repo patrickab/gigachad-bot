@@ -1,6 +1,24 @@
 # `src/backend/routes/file_watch.py`
 
-Live file change reports for signed-in logins: `WS /api/files/watch`.
+WebSocket that tells the browser when files or folders it has open change on disk.
+
+Consumes:
+- File roots: which paths this login may watch.
+- The file watcher library, which observes the disk.
+- The client's `watch` frames listing absolute files and folders.
+
+Provides:
+- A `changed` frame for a created, modified, moved-in or deleted file.
+- A `refused` frame with a reason per path that may not be watched; the rest of the set is watched anyway.
+
+Invariants:
+- Each `watch` frame replaces the socket's whole watch set; it does not add to it.
+- The watch lives exactly as long as the socket.
+
+Facts:
+- A deleted file is reported as `changed`: the client reads it again and handles the 404.
+- Folder watches leave out LaTeX build output, `.git` and `node_modules`.
+- Checking paths can run git to list worktrees, so it happens off the event loop.
 
 ## Directory
 

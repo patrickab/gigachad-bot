@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/task/session-inbox.ts`
 
-What is read of a task's Pi session from outside it: its session file's entries (factory states, the task's main…
+Reads a task's session log from outside and keeps the file queue of messages waiting for its agent.
+
+Other processes need a task's state while its agent runs, and need to send it messages without talking to it directly. They read the session file for the state and append lines to the task's inbox, which the task's runner forwards to the agent.
+
+Consumes:
+- Session files as JSON lines, in which the factory's entries have type `custom`
+- Inbox files with one `{"text": ...}` object per line
+
+Provides:
+- The latest task state and the target branch without loading the agent
+- Reading, taking and withdrawing unsent inbox messages by byte offset
+
+Invariants:
+- The offset in `<inbox>.read` counts bytes and is written atomically
+- The offsets of existing inbox lines never change: a withdrawn line is overwritten with spaces, not removed
+- Only complete lines, ended by a newline, are read
+
+State:
+- `<inbox>.read` beside each inbox holds how many of its bytes were sent
+
+Facts:
+- A missing or invalid offset file counts as 0, so every line is unsent again
+- With an entry type given, only lines containing its quoted name are parsed, because most of a session is tool output and state is read often
+- Withdrawing takes back only the caller's own last matching line, and does nothing once it was sent
+- A broken inbox line is logged and passed over, never retried
+- The tool outbox of thread coders uses the same offset file format
 
 ## Directory
 

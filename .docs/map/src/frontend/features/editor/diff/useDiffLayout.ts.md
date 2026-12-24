@@ -1,6 +1,18 @@
 # `src/frontend/features/editor/diff/useDiffLayout.ts`
 
-?
+Decides whether a diff is shown unified or side by side, from the user's setting and the pane width
+
+Consumes:
+- The per-user `diff_layout` setting
+- The width of the diff's scroll container, observed live
+
+Provides:
+- The chosen layout, a setter that stores it for the user, and the resolved side-by-side flag
+
+Facts:
+- Auto shows side by side from a pane width of 1100 pixels
+- The observer is attached once per container ref, so the container element must exist at mount and must not be replaced
+- Without ResizeObserver, auto resolves to unified
 
 ## Directory
 

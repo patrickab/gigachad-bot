@@ -13,6 +13,18 @@ const ONLY_WHEN_ASKED =
   "STRICT: call this only when the user explicitly asks for it in this conversation, or its button does. Finished work, passing " +
   "tests or a merge asked for earlier are no reason to call it; when in doubt, ask. ";
 
+/** The changelog entry both tools ask for: the agent that did the work knows best what the user gets. */
+const CHANGELOG_INPUT = {
+  type: "string",
+  description:
+    "This work's changelog entry for the user, in Markdown without a heading: at most 5 short `- ` bullets on what they can do or " +
+    "notice now. Technical changes worth knowing go below in `<details><summary>What changed</summary>`, a blank line, bullets, a " +
+    "blank line, `</details>`. A table or a mermaid diagram only where it replaces text. Cover all of the session's unmerged work.",
+};
+
+/** The changelog entry of a call; it is optional to the backend, so a call without one still goes through. */
+const changelogOf = (input: { [key: string]: unknown }) => (typeof input.changelog === "string" ? input.changelog.trim() : "");
+
 /** Run `ask`; a refusal of the backend is the tool's error. */
 async function answered(ask: () => Promise<string>): Promise<ToolResult> {
   try {
@@ -41,15 +53,16 @@ export const workspaceTools: ToolFactory = (deps) => {
             "For a reviewer who has not seen this conversation: what the user wanted and which choices were deliberate. " +
             "After a review also what you fixed, and which findings you reject and why.",
         },
+        changelog: CHANGELOG_INPUT,
       },
-      required: ["brief"],
+      required: ["brief", "changelog"],
       additionalProperties: false,
     },
     call: async (input, { session }: { session: SessionId }) => {
       const brief = typeof input.brief === "string" ? input.brief.trim() : "";
       if (!brief) return { text: "Pass a non-empty `brief`.", isError: true };
       return answered(async () => {
-        const { number, limit } = await deps.workspaces.review(session, brief);
+        const { number, limit } = await deps.workspaces.review(session, brief, changelogOf(input));
         return `Review ${number} of ${limit} started. Its result arrives by itself: end your turn now.`;
       });
     },
@@ -61,10 +74,10 @@ export const workspaceTools: ToolFactory = (deps) => {
       "Merge this session's work into its target branch at once, without review and without running any test: only when the user " +
       "asked to skip them or to go live immediately; otherwise use `review_fix_merge`. Commit first. It starts when " +
       "your turn ends and then deletes this folder; a conflict comes back to you to fix.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    call: (_input, { session }) =>
+    inputSchema: { type: "object", properties: { changelog: CHANGELOG_INPUT }, required: ["changelog"], additionalProperties: false },
+    call: (input, { session }) =>
       answered(async () => {
-        await deps.workspaces.mergeNow(session);
+        await deps.workspaces.mergeNow(session, changelogOf(input));
         return "The merge starts once your turn ends: finish now and change nothing more. A message by the user calls it off.";
       }),
   };

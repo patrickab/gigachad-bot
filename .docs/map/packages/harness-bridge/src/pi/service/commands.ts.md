@@ -1,6 +1,23 @@
 # `packages/harness-bridge/src/pi/service/commands.ts`
 
-Operation group of commands: the session's harness commands (Pi's extension commands, prompt templates and skills) and…
+Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name.
+
+Consumes:
+- Pi's own command listing, asked of the session's Pi process, which is started when none runs
+
+Provides:
+- The command list without the engine's internal commands, so those can be neither seen nor run by a client
+- A prompt template or skill runs as a turn of its own and answers that turn; it is refused while a turn runs
+- An extension command runs at once, also during a turn, and answers no turn
+
+Invariants:
+- Outside a running turn an extension command goes through the writer lock, since its handler may write the session file
+- During a running turn it is sent directly: that turn already holds the lock for the same Pi process
+
+Facts:
+- An extension command whose handler starts a run of its own runs it without a turn the service tracks
+- Even listing can be refused as open elsewhere, because starting a Pi process may append to the session file
+- Each run costs one listing first, to reject an unknown name
 
 ## Directory
 

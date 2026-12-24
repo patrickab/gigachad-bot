@@ -1,17 +1,21 @@
 # `db/schema/0030_imported_threads_synced.sql`
 
-Adds synced_last_entry to imported_threads: how far an engine copy follows its original file.
+Records how far an imported agent thread has caught up with its original session file.
 
-Set at import and advanced by the session sweep's resync (t3 only); also read by thread_imports.hidden_original_ids to keep an original listed once it got entries after the last sync.
+A terminal session can grow after its import. The mark lets the regular session sweep add only what is new to the engine's copy.
 
 Consumes:
-- imported_threads
+- The table of 0023_imported_threads.sql
 
 Provides:
-- imported_threads.synced_last_entry text NULL
+- The time of the last entry known to be in the engine's copy
 
 Invariants:
-- NULL means 'counts as synced' for hidden_original_ids and 'one resync due' for the sweep
+- Written only by the thread imports library
+
+Facts:
+- An empty mark, on imports made before this step, leads to one full resync
+- The mark also advances when a resync is refused because of a conflict, so it does not prove that the content arrived
 
 ## Directory
 

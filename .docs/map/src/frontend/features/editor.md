@@ -14,30 +14,30 @@
 | [`canvas/`](editor/canvas.md)                                      | ? |
 | [`diff/`](editor/diff.md)                                          | ? |
 | [`pdf/`](editor/pdf.md)                                            | ? |
-| [`AssistedConsoleEditor.tsx`](editor/AssistedConsoleEditor.tsx.md) | ? |
-| [`ConsoleEditor.tsx`](editor/ConsoleEditor.tsx.md)                 | ? |
-| [`DocumentEditor.tsx`](editor/DocumentEditor.tsx.md)               | ? |
-| [`DocumentPicker.tsx`](editor/DocumentPicker.tsx.md)               | ? |
-| [`EditorShell.tsx`](editor/EditorShell.tsx.md)                     | ? |
-| [`EditorSidebar.tsx`](editor/EditorSidebar.tsx.md)                 | ? |
-| [`EditorViewSwitch.tsx`](editor/EditorViewSwitch.tsx.md)           | ? |
-| [`FilePanel.tsx`](editor/FilePanel.tsx.md)                         | A tab's right-hand file panel: its provider, slot, owner panel and the pinned tabs other features plug in. |
-| [`FileViewer.tsx`](editor/FileViewer.tsx.md)                       | File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, Markdown, text). |
-| [`LazyDocumentEditor.ts`](editor/LazyDocumentEditor.ts.md)         | ? |
-| [`LazyOCRPanel.ts`](editor/LazyOCRPanel.ts.md)                     | ? |
-| [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | Neovim in an xterm terminal over the backend's Neovim session socket, editing one file at a time. |
-| [`OCRPanel.tsx`](editor/OCRPanel.tsx.md)                           | ? |
-| [`RawFileView.tsx`](editor/RawFileView.tsx.md)                     | Shows an image or PDF from its raw file URL, the way the file finder previews them. |
-| [`RootFileView.tsx`](editor/RootFileView.tsx.md)                   | ? |
-| [`ShellTerminal.tsx`](editor/ShellTerminal.tsx.md)                 | Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or… |
-| [`TextDocumentEditor.tsx`](editor/TextDocumentEditor.tsx.md)       | Text document editor of a workspace file, and the `.c4` architecture source editor built on it. |
-| [`clipboardPaste.ts`](editor/clipboardPaste.ts.md)                 | Pasting into LaTeX and Markdown files: clipboard text, or a screenshot stored in `imgs/` beside the document. |
-| [`neovimProtocol.ts`](editor/neovimProtocol.ts.md)                 | The JSON frames between the browser and a backend Neovim session, as `src/backend/routes/neovim.py` documents them. |
-| [`terminalSlot.ts`](editor/terminalSlot.ts.md)                     | ? |
-| [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | ? |
-| [`useEditorView.ts`](editor/useEditorView.ts.md)                   | How a text document opens in the editor: edit or rendered preview, which documents are tool artifacts (plots, mind… |
-| [`useOcrStream.ts`](editor/useOcrStream.ts.md)                     | Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it. |
-| [`useWorkbenchEditor.ts`](editor/useWorkbenchEditor.ts.md)         | One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers. |
+| [`AssistedConsoleEditor.tsx`](editor/AssistedConsoleEditor.tsx.md) | Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines. |
+| [`ConsoleEditor.tsx`](editor/ConsoleEditor.tsx.md)                 | Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers. |
+| [`DocumentEditor.tsx`](editor/DocumentEditor.tsx.md)               | Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text. |
+| [`DocumentPicker.tsx`](editor/DocumentPicker.tsx.md)               | Search window to attach a document, listing the current project's documents or all documents. |
+| [`EditorShell.tsx`](editor/EditorShell.tsx.md)                     | Frame of a document editor: an overlay that fills the pane, with a paper or transparent background. |
+| [`EditorSidebar.tsx`](editor/EditorSidebar.tsx.md)                 | AI help while editing: a chat sidebar that rewrites the whole document and a panel that rewrites a selection. |
+| [`EditorViewSwitch.tsx`](editor/EditorViewSwitch.tsx.md)           | The two switches between a document's text and its rendered view, for ordinary notes and for tool artifacts. |
+| [`FilePanel.tsx`](editor/FilePanel.tsx.md)                         | The right side panel of a tab, beside the chat: shows opened files, pinned tabs and other side content. |
+| [`FileViewer.tsx`](editor/FileViewer.tsx.md)                       | File finder window: fuzzy search, folder browsing and a preview of the highlighted file. |
+| [`LazyDocumentEditor.ts`](editor/LazyDocumentEditor.ts.md)         | Loads the document editor on demand, so its viewers and editors stay out of the start page's bundle. |
+| [`LazyOCRPanel.ts`](editor/LazyOCRPanel.ts.md)                     | Loads the OCR panel on demand, since it opens only after an OCR drawing. |
+| [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view. |
+| [`OCRPanel.tsx`](editor/OCRPanel.tsx.md)                           | Full-pane panel that turns an image into LaTeX: streamed text to edit, rendered preview and an AI edit chat. |
+| [`RawFileView.tsx`](editor/RawFileView.tsx.md)                     | Read-only view of an image or PDF file on disk that refreshes when the file changes. |
+| [`RootFileView.tsx`](editor/RootFileView.tsx.md)                   | Shows a file from disk in the tab's side panel by its type, and offers a read-only preview of any file. |
+| [`ShellTerminal.tsx`](editor/ShellTerminal.tsx.md)                 | Floating terminal windows, one per tab, running a login shell on the backend host. |
+| [`TextDocumentEditor.tsx`](editor/TextDocumentEditor.tsx.md)       | Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor. |
+| [`clipboardPaste.ts`](editor/clipboardPaste.ts.md)                 | Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files beside them. |
+| [`neovimProtocol.ts`](editor/neovimProtocol.ts.md)                 | Defines the JSON messages between the browser and a Neovim session on the backend. |
+| [`terminalSlot.ts`](editor/terminalSlot.ts.md)                     | Places a running terminal in the page: attaches, focuses, resizes and recolours it, shared by Neovim and shell. |
+| [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals. |
+| [`useEditorView.ts`](editor/useEditorView.ts.md)                   | Decides whether a text document opens as source or rendered, and recognises plots, mind maps and diagrams. |
+| [`useOcrStream.ts`](editor/useOcrStream.ts.md)                     | Streams the LaTeX a model reads from an image into editable text. |
+| [`useWorkbenchEditor.ts`](editor/useWorkbenchEditor.ts.md)         | Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file. |
 
 ## Imports from
 

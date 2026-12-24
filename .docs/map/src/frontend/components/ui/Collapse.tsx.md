@@ -1,6 +1,18 @@
 # `src/frontend/components/ui/Collapse.tsx`
 
-?
+Wrapper that eases its content open and shut, the app's one expand/collapse motion.
+
+Consumes:
+- The reduced-motion preference: with it content shows and hides at once
+
+Provides:
+- Closed content is unmounted, so its state is lost once the exit animation ends
+- The shared collapse timing, for rows that animate themselves alike
+
+Facts:
+- Content already open on mount appears without animating
+- Overflow is clipped only while moving: once open it is visible, so menus inside can reach past the box
+- A `style` prop replaces the wrapper's own, dropping the clipping during the opening motion
 
 ## Directory
 

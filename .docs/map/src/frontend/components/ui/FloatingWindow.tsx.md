@@ -1,6 +1,19 @@
 # `src/frontend/components/ui/FloatingWindow.tsx`
 
-?
+A large modal window floating over the app, and the animated panel that gives floating windows their look.
+
+Consumes:
+- The shared backdrop, which centers it on the content area
+- The app's stack of Escape handlers
+
+Provides:
+- Closing by Escape or backdrop click, reported to the owner
+- Focus moves into the window on open unless a child already took it
+- The panel alone, for overlays such as the picker preview that place it themselves
+
+Facts:
+- Mounted means open: there is no open prop, and the exit animation needs a presence wrapper around it
+- Rendered in place, not in a portal: inside a containing block such as the sidebar the caller must portal it
 
 ## Directory
 

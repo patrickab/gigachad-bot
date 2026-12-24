@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/wave/wave-task-start.ts`
 
-Starting a wave's tasks (`startWaveTasks`), the wave runner's scheduler: which tasks may start is `wave-tasks.ts`'s,…
+Launches the tasks of a wave that are ready to start, on the right base commit, and records each start.
+
+The wave's background runner calls it on its building steps. Which tasks may start is decided in wave-tasks.ts; this file prepares their branches, launches their coders together and hands over messages that were queued while a task was pending.
+
+Consumes:
+- The models, roles and round limit resolved when the wave was declared; later changes of the stored settings do not reach its tasks
+- The wave's proof gate: nothing starts before it has passed
+- The task's spec as the log holds it at launch, since tasks.update may have changed it after the scheduler looked
+
+Provides:
+- A task that waits for unmerged but reviewed tasks starts on a commit stacking their changes; every other one on the wave branch's tip
+- A conflict task starts on the wave's change merged onto the moved target with the conflict markers left in
+
+Invariants:
+- Only the wave's runner may call it, holding the runner's lock: that is what keeps a task from starting twice
+- Launches are prepared one after another, since a conflict task moves the wave's branch and must not race a worktree branching off it; only the launches run in parallel
+- Queued messages are marked delivered before they are sent: none is sent twice, but the rest are lost if a delivery throws
+
+Facts:
+- Tasks start while the wave is building or orchestrating, although the function's comment names building only
+- A task record without its start event (a runner died in between) is adopted, matched by task id although the comment speaks of its title
+- A task whose reviewed predecessors conflict with each other is skipped silently and tried again in a later step
+- One failed launch does not undo the others: it throws only after all ended, naming each failed task
+- When the runner stops, launches in flight are undone and failures are not reported
 
 ## Directory
 

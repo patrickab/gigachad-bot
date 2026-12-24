@@ -17,6 +17,7 @@
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
+- [`src/frontend/features/factory/ChangelogView.tsx`](../features/factory/ChangelogView.tsx.md)
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../features/latex/present/PresenterView.tsx.md)
 - [`src/frontend/features/latex/present/slideEmbeds.ts`](../features/latex/present/slideEmbeds.ts.md)
 - [`src/frontend/features/latex/useLatexTemplates.ts`](../features/latex/useLatexTemplates.ts.md)
@@ -36,11 +37,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoaded`](#interface-useLoaded) | function | ×19 | ×21 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useLoaded`](#interface-useLoaded) | function | ×20 | ×22 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 
 <a id="interface-useLoaded"></a>
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×19 files · ×21 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×20 files · ×22 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }

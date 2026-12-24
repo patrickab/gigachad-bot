@@ -1,6 +1,26 @@
 # `src/frontend/features/pi/FactoryRelease.tsx`
 
-The Factory sidebar's release indicator: whether the running factory is behind its repository's master, and promoting…
+Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it.
+
+The factory runs from a promoted release, not straight from its repository's master. This wraps the panel's tab row: it stays unchanged while the release is current and turns warm with a promote button when commits are waiting.
+
+Consumes:
+- The factory's release status and promote actions, always for the factory's own repository rather than the session's
+
+Provides:
+- A wrapper around the panel's tab row that polls while mounted
+
+Invariants:
+- The button promotes only when the status allows it; otherwise its tooltip gives the reason
+- A refused promotion, a failed one with its log path, and an unreadable status are all shown
+- A promotion's outcome shows only if this panel started it or saw it running
+
+State:
+- Latest status and whether a promotion was watched, in component state; polled every 30 seconds, every 3 while promoting
+
+Facts:
+- After a successful promotion open Pi sessions still need /reload to use the new release
+- The button uses aria-disabled instead of disabled and guards its click handler, so removing that guard would let a blocked promotion through
 
 ## Directory
 

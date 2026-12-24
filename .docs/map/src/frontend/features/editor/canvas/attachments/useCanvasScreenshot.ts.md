@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts`
 
-Canvas screenshots: rasterizes a canvas rectangle, hands it to the capture context and copies it as PNG.
+Captures a dragged rectangle of the canvas as a PNG, for the clipboard and the canvas's chat.
+
+Consumes:
+- The canvas rasterizer shared with exports
+- PDF pages already rendered on screen, found through the attachment marker and the PDF library's page class
+
+Provides:
+- Hands the PNG to the capture context, whose provider can attach it to a chat, and copies it to the clipboard
+
+Invariants:
+- Only the latest capture is delivered; an earlier one that finishes late is dropped
+
+Facts:
+- The image is drawn from the document, not from the screen: nested canvases, plots, notes and architecture windows do not appear, only PDF pages do
+- Drags smaller than 4 canvas units count as accidents and capture nothing
+- Rendering and clipboard errors are silent; the chat still gets the image when the clipboard refuses
 
 ## Directory
 

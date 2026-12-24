@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/actions/actions-grants.ts`
 
-The grants namespace: the CLI-only steps through which a thread outside the factory's process (a gigachad thread)…
+Command-line actions that let a chat thread outside the factory act as its supervisor, by issuing access grants
+
+A thread of another program, such as gigachad, gets the supervisor's tools over MCP from the factory's tool server. The host issues a grant, binds it to the thread once that exists, and revokes it at the end.
+
+Consumes:
+- The factory's tool server, which holds grants, tokens and bindings
+
+Provides:
+- The server address and headers a host hands to its thread
+- Binding of a grant to a session, and revocation of an unbound grant or of all of a session's tokens
+
+Invariants:
+- None of these actions has a view, so no agent role is offered them
+- A grant is bound at most once, and its token is rejected until then
+- Revoking takes exactly one of grant and session
+
+Facts:
+- The caller's thread id and the engine's id of the thread can differ: revocation goes by the first, engine calls by the second
+- Issuing starts the tool server when none is listening
 
 ## Directory
 

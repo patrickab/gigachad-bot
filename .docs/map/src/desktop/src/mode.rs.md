@@ -1,6 +1,32 @@
 # `src/desktop/src/mode.rs`
 
-! The desktop app's two modes and its one stored setting, the server origin (contract desktop-mode). ! ! - prod: the…
+Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice.
+
+In prod mode the window shows the frontend shipped with the app; in dev mode it loads the page of a server the owner entered, after checking that it answers. Dev mode adds a "Desktop" menu, and a failed check shows an error page, both leading back to prod so the user is never stuck.
+
+Consumes:
+- `desktop-settings.json` in the app's config directory
+- The main window definition in `tauri.conf.json`
+
+Provides:
+- The page global `__GIGACHAD_DESKTOP__` with mode and server address, set before any page script runs
+- The command that changes mode or server address and restarts the app
+- Native permissions for the server's page, limited to exactly the stored address
+
+Invariants:
+- Every settings change restarts the process, because Tauri can add a permission grant at runtime but never drop one
+- Dev mode needs a stored server address; a change without one is refused and nothing is stored
+- The remote permission list equals `capabilities/default.json`
+
+State:
+- Mode and server address in `desktop-settings.json`; missing or invalid content reads as prod without an address
+
+Facts:
+- The server check waits up to 90 seconds, because the first page compile of a development server is slow
+- A server that answers without HTML counts as unavailable: it is a backend address instead of the frontend
+- The check installs a TLS crypto provider itself, since the HTTP client is built without one
+- The error page's switch link uses a made-up scheme that the navigation handler catches and never loads
+- Entered addresses are cut to scheme, host and port
 
 ## Directory
 

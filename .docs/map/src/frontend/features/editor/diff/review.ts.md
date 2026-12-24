@@ -1,6 +1,28 @@
 # `src/frontend/features/editor/diff/review.ts`
 
-?
+Review notes on diff lines: anchoring, finding the line again after changes, storage and review text
+
+A diff keeps changing while a person reviews it, so a note remembers its line's text and neighbours instead of trusting the line number. This file finds the line again, formats all notes into the message an agent receives, and keeps pending notes in the browser.
+
+Consumes:
+- Parsed patch lines with old and new line numbers
+
+Provides:
+- Relocation of a note by its line text and the surrounding lines of the same side
+- A review text with the current location and quoted diff per note, marking those it cannot place as outdated
+- Removal of the pending notes of a deleted worktree
+
+Invariants:
+- An ambiguous or context-free match yields no location: a note is shown as outdated rather than on a wrong line
+- Quotes stay within one hunk and keep their diff prefixes, which relocation relies on to tell the sides apart
+
+State:
+- Pending notes in the browser's localStorage under `diff-review:<root>`, one list per root; the key is removed when no notes are left
+
+Facts:
+- `quoteIndex` can be missing in stored notes; the target is then derived from the quote, and only when exactly one quoted line matches
+- Stored notes are checked only for being an array, so a changed note shape has to stay readable
+- Unreadable storage counts as no notes
 
 ## Directory
 

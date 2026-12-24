@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/task/review-browser.ts`
 
-The reviewer's browser on the running preview: the values a review with a ready preview gets, the one agent-browser…
+Runs the reviewer's browser commands, confined to the preview of the change under review.
+
+A reviewer can look at the running preview of a change through a `browser` tool. Each tool call becomes one agent-browser command here, after checks that keep it on the preview's address and away from flags that would escape it.
+
+Consumes:
+- Per-review values set by the factory: preview URL, browser session name, screenshot directory
+- The agent-browser command line program
+
+Provides:
+- The output text of one browser command, or for a screenshot the path of the saved file
+- A refusal before anything runs when the call would leave the preview
+
+Invariants:
+- Every run carries the review's session and the preview host as the only allowed domain
+- `open` accepts only the preview's origin or a path resolved against it
+- Any argument starting with `-` that is not listed for the command is refused, because agent-browser reads global flags such as `--session` or `--cdp` anywhere on the line
+
+Facts:
+- `wait --fn` is left out on purpose: it runs JavaScript in the page
+- A text value that starts with `-` is refused as well, for `fill` and `type` too
+- The tool picks the screenshot path, so nothing is written to the worktree; the name counts the files already in the directory
+- The reduced-motion flag goes on every call because any command may be the one that starts Chrome, and animated pages cost several CPU cores
+- Closing the browser is not done here but by the code that manages app claims
 
 ## Directory
 

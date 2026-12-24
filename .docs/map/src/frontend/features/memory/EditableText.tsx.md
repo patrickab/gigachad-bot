@@ -1,6 +1,16 @@
 # `src/frontend/features/memory/EditableText.tsx`
 
-?
+Text in the Memory window that becomes an input on click and saves in place.
+
+Consumes:
+- The app's Escape layering, so Escape cancels the edit before it closes anything behind it
+
+Provides:
+- Reports a commit only for a changed, non-empty value, and the end of editing in every case
+
+Facts:
+- Leaving the field saves, it does not cancel; only Escape discards
+- Clearing the text does not delete the entry, the edit is dropped
 
 ## Directory
 

@@ -19,7 +19,7 @@ async function start(workspaces: Partial<WorkspaceActions>): Promise<TestToolSer
   return server;
 }
 
-test("review_fix_merge passes the brief on for the calling thread and refuses an empty one", async () => {
+test("review_fix_merge passes brief and changelog entry on for the calling thread and refuses an empty one", async () => {
   const calls: unknown[] = [];
   const { callTool } = await start({
     review: async (...call) => {
@@ -27,9 +27,9 @@ test("review_fix_merge passes the brief on for the calling thread and refuses an
       return { number: 2, limit: 3 };
     },
   });
-  expect((await callTool("review_fix_merge", { brief: " A form. " })).text).toStartWith("Review 2 of 3 started.");
+  expect((await callTool("review_fix_merge", { brief: " A form. ", changelog: " - A form. " })).text).toStartWith("Review 2 of 3 started.");
   expect(await callTool("review_fix_merge", { brief: " " })).toMatchObject({ isError: true });
-  expect(calls).toEqual([[TEST_SESSION, "A form."]]);
+  expect(calls).toEqual([[TEST_SESSION, "A form.", "- A form."]]);
 });
 
 test("merge_now answers a refusal of the backend as an error", async () => {

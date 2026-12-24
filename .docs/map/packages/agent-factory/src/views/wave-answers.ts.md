@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/views/wave-answers.ts`
 
-The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined with…
+Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in.
+
+A wave is a group of tasks built, reviewed and merged together. The listing is the factory's main overview for programs and surfaces; the detail answer adds one wave's requests, contracts, task reviews and agent feedback.
+
+Consumes:
+- Wave looks and folded wave logs
+- The tree input, the tree and table builders and the brainstorm answer
+- The orchestrator's session, from whose tool calls its written contracts and tasks are read
+
+Provides:
+- The answers of `waves.get` and `waves.list`
+- The filters of a listing: repository, tag, origin session, plan, one id, open only, all, brief
+
+Invariants:
+- Workspaces in the answer are those of the tree input, so answer and tree agree
+- A wave removed while the listing runs is left out; any other error fails the call
+
+Facts:
+- A listing narrowed by id, plan or tag still reads the default wave scope, because what waits on a listed wave would be missed otherwise
+- Only a listing by origin without id or plan adds the session's ended waves outside the window
+- `brief` leaves the brainstorm's content out and names only its store: building it takes most of a long session's listing
+- The task records are read once for the whole listing
+- An orchestrator appears only for a wave with a plan and after its first turn
 
 ## Directory
 

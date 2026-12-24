@@ -13,17 +13,25 @@ The FastAPI backend: app assembly, identity and access gates, background service
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
 | [`routes/`](backend/routes.md)                          | FastAPI routers of the backend: one file per route family, mounted by server.py under /api. |
-| [`__init__.py`](backend/__init__.py.md)                 | ? |
-| [`http_plumbing.py`](backend/http_plumbing.py.md)       | HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, inline image decoding and response… |
-| [`identity.py`](backend/identity.py.md)                 | Trusted Tailnet identity and browser-device registration. |
-| [`install_deps.py`](backend/install_deps.py.md)         | Dev-time installer of the locked Python and npm dependencies, repairing a stale lock outside production. |
-| [`jupyter_service.py`](backend/jupyter_service.py.md)   | The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel. |
-| [`plugin_service.py`](backend/plugin_service.py.md)     | The plugin service: the one process that runs the servers of the project plugins (`lib.plugins.PluginHost`). |
-| [`preview_gate.py`](backend/preview_gate.py.md)         | Identity gate proxying every factory preview through one loopback port, admitting only host-capable logins. |
-| [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Reverse-proxy plumbing shared by the factory preview gate and the Jupyter proxy route. |
-| [`server.py`](backend/server.py.md)                     | Assembles the FastAPI backend: middleware, routers and the lifespan that starts its background tasks. |
-| [`sync.py`](backend/sync.py.md)                         | Fan PostgreSQL change notifications out to per-user subscribers. |
-| [`websocket_origin.py`](backend/websocket_origin.py.md) | Which browser origins may reach the host (terminals, file watching, Jupyter kernels): WebSocket upgrades and changing… |
+| [`__init__.py`](backend/__init__.py.md)                 | Empty file that makes the backend folder an importable Python package. |
+| [`http_plumbing.py`](backend/http_plumbing.py.md)       | Shared HTTP helpers of the backend: error mapping, event streams, image decoding, caching and compression. |
+| [`identity.py`](backend/identity.py.md)                 | Works out who sends a request and whether they may act on the host machine. |
+| [`install_deps.py`](backend/install_deps.py.md)         | Installs Node.js and the locked frontend packages, and repairs outdated lock files in development. |
+| [`jupyter_service.py`](backend/jupyter_service.py.md)   | Separate process that runs the Jupyter Server and its notebook kernels for all backend workers. |
+| [`plugin_service.py`](backend/plugin_service.py.md)     | Separate process that runs the servers of project plugins for all backend workers. |
+| [`preview_gate.py`](backend/preview_gate.py.md)         | Access gate in front of factory previews: lets only the owner's browser reach a task's running app. |
+| [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser. |
+| [`server.py`](backend/server.py.md)                     | The backend application: puts together all routes, browser access rules and background services. |
+| [`sync.py`](backend/sync.py.md)                         | Passes database change notifications on to each user's open browser tabs, so devices stay in sync. |
+| [`websocket_origin.py`](backend/websocket_origin.py.md) | Decides which web pages may open sockets or send changes to the backend, to stop hostile sites. |
+
+## Entry points
+
+- [`src/backend/install_deps.py`](backend/install_deps.py.md) — Command `python src/backend/install_deps.py`
+- [`src/backend/jupyter_service.py`](backend/jupyter_service.py.md) — Jupyter service, started by `run-backend.sh` before the workers
+- [`src/backend/plugin_service.py`](backend/plugin_service.py.md) — Plugin service, started by `run-backend.sh` before the workers
+- [`src/backend/preview_gate.py`](backend/preview_gate.py.md) — Preview gate, run with uvicorn on port 30185
+- [`src/backend/server.py`](backend/server.py.md) — Backend app
 
 ## Imports from
 

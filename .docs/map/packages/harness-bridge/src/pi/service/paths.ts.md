@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/pi/service/paths.ts`
 
-Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies.
+Names where the Pi service keeps its state, log and socket.
+
+Consumes:
+- The agent directory or the state directory chosen by the consumer
+
+Provides:
+- The same socket path for the same state directory in every process, which is how clients find the service
+- The default state directory beside Pi's own sessions
+- A check by path alone whether one path lies inside another
+
+Facts:
+- A socket path too long for the operating system is replaced by a hashed name in /tmp
+- That directory is fixed instead of the system's temporary directory, because consumers can differ in that setting
+- The inside check does not follow symlinks
 
 ## Directory
 

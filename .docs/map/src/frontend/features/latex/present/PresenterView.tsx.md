@@ -1,6 +1,18 @@
 # `src/frontend/features/latex/present/PresenterView.tsx`
 
-?
+The speaker's screen during a presentation: current and next slide, speaker notes, slide count and elapsed time.
+
+Consumes:
+- Speaker notes read from the PDF page's annotations
+- Status of the audience window, which decides sound and whether the open button shows
+
+Provides:
+- Elapsed time that restarts from zero on each timer reset
+
+Facts:
+- Slide videos are muted here while the audience window is open, so only one window plays sound
+- The next-slide preview gets no PDF handle on purpose, so it loads no live frames or videos
+- The timer resets by remounting through its key
 
 ## Directory
 

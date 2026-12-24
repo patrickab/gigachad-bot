@@ -1,6 +1,24 @@
 # `src/frontend/features/editor/ConsoleEditor.tsx`
 
-?
+Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers.
+
+The lowest layer of the non-Neovim text editing. The visible text is the highlighted backdrop; the text field above it is transparent and only takes the input and shows the caret.
+
+Consumes:
+- The chat-ui package's highlighter and its list-key handling, the latter for Markdown only
+
+Provides:
+- Reports Ctrl/Cmd+I on a non-empty selection with its text, offsets and the pixel offset below its last line
+- Line height and padding constants from which others compute pixel positions in the text
+
+Invariants:
+- Font, size, line height, padding and wrapping of backdrop and text field must be equal, else the caret drifts from the visible text
+- The exported line height and padding must match the styles written in this file
+
+Facts:
+- Line numbers and pixel offsets count logical lines while the text soft-wraps, so a wrapped line shifts both against the text
+- Backdrop and gutter do not scroll themselves: they copy the text field's scroll position
+- Until highlighted HTML exists the raw value shows in the backdrop
 
 ## Directory
 

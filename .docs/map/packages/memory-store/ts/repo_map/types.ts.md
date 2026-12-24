@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/repo_map/types.ts`
 
-The shapes of repo-map's directory pages: data, write request and result, and the error class.
+Shared data shapes of directory pages and overviews, and the error type the whole repository map throws.
+
+Defines what a directory's page and its overview (the stored text explaining a directory) contain, how an overview is written and why it counts as stale. The shapes of file notes are defined separately, beside the notes.
+
+Consumes:
+- The file note shapes, because a directory page shows the notes of its files
+
+Provides:
+- The full set of error codes callers can test for, for pages, notes, settings and store damage
+- The result of an overview write, where a newer version by someone else is a returned answer and not an error
+
+Invariants:
+- The root directory is the empty string; no other directory path has a leading `./` or a trailing `/`
+- Version ids are compared for equality only, never parsed
+- A null summary marks an overview written as free prose; its whole text is then the description
+
+Facts:
+- Where-to-change rows are documented here as stored and read back but never part of an overview's text; the README says they are shown there
+- An overview write with neither text nor parts confirms the current version; with both it is refused as `invalid_overview`
+- A page file without a note has no note fields at all, rather than null ones
 
 ## Directory
 

@@ -10,14 +10,14 @@
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`cold-resumes.ts`](stats/cold-resumes.ts.md)         | Cold resumes of a plan's sessions (`run/cold-resumes.jsonl` of its store, a `Log` of `memory-store`): requests sent… |
-| [`insights-errors.ts`](stats/insights-errors.ts.md)   | The `insights` answer's failure sections (contract insights-sections): failed tool calls per tool from the tool-failure… |
-| [`insights-roles.ts`](stats/insights-roles.ts.md)     | The per-role sections of the `insights` answer (contract insights-sections): context cost, tool input share,… |
-| [`insights-runtime.ts`](stats/insights-runtime.ts.md) | The `runtime` section of the `insights` answer (contract insights-sections): each covered wave's wall time split into… |
-| [`insights-specs.ts`](stats/insights-specs.ts.md)     | The `specifications` section of the `insights` answer (contract insights-sections): per specification served by the… |
-| [`insights.ts`](stats/insights.ts.md)                 | The `insights` answer (contract insights-answer): what the waves' tables hold, aggregated per role, per task and per… |
-| [`plan-report.ts`](stats/plan-report.ts.md)           | A plan's numbers per wave and task, and its agents' failed tool calls: `waveReport` builds a wave's once for the action… |
-| [`tool-failures.ts`](stats/tool-failures.ts.md)       | Tool calls that ended in an error, recorded by every agent's pi (`recordToolFailures`: `pi/factory-agent.ts` for the… |
+| [`cold-resumes.ts`](stats/cold-resumes.ts.md)         | Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost. |
+| [`insights-errors.ts`](stats/insights-errors.ts.md)   | Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents. |
+| [`insights-roles.ts`](stats/insights-roles.ts.md)     | Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting. |
+| [`insights-runtime.ts`](stats/insights-runtime.ts.md) | Splits each wave's elapsed time into what it was spent on: agents, queues, checks, reviews, answers and landing. |
+| [`insights-specs.ts`](stats/insights-specs.ts.md)     | Compares what each specification asked for with what building it took: waves, tasks, rounds, cost and duration. |
+| [`insights.ts`](stats/insights.ts.md)                 | Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan. |
+| [`plan-report.ts`](stats/plan-report.ts.md)           | Builds a plan's report: cost, time, reviews, failures and a closing summary per wave and task. |
+| [`tool-failures.ts`](stats/tool-failures.ts.md)       | Records every failed tool call of the factory's agents and the supervisor, and reads those logs back. |
 
 ## Imports from
 

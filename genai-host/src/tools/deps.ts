@@ -49,10 +49,10 @@ export type PluginStore = {
 
 /** Review and merge of the workspace the session's thread works in; a refusal rejects with `BackendError`. */
 export type WorkspaceActions = {
-  /** Start a review, whose approval leads to the merge; its `number` since the user last had a say, of `limit` allowed. */
-  review(session: SessionId, brief: string): Promise<{ number: number; limit: number }>;
+  /** Start a review, whose approval leads to the merge, which `changelog` ("": none) then describes; its `number` since the user last had a say, of `limit` allowed. */
+  review(session: SessionId, brief: string, changelog: string): Promise<{ number: number; limit: number }>;
   /** Merge without review and gates once the session's running turn ended. */
-  mergeNow(session: SessionId): Promise<void>;
+  mergeNow(session: SessionId, changelog: string): Promise<void>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */

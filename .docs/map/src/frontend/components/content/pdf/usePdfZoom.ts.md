@@ -1,6 +1,22 @@
 # `src/frontend/components/content/pdf/usePdfZoom.ts`
 
-?
+Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place.
+
+Consumes:
+- The viewer's scrolling element
+
+Provides:
+- The current zoom, between 100% and 250%, and a delayed one at which pages are redrawn sharply
+
+Invariants:
+- The scroll correction runs in a layout effect after the zoom renders, so the point stays put before the browser paints
+
+State:
+- The zoom is kept in React state and in a ref, so several wheel events before a render build on each other
+
+Facts:
+- Pages stretch their existing picture during zooming and redraw only 150 ms after it rests
+- The wheel listener is not passive, because it must stop the browser from zooming the page
 
 ## Directory
 

@@ -119,7 +119,7 @@ console.log(await readMemories("my-project", ["map/auth"], { ...options, ids: fa
 
 ## Repo map
 
-A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. Both plugins, repo-map and user memory, import the library only through `ts/plugin-kit.ts`: the root entry plus a few internal path helpers, not part of the package's API. `ts/plugin-kit.test.ts` fails on any plugin import that goes around it.
+A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. The plugins (repo-map, user memory, changelog) import the library only through `ts/plugin-kit.ts`: the root entry plus a few internal path helpers, not part of the package's API. `ts/plugin-kit.test.ts` fails on any plugin import that goes around it.
 
 | Path | What |
 |---|---|
@@ -128,6 +128,13 @@ A repository's map (notes per file, overviews per directory, the import graph fr
 | `apps/repo-map-explorer/` | Tauri app of the explorer |
 
 - Moved here from the repo `repo-map` with its history (merge commit): that repo is no longer maintained
+
+## Changelog
+
+What landed on a repository's default branch, one entry per landing: `import { ... } from "memory-store/changelog"` (`ts/changelog/index.ts`). The agent factory records and renders it.
+
+- The log is the source for the app's view; `CHANGELOG.md` of a repository gets its entries inserted, never rebuilt, since a clone on another machine has no log
+- A `CHANGELOG.md` without the marker line of `ts/changelog/index.ts` belongs to someone else and stays untouched
 
 ## User memory
 

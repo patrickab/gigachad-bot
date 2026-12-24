@@ -1,24 +1,34 @@
 # `packages/agent-factory/src/agents/tool-server-runner.ts`
 
-The machine-wide factory tool server process: two kit MCP servers, a control socket and supervisor notice delivery.
+Background process, one per machine, that serves the factory's tools to agent threads and to supervisor threads.
+Entry: Machine-wide tool server process: `bun tool-server-runner.ts`, started on demand by its client
 
-Connects the engine once at top level (exits 1 when null). The kit servers use it to wake (getSession, harnesses, injectContext or steer send); the supervisor's server gets the engine wrapped so a bound supervisor's gigachad id addresses its engine session.
+Agents running as engine threads reach the factory's tools over MCP, the protocol for offering tools to a model. This process hosts two such servers, one for agents and one for supervisors, and also delivers factory notices to supervisor threads. Its client starts it on demand and it stays up until told to stop.
 
 Consumes:
-- connectEngine(log)
-- createToolServer from harness-bridge/tools
-- startThreadSupervisors
-- supervisor binding files (readSupervisorBinding) for engineSession
+- The agent engine, to wake sessions and to read a supervisor's workspace
+- The agents' and the supervisor's tool tables
+- Control requests over a local socket: issue, bind, revoke and wake
 
 Provides:
-- control socket ops issue, bind (optional engineSession), revokeGrant, revoke, wake
-- supervisor binding files <factoryHome>/supervisors/<session>.json, engineSession stored only when it differs from session
+- Tool calls restricted to what a thread's token was granted
+- Supervisor bindings, written when a supervisor grant is bound
+- Delivery of notices to bound supervisor threads
 
 Invariants:
-- A supervisor's tokens, binding file, agent calls and revoke are keyed by session (gigachad's id); its engine calls (workspace at bind, getSession/injectContext/send of a wake) use the binding's engineSession, default session
-- The supervisor engine wrapper maps only getSession, injectContext and send: the kit's other engine calls take no session
-- The agents' server uses the plain engine: agent thread ids are engine ids
-- Started detached by startRunner (own systemd scope when available) with the starter's environment
+- Agents and supervisors need separate servers: one server lists one schema per tool name, and the supervisor's `factory` schema would otherwise reach every thread
+- Each server reuses its kept port, so a thread's tool address survives a restart
+- For a supervisor, tokens and files use gigachad's thread id while engine calls use the engine's own id where it differs
+- Notice delivery stops before the servers close
+
+State:
+- Issued but unbound grants, in memory only: a restart loses them
+- Bound tokens and ports in files under the tool server's folder
+
+Facts:
+- Each tool call runs in a child process of the code on disk: a changed tool works at once, but changed names or schemas need a restart
+- Without an engine the process releases its lock and exits with code 1
+- A wake request reaches only agent threads; supervisors are woken by the notice delivery
 
 ## Directory
 

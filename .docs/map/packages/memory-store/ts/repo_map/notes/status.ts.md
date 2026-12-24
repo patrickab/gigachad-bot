@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/notes/status.ts`
 
-The single state rule of a file of the map, by content only; pure, no I/O.
+The one rule that decides whether a file's note is current, stale, to be checked or missing.
+
+Readers trust or distrust a note by this state. It compares contents and never commits, so a rebase or amend that leaves the content alone changes no state.
+
+Consumes:
+- The hashes a note was written or confirmed against, and the hashes of the file and its imports now
+
+Provides:
+- The state of a file and, for check, the imported files that changed
+
+Invariants:
+- Pure: no file access
+- A change of the file itself wins over changed imports: stale is decided before check
+- Only direct imports count
+
+Facts:
+- A file without a note is current when it has a header comment, so current does not mean that a note exists
+- An import that is gone or has no content counts as changed; so does an import added since the note, while an import that was dropped but is unchanged does not
 
 ## Directory
 

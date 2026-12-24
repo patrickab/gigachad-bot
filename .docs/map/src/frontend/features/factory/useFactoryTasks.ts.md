@@ -1,6 +1,28 @@
 # `src/frontend/features/factory/useFactoryTasks.ts`
 
-Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.…
+Live shared lists of the factory's tasks and waves per repository, and of task starts still on their way
+
+The single source the board, the task screen and the agent window read tasks from, so they always show the same. The backend's change notices trigger the reads instead of polling. Starts are kept here as launches, so a task appears the moment the user sends it, and a refusal stays visible until it is retried or dismissed.
+
+Consumes:
+- Factory commands `tasks.list`, `waves.list`, `tasks.get` and `tasks.start`
+- The backend's factory change notices, observed only while a mounted screen watches a repository
+- The shared answer parser, which checks the whole `waves.list` answer though only the waves are used
+
+Provides:
+- A refresh that never settles on data older than the request: an ask during a read waits for one more read
+- The repository of a task whose opener does not know it
+
+Invariants:
+- Looking up a task by id finds it only after some screen has read its repository's list
+- A launch is removed only after the list was read again, so its card does not blink out before the task's appears
+
+State:
+- Lists and launches live in the module, keyed by repository path, and outlive the screens that use them; a page reload loses them
+
+Facts:
+- Tasks and waves are read together: when either fails, both keep their last values and the error is set
+- The doc comment says a factory without `waves.list` has no waves, but the code reports that as a failed read
 
 ## Directory
 

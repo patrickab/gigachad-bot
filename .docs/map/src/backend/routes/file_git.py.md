@@ -1,6 +1,23 @@
 # `src/backend/routes/file_git.py`
 
-Git views of file roots: working-tree diffs against HEAD, and the worktrees of a mounted clone.
+Git API for mounted folders: changed files and their diffs, and creating or removing worktrees of a clone.
+
+Consumes:
+- Git, run synchronously on the host in the mounted folder.
+- File roots: which folders are mounted.
+
+Provides:
+- Changed files against HEAD, single patches, and both full texts for a side-by-side diff.
+- Worktrees of a clone with uncommitted file count and commits ahead and behind the base branch.
+- 409 when removing would lose uncommitted changes or delete an unmerged branch, unless forced; other git refusals 400.
+
+Invariants:
+- Diffs work anywhere inside a file root or its worktrees; worktree routes accept only a registered mount itself.
+
+Facts:
+- `counts=false` skips line counts and file stamps for a cheaper listing.
+- A folder that is no git repository or clone is a normal answer with a flag, not an error.
+- Removing a worktree keeps its branch; deleting the branch is a separate call.
 
 ## Directory
 

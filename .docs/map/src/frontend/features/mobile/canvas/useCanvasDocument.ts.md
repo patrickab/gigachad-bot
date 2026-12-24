@@ -1,6 +1,21 @@
 # `src/frontend/features/mobile/canvas/useCanvasDocument.ts`
 
-Loads one canvas for the phone's read-only viewer and keeps it current while shown.
+Loads a canvas for the phone's viewer and applies other devices' edits to it live.
+
+Consumes:
+- For stored canvases a snapshot with its revision and the stream of edits after it
+- For canvases on disk the file's text
+
+Provides:
+- The current canvas document, a load error and a retry
+
+Invariants:
+- The edit stream starts at the snapshot's revision, which leaves no gap between the two
+- It never sends edits, which is why the desktop's handling of unconfirmed changes is absent
+- Mount it once per canvas: a changed key keeps showing the old document until the new one loads
+
+Facts:
+- A key starting with `/` is a disk canvas: read once, without live updates
 
 ## Directory
 

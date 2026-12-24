@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/pdf/pdfInk.ts`
 
-?
+Coordinates of PDF annotations: which page a stroke belongs to and where on that page
+
+Shared by the annotating viewer and the annotated download, so that both place ink the same way at any zoom.
+
+Consumes:
+- The canvas's A4 width as the width of every PDF page in stroke units
+
+Provides:
+- Strokes grouped by page, pointer positions in page units, and the page a new stroke belongs to
+- The file name of an annotated download
+
+Invariants:
+- Stored strokes are in page units: changing the unit width moves and rescales every saved annotation
+
+Facts:
+- Every page counts as equally wide whatever its real size, so pen widths look the same as on a canvas
+- Points may lie outside the page, which is how margin notes are stored
+- Strokes without a page form a group of their own under undefined
 
 ## Directory
 

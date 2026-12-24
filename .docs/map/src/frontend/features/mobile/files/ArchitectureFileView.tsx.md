@@ -1,6 +1,23 @@
 # `src/frontend/features/mobile/files/ArchitectureFileView.tsx`
 
-The phone's read-only view of an architecture window (`graph/<slug>/<source>.c4`): the view the source opens in, drawn…
+Shows an architecture diagram read-only on the phone, with touch pan, pinch zoom and a fit button.
+
+The desktop draws these diagrams with an editor that the phone UI may not import, so this file draws the saved boxes and connections itself as plain SVG.
+
+Consumes:
+- The architecture workspace from the backend, whose nodes already carry the saved layout
+- An architecture file path, which names both the workspace and the source to show
+
+Provides:
+- Shows the view the source opens in on the desktop, with the same fallback for an unlisted or empty source
+
+State:
+- The camera in component state; fitted once per view, later resizes keep what the user chose
+
+Facts:
+- The workspace is read once; changes made elsewhere appear only after reopening
+- A change in the number of fingers restarts the gesture from the current camera, which prevents jumps
+- Enclosing frames are drawn first so the boxes inside stay on top
 
 ## Directory
 

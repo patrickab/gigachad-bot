@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/populate/split.ts`
 
-Pure split of measured files into scout groups near a token target.
+Divides the files of a populate run into groups of related files, each about the size one scout can handle.
+
+A scout (a read-only agent) gets one group to write notes for. Groups follow the directory tree, so files of one directory stay together unless the directory is too large. Small leftovers are merged into a neighbouring group.
+
+Consumes:
+- Files with their measured token counts, and a target size per group
+
+Provides:
+- Numbered groups in tree order, labelled with the directories they cover
+
+Invariants:
+- Pure, and the order of the input does not matter
+- Every file is in exactly one group; a duplicate path is an error
+
+Facts:
+- The upper limit of one and a half times the target is not strict, although the header comment says only a single larger file exceeds it: a small open group still takes a large next part when that brings it closer to the aimed size
+- Groups below half the target are merged only while the result stays within the upper limit, so a small group can remain
+- A directory's own files come before its subdirectories; when split they stay in name order, so files sharing a name prefix stay together
 
 ## Directory
 

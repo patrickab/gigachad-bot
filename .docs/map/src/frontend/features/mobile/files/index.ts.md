@@ -1,6 +1,9 @@
 # `src/frontend/features/mobile/files/index.ts`
 
-The phone's full-screen file views (contract mobile-ui), each taking only a path: shared by `/m/file` and `/m/document`.
+The phone's full-screen file views offered to its pages: architecture, Markdown and PDF.
+
+Provides:
+- File views that each need only a path, shared by the attachment page and the workbench document page
 
 ## Directory
 

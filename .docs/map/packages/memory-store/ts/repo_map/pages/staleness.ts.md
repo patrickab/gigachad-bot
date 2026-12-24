@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/pages/staleness.ts`
 
-The single staleness rule of overviews: the baseline of a page and the reasons between two baselines. Pure, no I/O.
+The one rule that decides whether a directory's overview is out of date, and why.
+
+An overview describes how a directory's parts fit together, so it goes stale when those parts change. The rule compares a fingerprint of the directory taken when the overview was written with one taken now.
+
+Consumes:
+- The directory's own files with their header comments, and the latest overview texts of its child directories
+
+Provides:
+- The fingerprint stored with each overview version
+- The sorted list of stale reasons: files or directories added or removed, headers changed, child overviews replaced
+
+Invariants:
+- Pure: no file access
+- Only content is compared, never commits, so rewriting history with the same content changes nothing
+
+Facts:
+- A code change that leaves the header comment alone does not make the overview stale; neither does a new or changed file note
+- A child's overview counts by its text: confirming it unchanged leaves the parent current
 
 ## Directory
 

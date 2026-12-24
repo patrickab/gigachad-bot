@@ -1,6 +1,22 @@
 # `packages/completion-bridge/src/route.ts`
 
-Chooses the adapter of each completion: Anthropic models go to OMP when it is there, everything else to Pi.
+Decides which engine runs each chat completion: Anthropic models on OMP when present, all others on Pi.
+
+It combines the two adapters into the one bridge genai-host holds, so callers never choose an engine themselves.
+
+Consumes:
+- A Pi bridge, always, and an OMP adapter only when OMP is installed
+- The model id of the request, which comes from an unvalidated body and may be missing or no string
+
+Provides:
+- One bridge whose model catalogue, model check and quota always come from Pi
+
+Invariants:
+- The choice depends on the id prefix `anthropic/` alone: a failing OMP call is never retried on Pi, its error reaches the caller
+
+Facts:
+- A bare Anthropic model id without the provider prefix goes to Pi
+- Another adapter needs a change here: only `pi` and `omp` are accepted
 
 ## Directory
 

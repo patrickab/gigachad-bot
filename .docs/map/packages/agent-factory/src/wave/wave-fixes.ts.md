@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/wave/wave-fixes.ts`
 
-The fix tasks the factory adds itself: a wave's conflict tasks and the reviewer's `fix:` tasks. The fix of a plan's…
+Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings
+
+When a wave (a group of coding tasks sharing one branch) cannot be rebased onto its target, or its final review rejects it, the wave goes back to building with one more task instead of stopping. For a conflict this file also moves the wave's branch so the repair can land on it, and moves it back when the repair is cancelled.
+
+Consumes:
+- The wave's branch and target tips in git, and their merge computed without a worktree
+- The wave's log fold: earlier conflicts, fix count and existing task keys
+
+Provides:
+- The events that add a conflict task or a reviewer fix task, or nothing once the wave's limit is used up
+- The branch move for a conflict task and its undo
+- The starting commit of a conflict task: the wave's change on the target's tip with conflict markers left in
+- Capped commit-subject lists for requests, also the model for the plan landing's fix
+
+Invariants:
+- A branch is moved only from the exact tip the conflict recorded; any other tip fails instead of overwriting work
+- A branch checked out in a worktree is never moved
+- After a cancelled conflict task the branch must return to the wave's own commits: otherwise a review sees an empty diff and records a merge without the change
+
+Facts:
+- A file one side deleted carries no conflict markers, so the task's request lists those files separately
+- Reviewer fix tasks are capped at 3 per wave and run on the small model tier unless one is given; the conflict cap lives with the task states
+- wave-cancel.ts matches the words "checked out" in the undo's text to detect a failure
 
 ## Directory
 

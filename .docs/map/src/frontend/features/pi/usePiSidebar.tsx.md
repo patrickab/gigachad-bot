@@ -1,28 +1,30 @@
 # `src/frontend/features/pi/usePiSidebar.tsx`
 
-Resolves each Pi session to its checkout; builds the sidebar Sessions folders the pickers share.
+Builds the sidebar's Sessions folders: which agent sessions belong to a repository, their status, pins and deletes.
 
-The one place that maps a thread's `cwd` to a repository (`piSessionRepository`). It has worktree-aware handling, but only for worktrees under `<git home>/worktrees/<repo>/<branch>` (git home = the parent of the clone), matched by path, not by asking git.
+Sessions often run in worktrees (extra checkouts of a repository), so their folder alone does not tell where they belong. This file maps each session to its main checkout, groups and nests the rows for the workspace sidebar, and shares the same lookup, status dots and repository list with the session, workspace and tab pickers.
 
 Consumes:
-- `GET /api/pi/repos` (PiRepository list: name, path), never worktrees, read through useResourceOnMount (reloads on every mount)
-- session rows (threads only) from `useSessionRows`
+- The shared list of session rows and their live statuses
+- The checkouts under `~/git` from `/api/pi/repos`
+- The backend's worktree layout `<git home>/worktrees/<repository>/<branch>`, reproduced here from the checkout's path
 
 Provides:
-- usePiRepositories
-- piSessionRepository(session, repositories): deepest repository whose path or `<git home>/worktrees/<repo>` holds the cwd
-- piSessionWorktree: first folder under the worktree home, shown as a branch label
-- piSessionsInside, unmountedPiWorkspaces, usePiSidebar (directoryCode, unmountedWorkspaces)
-- PiStatusDot, PiSessionsDot, usePiThreadUnread
+- A Sessions folder per directory, with forks nested under their parent and an action to start a session
+- The checkouts that hold sessions but lie outside every mounted folder
+- The checkout, worktree name and display folder of any session
 
 Invariants:
-- A cwd under neither a repository path nor its worktree home resolves to no repository: it has no Sessions folder (unmounted workspaces drop it) and its row falls back to its own cwd
-- A cwd elsewhere, e.g. a worktree in another folder, is not recognised as a worktree
+- The worktree path rule must match where the backend puts worktrees, else their sessions lose their repository
+- The deepest matching checkout wins, so a checkout at `~` never takes the sessions of `~/git/x`
+
+State:
+- Deleted rows and changed pins are held in the component and shown before the list is read again; a failed call reverts them
 
 Facts:
-- Sessions folder of a mount lists rows whose resolved checkout lies inside the mount, forks nested under their parent
-- Opening a row opens its thread directly; pin and delete act on the row's thread and show failures in the section's error line
-- The backend's `/api/pi/repos` leaves out anything under `~/git/worktrees`, so a worktree is never a repository on its own here
+- Worktrees named `slot-<n>` are the factory's reusable ones; their name says nothing about a session and is not shown
+- Deleting a session also removes its composer draft, which would otherwise stay in `localStorage`
+- Sessions outside every known checkout are left out of the unmounted groups because they cannot be reopened
 
 ## Directory
 

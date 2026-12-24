@@ -10,7 +10,11 @@
 
 | Name                        | Description |
 | --------------------------- | --- |
-| [`main.ts`](cli/main.ts.md) | The memory-store command: parses argv, makes one store call, renders its result. |
+| [`main.ts`](cli/main.ts.md) | The `memory-store` command, with which agents create, list, read and change their file-based memory. |
+
+## Entry points
+
+- [`packages/memory-store/ts/cli/main.ts`](cli/main.ts.md) — The `memory-store` command
 
 ## Imports from
 

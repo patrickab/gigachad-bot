@@ -1,6 +1,29 @@
 # `src/frontend/features/chat/useChatTurns.ts`
 
-A tab's chat turns: send and edit pairs, building the request fields from the tab's config.
+Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
+
+It sits between the chat view and the chat store. Before a send it re-reads referenced files and extracts text from uploads; after a completed answer it stores the answer's diagrams and plots as documents and autosaves the chat.
+
+Consumes:
+- The tab's configuration, prompts and enabled tools, which decide the request
+- The tab's save functions: one that rejects on failure, one that swallows it
+- The app's undoable deletion
+
+Provides:
+- Send, resolving to whether the answer completed
+- Edit of a question, which replaces it and every later turn
+- Switching, removing and editing attachments of sent messages
+- The reason the last edit was not carried out
+
+Invariants:
+- An edit saves the shortened history first and touches the chat only when that succeeded
+- Removing a reference never deletes its source file; only uploads are deleted, after the undo window
+- An undo must not land in another chat loaded into the tab meanwhile
+
+Facts:
+- Reads finish later than they start, so results are patched into the chat as it is then, not as it was
+- A question's attachments are all switched active again on send, also when an edit sends them again
+- When text extraction fails, the answer slot shows the failure and nothing is sent to the model
 
 ## Directory
 

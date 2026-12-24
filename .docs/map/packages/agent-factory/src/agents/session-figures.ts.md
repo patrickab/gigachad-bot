@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/agents/session-figures.ts`
 
-An agent's figures from the entries of its Pi session files (contract `agent-table`), without I/O.
+Counts what an agent's session used and did: tokens, turns, tool calls, failures and time spent waiting on others.
+
+The table kept for a finished wave shows how each agent spent its effort; this module derives those numbers from the session's entries, without any I/O. It also decides which failed tool results are real failures and which are only a command's normal outcome or a probe.
+
+Consumes:
+- Session entries in Pi's shape, with the model-call definition of the metrics module
+
+Provides:
+- The figures of one agent, and the sum over several
+- The one list of tools that change files
+- The one rule for telling a failed tool call from a command that exited non-zero and from a probe
+- How much output an agent produced before its first file change
+
+Invariants:
+- Token totals and peak context include cache-warming entries; turns count assistant messages only
+- Waiting covers scouts and supervisor answers, never the model
+- A probe is counted apart and never as a failed call
+- It does no I/O and imports at run time only light modules, so detached runners may load it
+
+Facts:
+- A shell command's exit is recognised by a line in Pi's result text, `Command exited with code N`: a changed wording there breaks the classification
+- Exit codes 126 and 127 mean the command could not run and count as failures
+- Token counts of tool arguments and results are estimates from characters; plain text output is what remains after reasoning and those estimates, floored at zero
+- A coder's question to the supervisor is left out of waiting, because the task's own waiting state already counts it
 
 ## Directory
 

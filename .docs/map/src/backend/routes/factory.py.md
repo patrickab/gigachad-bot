@@ -1,6 +1,36 @@
 # `src/backend/routes/factory.py`
 
-`/api/factory/*`: the factory core's actions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+HTTP access to the agent factory, which runs coding agents in the background: actions, task diffs, images, changes.
+
+The factory's board and panel in the browser drive the factory through this file. The factory core, run through its command line, owns all repositories, tasks and settings; the backend only relays actions and adds the few steps the core does not do itself, such as reverting a deleted task's merged code.
+
+Consumes:
+- The factory CLI: actions, their JSON results and its refusal codes.
+- Git refs of the task's repository, from which the task diff is computed here.
+- The factory's state on disk, watched for changes.
+
+Provides:
+- One generic call route for every core action, and the list of actions with their parameter schemas.
+- Core refusals as a `{code, message, detail?}` body with a fitting status; other route files reuse this mapping.
+- Lookup of a task's code location by id or unique prefix, also used by the preview routes.
+- A WebSocket that says only that something changed, at most once per 500 ms; the client then reads again.
+- Image upload answering an absolute path, because the core takes text only.
+
+Invariants:
+- Every route needs host access: factory actions run code on the host.
+- The backend keeps no factory state of its own.
+- Deleting a merged task checks first that its revert applies cleanly; a conflict refuses the delete before anything is removed.
+- The revert runs last: it rewrites the checkout, which reloads a dev server and would cut the request.
+
+State:
+- One process-wide watch of the factory's state, shared by all sockets.
+
+Facts:
+- Starting a task without a tag tags it with the login, because the core would fall back to the host user all logins share.
+- Characters the core refuses in a tag are replaced in the login; otherwise every start by such a login would fail.
+- A task's preview is stopped only after its removal succeeded, so a refused removal keeps it.
+- The change socket accepts before it refuses an untrusted origin: a close before the handshake reaches the browser as 1006 in every case.
+- A 409 `failed` after a removal means the task is gone but its merged code stayed.
 
 ## Directory
 

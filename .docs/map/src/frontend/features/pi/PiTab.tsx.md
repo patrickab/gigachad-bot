@@ -1,28 +1,36 @@
 # `src/frontend/features/pi/PiTab.tsx`
 
-The Pi tab: shows one agent thread in tab layout, the new-thread launcher, or a placeholder for a pre-thread Pi session.
+The coding-agent tab: shows one agent thread with all its panels, or the start screen that creates a new one
 
-PiTab picks the view from the tab's PiView {repo, threadId}: ThreadTab (ThreadView with every Pi-tab part plugged in), NewThreadTab (launcher; its first send calls createThread({cwd: repo, model?})) or LegacySessionTab. The tab's folder for a new thread is view.repo; a started thread's cwd is its summary cwd.
+This is where the parts of an agent conversation come together: transcript, composer, factory panel, side questions, browser, preview and workspace controls. Without a thread it is the launcher, where a person picks model and branch and the first message creates the thread. A tab that still names an old Pi session is handed to the legacy view.
 
 Consumes:
-- createThread, fetchThreadDefaults (GET /api/threads/defaults) and thread types from @/lib/client
-- useThreadSelector (summary cwd), useTabWorkingDirectory, useMarkTabActivity
-- Part hooks: useThreadFactory, useThreadBrowser, useThreadSideQuestion, useThreadTurnActions, ...
-- useThreadWorkspace (contract thread-workspaces): called once in ThreadTab, places its controls itself
-- useThreadPreview (contract thread-workspaces): returns { panel }, the workspace preview's pinned tab and whole-window view
-- PiTopBar, PiRepoLabel, ThreadComposerUsage from ./PiTopBar
-- The user setting launch_model (useUserSetting) and choiceOnServedHarness from lib/domain/threads
+- The engine's catalog of harnesses (the programs that run a model as an agent) and their models
+- The backend's thread defaults and branches for a repository
+- The live thread state and one hook per feature of the thread tab
+- The user settings for the launch model and the most recently used model
 
 Provides:
-- PiTab, PiLaunch, useLaunchHarness
+- The agent tab for a view naming a repository and optionally a thread or old session
+- The harness choice an empty chat uses to start an agent instead of a chat
 
 Invariants:
-- ThreadTab passes renderHeader={PiTopBar with withFactoryHeader(header, factory.header)} and aside={factory.aside, sideQuestion.panel, browser.panel, preview.panel}; a new pinned panel joins that aside
-- ThreadTab passes nothing from useThreadWorkspace on: it returns void
-- A thread the launcher created gets its first message once read; only an explicit pick is sent as POST /threads model
-- ThreadTab keeps `repo` (the view's repo) for files, repo label and factory; the thread's own cwd comes from its summary
-- ThreadTab reads no transcript items
-- useLaunchHarness maps a stored retired Claude harness choice to Pi's listed anthropic/<slug> at read time, never rewriting launch_model; unlisted, it falls back to Pi's default
+- A streamed text delta must not re-render the top bar or the composer: hooks that read transcript items stay outside the thread tab's own component, over a memoized thread view
+- The launcher sends a model only when it was picked or came from the chat or the last used model; otherwise the thread keeps following the backend's default
+- The first message is kept across the switch from launcher to thread and sent once the thread is read
+
+State:
+- The first message of a thread just created, in the tab
+- The highest cost seen per subagent, so clearing the roster does not lower the total
+- The picked launch harness, in the per-user setting shared by all devices
+
+Facts:
+- Shown model order in the launcher: the pick, the launch's model, the project's own default, the last used model, then the backend's default
+- A launch waits until the harness catalog has answered or failed, because the chat's model is looked up in it
+- A message sent before the branches were read waits for them, so the thread starts on the branch the composer would show
+- Only image attachments of a launch reach the new thread
+- A stored harness that is no longer offered falls back to Pi without changing the setting
+- Callbacks to the owner go through a ref, so the memoized thread view stays stable across the owner's renders
 
 ## Directory
 

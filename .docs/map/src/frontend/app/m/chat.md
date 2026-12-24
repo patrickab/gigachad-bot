@@ -10,7 +10,11 @@
 
 | Name                           | Description |
 | ------------------------------ | --- |
-| [`page.tsx`](chat/page.tsx.md) | The phone's chat session `/m/chat?file=&lt;history file>` (contract mobile-ui): one saved chat in `ChatConversation`,… |
+| [`page.tsx`](chat/page.tsx.md) | The phone page `/m/chat` that shows one saved chat as a conversation. |
+
+## Entry points
+
+- [`src/frontend/app/m/chat/page.tsx`](chat/page.tsx.md) — Phone chat page `/m/chat?file=`
 
 ## Imports from
 

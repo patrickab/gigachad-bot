@@ -1,6 +1,24 @@
 # `src/frontend/contexts/tabWorkingDirectory.ts`
 
-?
+Records which folder each tab is working in, as claimed by the surface the tab shows.
+
+An agent session, factory task or workbench file belongs to a folder. The surface showing it claims that folder for its tab while mounted, so other parts of the app can ask where the tab is working.
+
+Consumes:
+- The enclosing tab's id
+
+Provides:
+- A tab's working directory, read on demand or as a value that re-renders
+- A claim that lasts as long as the claiming surface is mounted
+
+Invariants:
+- Only a surface inside a tab can claim: the claim deliberately ignores the chrome's tab
+
+State:
+- A module-level map from tab id to folder, lost on reload
+
+Facts:
+- Unmounting clears the entry only when it still holds the folder that was claimed, so a newer claim survives
 
 ## Directory
 

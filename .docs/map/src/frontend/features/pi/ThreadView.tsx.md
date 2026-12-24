@@ -1,24 +1,34 @@
 # `src/frontend/features/pi/ThreadView.tsx`
 
-One agent thread's view (docked in a side panel or filling a Pi tab): header, transcript and composer on any harness.
+The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 
-Used by the workbench drawer (docked) and the Pi tab (layout tab). Reads the thread through features/threads and plugs optional seam props (renderHeader, aside, lead, firstSubmit and others) in; it never renders the top bar itself, the owner passes renderHeader.
+Connects a live thread to the Pi tab's components, so every harness is used through the same interface. What the user submits is sorted here into messages, commands, shell runs, side questions and held follow-ups. Owners such as the Pi tab or a workbench chat add their extras (roster, search, side panels) through optional props.
 
 Consumes:
-- useThreadSelector, useThreadActions (features/threads/useThread), useHarnesses, useThreadSecrets
-- withLead, sendModeOf from @/lib/workbenchLead
-- useMarkTabActivity (contexts/TabContext)
-- ThreadTranscript, PiComposer, PiTopBar types, SecretRequestCard
+- The thread's live state and actions from the threads feature; the command list is the one thing it fetches directly
+- The harness list, for the model, thinking and harness controls
+- The composer draft store, to give text back after a failed edit or when held follow-ups are taken back
 
 Provides:
-- ThreadView, ThreadViewProps (renderHeader, composerLeading/Trailing, lead/onLeadSent, firstSubmit, aside, ...), ThreadHeaderProps (PiTopBarHeader + summary)
-- threadModelControls, piModelOf, fixedHarness, PendingPrompt
+- A docked layout for side panels and a tab layout that lifts the composer under the greeting while the thread is empty
+- Model controls built from any harness's models, handed to the caller's header
+- A launched prompt shown as a turn card until the thread itself holds it
 
 Invariants:
-- The chrome reads only selected fields; only LiveThreadTranscript reads the transcript, so a streamed delta re-renders neither header nor composer
-- `lead` leads the next non-command prompt once (withLead)
-- The view marks the tab active when a running turn ends (isRunning true to false) and when a message is submitted
-- renderHeader receives the thread's summary, tone, model controls and the transcript column; aside renders beside the column
+- The view reads single fields of the live state and only the transcript child reads the items, so a streamed delta re-renders neither header nor composer
+- A lead text goes out with one prompt only, even if its owner has not cleared it yet; commands never carry it
+- The first message is submitted once, and only after the thread is loaded
+
+State:
+- The notice, the pending compact and the lead already sent are kept in the component; the draft lives in the shared draft store under the thread's id
+
+Facts:
+- /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
+- While an earlier held follow-up is still waiting, every further message is held too, which keeps their order
+- A send refused because the engine is outdated is held instead of failing, when the owner supports follow-ups
+- A started thread shows its harness but offers no other: the engine refuses to move a thread between harnesses
+- Without a shell handler, ! commands are refused with a notice and the draft stays
+- Secret requests show as cards above the composer, not as its dialog
 
 ## Directory
 

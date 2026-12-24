@@ -1,6 +1,16 @@
 # `src/frontend/app/m/page.tsx`
 
-The phone UI's entry `/m`: a client redirect to the sessions channel (a static export has no server redirect).
+The phone UI's start page `/m`, which forwards to the list of sessions.
+Entry: Phone UI start page `/m`
+
+Consumes:
+- The sessions address from the mobile routes
+
+Provides:
+- A stable address for the phone UI
+
+Facts:
+- The redirect runs in the browser because a static export has no server redirect
 
 ## Directory
 

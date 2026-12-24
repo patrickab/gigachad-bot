@@ -1,6 +1,27 @@
 # `src/c4/payload.ts`
 
-Projects a parsed workspace into the plain JSON the backend and UI consume.
+Turns a parsed diagram workspace into the JSON the backend and UI use to draw views and list files.
+
+Every answer of the diagram service carries this shape: parse errors, element kinds, elements, drawn views and a file tree. It also produces the snapshot files that keep hand-arranged positions stored.
+
+Consumes:
+- The parsed workspace with its laid-out LikeC4 model
+- Saved positions per view, applied before node coordinates are reported
+
+Provides:
+- The model JSON the backend passes on and the UI draws
+- A snapshot file for each pinned view that still exists; views that vanished get none
+- The role of each source file (system, module, view or plain file) and the view a window opens for it
+
+Invariants:
+- A file's role follows from what it declares, never from its name
+- Connection ids are `source->target`, stable across parses, unlike LikeC4's hashed edge ids
+
+Facts:
+- Only element views are reported; other LikeC4 view types are skipped
+- A module opens its system's view first, a system its own view first
+- A view's file is null when LikeC4 generated it, such as a default `index`
+- An element's file is where it is declared; an `extend` elsewhere does not count
 
 ## Directory
 

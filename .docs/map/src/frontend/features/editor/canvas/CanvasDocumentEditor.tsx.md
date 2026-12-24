@@ -1,6 +1,27 @@
 # `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`
 
-Editor of a database-stored canvas: the collaboration hook loads and saves it.
+Full-screen editor for a canvas stored in the database, synced live with other clients.
+
+It wraps the canvas editor with loading, sync-failure and retry messages for a stored canvas. After local edits it also uploads a JPEG rendering of the canvas, the drawing image kept beside it.
+
+Consumes:
+- The canvas's collaboration, which owns loading, saving and retrying
+- The drawing store, which takes the rendered JPEG under the canvas's base name with a .jpg ending
+
+Provides:
+- Keeps the canvas editable while sync is interrupted, with a notice and a manual retry
+- A drawing JPEG refreshed one second after the last document change
+
+Invariants:
+- Only local edits may trigger the JPEG upload, otherwise every open client would render and upload it for each remote change
+
+State:
+- A ref marks whether local edits happened since the last JPEG upload
+
+Facts:
+- A canvas without strokes, texts or image frames uploads nothing, so an emptied canvas keeps its previous JPEG
+- Failed JPEG uploads are dropped silently and are retried only after the next local edit
+- The JPEG name carries no project, only the file's base name
 
 ## Directory
 

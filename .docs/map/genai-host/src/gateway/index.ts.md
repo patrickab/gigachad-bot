@@ -1,6 +1,26 @@
 # `genai-host/src/gateway/index.ts`
 
-Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage` (contract…
+Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota.
+
+Clients that speak the OpenAI chat API reach the models through these routes. The file only translates between HTTP and the completion bridge, which runs the completion and knows catalogue and quota.
+
+Consumes:
+- A completion bridge that answers either one whole completion or a stream of chunks
+- The preview model pin: while set, it replaces the model of every chat completion
+
+Provides:
+- GET /v1/models, POST /v1/chat/completions (JSON or server-sent events) and GET /usage (`refresh=1` asks for fresh quota); no answer for any other route
+- A factory that takes any bridge, so tests run without real models
+
+Invariants:
+- The request body reaches the bridge as the client sent it, apart from the pinned model
+- A failure before the first chunk keeps its HTTP status; a later one is a frame inside the 200 stream, before [DONE]
+- The signal given to the bridge aborts both when the client disconnects and when the response body is cancelled
+
+Facts:
+- Cancelling the response does not end the chunk iterator itself: the bridge has to stop on the abort signal
+- An upstream's own error body is passed through unchanged; only without one is an OpenAI-style error built
+- An error of unknown status answers 500 on the completion routes but 502 on /usage
 
 ## Directory
 

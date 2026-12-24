@@ -1,6 +1,16 @@
 # `src/frontend/features/chat/messages/SandboxOutputElement.tsx`
 
-Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links.
+Shows one result of code the chat's tools ran: an interactive figure, image, text or a download link.
+
+Consumes:
+- A sandbox output listing one or more media types with stored assets
+
+Provides:
+- The richest rendering available for the output
+
+Facts:
+- The order decides what shows: Plotly figure, image, PDF link, text, then a plain download link
+- Malformed figure data falls back to the next rendering instead of failing
 
 ## Directory
 

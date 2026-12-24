@@ -16,7 +16,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
-import { commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
+import { changelogText, commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
 import { loadTaskFiles, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { coderFirstMessage, refusesDone } from "./launch.ts";
@@ -281,7 +281,8 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       const roundGates = task.settings.lane === "fast" ? { roundGates: [] } : {};
       const gates = { gates: mergeGates, baseEnv: true, ownTests: wave !== null, ...roundGates };
       const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
-      const render = wave === null && renderFailed ? { renderFailed } : {};
+      const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
+      const render = wave === null && renderFailed ? { renderFailed, changelog } : {};
       const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent, status: mergeStatus, message, stop: () => runner.cancelled, ...gates, ...render });
       // No worktree but the wave's own lands on a wave branch.
       if (wave === null && outcome.result.kind === "merged") await pokeDependents(root, task.mainBranch);
@@ -293,8 +294,9 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       return now.filter((entry) => !atStart.has(entry)).map((entry) => entry.slice("XY ".length));
     },
     openRebase: () => rebaseInProgress(runner.run, root),
-    // A follow-up run on a done task is a commit of its own: the task title already named the first one.
-    askCommitMessage: () => !isConventionalTitle(task.title) || session.snapshot?.mergedCommit != null,
+    // A task that lands by itself is asked for its changelog entry where the repository keeps one, whatever its title. A follow-up run on a done task is
+    // a commit of its own: the task title already named the first one.
+    askCommitMessage: (inWave) => (!inWave && taskFilesNow.config.changelog) || !isConventionalTitle(task.title) || session.snapshot?.mergedCommit != null,
     inWave: async () => (await deps.wave()) !== null,
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
     mapGaps: async (paths) => {

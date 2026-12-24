@@ -1,6 +1,30 @@
 # `src/frontend/features/pi/notifications.ts`
 
-System notifications for agent thread runs, started once by `AppShell` (port of omp-web's notification rules, MIT,…
+Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer
+
+The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and opens the thread's tab.
+
+Consumes:
+- The observed list of the user's threads with their status
+- The tab state: which thread is in front, a tab's title and how to open one
+- The browser's Notification API and its permission
+
+Provides:
+- A start function that returns the stop
+- The pure comparison of two reads into run events
+
+Invariants:
+- A thread seen for the first time raises nothing, so loading the app does not notify
+- The thread the frontmost tab shows on a visible page never notifies
+
+State:
+- The last seen status per thread and the open notifications, in memory for as long as it runs
+
+Facts:
+- Notifications come only while a page is open: there is no Web Push
+- Permission is asked on the first event that would notify, not at start
+- The thread list has no abort flag, so an interrupted run reads "Finished"
+- A run that starts and ends between two reads is missed, because only status differences are seen
 
 ## Directory
 

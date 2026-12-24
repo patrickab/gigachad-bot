@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/pool/pi-slot-host.ts`
 
-The caller side of a pi-slot's host: `startAgent` runs one agent in the slot's warm pi (`pi-slot-host-runner.ts`).
+Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles.
+
+This is the caller's side of the per-folder host process that keeps Pi running between agents. It starts the host or replaces an outdated one, hands over the assignment and gives the launcher a handle to message, abort and close the agent. It also writes the facts about each launch that the factory's statistics are built from.
+
+Consumes:
+- A lease on a pi-slot: its folder, its host lock and the release to call at the end
+- The configured factory extensions: one that is missing makes the launch fail and is named
+- Pi's event stream, for retries, abnormal stops and response times
+
+Provides:
+- The socket protocol and file layout that the host process in pi-slot-host-runner.ts implements
+- A running agent whose close also releases the slot
+- A code stamp (Pi binary, factory release, extension versions) that decides whether a running host is outdated
+- Run facts of a launch: the launch itself, slot wait and agent time spans, provider events
+
+Invariants:
+- One socket connection is one assignment; a connection lost without a close counts as a close, so a dead caller frees the host
+- The launch fact is written before the agent starts, so later facts of the session find its wave
+- An end reported by the host counts only when its handled count equals the messages sent so far
+
+State:
+- In memory per run: undelivered events and the last end; the events have a single reader
+
+Facts:
+- The socket path must stay under the unix limit of 108 bytes; a long factory home makes launches fail as `invalid`
+- `import.meta.dirname` is used because Bun's `import.meta.dir` is wrong when the file is loaded inside Pi
+- A release is an exported tree without git, so its commit is read from the `releases/<commit>` folder name; only a checkout asks git
+- Time spans are recorded for agents of a wave only
+- One failed response records two provider events, `stop_reason` and its kind, so summing kinds counts an incident twice
+- A response slower than 180 s counts as a slow response; a retry's clock starts after its delay
 
 ## Directory
 
@@ -32,7 +61,7 @@ The caller side of a pi-slot's host: `startAgent` runs one agent in the slot's w
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEvent`](#interface-PiEvent) | type | ×10 | ×29 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:38` |
+| [`PiEvent`](#interface-PiEvent) | type | ×10 | ×30 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:38` |
 | [`Assignment`](#interface-Assignment) | interface | ×3 | ×6 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:26-35` |
 | [`isAssistantEnd`](#interface-isAssistantEnd) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:337` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:50-58` |
@@ -52,7 +81,7 @@ The caller side of a pi-slot's host: `startAgent` runs one agent in the slot's w
 
 <a id="interface-PiEvent"></a>
 
-**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:38` · type · ×10 files · ×29 uses
+**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:38` · type · ×10 files · ×30 uses
 
 ```ts
 export type PiEvent

@@ -1,6 +1,20 @@
 # `packages/memory-store/ts/repo_map/visualize/client/sidebar-lib.ts`
 
-The sidebar's pure logic: the file tree model of a graph document and the rows a set of open directories shows.
+Turns a repository graph into the explorer sidebar's file tree and the rows visible for a set of open directories.
+
+Consumes:
+- Node ids as paths, a directory's ending in "/" and the root being "/"
+
+Provides:
+- A sorted tree: directories before files, each group by name in code-unit order
+- Only the rows of open directories, so a tree of thousands of files stays cheap to show
+
+Invariants:
+- Every node's parent directory is a node of the same graph, and so is the root; otherwise building the tree throws
+- No DOM access, so tests run without a browser
+
+Facts:
+- The root row is always shown and carries the repository's name
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/features/chat/composer/ToolMenuItem.tsx`
 
-?
+Rows and section headings of the message box's tool menu, each row a switch.
+
+Provides:
+- A toggle row and a titled group of rows
+
+Facts:
+- The check mark carries the on state, not a color, because the palette is monochrome
 
 ## Directory
 

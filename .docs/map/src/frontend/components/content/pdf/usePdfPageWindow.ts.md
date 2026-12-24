@@ -1,6 +1,26 @@
 # `src/frontend/components/content/pdf/usePdfPageWindow.ts`
 
-?
+Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
+
+Pages within two viewport heights of the visible area are drawn in full, and pages much further out keep a low-resolution picture, so scrolling never shows a blank page. The pictures are rendered one at a time while scrolling rests, so they never compete with visible pages.
+
+Consumes:
+- Page elements that register themselves and carry their number in `data-page-number`
+- Scroll reports and the current page from the viewer
+
+Provides:
+- The sets of pages to draw and to keep a picture of
+- The single page whose picture should render next, nearest to the current page first
+
+Invariants:
+- At most one small picture renders at a time, and only after scrolling rested for 120 ms
+- A page that gets drawn or leaves the kept band is dropped as target, which cancels its render
+
+State:
+- The page sets live in React state; registered elements and pages whose picture is settled live in refs
+
+Facts:
+- A hidden scroller, such as an inactive tab, reports nothing visible; those reports are ignored so its pages stay as they are
 
 ## Directory
 

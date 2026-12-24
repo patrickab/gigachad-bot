@@ -10,14 +10,14 @@
 
 | Name                                                                          | Description |
 | ----------------------------------------------------------------------------- | --- |
-| [`CanvasAddMenu.tsx`](attachments/CanvasAddMenu.tsx.md)                       | The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it. |
-| [`CanvasAttachmentWindow.tsx`](attachments/CanvasAttachmentWindow.tsx.md)     | ? |
-| [`CanvasDocumentAttachment.tsx`](attachments/CanvasDocumentAttachment.tsx.md) | Read-only canvas view of a generated chat artifact: a Mermaid or markmap note, or a Plotly figure. |
-| [`CanvasFrameView.tsx`](attachments/CanvasFrameView.tsx.md)                   | A page or image frame on the canvas: pointer-transparent content with drag band, resize corner and delete button. |
-| [`canvasTransfer.ts`](attachments/canvasTransfer.ts.md)                       | ? |
-| [`useCanvasAttachments.ts`](attachments/useCanvasAttachments.ts.md)           | ? |
-| [`useCanvasInsert.ts`](attachments/useCanvasInsert.ts.md)                     | Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images. |
-| [`useCanvasScreenshot.ts`](attachments/useCanvasScreenshot.ts.md)             | Canvas screenshots: rasterizes a canvas rectangle, hands it to the capture context and copies it as PNG. |
+| [`CanvasAddMenu.tsx`](attachments/CanvasAddMenu.tsx.md)                       | The canvas's plus menu: places pages, project files, architecture diagrams and other canvases on it. |
+| [`CanvasAttachmentWindow.tsx`](attachments/CanvasAttachmentWindow.tsx.md)     | A live window on the canvas showing a PDF, document, architecture diagram or nested canvas. |
+| [`CanvasDocumentAttachment.tsx`](attachments/CanvasDocumentAttachment.tsx.md) | Shows a Markdown note or a Plotly plot read-only inside a canvas window. |
+| [`CanvasFrameView.tsx`](attachments/CanvasFrameView.tsx.md)                   | Draws a page or an image lying on the canvas, with its move, resize and delete controls. |
+| [`canvasTransfer.ts`](attachments/canvasTransfer.ts.md)                       | Lets selected ink be dragged from one canvas into another, such as into or out of a nested canvas window. |
+| [`useCanvasAttachments.ts`](attachments/useCanvasAttachments.ts.md)           | Manages frames and attachment windows once they are on the canvas: size ratio, title, fullscreen, removal. |
+| [`useCanvasInsert.ts`](attachments/useCanvasInsert.ts.md)                     | Puts new content on a canvas: pages, images, attachment windows and images pasted from the clipboard. |
+| [`useCanvasScreenshot.ts`](attachments/useCanvasScreenshot.ts.md)             | Captures a dragged rectangle of the canvas as a PNG, for the clipboard and the canvas's chat. |
 
 ## Imports from
 

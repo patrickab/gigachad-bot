@@ -1,6 +1,22 @@
 # `src/backend/reverse_proxy.py`
 
-Reverse-proxy plumbing shared by the factory preview gate and the Jupyter proxy route.
+Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser.
+
+Consumes:
+- An upstream answer or WebSocket the caller has already opened
+- The rule for which headers may be forwarded
+
+Provides:
+- Unbuffered relay of an HTTP answer, which closes the upstream when done
+- Two-way WebSocket relay that ends and closes both sides when either closes
+
+Invariants:
+- Repeated headers such as several `set-cookie` stay separate, so raw headers are written instead of a mapping
+- The browser's WebSocket is accepted only here, with the subprotocol the upstream chose: callers must not accept it before
+
+Facts:
+- Access checks are the caller's job; nothing here checks who asks
+- The preview gate forwards `OPTIONS`, the Jupyter proxy's method list leaves it out
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/plan/feedback.ts`
 
-Feedback the agents give about the factory's work (`pi/feedback-tool.ts`): one brainstorm `feedback` record per entry,…
+Keeps what agents report as having cost them time or context, filed under the plan they worked for.
+
+Agents can say what slowed them down while working for the factory. Each entry becomes a brainstorm record linked to its plan, so reports and wave answers can show it.
+
+Consumes:
+- The plan store's state and the plan record of the same name in its brainstorm
+
+Provides:
+- Whether an entry was stored: false when there is no plan to keep it, which is no error
+- A wave's feedback entries, oldest first
+- The lookup from a plan store to its plan record, which the plan's points use as well
+
+Invariants:
+- Feedback records are only added, never edited here
+
+Facts:
+- Feedback of work without a plan is not stored: it stays only in the task's session
+- A missing plan record reads as no plan, while any other failure is thrown
+- Empty strings stand for absent values in the log and are turned back into null when read
 
 ## Directory
 

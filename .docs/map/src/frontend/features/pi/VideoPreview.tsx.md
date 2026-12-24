@@ -1,6 +1,22 @@
 # `src/frontend/features/pi/VideoPreview.tsx`
 
-?
+Shows the video frames a model was given for a pasted video, with their times and the file's metadata
+
+A Pi extension outside this repository turns a pasted video into still frames and stores them in the transcript as a `video-preview` message. This file draws such a message as a grid of frames, so the reader sees what the model saw.
+
+Consumes:
+- `video-preview` custom messages with `details.videos`, written by the user's video-paste Pi extension
+
+Provides:
+- The transcript renderer of `video-preview` messages, registered when the module is imported
+- A reusable card for one previewed video
+
+Invariants:
+- If any video of a message is malformed the whole message falls through to the next renderer
+
+Facts:
+- Two stored formats are read: timed frames, and the single 4x3 grid image of older sessions, which has no time
+- Images are inline base64 data URLs from the session, so they bypass next/image
 
 ## Directory
 

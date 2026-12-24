@@ -1,6 +1,31 @@
 # `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`
 
-?
+A live window on the canvas showing a PDF, document, architecture diagram or nested canvas.
+
+It is the card around the content: title bar, rename, fullscreen, remove and resize, plus the choice of viewer per kind of attachment. The windows are interactive HTML lying over the canvas and are not part of exports.
+
+Consumes:
+- Zoom, last settled zoom and pan of the canvas, to position itself over the SVG
+- The attachment kind's traits, which say whether its height is free or follows the content
+- A function that renders a nested canvas, passed in to avoid an import cycle with the editor
+
+Provides:
+- A marker attribute on the window body that camera and screenshot code use to recognise attachment content
+- The canvas's pen settings for writing on a PDF with a stylus
+
+Invariants:
+- Fullscreen only restyles the wrapper: remounting the body would lose the state of the editor inside
+- The window body is memoized without the pan offset, so panning must not add changing props to it
+- The title bar height constant must match the rendered bar, because fixed-height bodies subtract it
+
+State:
+- Title editing and the lifted look during a drag
+
+Facts:
+- PDFs are laid out at the settled zoom and scaled by CSS in between, so a zoom gesture does not rasterize all pages per frame
+- Interactive windows use their real screen size without a transform, so pointer coordinates stay exact
+- PDF layout width is capped because the viewer renders no wider than 900 px
+- During screenshot mode the window ignores the pointer, so a capture can be dragged across it
 
 ## Directory
 

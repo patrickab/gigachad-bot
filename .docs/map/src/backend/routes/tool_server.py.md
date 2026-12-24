@@ -1,18 +1,34 @@
 # `src/backend/routes/tool_server.py`
 
-Internal routes pi-host calls: secret requests, allow-listed secrets, UI parts, status items, thread config records.
+Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging.
 
-Authenticated only by pi-host's bearer token. Secret names and values come from the global allow list (lib.secret_allow_list) and per-thread requests (lib.thread_secrets). pi-host reads each thread's config record here before every turn and creates one only to adopt a thread that has none (contract thread-config).
+Agent threads run in genai-host, a separate service whose tool server offers them the app's own tools. When such a tool needs the user, stored data or a workspace action, genai-host calls these routes; people and browsers never do.
 
 Consumes:
-- pi-host bearer token
-- lib.secret_allow_list
-- lib.thread_secrets, lib.thread_ui_parts, lib.thread_tool_status and lib.thread_configs through deps.py's Secrets, UiParts, ToolStatus and Configs dependencies
+- genai-host's bearer token from its token file, the only accepted authentication
+- Thread stores for secret requests, UI-only parts, tool status and configuration
+- The owner's allow list of secrets that may be resolved by name
+- The plugins of the projects a workspace folder belongs to, run by the plugin service
 
 Provides:
-- /api/internal/tools/secrets/names, /secrets/resolve, secret requests, ui parts, thread items
-- GET /threads/{id}/config: {role, deviations}; 404 without a record
-- POST /threads/{id}/config {role, deviations}: 201 creates; 409 when a record exists (never overwritten); 404 for an unregistered thread; 422 for unknown deviation keys or a bad role name
+- Secret requests that wait until the user answers, declines or the timeout passes
+- A thread's configuration record, which genai-host reads before every turn
+- Review and merge of the workspace the calling agent works in, with refusals worded so the agent can act on them
+- Listing and calling the project's plugins for a thread
+
+Invariants:
+- The token check runs on every route; without a token file everything answers 401, and Tailnet identity never lets anyone in
+- Only `/secrets/resolve` answers a secret's value; nothing here may log a body or put a value into an error message
+- Creating a configuration record never overwrites one: it answers 409 and the existing record stays
+- A secret handle resolves only together with its thread's id
+
+Facts:
+- A secret request holds its HTTP call open until settled, 10 minutes by default and at most an hour
+- The two resolve bodies forbid extra keys, so a body naming both a secret and a handle is refused
+- A status item sets or clears a stored line, while a notice is only relayed live and never stored
+- The plain plugin list runs no plugin code; the list with actions starts each plugin's server
+- Plugins are looked up from the workspace's main checkout, so a thread in a worktree gets its project's plugins
+- UI-only parts arrive already masked by genai-host and are stored as sent
 
 ## Directory
 
@@ -49,16 +65,16 @@ Provides:
 | [`DEFAULT_REQUEST_TIMEOUT_SECONDS`](#interface-DEFAULT_REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:47` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:48` |
 | [`NoticeItem`](#interface-NoticeItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:137-142` |
-| [`PluginAction`](#interface-PluginAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:267-270` |
-| [`PluginCall`](#interface-PluginCall) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:286-290` |
-| [`PluginCallResult`](#interface-PluginCallResult) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:293-294` |
+| [`PluginAction`](#interface-PluginAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:275-278` |
+| [`PluginCall`](#interface-PluginCall) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:294-298` |
+| [`PluginCallResult`](#interface-PluginCallResult) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:301-302` |
 | [`ResolveByHandle`](#interface-ResolveByHandle) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:91-95` |
 | [`ResolveByName`](#interface-ResolveByName) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:85-88` |
 | [`ResolvedSecret`](#interface-ResolvedSecret) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:98-99` |
 | [`SecretNames`](#interface-SecretNames) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:81-82` |
 | [`SecretRequestAnswer`](#interface-SecretRequestAnswer) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:76-78` |
 | [`SecretRequestBody`](#interface-SecretRequestBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:70-73` |
-| [`StartedReview`](#interface-StartedReview) | class | ×0 | ×0 | The review's number since the user last had a say, and how many the agent may start. | `src/backend/routes/tool_server.py:203-207` |
+| [`StartedReview`](#interface-StartedReview) | class | ×0 | ×0 | The review's number since the user last had a say, and how many the agent may start. | `src/backend/routes/tool_server.py:209-213` |
 | [`StatusItem`](#interface-StatusItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:117-121` |
 | [`ThreadItemBody`](#interface-ThreadItemBody) | class | ×0 | ×0 | harness-bridge's `ThreadItemPart` but its `session` (the path names the thread). | `src/backend/routes/tool_server.py:145-149` |
 | [`ToolServerOrigin`](#interface-ToolServerOrigin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:112-114` |
@@ -67,22 +83,23 @@ Provides:
 | [`UrlAction`](#interface-UrlAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:131-134` |
 | [`WORKSPACE_REFUSALS`](#interface-WORKSPACE_REFUSALS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:50-54` |
 | [`WidgetView`](#interface-WidgetView) | class | ×0 | ×0 | One version of a page `show_widget` shows. | `src/backend/routes/tool_server.py:169-174` |
-| [`WorkspacePlugin`](#interface-WorkspacePlugin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:273-279` |
-| [`WorkspacePlugins`](#interface-WorkspacePlugins) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:282-283` |
-| [`WorkspaceReviewBody`](#interface-WorkspaceReviewBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:199-200` |
-| [`get_plugin_actions`](#interface-get_plugin_actions) | function | ×0 | ×0 | The same with each plugin's actions, which starts their servers. | `src/backend/routes/tool_server.py:315-327` |
-| [`get_plugins`](#interface-get_plugins) | function | ×0 | ×0 | The plugins a thread in *workspace* can use; runs none of their code. | `src/backend/routes/tool_server.py:307-311` |
-| [`get_secret_names`](#interface-get_secret_names) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:245-247` |
-| [`get_thread_config`](#interface-get_thread_config) | function | ×0 | ×0 | The thread's role and deviations; 404 when it has no record. | `src/backend/routes/tool_server.py:226-231` |
+| [`WorkspaceMergeBody`](#interface-WorkspaceMergeBody) | class | ×0 | ×0 | The agent's changelog entry of the work, empty when it wrote none. | `src/backend/routes/tool_server.py:199-202` |
+| [`WorkspacePlugin`](#interface-WorkspacePlugin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:281-287` |
+| [`WorkspacePlugins`](#interface-WorkspacePlugins) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:290-291` |
+| [`WorkspaceReviewBody`](#interface-WorkspaceReviewBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:205-206` |
+| [`get_plugin_actions`](#interface-get_plugin_actions) | function | ×0 | ×0 | The same with each plugin's actions, which starts their servers. | `src/backend/routes/tool_server.py:323-335` |
+| [`get_plugins`](#interface-get_plugins) | function | ×0 | ×0 | The plugins a thread in *workspace* can use; runs none of their code. | `src/backend/routes/tool_server.py:315-319` |
+| [`get_secret_names`](#interface-get_secret_names) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:253-255` |
+| [`get_thread_config`](#interface-get_thread_config) | function | ×0 | ×0 | The thread's role and deviations; 404 when it has no record. | `src/backend/routes/tool_server.py:234-239` |
 | [`get_widget`](#interface-get_widget) | function | ×0 | ×0 | The widget's newest version, which an edit changes; 404 when the thread has no such widget. | `src/backend/routes/tool_server.py:178-183` |
-| [`post_plugin_call`](#interface-post_plugin_call) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:331-338` |
-| [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of an allow-listed name, or of an answered request's handle of that thread. | `src/backend/routes/tool_server.py:251-264` |
+| [`post_plugin_call`](#interface-post_plugin_call) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:339-346` |
+| [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of an allow-listed name, or of an answered request's handle of that thread. | `src/backend/routes/tool_server.py:259-272` |
 | [`post_secret_request`](#interface-post_secret_request) | function | ×0 | ×0 | Open a request in the thread's secrets card and answer once it settles or times out (then declined). | `src/backend/routes/tool_server.py:153-158` |
-| [`post_thread_config`](#interface-post_thread_config) | function | ×0 | ×0 | Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged. | `src/backend/routes/tool_server.py:235-241` |
+| [`post_thread_config`](#interface-post_thread_config) | function | ×0 | ×0 | Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged. | `src/backend/routes/tool_server.py:243-249` |
 | [`post_thread_item`](#interface-post_thread_item) | function | ×0 | ×0 | Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either. | `src/backend/routes/tool_server.py:187-196` |
 | [`post_ui_part`](#interface-post_ui_part) | function | ×0 | ×0 | Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`. | `src/backend/routes/tool_server.py:162-166` |
-| [`post_workspace_merge`](#interface-post_workspace_merge) | function | ×0 | ×0 | Merge the workspace without review and gates once the agent's running turn ended. | `src/backend/routes/tool_server.py:219-222` |
-| [`post_workspace_review`](#interface-post_workspace_review) | function | ×0 | ×0 | Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`). | `src/backend/routes/tool_server.py:211-215` |
+| [`post_workspace_merge`](#interface-post_workspace_merge) | function | ×0 | ×0 | Merge the workspace without review and gates once the agent's running turn ended. | `src/backend/routes/tool_server.py:226-230` |
+| [`post_workspace_review`](#interface-post_workspace_review) | function | ×0 | ×0 | Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`). | `src/backend/routes/tool_server.py:217-222` |
 | [`require_genai_host_token`](#interface-require_genai_host_token) | function | ×0 | ×0 | 401 unless the request carries genai-host's full bearer token; without a token file nobody is let in. | `src/backend/routes/tool_server.py:57-64` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:67` |
 
@@ -120,7 +137,7 @@ class NoticeItem(ContractModel)
 
 <a id="interface-PluginAction"></a>
 
-**`PluginAction`** · `src/backend/routes/tool_server.py:267-270` · class · ×0 files · ×0 uses
+**`PluginAction`** · `src/backend/routes/tool_server.py:275-278` · class · ×0 files · ×0 uses
 
 ```python
 class PluginAction(ContractModel)
@@ -128,7 +145,7 @@ class PluginAction(ContractModel)
 
 <a id="interface-PluginCall"></a>
 
-**`PluginCall`** · `src/backend/routes/tool_server.py:286-290` · class · ×0 files · ×0 uses
+**`PluginCall`** · `src/backend/routes/tool_server.py:294-298` · class · ×0 files · ×0 uses
 
 ```python
 class PluginCall(ContractModel)
@@ -136,7 +153,7 @@ class PluginCall(ContractModel)
 
 <a id="interface-PluginCallResult"></a>
 
-**`PluginCallResult`** · `src/backend/routes/tool_server.py:293-294` · class · ×0 files · ×0 uses
+**`PluginCallResult`** · `src/backend/routes/tool_server.py:301-302` · class · ×0 files · ×0 uses
 
 ```python
 class PluginCallResult(ContractModel)
@@ -192,7 +209,7 @@ class SecretRequestBody(ContractModel)
 
 <a id="interface-StartedReview"></a>
 
-**`StartedReview`** · `src/backend/routes/tool_server.py:203-207` · class · ×0 files · ×0 uses
+**`StartedReview`** · `src/backend/routes/tool_server.py:209-213` · class · ×0 files · ×0 uses
 
 ```python
 class StartedReview(ContractModel)
@@ -270,9 +287,19 @@ class WidgetView(ContractModel)
 
 One version of a page `show_widget` shows.
 
+<a id="interface-WorkspaceMergeBody"></a>
+
+**`WorkspaceMergeBody`** · `src/backend/routes/tool_server.py:199-202` · class · ×0 files · ×0 uses
+
+```python
+class WorkspaceMergeBody(ContractModel)
+```
+
+The agent's changelog entry of the work, empty when it wrote none.
+
 <a id="interface-WorkspacePlugin"></a>
 
-**`WorkspacePlugin`** · `src/backend/routes/tool_server.py:273-279` · class · ×0 files · ×0 uses
+**`WorkspacePlugin`** · `src/backend/routes/tool_server.py:281-287` · class · ×0 files · ×0 uses
 
 ```python
 class WorkspacePlugin(ContractModel)
@@ -280,7 +307,7 @@ class WorkspacePlugin(ContractModel)
 
 <a id="interface-WorkspacePlugins"></a>
 
-**`WorkspacePlugins`** · `src/backend/routes/tool_server.py:282-283` · class · ×0 files · ×0 uses
+**`WorkspacePlugins`** · `src/backend/routes/tool_server.py:290-291` · class · ×0 files · ×0 uses
 
 ```python
 class WorkspacePlugins(ContractModel)
@@ -288,15 +315,15 @@ class WorkspacePlugins(ContractModel)
 
 <a id="interface-WorkspaceReviewBody"></a>
 
-**`WorkspaceReviewBody`** · `src/backend/routes/tool_server.py:199-200` · class · ×0 files · ×0 uses
+**`WorkspaceReviewBody`** · `src/backend/routes/tool_server.py:205-206` · class · ×0 files · ×0 uses
 
 ```python
-class WorkspaceReviewBody(ContractModel)
+class WorkspaceReviewBody(WorkspaceMergeBody)
 ```
 
 <a id="interface-get_plugin_actions"></a>
 
-**`get_plugin_actions`** · `src/backend/routes/tool_server.py:315-327` · function · ×0 files · ×0 uses
+**`get_plugin_actions`** · `src/backend/routes/tool_server.py:323-335` · function · ×0 files · ×0 uses
 
 ```python
 async def get_plugin_actions(workspace: str) -> WorkspacePlugins
@@ -306,7 +333,7 @@ The same with each plugin's actions, which starts their servers.
 
 <a id="interface-get_plugins"></a>
 
-**`get_plugins`** · `src/backend/routes/tool_server.py:307-311` · function · ×0 files · ×0 uses
+**`get_plugins`** · `src/backend/routes/tool_server.py:315-319` · function · ×0 files · ×0 uses
 
 ```python
 def get_plugins(workspace: str) -> WorkspacePlugins
@@ -316,7 +343,7 @@ The plugins a thread in *workspace* can use; runs none of their code.
 
 <a id="interface-get_secret_names"></a>
 
-**`get_secret_names`** · `src/backend/routes/tool_server.py:245-247` · function · ×0 files · ×0 uses
+**`get_secret_names`** · `src/backend/routes/tool_server.py:253-255` · function · ×0 files · ×0 uses
 
 ```python
 async def get_secret_names() -> SecretNames
@@ -324,7 +351,7 @@ async def get_secret_names() -> SecretNames
 
 <a id="interface-get_thread_config"></a>
 
-**`get_thread_config`** · `src/backend/routes/tool_server.py:226-231` · function · ×0 files · ×0 uses
+**`get_thread_config`** · `src/backend/routes/tool_server.py:234-239` · function · ×0 files · ×0 uses
 
 ```python
 async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig
@@ -344,7 +371,7 @@ The widget's newest version, which an edit changes; 404 when the thread has no s
 
 <a id="interface-post_plugin_call"></a>
 
-**`post_plugin_call`** · `src/backend/routes/tool_server.py:331-338` · function · ×0 files · ×0 uses
+**`post_plugin_call`** · `src/backend/routes/tool_server.py:339-346` · function · ×0 files · ×0 uses
 
 ```python
 async def post_plugin_call(body: PluginCall) -> PluginCallResult
@@ -352,7 +379,7 @@ async def post_plugin_call(body: PluginCall) -> PluginCallResult
 
 <a id="interface-post_resolve"></a>
 
-**`post_resolve`** · `src/backend/routes/tool_server.py:251-264` · function · ×0 files · ×0 uses
+**`post_resolve`** · `src/backend/routes/tool_server.py:259-272` · function · ×0 files · ×0 uses
 
 ```python
 async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) -> ResolvedSecret
@@ -372,7 +399,7 @@ Open a request in the thread's secrets card and answer once it settles or times 
 
 <a id="interface-post_thread_config"></a>
 
-**`post_thread_config`** · `src/backend/routes/tool_server.py:235-241` · function · ×0 files · ×0 uses
+**`post_thread_config`** · `src/backend/routes/tool_server.py:243-249` · function · ×0 files · ×0 uses
 
 ```python
 async def post_thread_config(thread_id: str, body: ThreadConfig, configs: Configs) -> ThreadConfig
@@ -402,17 +429,17 @@ Store a tool call's output for people in the thread; its subscribed sockets hear
 
 <a id="interface-post_workspace_merge"></a>
 
-**`post_workspace_merge`** · `src/backend/routes/tool_server.py:219-222` · function · ×0 files · ×0 uses
+**`post_workspace_merge`** · `src/backend/routes/tool_server.py:226-230` · function · ×0 files · ×0 uses
 
 ```python
-async def post_workspace_merge(thread_id: str) -> None
+async def post_workspace_merge(thread_id: str, body: WorkspaceMergeBody | None = None) -> None
 ```
 
 Merge the workspace without review and gates once the agent's running turn ended.
 
 <a id="interface-post_workspace_review"></a>
 
-**`post_workspace_review`** · `src/backend/routes/tool_server.py:211-215` · function · ×0 files · ×0 uses
+**`post_workspace_review`** · `src/backend/routes/tool_server.py:217-222` · function · ×0 files · ×0 uses
 
 ```python
 async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> StartedReview

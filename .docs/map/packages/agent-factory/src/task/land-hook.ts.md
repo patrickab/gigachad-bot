@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/task/land-hook.ts`
 
-What follows a landing once a target branch fast-forwarded: a plan's landing (`plans.finish`) and a lone task's merge…
+Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
+
+Once a plan, a lone task or a workspace has landed, the target is pushed and the commands of `hooks.after_land` run in a detached process, so they may outlive whoever landed. Merges into a wave's or plan's own branch trigger none of this. The session that declared the landing is told of the hook's end and of a refused push in one notice.
+
+Consumes:
+- The repository's factory config: `push` and the after-land commands
+- The branch's upstream as git tracks it
+- The background job framework, for the runner's lock, start and state
+
+Provides:
+- A push outcome worded for the task record and plan result; a refused push is reported, never thrown
+- A push of a plan branch to the target's remote, so another repository's plan can pin its commit
+- At most one hook run per landing, also across restarts
+- The ended hooks of a session with exit code and last output lines, for its notices
+
+Invariants:
+- The hook id derives from repository, branch and commit, and its declaration is created exclusively before the job starts
+- The runner writes the exit file before it gives up its lock, else an ended hook would read as interrupted
+
+State:
+- `land-hooks/` in the factory home: `<id>.json` the declaration, `<id>.log` the output, `<id>.exit` the exit code
+
+Facts:
+- The file is also the runner process: started directly with a hook id it runs that hook's commands
+- A start that fails removes the declaration again, so a later start can run the hook
+- A refused push starts a job even without commands: it only carries the notice
+- Commands run in order and stop at the first failure; one that cannot be started counts as exit 127
+- Git's credentials prompt is turned off for pushes, since nobody could answer it
 
 ## Directory
 

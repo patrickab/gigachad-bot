@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/actions/actions-notices.ts`
 
-The notices namespace: the notifier's look in the core (contract plugin-calls). `notices.pending` claims what is due to…
+Actions with which the Pi plugin fetches the notices due to a session, each delivered only once
+
+Notices tell a session that background work ended or needs an answer. The plugin inside the agent's process keeps none itself: it asks here, sends what it is given, retries the interrupted work it is told of and asks again.
+
+Consumes:
+- The notices of all namespaces, handed in as a function by the module that assembles them
+- What only the plugin knows: the session, its last turn and the ids it need not read again
+
+Provides:
+- Due notices, retries and what the plugin draws and watches
+- A claim on a waited scout's report, true only for the first caller
+
+Invariants:
+- Every notice answered is claimed, so no other call answers it again
+- Neither action has a view, so no agent is offered them
+
+Facts:
+- The look claims, so it counts as a mutating action: calling it by hand takes notices away from the session
 
 ## Directory
 

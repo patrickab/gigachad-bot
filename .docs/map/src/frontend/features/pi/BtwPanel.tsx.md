@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/BtwPanel.tsx`
 
-The `/btw` side-question panel, drawn as a pinned tab of the tab's file panel (`PinnedPanel`, a portal).
+File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed.
+
+A `/btw` question is asked beside a thread and answered in a fork of it. This view draws those forks and hands follow-up, cancel and dismiss back to the caller.
+
+Consumes:
+- The thread's side-question forks, oldest first; the last one is treated as current
+
+Provides:
+- A pinned file panel tab that exists only while a side question does and is revealed by each new question
+
+Invariants:
+- The follow-up input is disabled while the current question streams
+- Closing the tab, its close button and Escape in the input all dismiss the current side question, not just hide it
+
+State:
+- The follow-up draft, reset when another side question becomes current
+
+Facts:
+- An earlier side question whose first answer failed shows no error in the collapsed list; only its follow-ups' errors show there
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `src/frontend/features/factory/useFactoryRepos.ts`
 
-The repositories registered with the factory, read once while enabled; empty while the backend is down.
+Finds the factory's registered repository for a folder, registering the folder first when needed
+
+Consumes:
+- Factory commands `repos.list` and `repos.add`
+
+Provides:
+- A lookup from a directory to the path the factory knows it by
+
+State:
+- The list of registered repositories, loaded while enabled and replaced after a registration
+
+Facts:
+- Calling the lookup can change the factory: an unknown directory is registered
+- The lookup returns the factory's spelling of the path; trailing slashes are ignored when comparing
+- A failed list load is silent, so every directory then counts as unknown and is sent to `repos.add`
 
 ## Directory
 

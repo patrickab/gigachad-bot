@@ -1,6 +1,23 @@
 # `src/frontend/features/mobile/thread/TranscriptList.tsx`
 
-The phone's scrolling transcript of one agent thread, smooth on thousands of items without a virtualization library.
+The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items.
+
+Consumes:
+- The live transcript of the thread: finished items, the one being streamed and the run status
+
+Provides:
+- Follows new content while the reader is at the bottom and holds still when scrolled up
+- Showing earlier items keeps the reader's place
+
+Invariants:
+- Streamed text re-renders only the streaming row; this relies on rows being memoised per item
+
+State:
+- How many items are shown, in component state, starting at the newest 200
+
+Facts:
+- Off-screen rows skip layout and paint through CSS instead of a virtualization library
+- The scroll height before earlier items are added must be recorded first, else the view jumps
 
 ## Directory
 

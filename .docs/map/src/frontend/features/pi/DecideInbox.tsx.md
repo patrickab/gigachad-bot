@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/DecideInbox.tsx`
 
-The Factory sidebar's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding…
+Inbox in the factory panel of everything that waits on the owner; each row expands to the control that answers it.
+
+Agents ask the owner questions in different ways: an open brainstorm question, a plan awaiting approval, or a structured ask with options and a recommendation. This list gathers them, so the owner answers in one place instead of searching the cards.
+
+Consumes:
+- The inbox items, ordered and worded by the decide inbox model
+- The backend endpoint that stores an answer to a structured ask and reports its delivery
+- The brainstorm cards' answer field and answer recording
+
+Provides:
+- Answering of brainstorm questions and structured asks; a plan approval only opens the plan's document, where Approve sits
+- A `data-decision-id` attribute per row, which the panel uses to scroll to an item
+
+Invariants:
+- Which row is expanded is held by the caller, so a card's link can open a row
+- Choosing an ask's option sends the option's index; an own answer sends text
+
+State:
+- Each row holds its last error; an expanded ask holds the draft of the owner's own answer
+
+Facts:
+- An ask answer can be stored yet fail to reach the session: that shows as an error and does not call the answered callback, so the message stays until the next read drops the row
+- The list does not reload brainstorm items after an answer; they refresh through the factory's notices
 
 ## Directory
 

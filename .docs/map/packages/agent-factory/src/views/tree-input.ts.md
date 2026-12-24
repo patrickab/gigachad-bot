@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/views/tree-input.ts`
 
-The factory tree's input (`treeInput`, contract wave-metrics-specification-40/assembly): the one assembly of…
+Gathers from the factory's state everything the work tree and agents table show, and what notifications judge.
+
+The wave listing and the Pi panel must show the same picture, so both get their data from this one assembly. It reads waves, plans, tasks outside waves, scouts, workspaces and the session's brainstorm, and hands them on as plain input to the pure view model.
+
+Consumes:
+- Task, wave, plan, scout and workspace records of the factory
+- Brainstorm plan records, which say which plan stores form one plan
+
+Provides:
+- The tree's input for a listing, optionally widened to all a session ever started
+- For the notifier: the session's own tasks and waves, its tree input, and other sessions' work on the same repositories
+- The agents of a task outside a wave
+
+Invariants:
+- A session's own work is what it started plus the plan waves declared without an origin in its repository
+- Every plan store of the waves, ended waves and plans gets an identity: the tree reads it without a check
+- Waves settled by the notifier are not looked at again, but their plans still join the tree
+
+Facts:
+- An ended wave without a kept record is recomputed from its session files; when that fails it is reported as unknown instead of failing the listing
+- A plan store no brainstorm plan claims counts as a plan of its own
+- Without a repository every open workspace joins, not only those of the session's repositories
 
 ## Directory
 

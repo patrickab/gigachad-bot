@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/PanelToggleButton.tsx`
 
-?
+Icon button that opens or closes a side panel, its icon and name following side and state.
+
+Provides:
+- Separate accessible names for opening and closing, given by the owner of the panel
 
 ## Directory
 

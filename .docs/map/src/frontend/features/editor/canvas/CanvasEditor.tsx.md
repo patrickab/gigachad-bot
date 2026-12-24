@@ -1,6 +1,31 @@
 # `src/frontend/features/editor/canvas/CanvasEditor.tsx`
 
-The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or bound to a collaboration.
+The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar.
+
+Every place that shows an editable desktop canvas mounts this component: scratch, stored, file-based, shared and nested canvases. It holds no document of its own: it wires the hooks for camera, history, ink, selection and attachments together and reports each edit to its owner. A second variant in the file binds the same editor to a live collaboration.
+
+Consumes:
+- A canvas document and a change callback from its owner, which does the persisting
+- The zoom of the canvas embedding it, so nested content magnifies with its window
+- Whether its tab is frontmost, which gates the window-level key and paste listeners
+
+Provides:
+- One editing surface that behaves the same for every way a canvas is stored
+- Nested canvas windows: inline contents edit through the parent document, a referenced file opens its own collaboration
+- A collaboration-bound editor for file-backed windows and share links
+
+Invariants:
+- Camera state is local; every document edit goes through the change callback
+- The body of a nested canvas is passed down to the attachment window as a function: importing the editor there would create an import cycle
+- Frames and strokes share one transformed SVG group, so ink always lies over frame content
+- File-backed canvas windows stop opening at nesting depth 2, otherwise two canvases embedding each other would recurse forever
+
+Facts:
+- Undo and redo drop the stroke selection, because a restore can bring back or remove strokes under the highlight
+- The empty document for a nested canvas without contents must stay one shared constant: a fresh one per render would reset the nested editor's identity
+- Attachments get their own top bar scope, so nested canvases, diagrams and PDFs do not put controls into the bar this canvas uses
+- Attachment windows and text notes are HTML positioned over the SVG and get zoom and pan as props
+- The shown zoom percentage is relative to the host canvas's zoom
 
 ## Directory
 

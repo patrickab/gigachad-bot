@@ -1,6 +1,37 @@
 # `genai-host/src/engine/index.ts`
 
-Engine bridge: serves harness-bridge's `Engine` to the backend over HTTP and WS.
+Serves the agent engine to the backend over HTTP and websocket: threads, turns, live events, images and skills.
+
+The backend never talks to the agent engine directly; it calls this bridge. Beyond passing calls through, it turns a role name into the full setup of a new thread (model, tools, instructions), hands out the thread's tool access, and lets a thread's setup be refreshed before a turn starts.
+
+Consumes:
+- harness-bridge's Pi engine, extended with the stored moved and frozen threads
+- The place resolver, which combines role, project and user settings into a thread's setup
+- The gigachad tool server and the factory grants, for a thread's tool access
+- GIGACHAD_PREVIEW_MODEL and GIGACHAD_OWN_THREADS_FILE, set for preview copies of the app
+
+Provides:
+- Engine calls, setup resolution, skill lookup and images over HTTP, live events over a websocket
+- The same guarded and refreshed connection for genai-host's own tool server, so there is no second one
+- A notice to one listener for each deleted thread
+
+Invariants:
+- A new engine method reaches the backend only when it is added to the callable list; setting a thread's definition is never open to HTTP
+- A thread started with a role takes harness, model and thinking from the resolved setup; naming them at top level is refused
+- Every call from outside or from the tool server passes the own-threads guard before the refresh and the engine
+- Tool grants are issued before the thread is created and revoked when creating or binding fails
+- The event cursor travels in the first websocket frame, never in the URL
+
+State:
+- The lazy engine connection, dropped after an `unavailable` error so the next use reconnects
+
+Facts:
+- When binding a grant fails, the grants are revoked and the call fails, but the thread already created stays in the engine
+- Calls that may start an agent process, listing commands included, first wait for the setup refresh; frozen threads skip it
+- With a preview model set, every thread start and model change uses that model, whatever was asked
+- With `resume=1` no event is sent until the client's first frame; without it events start from now
+- An engine without a listed method fails as a broken install, never as an unsupported feature
+- A wrong engine token answers 502, since that is genai-host's fault and not the caller's
 
 ## Directory
 

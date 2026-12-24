@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/repo_map/analysis/languages/index.ts`
 
-The registry of language units: every unit of contract repo-map-language-units, found by file extension.
+Lists the programming languages repo-map can analyse and picks the right one for a file by its extension.
+
+A file whose extension no language claims still appears in the map, but without imports and definitions.
+
+Provides:
+- The one lookup from path to language reading rules, used on the calling thread and in parse workers alike
+
+Invariants:
+- An extension belongs to one language only: a second claim would silently replace the first
+- A new language takes effect only once it is listed here
+
+Facts:
+- Only the last extension counts, so `x.d.ts` is read as `.ts`
 
 ## Directory
 

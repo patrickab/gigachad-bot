@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/AgentLine.tsx`
 
-One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window.
+One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
+
+Consumes:
+- Agent role and tier values as the agent factory's answers define them; they are drawn unchanged
+
+Provides:
+- A purely presentational agent row; the caller decides what opening it does
+
+Invariants:
+- An unknown (null) cost goes through the shared cost formatter and shows its unknown mark, never 0
+- An unknown tier or token count is left out of the row
+
+Facts:
+- Token and cost formatting is shared with the agents table, so both show the same numbers alike
 
 ## Directory
 

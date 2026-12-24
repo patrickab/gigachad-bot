@@ -26,6 +26,7 @@ import type { JsonSchema, PendingMessage, SessionId, TurnId, TurnResult, UserCon
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import type { PiRecord } from "../piProcess";
 import { outputRequestPrompt, splitOutputRequest } from "../structuredOutput";
+import type { PiImageBlock } from "../sessionFile";
 import { piPromptCommand, type LiveSession, type TurnPrompt } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
@@ -43,12 +44,14 @@ export const TURN_CONTROL_METHODS = {
   pendingMessages: "turns.pending",
 } as const;
 
+export type WireImage = Extract<UserContent, { type: "image" }>;
+
 export type Delivery = "send" | "steer" | "queue";
 
 export type SendInput = {
   id: SessionId;
   text: string;
-  images: Extract<UserContent, { type: "image" }>[];
+  images: WireImage[];
   delivery?: Delivery;
   outputSchema?: JsonSchema;
 };
@@ -87,15 +90,15 @@ const turnControlGroup: OperationGroup = {
 
 export default turnControlGroup;
 
-/** Pi takes images inline as base64, and an output schema as the request appended to the text. */
+/** The images go inline, an output schema as the request appended to the text. */
 function promptOf(input: SendInput): TurnPrompt {
-  const images = input.images.map(({ mimeType, data }) => ({
-    type: "image" as const,
-    mimeType,
-    data: Buffer.from(data).toString("base64"),
-  }));
   const text = input.outputSchema === undefined ? input.text : outputRequestPrompt(input.text, input.outputSchema);
-  return { text, images };
+  return { text, images: piImagesOf(input.images) };
+}
+
+/** Pi takes images as base64. */
+export function piImagesOf(images: WireImage[]): PiImageBlock[] {
+  return images.map(({ mimeType, data }) => ({ type: "image", mimeType, data: Buffer.from(data).toString("base64") }));
 }
 
 export class TurnControl {

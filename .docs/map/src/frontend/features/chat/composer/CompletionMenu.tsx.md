@@ -1,6 +1,24 @@
 # `src/frontend/features/chat/composer/CompletionMenu.tsx`
 
-The menu above a composer's draft and its keyboard state: suggestions while typing (`useCompletions`) or a choice the…
+The menu above the message box: suggestions while typing, or a choice the typed text filters.
+
+Suggestions are for example an agent's commands and files. A choice is a question such as an agent extension's selection, answered through the message box.
+
+Consumes:
+- The owner's suggestion function or list of choices, and the editor's key events
+
+Provides:
+- The menu and its keyboard control for both uses
+- The contract a suggestion source has to meet
+
+Invariants:
+- Only the answer to the latest text shows; a new edit drops one still on its way
+- While a choice is open, plain Enter never sends the draft, which is only its filter
+
+Facts:
+- Pressing the mouse on a row must not take focus from the draft, whose blur closes the menu
+- Applying a suggestion counts as typing, so choosing a directory asks again for its contents
+- A suggestion source that loaded more answers the open query again
 
 ## Directory
 

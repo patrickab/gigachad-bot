@@ -1,6 +1,18 @@
 # `packages/agent-factory/src/actions/actions-insights.ts`
 
-The insights namespace: `insights`, the waves' tables aggregated (`stats/insights.ts`, contracts insights-answer and…
+Action that answers aggregated figures of the factory's waves: cost, time, outliers, failures and trends
+
+A wave is a group of tasks built and merged together. The action answers for every ended wave at once, or for one wave, live ones included.
+
+Consumes:
+- The aggregation over the waves' kept tables and run facts
+
+Provides:
+- The insights answer and its card
+
+Facts:
+- Only a call over all waves carries the trend per landed plan and the specifications' inputs against their outcome
+- Figures drawn from run facts are null or unknown for waves that predate them, not zero
 
 ## Directory
 

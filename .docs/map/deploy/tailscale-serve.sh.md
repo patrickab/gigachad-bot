@@ -1,6 +1,24 @@
 # `deploy/tailscale-serve.sh`
 
-Configures Tailnet-only HTTPS ingress; it never makes the backend public.
+Opens a local port to the private Tailnet over HTTPS, for the production backend or the preview gate.
+Entry: Tailnet access setup, run by hand
+
+Devices in the user's Tailscale network reach production through this HTTPS entry; nothing becomes public. It is run once per service, and a repeated run replaces the earlier setting.
+
+Consumes:
+- The tailscale CLI on a node that has joined the Tailnet; forwarding the capability grant needs v1.92 or later
+
+Provides:
+- A persistent HTTPS listener that forwards to a loopback port, by default on 443
+- The host capability grant as a request header, which the backend's identity check reads
+
+Invariants:
+- It uses Tailscale Serve, never Funnel: Funnel would make the service public
+- The capability name gigachad.local/cap/host is the one the backend's identity check reads
+
+Facts:
+- Usual calls: `8002` for the backend, `30185 8445` for the preview gate
+- The Serve port may be any port; the limit to 443, 8443 and 10000 applies to Funnel only
 
 ## Directory
 

@@ -1,20 +1,32 @@
 # `src/backend/routes/pi.py`
 
-Pi-tab support routes: start-folder list (`/repos`), packages, file completion, pastes and memory editing.
+Supporting HTTP API of the agent chat tab: start folders, file mentions, pasted videos, packages and user memory.
 
-`GET /api/pi/repos` returns repositories from the stored index minus anything under `~/git/worktrees`, ordered by the newest `updated_at` of a thread whose cwd equals the repository path exactly.
+The Pi tab is where the user talks to coding agents running on the host; the conversations themselves (threads) have their own routes. This file supplies what its message box and side windows need around them.
 
 Consumes:
-- lib.repository_index.list_repositories and REPOSITORIES_ROOT
-- backend.routes.threads.list_user_threads
-- lib.pi_host memory calls (memory_tree, memory_topic, memory_edit)
+- Repository index: the host's repositories by name.
+- The user's agent threads, to order repositories by last use.
+- File roots and the workbench folder, which bound the folders a request may name.
+- genai-host's user memory routes.
+- Pi's user `settings.json`, for installed packages.
 
 Provides:
-- GET /api/pi/repos -> RepositoryOut {name, path}
+- Repositories, the most recently used first; without the engine they keep their discovery order.
+- Files for `@` completion, unranked: the browser ranks them.
+- Memory answers and refusals of genai-host, passed on unchanged with their status.
 
 Invariants:
-- Repository recency counts only threads whose cwd equals the repository path: a thread in a worktree does not raise its clone's rank
-- No engine (EngineUnavailable/BadResponse) keeps the discovery order
+- Every route needs host access.
+- A request names either a repository or an absolute folder, never both or neither.
+- A folder for `@` completion must lie in the file roots or the workbench folder.
+
+Facts:
+- Worktrees under `~/git/worktrees` are left out of the repositories, because the sidebar lists them under their clone.
+- Generated map pages and repomix dumps are left out of file completion, as they would crowd out real files.
+- Completion is capped at 20,000 files when the request names no limit.
+- Pasted videos are stored in the session folder's `.pi/pastes/`, at most 200 MB; the user's own Pi extension previews them.
+- Memory edits are not validated here; a bad edit is reported in the result.
 
 ## Directory
 

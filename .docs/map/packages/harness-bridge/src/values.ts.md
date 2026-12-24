@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/values.ts`
 
-Small value helpers the package shares: the plain-object test, lenient JSON parsing, offset-cursor paging and the…
+Small shared helpers of harness-bridge: checking plain objects, lenient JSON parsing and paging through lists.
+
+Used across the Pi engine and the place resolver, which both read data they cannot trust to be well formed. It also reads back who injected a context (a text for the agent that the user did not write) from its stored form.
+
+Consumes:
+- The contract's page, cursor, error and injection source types
+
+Provides:
+- Parsing and shape checks that answer `undefined` or false for bad data instead of throwing
+- One paging rule for all lists, rejecting a bad cursor or limit as `invalid_input`
+
+Invariants:
+- It is internal: no package entry exports it
+- A page limit is a positive integer or absent; 0 is refused
+
+Facts:
+- A page cursor is the plain position of the next item, so a list that changes between two calls can repeat or skip items
+- Failed JSON parsing answers `undefined`, while the valid JSON text `null` answers `null`: callers have to tell them apart
+- A cursor past the end gives an empty last page, not an error
 
 ## Directory
 

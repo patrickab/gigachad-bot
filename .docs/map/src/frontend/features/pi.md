@@ -10,90 +10,90 @@
 
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
-| [`AgentLine.tsx`](pi/AgentLine.tsx.md)                               | One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window. |
-| [`BrainstormCards.tsx`](pi/BrainstormCards.tsx.md)                   | The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents… |
-| [`BrainstormDiffNotice.tsx`](pi/BrainstormDiffNotice.tsx.md)         | Renders the Pi custom message `brainstorm-diff` (the brainstorm logs the supervisor received at a turn) as a collapsed… |
-| [`BrainstormDocument.tsx`](pi/BrainstormDocument.tsx.md)             | One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the… |
-| [`BrowserPanel.tsx`](pi/BrowserPanel.tsx.md)                         | The thread's browser as a pinned tab of the tab's file panel (`PinnedPanel`, a portal), contract session-browser. |
-| [`BtwPanel.tsx`](pi/BtwPanel.tsx.md)                                 | The `/btw` side-question panel, drawn as a pinned tab of the tab's file panel (`PinnedPanel`, a portal). |
-| [`ContextUsagePopover.tsx`](pi/ContextUsagePopover.tsx.md)           | The top bar's context readout as a trigger, opening what a thread's context is made of (the parts of ./contextUsage). |
-| [`DecideInbox.tsx`](pi/DecideInbox.tsx.md)                           | The Factory sidebar's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding… |
-| [`DecidedForYou.tsx`](pi/DecidedForYou.tsx.md)                       | The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api, `GET… |
-| [`FactoryCard.tsx`](pi/FactoryCard.tsx.md)                           | ? |
-| [`FactoryDocs.tsx`](pi/FactoryDocs.tsx.md)                           | The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map… |
-| [`FactoryNotices.tsx`](pi/FactoryNotices.tsx.md)                     | The `factory-notice` custom message's renderer: a notice with a card shows as a factory event (./factoryView), others… |
-| [`FactoryRelease.tsx`](pi/FactoryRelease.tsx.md)                     | The Factory sidebar's release indicator: whether the running factory is behind its repository's master, and promoting… |
-| [`FactorySidebar.tsx`](pi/FactorySidebar.tsx.md)                     | The factory panel of a factory session (a Pi session or an agent thread, ./useThreadFactory), the first pinned tab of… |
-| [`FactoryTool.tsx`](pi/FactoryTool.tsx.md)                           | A `factory` tool call in a Pi transcript: its verb and params, then its result as a card, a rendered answer or text. |
-| [`FoldedContext.tsx`](pi/FoldedContext.tsx.md)                       | Folded context: ranges of the conversation a harness folded out of what the model sees, from the neutral… |
-| [`InjectedContext.tsx`](pi/InjectedContext.tsx.md)                   | The row of a `contextInjected` thread item (contract engine-choice, "A background process that ended"): one thin line… |
-| [`InsightBlockers.tsx`](pi/InsightBlockers.tsx.md)                   | What blocks the factory, for the Analytics tab: failed calls, waiting share per role and the error log (contract… |
-| [`InsightCharts.tsx`](pi/InsightCharts.tsx.md)                       | Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars… |
-| [`InsightContext.tsx`](pi/InsightContext.tsx.md)                     | The Analytics tab's context views (contract insights-metrics-ui): whether a role's context can be cache-optimised. |
-| [`InsightRuntime.tsx`](pi/InsightRuntime.tsx.md)                     | The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it… |
-| [`InsightSpecifications.tsx`](pi/InsightSpecifications.tsx.md)       | The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome. |
-| [`InsightSwimlanes.tsx`](pi/InsightSwimlanes.tsx.md)                 | Swimlanes of one wave's agents on a shared time axis, grouped by role, for the Analytics tab's "Where the time went". |
-| [`LegacySessionTab.tsx`](pi/LegacySessionTab.tsx.md)                 | Tab view for a Pi tab naming a pre-thread Pi session: opens its listed thread or shows a read-only transcript. |
-| [`MemoryTool.tsx`](pi/MemoryTool.tsx.md)                             | ? |
-| [`PiComposer.tsx`](pi/PiComposer.tsx.md)                             | The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,… |
-| [`PiSearchBar.tsx`](pi/PiSearchBar.tsx.md)                           | The search hit bar at a thread transcript's top edge: the shown hit's position, previous, next and clear. |
-| [`PiSessionPicker.tsx`](pi/PiSessionPicker.tsx.md)                   | The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`). |
-| [`PiTab.tsx`](pi/PiTab.tsx.md)                                       | The Pi tab: shows one agent thread in tab layout, the new-thread launcher, or a placeholder for a pre-thread Pi session. |
-| [`PiTopBar.tsx`](pi/PiTopBar.tsx.md)                                 | The Pi tab's top bar pills and composer readouts for model, thinking, context, cost and cache share, plus the panel bar. |
-| [`PiWorkspacePicker.tsx`](pi/PiWorkspacePicker.tsx.md)               | The project dropdown of an empty chat's composer: picks the folder the first message starts a Pi thread in, and lists… |
-| [`PlanTree.tsx`](pi/PlanTree.tsx.md)                                 | A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and… |
-| [`PreviewAppView.tsx`](pi/PreviewAppView.tsx.md)                     | A thread workspace's preview opened as the app (contract thread-workspaces): the preview fills the whole window above… |
-| [`PrunedContext.tsx`](pi/PrunedContext.tsx.md)                       | Pruned context: tool calls a harness took out of what the model sees, from the neutral `contextPruned` thread items (a… |
-| [`RepoWiki.tsx`](pi/RepoWiki.tsx.md)                                 | The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label in a Pi composer (./PiTopBar), shown… |
-| [`SessionCard.tsx`](pi/SessionCard.tsx.md)                           | A session as the Alt+A panel (`PiSessionPicker`) and the sidebar's inbox (`SessionInbox`) show it. |
-| [`SessionInbox.tsx`](pi/SessionInbox.tsx.md)                         | The sidebar's inbox: the sessions of the last hour and those waiting for the user, as the cards the Alt+A panel shows,… |
-| [`ShellNotices.tsx`](pi/ShellNotices.tsx.md)                         | Renders pi-interactive-shell's background-session notices in the transcript and tells which ones stay out of it. |
-| [`ShellOutput.tsx`](pi/ShellOutput.tsx.md)                           | A thread's `!`/`!!` run in the transcript (contract pi-tab-threads, "Shell commands"), as the Pi tab showed Pi's `!`… |
-| [`SubagentMessages.tsx`](pi/SubagentMessages.tsx.md)                 | Renderers of the subagent extension's custom messages (`intercom_message`, `subagent-notify`) as folded cards.… |
-| [`SubagentRoster.tsx`](pi/SubagentRoster.tsx.md)                     | The subagent roster above the Pi composer and its roster state (rows, dismissals, the clearing a new run does). |
-| [`ThreadPreviewPanel.tsx`](pi/ThreadPreviewPanel.tsx.md)             | A thread workspace's live preview as the `Preview` pinned tab of the tab's file panel (`PinnedPanel`, a portal),… |
-| [`ThreadTranscript.tsx`](pi/ThreadTranscript.tsx.md)                 | The one rendering of a thread's items (contract thread-view): turn cards, tool rows and the Pi item renderers. Used by… |
-| [`ThreadView.tsx`](pi/ThreadView.tsx.md)                             | One agent thread's view (docked in a side panel or filling a Pi tab): header, transcript and composer on any harness. |
-| [`ThreadWidgets.tsx`](pi/ThreadWidgets.tsx.md)                       | What a thread's agent shows the user, each a row in the transcript and a tab of the file panel: widgets (tool… |
-| [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon… |
-| [`VideoPreview.tsx`](pi/VideoPreview.tsx.md)                         | ? |
-| [`WaveAnalytics.tsx`](pi/WaveAnalytics.tsx.md)                       | The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one. |
-| [`agentWindow.ts`](pi/agentWindow.ts.md)                             | Opens an agent's floating window by its factory handle (`coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ...). |
-| [`brainstormDocument.ts`](pi/brainstormDocument.ts.md)               | The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections… |
-| [`brainstormOverview.ts`](pi/brainstormOverview.ts.md)               | The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the… |
-| [`btw.ts`](pi/btw.ts.md)                                             | The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`). |
-| [`composerInput.ts`](pi/composerInput.ts.md)                         | What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/` and `@` suggestions, plus the… |
-| [`contextUsage.ts`](pi/contextUsage.ts.md)                           | What a thread's context is made of, as the top bar's context popover shows it: the parts of the harness-neutral… |
-| [`decideInbox.ts`](pi/decideInbox.ts.md)                             | The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx… |
-| [`factoryCard.ts`](pi/factoryCard.ts.md)                             | The factory's card (contract `cards`, version 1): the readable form of a factory notice or `factory` tool result,… |
-| [`factoryDetail.ts`](pi/factoryDetail.ts.md)                         | Pure markdown builders for the factory's agent windows (features/factory AgentWindow): an orchestrator's contracts,… |
-| [`factoryView.tsx`](pi/factoryView.tsx.md)                           | The Pi tab's factory view switch and the factory event cards and notices of a transcript. |
-| [`fastLaneCards.ts`](pi/fastLaneCards.ts.md)                         | The Plans tab's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed… |
-| [`mapAgentView.ts`](pi/mapAgentView.ts.md)                           | What an agent loads of a repository's map (`map.agentView`), read for the Factory sidebar's Docs tab… |
-| [`notifications.ts`](pi/notifications.ts.md)                         | System notifications for agent thread runs, started once by `AppShell` (port of omp-web's notification rules, MIT,… |
-| [`openFile.tsx`](pi/openFile.tsx.md)                                 | Pi's `/files` in a thread (`pi-extensions/files.ts`): its `open-file` custom message, a `custom/open-file` harness item… |
-| [`planTree.ts`](pi/planTree.ts.md)                                   | A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model). |
-| [`renderers.ts`](pi/renderers.ts.md)                                 | Registers Pi custom-message renderers as thread item renderers and re-exports the shared tool renderer registry. |
-| [`repoWiki.ts`](pi/repoWiki.ts.md)                                   | The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree. |
-| [`searchFocus.ts`](pi/searchFocus.ts.md)                             | The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,… |
-| [`sortedByValue.ts`](pi/sortedByValue.ts.md)                         | Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables. |
-| [`subagents.ts`](pi/subagents.ts.md)                                 | The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child. |
-| [`types.ts`](pi/types.ts.md)                                         | Pi shapes the Pi tab reads: custom messages, commands, models and extension dialogs, plus re-exported tool call types. |
-| [`useBrainstorm.ts`](pi/useBrainstorm.ts.md)                         | The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.… |
-| [`useFastLaneTasks.ts`](pi/useFastLaneTasks.ts.md)                   | The fast-lane cards of a repo for the Plans tab: the core's `tasks.list` as the parsed tasks, provides… |
-| [`usePiSidebar.tsx`](pi/usePiSidebar.tsx.md)                         | Resolves each Pi session to its checkout; builds the sidebar Sessions folders the pickers share. |
-| [`useSessionWaves.ts`](pi/useSessionWaves.ts.md)                     | The data of a factory session's panel (a Pi session or an agent thread, by its id as the factory's origin). Consumes… |
-| [`useSkillCommands.ts`](pi/useSkillCommands.ts.md)                   | The user's skill library as the composer's `/skill:&lt;name>` commands, next to what the session itself offers. The… |
-| [`useThreadBrowser.tsx`](pi/useThreadBrowser.tsx.md)                 | A thread's browser in the Pi tab (contract session-browser, "Frontend panel"): the `Browser` pinned tab of the file… |
-| [`useThreadContextBreakdown.ts`](pi/useThreadContextBreakdown.ts.md) | The context breakdown of one thread, for the top bar's context popover (contract thread-features-seams). |
-| [`useThreadFactory.tsx`](pi/useThreadFactory.tsx.md)                 | The factory part of a Pi tab's thread (contract thread-tab-parts): the Factory panel for `ThreadView`'s `aside` and the… |
-| [`useThreadPreview.tsx`](pi/useThreadPreview.tsx.md)                 | A thread's workspace preview in the Pi tab (contract thread-workspaces): the pinned `Preview` panel and "open as app". |
-| [`useThreadRoster.tsx`](pi/useThreadRoster.tsx.md)                   | The Pi tab's subagent roster on a thread (contracts thread-tab-parts, pi-tab-threads): rows of `useThreadSubagents.ts`,… |
-| [`useThreadSideQuestion.tsx`](pi/useThreadSideQuestion.tsx.md)       | `/btw` side questions on an agent thread (contracts pi-tab-threads, thread-tab-parts), shown in `BtwTab` as on a Pi… |
-| [`useThreadSubagents.ts`](pi/useThreadSubagents.ts.md)               | The subagent roster's rows for one thread (contract thread-view, "Subagents"): `rowsFromThreadItems` of `subagents.ts`… |
-| [`useThreadTurnActions.ts`](pi/useThreadTurnActions.ts.md)           | Fork, edit and delete actions of a Pi-tab thread's turns, gated by the thread's harness capabilities. |
-| [`useThreadWorkspace.tsx`](pi/useThreadWorkspace.tsx.md)             | A thread's workspace in the Pi tab (contract thread-workspaces): its controls in the composer row and its `Diff` pinned… |
-| [`waveAnalytics.ts`](pi/waveAnalytics.ts.md)                         | Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort. |
+| [`AgentLine.tsx`](pi/AgentLine.tsx.md)                               | One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click. |
+| [`BrainstormCards.tsx`](pi/BrainstormCards.tsx.md)                   | Cards for brainstorm ideas, plans and fast-lane tasks, plus the editable record pieces that documents and inbox reuse. |
+| [`BrainstormDiffNotice.tsx`](pi/BrainstormDiffNotice.tsx.md)         | Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card. |
+| [`BrainstormDocument.tsx`](pi/BrainstormDocument.tsx.md)             | Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list. |
+| [`BrowserPanel.tsx`](pi/BrowserPanel.tsx.md)                         | File panel tab showing the agent's live browser, where the user can take control and send mouse and keyboard input. |
+| [`BtwPanel.tsx`](pi/BtwPanel.tsx.md)                                 | File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed. |
+| [`ContextUsagePopover.tsx`](pi/ContextUsagePopover.tsx.md)           | Popover on the top bar's context readout that breaks down what fills a thread's context window. |
+| [`DecideInbox.tsx`](pi/DecideInbox.tsx.md)                           | Inbox in the factory panel of everything that waits on the owner; each row expands to the control that answers it. |
+| [`DecidedForYou.tsx`](pi/DecidedForYou.tsx.md)                       | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction. |
+| [`FactoryCard.tsx`](pi/FactoryCard.tsx.md)                           | Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan. |
+| [`FactoryDocs.tsx`](pi/FactoryDocs.tsx.md)                           | Docs tab of the factory panel: which parts of the repository map an agent of a given role loads, with token counts. |
+| [`FactoryNotices.tsx`](pi/FactoryNotices.tsx.md)                     | Shows the agent factory's notices in a session's transcript, as a factory event card or as plain text. |
+| [`FactoryRelease.tsx`](pi/FactoryRelease.tsx.md)                     | Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it. |
+| [`FactorySidebar.tsx`](pi/FactorySidebar.tsx.md)                     | The factory panel beside a session: tabs for its plans, wave analytics and the docs its agents load. |
+| [`FactoryTool.tsx`](pi/FactoryTool.tsx.md)                           | Shows an agent's calls to the agent factory in the transcript, and supplies the collapsible row other tools reuse |
+| [`FoldedContext.tsx`](pi/FoldedContext.tsx.md)                       | Works out which conversation turns an agent folded out of its context and draws the row that stands in for them |
+| [`InjectedContext.tsx`](pi/InjectedContext.tsx.md)                   | Draws the thin transcript line for text the system put into an agent's context, such as an ended background process |
+| [`InsightBlockers.tsx`](pi/InsightBlockers.tsx.md)                   | Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log |
+| [`InsightCharts.tsx`](pi/InsightCharts.tsx.md)                       | Small hand-drawn chart kit for the factory's Analytics tab: bars, box plots, stacked bars and trends |
+| [`InsightContext.tsx`](pi/InsightContext.tsx.md)                     | Analytics views of what fills each agent role's context and what orchestrating the work costs |
+| [`InsightRuntime.tsx`](pi/InsightRuntime.tsx.md)                     | Analytics views of where the factory's running time went and how many agents worked in parallel |
+| [`InsightSpecifications.tsx`](pi/InsightSpecifications.tsx.md)       | Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took |
+| [`InsightSwimlanes.tsx`](pi/InsightSwimlanes.tsx.md)                 | Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role |
+| [`LegacySessionTab.tsx`](pi/LegacySessionTab.tsx.md)                 | Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript |
+| [`MemoryTool.tsx`](pi/MemoryTool.tsx.md)                             | Shows an agent's reads and changes of its long-term memory as readable rows in the transcript |
+| [`PiComposer.tsx`](pi/PiComposer.tsx.md)                             | The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions |
+| [`PiSearchBar.tsx`](pi/PiSearchBar.tsx.md)                           | Small bar above a thread's transcript for stepping through search hits and clearing the search |
+| [`PiSessionPicker.tsx`](pi/PiSessionPicker.tsx.md)                   | The Alt+A panel to find, preview, open, archive and delete the user's coding-agent sessions |
+| [`PiTab.tsx`](pi/PiTab.tsx.md)                                       | The coding-agent tab: shows one agent thread with all its panels, or the start screen that creates a new one |
+| [`PiTopBar.tsx`](pi/PiTopBar.tsx.md)                                 | Header controls of an agent thread: harness, model and thinking pickers, context use, cost and running agents |
+| [`PiWorkspacePicker.tsx`](pi/PiWorkspacePicker.tsx.md)               | Project dropdown of an empty chat's composer: picks the folder in which the first message starts an agent thread. |
+| [`PlanTree.tsx`](pi/PlanTree.tsx.md)                                 | Draws a factory plan's card as a tree of branches, tasks and agents with their status, token use and timeline bars. |
+| [`PreviewAppView.tsx`](pi/PreviewAppView.tsx.md)                     | Full-window view of a thread workspace's live preview, with a slim bar that leads back to gigachad. |
+| [`PrunedContext.tsx`](pi/PrunedContext.tsx.md)                       | Shows which tool calls were pruned from the model's context and lets the user bring them back into view. |
+| [`RepoWiki.tsx`](pi/RepoWiki.tsx.md)                                 | Wiki view of a repository's .docs folder: a page tree beside the selected page rendered as markdown. |
+| [`SessionCard.tsx`](pi/SessionCard.tsx.md)                           | Shows one agent session as a compact card: status dot, title, age, folder and worktree. |
+| [`SessionInbox.tsx`](pi/SessionInbox.tsx.md)                         | The sidebar's inbox: sessions waiting for the user or changed within the last hour, each with an archive button. |
+| [`ShellNotices.tsx`](pi/ShellNotices.tsx.md)                         | Shows the end of an agent's background shell session as one line in the transcript, and hides successful ones. |
+| [`ShellOutput.tsx`](pi/ShellOutput.tsx.md)                           | Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output. |
+| [`SubagentMessages.tsx`](pi/SubagentMessages.tsx.md)                 | Shows messages from subagents and other sessions in the transcript as folded one-line cards. |
+| [`SubagentRoster.tsx`](pi/SubagentRoster.tsx.md)                     | List of a thread's subagents above the composer: what each is doing, its cost and time, and its output on demand. |
+| [`ThreadPreviewPanel.tsx`](pi/ThreadPreviewPanel.tsx.md)             | The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running. |
+| [`ThreadTranscript.tsx`](pi/ThreadTranscript.tsx.md)                 | Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness. |
+| [`ThreadView.tsx`](pi/ThreadView.tsx.md)                             | The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel. |
+| [`ThreadWidgets.tsx`](pi/ThreadWidgets.tsx.md)                       | Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel. |
+| [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions |
+| [`VideoPreview.tsx`](pi/VideoPreview.tsx.md)                         | Shows the video frames a model was given for a pasted video, with their times and the file's metadata |
+| [`WaveAnalytics.tsx`](pi/WaveAnalytics.tsx.md)                       | Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one |
+| [`agentWindow.ts`](pi/agentWindow.ts.md)                             | Lets any view open a factory agent's floating window by the agent's handle, through a React context |
+| [`brainstormDocument.ts`](pi/brainstormDocument.ts.md)               | Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists |
+| [`brainstormOverview.ts`](pi/brainstormOverview.ts.md)               | Turns a repository's brainstorm records into the idea and plan cards of the Brainstorm tab, sorted into status sections |
+| [`btw.ts`](pi/btw.ts.md)                                             | Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread |
+| [`composerInput.ts`](pi/composerInput.ts.md)                         | Decides what a message typed to a Pi agent means and suggests `/` commands and `@` files while typing |
+| [`contextUsage.ts`](pi/contextUsage.ts.md)                           | Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar |
+| [`decideInbox.ts`](pi/decideInbox.ts.md)                             | Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar |
+| [`factoryCard.ts`](pi/factoryCard.ts.md)                             | Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs |
+| [`factoryDetail.ts`](pi/factoryDetail.ts.md)                         | Writes the markdown shown in the factory's agent windows: orchestrators, reviewers, plans and scouts |
+| [`factoryView.tsx`](pi/factoryView.tsx.md)                           | Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card |
+| [`fastLaneCards.ts`](pi/fastLaneCards.ts.md)                         | Builds the Plans tab's cards for single factory tasks started outside a plan, as building or landed |
+| [`mapAgentView.ts`](pi/mapAgentView.ts.md)                           | Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts |
+| [`notifications.ts`](pi/notifications.ts.md)                         | Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer |
+| [`openFile.tsx`](pi/openFile.tsx.md)                                 | Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row |
+| [`planTree.ts`](pi/planTree.ts.md)                                   | Builds a plan card's tree of specifications, tasks and agents with their status, timing, tokens and cost |
+| [`renderers.ts`](pi/renderers.ts.md)                                 | Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript. |
+| [`repoWiki.ts`](pi/repoWiki.ts.md)                                   | Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder. |
+| [`searchFocus.ts`](pi/searchFocus.ts.md)                             | Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one. |
+| [`sortedByValue.ts`](pi/sortedByValue.ts.md)                         | Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables. |
+| [`subagents.ts`](pi/subagents.ts.md)                                 | Turns a thread's items into the list of subagents it started, with their status, cost, times and details. |
+| [`types.ts`](pi/types.ts.md)                                         | Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them. |
+| [`useBrainstorm.ts`](pi/useBrainstorm.ts.md)                         | Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
+| [`useFastLaneTasks.ts`](pi/useFastLaneTasks.ts.md)                   | Loads a repository's fast-lane factory tasks for the Plans tab and keeps them current. |
+| [`usePiSidebar.tsx`](pi/usePiSidebar.tsx.md)                         | Builds the sidebar's Sessions folders: which agent sessions belong to a repository, their status, pins and deletes. |
+| [`useSessionWaves.ts`](pi/useSessionWaves.ts.md)                     | Loads the factory work of one agent session: its waves, plans, agents and brainstorm, for the Factory panel. |
+| [`useSkillCommands.ts`](pi/useSkillCommands.ts.md)                   | Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library. |
+| [`useThreadBrowser.tsx`](pi/useThreadBrowser.tsx.md)                 | Shows the web browser an agent is using as a live panel tab that the user can watch and take control of. |
+| [`useThreadContextBreakdown.ts`](pi/useThreadContextBreakdown.ts.md) | Loads what fills an agent thread's context window, for the popover in the top bar. |
+| [`useThreadFactory.tsx`](pi/useThreadFactory.tsx.md)                 | Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost. |
+| [`useThreadPreview.tsx`](pi/useThreadPreview.tsx.md)                 | Shows the running preview of a thread's code changes in a panel tab or as a whole-window app. |
+| [`useThreadRoster.tsx`](pi/useThreadRoster.tsx.md)                   | Shows the subagents an agent thread started and fetches the details of the one the user inspects. |
+| [`useThreadSideQuestion.tsx`](pi/useThreadSideQuestion.tsx.md)       | Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched. |
+| [`useThreadSubagents.ts`](pi/useThreadSubagents.ts.md)               | Gives the current list of subagents of one live agent thread. |
+| [`useThreadTurnActions.ts`](pi/useThreadTurnActions.ts.md)           | Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again. |
+| [`useThreadWorkspace.tsx`](pi/useThreadWorkspace.tsx.md)             | Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes. |
+| [`waveAnalytics.ts`](pi/waveAnalytics.ts.md)                         | Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost. |
 
 ## Imports from
 

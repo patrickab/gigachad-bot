@@ -1,6 +1,22 @@
 # `src/frontend/features/latex/present/useSlidePosition.ts`
 
-?
+Keeps every window of a presentation on the same slide.
+
+Consumes:
+- A BroadcastChannel named per presentation, which connects windows of the same origin
+
+Provides:
+- Moving in any window moves all of them; a window that joins takes over the others' slide
+
+Invariants:
+- The shown slide is 1-based and clamped to the page count
+
+State:
+- The requested slide in component state; nothing is persisted
+
+Facts:
+- A received slide is kept unclamped until the PDF's page count is known, so a joining window does not lose it
+- Moving before the page count is known goes to slide 1 and broadcasts that to the other windows
 
 ## Directory
 

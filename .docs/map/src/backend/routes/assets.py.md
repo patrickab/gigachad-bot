@@ -1,6 +1,20 @@
 # `src/backend/routes/assets.py`
 
-Authenticated byte serving for stored assets, always scoped to the requesting user's store.
+Serves the bytes of a user's stored binary files, such as images, by their storage path.
+
+Consumes:
+- The requesting user's asset store, which holds only that user's assets.
+- The host's Nextcloud copy of images MinerU (the PDF parser) extracted, as a fallback source.
+
+Provides:
+- Asset content with its stored media type and an ETag made of its version.
+
+Invariants:
+- Another user's asset, an invalid key and a missing asset all answer the same 404, so assets stay undiscoverable.
+- Only logins with host access trigger a restore from the host's Nextcloud copy.
+
+Facts:
+- The ETag is sent, but a matching `If-None-Match` is not answered with 304 here.
 
 ## Directory
 

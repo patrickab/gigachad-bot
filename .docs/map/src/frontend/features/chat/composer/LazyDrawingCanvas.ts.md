@@ -1,6 +1,12 @@
 # `src/frontend/features/chat/composer/LazyDrawingCanvas.ts`
 
-?
+Loads the drawing pad only when it is opened, keeping it out of the start page's download.
+
+Provides:
+- The drawing pad as a component loaded on demand, in the browser only
+
+Invariants:
+- Importing the drawing pad statically elsewhere puts it back into the start page's bundle
 
 ## Directory
 

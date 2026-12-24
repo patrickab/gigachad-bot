@@ -1,6 +1,16 @@
 # `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx`
 
-?
+The dotted background grid that moves and scales with the canvas.
+
+Consumes:
+- The camera's pan and zoom, and whether the canvas is being moved or drawn on
+
+Provides:
+- A visual reference that comes forward during movement and drawing and is faint at rest
+
+Facts:
+- Zooming out doubles the dot spacing in steps and fades the dots in between, so the density never jumps
+- The pattern covers two grid cells, because every second dot belongs to the finer, fading level
 
 ## Directory
 

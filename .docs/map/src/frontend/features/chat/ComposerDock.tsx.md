@@ -1,6 +1,24 @@
 # `src/frontend/features/chat/ComposerDock.tsx`
 
-?
+Positions the floating message composer: at the bottom of a conversation, or lifted under a greeting when it is empty.
+
+Shared by chats and agent sessions so both behave alike. While lifted, the composer also anchors the ambient backdrop, whose horizon then lies just below the box.
+
+Consumes:
+- Whether the conversation is known to be empty
+
+Provides:
+- The padding that keeps the last turn clear of the composer
+- The dock element that places the composer and its greeting
+- The scene anchor of the ambient backdrop
+
+Invariants:
+- The dock takes no pointer events: every box placed in it must set `pointer-events-auto`
+- A loading conversation must not be passed as empty, or the composer jumps
+
+Facts:
+- The last measured height is kept while the composer is hidden, so a returning tab does not jump
+- The column and input refs are state, not ref objects, because the layout is read during render
 
 ## Directory
 

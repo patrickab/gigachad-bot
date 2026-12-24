@@ -1,6 +1,29 @@
 # `src/frontend/features/pi/InsightBlockers.tsx`
 
-What blocks the factory, for the Analytics tab: failed calls, waiting share per role and the error log (contract…
+Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
+
+Part of the factory's Analytics tab, which reports on waves (batches of tasks agents work on). It lets a person see which tools fail, which roles sit waiting and which provider errors occurred, and jump to the agent concerned.
+
+Consumes:
+- The failures, waiting and errors parts of the factory's insights answer
+- An agent window opener, null where no window host exists
+
+Provides:
+- The failed-calls table with the waiting shares, and separately the collapsible error log
+- Both without a section heading: the surrounding analytics view supplies it
+
+Invariants:
+- Figures come from the answer; the views only format them and scale bars
+- Null failures or errors read "not recorded", while an empty failures list draws nothing
+
+State:
+- Whether the failed-calls table shows all tools or only the first five
+
+Facts:
+- A waiting share can exceed 1 because overlapping sessions are counted; the bar is capped at full width while the figure shows the real share
+- An unknown error kind shows its raw name
+- The error count is the number of listed rows, which relies on the answer holding every event in scope
+- Agent names are plain text instead of buttons when there is no window opener
 
 ## Directory
 

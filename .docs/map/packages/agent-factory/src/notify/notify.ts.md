@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/notify/notify.ts`
 
-Notifications: what the factory tells the Pi session that started a task or declared a wave, without being asked. Pure:…
+Decides which events of tasks and waves a supervising session is told about, and how each notice reads.
+
+A supervisor starts work and goes on with other things; these rules turn state into the few messages it needs: a question, a block, a merge, a long silence. They do no I/O. The look that calls them claims the notices, and the Pi plugin delivers them.
+
+Consumes:
+- Views of tasks and waves with their event logs
+- Items of other areas, such as scouts and gate proofs, whose notices the caller supplies through a function
+
+Provides:
+- All notices the current state gives, delivered or not; the caller filters out what was sent
+- Notes on other sessions' work that concerns this one: a moved target branch, a broken environment, a changed contract
+- Grouping of tasks blocked by one cause and folding of outdated information into one line per plan
+
+Invariants:
+- A key names one event: the same event always gives the same key, a new event always a new one
+- Event-based keys hold the event's position in the wave's log, so logs must stay append-only
+- While a wave is not building, or is interrupted, its notice speaks for its tasks
+- In an orchestrated wave the questions and first rulings go to the orchestrator; the supervisor hears of them only when passed on
+
+Facts:
+- Stuck waves are keyed by task or wave names, not a log position, because the event saying why lands after the state is seen
+- The end of a milestone starts a turn only for waves without a plan; a plan has its own landing note
+- A cancel by the supervisor is not told unless it ends a milestone; one by the factory carries a detail and is
+- A blocked group waits up to three minutes, only while another task of its repository is at work
+- An agent at work is reported silent after 20 minutes without a write; nothing is stopped
+- Work without an originating session goes to the given receiver, or to nobody when there is none
 
 ## Directory
 

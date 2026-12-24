@@ -10,8 +10,8 @@
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`CanvasDotGrid.tsx`](camera/CanvasDotGrid.tsx.md)   | ? |
-| [`useCanvasCamera.ts`](camera/useCanvasCamera.ts.md) | ? |
+| [`CanvasDotGrid.tsx`](camera/CanvasDotGrid.tsx.md)   | The dotted background grid that moves and scales with the canvas. |
+| [`useCanvasCamera.ts`](camera/useCanvasCamera.ts.md) | Pan and zoom of one canvas by wheel, touch and drag, and conversion between screen and canvas points. |
 
 ## Imports from
 

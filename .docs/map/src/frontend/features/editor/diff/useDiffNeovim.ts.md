@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/diff/useDiffNeovim.ts`
 
-Opens one changed file of a root in Neovim against HEAD, from the diff view.
+Opens a changed file in Neovim against its committed version, saves it and follows changes on disk
+
+Lets a person fix something directly from the folder diff. While the file is open, changes others make to it on disk are passed into the editor's buffer.
+
+Consumes:
+- The backend's content of a changed file together with its HEAD version
+- File change events for the edited path
+
+Provides:
+- The editing session with its opening and error state, and a callback to the diff when the editor closes
+
+Invariants:
+- The text last read or written must be recorded on every save, otherwise the change event of the editor's own save is pushed back into the buffer
+
+State:
+- The open document and the text last known to be on disk, for as long as the component lives
+
+Facts:
+- The edited path is `<root>/<file>`; the diff viewer derives the active file from it
+- Failures to read the file after a change on disk are ignored silently
 
 ## Directory
 

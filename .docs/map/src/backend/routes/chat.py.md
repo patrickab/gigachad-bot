@@ -1,6 +1,21 @@
 # `src/backend/routes/chat.py`
 
-The non-Pi chat's completion route: one SSE turn, plain or through the built-in tool loop.
+Streams one reply of the app's plain model chat, with or without the built-in tools.
+
+This serves the chat that talks to a model directly, not the agent threads run by Pi. The browser sends the message with the earlier conversation and the tools it allows; the answer streams back as server-sent events.
+
+Consumes:
+- The conversation from the request: this route reads no history from the store.
+- Uploaded images of the chat or project, read from the user's asset store.
+- The user's default small and vision models, which the tool loop is given.
+
+Provides:
+- A plain completion stream when `tools` is empty, the tool loop's event stream otherwise.
+
+Facts:
+- Tool names the catalog does not know are dropped silently: older clients still send the retired `memory` toggle.
+- Prompt images for the sandbox are resolved only when `workspace_agent` or `sandbox_plot` is enabled.
+- Reading, downscaling and encoding images block, so they run off the event loop.
 
 ## Directory
 

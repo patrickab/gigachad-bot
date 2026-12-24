@@ -10,7 +10,11 @@
 
 | Name                               | Description |
 | ---------------------------------- | --- |
-| [`page.tsx`](document/page.tsx.md) | The phone's workbench document `/m/document?path=&lt;listed path>` (contract mobile-ui): its rendered view and chat sheet. |
+| [`page.tsx`](document/page.tsx.md) | The phone page `/m/document` that shows one Markdown or LaTeX document rendered, with its chat. |
+
+## Entry points
+
+- [`src/frontend/app/m/document/page.tsx`](document/page.tsx.md) — Phone document page `/m/document?path=`
 
 ## Imports from
 

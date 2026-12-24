@@ -1,6 +1,21 @@
 # `src/frontend/features/pi/agentWindow.ts`
 
-Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
+Lets any view open a factory agent's floating window by the agent's handle, through a React context
+
+The windows live in the factory feature, which imports this feature; the context lets views here open one without importing back.
+
+Consumes:
+- A provider in the workspace surface that owns the floating windows
+
+Provides:
+- A hook that returns the function opening an agent's window, or null when no window host is above
+
+Invariants:
+- The context stays in features/pi: features/factory may import features/pi, never the reverse
+- Callers handle null by showing no factory interaction
+
+Facts:
+- Handles have the form `<role>:<id>`, for example `coder:<taskId>` or `orchestrator:<waveId>`
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `src/frontend/features/editor/RootFileView.tsx`
 
-?
+Shows a file from disk in the tab's side panel by its type, and offers a read-only preview of any file.
+
+What the side panel renders for an opened file: images and PDFs as themselves, notebooks in the notebook editor, text in Neovim or, with Neovim off, rendered read-only. The preview is a separate way to look at a file without editing, for callers that place it themselves.
+
+Consumes:
+- Absolute paths inside the folders the backend may read
+- The Neovim setting and the tab's working directory, against which the panel's label is shortened
+
+Provides:
+- Text files opened later under the same mount become buffers of the running Neovim session
+- The preview follows the file on disk and refuses every write
+
+Invariants:
+- A notebook opens only inside a tab, else it throws
+
+Facts:
+- The requested line is shown only once the session's terminal exists, so it applies to Neovim alone
+- Only the preview shows HTML files as an isolated page; the panel treats them as text
+- Non-Markdown text is rendered as a code block highlighted by its extension
 
 ## Directory
 

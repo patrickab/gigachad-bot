@@ -1,19 +1,22 @@
 # `src/frontend/features/editor/canvas/exportCanvasPdf.ts`
 
-Stores a canvas's pages as a PDF in its project; deliberately kept with no caller.
+Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI.
 
-Header and doc comment say the user wants it kept for re-homing; nothing imports it.
+No UI calls it: it is kept on purpose until the export gets a new place in the app.
 
 Consumes:
-- pdf-lib (lazy import)
-- renderPageToPng, imageFrameEmbeds
-- writeBinaryDocument from @/lib/client
+- The page rasterizer shared with canvas screenshots
+- The binary document API, which stores the PDF in the project
 
 Provides:
-- exportCanvasPdf
+- One A4 PDF page per page frame, named after the canvas file
 
 Facts:
-- No importer anywhere, by explicit user decision recorded in the file
+- Unused code here is intended, do not remove it as dead code
+- A canvas without page frames exports nothing and reports no error
+- Pages are embedded as images, so text in the PDF is not selectable
+- Attachment windows are not part of the export, only ink, image frames and text notes
+- The PDF library is imported lazily because it is heavy
 
 ## Directory
 

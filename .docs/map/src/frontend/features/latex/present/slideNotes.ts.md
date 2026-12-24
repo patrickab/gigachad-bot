@@ -1,6 +1,12 @@
 # `src/frontend/features/latex/present/slideNotes.ts`
 
-The fields of a pdf.js annotation that carry a note.
+Extracts a slide's speaker notes from the PDF page.
+
+Consumes:
+- Text annotations of a PDF page, which is where pdfpc's note command writes speaker notes
+
+Provides:
+- The page's notes as plain text, one annotation per line, empty when there are none
 
 ## Directory
 

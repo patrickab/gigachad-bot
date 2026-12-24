@@ -1,6 +1,27 @@
 # `packages/memory-store/ts/repo_map/populate/pack.ts`
 
-Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as…
+Packs the source of a group of files into text parts small enough for an agent to read one per call.
+
+A scout (a read-only agent) gets its whole material this way and does not have to open files one by one. The first part starts with each file's content hash, which the scout passes back when it writes the note.
+
+Consumes:
+- The map's read of each file, for its content hash and its importers
+- The repomix command, run in the repository
+
+Provides:
+- Part files in reading order, plus the files no other file imports as entry-point candidates
+- The cutting of any text into readable parts, also used for the overview views
+
+Invariants:
+- Parts are cut at line ends only, and joined they equal the full text
+- Repomix always writes into the pack directory; without an output path it writes into the repository
+- Source is never compressed: the scout must see all of it
+
+Facts:
+- The part limits (48,000 bytes, 1,900 lines) stay below what one agent Read call returns (50 KB, 2,000 lines)
+- A single line above the byte limit becomes a part of its own, uncut, so it exceeds the limit
+- A file without content makes the whole pack fail
+- The content hashes are read before Repomix packs the files, so a file edited in between is packed with an outdated hash
 
 ## Directory
 

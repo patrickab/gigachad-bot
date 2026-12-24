@@ -10,9 +10,9 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`FileTree.tsx`](file-tree/FileTree.tsx.md)             | ? |
-| [`useFileTree.ts`](file-tree/useFileTree.ts.md)         | ? |
-| [`useInlineRename.ts`](file-tree/useInlineRename.ts.md) | ? |
+| [`FileTree.tsx`](file-tree/FileTree.tsx.md)             | The sidebar's tree of projects, folders, files and sessions, with drag, rename, create and row menus. |
+| [`useFileTree.ts`](file-tree/useFileTree.ts.md)         | Remembers which branches of a sidebar tree are open, across tabs and reloads. |
+| [`useInlineRename.ts`](file-tree/useInlineRename.ts.md) | Tracks which tree row is being renamed in place, one at a time. |
 
 ## Imports from
 

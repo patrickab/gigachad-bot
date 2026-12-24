@@ -1,6 +1,22 @@
 # `src/frontend/components/content/markdown/boxGlyphs.ts`
 
-Box characters models type for tasks (☐ ☑ ⬜ ✅) shown as the checkboxes `- [ ]` gives.
+Shows box characters such as ☐ and ☑ in model-written markdown as real checkboxes.
+
+Consumes:
+- The parsed markdown tree, of which only text nodes are read, so code stays untouched
+
+Provides:
+- A markdown plugin that turns box characters into read-only checkboxes
+- The selector that tells real task checkboxes from these converted ones
+
+Invariants:
+- Converted boxes must carry `readonly`: no `[ ]` in the source stands behind them, and counting them as tasks would shift every task index
+- Code that counts or toggles tasks must use the exported selector
+
+Facts:
+- `readonly` is the marker because the sanitizer drops `aria-label`
+- ☐ ☑ ☒ always become a box; ⬜ and 🔲 only at the start of a list item
+- ✅ ✔ ✓ become a box only at the start of a list item in a list that also holds an open box, since alone they mark a pro or a result
 
 ## Directory
 

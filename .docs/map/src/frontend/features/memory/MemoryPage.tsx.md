@@ -1,6 +1,15 @@
 # `src/frontend/features/memory/MemoryPage.tsx`
 
-An open topic of the Memory window: its descriptor and facts, newest change first, all editable in place.
+An open topic in the Memory window: its description and facts, which the user edits, adds and deletes in place.
+
+Consumes:
+- Descriptor and facts already ordered by the caller
+
+Provides:
+- Hands every edit to the caller; it stores nothing itself
+
+Facts:
+- Facts show in the order given: newest-first sorting happens in the window's state, not here
 
 ## Directory
 

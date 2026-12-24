@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/base/lock.ts`
 
-Processes and the pid locks of the factory's runners (a task's, a wave's, a proof's, a scout's).
+Pid locks of the factory's background runners and the one way such a runner is started.
+
+A lock file marks a task, wave or job as being worked on and names the process doing it. The starter takes the lock and passes it to the runner it spawns, so there is no moment in which a second runner could start.
+
+Consumes:
+- memory-store's lock helpers, re-exported here
+- `/proc` for process start times and command lines
+- `bun` on PATH
+
+Provides:
+- Start of a detached runner that owns the lock afterwards; on failure the lock is released and the error thrown
+- The rule whether a runner is alive: the locked pid runs with the runner's id among its arguments
+
+Invariants:
+- The caller holds the lock before it starts a runner
+- Only the process that holds a lock can hand it over
+
+State:
+- A lock file holds `<pid> <process start time>`; the start time tells a reused pid from the holder
+
+Facts:
+- A lock whose holder is gone is stale and taken over by the next locker
+- A held lock throws memory-store's `busy` error, not the factory's own error class
+- Variables passed in `vars` are added after filtering, so they are the only way to give a runner the factory's private variables
 
 ## Directory
 

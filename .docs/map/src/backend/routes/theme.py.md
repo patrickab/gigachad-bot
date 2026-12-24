@@ -1,6 +1,15 @@
 # `src/backend/routes/theme.py`
 
-?
+Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme.
+
+Consumes:
+- The color palette on the host at `~/.config/theme/palette.json`
+
+Provides:
+- `/api/theme.css`, revalidated by the browser on each use (`no-cache`)
+
+Facts:
+- The 404 without a palette is intended: the stylesheet link then does nothing and the app's bundled colors stay
 
 ## Directory
 

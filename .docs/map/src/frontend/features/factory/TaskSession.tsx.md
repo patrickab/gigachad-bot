@@ -1,6 +1,14 @@
 # `src/frontend/features/factory/TaskSession.tsx`
 
-A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there…
+Read-only view of a factory agent's session, drawn like a normal chat thread
+
+Reuses the thread transcript, so factory sessions and chat threads have one rendering. Shown in the task screen and in the floating agent window.
+
+Consumes:
+- A transcript read by the owner; null shows as loading
+
+Facts:
+- File links in the transcript deliberately open nothing
 
 ## Directory
 

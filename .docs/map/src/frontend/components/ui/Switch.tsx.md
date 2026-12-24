@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/Switch.tsx`
 
-?
+The app's on/off switch for settings.
+
+Provides:
+- A labelled switch whose state the owner holds; toggling only notifies
 
 ## Directory
 

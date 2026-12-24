@@ -1,6 +1,26 @@
 # `packages/harness-bridge/src/conformance/removeTurn.ts`
 
-Conformance suite: `removeTurn` on a harness declaring `checkpoints`. One session runs three file-writing turns; its…
+Conformance tests for removing a turn, and every later one, from a session.
+
+Removal ends the conversation before the chosen turn and, where the harness can, puts the workspace files back. A dry run answers what would go without changing anything.
+
+Consumes:
+- The subject's `writeFile` scenario and the capabilities `checkpoints` and `fileRestore`
+
+Provides:
+- Proof that the dry run and the real removal answer the same list of turns
+- Proof that removing the first turn leaves an empty session
+- Proof that removing during a running turn rejects `conflict`
+
+Invariants:
+- The tests must run in order: each removal changes the one shared session the next test relies on
+
+State:
+- One session with three file-writing turns, shrunk by the tests
+
+Facts:
+- Without `fileRestore`, a removal with default options rejects `unsupported`; a caller must pass `restoreFiles: false`
+- A dry run needs no `fileRestore`, even with default file options
 
 ## Directory
 

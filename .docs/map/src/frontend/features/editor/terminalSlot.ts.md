@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/terminalSlot.ts`
 
-?
+Places a running terminal in the page: attaches, focuses, resizes and recolours it, shared by Neovim and shell.
+
+A terminal lives longer than the React component showing it. This file defines the handle both terminals offer and the slot that shows one, so hiding or moving the view does not end the session.
+
+Consumes:
+- A terminal handle whose host element is kept outside React
+- The app theme's name, whose change triggers a repaint
+
+Provides:
+- Key presses stop at the slot, so app shortcuts never steal them
+- The socket close code of a session the account may not open
+- Opening the terminal once its host has a size
+
+Invariants:
+- A terminal must not be opened in a hidden host: xterm measures its cells on open
+
+Facts:
+- The font is the computed one, since canvas cannot resolve CSS variables
+- WebGL drawing joins box borders; without WebGL2 or after a lost context the DOM renderer is used
+- The refit delay is optional: Neovim passes one, the shell refits at once
 
 ## Directory
 

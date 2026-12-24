@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/store/memory.ts`
 
-The memory file on disk.
+Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
+
+A memory is one JSON file with a description and a list of facts. The store's readers and writers go through this file so that both agree on what a valid memory is; it knows nothing of roots, folders or locks.
+
+Consumes:
+- Memory files as strict UTF-8 JSON: an object with a string description (may be absent) and a facts list
+
+Provides:
+- A missing file reads as null, an invalid one throws `corrupt`, so callers can tell the two apart
+- Stable output: known keys first, all others sorted, so unchanged data gives unchanged bytes
+- Live facts newest `updated` first; on a tie the later fact comes first
+
+Invariants:
+- Fact ids are unique within one file; a duplicate makes the whole file corrupt
+- Unknown keys of the file and of its facts survive a rewrite: other tools' data is kept
+
+Facts:
+- Older files still hold facts marked `retired`: reads ignore them and the next write drops them with their legacy keys
+- Ids have 3 characters up to 2000 facts and at least 4 above, growing so that random draws find a free id
 
 ## Directory
 

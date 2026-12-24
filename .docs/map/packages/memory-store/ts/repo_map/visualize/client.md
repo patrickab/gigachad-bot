@@ -10,23 +10,23 @@
 
 | Name                                             | Description |
 | ------------------------------------------------ | --- |
-| [`app.ts`](client/app.ts.md)                     | The explorer's app store (contract explorer-client): state, events, URL fragment navigation, history, title, theme,… |
-| [`canvas-lib.ts`](client/canvas-lib.ts.md)       | The canvas's pure logic: the deterministic layout of the directory tree, folding (which node stands for which at a… |
-| [`canvas.css`](client/canvas.css.md)             | The canvas's content (client/canvas.ts), inside #canvas: the drawing surface, the fit, imports and focus controls, and… |
-| [`canvas.ts`](client/canvas.ts.md)               | The centre canvas (region `#canvas`): the repository as nested circles on an infinite canvas with semantic zoom, its… |
-| [`data.ts`](client/data.ts.md)                   | The one home of "static copy or served": the static copy's document, or GET requests to the server's API. |
-| [`dom.ts`](client/dom.ts.md)                     | DOM helpers every browser module of the viewer shares: element lookup and the one place HTML reaches the DOM. |
-| [`palette-lib.ts`](client/palette-lib.ts.md)     | The search palette's pure logic: ranking the search index's entries for a query and marking what matched. |
-| [`palette.css`](client/palette.css.md)           | The search palette (client/palette.ts) inside #palette: a blurred backdrop over the page and a floating card with the… |
-| [`palette.ts`](client/palette.ts.md)             | The search palette (region `#palette`): an overlay that ranks the shown repository's nodes as the user types and… |
-| [`shell.ts`](client/shell.ts.md)                 | The page's frame around the regions: the top bar's buttons, the left sidebar's collapse and the right page panel's… |
-| [`sidebar-lib.ts`](client/sidebar-lib.ts.md)     | The sidebar's pure logic: the file tree model of a graph document and the rows a set of open directories shows. |
-| [`sidebar.css`](client/sidebar.css.md)           | The sidebar (client/sidebar.ts) inside #sidebar: the sticky header with the repository switcher and the search trigger,… |
-| [`sidebar.ts`](client/sidebar.ts.md)             | The left sidebar (region `#sidebar`): the repository switcher, the search trigger and the repository's file tree. |
-| [`test-fixtures.ts`](client/test-fixtures.ts.md) | Graph nodes, a small graph and a note shared by the tests of the viewer's pure browser logic; never bundled. |
-| [`wiki-lib.ts`](client/wiki-lib.ts.md)           | The wiki panel's pure logic: the HTML of a node's page (contract explorer-api `NodePage`) and of the stand-in the panel… |
-| [`wiki.css`](client/wiki.css.md)                 | The wiki panel's page (client/wiki.ts and wiki-lib.ts), inside #wiki: head, sections, path lists, interfaces and… |
-| [`wiki.ts`](client/wiki.ts.md)                   | The right panel (region `#wiki`): the store's page of the selected node (contract explorer-api `NodePage`). |
+| [`app.ts`](client/app.ts.md)                     | The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload. |
+| [`canvas-lib.ts`](client/canvas-lib.ts.md)       | Computes the explorer canvas's circle layout, folding, import neighbourhoods and label choice, without a browser. |
+| [`canvas.css`](client/canvas.css.md)             | Styles the explorer's canvas area: drawing surface, fit/imports/focus controls, legend and hint. |
+| [`canvas.ts`](client/canvas.ts.md)               | The explorer's centre canvas: draws the repository as zoomable nested circles with imports, legend and focus mode. |
+| [`data.ts`](client/data.ts.md)                   | Loads the explorer's data, from the document embedded in a static copy or from the server's API. |
+| [`dom.ts`](client/dom.ts.md)                     | Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it. |
+| [`palette-lib.ts`](client/palette-lib.ts.md)     | Ranks files and directories for a search query in the explorer and builds the result rows with matches marked. |
+| [`palette.css`](client/palette.css.md)           | Styles the explorer's search overlay: backdrop, card, search field, result rows and status line. |
+| [`palette.ts`](client/palette.ts.md)             | The explorer's search overlay (Ctrl+K): finds files and directories as you type and selects the chosen one. |
+| [`shell.ts`](client/shell.ts.md)                 | The explorer page's frame: top bar buttons, collapsible sidebar and the closable, resizable page panel. |
+| [`sidebar-lib.ts`](client/sidebar-lib.ts.md)     | Turns a repository graph into the explorer sidebar's file tree and the rows visible for a set of open directories. |
+| [`sidebar.css`](client/sidebar.css.md)           | Styles the explorer's sidebar: repository switcher, search button and file tree. |
+| [`sidebar.ts`](client/sidebar.ts.md)             | The explorer's left sidebar: repository switcher, search button and the repository's file tree. |
+| [`test-fixtures.ts`](client/test-fixtures.ts.md) | Sample graph nodes, a small graph and a file note for the tests of the explorer's browser logic. |
+| [`wiki-lib.ts`](client/wiki-lib.ts.md)           | Builds the HTML of a file's or directory's page in the explorer: state, note or overview, imports and interfaces. |
+| [`wiki.css`](client/wiki.css.md)                 | Styles the explorer's page panel: page head, sections, path lists, interface rows and rendered markdown. |
+| [`wiki.ts`](client/wiki.ts.md)                   | The explorer's right panel: loads and shows the map's page of the selected file or directory. |
 
 ## Imports from
 

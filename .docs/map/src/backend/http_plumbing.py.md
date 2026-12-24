@@ -1,6 +1,26 @@
 # `src/backend/http_plumbing.py`
 
-HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, inline image decoding and response…
+Shared HTTP helpers of the backend: error mapping, event streams, image decoding, caching and compression.
+
+Routes use it to turn library errors into HTTP answers and to stream model output to the browser. Its middleware wraps the whole app, so that JSON and text answers are compressed and revalidated without each route doing it.
+
+Consumes:
+- Model output from the completion library, read in a thread
+
+Provides:
+- Event streams that end with `done`, or with `error` when the turn failed
+- Middleware that inflates gzip request bodies and adds ETag, 304 and gzip to whole JSON and text answers
+
+Invariants:
+- Streams, byte ranges and answers with their own ETag or encoding pass the middleware untouched
+- An inflated request body is limited to 512 MB, since a few KB of gzip could otherwise expand without limit
+
+Facts:
+- Event streams send `X-Accel-Buffering: no` and `no-transform`: some proxies otherwise hold a small reply back until it is complete
+- A failure during a stream arrives as an `error` event, because the status 200 is already sent
+- Bodies from 256 KB are hashed and compressed in a thread so that running streams do not stall
+- Gzip level 1 is deliberate: higher levels cost several times the time for little gain
+- Error rules match in order, so a subclass must come before its base class
 
 ## Directory
 

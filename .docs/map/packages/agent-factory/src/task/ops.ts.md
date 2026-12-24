@@ -1,6 +1,38 @@
 # `packages/agent-factory/src/task/ops.ts`
 
-The operations of a factory task (start, retry, cancel, init) and the run bookkeeping they share with the event…
+Operations of one task: start, retry, cancel, route messages, end rounds, merge; shared by both coder hosts.
+
+A task's coder runs either inside Pi or as a thread on the agent engine. Both hosts call these operations, so a task behaves the same whichever runs it. They tie the round pipeline to git, the task's log and the wave (a group of tasks merged together) it belongs to.
+
+Consumes:
+- A host adapter for everything host-specific: writing log entries, messaging the coder, idle state, the task's wave
+- `factory.yaml` and the coder prompt as they stand at the task's base commit, read once per run
+- The JSON payload of `/factory start` and the wave reviewer's verdict in `/factory reviewed`
+
+Provides:
+- Expected failures come back as `{ ok: false }` instead of an exception; showing them is the host's job
+- One decision on what a message does in each task state, so no host tests the state itself
+- A round's end in two calls: `endRound` runs its steps, `settleRun` rests the task and says whether its merge is due
+- Recovery of a task whose session died: a merge that landed is recorded as merged, anything else ends `blocked`
+
+Invariants:
+- Every log entry goes through `record`, which updates the snapshot with the same reducer; an entry appended past it leaves the snapshot wrong
+- A wave's refusal to merge is asked right before the merge: nothing may reach the wave's branch once its review began
+- Only a task outside a wave pushes its target, runs `hooks.after_land`, renders the module map and triggers the sync of dependent worktrees
+- A verdict applies only while the task is `reviewing` in the named round, so a repeated delivery changes nothing
+
+State:
+- The snapshot, the run's config files and the command runner of one session live in memory in `TaskSession`; the log is the lasting copy
+
+Facts:
+- Entries reach the session file only once a message exists, so the start checks payload, config and model before it records the first entry
+- The answer to an open question continues the same round without a rebase; every other message to a resting task commits the worktree and rebases it first
+- A task on a stack commit (built on another task's unmerged work) is not rebased when a run opens: only its merge takes it off the stack
+- When git cannot tell whether an interrupted merge landed, the task ends `blocked` with an `infra:` reason, since a retry could repeat a landed merge
+- A failed map render or an `after_land` hook that does not start never undoes the merge: the task stays `done` and its reason names the cause
+- The main checkout's `git status` is recorded at the start, so work a coder left there by mistake blocks the task instead of ending it done
+- After `disposed` is set a merge in flight writes no more entries; the next session start reconciles the task
+- Fast-lane tasks ran no gates in their rounds, so their merge must not skip any as already passed
 
 ## Directory
 
@@ -43,15 +75,15 @@ The operations of a factory task (start, retry, cancel, init) and the run bookke
 | [`OpsDeps`](#interface-OpsDeps) | interface | ×2 | ×5 | The session state and the Pi capabilities the operations use. | `packages/agent-factory/src/task/ops.ts:80-104` |
 | [`askSupervisor`](#interface-askSupervisor) | function | ×2 | ×2 | The coder's question to the supervisor (`factory_ask_supervisor`): the task rests in `waiting_answer` until the next… | `packages/agent-factory/src/task/ops.ts:147-150` |
 | [`conflictMessage`](#interface-conflictMessage) | function | ×2 | ×2 | The feedback message of a `conflict` round that opens a run. | `packages/agent-factory/src/task/ops.ts:120-122` |
-| [`endRound`](#interface-endRound) | function | ×2 | ×2 | The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output… | `packages/agent-factory/src/task/ops.ts:321-346` |
-| [`finishMerge`](#interface-finishMerge) | function | ×2 | ×2 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:386-406` |
+| [`endRound`](#interface-endRound) | function | ×2 | ×3 | The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output… | `packages/agent-factory/src/task/ops.ts:323-348` |
+| [`finishMerge`](#interface-finishMerge) | function | ×2 | ×2 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:388-408` |
 | [`newTaskSession`](#interface-newTaskSession) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/ops.ts:115-117` |
 | [`record`](#interface-record) | function | ×2 | ×4 | Appends an entry and keeps the snapshot in step with it. | `packages/agent-factory/src/task/ops.ts:125-128` |
 | [`resumeAnswered`](#interface-resumeAnswered) | function | ×2 | ×2 | The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round… | `packages/agent-factory/src/task/ops.ts:156-159` |
-| [`resumeTask`](#interface-resumeTask) | function | ×2 | ×2 | A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A… | `packages/agent-factory/src/task/ops.ts:479-492` |
+| [`resumeTask`](#interface-resumeTask) | function | ×2 | ×2 | A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A… | `packages/agent-factory/src/task/ops.ts:481-494` |
 | [`routeMessage`](#interface-routeMessage) | function | ×2 | ×2 | Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only for… | `packages/agent-factory/src/task/ops.ts:215-226` |
-| [`runTaskVerb`](#interface-runTaskVerb) | function | ×2 | ×2 | A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed. | `packages/agent-factory/src/task/ops.ts:367-379` |
-| [`settleRun`](#interface-settleRun) | function | ×2 | ×2 | Rests the task after its coder run ended for good: `ended` is the state the run's round steps left (undefined: none ran… | `packages/agent-factory/src/task/ops.ts:353-364` |
+| [`runTaskVerb`](#interface-runTaskVerb) | function | ×2 | ×2 | A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed. | `packages/agent-factory/src/task/ops.ts:369-381` |
+| [`settleRun`](#interface-settleRun) | function | ×2 | ×2 | Rests the task after its coder run ended for good: `ended` is the state the run's round steps left (undefined: none ran… | `packages/agent-factory/src/task/ops.ts:355-366` |
 | [`startRun`](#interface-startRun) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/ops.ts:138-144` |
 | [`taskFiles`](#interface-taskFiles) | function | ×2 | ×2 | The rules of the current run, read once per run from the task's base. | `packages/agent-factory/src/task/ops.ts:162-166` |
 | [`worktreeSection`](#interface-worktreeSection) | function | ×2 | ×2 | The task's worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:110-113` |
@@ -62,14 +94,14 @@ The operations of a factory task (start, retry, cancel, init) and the run bookke
 | [`LIVENESS_KEY`](#interface-LIVENESS_KEY) | constant | ×0 | ×0 | genai-host keeps a session with this status from idle eviction. A merge sets it: it runs without an agent run. | `packages/agent-factory/src/task/ops.ts:57` |
 | [`RunOpening`](#interface-RunOpening) | type | ×0 | ×0 | What a run opens with: `conflict`, the feedback of a rebase that conflicts (the run opens with a `conflict` round), or… | `packages/agent-factory/src/task/ops.ts:62` |
 | [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task state of one session, shared by the operations and the event handlers. | `packages/agent-factory/src/task/ops.ts:68-77` |
-| [`applyReviewed`](#interface-applyReviewed) | function | ×0 | ×0 | The wave reviewer's verdict on this task (`/factory reviewed {round, review}`, `review-each.ts`): applied only while… | `packages/agent-factory/src/task/ops.ts:546-569` |
-| [`cancelTask`](#interface-cancelTask) | function | ×0 | ×0 | Kills the running command group. A merge or a round in flight ends itself `cancelled`, an idle task is cancelled here. | `packages/agent-factory/src/task/ops.ts:591-606` |
-| [`initConfig`](#interface-initConfig) | function | ×0 | ×0 | The draft `factory.yaml` into the repo's main checkout, uncommitted. Needs no task, never overwrites. | `packages/agent-factory/src/task/ops.ts:609-619` |
+| [`applyReviewed`](#interface-applyReviewed) | function | ×0 | ×0 | The wave reviewer's verdict on this task (`/factory reviewed {round, review}`, `review-each.ts`): applied only while… | `packages/agent-factory/src/task/ops.ts:548-571` |
+| [`cancelTask`](#interface-cancelTask) | function | ×0 | ×0 | Kills the running command group. A merge or a round in flight ends itself `cancelled`, an idle task is cancelled here. | `packages/agent-factory/src/task/ops.ts:593-608` |
+| [`initConfig`](#interface-initConfig) | function | ×0 | ×0 | The draft `factory.yaml` into the repo's main checkout, uncommitted. Needs no task, never overwrites. | `packages/agent-factory/src/task/ops.ts:611-621` |
 | [`openRun`](#interface-openRun) | function | ×0 | ×0 | The checks before a run opens on a task at rest: a rebase in progress (the coder's) is left as it is and gets a… | `packages/agent-factory/src/task/ops.ts:173-193` |
-| [`pipelineSteps`](#interface-pipelineSteps) | function | ×0 | ×0 | `renderFailed`: told why the module map was not rendered into the landing of a task outside a wave; without it none is… | `packages/agent-factory/src/task/ops.ts:243-314` |
+| [`pipelineSteps`](#interface-pipelineSteps) | function | ×0 | ×0 | `renderFailed`: told why the module map was not rendered into the landing of a task outside a wave; without it none is… | `packages/agent-factory/src/task/ops.ts:243-316` |
 | [`recordDrafts`](#interface-recordDrafts) | function | ×0 | ×0 |  | `packages/agent-factory/src/task/ops.ts:134-136` |
-| [`retryTask`](#interface-retryTask) | function | ×0 | ×0 | Another coder turn on a blocked or cancelled task. | `packages/agent-factory/src/task/ops.ts:572-588` |
-| [`startTask`](#interface-startTask) | function | ×0 | ×0 | Records the task of a `{"request", "title", "settings"}` payload and starts the coder. | `packages/agent-factory/src/task/ops.ts:503-537` |
+| [`retryTask`](#interface-retryTask) | function | ×0 | ×0 | Another coder turn on a blocked or cancelled task. | `packages/agent-factory/src/task/ops.ts:574-590` |
+| [`startTask`](#interface-startTask) | function | ×0 | ×0 | Records the task of a `{"request", "title", "settings"}` payload and starts the coder. | `packages/agent-factory/src/task/ops.ts:505-539` |
 
 <a id="interface-CommitAsk"></a>
 
@@ -121,7 +153,7 @@ The feedback message of a `conflict` round that opens a run.
 
 <a id="interface-endRound"></a>
 
-**`endRound`** · `packages/agent-factory/src/task/ops.ts:321-346` · function · ×2 files · ×2 uses
+**`endRound`** · `packages/agent-factory/src/task/ops.ts:323-348` · function · ×2 files · ×3 uses
 
 ```ts
 export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; answer: string }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }>
@@ -133,7 +165,7 @@ changed files with it, else the round's pipeline. Answers its entries and, for a
 
 <a id="interface-finishMerge"></a>
 
-**`finishMerge`** · `packages/agent-factory/src/task/ops.ts:386-406` · function · ×2 files · ×2 uses
+**`finishMerge`** · `packages/agent-factory/src/task/ops.ts:388-408` · function · ×2 files · ×2 uses
 
 ```ts
 export async function finishMerge(deps: OpsDeps, current: Snapshot): Promise<void>
@@ -174,7 +206,7 @@ The message that answers the open question: the coder continues the same round. 
 
 <a id="interface-resumeTask"></a>
 
-**`resumeTask`** · `packages/agent-factory/src/task/ops.ts:479-492` · function · ×2 files · ×2 uses
+**`resumeTask`** · `packages/agent-factory/src/task/ops.ts:481-494` · function · ×2 files · ×2 uses
 
 ```ts
 export async function resumeTask(deps: OpsDeps, current: Snapshot): Promise<void>
@@ -197,7 +229,7 @@ for a resting task. A resting task's run is checked (`openRun`) here, which thro
 
 <a id="interface-runTaskVerb"></a>
 
-**`runTaskVerb`** · `packages/agent-factory/src/task/ops.ts:367-379` · function · ×2 files · ×2 uses
+**`runTaskVerb`** · `packages/agent-factory/src/task/ops.ts:369-381` · function · ×2 files · ×2 uses
 
 ```ts
 export async function runTaskVerb(deps: OpsDeps, args: string): Promise<OpResult>
@@ -207,7 +239,7 @@ A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, 
 
 <a id="interface-settleRun"></a>
 
-**`settleRun`** · `packages/agent-factory/src/task/ops.ts:353-364` · function · ×2 files · ×2 uses
+**`settleRun`** · `packages/agent-factory/src/task/ops.ts:355-366` · function · ×2 files · ×2 uses
 
 ```ts
 export function settleRun(deps: OpsDeps, current: Snapshot, ended: State | undefined, aborted: boolean): boolean
@@ -320,7 +352,7 @@ The task state of one session, shared by the operations and the event handlers.
 
 <a id="interface-applyReviewed"></a>
 
-**`applyReviewed`** · `packages/agent-factory/src/task/ops.ts:546-569` · function · ×0 files · ×0 uses
+**`applyReviewed`** · `packages/agent-factory/src/task/ops.ts:548-571` · function · ×0 files · ×0 uses
 
 ```ts
 export async function applyReviewed(deps: OpsDeps, current: Snapshot, json: string): Promise<OpResult>
@@ -334,7 +366,7 @@ and merges.
 
 <a id="interface-cancelTask"></a>
 
-**`cancelTask`** · `packages/agent-factory/src/task/ops.ts:591-606` · function · ×0 files · ×0 uses
+**`cancelTask`** · `packages/agent-factory/src/task/ops.ts:593-608` · function · ×0 files · ×0 uses
 
 ```ts
 export async function cancelTask(deps: OpsDeps, current: Snapshot): Promise<OpResult>
@@ -344,7 +376,7 @@ Kills the running command group. A merge or a round in flight ends itself `cance
 
 <a id="interface-initConfig"></a>
 
-**`initConfig`** · `packages/agent-factory/src/task/ops.ts:609-619` · function · ×0 files · ×0 uses
+**`initConfig`** · `packages/agent-factory/src/task/ops.ts:611-621` · function · ×0 files · ×0 uses
 
 ```ts
 export function initConfig(deps: OpsDeps): Promise<OpResult>
@@ -366,7 +398,7 @@ into a `conflict` round, any other failure of it returned as `failed`.
 
 <a id="interface-pipelineSteps"></a>
 
-**`pipelineSteps`** · `packages/agent-factory/src/task/ops.ts:243-314` · function · ×0 files · ×0 uses
+**`pipelineSteps`** · `packages/agent-factory/src/task/ops.ts:243-316` · function · ×0 files · ×0 uses
 
 ```ts
 export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles, liveness: boolean, renderFailed?: (reason: string) => void): PipelineSteps
@@ -384,7 +416,7 @@ export function recordDrafts(deps: OpsDeps, drafts: Draft[]): void
 
 <a id="interface-retryTask"></a>
 
-**`retryTask`** · `packages/agent-factory/src/task/ops.ts:572-588` · function · ×0 files · ×0 uses
+**`retryTask`** · `packages/agent-factory/src/task/ops.ts:574-590` · function · ×0 files · ×0 uses
 
 ```ts
 export async function retryTask(deps: OpsDeps, current: Snapshot): Promise<OpResult>
@@ -394,7 +426,7 @@ Another coder turn on a blocked or cancelled task.
 
 <a id="interface-startTask"></a>
 
-**`startTask`** · `packages/agent-factory/src/task/ops.ts:503-537` · function · ×0 files · ×0 uses
+**`startTask`** · `packages/agent-factory/src/task/ops.ts:505-539` · function · ×0 files · ×0 uses
 
 ```ts
 export function startTask(deps: OpsDeps, json: string): Promise<OpResult>

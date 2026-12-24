@@ -1,6 +1,19 @@
 # `src/frontend/features/conversation/tools/DiffView.tsx`
 
-Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright (c) 2026 agegr).
+Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise.
+
+Consumes:
+- Tool result details carrying either a unified patch or the display diff of Pi, the agent engine
+- The diff parsers of the same folder
+
+Provides:
+- Picks the diff text of a result: the patch field first, then the diff field
+- Falls back to coloured raw lines when neither diff format parses
+- Plain output that says "(no output)" when empty and turns red when the tool failed
+
+Facts:
+- Hunk separator rows are dropped in the side-by-side view, so a gap shows only as a jump in line numbers
+- File headers appear only when the diff covers more than one file
 
 ## Directory
 

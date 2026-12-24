@@ -1,6 +1,19 @@
 # `src/frontend/components/content/pdf/PdfPages.tsx`
 
-Every page of a PDF stacked at a fixed width, for small read-only previews; a PDF that does not load says so.
+Shows all pages of a PDF stacked at a fixed width, for small read-only previews.
+
+Consumes:
+- A PDF address and a width in px
+
+Provides:
+- A plain preview without zoom, text selection or links, reporting page 1's height to width ratio
+- The shared failure display when the PDF does not load
+
+Invariants:
+- It must only be imported through the lazy PDF entry point, or the PDF libraries land in the server bundle
+
+Facts:
+- Every page is drawn at once, so it does not suit long documents; the scrolling viewer draws only nearby pages
 
 ## Directory
 

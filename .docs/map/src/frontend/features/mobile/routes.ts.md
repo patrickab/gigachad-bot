@@ -1,6 +1,16 @@
 # `src/frontend/features/mobile/routes.ts`
 
-Href builders of the phone UI's routes under `/m` (contract mobile-ui): the one place that names their paths and query…
+The addresses of the phone UI's pages and the query parameters they carry.
+
+Provides:
+- The one place that names phone paths and their parameters
+
+Invariants:
+- The app is a static export, so ids ride in the query string and never in a path segment
+- Each page reads back exactly the parameter names written here
+
+Facts:
+- Addresses are without the base path: the Next link and router add it, a raw URL has to go through `appPath`
 
 ## Directory
 

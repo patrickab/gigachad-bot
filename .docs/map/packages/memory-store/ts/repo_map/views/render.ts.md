@@ -1,6 +1,27 @@
 # `packages/memory-store/ts/repo_map/views/render.ts`
 
-Renders the repository index and the map views as compact markdown for agents and people; pure, no I/O, never parsed.
+Turns the repository index and the map's directory and file views into compact markdown for agents and people.
+
+This is the text form of the map that a reader gets when asking for the index or for single paths. It only formats: what a view contains is decided before it arrives here.
+
+Consumes:
+- Computed index and view data, already limited to the requested detail level
+- The note renderer's text and state markers for files
+
+Provides:
+- The index as an indented tree, each directory followed by its own files and descendants
+- One markdown section per requested path, in request order; an unknown path is answered as unknown in its section
+- The one location text of an interface row (`path:start-end`), shared with the rendered pages
+
+Invariants:
+- A view without interface rows renders exactly as if the key were absent, because the factory embeds this text
+- A full file view renders exactly as the note renderer does, and a full directory view shows the overview's version: writers pass these back
+- The output is never parsed
+
+Facts:
+- Imports, importers and use counts are deliberately left out of the text; the data and the rendered pages still have them
+- Directory markers are `?` unexplored and `!` stale; a directory has no check state
+- The tree puts every path under an artificial `root` segment, because the tree renderer has no empty path for the root directory
 
 ## Directory
 

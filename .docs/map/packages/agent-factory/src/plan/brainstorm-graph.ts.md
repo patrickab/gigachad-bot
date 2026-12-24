@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/plan/brainstorm-graph.ts`
 
-The brainstorm's relation graph: brainstorm records, waves of its plans and tasks as nodes, each with the ids it comes…
+Computes how ideas, questions, decisions, plans, waves, tasks and agents relate, with status and cost per item.
+
+Users see the brainstorm (the repository's shared planning records) as a graph from an idea down to the agents that built it. This pure calculation links the nodes and derives each one's status and cost; the views gather its input, and the approval uses the records-only form to find open questions and dead links.
+
+Consumes:
+- Brainstorm records with their `from` links, already read by the caller
+- Per plan a status derived from its stores, and waves, tasks and agent runs with their time spans
+
+Provides:
+- One status per node and a mark on what waits for the owner: open questions and unapproved plans
+- Cost and tokens per node, null while none is known
+- Links to records that do not exist, listed on the node instead of being dropped
+
+Invariants:
+- No I/O: the result depends on the input alone
+- Every walk keeps a visited set, because `from` links can form cycles
+- An agent's run counts once per node, even when it is reached on several paths
+
+Facts:
+- A question is answered only while a live decision names it in `from`; no answered flag is stored
+- A plan record is work for status but not for cost: its waves are work nodes themselves and would be counted twice
+- An open question anywhere below a node makes that node read open, before any work status counts; only a parked idea is judged earlier
+- A plan's own agents hang under every wave of its specifications, so they appear under several parents
 
 ## Directory
 

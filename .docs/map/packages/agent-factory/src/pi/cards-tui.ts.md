@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/pi/cards-tui.ts`
 
-Factory cards in Pi's TUI: the readable form of every factory notice and `factory` tool result. The only module that…
+Draws factory notices and factory tool results as readable cards in the Pi terminal
+
+The factory answers agents in compact text that is hard for a person to scan. This module draws the same information as a card that collapses and expands, and lets the user switch every card to the text the agent got, so both can be compared.
+
+Consumes:
+- The version 1 card in the details of a message, tool result or notice entry; the card is never derived from the agent's text
+
+Provides:
+- The rendering of factory notices, brainstorm digests and `factory` tool calls and results
+- The session's card switch, shared between notices and the `factory` tool
+
+Invariants:
+- No rendered line is wider than the width it is drawn at
+- The switch is read at render time and is part of the render cache's key, so one toggle changes cards already on screen
+
+State:
+- The card switch: one object per session, in memory
+
+Facts:
+- A message without a card of a known version falls back to Pi's own rendering
+- Notices have two renderers: one for today's transcript entries, one for old notices in stored sessions that were shown messages
+- For a notice, the switch shows the brief, which is what the model received, not the whole notice text
+- Setting the status on a toggle is what makes Pi redraw the cards
 
 ## Directory
 

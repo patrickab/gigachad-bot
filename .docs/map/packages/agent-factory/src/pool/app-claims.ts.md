@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/pool/app-claims.ts`
 
-The apps agents claim (contract app-slots): the factory's side of the pool that `factory.yaml`'s `app_slots` command…
+Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool.
+
+A repository can declare in its factory.yaml a command that keeps a pool of warm app instances. This file runs that command on behalf of the folder an agent works in, remembers which app the folder has, and gives it back together with its browser when the folder is freed.
+
+Consumes:
+- The `app_slots` command of the folder's own factory.yaml: takes claim, refresh, visit or release, answers one JSON line last on stdout, exits non-zero with the reason in its output
+- The agent-browser program, one browser session per claimed folder
+
+Provides:
+- At most one app per folder; claiming another app while one is held is refused
+- A release that does nothing and starts no process for a folder without a claim
+- The app's URL, browser session and screenshot folder for the browser tool
+
+Invariants:
+- The claim file is written before the pool is asked, so a claim whose caller dies is still released with the folder
+- Each claim has its own holder id (folder plus a random id): the pool's answer is kept only while that holder is still the one on file
+- The pool command runs in the main checkout while the apps come from the claimant's factory.yaml, so one version of the pool code serves every branch
+
+State:
+- One JSON file per claiming folder under `<factory home>/app-claims/`, named by a hash of the folder path, with a screenshots folder beside it
+
+Facts:
+- The claim file and screenshots are deleted even when the pool's release fails; the pool is relied on to take the app back by itself
+- A visit asks the pool again only when the last check is 5 minutes old, well below the pool's 30 minute expiry
+- A claim may take up to 8 minutes, to cover a cold start and the pool's own wait for memory and CPU
+- Agents are shown only an app's name and description
 
 ## Directory
 

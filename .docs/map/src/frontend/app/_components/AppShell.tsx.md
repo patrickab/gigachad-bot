@@ -1,6 +1,32 @@
 # `src/frontend/app/_components/AppShell.tsx`
 
-The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers.
+The app's shell: holds the tabs, routes every open action to the right one, and runs the app-wide watchers.
+
+Sidebar, pickers, links and notifications all ask to open something; the shell turns each request into a tab switch, a new tab or a change of the current tab. Navigation, memory and terminals live here so they are shared, while each tab keeps its own workspace.
+
+Consumes:
+- The tab manager's handle for opening, switching and relocating tabs
+- The `?open=` link parameter, parsed by `deepLink.ts`
+- File moves and document list changes from the data layer
+- The user's default settings for new tabs
+
+Provides:
+- Opening a project returns to its last used tab, else its last tab, else starts a new chat
+- Tabs follow renamed projects, moved chats and files moved on this or another device
+- Pi run notifications, the click hints and the project dashboard for the whole app
+- A Pi thread is marked read when its tab becomes the frontmost one while the page is visible
+
+Invariants:
+- The callbacks passed to the chrome and the tabs stay stable, because the sidebar and the tab content are memoized on them
+
+State:
+- The last chat reveal, the dashboard's project, the active tab and the open tab ids, in component state
+- The last used tab of each project, in a ref that a reload clears
+
+Facts:
+- The open link is handled once, after the first commit, because the tab manager's handle does not exist earlier; the parameter is then removed from the address
+- Closing a tab also deletes the draft of its unsent new chat
+- The list of tab ids keeps its identity while the ids are unchanged, so a mere tab update does not re-render the terminals
 
 ## Directory
 

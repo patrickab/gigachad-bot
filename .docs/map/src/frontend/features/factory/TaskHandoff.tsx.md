@@ -1,6 +1,17 @@
 # `src/frontend/features/factory/TaskHandoff.tsx`
 
-?
+Pane with a coder's closing message on its task and the list of files it changed
+
+What a user reads first about a finished piece of work: what the agent says it did, then the changed files, each leading to the diff.
+
+Consumes:
+- The task's timeline entries and its parsed diff files
+
+Provides:
+- The rule for what counts as a coder's handoff, its last non-empty message, which the task brief uses too
+
+Facts:
+- Clicking a file opens the diff as a whole, not at that file
 
 ## Directory
 

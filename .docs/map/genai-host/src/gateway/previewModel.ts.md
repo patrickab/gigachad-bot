@@ -1,6 +1,23 @@
 # `genai-host/src/gateway/previewModel.ts`
 
-The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call of…
+Pins every model call of a genai-host to one model named in the environment, so review previews stay cheap.
+
+A review preview runs its own genai-host on the shared Pi setup. The pin forces its chat completions and its agent engine onto one model without changing that setup.
+
+Consumes:
+- GIGACHAD_PREVIEW_MODEL in the form <provider>/<model id>, read once at start
+- The completion bridge, asked whether it serves that model
+
+Provides:
+- The pinned model for the HTTP gateway and the engine bridge, undefined when nothing is pinned
+
+Invariants:
+- Unset or empty: the bridge is not asked, so no Pi runtime is created
+- A set value the bridge does not serve makes loading the module fail, so genai-host does not start instead of falling back
+
+Facts:
+- The check is a top-level await: every module importing this one waits for it, and a catalogue that cannot be read also stops the start
+- A changed variable takes effect only after a restart
 
 ## Directory
 

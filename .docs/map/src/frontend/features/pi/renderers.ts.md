@@ -1,25 +1,24 @@
 # `src/frontend/features/pi/renderers.ts`
 
-Registers Pi custom-message renderers as thread item renderers and re-exports the shared tool renderer registry.
+Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript.
 
-registerMessageRenderer adds a renderer to the thread item registry for Pi harness items of type custom/<customType>, turning the item's payload into the CustomMessage the renderer reads; ThreadTranscript renders through that registry.
+Pi extensions can put custom messages into a conversation; this is where native UI for them is plugged in. A registration is translated into the thread item registry that every harness (agent runtime) shares, so the transcript needs no Pi-specific path.
 
 Consumes:
-- registerItemRenderer and HarnessItem from features/threads/renderers
-- tool renderer registry from features/conversation/tools/renderers
-- CustomMessage type
+- Pi harness items of type `custom/<customType>` whose payload carries `content`, `details`, `display` and `timestamp`
+- The shared thread item registry, which holds the message renderers, and the chat's tool renderer registry, which is only re-exported here
 
 Provides:
-- registerMessageRenderer and the MessageRenderer type
-- registerToolRenderer and renderToolCall re-exports
-- textOf
+- Message renderers per custom type; a renderer passes on an item by returning `next()`
+- The plain text of a message's content, with non-text blocks left out
 
 Invariants:
-- A later registration of the same customType wins (the item registry takes the last match)
-- A payload's display is true unless explicitly false; missing content becomes an empty string
+- Message renderers are registered for the harness `pi` only: another harness's custom items never reach them
 
 Facts:
-- Defines its own PI_HARNESS = 'pi' next to lib/domain/threads PI_HARNESS
+- A payload that is no object is rendered as an empty, displayed message with timestamp 0 instead of failing
+- `display` counts as true unless the payload says exactly false
+- The payload's `content` is cast, not validated: a renderer can receive a malformed shape
 
 ## Directory
 

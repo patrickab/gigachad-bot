@@ -10,7 +10,11 @@
 
 | Name                             | Description |
 | -------------------------------- | --- |
-| [`page.tsx`](canvas/page.tsx.md) | The phone's canvas view `/m/canvas?key=`: one canvas full screen, read-only, by stored key or disk path. |
+| [`page.tsx`](canvas/page.tsx.md) | The phone page `/m/canvas` that shows one canvas full screen, read-only. |
+
+## Entry points
+
+- [`src/frontend/app/m/canvas/page.tsx`](canvas/page.tsx.md) — Phone canvas page `/m/canvas?key=`
 
 ## Imports from
 

@@ -1,6 +1,33 @@
 # `packages/memory-store/ts/repo_map/visualize/server.ts`
 
-The viewer's server: `startViewer` of the contract repo-map-viewer serves the page, its assets and every known…
+The map viewer's local web server: serves the page, its assets and the map data of every known repository.
+
+Lets a person browse repository maps in a browser. Map data is read when a request asks for it, so an idle server does no work and new or changed repositories appear without a restart.
+
+Consumes:
+- The loaded viewer assets, passed in as a value
+- The listing of known repositories and the graph module's reader for graphs, pages and search indexes
+
+Provides:
+- The routes `/api/repositories`, `/api/graph`, `/api/page` and `/api/search-index`, beside the page and its assets
+- A handle with the bound URL, whether it is loopback only, and a stop that closes all connections
+- The one check of a valid extra host name, shared with the command line
+
+Invariants:
+- Every request passes the Host header check before anything is read; a refused one gets 403. This guards against DNS rebinding
+- Paths match a fixed table exactly; no file path is ever derived from a URL
+- Missing parameters and unknown repositories or nodes are 404, any other read failure 500
+
+State:
+- One repository reader per server, which keeps snapshots in memory
+
+Facts:
+- There is no authentication: binding to a non-loopback address serves every machine that reaches it
+- It binds 127.0.0.1 by default and accepts only IP literals or `localhost` as address
+- When the preferred port is taken, it tries the 20 following ones, so the bound port can differ from the requested one
+- Extra allowed hosts are for a local reverse proxy: they match with any port and never switch the check off
+- Bound to an unspecified address, it accepts `localhost` and any IP literal with the bound port, but no other name unless allowed
+- The request method is not checked: every method is answered like GET
 
 ## Directory
 

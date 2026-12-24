@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/notify/decisions.ts`
 
-Decisions: a supervisor's action that settles something, the notice key it answers read from state at call time, and…
+Keeps the log of a supervisor's decisions and finds which open notice each one answers.
+
+When a supervisor retries a wave or answers a coder, that settles a notice shown earlier. This file works out that notice from the current state, so clients can tie the answer to the question. The log also holds decisions the supervisor took on the owner's behalf.
+
+Consumes:
+- Current tasks and waves, read at the moment of the action
+- The notice keys as the notification rules compute them
+
+Provides:
+- Per action the notice it settles, or the verdict that it is no decision
+- A session's decisions in the order they were taken
+
+Invariants:
+- Keys come from the notification code itself, never rebuilt here, so an answer names exactly the notice sent
+- The stored shape changes only by additions: gigachad-bot reads it
+- A task whose wave is no longer building answers its wave's notice, since the wave speaks for it then
+
+State:
+- `<factory home>/decisions/<session>.jsonl`, append-only, one file per supervisor session
+
+Facts:
+- The cause must be read before the action changes the state, or the open notice is gone
+- Null and an empty cause differ: null means the action is no decision, an empty one a decision that settles nothing open
+- Only notices that need attention can be answered; quiet ones never count as settled
 
 ## Directory
 

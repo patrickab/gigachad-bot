@@ -10,9 +10,9 @@
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`ChatConversation.tsx`](chat/ChatConversation.tsx.md) | One saved chat at phone width: its messages with the thread view's transcript parts, and the composer with the model… |
-| [`ChatModelPicker.tsx`](chat/ChatModelPicker.tsx.md)   | The phone's model picker of a chat: a native select over the model catalog, one group per provider in the saved order. |
-| [`useChatSession.ts`](chat/useChatSession.ts.md)       | One saved chat on the phone: its history read once, a turn sent at a time with its reply streamed in, saved after it. |
+| [`ChatConversation.tsx`](chat/ChatConversation.tsx.md) | A saved chat on the phone: its messages, the message field and the choice of model. |
+| [`ChatModelPicker.tsx`](chat/ChatModelPicker.tsx.md)   | Lets the phone user choose which model answers a chat, grouped by provider. |
+| [`useChatSession.ts`](chat/useChatSession.ts.md)       | Runs one saved chat on the phone: reads its history, streams a reply at a time and saves each exchange. |
 
 ## Imports from
 

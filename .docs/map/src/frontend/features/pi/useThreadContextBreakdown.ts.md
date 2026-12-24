@@ -1,6 +1,20 @@
 # `src/frontend/features/pi/useThreadContextBreakdown.ts`
 
-The context breakdown of one thread, for the top bar's context popover (contract thread-features-seams).
+Loads what fills an agent thread's context window, for the popover in the top bar.
+
+The top bar shows how full the model's context is; its popover breaks that total down. The breakdown is read again after every finished turn.
+
+Consumes:
+- The backend's context breakdown of a thread
+- The harness capability `contextUsage`: without it nothing is requested
+- The live thread's revision, which rises on each load and each ended turn
+
+Provides:
+- The breakdown, or null until read, after a failed read and for harnesses that cannot tell; the top bar then shows the total alone
+
+Facts:
+- The previous breakdown stays shown while a new read runs
+- Nothing is read before the thread is loaded (revision 0)
 
 ## Directory
 

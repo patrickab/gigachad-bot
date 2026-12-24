@@ -1,6 +1,24 @@
 # `src/frontend/contexts/ProjectContext.tsx`
 
-Project mutations (create, rename, archive, delete, document rename) bound to the shared project list.
+Gives the app its project list and the actions to create, rename, archive and delete projects and rename files.
+
+Every change goes to the backend and then re-reads the shared project list, so all views show the same names. It does not say which project a chat belongs to: that is stored on the tab.
+
+Consumes:
+- The shared project list resource and the project and document endpoints of the API client
+
+Provides:
+- Project mutations that resolve only after the shared list was read again
+- The display name a project gives a file, for any component
+- Document rename that announces the moved file and every file rewritten to follow it
+
+Invariants:
+- A chat's project is the tab's `projectSlug`, never state of this provider
+- Deleting a project, or renaming it to a new slug, forgets the cached documents of the old slug
+
+Facts:
+- Display names and document rename also work outside the provider, without names or list refresh; the project actions throw there
+- A failed list refresh after a document rename is swallowed: the rename itself still counts
 
 ## Directory
 

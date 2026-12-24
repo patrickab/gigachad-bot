@@ -10,9 +10,9 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`CanvasStrokeLayer.tsx`](ink/CanvasStrokeLayer.tsx.md) | The desktop canvas's committed ink as SVG paths: highlights in one translucent group under the pen ink. |
-| [`canvasInk.ts`](ink/canvasInk.ts.md)                   | Ink tools of the desktop canvas editor: pen and highlighter presets, stroke building from pointer samples, which… |
-| [`useInkSurface.ts`](ink/useInkSurface.ts.md)           | ? |
+| [`CanvasStrokeLayer.tsx`](ink/CanvasStrokeLayer.tsx.md) | Draws all finished pen and highlighter strokes of the canvas. |
+| [`canvasInk.ts`](ink/canvasInk.ts.md)                   | Ink rules for canvas and PDF writing: colours, widths, which pointer draws or erases, and how erasing hits. |
+| [`useInkSurface.ts`](ink/useInkSurface.ts.md)           | Handles pointer input on the drawing layer: pen strokes, erasing, and dragging a lasso or capture box. |
 
 ## Imports from
 

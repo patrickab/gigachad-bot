@@ -1,6 +1,28 @@
 # `src/frontend/features/factory/TaskView.tsx`
 
-One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel.
+Screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside
+
+Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, timeline, diff, session) together, so each reads again when the task moves.
+
+Consumes:
+- The task from its repository's shared task list; nothing shows until that list holds it
+- Factory commands `tasks.retry` and `tasks.cancel`
+
+Provides:
+- A revision text that changes when a task's state, round, runner or output grows, used to trigger re-reads here and in the agent window
+
+Invariants:
+- Retry, Cancel and messaging follow only the actions the factory lists for the task, never the state
+- The screen must be keyed by task: the timeline and session readers keep the id they were mounted with
+
+State:
+- Chosen pane, open agent panel and the cancel question live in the component
+
+Facts:
+- The session reader keeps the session id of the first render: a screen mounted before the task list holds the task binds it to an empty id
+- The diff is read again whenever the timeline gains entries, not on a timer
+- The handoff pane exists only while no runner holds the task and the coder has said something; otherwise the session shows instead
+- The header has room for one error at a time, the command's first
 
 ## Directory
 

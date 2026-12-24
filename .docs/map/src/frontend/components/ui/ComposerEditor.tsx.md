@@ -1,6 +1,31 @@
 # `src/frontend/components/ui/ComposerEditor.tsx`
 
-The draft editor of every composer: one CodeMirror 6 editor in markdown mode, controlled by its owner's draft string.
+The text editor inside every message composer: a growing markdown field with highlighting and live math.
+
+It wraps CodeMirror so a draft behaves like a controlled text field for its owner while gaining list editing, token colours and rendered formulas. Enter goes to the owner as a submit, never into the text.
+
+Consumes:
+- The owner's draft string as the document's truth
+- The composer's own list editing, highlighting and live math extensions
+- Fence language packages, each loaded on its first use
+
+Provides:
+- Typed changes reach the owner with the caret offset; changes the owner makes itself do not echo back
+- The owner's key handler runs before every other binding, so open menus can take arrows, Enter or Escape
+- A handle to focus, blur and replace a range as if typed
+
+Invariants:
+- CodeMirror's state and view packages must resolve to the one copy shared with JupyterLab: a second copy breaks extensions
+- Composer keys stay at the highest precedence, above list editing
+
+State:
+- The editor instance is created once per mount; later props reach it through compartments and effects
+
+Facts:
+- An outside draft change replaces the whole document, puts the caret at the end and stays out of undo
+- Enter is taken even when the owner sends nothing, but not during an IME composition
+- Paste is offered to the owner in the capture phase; only preventing it there stops CodeMirror's own paste
+- Grammarly is switched off by attributes because it rewrites the DOM behind the editor's back
 
 ## Directory
 

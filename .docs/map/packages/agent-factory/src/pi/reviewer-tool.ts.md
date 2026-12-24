@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/pi/reviewer-tool.ts`
 
-The factory tools of the role children: the wave's reviewer, orchestrator, architect (`factory-agent.ts` loads it). A…
+Gives the reviewer, orchestrator and architect agents their tools and records what each ends its turn with
+
+Beside coders, the factory runs three agents that judge or plan: the reviewer of a wave (a group of tasks built together), its orchestrator, which sets up the tasks, and the plan's architect. Each must end its turn with a structured result the factory can act on, not with prose. This module registers the tools of all three and checks and stores those results.
+
+Consumes:
+- The current agent's values, which tell the three roles apart and name the wave, task and plan store
+- The agent tool table for every tool shared with threads
+- The plan's contracts, the agreements between tasks and waves that orchestrator and architect write
+
+Provides:
+- The turn-ending tools of the three roles, and the effects of the orchestrator's and architect's for a thread's handoff
+- Decisions stored as a fact of the wave's own contract, and owner notes gathered from the closing entries marked for the owner
+- A single notice to an orchestrator that wrote much without a result
+
+Invariants:
+- The verdict parameters stay identical to the handoff schema of `roles/reviewer.role.md`
+- Contract writes and the turn-ending call run in the order of their block: Pi starts a block's calls at once, and a later one can name what an earlier one wrote
+- An architect's result is refused when it names a contract the plan's store lacks
+
+Facts:
+- Reviewer sessions are resumed for every review: tool results older than the current assignment are replaced by fixed stubs, identical at every request so the cached prompt prefix holds
+- The `browser` tool is registered even when a review has no preview, so the session's tools stay the same
+- The `factory` tool is registered again at every session start, because its schema follows the assigned role
+- The audience of a closing entry is a plain string checked by hand, so a refusal can name the field and show a valid example
+- A user's own Pi gets only the shell guard and `submit_verdict`
 
 ## Directory
 

@@ -10,17 +10,17 @@
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`BlockLayer.tsx`](markdown/BlockLayer.tsx.md)           | Editing of a markdown document block by block: the block's source in place, a pencil in the gutter on hover. |
-| [`Outline.tsx`](markdown/Outline.tsx.md)                 | Outline of a long markdown text: one tick per heading beside it, the titles on hover or focus, each a `#slug` link… |
-| [`SortableTable.tsx`](markdown/SortableTable.tsx.md)     | Read-only table whose headers sort the shown rows: ascending, descending, as written. The markdown itself never changes. |
-| [`TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md) | Editing of the pipe tables a markdown root renders: the clicked cell's source in a textarea laid over it. |
-| [`anchors.ts`](markdown/anchors.ts.md)                   | Markdown anchors: `[Title](#title)` jumps to the heading with that GitHub slug, or to an explicit `&lt;a id="title">`.… |
-| [`boxGlyphs.ts`](markdown/boxGlyphs.ts.md)               | Box characters models type for tasks (☐ ☑ ⬜ ✅) shown as the checkboxes `- [ ]` gives. |
-| [`components.tsx`](markdown/components.tsx.md)           | ? |
-| [`literalTags.ts`](markdown/literalTags.ts.md)           | Raw HTML tags the markdown renderer shows as text: tags its sanitizer would drop, and allowed tags left unpaired. |
-| [`markdownTables.ts`](markdown/markdownTables.ts.md)     | Pipe tables of a markdown source, and edits of one cell, row or column written back into that source. |
-| [`math.ts`](markdown/math.ts.md)                         | Pandoc-style dollar math for the markdown renderer: which `$` open math, `\( \)` delimiters, math inside raw HTML. |
-| [`sourceBlocks.ts`](markdown/sourceBlocks.ts.md)         | Top-level blocks and task items of a markdown source, as a markdown root renders them, and edits of one of them. |
+| [`BlockLayer.tsx`](markdown/BlockLayer.tsx.md)           | Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time. |
+| [`Outline.tsx`](markdown/Outline.tsx.md)                 | Shows a table of contents beside a long markdown text, with a link to each heading. |
+| [`SortableTable.tsx`](markdown/SortableTable.tsx.md)     | Read-only markdown tables whose rows the reader can sort by clicking a column header. |
+| [`TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md) | Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns. |
+| [`anchors.ts`](markdown/anchors.ts.md)                   | Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it. |
+| [`boxGlyphs.ts`](markdown/boxGlyphs.ts.md)               | Shows box characters such as ☐ and ☑ in model-written markdown as real checkboxes. |
+| [`components.tsx`](markdown/components.tsx.md)           | Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams. |
+| [`literalTags.ts`](markdown/literalTags.ts.md)           | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
+| [`markdownTables.ts`](markdown/markdownTables.ts.md)     | Finds the tables in a markdown source and writes edits of a cell, row or column back into it. |
+| [`math.ts`](markdown/math.ts.md)                         | Decides which dollar signs in markdown are math and which are money or shell variables. |
+| [`sourceBlocks.ts`](markdown/sourceBlocks.ts.md)         | Finds the blocks and task items of a markdown source and writes an edited block or ticked checkbox back. |
 
 ## Imports from
 

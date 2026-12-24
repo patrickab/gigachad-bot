@@ -1,25 +1,31 @@
 # `run-backend.sh`
 
-Starts the backend (development or --prod) with PostgreSQL, C4 and Jupyter services; any one ending stops the rest.
+Starts the backend together with its database, architecture, Jupyter and plugin services, for dev or production.
+Entry: Backend with its helper services
 
-Decides worker count and the backend's environment: production runs `${GIGACHAD_UVICORN_WORKERS:-2}` uvicorn workers, development one process with `--reload`. The session sweep runs in both profiles and adopts; the owner login decides whose threads adopted sessions become.
+The backend needs these helpers to answer its routes, so they live and die together: when one ends, the script stops the rest and fails, and systemd brings them all back. run.sh uses it for development, the gigachad-bot.service unit for production.
 
 Consumes:
-- deploy/lib.sh
-- deploy/load-env.sh
+- deploy/lib.sh for ports, secrets, waiting and stopping process trees, and deploy/load-env.sh for settings
+- The database password of the profile from ~/.secrets or the environment
+- compose.yaml for the PostgreSQL container
 
 Provides:
-- Environment for the backend: GIGACHAD_ENV, GIGACHAD_DEV_USER, GIGACHAD_SESSION_OWNER_LOGIN (development), GIGACHAD_PREVIEW_DATABASE_URL (production)
+- The backend on 127.0.0.1:8001 in development and 8002 with `--prod`
+- Unix sockets for the Jupyter and plugin services in ~/.local/share/gigachad-bot/run, in a folder only this user can enter
+- Optional Tailnet HTTPS access in development with `--tailscale`
 
 Invariants:
-- Production exports GIGACHAD_ENV=production whatever is inherited
-- Development exports GIGACHAD_ENV=development and GIGACHAD_DEV_USER=$(whoami)
-- GIGACHAD_SESSION_OWNER_LOGIN defaults to the dev user in development only; production passes an inherited value through and never defaults it, so without it nothing is adopted there
-- Production always sets GIGACHAD_PREVIEW_DATABASE_URL to the development database, without POSTGRES_PASSWORD_DEV as a URL without password, so previews never fall back to production's server
+- The environment name is set explicitly per profile: development trusts requests without a login header as the local user, which must never happen in production
+- Previews' databases are made on the development server, never on production's
+- The Jupyter and plugin services run as one process each without reload, since all backend workers share them
 
 Facts:
-- Production backend port 8002, development 8001
-- Development reload watches only src/backend and src/lib
+- Development leaves its PostgreSQL container running on exit because previews and app slots use it; production stops the one it started
+- Production does not default the owner of adopted terminal sessions: without GIGACHAD_SESSION_OWNER_LOGIN nothing is adopted there
+- Production runs `npm ci` for the C4 service at every start; development reinstalls only when its package files changed
+- PATH is extended with mise, ~/.local/bin and linuxbrew because units started at boot lack them and the backend runs the factory's command line
+- The development reloader watches only src/backend and src/lib, and allows 1 s for shutdown because open websockets would hold a reload
 
 ## Directory
 

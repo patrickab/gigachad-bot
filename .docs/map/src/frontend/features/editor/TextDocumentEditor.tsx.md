@@ -1,6 +1,30 @@
 # `src/frontend/features/editor/TextDocumentEditor.tsx`
 
-Text document editor of a workspace file, and the `.c4` architecture source editor built on it.
+Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor.
+
+Opens Markdown, LaTeX and tool artifacts such as plots and diagrams, loads and saves their text and switches between source and rendering. The architecture source editor is the same editor with another save target: the backend refuses architecture text that no longer parses.
+
+Consumes:
+- The shared file document hook, which loads, saves and follows the file on disk
+- The Neovim setting, which picks the editor
+- The backend's rendered text, in which wiki links and images are resolved
+
+Provides:
+- Saves an absolute path in place on disk, any other path as a document of the project, unless the caller overrides the write
+- Changes on disk are merged into Neovim's unsaved edits
+- A saved architecture source updates the model every window of the project shows
+
+Invariants:
+- Text of another path must never show or save: content counts only once the loaded path equals the shown path
+- While Neovim runs it holds the text, so changes from elsewhere must also be sent to its buffer
+- Neovim stays mounted while previewing, else switching views loses unsaved edits
+
+Facts:
+- The preview is editable only for Markdown without wiki links or images, because otherwise the shown text is not the source
+- With Neovim on, an edit in the preview is saved to disk at once
+- A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone
+- Architecture saves are read back, since the server prunes uses of removed elements
+- The save shortcut works only in the active tab and with Neovim off
 
 ## Directory
 

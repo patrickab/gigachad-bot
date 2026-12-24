@@ -1,6 +1,38 @@
 # `packages/agent-factory/src/plan/plan-approval.ts`
 
-The approval of a plan's specifications: `startApprovedPlan` (idempotent) gives an approved plan a store per…
+Turns an approved plan into work: creates its stores, starts a wave per specification and passes on changed goals.
+
+Approving a plan in the brainstorm is what makes the factory build it. This step is safe to repeat and runs after every write of a plan or specification, after the architect, after each finished plan wave and after a landing; each run starts whatever has become possible since. It also carries out the user's own brainstorm edits.
+
+Consumes:
+- The approved plan record and its specifications; their `from` links within the plan are the build order
+- The architect's state and contracts per plan store
+- The merged commits of waves in other repositories, which become a dependent wave's dependencies
+- repo-map's note states, measured once as input facts when a store is created
+
+Provides:
+- One plan store per repository and one wave per specification, declared once those it builds on allow it
+- The refusal of an edit to a specification whose wave is reviewing, merging or merged
+- The refusal of changes to another brainstorm session's records, except parking, unparking or purging ideas
+- A single note to the supervisor when a plan can go no further
+
+Invariants:
+- All refusals are checked before any store or wave is created
+- A wave's dependency commits are fixed when it is declared
+- Goals are rendered by one function at declaration and update: any difference between the two would change open waves' goals for no reason
+- One approval of a plan at a time, across processes
+
+State:
+- Push outcomes per commit in the plan store's `run/pushes/`, so a commit of a plan branch is pushed only once
+- The approval lock in `<factory home>/locks/`
+
+Facts:
+- Within a repository a dependent wave is declared at once and ordered by `after`; across repositories it waits until the other wave has merged
+- A plan stays blocked by an open question on any idea its specifications come from
+- A cancelled wave still counts as its specification's wave: the specification gets no new one here
+- A brainstorm write is kept even when the plan then fails to start; the error says so
+- A failure to measure the input facts is logged as a tool failure and never fails the approval
+- Specification titles must be conventional commit titles, or the whole plan is refused
 
 ## Directory
 

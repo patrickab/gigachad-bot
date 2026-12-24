@@ -1,6 +1,30 @@
 # `packages/memory-store/ts/repo_map/populate/populate.ts`
 
-The run of `repo-map populate`: resolves the repository, checks the preflight, runs the notes pass (measure -> split ->…
+Runs `repo-map populate`: fills a repository's map with file notes, then overviews, then renders it.
+
+The command line calls this to have scouts (read-only agents) write what the map lacks. It checks the prerequisites, measures and groups the files, runs the notes pass and then the overviews pass, renders the map into the repository's docs and reports the result.
+
+Consumes:
+- A repository path, or the name of a repository the map knows
+- The repomix command when the notes pass runs, and the factory command unless it is a dry run
+
+Provides:
+- The report text and whether the run was complete
+- A distinct error for usage and prerequisite problems, raised before any scout starts
+
+Invariants:
+- Overviews run after notes, because they are written from them
+- The only paths written in the repository are the rendered map under .docs; a dry run writes nothing there
+- What scouts wrote is kept, and the map is rendered, even when some files or directories were missed
+
+State:
+- A temporary work directory outside the repository, removed after a complete run and otherwise kept and named in the report or error
+
+Facts:
+- Complete means that nothing asked of a scout was missed; files skipped by Repomix or too large do not make a run incomplete
+- A dry run still needs repomix, because it measures the files
+- A scope path that holds no file of the map is refused
+- The overviews of directories above the scope are left alone
 
 ## Directory
 

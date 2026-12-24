@@ -1,6 +1,28 @@
 # `packages/harness-bridge/src/pi/service/sessionFiles.ts`
 
-The service's one cache of parsed session files: every read path that needs a stored session's entries reads here.
+Caches parsed session files so that long conversations are not read from disk again each time.
+
+Session files can grow to tens of megabytes and many features need their entries. This cache reads only what was appended since the last look and gives every caller the same parsed content.
+
+Consumes:
+- File size, modification time and inode, to tell an unchanged, grown or replaced file
+
+Provides:
+- A file's header and entries at least as new as the call, also right after another process wrote it
+- Entries in file order; picking the active branch is the caller's work
+
+Invariants:
+- What it returns is shared and deeply frozen: changing it throws
+- An append is accepted only when the bytes before it are the ones last seen, so a rewritten file is read whole
+- Reads of one file run one after another and each checks the file itself; joining a running read could answer content older than the caller's own write
+
+State:
+- Parsed files in memory, up to 256 MB of file size, least recently used dropped first
+
+Facts:
+- Memory use can reach about 600 MB, since a parsed file takes 1.3 to 2.4 times its size
+- A file larger than the limit is parsed at every read
+- A last line without a newline is returned when complete but parsed again next time, since Pi may still be writing it
 
 ## Directory
 

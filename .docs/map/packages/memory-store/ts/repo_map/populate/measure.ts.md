@@ -1,6 +1,27 @@
 # `packages/memory-store/ts/repo_map/populate/measure.ts`
 
-Measure: which files need a note, and how many Repomix tokens each one is.
+Decides which files a populate run writes notes for and measures how many tokens each one has.
+
+The token counts let the run cut the work into groups one scout (a read-only agent) can read. Files that cannot be packed or are too big for a scout are set apart so that the report can name them.
+
+Consumes:
+- The whole-map snapshot, which already leaves out test files and ignored paths
+- The repomix command and the text of its token count tree
+
+Provides:
+- The files that need a note, the check whether a path lies in the run's scope, and the measured sizes
+
+Invariants:
+- Repomix always gets an output path in the work directory; without one it writes a file into the repository
+- A measured file that was not asked for is an error
+
+Facts:
+- A file with only a header comment still needs a note: only a note stores the hash that shows when it goes stale
+- A file whose imports changed (state check) is no candidate; in a rewrite every file is one
+- The parser depends on the exact layout of Repomix's tree and throws on a line it does not know
+- Repomix silently leaves out missing, binary and ignored files; these are reported as skipped
+- Files above 100,000 tokens get no scout
+- The current environment is passed to the child process explicitly; otherwise Bun looks up repomix on the PATH the process started with
 
 ## Directory
 

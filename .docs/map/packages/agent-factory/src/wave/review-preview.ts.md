@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/wave/review-preview.ts`
 
-The running preview around a wave's final review, its one UI check (contracts review-preview, review-ui-checks,…
+Starts a running preview of the app around a wave's final review so the reviewer can check the UI in a browser.
+
+A repository declares in its factory.yaml how to start and stop a preview and which paths users can see. When the wave's change touches such a path, the preview runs during the final review and the reviewer gets its address and a browser session. This is the only UI check of a wave, so a check that could not be made is recorded as such instead of being dropped.
+
+Consumes:
+- The review_preview declaration: start and stop commands, a ready timeout and globs of user-visible paths
+- The start command's contract: exit 0 and an http(s) URL as the last non-empty line of its stdout
+- The reviewer's slot folder at the reviewed commit, where both commands run
+
+Provides:
+- A wrapper that runs the review with the preview up and cleans up afterwards
+- The rule whether a wave's UI check is due
+- The reviewer's instructions on the preview, and the UI checks to record with the verdict
+
+Invariants:
+- Stop runs after every start, also a failed or timed-out one, and the review's browser is closed before it
+- The reviewer gets the browser values only when the preview is ready
+- A due UI check is never silently skipped: a preview that did not come up, or a verdict without checks, is recorded as not checked with the reason
+
+Facts:
+- The commands get the wave's id as FACTORY_TASK_ID: a repository's script may rely only on it being unique to the reviewed checkout
+- Ready also requires one request to the URL to answer below 500; redirects are not followed and count as an answer
+- The folder's packages are refreshed before the start; a failing refresh fails the review instead of marking the preview not ready
+- A failing browser close or a stop that exits non-zero is only logged, the verdict stays
+- Start output beyond the kept limit counts as printing no URL
 
 ## Directory
 

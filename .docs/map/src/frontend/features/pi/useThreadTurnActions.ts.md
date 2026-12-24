@@ -1,19 +1,26 @@
 # `src/frontend/features/pi/useThreadTurnActions.ts`
 
-Fork, edit and delete actions of a Pi-tab thread's turns, gated by the thread's harness capabilities.
+Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again.
 
-Fork is always offered. Edit and delete need capability `checkpoints` (`useThreadCapabilities`). They call removeTurn with `restoreFiles` true only when the harness has `fileRestore`; the Pi engine (pi-bare) lacks `fileRestore` and rejects a file restore, so under Pi edit and delete always send `restoreFiles: false`.
+These are the actions on a finished turn in the transcript. Forking opens a new thread in the tab's place; editing removes the prompt and everything after it from the same thread and sends the changed text.
 
 Consumes:
-- useThreadActions, useThreadCapabilities from features/threads/useThread
-- fetchBytes, ApiError from @/lib/client
+- The thread's fork, remove-turn and send actions
+- The harness capabilities `checkpoints` and `fileRestore`
 
 Provides:
-- useThreadTurnActions(threadId, openThread) -> {onFork, onEdit?, onDelete?}
+- Fork always, edit only with `checkpoints`
+- Failures as errors worded for the user, which the thread view shows as its notice
 
 Invariants:
-- A thread whose harness declares no capabilities (a frozen thread) gets fork only
-- The only frontend read of capability `fileRestore`
+- What is offered depends on capabilities, never on the harness's name
+- A prompt's images are read before its turn is removed: the removal drops them
+- File restore is requested only with `fileRestore`: the Pi engine rejects it
+
+Facts:
+- Without `fileRestore` an edit rewinds the conversation but leaves the workspace files as they are
+- If sending fails after the removal, the old turns are already gone
+- A prompt without an engine turn (a legacy item, a UI part) cannot be edited
 
 ## Directory
 

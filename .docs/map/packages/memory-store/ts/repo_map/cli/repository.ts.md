@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/cli/repository.ts`
 
-The repository argument of the commands `repo-map [<name>|<path>]` and `repo-map render <name or path>`.
+Decides which repository a repo-map command means when given a name or a path.
+
+Shared by the viewer, render and affected-tests commands, so the same argument always selects the same repository and its store (the place its notes are kept).
+
+Consumes:
+- The list of repositories repo-map has recorded, with their last checkouts
+
+Provides:
+- The store name and, on demand, the checkout directory
+- An error naming every known repository when the argument matches nothing
+
+Invariants:
+- A known name wins over a directory of the same name; `./<dir>` selects the directory
+
+Facts:
+- Giving a directory records its repository in the store as a side effect; failing to record it is an error
+- A known name selects the recorded checkout, not the worktree the caller stands in: pass a path to address a worktree
+- A known repository whose checkout is gone fails, naming its last path
 
 ## Directory
 

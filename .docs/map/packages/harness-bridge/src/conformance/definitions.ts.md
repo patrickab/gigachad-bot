@@ -1,6 +1,28 @@
 # `packages/harness-bridge/src/conformance/definitions.ts`
 
-Conformance suite: a session's harness starts with exactly the agent definition it was created from.
+Conformance tests that a session's harness starts with exactly the agent definition it was created from.
+
+An agent definition is the system prompt, tools, MCP servers, skills and context files of a session. Each part gets a unique marker that the harness must report back. The marked definition and its checks are shared with the suite that replaces a session's definition.
+
+Consumes:
+- The subject's `loadedDefinition` scenario: one assistant message holding what the harness process was started with, as JSON
+- The subject's tool names, `extras` and `readsPiExtras`, which decide what must be refused
+
+Provides:
+- Proof that system prompt and context files reach the harness as one text, each file in a labelled `<project_instructions path>` block in definition order
+- Proof that a refused definition leaves no session in the workspace
+- The marked definition, its check and the lists of refused parts, for suites that set a definition another way
+
+Invariants:
+- The text the suite expects for labelled context files must match what the engines build, separators included; a change of that format changes both
+
+State:
+- Skill and context files in a temp directory, removed after the suite
+
+Facts:
+- All tools the harness names but the last are put in the definition: the last one proves that an unlisted tool stays off
+- `browser` is missing from the tool list on purpose: it is the engine's own tool, not the harness's
+- The path and key checks on `agentDirEntries` and `agentDirFiles` run only for subjects whose extras are Pi's
 
 ## Directory
 

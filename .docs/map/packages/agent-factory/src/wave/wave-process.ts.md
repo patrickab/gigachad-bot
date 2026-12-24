@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/wave/wave-process.ts`
 
-What the wave runner process's steps share: its `CommandRunner` and stop flag, the log, stage changes, the held review…
+Shared state and tools of the wave runner process: stop signal, stage changes, review worktree, background jobs
+
+Each wave (a group of coding tasks sharing one branch) is driven by its own background process. The steps of that process - building, review, merge - share one command runner, one stop flag and one leased worktree, and this file holds them. It is meant only for modules running inside that process.
+
+Consumes:
+- The wave's log, for compare-and-append stage changes
+- The worktree pool, for a review folder with the wave's cross-repository dependencies
+
+Provides:
+- The one way the runner changes a wave's stage, which also saves the kept record at a final stage
+- The review folder, leased once and reused through review and merge
+- Background jobs that poke the wave when they changed something
+- A clean stop: running commands and agents are cancelled, and jobs can be awaited before the process ends
+
+Invariants:
+- A stage change is recorded only if the wave is still at the stage it leaves: tasks added meanwhile win
+- A stopping runner records nothing but a merge that already landed: a step cut short says nothing about the wave
+- No filesystem path reaches a stage's stored detail; the text with its paths goes only to the process log
+- At most one orchestrator turn and one review per task run at a time
+
+State:
+- Module-level and therefore per process: stop flag, abort signal, command runner, review lease, background jobs, delivered verdicts
+
+Facts:
+- Importing this outside the runner process gives a separate, unrelated state
+- A job is removed from the list before its poke, because the look it causes may start the next job of the same kind
+- A job that throws is only logged and pokes nothing; a later look picks it up again
+- Taking the review folder aborts a rebase a dead run left in progress
 
 ## Directory
 
@@ -33,7 +60,7 @@ What the wave runner process's steps share: its `CommandRunner` and stop flag, t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`choice`](#interface-choice) | function | ×3 | ×29 |  | `packages/agent-factory/src/wave/wave-process.ts:55-57` |
-| [`log`](#interface-log) | function | ×3 | ×27 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
+| [`log`](#interface-log) | function | ×3 | ×28 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
 | [`runner`](#interface-runner) | constant | ×3 | ×22 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:31` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×6 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:53` |
@@ -42,6 +69,7 @@ What the wave runner process's steps share: its `CommandRunner` and stop flag, t
 | [`moveStage`](#interface-moveStage) | function | ×2 | ×6 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:70-90` |
 | [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×3 | Releases the held review folder, its HEAD detached so the branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:130-134` |
 | [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:183-187` |
+| [`targetConfig`](#interface-targetConfig) | function | ×2 | ×3 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:110-113` |
 | [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×2 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:50` |
 | [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:24` |
 | [`StageChoice`](#interface-StageChoice) | type | ×1 | ×1 | A stage change: where to, why, and the events that go before its `stage` event. | `packages/agent-factory/src/wave/wave-process.ts:44` |
@@ -51,7 +79,6 @@ What the wave runner process's steps share: its `CommandRunner` and stop flag, t
 | [`settleJobs`](#interface-settleJobs) | function | ×1 | ×1 | Waits for the running background jobs: a stopping runner ends only after them, no pi-slot lease outlives it. | `packages/agent-factory/src/wave/wave-process.ts:178-180` |
 | [`stopRunner`](#interface-stopRunner) | function | ×1 | ×1 | Stops the process's steps: the stop flag, the running agents' signal and the running commands. | `packages/agent-factory/src/wave/wave-process.ts:137-141` |
 | [`stopped`](#interface-stopped) | constant | ×1 | ×2 | Aborted when the runner stops: the launch of a task in progress is undone, no further one starts. | `packages/agent-factory/src/wave/wave-process.ts:34` |
-| [`targetConfig`](#interface-targetConfig) | function | ×1 | ×2 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:110-113` |
 | [`landed`](#interface-landed) | constant | ×0 | ×0 | Whether `choose` lands the merge of the step at `fold`; `merge`'s choosers do not look at the fold they get. | `packages/agent-factory/src/wave/wave-process.ts:60` |
 
 <a id="interface-choice"></a>
@@ -64,7 +91,7 @@ export function choice(to: WaveStage, reason: WaveReason | null, detail: string 
 
 <a id="interface-log"></a>
 
-**`log`** · `packages/agent-factory/src/wave/wave-process.ts:39-41` · function · ×3 files · ×27 uses
+**`log`** · `packages/agent-factory/src/wave/wave-process.ts:39-41` · function · ×3 files · ×28 uses
 
 ```ts
 export function log(id: string, text: string): void
@@ -150,6 +177,16 @@ export const reviewEachDeps: Omit<ReviewEachDeps, "log" | "env">
 ```
 
 The review queue's process-wide part (`review-each.ts`).
+
+<a id="interface-targetConfig"></a>
+
+**`targetConfig`** · `packages/agent-factory/src/wave/wave-process.ts:110-113` · function · ×2 files · ×3 uses
+
+```ts
+export async function targetConfig(declaration: WaveDeclaration, root: string)
+```
+
+The rules of the target's tip.
 
 <a id="interface-FactoryToolCall"></a>
 
@@ -245,16 +282,6 @@ export const stopped
 ```
 
 Aborted when the runner stops: the launch of a task in progress is undone, no further one starts.
-
-<a id="interface-targetConfig"></a>
-
-**`targetConfig`** · `packages/agent-factory/src/wave/wave-process.ts:110-113` · function · ×1 files · ×2 uses
-
-```ts
-export async function targetConfig(declaration: WaveDeclaration, root: string)
-```
-
-The rules of the target's tip.
 
 <a id="interface-landed"></a>
 

@@ -1,6 +1,32 @@
 # `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts`
 
-The canvas's pure logic: the deterministic layout of the directory tree, folding (which node stands for which at a…
+Computes the explorer canvas's circle layout, folding, import neighbourhoods and label choice, without a browser.
+
+The canvas draws a repository as nested circles: a file is sized by its bytes, a directory encloses its content. This file holds the calculations behind that picture so they can be tested without a page; the canvas itself owns camera, input and drawing.
+
+Consumes:
+- A graph document in which every node's parent directory and the root "/" are nodes, and every imports edge joins two existing nodes
+- Node id conventions (parent and ancestors of an id) from client-lib.ts
+
+Provides:
+- A layout that is the same in every session for the same nodes and sizes
+- For a set of open directories, which drawn node stands for each file, and imports merged into weighted edges between drawn nodes
+- The nodes within N import hops of a node, split into what it depends on and what depends on it
+- A signature by which a reload can tell that the topology is unchanged
+
+Invariants:
+- Positions depend only on the node set and sizes: nodes are ordered by id in code units, siblings by radius then id, never by input order
+- Layout indices follow the sorted ids and are valid only for the layout they came from
+- Neighbourhood walks follow imports in one direction only, so a node that merely shares a dependency is not reached
+- Merged edges keep the order of first appearance; the canvas relies on it to keep the nearest hops within its budget
+
+Facts:
+- Building a layout throws when a parent directory, the root or an edge's end is missing from the graph
+- File sizes are not part of the topology signature: a reload that only changes sizes keeps the old circles
+- Radii grow logarithmically so a lockfile or generated bundle does not dwarf the rest
+- A directory as origin stands for everything below it, so imports inside it are left out of its neighbourhood
+- The sibling packing is adapted from d3-hierarchy (ISC); its licence is in `packages/memory-store/ts/repo_map/visualize/vendor/LICENSE.d3-hierarchy.txt`, not at the path the header names
+- Colours passed for alpha blending must be six-digit `#RRGGBB`
 
 ## Directory
 

@@ -10,7 +10,7 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`AmbientBackdrop.tsx`](ambient/AmbientBackdrop.tsx.md) | ? |
+| [`AmbientBackdrop.tsx`](ambient/AmbientBackdrop.tsx.md) | Draws the animated night ocean behind the whole app, or a plain grain when animation is turned off. |
 
 ## Imports from
 

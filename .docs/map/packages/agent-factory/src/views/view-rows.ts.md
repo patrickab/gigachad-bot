@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/views/view-rows.ts`
 
-The factory tree and the agents table: the one view model every surface renders (`waves.list` answers it, the Pi widget…
+Turns the factory's state into the tree of work (now, plans, history) and the agents table every surface shows.
+
+One view model keeps the wave listing and the Pi panel in agreement about what runs, what waits for a ruling and what it cost. It yields nested rows with raw numbers; formatting, widths and which rows are open are left to the surface.
+
+Consumes:
+- The assembled tree input: looks of waves, kept records of ended waves, plans with identities, agents outside waves, open workspaces, brainstorm
+- The metrics rules for cost, done tasks and per-task averages
+
+Provides:
+- The factory tree with its header numbers and the list of what is unknown
+- The agents table: rows of one time window, their sums, and the session's totals
+
+Invariants:
+- Pure: no I/O, the current time is passed in
+- Header cost and table totals are computed from the same session runs, so they agree
+- Row ids start with their group, because one wave can stand both in `now` and under its plan
+- Every plan store in the input must have an identity; a missing one throws
+
+Facts:
+- A row's `context` holds the agent's output tokens over all its calls, not its context size; the agents table's own rows carry the real context
+- Running coders, documenters, scouts and architects have their time advanced from the read to `now`, so a surface can redraw without reading again
+- A plan is one brainstorm plan over all its stores; it is open while a wave is not final, an agent works, or no wave was declared
+- A finished task outside a wave is sorted in history by its start, not its end
+- Rows that need the supervisor come first in `now` and `plans`
+- Workspace cost shows on its row only and is not in the header's cost
+- A plan's specification count leaves cancelled waves out; delivered means served by a merged wave
 
 ## Directory
 

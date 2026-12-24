@@ -1,6 +1,12 @@
 # `src/frontend/features/mobile/files/ViewControls.tsx`
 
-Floating touch controls of the phone's file views (zoom, fit): a bar in the view's bottom-right corner, above the safe…
+Floating touch buttons, such as zoom and fit, for the phone's file views.
+
+Provides:
+- Buttons of 44 px, the phone UI's minimum touch target, as an alternative to pinch gestures
+
+Facts:
+- The bar is absolutely placed, so the view around it must be positioned
 
 ## Directory
 

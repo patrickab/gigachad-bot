@@ -1,18 +1,24 @@
 # `packages/harness-bridge/src/conformance/capabilities.ts`
 
-Conformance suite checking that every operation of an undeclared capability rejects unsupported with that capability.
+Conformance tests that operations a harness does not support are refused as unsupported, naming the capability.
 
-A table maps each Capability to the engine calls it gates; a declared capability is left to its group's suite. The calls run on one session created for this suite.
+Other conformance suites skip themselves when a harness (the coding agent behind an engine) lacks a capability; this one covers that negative side. It holds the table saying which engine operations each capability gates.
 
 Consumes:
-- ConformanceSubject and useEngine/useHarnessCapabilities from subject.ts
+- The capabilities the engine lists for the subject's harness, not the engine's own set
 
 Provides:
-- registerCapabilitySuite
+- Proof that every gated operation rejects `unsupported` with the missing capability's name
+- The reference table from capability to the operations it gates
 
 Invariants:
-- CALLS_GATED_BY is Record<Capability, ...>: adding or removing a Capability needs its entry added or removed
-- statusItems, contextFold, contextPrune, fileRestore and idleContext gate no operation here (item kinds or cases their own suites check)
+- The table is typed over every capability, so a new capability does not compile until it has an entry
+- An engine must check the capability before looking up ids: the calls use unknown checkpoints, turns, images and commands and still expect `unsupported`
+
+Facts:
+- An empty entry is deliberate: `statusItems`, `contextFold` and `contextPrune` gate transcript item kinds, `fileRestore` and `idleContext` gate one case of an operation that their own suites check
+- `pendingMessages` is in no entry because `steer` and `queue` gate it together
+- `answerDialog` is left out because it names no session and may answer `not_found` instead
 
 ## Directory
 
@@ -30,11 +36,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/capabilities.ts:98-125` |
+| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/capabilities.ts:100-127` |
 
 <a id="interface-registerCapabilitySuite"></a>
 
-**`registerCapabilitySuite`** · `packages/harness-bridge/src/conformance/capabilities.ts:98-125` · function · ×1 files · ×1 uses
+**`registerCapabilitySuite`** · `packages/harness-bridge/src/conformance/capabilities.ts:100-127` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCapabilitySuite(subject: ConformanceSubject): void

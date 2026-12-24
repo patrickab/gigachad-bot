@@ -1,6 +1,26 @@
 # `src/frontend/features/editor/EditorSidebar.tsx`
 
-?
+AI help while editing: a chat sidebar that rewrites the whole document and a panel that rewrites a selection.
+
+Holds both ways a model edits text in the browser editors, with their system prompts. Neither changes the text by itself: the user applies a reply.
+
+Consumes:
+- The shared assistant chat and one-shot model stream
+
+Provides:
+- The sidebar's apply hands the full reply over as the new document
+- The inline panel's apply hands the reply over as the replacement of the selection
+
+Invariants:
+- The prompts must keep asking for raw text only: a reply is applied unfiltered, so fences or explanations would land in the document
+
+State:
+- The sidebar's conversation, kept while the sidebar is closed
+
+Facts:
+- The sidebar's system prompt carries the current document text and always calls it Markdown, also for the OCR panel's LaTeX
+- Closing the inline panel by Esc or its button aborts a running stream
+- The inline panel's stream leaves errors out of its text
 
 ## Directory
 

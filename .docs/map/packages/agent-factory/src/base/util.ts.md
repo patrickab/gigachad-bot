@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/base/util.ts`
 
-Small helpers every factory module shares: the error clients see, error text, record check, the end of a command's…
+Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums.
+
+Consumes:
+- memory-store's file helpers, re-exported here
+
+Provides:
+- The factory's error with one of five codes, which clients see
+- Lookup by an id's beginning, refusing an empty or ambiguous one
+- One wording for schema check failures, naming each field by its dotted path
+- Token usage in one form, read from Pi's messages, added up and rated for cache hits
+
+Invariants:
+- Only Node built-ins, memory-store and pi-schema are imported, so every module can import this one
+- An unknown cost stays unknown and is never turned into zero
+
+Facts:
+- Pi's usage fields that are missing or not finite count as 0
+- Replacing absolute paths by `<path>` needs at least two path segments: `/tmp` alone stays
 
 ## Directory
 
@@ -162,9 +179,9 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×83 | ×297 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×60 | ×134 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×37 | ×168 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
+| [`FactoryError`](#interface-FactoryError) | class | ×83 | ×300 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`errorText`](#interface-errorText) | function | ×61 | ×139 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×37 | ×171 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×25 | ×49 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×25 | ×31 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
@@ -181,7 +198,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 | [`cacheHitRate`](#interface-cacheHitRate) | function | ×5 | ×5 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:127-131` |
 | [`kiloTokens`](#interface-kiloTokens) | function | ×5 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:101-103` |
 | [`piUsage`](#interface-piUsage) | function | ×5 | ×5 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:134-138` |
-| [`readJsonl`](#interface-readJsonl) | function | ×5 | ×9 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:111-113` |
+| [`readJsonl`](#interface-readJsonl) | function | ×5 | ×10 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:111-113` |
 | [`duration`](#interface-duration) | function | ×4 | ×23 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:72-75` |
 | [`jsonLines`](#interface-jsonLines) | re-export | ×4 | ×5 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`FactoryErrorDetail`](#interface-FactoryErrorDetail) | type | ×2 | ×1 | `{force: true}`: a refused `tasks.remove` that `force: true` would carry out. | `packages/agent-factory/src/base/util.ts:29` |
@@ -195,7 +212,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×83 files · ×297 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×83 files · ×300 uses
 
 ```ts
 export class FactoryError extends Error
@@ -205,7 +222,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×60 files · ×134 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×61 files · ×139 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -213,7 +230,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×37 files · ×168 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×37 files · ×171 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -355,7 +372,7 @@ Pi's `usage` of one assistant message, a field it left out counted 0; null witho
 
 <a id="interface-readJsonl"></a>
 
-**`readJsonl`** · `packages/agent-factory/src/base/util.ts:111-113` · function · ×5 files · ×9 uses
+**`readJsonl`** · `packages/agent-factory/src/base/util.ts:111-113` · function · ×5 files · ×10 uses
 
 ```ts
 export async function readJsonl<T = Record<string, unknown>>(path: string): Promise<T[]>

@@ -1,28 +1,31 @@
 # `packages/memory-store/ts/lock.ts`
 
-Pid lock files for one writer process at a time per path, Linux only (/proc).
+File locks that let only one process at a time write to a memory store or log.
 
-A lock file holds pid and process start time; a holder that no longer runs leaves a stale lock the next lockFile takes over. Because the lock is per process, withLock also queues the callers of its own process per path, so no caller needs a queue of its own.
+Many agents and commands can share one memory folder without a server. A lock file naming the process that holds it keeps their writes apart, and a lock left behind by a crashed process is taken over.
 
 Consumes:
-- /proc/<pid>/stat
-- MemoryStoreError busy from util.ts
+- Linux `/proc`, for a process's start time
 
 Provides:
-- lockFile, unlockFile, lockHeld, procStart, withLock(path, busy, waitMs, act, signal?)
+- Running a piece of work under a lock, waiting up to a limit and then failing as busy
+- Checks whether a lock is held and whether a process still runs
 
 Invariants:
-- withLock runs this process's callers of one path one at a time in call order; different paths do not wait for each other
-- waitMs bounds only the wait on the lock file, counted from the caller's turn, not the time queued in-process
-- A caller whose act or lock wait rejects still ends its turn; the callers behind it run
-- An abort ends a wait (queue or lock file) with busy, never a running act; an aborted queued caller keeps the order of the callers behind it
-- The per-path queue entry is dropped once the last queued turn ends
+- A holder is identified by process id and start time, so a reused process id never looks like the old holder
+- Callers of one process queue per lock path in call order; the file alone cannot tell them apart
+- A lock file appears complete or not at all: it is written aside and then linked into place
+- An abort ends only the waiting, never work that already runs
 
 State:
-- Module-level map of lock path to the end of the last queued caller's turn
+- The lock file on disk, holding `<pid> <start time>`
+- The queue of waiting callers per path, in this process's memory
 
 Facts:
-- Log.locked (log/records.ts), withRootLock (store/write.ts), withWriterLock (user_memory/edit.ts) and agent-factory's callers call withLock directly
+- A stale lock is first renamed and checked again, because another process can take the lock between reading and removing it
+- The wait limit starts at the caller's turn, not while it queues behind callers of its own process
+- Work under a lock must not take the same lock again: it would wait for itself
+- It works on Linux only
 
 ## Directory
 

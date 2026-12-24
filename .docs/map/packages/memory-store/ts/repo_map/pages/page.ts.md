@@ -1,6 +1,34 @@
 # `packages/memory-store/ts/repo_map/pages/page.ts`
 
-The page of a directory at a commit and the writing of its overview: `readPage` and `writeOverview`.
+Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
+
+A page is what an agent or person reads to understand one directory. Writes pass through here so that every overview is validated and stored with the state of the directory it describes, which later tells whether it is stale.
+
+Consumes:
+- The module tree and file headers of a commit, HEAD by default
+- The stored overviews of the directory and its children, and the file notes at the same commit
+
+Provides:
+- A directory's page and the result of writing or confirming its overview
+- The stale reasons the whole-map snapshot uses, so page and snapshot follow one rule
+- The one author check for overview and note writes
+
+Invariants:
+- Reads a commit, never the working tree: uncommitted files are not on the page and cannot be named in a where-to-change row
+- All checks run before the append, so a refusal stores nothing
+- A write gives free prose or structured parts, never both; neither means confirm
+- A module tree is never changed after it is read: its grouping by directory is cached per tree object
+
+State:
+- A weak cache of each tree's paths grouped by directory, in memory
+
+Facts:
+- The header comment says where-to-change rows are shown nowhere, but the code renders them into both the stored and the shown text
+- The parents' staleness compares that stored text, so changing only a where-to-change row makes the parent's overview stale
+- The first line of the stored text is the summary and is what a parent's page shows for a child
+- A free-prose overview reads as structured parts without a summary; that missing summary is how it is recognised
+- Prose and descriptions are limited to 4,000 characters; a structured description may be empty
+- Where-to-change paths must be map paths strictly below the directory, without a trailing slash
 
 ## Directory
 

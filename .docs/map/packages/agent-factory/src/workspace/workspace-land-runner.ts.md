@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/workspace/workspace-land-runner.ts`
 
-`bun workspace-land-runner.ts <workspace id>`: the detached runner of one workspace's land job (`landJob`). `startLand`…
+Background process that lands one workspace on its target branch and then follows the full checks to their end.
+Entry: Detached process of one workspace landing
+
+Landing takes longer than the call that asks for it, so the start and the resume of a landing spawn this process with the workspace's id. It outlives the landing itself: it ends only when the full run of the landed commit has ended.
+
+Consumes:
+- One command-line argument: the workspace id
+- The land job's lock, which its starter hands over
+
+Provides:
+- The end of a landing: recorded result, then the recorded full run
+
+Facts:
+- The job's lock is given up only after the full run, long after the workspace already reads as landed
 
 ## Directory
 

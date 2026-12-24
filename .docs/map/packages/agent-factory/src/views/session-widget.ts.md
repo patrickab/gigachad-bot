@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/views/session-widget.ts`
 
-The session's widget above its editor (`pi/index.ts`). Pure: no I/O, no colours (the canvas's `paint`), no clock…
+Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling.
+
+It turns the ready-made factory tree and agents table into painted text lines with click ranges, and computes the panel's next state after a click, wheel or drag. It also counts the notices in the session that still wait for the user's ruling. The Pi extension supplies the colours, the animation frame and the stored state.
+
+Consumes:
+- The factory tree and agents table as built by the shared view model: no row is built here
+- The session branch's entries: `factory-notice` messages and `factory` tool results with their cards
+
+Provides:
+- Lines no wider than the canvas, each with what a click on a column does and whether it needs animation
+- The number of cards to rule on: per subject the latest attention notice that no later notice replaced and no decision card answered
+- State transitions for depth, open rows, sort, height and scroll
+
+Invariants:
+- Pure: no I/O, no colours, and the animation frame is passed in
+- Width is counted per code point: every character the widget draws itself must be one column wide
+- Overlapping click ranges: the first that holds the column wins, so a segment's own click precedes the line's
+
+State:
+- None here: the surface keeps one widget state per Pi session
+
+Facts:
+- A quiet contract, reviewer note or fix-task notice of a wave must not clear its open ruling: these side events are matched by the third part of the notice key
+- The toggled set holds rows whose open state differs from the default, so it is emptied when the depth changes
+- Pi sets no height for the panel, so the window over the lines is cut here; the header line always stays
+- The panel draws nothing when tree and table are empty and no ruling waits
 
 ## Directory
 

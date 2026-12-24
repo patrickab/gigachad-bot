@@ -1,6 +1,20 @@
 # `src/frontend/components/content/markdown/components.tsx`
 
-?
+Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams.
+
+Consumes:
+- Renderers for code, Mermaid diagrams and mind maps, already bound to the app's theme by the markdown component
+
+Provides:
+- Plain elements in place of Streamdown's Tailwind-styled defaults, so the shared markdown stylesheet styles them
+- Editable table markup with focusable cells and strips that add a row or a column
+
+Invariants:
+- The editable table's classes and `data-table-add` values are what the table cell editor looks for
+
+Facts:
+- A code block starting with a Mermaid keyword is drawn as a diagram whatever its language tag says
+- An untagged block with at least 8 box-drawing characters over 3 lines is shown as plain text art
 
 ## Directory
 

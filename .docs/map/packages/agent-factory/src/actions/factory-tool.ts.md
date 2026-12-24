@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/actions/factory-tool.ts`
 
-The `factory` tool as Pi offers it: description, schema and answer, built from `ACTIONS`.
+Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer
+Entry: The `factory` tool call of the supervisor and of a wave's orchestrator
+
+Agents do not call the factory's actions directly; they get a single tool whose offer depends on their role. This file derives that tool from the action table, runs each call, and records a call that settles a question, rejection or block as a decision.
+
+Consumes:
+- The action table and the dispatcher that checks and runs an action
+- Each role's declared list of actions
+- The wave's declaration, for the session an orchestrator acts for
+
+Provides:
+- A schema in which parameters of the same name but different shapes are accepted as any of them; the dispatcher checks each call exactly
+- A short text for the model and a card for the user from every result
+
+Invariants:
+- An orchestrator acts only on its own wave: whatever wave it passes is replaced
+- An action outside the role's list is answered as unknown
+- A result that cannot be shown becomes a receipt, never an error, so the agent does not repeat what already happened
+- The plugin must not import this module; it reads the description and schema from the command line
+
+Facts:
+- The cause of a decision is read before the action runs, since the run settles it
+- A cause that cannot be read still makes the call a decision, only without the notice it answers
+- A decision log that cannot be written is ignored silently
+- Repair actions are hidden from the supervisor's schema yet still accepted when called
+- An orchestrator's decisions are logged under the session that declared its wave
 
 ## Directory
 

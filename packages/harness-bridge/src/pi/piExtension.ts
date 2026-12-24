@@ -24,13 +24,25 @@
 //   move survive a reload. Pi must be idle; a target Pi refuses throws before the record, so no record means no move.
 //   The active tools stay as they were: Pi's `navigateTree` restores the tool loadout the target branch recorded,
 //   which may hold a tool the session's current setup no longer grants (the launch's `--tools` decide them at start)
+// - Command `/harness-bridge-btw <json>`: asks the session's model one question outside the conversation (`Engine.btw`)
+//   and writes the answer to the file the input names, never an entry
+//   - The core idea: reuse the agent's entire context and create output on cached input. So the request is the last
+//     one the session sent (`context` handler: what the other extensions made of the conversation), then what the
+//     conversation gained since, then the question, with the same session id, model, level, prompt and tools
+//   - Before the first request of this process, or once a rewind or compaction dropped what it held, the session
+//     file's own projection is asked instead
+//   - Trap: the `context` handler must run last, so nothing may load a `context` extension after this one. A session
+//     without a stored setup loads its discovered extensions later: their edits are missed, at the price of the cache
 // - Pi lists the commands in `get_commands`: the engine's `commands` hides every name in `ENGINE_COMMANDS`, and
 //   `runCommand` refuses them as unknown. A command registered here must be listed there
-// - Import-free on purpose: Pi loads this file by path into its own process, where harness-bridge's package does not
-//   resolve. The record types therefore repeat `TURN_MARKER_TYPE` / `STEER_MARK_TYPE` / `INJECTED_CONTEXT_TYPE` /
+// - No import but Pi's own packages, and those only while a question is asked: Pi loads this file by path into its own
+//   process, where harness-bridge's package does not resolve, and the service imports it for its constants. The record types therefore repeat `TURN_MARKER_TYPE` / `STEER_MARK_TYPE` / `INJECTED_CONTEXT_TYPE` /
 //   `TURN_HANDLED_TYPE` of `transcriptItems.ts`; they must stay equal
 // - A further command or event handler of the engine is added here, inside `registerHarnessBridge`
 // Its path is passed to `launch.ts` as an extension by the service's live sessions (`service/liveSession.ts`).
+
+import type { AssistantMessage, Message, SystemMessage, ThinkingLevel, UserMessage } from "@earendil-works/pi-ai";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 /** The prompt `/<TURN_MARKER_COMMAND> <key>` makes Pi append the turn marker of `key`. */
 export const TURN_MARKER_COMMAND = "harness-bridge-turn";
@@ -45,12 +57,15 @@ const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 /** The prompt `/<REWIND_COMMAND> <RewindCommandInput as JSON>` makes Pi move its leaf and record the move. */
 export const REWIND_COMMAND = "harness-bridge-rewind";
 export const REWIND_RECORD_TYPE = "harness-bridge.rewind";
+/** The prompt `/<BTW_COMMAND> <BtwCommandInput as JSON>` makes Pi answer a question outside the conversation. */
+export const BTW_COMMAND = "harness-bridge-btw";
 /** The commands this extension registers: the engine's own, never offered to a consumer. */
 export const ENGINE_COMMANDS: ReadonlySet<string> = new Set([
   TURN_MARKER_COMMAND,
   TURN_HANDLED_COMMAND,
   INJECT_COMMAND,
   REWIND_COMMAND,
+  BTW_COMMAND,
 ]);
 
 /** `target`: the entry `navigateTree` goes to; `request`: names the rewind record, so the service finds its own. */
@@ -63,9 +78,17 @@ export type InjectDelivery = "start" | "running" | "idle";
 /** `details`: the stored record's details, `{ turn, text, summary, outcome, source, react }`. */
 export type InjectCommandInput = { delivery: InjectDelivery; details: { text: string } & Record<string, unknown> };
 
+/** `answerFile`: where the `BtwAnswer` goes, as JSON; it exists once the command's prompt is answered. */
+export type BtwCommandInput = { content: UserMessage["content"]; answerFile: string };
+export type BtwAnswer = { message: AssistantMessage } | { error: string };
+
+type Projection = ReturnType<ExtensionContext["sessionManager"]["buildSessionProjection"]>;
+type SessionMessage = Projection["messages"][number];
+/** A request the session sent: its messages without the system ones, the system prompt, and the conversation it came from. */
+type SentRequest = { messages: SessionMessage[]; systemPrompt: string; projection: Projection };
+
 type MessageEndEvent = { message: { role: string; timestamp?: number } };
-type CommandContext = {
-  isIdle(): boolean;
+type CommandContext = ExtensionContext & {
   navigateTree(targetId: string, options?: Record<string, unknown>): Promise<{ cancelled: boolean }>;
 };
 type CustomMessage = { customType: string; content: string; display: boolean; details: unknown };
@@ -80,12 +103,15 @@ type PiExtensionApi = {
   appendEntry(customType: string, data: unknown): void;
   sendMessage(message: CustomMessage, options?: SendMessageOptions): void;
   on(event: "message_end", handler: (event: MessageEndEvent) => unknown): void;
+  on(event: "context", handler: (event: { messages: SessionMessage[] }, context: ExtensionContext) => unknown): void;
+  getThinkingLevel(): ThinkingLevel | "off";
   getActiveTools(): string[];
   setActiveTools(toolNames: string[]): void;
 };
 
 export default function registerHarnessBridge(pi: PiExtensionApi): void {
   let isTurnOpening = false;
+  let lastSent: SentRequest | undefined;
   pi.registerCommand(TURN_MARKER_COMMAND, {
     description: "harness-bridge: marks where the next turn starts",
     handler: (args) => {
@@ -120,6 +146,24 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
       pi.appendEntry(REWIND_RECORD_TYPE, record);
     },
   });
+  pi.registerCommand(BTW_COMMAND, {
+    description: "harness-bridge: answers a question outside the conversation",
+    handler: async (args, context) => {
+      const { content, answerFile } = JSON.parse(args) as BtwCommandInput;
+      const { writeFile } = await import("node:fs/promises");
+      let answer: BtwAnswer;
+      try {
+        answer = { message: await askOutside(content, lastSent, pi.getThinkingLevel(), context) };
+      } catch (error) {
+        answer = { error: error instanceof Error ? error.message : String(error) };
+      }
+      await writeFile(answerFile, JSON.stringify(answer));
+    },
+  });
+  pi.on("context", ({ messages }, context) => {
+    const projection = context.sessionManager.buildSessionProjection();
+    lastSent = { messages, systemPrompt: context.getSystemPrompt(), projection };
+  });
   pi.on("message_end", ({ message }) => {
     if (message.role === "system") return;
     const isOpeningMessage = isTurnOpening;
@@ -127,6 +171,68 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
     const isSteer = message.role === "user" && !isOpeningMessage;
     if (isSteer) pi.appendEntry(STEER_MARK_TYPE, { timestamp: message.timestamp });
   });
+}
+
+/** The model's answer to `content` after the session's own context; nothing is recorded and no tool runs. */
+async function askOutside(
+  content: UserMessage["content"],
+  lastSent: SentRequest | undefined,
+  level: ThinkingLevel | "off",
+  context: ExtensionContext,
+): Promise<AssistantMessage> {
+  if (context.model === undefined) throw new Error("The session has no model");
+  const { convertToLlm } = await import("@earendil-works/pi-coding-agent");
+  const sessionMessages = convertToLlm(await requestMessages(lastSent, context));
+  const messages: Message[] = [...sessionMessages, { role: "user", content, timestamp: Date.now() }];
+  const options = {
+    sessionId: context.sessionManager.getSessionId(),
+    reasoning: level === "off" ? undefined : level,
+  };
+  return context.modelRegistry.streamSimple(context.model, { messages }, options).result();
+}
+
+/** The messages of the session's next request as Pi would send them, system messages included. */
+async function requestMessages(lastSent: SentRequest | undefined, context: ExtensionContext): Promise<SessionMessage[]> {
+  const { getCurrentSystemMessage, getCurrentSystemPrompt } = await import("@earendil-works/pi-ai");
+  const projection = context.sessionManager.buildSessionProjection();
+  const sent = lastSent !== undefined && startsWith(projection, lastSent.projection) ? lastSent : undefined;
+  const recorded = sent?.projection.messages ?? projection.messages;
+  const systemPrompt = sent?.systemPrompt ?? context.getSystemPrompt();
+  // A running run's newest messages may hold a tool call without its result, so only the request itself is reused.
+  const since = sent !== undefined && context.isIdle() ? projection.messages.slice(recorded.length) : [];
+
+  const recordedConversation = recorded.filter((message) => message.role !== "system");
+  const conversation = sent?.messages ?? recordedConversation;
+  const isEdited = JSON.stringify(conversation) !== JSON.stringify(recordedConversation);
+  const head = getCurrentSystemMessage(recorded as Message[]);
+  const isPromptForced = systemPrompt !== (getCurrentSystemPrompt(recorded as Message[]) ?? "");
+  const forcedHead: SystemMessage = { role: "system", content: systemPrompt, toolsAdded: head?.toolsAdded, timestamp: head?.timestamp ?? 0 };
+  // As Pi projects a request whose prompt or conversation an extension changed: one leading system message.
+  const leading = isPromptForced ? [forcedHead] : head === undefined ? [] : [head];
+  const request = isPromptForced || isEdited ? [...leading, ...conversation] : recorded;
+  const hiddenTools = new Set((context as Partial<CommandPromptOptions>).getSystemPromptOptions?.().hiddenTools);
+  return [...request, ...since].map((message) => withoutHiddenTools(message, hiddenTools));
+}
+
+/** Command handlers get the prompt's options too; the tools an extension keeps out of the declarations are in them. */
+type CommandPromptOptions = { getSystemPromptOptions(): { hiddenTools?: string[] } };
+
+/** Whether `projection` still begins with all of `earlier`: neither a rewind nor a compaction dropped any of it. */
+function startsWith(projection: Projection, earlier: Projection): boolean {
+  if (earlier.messages.length > projection.messages.length) return false;
+  return earlier.entries.every((entry, index) => entry.sourceEntry.id === projection.entries[index]?.sourceEntry.id);
+}
+
+function withoutHiddenTools(message: SessionMessage, hidden: ReadonlySet<string>): SessionMessage {
+  if (message.role !== "system" || hidden.size === 0) return message;
+  const { toolsAdded, toolsRemoved, ...rest } = message;
+  const added = toolsAdded?.filter((tool) => !hidden.has(tool.name)) ?? [];
+  const removed = toolsRemoved?.filter((tool) => !hidden.has(tool.name)) ?? [];
+  return {
+    ...rest,
+    ...(added.length > 0 ? { toolsAdded: added } : {}),
+    ...(removed.length > 0 ? { toolsRemoved: removed } : {}),
+  };
 }
 
 /** Pi's delivery of a custom message for `delivery`; a running turn between two runs gets a run of its own. */

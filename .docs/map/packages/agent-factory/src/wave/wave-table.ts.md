@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/wave/wave-table.ts`
 
-A wave's table (contract agent-table): one row per agent of its look with its session figures, wall time, cost and its…
+Computes a wave's statistics table: tokens, time and cost of every agent, sums per role, and how the work flowed.
+
+It lets people compare what each agent of a wave (coders, reviewer, orchestrator, scouts) spent and where the wave lost time. A finished wave answers the table recorded at its end, so the figures outlive the session files; a live wave's table is computed on request.
+
+Consumes:
+- Agent sessions found through the agent records; a chat thread's transcript is read as if it were a Pi session file
+- A task session's factory-task, factory-state and factory-gate entries, from which its state spans are rebuilt
+- The wave's events for when tasks were declared, when the first one started and when the review began
+
+Provides:
+- The table that wave-kept.ts records when a wave ends, and that answers and insights read
+
+Invariants:
+- Gate time is a span of its own and never counts as a coder's running time
+- No agent's brief or notice gets this table
+
+Facts:
+- Gate entries of one round are written together at its end: entries of one timestamp are one batch, and their summed durations are laid out backwards from it
+- Token counts of tool arguments, tool results and text are estimates from character counts; the table carries a note saying so
+- A coder's time waiting for an answer comes from its task's state times and is added to the session's own waiting time
+- Figures are null for an agent without any readable session; its row still appears
 
 ## Directory
 

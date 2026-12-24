@@ -1,6 +1,27 @@
 # `packages/memory-store/ts/repo_map/views/views.ts`
 
-The views on the computed map: the repository index and the views of directories and files by detail level.
+Computes what the map shows for the repository index and for a directory or file at each detail level.
+
+The central place where stored notes and overviews become views, so the text output, the rendered pages and the browser viewer agree on a directory's state, children, entry points and imports. It answers either by reading the repository itself or from a snapshot the caller already holds.
+
+Consumes:
+- A repository snapshot, which lists exactly the directories and files of the map
+- The notes reader, which reads the tree once for all paths of a files request
+
+Provides:
+- The repository index, optionally with each directory's own files
+- One view per requested path in request order, with unknown paths answered as such
+- The one rule for a directory's state and the one filter and order for interface rows (exported names with their importers)
+
+Invariants:
+- A directory is unexplored without overview, stale with at least one stale reason, else current
+- Interface rows are ordered by importing files, then name, then path, compared by code unit
+- A file shows all its interface rows; a directory shows only those imported from outside its subtree, with counts reduced to those importers
+
+Facts:
+- The root directory never has interface rows, since nothing lies outside it
+- Errors are not turned into unknown entries: a malformed store rejects the whole call
+- A directory's summary falls back to the first paragraph of a free-prose overview; the viewer's graph takes the overview text's first line instead
 
 ## Directory
 

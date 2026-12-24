@@ -1,6 +1,33 @@
 # `src/frontend/features/navigation/useWorkspaceDocuments.ts`
 
-The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them.
+Lists each project's files and the loose notes for the sidebar, and creates, moves, uploads and deletes them.
+
+Files are either stored in the project or lie on disk in its workbench folder, where LaTeX and Markdown are edited. This hook hides that difference from the sidebar's rows and opens new files in the right editor.
+
+Consumes:
+- Shared document, notes and LaTeX template set resources, kept current elsewhere
+- The platform's file chooser: the browser's or the desktop app's
+- The branch context's chat move, for dragged chats
+
+Provides:
+- File creation: LaTeX on disk (a plain file, or a folder with `main.tex` from a template set), Markdown and unknown kinds stored in the project
+- Moves of canvases, stored files and chats into another project or a mounted folder
+- Opening a project's architecture, which creates its first source file when it has none
+- Delete with undo, including attached documents such as a PDF's extracted text
+
+Invariants:
+- Every action refreshes the project lists it changed
+- Architecture sources never move
+- The pending delete key is `document:<scope>:<path>`: the sidebar hides the row by that exact key
+
+State:
+- The last error of an upload or LaTeX promotion
+
+Facts:
+- Every path the backend reports as removed is announced, so tabs showing it close
+- Moving a file calls the canvas-deleted callback for its old path too, since that path no longer exists
+- Any dragged path that is no canvas, stored file or architecture source is treated as a chat
+- Without the workbench there is no file type choice and new files are Markdown
 
 ## Directory
 

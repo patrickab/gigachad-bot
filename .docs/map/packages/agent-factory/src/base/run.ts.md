@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/base/run.ts`
 
-Commands of the pipeline (hooks, gates, git, the reviewer child), each in its own process group.
+Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment.
+
+Every command gets a process group of its own, so a cancel or timeout ends everything it started. The file also decides which environment variables a command or runner may inherit, which keeps a gate that tests the factory itself from taking itself for a running task.
+
+Consumes:
+- The process environment, among it the names a calling sandbox declares as its own
+
+Provides:
+- A result for every command, also one that was killed or could not start; running a command never rejects
+- A runner whose running commands can all be cancelled at once, with a cleanup path that a cancel neither stops nor prevents
+- One place to record timeouts that end a step
+
+Invariants:
+- The runners' private variables and a sandbox's variables are never passed on
+- Exit code null means killed by a signal or not started: callers check it together with `killed`
+
+State:
+- Per process: where timeouts are recorded, by default nowhere
+
+Facts:
+- `pi.exec` is avoided because it reports a killed command as exit 0 and kills only the direct child
+- Stdout is empty unless the caller asks for a number of characters; otherwise only the last 64,000 characters of mixed output are kept
+- A command that leaves a daemon holding its pipes counts as ended one second after its exit
+- Git's editors are set to `true`, because no command has a terminal
 
 ## Directory
 
@@ -82,7 +105,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`runCommand`](#interface-runCommand) | constant | ×48 | ×223 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
-| [`Exec`](#interface-Exec) | type | ×12 | ×75 |  | `packages/agent-factory/src/base/run.ts:69` |
+| [`Exec`](#interface-Exec) | type | ×12 | ×77 |  | `packages/agent-factory/src/base/run.ts:69` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:53-67` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:174-204` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:74-76` |
@@ -106,7 +129,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:69` · type · ×12 files · ×75 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:69` · type · ×12 files · ×77 uses
 
 ```ts
 export type Exec

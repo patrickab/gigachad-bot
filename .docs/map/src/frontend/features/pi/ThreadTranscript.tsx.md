@@ -1,6 +1,34 @@
 # `src/frontend/features/pi/ThreadTranscript.tsx`
 
-The one rendering of a thread's items (contract thread-view): turn cards, tool rows and the Pi item renderers. Used by…
+Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
+
+The one rendering of a thread's items, used for live threads and for the factory's read-only session files. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded, pruned or injected. The features that draw single item types plug in through registries.
+
+Consumes:
+- The harness-neutral transcript: items, the item being streamed and the thread's status
+- The registries of item, UI-part and tool-call renderers
+- The active tab, for the factory events' Alt+V switch
+
+Provides:
+- The whole conversation column with search reveal, fork and edit of settled turns
+- Registration of the Pi item, shell, widget, memory, factory and codemode renderers by importing this module
+- A prompt's text as the user typed it, with an expanded skill block turned back into its /skill call
+
+Invariants:
+- Only the newest turn receives the streamed item, and turn bodies are memoized: a prop that changes on every render makes all settled turns re-render on each delta
+- Fork and edit are offered on settled turns only; fork also needs a checkpoint on one of the turn's items
+- Jumps use negative sequence numbers, so they never collide with a search hit's, which count up from 1
+
+State:
+- Open folds, open pruned summaries, the current jump and the attachment preview are kept per mounted transcript, in memory only
+
+Facts:
+- Thread items carry no message id: which reasoning belongs to a pruned call is inferred from the order of the items
+- A read call is never folded into the process details
+- An unregistered harness item shows nothing, except a displayed Pi custom message, which shows its text
+- A fold the user closes again stays closed: folds open for a revealed turn only when the reveal moves to another turn
+- Answer and prompt text sit in a wrapper element that the chat-ui turn styles match on to place the turn's actions
+- Editing a prompt that loaded a skill sends the skill block again before the new text
 
 ## Directory
 

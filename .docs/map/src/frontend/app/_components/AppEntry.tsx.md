@@ -1,6 +1,22 @@
 # `src/frontend/app/_components/AppEntry.tsx`
 
-The app as `app/page.tsx` renders it: server-rendered, then hydrated; the desktop app without a server address shows…
+Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt.
+
+The prerendered page cannot know the platform, so it always contains the app and the decision falls in the browser. The app must not start before that decision, or it would send requests to a backend nobody has chosen.
+
+Consumes:
+- The platform's kind and server address from `lib/platform`
+
+Provides:
+- No app effect and no backend request runs while the desktop app has no server address
+
+Invariants:
+- The answer never changes while a page lives: choosing an address restarts the app, so nothing subscribes to it
+- The first client render matches the prerender, which always assumes an address is present
+
+Facts:
+- The suspension that never resolves is deliberate: it keeps the app's server HTML dehydrated until the prompt replaces it
+- Under `next dev` the page reaches this file through `AppEntry.dev.tsx`
 
 ## Directory
 

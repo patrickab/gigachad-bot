@@ -1,6 +1,28 @@
 # `src/frontend/features/latex/useSynctex.ts`
 
-SyncTeX forward and inverse search between LaTeX sources and the built PDF.
+Lookups between LaTeX source lines and spots in the built PDF, both ways, plus where to insert the next slide.
+
+SyncTeX is TeX's record of which source line produced which spot of the PDF. The LaTeX workbench uses these lookups to jump from the editor to the PDF, from a double-click in the PDF to the source, and to place the cursor after a chosen slide.
+
+Consumes:
+- Backend SyncTeX endpoints answering for the root document's latest build
+- The workbench's notice line, which shows why a lookup found nothing
+
+Provides:
+- Only the latest request of each kind takes effect; earlier answers are dropped
+- Every found PDF spot gets a new key, so revealing the same spot twice scrolls again
+
+Invariants:
+- Source lines are 1-based, source columns are 0-based UTF-8 byte offsets, PDF positions are points from the page's top-left corner
+- Each kind of lookup reports under its own notice source, so its success clears only its own notice
+
+State:
+- The PDF spot to reveal, and the chosen slide gap together with its root, in component state
+
+Facts:
+- Status 404 (no match) and 403 (match in a file outside the mounts, e.g. a theme's) both read as an ordinary miss, not as an error
+- The marked slide gap disappears by itself when the root changes
+- The insertion line of a theme's chapter slide is its section command, since it has no frame end
 
 ## Directory
 

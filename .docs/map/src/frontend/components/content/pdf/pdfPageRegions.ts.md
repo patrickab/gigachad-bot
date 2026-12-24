@@ -1,6 +1,20 @@
 # `src/frontend/components/content/pdf/pdfPageRegions.ts`
 
-?
+Finds the images and links on a PDF page so theme coloring can spare them.
+
+The viewer lays color over pages to match the app's theme. Figures must keep their true colors and links their link color, so this file locates them and builds the masks that cut them out of those layers.
+
+Consumes:
+- A page's drawing operations and its link annotations from pdf.js
+
+Provides:
+- Image and link areas as fractions of the page, valid at any zoom
+- CSS masks that apply a color layer everywhere except these areas, or only on them
+
+Facts:
+- Image masks, often 1-bit text stencils, are not counted as images, so a photo stored that way gets tinted
+- With no areas, a mask meant only for areas hides its layer, while a mask with holes leaves the layer whole
+- Overlapping areas cancel out in the mask, because the shapes are filled by the even-odd rule
 
 ## Directory
 

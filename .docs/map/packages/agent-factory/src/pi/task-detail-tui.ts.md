@@ -1,6 +1,21 @@
 # `packages/agent-factory/src/pi/task-detail-tui.ts`
 
-A detail over the terminal UI, in a framed window that scrolls: a task (`taskDetail`), a wave's orchestrator…
+The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail
+
+The waves widget has room for one line per item. A click on a row, or `/factory show`, opens this window over the terminal with everything known about it, and lets the user step to the neighbouring rows.
+
+Consumes:
+- Existing read actions of the factory through the CLI child, and the architect's log
+
+Provides:
+- The detail window, resolved once the user closes it
+- The reading of what `/factory show <text>` names
+
+Facts:
+- Scrolling is the reverse of vi: `j` goes up and `k` goes down
+- The first item loads before the window opens, so its failure reaches the caller; a failure while stepping only notifies and keeps the current item
+- Stepping works only when the opened item is among the rows passed in, so `/factory show` has none
+- An orchestrator without a wave id is shown only when exactly one exists among the open waves
 
 ## Directory
 

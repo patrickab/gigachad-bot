@@ -1,6 +1,20 @@
 # `src/frontend/features/chat/tools.ts`
 
-The composer's tool table (labels, icons, defaults) and the label lookup for saved tool calls. Saved chats may hold…
+The table of tools a chat can offer the model, with their labels, icons and which are on by default.
+
+The composer's tool menu and the tool calls in the transcript both read this table, in this order.
+
+Consumes:
+- The names of the retired memory tools
+
+Provides:
+- Labels, icons and defaults of every chat tool
+- A label and icon for any saved call, also of tools no longer offered
+
+Facts:
+- The workspace agent stays off by default because it executes code and persists state
+- Saved chats still hold calls of the retired memory tools, so their label must stay
+- An unknown tool shows its raw name with a neutral icon
 
 ## Directory
 

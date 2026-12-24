@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/repo_map/module-map/tree.ts`
 
-The tree of the module map: every tracked file and its folders, minus test files, submodules and ignored files.
+Decides which files and folders of a repository belong to its map and which are left out.
+
+The map covers tracked files without tests, submodules, ignored files and the root's `.docs/` folder. The same rule applies to the working tree and to a past commit, so maps of both are comparable. A second, wider file list serves the import graph that finds affected tests.
+
+Consumes:
+- Git's list of tracked files, from the index or a commit
+- The default ignore list and the repository's own `.repomapignore`
+
+Provides:
+- Mapped paths and excluded paths, sorted, folders ending in `/`
+- The rule for what counts as a test file
+
+Invariants:
+- The repository's own ignore file is read last, so its `!pattern` can bring back a file the defaults exclude
+- The import graph's list keeps test files and skips the default ignores, and must never change what the map shows
+- `.docs/` stays out of the map, so a committed render never changes a read
+
+Facts:
+- An untracked file is not in the map until git's index holds it
+- `!pattern` cannot bring back a test file or a `.docs/` file: those are excluded by code
+- A folder is listed as excluded when all its files are
 
 ## Directory
 

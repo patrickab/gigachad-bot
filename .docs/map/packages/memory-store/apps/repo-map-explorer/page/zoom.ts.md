@@ -1,6 +1,21 @@
 # `packages/memory-store/apps/repo-map-explorer/page/zoom.ts`
 
-The page zoom the app's keys and Ctrl+wheel ask for (contract explorer-app, "Keys the app owns").
+Decides which page zoom a key press or Ctrl+wheel step asks for in the explorer desktop app.
+
+Consumes:
+- The stored zoom as plain text, and keyboard and wheel events
+
+Provides:
+- The next zoom level, or nothing when the event is no zoom gesture
+- The fallback to the default when the stored text is missing or out of range
+
+Invariants:
+- Zoom stays between 0.5 and 3, in steps of 0.1, rounded to whole percent
+
+Facts:
+- The default is 1.25 because WebKitGTK renders at the desktop's scale only, which leaves text too small
+- Physical key codes are matched too, in case WebKitGTK reports a different key with Shift or on the numpad
+- The logic is a copy of gigachad-bot's desktop zoom; a change there does not arrive here
 
 ## Directory
 

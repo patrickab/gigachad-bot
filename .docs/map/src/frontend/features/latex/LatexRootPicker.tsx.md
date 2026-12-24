@@ -1,6 +1,12 @@
 # `src/frontend/features/latex/LatexRootPicker.tsx`
 
-?
+List shown in place of the PDF when a LaTeX file has no known root document, to choose which file builds.
+
+Consumes:
+- Candidate root files the backend found for the shown file
+
+Provides:
+- Runs the caller's choice once at a time and shows its failure below the list
 
 ## Directory
 

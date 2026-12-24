@@ -1,6 +1,27 @@
 # `src/frontend/features/editor/diff/DiffViewer.tsx`
 
-The workspace's folder diff: changed files, inline line notes and the review they form.
+Folder diff view of a git checkout: changed files, line notes, sending the review, editing a file in Neovim
+
+Lets a person read a checkout's uncommitted changes live, write notes on lines and hand them over as one review. The review goes to the receiver the caller names, such as an agent waiting for input, or to the clipboard when there is none.
+
+Consumes:
+- The working-tree changes and patches of `root`, polled while the view is shown
+- An optional review target that says whether it can receive now and may offer several receivers
+- The Neovim user setting: only when enabled do files that are not deleted get an edit button
+
+Provides:
+- Pending notes with their count and the send or copy action, shown only while notes exist
+- Left and right arrow keys jump between notes in the diff
+
+Invariants:
+- `root` is fixed per mount: callers key the viewer by it
+
+State:
+- A revision counter, raised when Neovim closes, restarts the change polling at once
+
+Facts:
+- While Neovim is open or opening, file selection and scroll tracking are blocked; the diff is hidden rather than unmounted, so its scroll container stays in place
+- The active file while editing is cut from the absolute path by the length of `root`, so edited paths must be `<root>/<file>`
 
 ## Directory
 

@@ -1,6 +1,28 @@
 # `packages/harness-bridge/src/tools/tokenStore.ts`
 
-The tool server's tokens (contract `tool-server`, "Tokens"): issued tokens (one per thread, bound to its session) and…
+Keeps the access tokens of the tool server and says which session, role and tools each one stands for.
+
+Every agent thread reaches the tool server with its own token, issued for it and then bound to its session. Clients started elsewhere use fixed tokens from the consumer's configuration. Bound tokens are kept on disk so running threads survive a restart of the consumer.
+
+Consumes:
+- An optional JSON state file with the bound tokens
+- The fixed tokens of the consumer's configuration
+
+Provides:
+- The grant behind a token, or nothing for an unknown, unbound or revoked one
+
+Invariants:
+- An issued token resolves to nothing until it is bound to a session
+- State file writes run one after another and replace the file by rename, so it always holds the latest state
+- The state file is readable only by its owner (mode 0600), since it holds live tokens
+
+State:
+- Issued tokens in memory; only bound ones are written to the state file
+- Fixed tokens in memory only, bound to no session
+
+Facts:
+- A missing state file is an empty state; an unreadable or malformed one makes opening fail
+- A failed write rejects the bind or revoke that caused it but does not block later writes
 
 ## Directory
 

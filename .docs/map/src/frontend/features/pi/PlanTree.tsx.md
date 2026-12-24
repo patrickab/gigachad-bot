@@ -1,6 +1,34 @@
 # `src/frontend/features/pi/PlanTree.tsx`
 
-A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and…
+Draws a factory plan's card as a tree of branches, tasks and agents with their status, token use and timeline bars.
+
+Shows how far a plan of the agent factory (background coding agents) has come and which agent did what, when and at what token use. It only draws: the tree's structure, states and sums arrive ready-made, and clicking an agent opens that agent's floating window.
+
+Consumes:
+- The plan tree model (contract plan-tree-model) with statuses, time spans and token sums already computed
+- The per-user setting plan_tree_view, which selects figures or timeline for every plan card at once
+- The agent window host: without one around the tree, agent rows are not clickable
+- The shared tree look (guides, mark slots, figure columns), also used by the Docs tab's map tree
+
+Provides:
+- The plan card's body, with slots for the caller's own title row and for content waiting on the owner
+- The figures/timeline switch, which the caller places in its title row
+- A title that shows a conventional commit prefix as a small tag and its full text on hover when truncated
+
+Invariants:
+- All rows share one three-column grid with fixed outer columns; the now line and the crosshair are placed by those widths, so a row with its own columns misaligns them
+- Every cell names its grid column, because auto-placement would put it into another cell's column
+- The time axis ends at now while the plan runs, else at the end of the plan's span
+
+State:
+- Which plan and branches are open is kept in the component and lost on unmount; without a user's choice, done ones are closed and all others open
+- The figures/timeline choice is the user setting plan_tree_view, not component state
+
+Facts:
+- The header comment says the view is kept in localStorage; the code reads and writes it through the user settings
+- A specification branch whose title opens the specification cannot be one button: only its chevron toggles it
+- The full-title hover card is portalled to the body, because the tree's horizontal scroll would clip it
+- An unknown figure shows as a dash; cached tokens are unknown as soon as cache read or cache write is
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `packages/harness-bridge/src/pi/service/fork.ts`
 
-Operation group of `fork` (capability `fork`, contract `pi-session-tree`, "Fork").
+Creates a new session that continues a copy of an existing one, whole or up to a checkpoint.
+
+Consumes:
+- The source session's file, its active branch and its stored agent setup
+- The checkpoint cut, which decides how much of the conversation is copied
+
+Provides:
+- A new session file beside the source's, naming the source as its parent, in the format Pi's own fork writes
+- The fork's summary, announced like any new session
+
+Invariants:
+- The source is only read: its file, its position and its Pi process stay untouched
+- Copied entries stay unchanged, ids and turn markers included, so turn keys carry over to the fork
+- A fork never holds a part of the turn running in this service
+
+Facts:
+- While a turn runs here the source's writer lock is not taken: that turn holds it until it ends, and waiting would block the fork
+- Otherwise the source is read under its lock only for the check that no Pi outside the service holds it
+- Model and thinking level are those the copied entries record at the cut, not the source's current ones
+- Archive and pin marks are not copied, because they are keyed by session id
+- Without any ended turn the fork holds only the entries before the first turn
 
 ## Directory
 

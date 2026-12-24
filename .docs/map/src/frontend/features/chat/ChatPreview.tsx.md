@@ -1,6 +1,20 @@
 # `src/frontend/features/chat/ChatPreview.tsx`
 
-Read-only preview of a chat in the picker: its last turns read from its history file, cached per file version.
+Shows the last turns of a saved chat read-only, as the preview inside the chat picker.
+
+Consumes:
+- A chat's history file and its last change time
+
+Provides:
+- A read-only rendering of a chat that need not be open
+- Reading ahead of the newest chats' previews while the browser idles
+
+State:
+- A module-level cache of the last turns per chat, valid for one file version; it is never pruned
+
+Facts:
+- Only the last six turns are kept and rendered
+- A failed read is removed from the cache, so the next look tries again
 
 ## Directory
 

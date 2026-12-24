@@ -1,6 +1,21 @@
 # `src/backend/routes/schemas.py`
 
-Request and response models shared across routes.
+Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases.
+
+Consumes:
+- Document metadata and the file tree walk of the libraries, from which file and folder entries are built
+- The canvas store's entity and mutation kinds, which bound what a canvas mutation may name
+
+Provides:
+- One wire format for canvas reads and mutations, used by the owner's routes and the share-link routes alike
+- The API description of a file or folder, with path, name or mime replaceable by the caller
+
+Invariants:
+- The canvas document is version 1 only; its entities pass through as the client stored them
+
+Facts:
+- A folder is listed as a file entry with mime `inode/directory` and its tree in `children`; describing one walks the disk
+- Canvas mutation fields are camelCase (`mutationId`) in Python too, as they are the wire names
 
 ## Directory
 

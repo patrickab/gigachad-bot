@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/base/draft.ts`
 
-The draft `factory.yaml`: the shipped template, its gates filled from `factory/gates.sh` when the checkout has it.
+Drafts a first factory.yaml for a repository from the shipped template.
+
+A repository that already has a `factory/gates.sh` script gets its gate lists filled with calls to it; any other gets the template unchanged. The result is text for a person to review and commit.
+
+Consumes:
+- The template beside this file
+- Whether the checkout has `factory/gates.sh`
+
+Provides:
+- The draft text and the script its gates came from, empty when nothing was filled
+
+Facts:
+- Filling matches a whole line such as `gates: []`: a trailing comment or other spacing on that template line makes the fill silently do nothing
+- Nothing is written to disk here
 
 ## Directory
 

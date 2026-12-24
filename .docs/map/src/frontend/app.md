@@ -14,9 +14,14 @@
 | [`m/`](app/m.md)                     | ? |
 | [`present/`](app/present.md)         | ? |
 | [`share/`](app/share.md)             | ? |
-| [`globals.css`](app/globals.css.md)  | The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide… |
-| [`layout.tsx`](app/layout.tsx.md)    | The root layout of every page: fonts, metadata, and the inline head scripts that must run before hydration (UUID… |
-| [`page.tsx`](app/page.tsx.md)        | The app's page: installs the data layer's browser/desktop platform before any request, then renders the app entry. |
+| [`globals.css`](app/globals.css.md)  | The app's global stylesheet: colour tokens for dark and light, glass mode, and the styling of shared surfaces. |
+| [`layout.tsx`](app/layout.tsx.md)    | The HTML shell around every page: fonts, metadata and the small scripts that must run before the app starts. |
+| [`page.tsx`](app/page.tsx.md)        | The main page `/`: connects the frontend to its backend and shows the whole app. |
+
+## Entry points
+
+- [`src/frontend/app/layout.tsx`](app/layout.tsx.md) — Root layout: the document every page of the frontend is rendered into
+- [`src/frontend/app/page.tsx`](app/page.tsx.md) — Main app page `/`
 
 ## Imports from
 

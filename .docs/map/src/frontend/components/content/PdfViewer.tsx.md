@@ -1,6 +1,36 @@
 # `src/frontend/components/content/PdfViewer.tsx`
 
-The scrolling PDF viewer: loads byte ranges, draws only pages near the viewport, swaps in a rebuilt document without a…
+The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
+
+Shows long or heavy PDFs without downloading or drawing them whole: it requests only the byte ranges it needs and draws only pages near the visible area. When a document is rebuilt, the new version loads hidden behind the old one and takes over once its visible pages are drawn, keeping zoom and scroll position. Double clicks and reveal requests translate between spots on a page and words.
+
+Consumes:
+- A PDF address that supports range requests and whose bytes never change; a rebuilt file needs a new address
+- The helpers in `pdf/` for page layout, the window of drawn pages, zoom and text lookup
+
+Provides:
+- Page change, page drawn and page aspect callbacks, plus the scrolling element for pointer input over the pages
+- Double clicks reported as page, spot in PDF points and the word there
+- Reveal requests that scroll a spot or a word's line to a third of the height and mark it briefly
+- A slot for overlays drawn over each page
+
+Invariants:
+- It must only be imported through `LazyPdfViewer`, or the PDF libraries land in the server bundle
+- The range-loading options object must keep one identity, since react-pdf reloads the document when it changes
+- Each address gets its own document element: pages kept across an address change would render against a destroyed document
+- The scroller needs `overflow-anchor: none`, otherwise native scroll anchoring adds a second correction after width changes
+
+State:
+- The shown and the incoming document with their page ratios live in React state, side by side until the swap
+- The last loaded document per layer is kept in a ref, so a superseded load never lays out
+
+Facts:
+- Replacing a file under the same address mixes ranges of two builds into an invalid PDF
+- The swap in place only happens under an unchanged `documentKey`; without one every new address starts over
+- An incoming document that fails to load replaces the shown one at once with its error
+- Pages are first laid out with page 1's ratio and corrected when all page sizes are read
+- Loading the module patches `console.error` globally to drop react-pdf's text-layer cancellation message
+- A reveal is repeated only when its `key` changes
 
 ## Directory
 

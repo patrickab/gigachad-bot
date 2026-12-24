@@ -1,6 +1,15 @@
 # `packages/harness-bridge/src/conformance/harnesses.ts`
 
-Conformance suite: the engine lists the subject's harness with the subject's model, and no listed harness declares a…
+Conformance tests for the engine's list of available harnesses, their models and capabilities.
+
+The other suites read the harness's capabilities from this list to decide what to test.
+
+Consumes:
+- The harness and model ids the subject names
+
+Provides:
+- Proof that the subject's harness is listed with the subject's model
+- Proof that no listed harness, not only the subject's, declares a capability the engine lacks
 
 ## Directory
 

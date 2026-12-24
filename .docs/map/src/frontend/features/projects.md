@@ -10,8 +10,8 @@
 
 | Name                                                             | Description |
 | ---------------------------------------------------------------- | --- |
-| [`LazyProjectDashboard.ts`](projects/LazyProjectDashboard.ts.md) | ? |
-| [`ProjectDashboard.tsx`](projects/ProjectDashboard.tsx.md)       | A project's kanban board: cards drag between columns, click to advance, right-click to go back. |
+| [`LazyProjectDashboard.ts`](projects/LazyProjectDashboard.ts.md) | Loads the project board only when it is first opened, to keep it out of the start page's bundle. |
+| [`ProjectDashboard.tsx`](projects/ProjectDashboard.tsx.md)       | A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done. |
 
 ## Imports from
 

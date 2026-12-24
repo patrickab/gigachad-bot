@@ -1,6 +1,29 @@
 # `src/backend/routes/architecture.py`
 
-HTTP boundary for per-project LikeC4 architecture workspaces.
+HTTP API to read and edit a project's software architecture diagrams, written in the LikeC4 language.
+
+The diagram editor loads a project's whole architecture model here and sends its changes back, either as model operations or as edited source text. Every change is checked and rendered by the separate diagram service before it is saved, so the stored sources always yield a model the editor can show.
+
+Consumes:
+- Architecture store of the project: `.c4` files under `docs/architecture/` of its linked file mount when that folder exists, else `graph/<slug>/` in the database.
+- Diagram (C4) service: applies operations to the sources and renders the merged model.
+- Architecture service: runs read, C4 service and commit, and retries when another edit committed first.
+
+Provides:
+- Every endpoint answers the full model after the change, so a client needs no second read.
+- `created` lists per operation the element id or file path it made.
+- A project without an architecture yet reads as an empty model, not as an error.
+
+Invariants:
+- Operations in one request are applied all or nothing.
+- Source writes, additions and deletions are strict: sources that do not parse are never saved.
+- Overwriting or deleting source also prunes connections and view entries that name removed elements.
+
+Facts:
+- Only reading, operations and adding a source check that the project exists; overwriting and deleting source do not.
+- Several files are deleted in one request because a system goes together with its modules.
+- Deleting a file is refused while remaining files still need something in it, such as the element kinds of its `specification`.
+- The project check and source reads block on Postgres or the mount, so the read route runs them off the event loop.
 
 ## Directory
 

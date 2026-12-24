@@ -10,9 +10,9 @@
 
 | Name                              | Description |
 | --------------------------------- | --- |
-| [`render.ts`](views/render.ts.md) | Renders the repository index and the map views as compact markdown for agents and people; pure, no I/O, never parsed. |
-| [`types.ts`](views/types.ts.md)   | The shapes of the views on the computed map: the repository index and the views of directories and files by detail… |
-| [`views.ts`](views/views.ts.md)   | The views on the computed map: the repository index and the views of directories and files by detail level. |
+| [`render.ts`](views/render.ts.md) | Turns the repository index and the map's directory and file views into compact markdown for agents and people. |
+| [`types.ts`](views/types.ts.md)   | Defines the data shapes of the map's index and of directory and file views at each detail level. |
+| [`views.ts`](views/views.ts.md)   | Computes what the map shows for the repository index and for a directory or file at each detail level. |
 
 ## Imports from
 

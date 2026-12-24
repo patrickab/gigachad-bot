@@ -10,27 +10,32 @@
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`agent-tools.ts`](pi/agent-tools.ts.md)               | The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server… |
-| [`agent-values.ts`](pi/agent-values.ts.md)             | The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine… |
-| [`brainstorm-session.ts`](pi/brainstorm-session.ts.md) | The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is… |
-| [`cards-tui.ts`](pi/cards-tui.ts.md)                   | Factory cards in Pi's TUI: the readable form of every factory notice and `factory` tool result. The only module that… |
-| [`defaults-command.ts`](pi/defaults-command.ts.md)     | `/factory-defaults`: shows the repository's tiers and roles and where each comes from: the `settings` section of… |
-| [`factory-agent.ts`](pi/factory-agent.ts.md)           | The extension every factory pi loads first. One pi serves any role: the role (`FACTORY_AGENT_ROLE`) and the other agent… |
-| [`feedback-tool.ts`](pi/feedback-tool.ts.md)           | The tool `feedback {kind, what, cost?, suggestion?}`: an agent reports a problem that cost runtime or context. |
-| [`git-tool.ts`](pi/git-tool.ts.md)                     | A scout's read-only `git` tool: runs `git &lt;args>` without a shell, for the history the read tools cannot see. |
-| [`index.ts`](pi/index.ts.md)                           | Agent factory's Pi extension: chooses the session's kind and runs the hooks of that kind only. |
-| [`map-tools.ts`](pi/map-tools.ts.md)                   | The map tools of every agent over the `repo-map` package: `map_read` and `map_write`. |
-| [`notifier.ts`](pi/notifier.ts.md)                     | Delivery of notifications into the Pi session that started a task or declared a wave, and into every supervisor session… |
-| [`read-only-bash.ts`](pi/read-only-bash.ts.md)         | The read-only guard of `bash` for the roles that never write (reviewers, orchestrator, architect, scout): a command… |
-| [`reviewer-tool.ts`](pi/reviewer-tool.ts.md)           | The factory tools of the role children: the wave's reviewer, orchestrator, architect (`factory-agent.ts` loads it). A… |
-| [`scout-map-write.ts`](pi/scout-map-write.ts.md)       | The scout's factory tools in Pi, loaded by the factory entry (`factory-agent.ts`). |
-| [`scout-tool.ts`](pi/scout-tool.ts.md)                 | The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. Refused… |
-| [`supervisor-session.ts`](pi/supervisor-session.ts.md) | The extension's supervisor part: the notifier that delivers factory notices into a Pi session, and the waves widget. |
-| [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)       | A detail over the terminal UI, in a framed window that scrolls: a task (`taskDetail`), a wave's orchestrator… |
-| [`task-session.ts`](pi/task-session.ts.md)             | A factory task's own session (`pi/index.ts` chooses it): the pipeline of the task, run inside its Pi session, its tools… |
-| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to bound supervisor threads as one wake line each, from the tool server process. |
-| [`tool.ts`](pi/tool.ts.md)                             | The `factory` tool in Pi: every core action for an agent, one tool call per action. Its name, description, schema and… |
-| [`workspace-session.ts`](pi/workspace-session.ts.md)   | A session working in a workspace (`pi/index.ts` runs its hooks beside the supervisor's): its worktree follows the… |
+| [`agent-tools.ts`](pi/agent-tools.ts.md)               | The table of factory tools that agents call, implemented once for both Pi sessions and engine threads |
+| [`agent-values.ts`](pi/agent-values.ts.md)             | Reads what the current factory agent is assigned to: its role, task, wave, plan and system prompt |
+| [`brainstorm-session.ts`](pi/brainstorm-session.ts.md) | Gives a supervisor session its brainstorm tool and tells it what changed in its brainstorm records |
+| [`cards-tui.ts`](pi/cards-tui.ts.md)                   | Draws factory notices and factory tool results as readable cards in the Pi terminal |
+| [`defaults-command.ts`](pi/defaults-command.ts.md)     | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
+| [`factory-agent.ts`](pi/factory-agent.ts.md)           | The first Pi extension of every factory agent: turns one Pi process into whichever role is assigned to it |
+| [`feedback-tool.ts`](pi/feedback-tool.ts.md)           | The tool with which factory agents report problems that cost them time or context |
+| [`git-tool.ts`](pi/git-tool.ts.md)                     | A read-only git tool for agents that explore code, and the rule deciding which git commands only read |
+| [`index.ts`](pi/index.ts.md)                           | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
+| [`map-tools.ts`](pi/map-tools.ts.md)                   | The tools with which agents read and write the repository's map of directory overviews and file notes |
+| [`notifier.ts`](pi/notifier.ts.md)                     | Watches the factory's records and delivers news of tasks, waves and scouts to the session that started them |
+| [`read-only-bash.ts`](pi/read-only-bash.ts.md)         | Keeps the shell of agents that must not change files read-only, by refusing commands that write |
+| [`reviewer-tool.ts`](pi/reviewer-tool.ts.md)           | Gives the reviewer, orchestrator and architect agents their tools and records what each ends its turn with |
+| [`scout-map-write.ts`](pi/scout-map-write.ts.md)       | The Pi extension that gives a scout, the read-only exploring agent, its map and git tools and a guarded shell |
+| [`scout-tool.ts`](pi/scout-tool.ts.md)                 | The tool that sends a scout to answer a question about the code, and tracks the report owed to the caller |
+| [`supervisor-session.ts`](pi/supervisor-session.ts.md) | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
+| [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)       | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
+| [`task-session.ts`](pi/task-session.ts.md)             | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
+| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line |
+| [`tool.ts`](pi/tool.ts.md)                             | The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process |
+| [`workspace-session.ts`](pi/workspace-session.ts.md)   | Keeps the worktree of a Pi session working in a factory workspace up to date with the branch it lands on |
+
+## Entry points
+
+- [`packages/agent-factory/src/pi/factory-agent.ts`](pi/factory-agent.ts.md) — Every factory agent's Pi process, loaded as its first extension
+- [`packages/agent-factory/src/pi/index.ts`](pi/index.ts.md) — The agent factory's extension in a Pi session, for users and coders
 
 ## Imports from
 

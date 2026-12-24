@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/render/tree.ts`
 
-Renders a nested-bullet tree of nodes with one-line descriptors (contract tree-render); pure, no I/O.
+Renders a tree of paths as nested bullets with a one-line description each.
+
+The repository map's module map and index are printed through it, so that every such tree has the same form. Callers put markers and counts into the texts themselves.
+
+Consumes:
+- Nodes with unique paths, already in the order to show
+
+Provides:
+- One line per node, indented by its depth, optionally narrowed to a subtree or a number of levels
+
+Invariants:
+- The order of the nodes is kept; nothing is sorted and a missing parent gets no line
+- Narrowing only hides lines and never changes an indent
+- The output format must stay byte for byte, because the repository map renders through it
+
+Facts:
+- Labels and descriptions with a line break are refused, as are empty path segments and repeated paths
+- An unknown subtree fails as `not_found`, everything else as `invalid`
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `src/frontend/features/mobile/MobileComposer.tsx`
 
-The phone composer (contract mobile-ui): a growing text field with Send, Stop while a run streams, and, where the…
+The phone's message field with Send and Stop, shared by agent threads and chats.
+
+While an agent is working, sessions that allow it let the user pick between steering the running turn and holding a follow-up until it ends. The composer only collects text; the session view decides what sending and stopping mean.
+
+Consumes:
+- Send and stop handlers of the session view, whose rejections it shows as text
+
+Provides:
+- The draft survives a failed send
+- Texts handed back on stop, i.e. held follow-ups, are put in front of the draft
+
+Invariants:
+- A session that does not allow sending into a run cannot send until the run ends
+
+State:
+- The draft, the steer or follow-up pick and the last error, in component state; lost when the view unmounts
+
+Facts:
+- Enter writes a new line on purpose, as on a phone keyboard; only the button sends
+- "Take back" on a stuck follow-up runs the same handler as Stop
 
 ## Directory
 

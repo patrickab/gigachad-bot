@@ -1,6 +1,6 @@
 # agent-factory
 
-Background coding for agents. A **task** is one request in its own git worktree and branch: a coder agent (Pi) works in rounds, gates check them, a passed round lands on the target branch. A **wave** is a planned set of tasks on its own branch, reviewed and landed as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension.
+Background coding for agents. A **task** is one request in its own git worktree and branch: a coder works in rounds, gates check them, a passed round lands on the target. A **wave** is a planned set of tasks on its own branch, landed as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension.
 
 ## Concepts
 
@@ -90,12 +90,13 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `merge_gates` | every check and suite: once per wave at its review (default: `gates`) |
 | `protected` | globs the coder must not touch (default `.factory/**`) |
 | `push` | push a landed target upstream (default `true`) |
-| `render_map` | a landing first commits the changed rendered map (default `true`) |
-| `review_preview`, `preview` | the app the final review checks live if the wave touches a `user_visible` path (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
+| `render_map` | landings commit the rendered map (default `true`) |
+| `changelog` | landings add to `CHANGELOG.md` (default `false`) |
+| `review_preview`, `preview` | the app the final review checks live if a `user_visible` path changed (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
 | `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
 
-Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
+Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (then `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
 
 ## Install
 
@@ -130,7 +131,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | repository git dir | `factory-merge.lock`, `factory-merge-pool/` (the merge queue); refs `refs/factory/...` |
 | `<repo>/../worktrees/<repo>/` | worktrees of pi-slots, gate proofs, central branches |
 
-`defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads also layer `~/.config/agents/place.md` and the repo's `.agents/place.md`.
+`defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads layer `~/.config/agents/place.md` and the repo's `.agents/place.md`.
 
 Role files `roles/<role>.role.md` hold a reading role's fixed prompt (shared by Pi and threads), read-only built-in tools, served `factory` tools and `handoff` schema.
 

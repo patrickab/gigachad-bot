@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/wave/role-figures.ts`
 
-The role figures of a wave's table (contract agent-table) that come from the wave's records and git, one function per…
+Computes per agent role how a wave went: lines changed, tasks cut, review findings and tokens per report.
+
+These figures fill the role columns of a wave's agent table, which compares what coders, orchestrator, reviewer and scouts achieved. They are computed on each read from the wave's records and git; figures that need session data are added where the table is assembled, in wave-table.ts.
+
+Consumes:
+- The wave's log and record: tasks, reviews and what each orchestrator turn worked on
+- The orchestrator's session turns with their tool calls
+- Git trees and merged commits in the repository, for line counts and changed files
+
+Provides:
+- One set of figures per role: coder or documenter, orchestrator, reviewer and scout
+
+Invariants:
+- Nothing is stored: every figure must be derivable from existing records and git
+- A figure whose git objects are gone is null, never zero
+
+Facts:
+- A relay turn counts as having changed the plan when it made any factory or contract_write call, whatever the call did or whether it was refused
+- A blocker or major finding of a rejected task review counts as leading to a change when the tree of the task's next review differs in the finding's file, whatever the change was
+- One missing tree makes the led-to-change figure null for the whole wave, while the total of findings still counts
+- The longest chain counts only waits between tasks the orchestrator itself added
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/views/plan-answer.ts`
 
-The answer of `plans.get` (`planAnswer`) and what the plan's views and report share of it: a plan's stage, its waves…
+Builds the answer to "show me this plan": its stage, waves, tasks and what each specification cost.
+
+A plan is a set of waves that lands on the target branch together. This computes its current state from the waves' own logs, and shares the wording of the stage and the specification rules with the plan report and the brainstorm answer so they agree.
+
+Consumes:
+- The plan's recorded state and its brainstorm specifications
+- The waves' folded logs; a final wave's kept run record is used for its cost instead of a fresh look
+
+Provides:
+- The answer of `plans.get`
+- One wording of a plan's stage (open, landed, landing failed) for the answer, the report and the run's report file
+- A `not_found` error that shows the expected plan store form
+
+Invariants:
+- A wave serves only specifications the plan still has: an id removed from the brainstorm is dropped
+
+Facts:
+- A wave's cost counts whole in every specification it serves, so specification costs need not add up to the plan's total
+- Runs whose numbers are not known are listed in `unknown` instead of being counted silently
 
 ## Directory
 

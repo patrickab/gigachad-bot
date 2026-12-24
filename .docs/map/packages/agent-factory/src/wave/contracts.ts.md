@@ -1,6 +1,43 @@
 # `packages/agent-factory/src/wave/contracts.ts`
 
-Contracts: memory-store facts a wave's tasks work by (`<store>/run/contract/<name>/<fact>`, or one document…
+Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change.
+
+A contract is a set of agreed facts (or one document) in a plan's memory store that overrides the task text of the coders who reference it. This file puts contracts into a coder's first message, applies every write to them, and works out what changed so that running work does not continue on outdated text. Writes come from the contracts action, a wave's orchestrator or a plan's architect; the task runner also checks before each coder turn for edits made directly in the store.
+
+Consumes:
+- The plan's memory store: a contract is the directory run/contract/<name>/ of facts or the single document run/contract/<name>.md
+- Documents are read straight from their file under the memory-store root, because memory-store exports no document read
+- Task records: a stamp (sha256 per fact) of each contract the task was given, plus the change notes waiting for its next turn
+- The open waves' logs, for which waves list a contract and whether a wave is orchestrated (it has a goal)
+
+Provides:
+- The contracts part of a coder's first message: referenced facts in full, the wave's other contracts as read commands
+- One write path for all authors: one store operation on one fact, creating a contract the store lacks
+- A contract event on every open wave of the plan that lists the changed contract; this event is what reaches the wave's orchestrator
+- The check before a coder turn: returns waiting notes and direct store edits as a follow-up text, or null
+- Validation of the contracts a new wave declares; core is put first whenever the store holds it
+
+Invariants:
+- Every apply and every check runs under the one contracts lock in the factory home, so a change is announced once
+- Tasks of an orchestrated wave only get the new stamp silently: their orchestrator passes the change on; tasks of a wave declared with tasks are told directly
+- An orchestrator's own write never comes back to it as news: the event carries its wave as author
+- The rendered fact text must stay byte-stable, since stamps hash it: a changed rendering reads as a changed contract on every task
+- Contracts are ordered plan contracts first, then wave contracts, each by name, so the same contracts give the same prompt bytes for the prompt cache
+- The task runner loads this module, so it imports only Bun, node: and plain plugin modules
+
+State:
+- Contract stamps and undelivered change notes live on the task records; the contract texts live in the memory store
+- The lock file contracts.lock in the factory home; a waiter gives up after 30 seconds
+
+Facts:
+- A direct edit of the store has no known old text, so its note shows whole new facts instead of a line diff
+- A change that only adds text reports no done tasks; a direct edit never counts as an addition
+- A contract a task references but the store lacks is named as missing in the message instead of failing the launch; a contract the wave itself lists must exist
+- A contract that is one document accepts only a whole-document write; a fact operation on it is refused
+- Update and retire may omit the fact id only when the path holds exactly one fact
+- A decision and its reason must each be a single line, otherwise writing the decisions fact throws
+- A note a running task could not be sent is kept on its record for its next turn
+- An orchestrator writing a contract its wave does not list makes the wave list it from then on; an architect's write adds it to no wave
 
 ## Directory
 

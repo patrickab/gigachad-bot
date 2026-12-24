@@ -1,26 +1,30 @@
 # `src/backend/routes/thread_workspace.py`
 
-Routes for a thread's factory workspace and its live preview.
+HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge.
 
-Host-access-only routes under /api/threads/{id}/workspace; engine-independent: they use lib.thread_workspaces and lib.workspace_preview, never the engine or import code, so nothing here depends on t3.
+An agent thread can work in a workspace: a worktree and branch opened by the agent factory. These routes let the user look at that work, try it in a running preview and have it reviewed or merged into the target branch (landed).
 
 Consumes:
-- lib.thread_workspaces
-- lib.workspace_preview
-- routes.factory.factory_result
-- deps.py's changes_thread and is_foreign_thread (contract own-threads)
+- The thread workspace library, which reconciles the stored workspace with the factory's on every read
+- The preview service, which starts and reports a workspace's running copy of the app
+- The factory route file's mapping of factory refusals to HTTP answers
 
 Provides:
-- GET /{id}/workspace, GET .../diff, POST .../review, /land, /rename, /preview/select
+- The workspace with its preview's status after every action but the diff
+- The worktree's diff, uncommitted changes included, against where its branch left the target, in the shape of a factory task's diff
 
 Invariants:
-- no t3-only or Pi-missing-capability behaviour
-- In a preview, review and land of a thread it did not create answer 409; preview/select answers its state like GET and starts nothing
-- review and land answer 409 while a follow-up is pending on the workspace, whichever of its threads clicked
+- Every route needs host access and ownership of the thread; an unknown or foreign user's thread answers 404
+- Reading the state never starts a preview; only selecting it does
+- In a preview instance of the app, review and land answer 409 for a thread that preview did not create, and selecting starts nothing
+- An ended workspace (landed or released) has no preview
 
 Facts:
-- review normally answers state open with follow_up kind brief; lib.workspace_follow_ups starts the factory's review later
-- land stores a fix follow-up with every Merge click; lib.workspace_follow_ups watches the landing and, after a gates or conflict failure, has the agent fix it and lands again
+- Outcomes of a review or landing are not pushed: the browser has to poll the state
+- Review is done by the thread's own agent, which starts review, fixes and merge itself; land merges without review and gates
+- A landing that hits a conflict goes to the agent and starts again by itself, so it counts as pending until settled and blocks review and land with 409
+- Selecting a preview answers 503 with the reason when it cannot be set up
+- The browser selects whenever a tab comes to the front, so a refusal there for foreign threads would show as an error; it answers the state instead
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `src/frontend/features/mobile/workbench/DocumentScreen.tsx`
 
-The phone's view of one workbench document (`/m/document`): prepared like the desktop's workbench (`prepareWorkbench`),…
+The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat.
+Entry: Phone page of a workbench document
+
+It prepares the document as the desktop workbench does but offers no editor. Changes made elsewhere, for instance by the agent in the chat, show up by themselves: Markdown is read again and LaTeX is rebuilt.
+
+Consumes:
+- The backend's preparation of a listed document, which yields its path on disk
+- The LaTeX project of the file and the shared build hook
+- Change notices for files on disk
+
+Provides:
+- The same chat as on the desktop: per project folder for LaTeX, per file for Markdown
+
+State:
+- Whether the chat is open and whether it was ever opened, in component state
+
+Facts:
+- A failed build keeps showing the newest PDF on disk, with the build's errors above it
+- Markdown follows changes by remounting the view
+- The PDF view is keyed and addressed by the PDF's path, so it reloads only when that path changes
+- Unlike the desktop, a LaTeX file without a root cannot get one chosen here
 
 ## Directory
 

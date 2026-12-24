@@ -10,7 +10,11 @@
 
 | Name                               | Description |
 | ---------------------------------- | --- |
-| [`page.tsx`](canvases/page.tsx.md) | The phone's canvas channel `/m/canvases`: the global and per-project canvases, each opening `/m/canvas`. |
+| [`page.tsx`](canvases/page.tsx.md) | The phone page `/m/canvases` that lists the global and per-project canvases to open. |
+
+## Entry points
+
+- [`src/frontend/app/m/canvases/page.tsx`](canvases/page.tsx.md) — Phone canvas list `/m/canvases`
 
 ## Imports from
 

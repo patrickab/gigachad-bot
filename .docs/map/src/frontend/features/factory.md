@@ -10,35 +10,40 @@
 
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
-| [`AgentPanel.tsx`](factory/AgentPanel.tsx.md)                       | A factory task's agent beside its diff: the timeline and a message box to the coder. |
-| [`AgentWindow.tsx`](factory/AgentWindow.tsx.md)                     | A factory agent's floating window, opened by its handle `&lt;role>:&lt;id>` (contract agent-window): first the agent's… |
-| [`ConfigDraft.tsx`](factory/ConfigDraft.tsx.md)                     | Editable generated `factory.yaml` of a repository without one, saved uncommitted into the checkout. |
-| [`FactoryBoard.tsx`](factory/FactoryBoard.tsx.md)                   | The factory board: a repository's tasks as cards in state columns, with a resizable column gap. |
-| [`FactorySettingsDialog.tsx`](factory/FactorySettingsDialog.tsx.md) | A repository's factory settings dialog: rounds, preview, the tier models and the tier of each role. |
-| [`FactorySurface.tsx`](factory/FactorySurface.tsx.md)               | A repo's factory tab: the board, or one task's view when the workspace item names a task. |
-| [`LazyFactory.ts`](factory/LazyFactory.ts.md)                       | The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating agent… |
-| [`NewTaskDialog.tsx`](factory/NewTaskDialog.tsx.md)                 | The dialog that starts a lone factory task: title, request, images and a big model override. |
-| [`PreviewPane.tsx`](factory/PreviewPane.tsx.md)                     | A factory task's preview: started on demand, polled until ready and shown in a frame. |
-| [`ReviewStep.tsx`](factory/ReviewStep.tsx.md)                       | One review as a timeline row (a task's round or a wave), plus the row class strings and verdict the timelines share. |
-| [`TaskHandoff.tsx`](factory/TaskHandoff.tsx.md)                     | ? |
-| [`TaskSession.tsx`](factory/TaskSession.tsx.md)                     | A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there… |
-| [`TaskTimeline.tsx`](factory/TaskTimeline.tsx.md)                   | A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge. |
-| [`TaskView.tsx`](factory/TaskView.tsx.md)                           | One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel. |
-| [`WaveOutcome.tsx`](factory/WaveOutcome.tsx.md)                     | What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's… |
-| [`WaveTree.tsx`](factory/WaveTree.tsx.md)                           | The tree of factory waves and their tasks: a container per track, milestone and wave. |
-| [`items.ts`](factory/items.ts.md)                                   | ? |
-| [`requestImages.tsx`](factory/requestImages.tsx.md)                 | Images attached to a factory request: picking and storing them, their paths appended to the text. |
-| [`states.ts`](factory/states.ts.md)                                 | What the factory screens show of a task's state. Consumes the core's task (`state`, `interrupted`, `running`), provides… |
-| [`styles.ts`](factory/styles.ts.md)                                 | Class strings shared by the factory screens so controls keep one shape. |
-| [`taskBrief.ts`](factory/taskBrief.ts.md)                           | A task for its reader, as markdown (the task view's Brief pane). Consumes the core's task and its timeline… |
-| [`taskReview.ts`](factory/taskReview.ts.md)                         | Review comments on a task's diff. Consumes the editor diff's review session (notes, drafts, delivery) and the core's… |
-| [`usage.ts`](factory/usage.ts.md)                                   | Formats token counts and cost of factory tasks and waves for the timeline, board cards and wave containers. |
-| [`useFactoryRepos.ts`](factory/useFactoryRepos.ts.md)               | The repositories registered with the factory, read once while enabled; empty while the backend is down. |
-| [`useFactoryTasks.ts`](factory/useFactoryTasks.ts.md)               | Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.… |
-| [`useTaskDiff.ts`](factory/useTaskDiff.ts.md)                       | A task's changes. Consumes the backend's task diff, read from the task's branch (its changed files with line counts and… |
-| [`useTaskSession.ts`](factory/useTaskSession.ts.md)                 | A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/&lt;id>/items`… |
-| [`useTaskTimeline.ts`](factory/useTaskTimeline.ts.md)               | A task's timeline. Consumes the core's `tasks.timeline` (the task's session as entries, read on from a cursor),… |
-| [`waveTree.ts`](factory/waveTree.ts.md)                             | The board's waves. Consumes the factory's waves (`waves.list`), provides the column a wave's container sits in… |
+| [`AgentPanel.tsx`](factory/AgentPanel.tsx.md)                       | Side panel of a factory task: what its coding agent did, and a box to send that agent a message |
+| [`AgentWindow.tsx`](factory/AgentWindow.tsx.md)                     | Floating window that shows one factory agent: its overview, and on request its session transcripts |
+| [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | ? |
+| [`ConfigDraft.tsx`](factory/ConfigDraft.tsx.md)                     | Editor for the generated factory.yaml of a repository that does not have one yet |
+| [`FactoryBoard.tsx`](factory/FactoryBoard.tsx.md)                   | Board of a repository's factory tasks and waves in the columns Working, Merging and Finished |
+| [`FactorySettingsDialog.tsx`](factory/FactorySettingsDialog.tsx.md) | Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role |
+| [`FactorySurface.tsx`](factory/FactorySurface.tsx.md)               | The factory tab of a repository: shows its task board, or one task's screen when the tab names a task |
+| [`LazyFactory.ts`](factory/LazyFactory.ts.md)                       | Loads the factory tab and the agent window only when first shown, keeping them out of the start page |
+| [`NewTaskDialog.tsx`](factory/NewTaskDialog.tsx.md)                 | Dialog that starts a single factory task from a title, a request, images and an optional model choice |
+| [`PreviewPane.tsx`](factory/PreviewPane.tsx.md)                     | Pane that starts, stops and shows a running preview of the app as a factory task changed it |
+| [`ReviewStep.tsx`](factory/ReviewStep.tsx.md)                       | One code review as a timeline row with its findings, plus the row styles the factory timelines share |
+| [`TaskHandoff.tsx`](factory/TaskHandoff.tsx.md)                     | Pane with a coder's closing message on its task and the list of files it changed |
+| [`TaskSession.tsx`](factory/TaskSession.tsx.md)                     | Read-only view of a factory agent's session, drawn like a normal chat thread |
+| [`TaskTimeline.tsx`](factory/TaskTimeline.tsx.md)                   | Compact history of a factory task by round: messages, checks, reviews, merge and total cost |
+| [`TaskView.tsx`](factory/TaskView.tsx.md)                           | Screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside |
+| [`WaveOutcome.tsx`](factory/WaveOutcome.tsx.md)                     | What happened to a factory wave as a whole: its reviews, failed checks and the merged commit range |
+| [`WaveTree.tsx`](factory/WaveTree.tsx.md)                           | Nested containers of a board column: tracks and milestones around waves, waves around their done tasks |
+| [`items.ts`](factory/items.ts.md)                                   | Defines how a workspace tab names a factory board or one of its tasks, and reads that name back |
+| [`requestImages.tsx`](factory/requestImages.tsx.md)                 | Attaching images to a factory request or message: picking, pasting, listing and sending them |
+| [`states.ts`](factory/states.ts.md)                                 | Decides how a factory task's state is worded, coloured and placed on the board |
+| [`styles.ts`](factory/styles.ts.md)                                 | Shared styles for the fields and buttons of the factory screens, so controls keep one shape |
+| [`taskBrief.ts`](factory/taskBrief.ts.md)                           | Writes a factory task up as readable text: its request, final message and what was said to and by its coder |
+| [`taskReview.ts`](factory/taskReview.ts.md)                         | Collects a user's review comments on a factory task's diff and sends them to its coder as one message |
+| [`usage.ts`](factory/usage.ts.md)                                   | Formats token counts and spend of factory tasks and waves for display |
+| [`useFactoryRepos.ts`](factory/useFactoryRepos.ts.md)               | Finds the factory's registered repository for a folder, registering the folder first when needed |
+| [`useFactoryTasks.ts`](factory/useFactoryTasks.ts.md)               | Live shared lists of the factory's tasks and waves per repository, and of task starts still on their way |
+| [`useTaskDiff.ts`](factory/useTaskDiff.ts.md)                       | Loads the files a factory task has changed on its branch, ready for the diff view |
+| [`useTaskSession.ts`](factory/useTaskSession.ts.md)                 | Loads a factory agent's session as a read-only transcript and keeps it current while the agent works |
+| [`useTaskTimeline.ts`](factory/useTaskTimeline.ts.md)               | Loads a factory task's history piece by piece as it grows, and groups it into rounds |
+| [`waveTree.ts`](factory/waveTree.ts.md)                             | Decides which board column a factory wave belongs to and nests waves by track and milestone |
+
+## Entry points
+
+- [`src/frontend/features/factory/FactorySurface.tsx`](factory/FactorySurface.tsx.md) — The factory tab
 
 ## Imports from
 
@@ -68,6 +73,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LazyAgentWindow`](factory/LazyFactory.ts.md#interface-LazyAgentWindow) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:14-17` |
+| [`LazyChangelogView`](factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:19-22` |
 | [`LazyFactorySurface`](factory/LazyFactory.ts.md#interface-LazyFactorySurface) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's… | `src/frontend/features/factory/LazyFactory.ts:9-12` |
 | [`factoryItem`](factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
 | [`parseFactoryPath`](factory/items.ts.md#interface-parseFactoryPath) | function | ×1 | ×1 | Repo path and task a factory item's path names. | `src/frontend/features/factory/items.ts:12-15` |
@@ -77,6 +83,12 @@
 
 ```ts
 export const LazyAgentWindow
+```
+
+**`LazyChangelogView`** · `src/frontend/features/factory/LazyFactory.ts:19-22` · constant · ×1 files · ×1 uses
+
+```ts
+export const LazyChangelogView
 ```
 
 **`LazyFactorySurface`** · `src/frontend/features/factory/LazyFactory.ts:9-12` · constant · ×1 files · ×1 uses

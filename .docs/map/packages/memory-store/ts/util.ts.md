@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/util.ts`
 
-Shared helpers of the library: the one error class, tolerant JSON-lines parsing and atomic file writes.
+Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes.
+
+Provides:
+- The library's one error class, whose code tells callers what went wrong
+- File writes that readers see either whole or not at all
+- A fallback value for missing files, with every other error passed on
+
+Invariants:
+- A failed write removes its temporary file and leaves the old file as it was
+
+Facts:
+- The JSON-lines reader silently skips torn and non-object lines, so a caller that must notice corruption has to check for it
+- A new failure code must be added to the shared code list here
 
 ## Directory
 
@@ -23,7 +35,7 @@ Shared helpers of the library: the one error class, tolerant JSON-lines parsing 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×12 | ×90 | The library's only error: one sentence with a code. | `packages/memory-store/ts/util.ts:12-19` |
+| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×13 | ×91 | The library's only error: one sentence with a code. | `packages/memory-store/ts/util.ts:12-19` |
 | [`ifMissing`](#interface-ifMissing) | function | ×9 | ×15 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:27-32` |
 | [`writeAtomic`](#interface-writeAtomic) | function | ×5 | ×6 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:51-62` |
 | [`isBusy`](#interface-isBusy) | function | ×3 | ×2 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:22-24` |
@@ -32,7 +44,7 @@ Shared helpers of the library: the one error class, tolerant JSON-lines parsing 
 
 <a id="interface-MemoryStoreError"></a>
 
-**`MemoryStoreError`** · `packages/memory-store/ts/util.ts:12-19` · class · ×12 files · ×90 uses
+**`MemoryStoreError`** · `packages/memory-store/ts/util.ts:12-19` · class · ×13 files · ×91 uses
 
 ```ts
 export class MemoryStoreError extends Error

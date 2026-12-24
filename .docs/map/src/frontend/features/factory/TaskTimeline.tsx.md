@@ -1,6 +1,22 @@
 # `src/frontend/features/factory/TaskTimeline.tsx`
 
-A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge.
+Compact history of a factory task by round: messages, checks, reviews, merge and total cost
+
+Shows how a task got to where it is. A round is one pass of the coder followed by checks and possibly a review; each names what triggered it, and the details of failures stay folded away.
+
+Consumes:
+- The task's timeline entries in append order, grouped by round
+- The factory's usage total for the task
+
+Invariants:
+- Every round trigger and gate phase of the factory needs a label here
+
+Facts:
+- An earlier round still recorded as running shows no status: the next round ended it, and its trigger says how
+- Within a round all messages are listed before all checks, not interleaved by time
+- Consecutive coder messages count as one turn: the last shows, the earlier ones are folded away
+- Only the current round's review findings start open
+- The doc comment promises a merge request's branches, but the component draws none
 
 ## Directory
 

@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/task/task-views.ts`
 
-The task as clients see it (`TaskView`), read from the task's session file, and its timeline.
+Builds the view of a task that clients see: state, usage, timeline and the actions it accepts now.
+
+Listings, dashboards and agents ask what a task is doing. The answer is read from the task's session log, its live runners and its scouts (read-only helper agents), and includes which actions the factory would accept. The same check that lists an action also refuses it when someone tries it.
+
+Consumes:
+- The task's session log, transcripts of engine threads, scout records and the slot queues
+- What the caller read of the task's wave: stage, whether it is final and its review usage
+
+Provides:
+- The full task view with usage, last message, failure, review, notes and time spent
+- One refusal check per task action, thrown by the action's handler and used to list allowed actions
+- A timeline read from a byte position, so a poll costs only what was appended
+- The handoff text a coder left in its report
+
+Invariants:
+- Runner liveness is read before the session state; the other way round a task that just finished looks interrupted
+- Once a wave left `building`, its tasks take no more work except the answer to an open question
+- A done task cannot be removed while its wave still counts on it, else tasks waiting for it never start
+
+State:
+- Up to 500 session summaries are kept in memory, reused while the file's size and time are unchanged
+- Summaries of finished tasks are cached in `<factoryHome>/cache/sessions/`
+
+Facts:
+- Any change of the summary's shape needs a new `SNAPSHOT_VERSION`, else old disk caches are answered as current
+- A session with engine threads grows without its file changing, so only its finished summary is reused
+- The answer to the commit message ask is not counted as the coder's last message
+- The handoff is the text after the last line labelled `Handoff`; its time stays that of the first report
+- A null usage means unknown, not zero
+- The wave is handed in by the caller because this tier must not read it itself
 
 ## Directory
 

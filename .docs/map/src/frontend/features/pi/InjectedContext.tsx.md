@@ -1,6 +1,23 @@
 # `src/frontend/features/pi/InjectedContext.tsx`
 
-The row of a `contextInjected` thread item (contract engine-choice, "A background process that ended"): one thin line…
+Draws the thin transcript line for text the system put into an agent's context, such as an ended background process
+
+An agent sometimes receives text nobody typed, for example the notice that a background process ended. This row makes that visible in the turn where it happened and expands to the details.
+
+Consumes:
+- `contextInjected` thread items, with the process-exit part the transcript paired with them
+- The shared wording of injected-context labels, also used by the phone's transcript
+
+Provides:
+- One row per injection, styled like the folded and pruned context rows
+
+State:
+- Whether the row is expanded, per mounted row
+
+Facts:
+- For an ended process the expanded text is the process's last output, which only people see, not the text the agent got
+- For any other injection the expanded text is what the agent got
+- A process injection without a paired exit part does not expand; one with empty output expands to `(no output)`
 
 ## Directory
 

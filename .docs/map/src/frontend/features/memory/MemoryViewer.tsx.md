@@ -1,6 +1,15 @@
 # `src/frontend/features/memory/MemoryViewer.tsx`
 
-?
+Mounts the Memory window when it is open and loads its code only then.
+
+Consumes:
+- The shared open state of the Memory window
+
+Provides:
+- Keeps the memory browser out of the start page's bundle
+
+Facts:
+- Closing unmounts the window, so it always reopens at the topic list with a fresh read
 
 ## Directory
 

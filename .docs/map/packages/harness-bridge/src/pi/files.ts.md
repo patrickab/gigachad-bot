@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/pi/files.ts`
 
-File handling shared by the Pi engine's state files (in `stateDir`) and its readers of JSONL files.
+File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files.
+
+The Pi service keeps its state in files that other processes also read, and follows session files Pi appends to. These helpers make sure a reader never sees a half-written file and that a reader of a growing file can tell whether to read on or start over.
+
+Provides:
+- Writes where a reader sees the old or the new file whole; the parent directory is created
+- Reads that answer `undefined` for a missing file only and throw every other error
+- File stats that tell unchanged, grown and replaced files apart
+
+Facts:
+- A grown file is not proof of an append: a rewrite in place can also leave it larger, so callers check the content
+- Reading a byte range answers fewer bytes when the file got shorter meanwhile
+- A read treats only `ENOENT` as missing, while the stats also treat `ENOTDIR` as missing
+- The synchronous write leaves its temporary file behind when it fails; the asynchronous one removes it
 
 ## Directory
 

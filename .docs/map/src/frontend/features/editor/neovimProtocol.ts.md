@@ -1,6 +1,24 @@
 # `src/frontend/features/editor/neovimProtocol.ts`
 
-The JSON frames between the browser and a backend Neovim session, as `src/backend/routes/neovim.py` documents them.
+Defines the JSON messages between the browser and a Neovim session on the backend.
+
+The browser's side of the contract with the backend's Neovim route: what the app may ask, what the session hook sends to run the terminal and what a session reports back.
+
+Consumes:
+- The frame format documented in `src/backend/routes/neovim.py`
+
+Provides:
+- The rule which commands wait while the socket still connects
+- Passing reported app events to the caller's handlers; other messages are left to the session hook
+
+Invariants:
+- Frames must match the backend route on both sides
+- A new event type must be listed as an app event too, else it is not dispatched; the type checker enforces the entry
+
+Facts:
+- Lines are 1-based and columns are 0-based UTF-8 bytes
+- Only opening and renaming wait for the connection; new text is not queued here because the session hook keeps the latest text per path itself
+- An app event without a handler counts as handled
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/features/chat/messages/MessageAttachments.tsx`
 
-The attachments of a sent chat message: image tiles and file chips, each with a hover preview.
+Shows the attachments of a sent message as image tiles and file chips that open a preview.
+
+Consumes:
+- Attachment records with their active state
+
+Provides:
+- Clickable attachments with a hover preview; those out of context are faded
+
+Facts:
+- An image whose file is gone shows the shared missing state, and its tile stays clickable
+- The hover card is rendered beside the button, not inside: React events bubble through portals, so a press in the card would reach the button
 
 ## Directory
 

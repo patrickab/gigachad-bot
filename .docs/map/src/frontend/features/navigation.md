@@ -12,30 +12,30 @@ The Code section of the sidebar joins file mounts, git worktrees and the Pi sess
 
 | Name                                                                   | Description |
 | ---------------------------------------------------------------------- | --- |
-| [`ArchiveSelector.tsx`](navigation/ArchiveSelector.tsx.md)             | ? |
-| [`BranchContext.tsx`](navigation/BranchContext.tsx.md)                 | The chat history list and branch metadata, with stable actions in their own context. |
-| [`ChatBranchPreview.tsx`](navigation/ChatBranchPreview.tsx.md)         | ? |
-| [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Picker that mounts a folder or clones a git link as a file root, with path completion. |
-| [`ProviderUsage.tsx`](navigation/ProviderUsage.tsx.md)                 | The sidebar's provider usage meters and the five-minute poll that keeps them current. |
-| [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app sidebar: projects, notes, documents, file roots and their actions. |
-| [`SidebarContext.tsx`](navigation/SidebarContext.tsx.md)               | ? |
-| [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews. |
-| [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab picker (Space): every open tab most recently active first (`useMarkTabActivity`), drawn like the agent session… |
-| [`TopBar.tsx`](navigation/TopBar.tsx.md)                               | The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`). |
-| [`TopBarSlots.tsx`](navigation/TopBarSlots.tsx.md)                     | Named places in a tab's top bar that surfaces render their controls into by portal. |
-| [`UsageDashboard.tsx`](navigation/UsageDashboard.tsx.md)               | ? |
-| [`itemKinds.ts`](navigation/itemKinds.ts.md)                           | What the workspace knows about each kind of tab item, in one table: whether it holds a file, what counts as work in it,… |
-| [`tabs.ts`](navigation/tabs.ts.md)                                     | Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows… |
-| [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | ? |
-| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | Data hook of the sidebar's Code section: mounts, worktrees, git status, archive state and each workspace's Pi sessions. |
-| [`useDeleteChat.ts`](navigation/useDeleteChat.ts.md)                   | ? |
-| [`useFileRename.ts`](navigation/useFileRename.ts.md)                   | ? |
-| [`useGitStatus.ts`](navigation/useGitStatus.ts.md)                     | Git marks of changed files and their folders under the mounted roots, read when the sidebar opens and on focus. |
-| [`useProjectActions.ts`](navigation/useProjectActions.ts.md)           | ? |
-| [`useWorkspaceDocuments.ts`](navigation/useWorkspaceDocuments.ts.md)   | The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them. |
-| [`useWorkspaceSwitch.ts`](navigation/useWorkspaceSwitch.ts.md)         | ? |
-| [`useWorktrees.tsx`](navigation/useWorktrees.tsx.md)                   | Lists, switches, creates and removes the git worktrees of each mounted clone for the sidebar's Worktrees folder. |
-| [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | Builds the sidebar's project/code tree rows: per project Chats, Canvases and Files, plus mounts. |
+| [`ArchiveSelector.tsx`](navigation/ArchiveSelector.tsx.md)             | Sidebar header popover that lists all projects and directories and restores archived ones. |
+| [`BranchContext.tsx`](navigation/BranchContext.tsx.md)                 | Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them. |
+| [`ChatBranchPreview.tsx`](navigation/ChatBranchPreview.tsx.md)         | Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch. |
+| [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link. |
+| [`ProviderUsage.tsx`](navigation/ProviderUsage.tsx.md)                 | Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset. |
+| [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app's left sidebar: one tree of projects, chats, files and code folders, plus agent sessions and provider usage. |
+| [`SidebarContext.tsx`](navigation/SidebarContext.tsx.md)               | Shares whether the sidebar is open and how wide it is, remembered on this device. |
+| [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item. |
+| [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs. |
+| [`TopBar.tsx`](navigation/TopBar.tsx.md)                               | The toolbar floating over the workspace, which shrinks its controls when they would cover the chat. |
+| [`TopBarSlots.tsx`](navigation/TopBarSlots.tsx.md)                     | Named places in the top bar into which a chat, editor or agent view renders its own controls. |
+| [`UsageDashboard.tsx`](navigation/UsageDashboard.tsx.md)               | Dashboard of token use and cost over time, by provider, model, day and project. |
+| [`itemKinds.ts`](navigation/itemKinds.ts.md)                           | Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file. |
+| [`tabs.ts`](navigation/tabs.ts.md)                                     | The rules for tabs, free of UI: where an item opens, what renames and deletions do to tabs, and how tabs are restored. |
+| [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | Remembers which code folders the user archived out of the sidebar, on this device. |
+| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | Collects what the sidebar shows about code folders: files, git worktrees, git status and agent sessions. |
+| [`useDeleteChat.ts`](navigation/useDeleteChat.ts.md)                   | Deletes a chat together with all its branches, with time to undo. |
+| [`useFileRename.ts`](navigation/useFileRename.ts.md)                   | Renames a file from its sidebar row, whether it belongs to a project or lies in a mounted folder. |
+| [`useGitStatus.ts`](navigation/useGitStatus.ts.md)                     | Tells the sidebar which files in mounted folders have uncommitted git changes, and which folders contain them. |
+| [`useProjectActions.ts`](navigation/useProjectActions.ts.md)           | Renames, archives and deletes projects from their sidebar rows. |
+| [`useWorkspaceDocuments.ts`](navigation/useWorkspaceDocuments.ts.md)   | Lists each project's files and the loose notes for the sidebar, and creates, moves, uploads and deletes them. |
+| [`useWorkspaceSwitch.ts`](navigation/useWorkspaceSwitch.ts.md)         | Tracks which tab is in front and keeps the previous one visible while the two cross-fade. |
+| [`useWorktrees.tsx`](navigation/useWorktrees.tsx.md)                   | Lets the user see, pick, create and remove the git worktrees of a mounted repository in the sidebar. |
+| [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | Builds the rows of the sidebar's tree: projects with chats, canvases and files, and code folders with sessions. |
 
 ## Imports from
 
@@ -75,7 +75,7 @@ The Code section of the sidebar joins file mounts, git worktrees and the Pi sess
 | [`TopBarSlot`](navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×2 | ×28 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
 | [`useTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×2 | ×6 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
-| [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-91` |
+| [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-97` |
 | [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:77-81` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:57-187` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
@@ -149,7 +149,7 @@ export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
 
 Owns chat history list and branch metadata.
 
-**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-91` · constant · ×1 files · ×1 uses
+**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-97` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>

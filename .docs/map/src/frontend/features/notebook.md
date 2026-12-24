@@ -11,21 +11,21 @@
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
 | [`turbopack/`](notebook/turbopack.md)                      | ? |
-| [`NotebookDocument.tsx`](notebook/NotebookDocument.tsx.md) | The notebook editor's mount point for the notebook workbench and the file panel, keyed so a rename keeps the editor. |
-| [`NotebookEditor.tsx`](notebook/NotebookEditor.tsx.md)     | ? |
-| [`NotebookToolbar.tsx`](notebook/NotebookToolbar.tsx.md)   | ? |
-| [`empty.css`](notebook/empty.css.md)                       | Stand-in for stylesheets of the Jupyter packages the notebook editor does not use, see next.config.mjs. |
-| [`markdownRenderer.tsx`](notebook/markdownRenderer.tsx.md) | ? |
-| [`notebook-theme.css`](notebook/notebook-theme.css.md)     | gigachad-bot look for the notebook editor. Maps the app role tokens (--ink, --paper, --surface, --divider ...) onto… |
-| [`notebookSync.ts`](notebook/notebookSync.ts.md)           | Pure notebook file logic: nbformat text to and from the editor's content, and the merge of a change written on disk… |
-| [`notebookText.ts`](notebook/notebookText.ts.md)           | The notebook as one plain text in the percent format (`# %%` markers), what Neovim edits, and the way back to the model. |
-| [`notebookTextStore.ts`](notebook/notebookTextStore.ts.md) | The notebook as one plain text (percent format, `notebookText.ts`) for Neovim, held per Neovim session. |
-| [`serviceManager.ts`](notebook/serviceManager.ts.md)       | `@jupyterlab/services` pointed at the backend's Jupyter proxy; the real token stays on the backend. |
-| [`syntaxHighlight.ts`](notebook/syntaxHighlight.ts.md)     | ? |
-| [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | Shuts a notebook's kernel down when its last tab lets go of it; mounted once for the app. |
-| [`useNotebookFile.ts`](notebook/useNotebookFile.ts.md)     | Loads, saves and follows one notebook file, with debounced saves of the editor's shared model. |
-| [`useNotebookKernel.ts`](notebook/useNotebookKernel.ts.md) | The kernel of a notebook: lists environments and starts the default one, or reuses the backend's running kernel. |
-| [`webpackGlobals.ts`](notebook/webpackGlobals.ts.md)       | `@datalayer/jupyter-react` assigns webpack's `__webpack_public_path__`, which only webpack declares. Under Turbopack it… |
+| [`NotebookDocument.tsx`](notebook/NotebookDocument.tsx.md) | Mount point of the notebook editor in a tab: loads it on demand and keeps it alive when the file is renamed. |
+| [`NotebookEditor.tsx`](notebook/NotebookEditor.tsx.md)     | The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar. |
+| [`NotebookToolbar.tsx`](notebook/NotebookToolbar.tsx.md)   | The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker. |
+| [`empty.css`](notebook/empty.css.md)                       | Empty stylesheet that stands in for the Jupyter packages' stylesheets the notebook editor does not use. |
+| [`markdownRenderer.tsx`](notebook/markdownRenderer.tsx.md) | Renders markdown cells and outputs of a notebook with the app's own markdown pipeline instead of JupyterLab's. |
+| [`notebook-theme.css`](notebook/notebook-theme.css.md)     | Gives the notebook editor the app's look: maps app colors and fonts onto JupyterLab's and hides unused chrome. |
+| [`notebookSync.ts`](notebook/notebookSync.ts.md)           | Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor. |
+| [`notebookText.ts`](notebook/notebookText.ts.md)           | Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back. |
+| [`notebookTextStore.ts`](notebook/notebookTextStore.ts.md) | Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in. |
+| [`serviceManager.ts`](notebook/serviceManager.ts.md)       | Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets. |
+| [`syntaxHighlight.ts`](notebook/syntaxHighlight.ts.md)     | Colors code in notebook cells after the user's Neovim scheme, beyond what JupyterLab's highlighter can tell apart. |
+| [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | Stops a notebook's kernel once its last tab closes, for the whole app. |
+| [`useNotebookFile.ts`](notebook/useNotebookFile.ts.md)     | Loads a notebook file, saves the editor's changes to it and merges in changes others write to disk. |
+| [`useNotebookKernel.ts`](notebook/useNotebookKernel.ts.md) | Starts or reuses the kernel of an open notebook and lets the user switch to another environment. |
+| [`webpackGlobals.ts`](notebook/webpackGlobals.ts.md)       | Declares a webpack global that the notebook library assigns, so it also loads under Turbopack. |
 
 ## Imports from
 

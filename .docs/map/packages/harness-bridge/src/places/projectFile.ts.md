@@ -1,6 +1,27 @@
 # `packages/harness-bridge/src/places/projectFile.ts`
 
-The project place (contract `places`): which `.agents/place.md` applies to a cwd, read as committed on the default…
+Finds the project's agent settings file for a folder and reads it as committed on the default branch.
+
+A repository can carry agent settings in `.agents/place.md`. They are read from git and not from the working tree, so uncommitted or other-branch edits never affect a thread. Resolving a thread's place uses it for the project layer and for role files that layer picks.
+
+Consumes:
+- The `git` command, run in the repository that holds the folder
+
+Provides:
+- The nearest committed place file from a folder up to the repository root, with its commit
+- Any file's text as committed at a given commit
+- The one rule for a repository's default branch: the branch `origin/HEAD` names, else `main`, else `master`
+
+Invariants:
+- The nearest folder is decided on the commit's tree, never on the working tree
+- The local default branch is preferred over its `origin` counterpart
+- Nothing is written and nothing is parsed here
+
+Facts:
+- Git runs with `LC_ALL=C` because "not in a checkout" is recognised by the text of git's error message
+- Repository-location variables such as `GIT_DIR` are removed from git's environment, otherwise it would read another repository
+- No repository, no default branch or no file answers null; any other git failure throws `unreadable`
+- In a linked worktree the answered path is the worktree's own, though the content comes from the shared default branch
 
 ## Directory
 

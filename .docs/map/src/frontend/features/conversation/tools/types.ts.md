@@ -1,6 +1,18 @@
 # `src/frontend/features/conversation/tools/types.ts`
 
-A tool call and its run as a tool row reads them: Pi's protocol shapes (`features/pi/types.ts` re-exports them), which…
+Defines the shape of a tool call and its result that tool rows in the chat and agent transcripts read.
+
+The shapes follow the protocol of Pi, the agent engine; the chat converts its own tool calls to them so both can share the same rows.
+
+Consumes:
+- The nested call shape of the threads domain code
+
+Provides:
+- One contract for tool calls and runs, which the agent thread feature re-exports
+
+Facts:
+- A result holds the latest partial output while the tool runs and the final one only after it ends
+- A result image is either a reference by the sha256 of its bytes or inline base64, the latter when genai-host could not store it
 
 ## Directory
 

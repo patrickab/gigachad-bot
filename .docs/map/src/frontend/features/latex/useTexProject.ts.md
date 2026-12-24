@@ -1,6 +1,19 @@
 # `src/frontend/features/latex/useTexProject.ts`
 
-The LaTeX project of a file: its folder, its root, or the candidate roots when it has none.
+Reads which LaTeX project a file belongs to: its folder, its root document, or the files that could be the root.
+
+Consumes:
+- The backend's project detection, and its write of a chosen root into the file
+
+Provides:
+- Keeps the previous project until a new answer arrives, so switching files never blanks the workbench
+- A failed root choice rejects to the caller; a failed read is kept as an error text
+
+Invariants:
+- Reads and root choices share one latest-request guard, so a read in flight cannot undo a choice the user just made
+
+Facts:
+- Choosing a root changes the LaTeX file on disk, not only the view
 
 ## Directory
 

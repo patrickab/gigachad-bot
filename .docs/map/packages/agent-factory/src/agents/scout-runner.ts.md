@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/agents/scout-runner.ts`
 
-`bun scout-runner.ts <scout dir>`: one scout's detached runner (`scouts.ts` spawns it).
+Background process that carries out one scout: waits its turn, runs the agent and saves its report.
+Entry: Detached process of one scout: `bun scout-runner.ts <scout dir>`
+
+A scout is a read-only agent that explores a repository for a caller and writes the repository map as it goes. Starting a scout spawns this process detached, so it outlives the caller's turn. It runs the agent on a snapshot of the caller's folder and ends the scout as done, failed or cancelled.
+
+Consumes:
+- The scout's declaration in its directory
+- The git ref holding the snapshot of the caller's folder, uncommitted files included
+
+Provides:
+- `report.md` with the agent's report and a MEMORY section listing the map entries it wrote
+- A final scout state, also when the run throws
+
+Invariants:
+- At most `SCOUT_LIMIT` scouts of one caller run at a time; counting and taking a place happen under the caller's queue lock
+- The snapshot ref is deleted on every way out
+- The MEMORY section comes from the log of accepted map writes, never from the model
+- A run that settles without a report counts as failed
+
+State:
+- `prompt.md`, `report.md` and the session folder inside the scout's directory
+
+Facts:
+- A stop signal alone does not end the wait for a free place: the wait ends when the scout's state is final, which a cancel records first
+- The brief is sent as the message itself because the host cannot inline files; `prompt.md` is only the record
+- The map in the brief is read at the declared commit, while the folder also holds uncommitted changes
+- When the calling task is gone, the scout's run facts carry no wave instead of failing
 
 ## Directory
 

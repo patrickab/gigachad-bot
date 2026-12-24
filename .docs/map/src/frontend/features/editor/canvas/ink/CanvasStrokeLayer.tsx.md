@@ -1,6 +1,13 @@
 # `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`
 
-The desktop canvas's committed ink as SVG paths: highlights in one translucent group under the pen ink.
+Draws all finished pen and highlighter strokes of the canvas.
+
+Provides:
+- Can hide some strokes while a drag preview draws them elsewhere, so a drag re-renders only the selection
+
+Invariants:
+- The layer is memoized: callers must pass the same stroke array while the ink is unchanged, or every pan and zoom redraws all strokes
+- Highlights share one translucent group under the pen ink, so overlapping highlights do not get darker
 
 ## Directory
 

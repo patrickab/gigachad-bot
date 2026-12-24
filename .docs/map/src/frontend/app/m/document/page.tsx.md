@@ -1,6 +1,16 @@
 # `src/frontend/app/m/document/page.tsx`
 
-The phone's workbench document `/m/document?path=<listed path>` (contract mobile-ui): its rendered view and chat sheet.
+The phone page `/m/document` that shows one Markdown or LaTeX document rendered, with its chat.
+Entry: Phone document page `/m/document?path=`
+
+Consumes:
+- The `path` parameter: a document's path as the phone's workbench list gives it
+
+Provides:
+- The rendered document and its chat sheet, or a notice when the link names no document
+
+Facts:
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

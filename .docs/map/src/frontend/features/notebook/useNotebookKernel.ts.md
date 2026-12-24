@@ -1,6 +1,25 @@
 # `src/frontend/features/notebook/useNotebookKernel.ts`
 
-The kernel of a notebook: lists environments and starts the default one, or reuses the backend's running kernel.
+Starts or reuses the kernel of an open notebook and lets the user switch to another environment.
+
+A kernel is the process that runs a notebook's cells, the backend keeps one per notebook path. The notebook editor uses this hook to get its id and the list of environments for the kernel picker.
+
+Consumes:
+- The backend's kernel list and start calls, addressed by the notebook's path
+
+Provides:
+- The running kernel's id, null while starting or after a failure
+- A switch to another environment that resolves to its spec, or null when it failed
+
+Invariants:
+- No kernel starts until the caller enables it, so a notebook that fails to load gets none
+
+State:
+- Environments, current kernel and error in React state, per mounted editor
+
+Facts:
+- The path is read from a ref: a rename must not list environments or start a kernel again
+- It never stops a kernel on unmount, `useKernelShutdown.ts` does that when the last tab closes
 
 ## Directory
 

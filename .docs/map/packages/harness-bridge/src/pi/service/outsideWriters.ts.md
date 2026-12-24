@@ -1,6 +1,27 @@
 # `packages/harness-bridge/src/pi/service/outsideWriters.ts`
 
-Which Pi process outside the service holds a session (contract `pi-open-elsewhere`): the decision behind the `conflict`…
+Decides whether a Pi started outside the service, such as one in a terminal, has a session open.
+
+Two programs writing one session file would tangle its conversation, and Pi leaves no lock to see. This module therefore judges by the running processes and by who last wrote the file, and its answer makes the service refuse to write.
+
+Consumes:
+- Linux process information, read anew for every check
+- The session's facts: its file, workspace, creation time and last write by someone other than the service
+
+Provides:
+- The outside process that holds a session, or none
+- A decision that is a pure function of processes and session facts, separate from reading them
+
+Invariants:
+- The service's own Pi processes never count: they are recognised as its descendants
+- A session whose file does not exist is held by nobody
+
+Facts:
+- It is a heuristic: a terminal Pi whose command line names no session counts only once the file was written from outside after that Pi started
+- A Pi whose command line names a session holds that session only, even one in the same folder
+- A Pi in RPC mode that names no session holds only the one created within 30 seconds of its start
+- Start times are derived from the uptime, so a changed wall clock shifts them; one second of tolerance is allowed
+- Processes that vanish or cannot be read are skipped, so another user's Pi is not seen
 
 ## Directory
 

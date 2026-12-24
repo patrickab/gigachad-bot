@@ -1,23 +1,37 @@
 # `packages/agent-factory/src/task/thread-task.ts`
 
-Runs a task's coder or documenter as an engine thread with run hooks steering the task flow.
+Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge.
 
-Engine methods used: runRole (createSession with hooks, send with outputSchema absent), attachHooks (resume), send (delivery send or steer), interrupt, and transcript reads through thread-transcript. Hooks relied on: beforeTool (reads ToolCallRequest.writes), onUsage, onRunEnd with continue decisions.
+With the agent engine in use, the coder is a harness-bridge thread instead of a Pi process, and no factory plugin runs beside it. The task runner therefore drives the task flow from here through the thread's hooks: before a tool call, on token usage and at each run's end. Rounds, merges and message rules are the same shared operations the Pi coder uses.
 
 Consumes:
-- Engine (from agentEngine via runner.ts)
-- runRole/loadRole, RunHooks
-- recordingToolServer, threadHarness, threadPlaces
-- routeMessage of ops.ts: what a message to the task does by its state
+- The harness-bridge engine and its run hooks
+- The coder role file and the place files (settings laid around a role, global and per repository) for a thread's first start
+- The runner's inbox, and the outbox the coder's tools write notes and questions to
 
 Provides:
-- runThreadTask(input, command)
-- LEAVES_REST
+- A task run that returns once the task rests, with the inbox's messages sent meanwhile
+- The same `factory-*` entries in the session file that a Pi coder leaves
 
 Invariants:
-- One thread per task session, recorded in thread.json via recordSessionThread; a later runner re-attaches hooks, not_found starts a new thread
-- Task log (session file) has one writer: this process
-- A message's route by task state comes from routeMessage only; this host only turns refusals into OpResult errors and delivers the text
+- Only this process writes the task log, and synchronously, so an entry is on disk before any reader is told of it
+- A session keeps one thread for all its runs; a new one starts only when the engine no longer has the old one
+- The outbox is drained before a round's steps, so a coder's question makes the task wait instead of ending the round
+- The inbox offset is stored before its lines are sent, so no line goes out twice
+
+State:
+- The session file holds the factory's entries, never the thread's transcript
+- Outgoing texts, the open commit message ask and the count of rate-limit reruns are in memory only and end with the runner
+
+Facts:
+- A shell command's writes cannot be named, so the guard lets them pass; the round's check of the main checkout catches misplaced work
+- After the output limit stops a run, the coder gets one more run for its handoff, and that run's end blocks the round
+- A failing run end ends the task `blocked`, because a task left `running` would keep the runner waiting
+- The exit code is 0 even when the command was refused: the refusal is only logged
+- A task found in a state that does not rest was interrupted, since a run is active only inside the runner that started it
+- `coder.role.md` is loaded for a documenter too; the factory's system parts that the role file lacks go into the briefing
+- Model, thinking level and places are set at the thread's start only; later messages do not resolve places again
+- A message that arrives at a run's end becomes that run's continuation, one during a run is steered into it
 
 ## Directory
 
@@ -39,6 +53,7 @@ Invariants:
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
+- [`packages/agent-factory/src/task/commitmsg.ts`](commitmsg.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/output-limits.ts`](output-limits.ts.md)
@@ -56,13 +71,13 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LEAVES_REST`](#interface-LEAVES_REST) | constant | ×1 | ×1 | The commands that start from a resting state and must leave it before the runner may end. | `packages/agent-factory/src/task/thread-task.ts:76` |
-| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:113-145` |
-| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:83-107` |
+| [`LEAVES_REST`](#interface-LEAVES_REST) | constant | ×1 | ×1 | The commands that start from a resting state and must leave it before the runner may end. | `packages/agent-factory/src/task/thread-task.ts:79` |
+| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:116-148` |
+| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:86-110` |
 
 <a id="interface-LEAVES_REST"></a>
 
-**`LEAVES_REST`** · `packages/agent-factory/src/task/thread-task.ts:76` · constant · ×1 files · ×1 uses
+**`LEAVES_REST`** · `packages/agent-factory/src/task/thread-task.ts:79` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LEAVES_REST
@@ -72,7 +87,7 @@ The commands that start from a resting state and must leave it before the runner
 
 <a id="interface-runThreadTask"></a>
 
-**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:113-145` · function · ×1 files · ×1 uses
+**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:116-148` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number>
@@ -83,7 +98,7 @@ left its rest, sending the inbox's lines meanwhile; resolves with the runner's e
 
 <a id="interface-ThreadTaskInput"></a>
 
-**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:83-107` · interface · ×0 files · ×0 uses
+**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:86-110` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadTaskInput

@@ -6,10 +6,13 @@
  *   the task title (`commitMessageFallback`)
  * - The committer role (`commit-writer.ts`) is asked for the same format (`COMMIT_MESSAGE_FORMAT`) for a change no
  *   coder made
+ * - Both also write the change's changelog entry below the message (`CHANGELOG_HEADING`): it goes to the changelog, never
+ *   into the commit. A missing entry falls back to the body's bullets (`changelogText`)
  * - A message the user agreed to (`workspaces.commitMessage`) is only checked for what a commit takes
  *   (`agreedCommitMessage`): the format rules above are for messages a model writes unasked
  */
 
+import { entryText } from "memory-store/changelog";
 import { FactoryError } from "../base/util.ts";
 
 /** A conventional commit title. */
@@ -26,6 +29,8 @@ export interface CommitMessage {
   title: string;
   /** Empty for a title-only message; `- ` bullet lines when a model wrote it, free text when the user agreed to it. */
   body: string;
+  /** The change's changelog entry; absent when none was written. */
+  changelog?: string;
 }
 
 export function isConventionalTitle(title: string): boolean {
@@ -42,30 +47,63 @@ export function commitMessageFallback(taskTitle: string): CommitMessage {
   return { title: taskTitle, body: "" };
 }
 
+/** The line that parts a model's commit message from its changelog entry. */
+const CHANGELOG_HEADING = "## Changelog";
+
+/** What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a workspace's agent. */
+export const CHANGELOG_FORMAT =
+  "- at most 5 short `- ` bullets on what the user can do or notice now, in plain words; one bullet for a small change\n" +
+  "- technical changes only when a maintainer needs them: a few bullets inside `<details><summary>What changed</summary>` and `</details>`, a blank line after the one and before the other\n" +
+  "- a table or a ```mermaid diagram only when it replaces text\n" +
+  "- no headings, no commit title";
+
 /** The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. */
 export const COMMIT_MESSAGE_FORMAT =
   `- first line: a conventional commit title (\`type(scope): summary\`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), at most ${COMMIT_TITLE_MAX_CHARS} characters\n` +
   "- then one blank line\n" +
-  "- then the body: one `- ` bullet per notable change";
+  "- then the body: one `- ` bullet per notable change\n" +
+  `- then one blank line, the line \`${CHANGELOG_HEADING}\` and below it the changelog entry, which is not committed with the message:\n${CHANGELOG_FORMAT.replace(/^/gm, "  ")}`;
 
-/** What the coder is asked for once the last round passed, when the task title is not a conventional commit title. */
+/** What the coder is asked for once the last round of a task passed that lands by itself or whose title is no conventional commit title. */
 export const COMMIT_MESSAGE_PROMPT = `The change passed every check. Write its commit message as your whole answer, nothing else, and change no file:\n${COMMIT_MESSAGE_FORMAT}`;
+
+/** A model's answer without a code fence around all of it, parted at `CHANGELOG_HEADING`. */
+function answerParts(answer: string): { message: string; changelog?: string } {
+  let text = answer.trim();
+  // Only a fence around the whole answer: an entry may hold and end with one of its own.
+  const fenced = /^```[^\n]*\n([\s\S]*)\n```$/.exec(text);
+  if (fenced) text = fenced[1].trim();
+  const lines = text.split("\n");
+  const at = lines.findIndex((line) => line.trim() === CHANGELOG_HEADING);
+  if (at === -1) return { message: text };
+  const changelog = entryText(lines.slice(at + 1).join("\n"));
+  return { message: lines.slice(0, at).join("\n").trim(), ...(changelog === "" ? {} : { changelog }) };
+}
+
+/** The message of an answer that holds no valid one: `taskTitle`, with the answer's changelog entry when it has one. */
+export function commitAnswerMessage(answer: string, taskTitle: string): CommitMessage {
+  const { changelog } = answerParts(answer);
+  return parseCommitMessage(answer) ?? { ...commitMessageFallback(taskTitle), ...(changelog === undefined ? {} : { changelog }) };
+}
+
+/** The changelog entry of a change committed with `message`: the one written for it, else its body. */
+export function changelogText(message: CommitMessage): string {
+  return message.changelog ?? entryText(message.body);
+}
 
 /**
  * The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most
  * `COMMIT_TITLE_MAX_CHARS` characters, a blank line, and one or more lines each starting with `- `, at most
  * `COMMIT_BODY_MAX_LINES` lines and `COMMIT_BODY_MAX_CHARS` characters, no control character but the newline. A
- * surrounding code fence is dropped.
+ * surrounding code fence is dropped, the changelog entry below it split off.
  */
 export function parseCommitMessage(answer: string): CommitMessage | null {
-  let text = answer.trim();
-  const fenced = /^```[^\n]*\n([\s\S]*?)\n```$/.exec(text);
-  if (fenced) text = fenced[1].trim();
+  const { message: text, changelog } = answerParts(answer);
   const lines = text.split("\n").map((line) => line.trimEnd());
   const [title, blank, ...body] = lines;
   if (title === undefined || title.length > COMMIT_TITLE_MAX_CHARS || !isConventionalTitle(title)) return null;
   if (blank !== "" || body.length === 0 || body.length > COMMIT_BODY_MAX_LINES || !body.every((line) => line.startsWith("- ") && line.length > 2)) return null;
-  const message = { title, body: body.join("\n") };
+  const message: CommitMessage = { title, body: body.join("\n"), ...(changelog === undefined ? {} : { changelog }) };
   if (message.body.length > COMMIT_BODY_MAX_CHARS || CONTROL_CHAR_RE.test(message.title) || CONTROL_CHAR_RE.test(message.body)) return null;
   return message;
 }

@@ -1,6 +1,18 @@
 # `src/frontend/features/editor/canvas/CanvasContextMenu.tsx`
 
-?
+The canvas's long-press menu, offering to paste a clipboard image at the pressed point.
+
+Consumes:
+- The menu position in container pixels plus the canvas point it acts on, both fixed by the ink surface when the long press fired
+
+Provides:
+- Hands the pressed canvas point to the paste action, so the image lands where the user pressed and not in the view's center
+
+Invariants:
+- Mounted only while open: its outside-press and Escape listeners are active for as long as it exists
+
+Facts:
+- The paste entry is disabled without a project, because pasted images are stored as project files
 
 ## Directory
 

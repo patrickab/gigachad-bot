@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/conformance/contextUsage.ts`
 
-Conformance suite: `contextUsage` answers zero tokens before any turn and used tokens after one, the session's event…
+Conformance tests for how many context tokens a session uses, read on demand and announced live.
+
+Checks that the number starts at zero, rises with a turn, is announced on the session's event stream, and goes back when the session is rewound to an earlier checkpoint.
+
+Consumes:
+- The capability `contextUsage`, and `checkpoints` for the rewind tests
+
+Provides:
+- Proof that the announced usage equals the one read
+- Proof that after a rewind neither the read nor the stream shows usage of the dropped turns
+
+Facts:
+- Usage may be announced before or after the turn's end, so the stream helpers wait for both in either order
+- The rewind tests need a subject whose usage differs between the first and second turn
+- Rewinds restore files only where the harness declares `fileRestore`
 
 ## Directory
 

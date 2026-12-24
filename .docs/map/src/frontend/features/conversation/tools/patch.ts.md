@@ -1,6 +1,20 @@
 # `src/frontend/features/conversation/tools/patch.ts`
 
-Ported from kahme247/ompweb lib/patch.ts (MIT, Copyright (c) 2026 agegr).
+Parses diff text from tool results into paired left and right lines for the side-by-side diff view.
+
+Consumes:
+- The app's shared unified patch parser
+- The display diff of Pi's edit tool: a marker, a padded line number and the text on each line, with " ..." for a skipped gap
+
+Provides:
+- The same split rows for both formats, or null when the text is not in that format, so the caller can try the next one
+
+Invariants:
+- A run of removed and added lines is paired by position and must be flushed before a context line, a hunk or the end of the file
+
+Facts:
+- Pi's context lines carry the old line number only; the new one is derived from the additions and removals so far
+- A single line that does not fit the format makes the whole display diff parse as null
 
 ## Directory
 

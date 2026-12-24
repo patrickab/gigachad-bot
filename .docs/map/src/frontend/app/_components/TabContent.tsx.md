@@ -1,6 +1,31 @@
 # `src/frontend/app/_components/TabContent.tsx`
 
-One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
+The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog.
+
+The tab manager renders it for each tab. It runs the tab's chat, passes it to the workspace surface, which decides what is visible, and lays opened files over it. In an empty chat the user can pick a folder; the first message then starts an agent session there instead of a chat turn.
+
+Consumes:
+- The tab's chat state and actions from `useTabChat.ts`
+- The tab context and the shell's open callbacks
+- The harness (the agent program a session runs on) picked for a new session
+
+Provides:
+- The first message, its attachments, model and thinking level handed to the Pi tab when a folder is picked
+- The CSS variables `--under-left` and `--under-right` on the main area, which let a canvas run on under the sidebars
+- Tab activity marks when a message is sent and when its turn ends
+
+Invariants:
+- Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
+- The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
+
+State:
+- The picked folder and the launch waiting for the Pi tab, in component state
+
+Facts:
+- A harness other than Pi needs a folder: sending without one is refused with a notice
+- The memo sits on a wrapper without hooks, for the same React reason as in `AppSidebar.tsx`
+- Importing Pi's memory row here is a side effect that registers it for chats, so the chat feature need not import Pi
+- A document opened over the surface gets its own top bar slots, so its tools do not land in the bar of the surface below
 
 ## Directory
 

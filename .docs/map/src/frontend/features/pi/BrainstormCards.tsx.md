@@ -1,6 +1,35 @@
 # `src/frontend/features/pi/BrainstormCards.tsx`
 
-The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents…
+Cards for brainstorm ideas, plans and fast-lane tasks, plus the editable record pieces that documents and inbox reuse.
+
+A brainstorm is the shared record of ideas, questions, decisions and plans the agent factory works from. The factory panel lists these cards; a card stays short and links on to the idea's or plan's full document and to the inbox of open questions. The same pieces for renaming, deleting, editing texts, answering and approving are reused by the document page, so edits behave alike everywhere.
+
+Consumes:
+- Cards already derived from the brainstorm answer by the overview model; stages, dots and counts are not computed from raw logs here
+- The brainstorm's edit, add and purge actions, passed in through the caller's actions object
+- The list of editable fields per record kind, which decides what a record's title and text fields are
+- An agent window host from context; without one, agent rows are not drawn
+
+Provides:
+- Record editing in place, with a reason, for every brainstorm record kind
+- The answer field and the one way an answer to an open question is recorded, used by documents and the Decide inbox
+- Approval and architect controls of a plan that has not started
+
+Invariants:
+- Every action goes through the caller's run function, which is bound to one card, so a refusal shows on that card
+- An answer is recorded as exactly one decision whose sources are the question and its ideas: first non-blank line is the title, the rest the text
+- The architect switch is disabled once a plan is approved, because the architect is read at the plan's start
+- Approval controls show only while the plan has not started
+
+State:
+- Renaming, editing and answer drafts live in component state; an answer draft clears only after a successful send or Escape
+
+Facts:
+- The answer field deliberately does not use the inline text editor: that one saves on blur and would record a decision when focus merely leaves
+- Specifications belong to their plan by name, so renaming a plan then edits each specification one by one; a refusal midway leaves the rest under the old name
+- Delete acts at once, without a confirmation
+- Older records can lack a text field; editors treat it as empty
+- A fast-lane card links to no inbox row because a coder's question there goes to the supervisor, not the owner
 
 ## Directory
 

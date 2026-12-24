@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/ChatPair.tsx`
 
-?
+Draws one question and answer of a chat, open as a full card or collapsed as a short preview.
+
+Consumes:
+- A question and answer message, with the answer's tool calls and the question's attachments
+
+Provides:
+- The open pair: question, tool calls, answer
+- The collapsed preview: question images, tools used and the answer's head
+- A one-line label for a pair, falling back to attachment names
+
+Invariants:
+- Props stay equal for a settled pair, so a streamed frame can skip it
+
+Facts:
+- A collapsed answer renders only its head until the reader scrolls or focuses it, which keeps long chats light
+- The answer's message index is its question's index; branching uses the pair's position instead
 
 ## Directory
 

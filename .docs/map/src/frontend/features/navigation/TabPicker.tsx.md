@@ -1,6 +1,25 @@
 # `src/frontend/features/navigation/TabPicker.tsx`
 
-The tab picker (Space): every open tab most recently active first (`useMarkTabActivity`), drawn like the agent session…
+The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs.
+
+It lists every open tab, most recently active first, with a live preview of the highlighted one and a filter by project. A tab running a coding agent (Pi) is titled and placed by its agent thread and shows an unread mark.
+
+Consumes:
+- The tab strip context from the tab manager: tabs, activity times, loading state, selection and previews
+- Agent thread rows and known repositories, for the title, checkout and last update of agent tabs
+
+Provides:
+- Switching, opening and closing tabs without leaving the picker
+
+Invariants:
+- The order is frozen when the picker opens, so closing or opening tabs never reorders the list
+- Its own Alt+T and Alt+W must stop propagation, or the tab manager's shortcuts would act too
+
+Facts:
+- Space opens on release and only when no pointer press came in between, since a held Space with a drag pans the canvas
+- Space pressed on buttons, links, terminals or text fields is left to them
+- Closing the front tab changes the front tab, which normally closes the picker; the stay-open flag keeps it open in that case
+- An agent thread's update time counts as activity too, so it includes turns from before this session
 
 ## Directory
 

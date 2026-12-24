@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/task/tool-outbox.ts`
 
-A thread coder's tool outbox: what its tools (`pi/agent-tools.ts`, in the tool server's process) hand to the task…
+Hands a thread coder's notes and questions to the task runner through a file, and checks both.
+
+The tools of a coder thread run in another process than the task runner, but only the runner may write the task's log. The tools therefore append to an outbox file, which the runner empties at each run's end. The checks of a note or question also serve the Pi coder, so both hosts refuse the same calls with the same words.
+
+Consumes:
+- The task's snapshot and record, for the checks
+- The offset file format of the task inbox
+
+Provides:
+- Each complete outbox line is answered once, oldest first
+- One decision per call: a refusal, a note to record, a handover to another task, or a question to ask
+
+Invariants:
+- One append per line, so concurrent writers never tear a line
+- Only the coder of a running task may ask
+
+State:
+- `<sessionId>.outbox.jsonl` beside the task log, with the drained byte count in its `.read` file
+
+Facts:
+- The offset moves before the lines are returned, so a crash right after a drain loses them instead of repeating them
+- A note of kind `left` must name a point that appears as `[id]` in the task's request
+- A handover is not a note: it needs a wave and a receiving task and is carried out by the host
+- The order of the checks decides which refusal the coder reads and follows the Pi tool's
 
 ## Directory
 

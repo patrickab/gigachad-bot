@@ -80,6 +80,8 @@ merge_gates: []
 #   ready_timeout_s: 300                      # optional: start is killed after this many seconds (default 300)
 # render_map: a landing first commits the rendered map (.docs/module-map.md, .docs/map/) on the target when it changed. Default true.
 # render_map: false
+# changelog: a landing adds what it changed to CHANGELOG.md, in the landing's own commit. Default false, so a repo keeps a CHANGELOG.md of its own.
+changelog: true
 # settings: optional, the repo's factory settings; every key optional, a key left out keeps its default. Read only as
 # committed on the default branch's tip (the branch origin/HEAD names, else main, else master): a change on another
 # branch counts once it is merged there. waves.start / tasks.start overrides go over them; settings.get shows them.

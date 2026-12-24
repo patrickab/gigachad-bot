@@ -1,6 +1,24 @@
 # `src/backend/routes/plugins.py`
 
-Plugins of a project (`lib.plugins`) for its pages, host access only since a plugin's server runs with the user's…
+HTTP and WebSocket API that lists projects' plugins, serves their pages and runs their actions.
+
+A plugin is a small page with its own server code that belongs to a project. The browser loads the page and calls the plugin's actions here; agents reach the same actions by another route, through genai-host.
+
+Consumes:
+- Plugin files: `plugin.json`, the page source and `server.py`.
+- The plugin service, which runs a plugin's server.
+- The project's linked root or the mount named like it, handed to the plugin as its project folder.
+
+Provides:
+- Listing plugins runs no plugin code; an unusable `plugin.json` shows up as an entry with its error.
+- A live socket that keeps the plugin's server running and reports changed data or changed plugin files.
+
+Invariants:
+- Every route needs host access and a request from a page of the app, because a plugin's server runs with the user's rights.
+
+Facts:
+- A project without a folder on disk still runs its plugins, with no project folder.
+- When the plugin service is unavailable the live socket closes with 1012 and the page connects again.
 
 ## Directory
 

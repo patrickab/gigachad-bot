@@ -1,6 +1,23 @@
 # `src/c4/ops/plan-move.ts`
 
-Planner that moves an element, rewriting every reference to it.
+Plans moving a diagram element under another parent, rewriting every reference to it and its children.
+
+Moving an element changes its full name and that of everything inside it, and references may sit in any file. The element's text is cut, re-indented and pasted under the new parent, and qualified references into it become absolute names.
+
+Consumes:
+- All resolved references of the workspace with the element each one points to
+
+Provides:
+- The edits of the move and the old-to-new name that saved positions follow
+
+Invariants:
+- References inside the moved text are rewritten in the cut block, those outside as separate edits, so no edits overlap
+
+Facts:
+- Correctness is not proven here: the batch runner compares the model before and after and refuses a mismatch
+- An element cannot move into itself or next to a sibling of the same name; it is not renamed to fit
+- A dotted reference is replaced as a whole chain, and only when its last part lies in the moved subtree
+- An element moved to the top level goes into the window's file
 
 ## Directory
 

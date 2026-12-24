@@ -1,6 +1,27 @@
 # `packages/memory-store/ts/repo_map/visualize/client-lib.ts`
 
-The viewer page's pure helpers shared by several browser modules: escaping, state order/colours/labels, the URL…
+Shared pure helpers of the map viewer's browser code: URL fragments, state colours, escaping, start page entries.
+
+Holds the rules several viewer panels must agree on, kept free of page access so they work outside a browser. The most important one is the URL fragment, which records the open repository and the selected file or directory.
+
+Consumes:
+- The viewer's graph shape and the known-repository listing
+
+Provides:
+- The fragment format and its reader, each the inverse of the other
+- One colour, label and display order per file state for every panel and the start page
+- The HTML of a start page entry, with repository names, paths, summaries and messages escaped
+
+Invariants:
+- No page access and only type imports, so nothing of Node or Bun reaches the browser bundle
+- Node ids: a file is its path, a directory its path plus `/`, the root `/`
+
+Facts:
+- An absent fragment opens the static copy's preset repository, while `#/` always means the start page
+- The root selection gives a double slash (`#/repo//`): it is intended, not a duplicate separator
+- A fragment part that does not decode is kept as written, so it fails later as an unknown repository or node
+- A helper used by one panel only belongs in that panel's own `client/*-lib.ts`
+- Start page counts cover files only, not directories
 
 ## Directory
 

@@ -11,16 +11,20 @@
 | Name                                                      | Description |
 | --------------------------------------------------------- | --- |
 | [`present/`](latex/present.md)                            | ? |
-| [`AddSlide.tsx`](latex/AddSlide.tsx.md)                   | The LaTeX workbench's "Add slide" picker: slide primitives by group, the highlighted one previewed. |
-| [`DownloadPdfButton.tsx`](latex/DownloadPdfButton.tsx.md) | The LaTeX workbench's download button: saves the built PDF under the document's name. |
-| [`LatexBuildStatus.tsx`](latex/LatexBuildStatus.tsx.md)   | The LaTeX workbench's build status in the top bar: a dot and a few words, a failure opening the parsed TeX errors and… |
-| [`LatexPdfPane.tsx`](latex/LatexPdfPane.tsx.md)           | ? |
-| [`LatexRootPicker.tsx`](latex/LatexRootPicker.tsx.md)     | ? |
-| [`LatexWorkbench.tsx`](latex/LatexWorkbench.tsx.md)       | The desktop LaTeX workbench: Neovim over a project's files, its built PDF (`hooks/useLatexBuild`) with SyncTeX both… |
-| [`LazyLatexWorkbench.ts`](latex/LazyLatexWorkbench.ts.md) | ? |
-| [`useLatexTemplates.ts`](latex/useLatexTemplates.ts.md)   | The template set of a LaTeX root: its theme and slide primitives when it is a presentation. |
-| [`useSynctex.ts`](latex/useSynctex.ts.md)                 | SyncTeX forward and inverse search between LaTeX sources and the built PDF. |
-| [`useTexProject.ts`](latex/useTexProject.ts.md)           | The LaTeX project of a file: its folder, its root, or the candidate roots when it has none. |
+| [`AddSlide.tsx`](latex/AddSlide.tsx.md)                   | Picker in the LaTeX workbench's top bar for adding a ready-made slide to a presentation, with a rendered preview. |
+| [`DownloadPdfButton.tsx`](latex/DownloadPdfButton.tsx.md) | Button in the LaTeX workbench that saves the built PDF under the document's own name. |
+| [`LatexBuildStatus.tsx`](latex/LatexBuildStatus.tsx.md)   | Top bar indicator of the LaTeX build: building, built or failed, with the TeX errors and log tail on click. |
+| [`LatexPdfPane.tsx`](latex/LatexPdfPane.tsx.md)           | PDF side of the LaTeX workbench: shows the built document and swaps in new builds without losing the reader's place. |
+| [`LatexRootPicker.tsx`](latex/LatexRootPicker.tsx.md)     | List shown in place of the PDF when a LaTeX file has no known root document, to choose which file builds. |
+| [`LatexWorkbench.tsx`](latex/LatexWorkbench.tsx.md)       | The desktop LaTeX workbench: Neovim over a project's files beside its live-built PDF, with a chat about the project. |
+| [`LazyLatexWorkbench.ts`](latex/LazyLatexWorkbench.ts.md) | Loads the LaTeX workbench on demand so its code stays out of the start page's bundle. |
+| [`useLatexTemplates.ts`](latex/useLatexTemplates.ts.md)   | Finds out whether a LaTeX document is a presentation, and which theme and ready-made slides it offers. |
+| [`useSynctex.ts`](latex/useSynctex.ts.md)                 | Lookups between LaTeX source lines and spots in the built PDF, both ways, plus where to insert the next slide. |
+| [`useTexProject.ts`](latex/useTexProject.ts.md)           | Reads which LaTeX project a file belongs to: its folder, its root document, or the files that could be the root. |
+
+## Entry points
+
+- [`src/frontend/features/latex/LatexWorkbench.tsx`](latex/LatexWorkbench.tsx.md) — Desktop LaTeX workbench tab
 
 ## Imports from
 

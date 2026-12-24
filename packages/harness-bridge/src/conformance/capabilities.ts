@@ -70,6 +70,8 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
     ({ engine, session }) =>
       engine.send(session, { message: TEXT_MESSAGE, outputSchema: { type: "object", properties: {} } }),
   ],
+  btw: [({ engine, session }) => engine.btw(session, { message: TEXT_MESSAGE })],
+  handoff: [({ engine, session }) => engine.handoff(session, { schema: { type: "object", properties: {} } })],
   modelSwitch: [({ engine, session, subject }) => engine.setModel(session, { model: subject.model })],
   commands: [
     ({ engine, session }) => engine.commands(session),

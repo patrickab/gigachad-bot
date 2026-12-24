@@ -1,6 +1,24 @@
 # `src/backend/routes/histories.py`
 
-Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login.
+HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete.
+
+Consumes:
+- Chat store: owns the shape of stored chats and their branches.
+- Chat cleanup: purges uploads and sandbox state of deleted chats.
+
+Provides:
+- Loaded and saved chats carry a revision; a save the store rejects answers 409.
+- Search over question and answer text, newest first.
+- Merging a branch into its parent deletes the branch, or answers 409 when the parent diverged.
+
+Invariants:
+- Literal paths such as `/search`, `/all` and `/branch-meta` stay registered before the catch-all filename route, which would capture them.
+- The response models mirror the frontend's `lib/domain/histories.ts` and never change the answer.
+
+Facts:
+- A chat whose body cannot be read appears in the branch overview with an empty entry.
+- Cascade deletion also removes every descendant branch.
+- Blocking store routes are plain functions, so a slow scan does not stall a concurrent chat load.
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/diff/diffSelection.ts`
 
-?
+Turns the browser's text selection in a diff into the anchor of a review note
+
+Lets a person comment on exactly the code they marked. It takes only code from the selection, leaving out line numbers, signs and notes in between.
+
+Consumes:
+- The data attributes the diff's file sections put on each code cell
+- The parsed lines of the selected file
+
+Provides:
+- An anchor on the last selected line, with the selected code attached, and the screen bounds for the comment button
+- Null when nothing usable is selected: blank text, or a selection across files or across the two columns of the side-by-side view
+
+Invariants:
+- Both ends of the selection must lie in code cells of the same file and column
+- The passed patches must be those rendered: the cell's index is looked up in their lines
+
+Facts:
+- Empty code lines inside the selection are kept as blank lines of the selected text
 
 ## Directory
 

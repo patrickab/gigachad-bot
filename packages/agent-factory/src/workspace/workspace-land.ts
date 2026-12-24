@@ -8,7 +8,10 @@
  * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
  *   the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
- *   committer writes it from the diff in a slot of its own at a snapshot commit, its cost goes to `costs`
+ *   record's `thread` is asked outside its conversation (harness-bridge `btw`) while its context is still cached; else
+ *   the committer writes it from the diff in a slot of its own at a snapshot commit. The cost goes to `costs`
+ * - A landing on the repository's default branch gets a changelog entry: the record's `changelog` (the workspace's agent wrote
+ *   it), without one whoever is asked for the message writes it, for `changelog: true` even when the message was agreed
  * - A refusal leaves the work's files as they were but for the gates' repairs (committed onto the branch) and
  *   the state `open` (`conflict` while the sync's markers stay: the sync's own marker check, before anything is
  *   committed); `lastLand` names the reason, its `detail` the way out
@@ -19,9 +22,11 @@
  */
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import type { SessionId } from "harness-bridge";
 import type { WorkspaceView } from "../answers.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
+import { connectEngine } from "../base/engine.ts";
 import { conflictMarkerFiles, git, isAncestor, snapshotCommit, snapshotTree, treeDiff, type TaskDiff } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
@@ -29,7 +34,7 @@ import { factoryHome, loadSettings, resolveSettings } from "../base/settings.ts"
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
-import { agreedCommitMessage, commitMessageFallback, type CommitMessage } from "../task/commitmsg.ts";
+import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
 import { pushLanded, startLandHook } from "../task/land-hook.ts";
 import { runGates } from "../task/gates.ts";
 import { mergeTask, saveDeadTaskWork, type MergedTask, type MergeResult } from "../task/merge.ts";
@@ -41,6 +46,10 @@ type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
 
 const LANDABLE_STATES: readonly WorkspaceRecord["state"][] = ["open", "conflict"];
+
+/** How long after its last turn a thread is asked: as long as the engine keeps an idle session's process and Pi its cache. */
+const CACHED_CONTEXT_MS = 30 * 60_000;
+const PROMPT_MAX_PATHS = 100;
 
 const landsDir = (): string => join(factoryHome(), "workspace-lands");
 const intentPath = (id: string): string => join(landsDir(), `${id}.intent.json`);
@@ -148,7 +157,12 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   if (!skipsGates) await repairWithGates(root, base, config);
   const repaired = await landableChange(record, root, base);
   if ("reason" in repaired) return endRefused(record.id, repaired);
-  const message = record.commitMessage === undefined ? await writtenCommitMessage(record, root, repaired) : agreedCommitMessage(record.commitMessage);
+  const isPublished = await isPublishedTarget(record);
+  const agreed = record.commitMessage === undefined ? null : agreedCommitMessage(record.commitMessage);
+  const isEntryMissing = isPublished && config.changelog && record.changelog === undefined;
+  const written = agreed === null || isEntryMissing ? ((await askedCommitMessage(record, repaired)) ?? (await writtenCommitMessage(record, root, repaired))) : null;
+  const message = agreed ?? (written as CommitMessage);
+  const entry = { title: message.title, text: record.changelog ?? changelogText({ ...message, changelog: written?.changelog }), origin: "Interactive session" };
   const task: MergedTask = { title: record.title, request: "", settings: { branch: record.target, maxRounds: 1 }, branch: record.branch, mainBranch: record.target, baseSha: base };
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
   const { result } = await mergeTask({
@@ -169,6 +183,7 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
     baseEnv: true,
     ignoreStaleNotes: true,
     renderFailed: log,
+    changelog: [entry],
   });
   if (result.kind !== "merged") return endRefused(record.id, refusalOf(result, record));
   if (result.merge.error !== null) log(result.merge.error);
@@ -206,6 +221,35 @@ function blockingGates(config: FactoryConfig): string[][] {
   const isTaskGatesAlone = !config.gates_at_task_merge && config.task_gates.length > 0;
   return isTaskGatesAlone ? config.task_gates : [...config.gates, ...config.task_gates];
 }
+
+/**
+ * The message of the thread that did the work, asked outside its conversation; null when it has none to give or ran
+ * too long ago: its whole context would then be paid in full, the committer reads only the diff.
+ */
+async function askedCommitMessage(record: WorkspaceRecord, diff: TaskDiff): Promise<CommitMessage | null> {
+  if (record.thread === undefined) return null;
+  const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
+  const engine = await connectEngine(log);
+  if (engine === null) return null;
+  const thread = record.thread as SessionId;
+  try {
+    const { updatedAt } = await engine.getSession(thread);
+    if (Date.now() - Date.parse(updatedAt) > CACHED_CONTEXT_MS) return null;
+    const result = await engine.btw(thread, { message: [{ type: "text", text: landingPrompt(record, diff) }] });
+    const usd = result.usage?.costUsd ?? 0;
+    if (usd > 0) await updateWorkspace(record.id, (current) => ({ ...current, costs: [...current.costs, { role: "committer", usd, at: new Date().toISOString() }] }));
+    const message = result.status === "completed" ? parseCommitMessage(result.text) : null;
+    if (message === null) log(`the thread ${thread} gave no commit message${result.status === "failed" ? `: ${result.message}` : ""}`);
+    return message;
+  } catch (error) {
+    log(`the thread ${thread} could not be asked for the commit message: ${errorText(error)}`);
+    return null;
+  }
+}
+
+const landingPrompt = (record: WorkspaceRecord, { paths }: TaskDiff): string =>
+  `Your work in this worktree is being merged into ${record.target} as one commit. It changes these files:\n${paths.slice(0, PROMPT_MAX_PATHS).join("\n")}\n\n` +
+  `Write the commit message of that change, not of work merged before, as your whole answer, and call no tool:\n${COMMIT_MESSAGE_FORMAT}`;
 
 /** The committer's message for `diff`, run at a snapshot commit of the worktree; the title's fallback when it gives none. */
 async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff: TaskDiff): Promise<CommitMessage> {

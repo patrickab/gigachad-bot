@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/RepoWiki.tsx`
 
-The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label in a Pi composer (./PiTopBar), shown…
+Wiki view of a repository's .docs folder: a page tree beside the selected page rendered as markdown.
+
+Lets the user read a repository's documentation next to the agent thread working in it. It opens from the repository label in a Pi composer and takes the tab's file panel, where documents open.
+
+Consumes:
+- The shared tree of mounted files, in which the repository's .docs folder is looked up
+- The list of repositories, to resolve a repository name or path to its folder
+
+Provides:
+- The .docs folder of a repository, or null while the tree loads, when it is not mounted or when it has none
+- The wiki panel itself
+
+State:
+- The selected page lives in the component; the folders open in the tree are a device setting per .docs folder
+
+Facts:
+- A link to another wiki page switches the page here; any other local link opens as a file in the same panel, which replaces the wiki
+- Selecting a page through a link opens the folders above it, else its row in the tree would stay hidden
+- The first page is module-map.md when present, else the first page of the tree
 
 ## Directory
 

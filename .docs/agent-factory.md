@@ -532,6 +532,15 @@ thread-workspaces).
 - **Agreed commit message**: the agent can store the message the user agreed to in the chat
   (`workspaces.commitMessage`, its context file says how); the landing commits exactly that, without one the factory
   writes it
+- **Changelog**: every merge the factory makes on the default branch becomes one entry, by day, titled like its commit
+  - Written by who did the work: the session's agent (`changelog` of `review_fix_merge` and `merge_now`), the coder, a
+    wave's orchestrator; the committer when no agent handed one over. Without any text the commit body stands in
+  - Always in the repository's log under `~/.pi/memory_store`, which the sidebar's changelog icon shows. Committed as
+    `CHANGELOG.md` in the landing itself only with `changelog: true` in `factory.yaml`, which also allows the extra
+    agent turns; never edit that file by hand
+  - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
+  - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
+    `btw`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
 - **What ends a workspace**: a successful Merge (landing) or archiving or deleting the thread it was opened for. Age never does:
   unmerged workspaces stay until their owner deals with them
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the

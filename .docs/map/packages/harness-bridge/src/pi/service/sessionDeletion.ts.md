@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/pi/service/sessionDeletion.ts`
 
-Operation group of `deleteSession` (capability `delete`): the one operation of the Pi engine that removes a session…
+Deletes a session with everything the service keeps for it.
+
+Consumes:
+- Turn control, to interrupt a running turn first
+- The shared session state, which removes the file, setup and Pi process and tells every other feature to forget the session
+
+Provides:
+- The one operation of the Pi engine that removes a session file
+- A deletion event as the last event of the session, in both the session's and the overall stream
+
+Invariants:
+- The deletion event is appended last, under the writer lock, after everything else is removed
+
+Facts:
+- The running turn is interrupted before the check for an outside Pi, so a refused deletion can still have stopped a turn
+- The workspace and the session's forks stay
+- A second deletion waiting for the lock finds the session gone and is answered not found
 
 ## Directory
 

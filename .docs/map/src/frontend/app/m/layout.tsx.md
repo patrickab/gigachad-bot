@@ -1,6 +1,21 @@
 # `src/frontend/app/m/layout.tsx`
 
-The layout of the phone UI under `/m` (contract mobile-ui): a phone viewport drawn edge to edge (`viewport-fit=cover`),…
+The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs it to the home screen.
+
+Consumes:
+- The web app manifest and icons in `public`
+
+Provides:
+- Metadata that lets a phone install the UI as an app
+- A viewport that reaches under the notch, so the phone screens add the safe-area padding themselves
+
+Invariants:
+- The theme colour equals the dark page colour of the shared palette and the manifest's colour; all three are kept in step by hand
+
+Facts:
+- There is no service worker on purpose: the export changes with every deploy and a cache would serve stale code
+- The icons here replace the root layout's, so the favicon is repeated
+- The data layer is not set up here but by the mobile screen component that the phone pages render
 
 ## Directory
 

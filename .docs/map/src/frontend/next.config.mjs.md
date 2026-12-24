@@ -1,18 +1,29 @@
 # `src/frontend/next.config.mjs`
 
-Next.js config: static export build, dev server on :2999 with the Jupyter seams for Turbopack and webpack.
+Build and dev-server configuration of the web frontend, exported as static files without a Node server.
 
-No `distDir` is set, so Next's default `.next` applies (in Next 16 `next dev` writes to `.next/dev`, a build to `out/` through export). `experimental.turbopackFileSystemCacheForDev` is false: the Turbopack on-disk dev cache is off because agents' constant edits made it stale.
+A build writes plain files to `out/`, which the browser deployment and the desktop app both use. Much of the file teaches the two bundlers to handle the Jupyter notebook libraries, which were written for a different webpack setup.
 
 Consumes:
-- NEXT_PUBLIC_BASE_PATH (factory preview base path)
+- `NEXT_PUBLIC_BASE_PATH`, the path a factory preview is served under
+- The PDF worker and the connection-routing WebAssembly file in `node_modules`
 
 Provides:
-- nextConfig with output export, reactCompiler, basePath, allowedDevOrigins, turbopack and webpack blocks; dev entry swap AppEntry.dev.tsx
+- A static export in `out/`
+- The PDF worker and `libavoid.wasm` copied into `public/` each time Next loads this config
 
 Invariants:
-- A library fix goes into both `turbopack` and `webpack` blocks
-- Copies pdf.worker and libavoid.wasm into public/ whenever the config loads
+- Library workarounds exist twice, in `turbopack` for development and `webpack` for builds; a fix goes into both
+- The PDF worker is resolved from react-pdf, so its version matches the one react-pdf uses
+
+Facts:
+- Static export refuses server features such as rewrites, route handlers and cookies, in development too
+- The runtime files are copied here instead of in an npm script because a factory preview starts Next directly
+- Development renders the app in the browser only, through a separate entry component, so the app is compiled once instead of twice
+- The Rust React compiler is on in development only: webpack builds refuse the flag
+- The webpack plugins must come from Next's own webpack instance; a second copy breaks every module
+- Plotly is aliased to its prebuilt file, otherwise the notebook bundles a second, older copy from source
+- If hot updates panic with "Cell ... no longer exists", delete `.next/dev/cache`
 
 ## Directory
 

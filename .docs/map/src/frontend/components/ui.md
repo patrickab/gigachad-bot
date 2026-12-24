@@ -12,46 +12,46 @@
 | ------------------------------------------------------ | --- |
 | [`composerEditor/`](ui/composerEditor.md)              | ? |
 | [`file-tree/`](ui/file-tree.md)                        | ? |
-| [`AmbientCopy.tsx`](ui/AmbientCopy.tsx.md)             | ? |
-| [`ArchitectureIcon.tsx`](ui/ArchitectureIcon.tsx.md)   | Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons. |
-| [`BoardColumn.tsx`](ui/BoardColumn.tsx.md)             | ? |
-| [`Collapse.tsx`](ui/Collapse.tsx.md)                   | ? |
-| [`CommandPicker.tsx`](ui/CommandPicker.tsx.md)         | The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state. |
-| [`Composer.tsx`](ui/Composer.tsx.md)                   | The composer card and its parts: the draft editor (`ComposerEditor`) over an action row with dictation and send/stop.… |
-| [`ComposerEditor.tsx`](ui/ComposerEditor.tsx.md)       | The draft editor of every composer: one CodeMirror 6 editor in markdown mode, controlled by its owner's draft string. |
-| [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | The data layer's aggregate connection state as an ambient indicator, hidden while it is `open`. |
-| [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | ? |
-| [`ContentArea.tsx`](ui/ContentArea.tsx.md)             | ? |
-| [`DataTable.tsx`](ui/DataTable.tsx.md)                 | A sortable, filterable table over plain records, the `Table` of plugin pages (`features/plugins/hostApi.ts`). |
-| [`Dialog.tsx`](ui/Dialog.tsx.md)                       | ? |
-| [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | ? |
-| [`DocumentLoadState.tsx`](ui/DocumentLoadState.tsx.md) | ? |
-| [`ElevatedContainer.tsx`](ui/ElevatedContainer.tsx.md) | ? |
-| [`ErrorBoundary.tsx`](ui/ErrorBoundary.tsx.md)         | ? |
-| [`ErrorText.tsx`](ui/ErrorText.tsx.md)                 | ? |
-| [`Field.tsx`](ui/Field.tsx.md)                         | ? |
-| [`FloatingWindow.tsx`](ui/FloatingWindow.tsx.md)       | ? |
-| [`IconButton.tsx`](ui/IconButton.tsx.md)               | ? |
-| [`InlineConfirm.tsx`](ui/InlineConfirm.tsx.md)         | ? |
-| [`InlineText.tsx`](ui/InlineText.tsx.md)               | ? |
-| [`MenuPopover.tsx`](ui/MenuPopover.tsx.md)             | ? |
-| [`ModalBackdrop.tsx`](ui/ModalBackdrop.tsx.md)         | ? |
-| [`PanelToggleButton.tsx`](ui/PanelToggleButton.tsx.md) | ? |
-| [`PillPopover.tsx`](ui/PillPopover.tsx.md)             | Pill trigger with an animated popover panel, inline or portaled to `document.body` at the trigger. Traps: a portaled… |
-| [`PillTabs.tsx`](ui/PillTabs.tsx.md)                   | PillTabs: a row of rounded pill buttons choosing one value; plain buttons, or an ARIA tablist when given `tabs`. |
-| [`PopoverSelector.tsx`](ui/PopoverSelector.tsx.md)     | ? |
-| [`SaveAsModal.tsx`](ui/SaveAsModal.tsx.md)             | ? |
-| [`SelectionBubble.tsx`](ui/SelectionBubble.tsx.md)     | ? |
-| [`SidePanel.tsx`](ui/SidePanel.tsx.md)                 | Sidebar primitives: the floating SidePanel card with an eased, draggable width, and the scrollbar-less SidePanelScroll. |
-| [`Skeleton.tsx`](ui/Skeleton.tsx.md)                   | ? |
-| [`StatusDot.tsx`](ui/StatusDot.tsx.md)                 | ? |
-| [`StyledSelect.tsx`](ui/StyledSelect.tsx.md)           | ? |
-| [`Switch.tsx`](ui/Switch.tsx.md)                       | ? |
-| [`TopBarFit.tsx`](ui/TopBarFit.tsx.md)                 | What a conversation's top bar tells its controls about the room it has: `TopBar` (features/navigation) measures it and… |
-| [`TreeGuides.tsx`](ui/TreeGuides.tsx.md)               | The tree look shared by the Plans tab's plan tree (features/pi/PlanTree.tsx) and the Docs tab's map tree… |
-| [`ViewSwitch.tsx`](ui/ViewSwitch.tsx.md)               | ? |
-| [`WorktreesIcon.tsx`](ui/WorktreesIcon.tsx.md)         | Hierarchy glyph: one node branching into three, drawn like lucide icons. |
-| [`columnResize.tsx`](ui/columnResize.tsx.md)           | Drag-to-resize helpers: the chat column's stored width with side edges, and a stored max-height hook with a top edge. |
+| [`AmbientCopy.tsx`](ui/AmbientCopy.tsx.md)             | Shows the app's animated background inside a floating window, lined up with the background around it. |
+| [`ArchitectureIcon.tsx`](ui/ArchitectureIcon.tsx.md)   | The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style. |
+| [`BoardColumn.tsx`](ui/BoardColumn.tsx.md)             | A kanban board column: a framed header with title and count over a scrolling list of cards. |
+| [`Collapse.tsx`](ui/Collapse.tsx.md)                   | Wrapper that eases its content open and shut, the app's one expand/collapse motion. |
+| [`CommandPicker.tsx`](ui/CommandPicker.tsx.md)         | The search-list-and-preview picker behind every finder of the app, opened by a button or a shortcut. |
+| [`Composer.tsx`](ui/Composer.tsx.md)                   | The message card users type prompts into, with its dictation and send/stop buttons. |
+| [`ComposerEditor.tsx`](ui/ComposerEditor.tsx.md)       | The text editor inside every message composer: a growing markdown field with highlighting and live math. |
+| [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | Small status line telling the user the backend connection is connecting, reconnecting or offline. |
+| [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | A collapsible card in a board column that groups other cards, with title, progress, description and meta line. |
+| [`ContentArea.tsx`](ui/ContentArea.tsx.md)             | Tracks where the visible main content is, so dialogs and floating controls center on it, not on the window. |
+| [`DataTable.tsx`](ui/DataTable.tsx.md)                 | Sortable, filterable table over plain records, offered to plugin pages as their table. |
+| [`Dialog.tsx`](ui/Dialog.tsx.md)                       | The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header. |
+| [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | A row with a chevron that opens and closes the content below it. |
+| [`DocumentLoadState.tsx`](ui/DocumentLoadState.tsx.md) | The loading placeholder and the load error with Retry that document views show. |
+| [`ElevatedContainer.tsx`](ui/ElevatedContainer.tsx.md) | A surface that gets a brighter fill the deeper it is nested, giving cards and panels consistent depth. |
+| [`ErrorBoundary.tsx`](ui/ErrorBoundary.tsx.md)         | Catches a crash while drawing a part of the app and shows a message with a reload button in its place. |
+| [`ErrorText.tsx`](ui/ErrorText.tsx.md)                 | Small red line for an error message, announced to screen readers; nothing when there is no error. |
+| [`Field.tsx`](ui/Field.tsx.md)                         | A form control with a small caption above it, in a regular and a compact spacing. |
+| [`FloatingWindow.tsx`](ui/FloatingWindow.tsx.md)       | A large modal window floating over the app, and the animated panel that gives floating windows their look. |
+| [`IconButton.tsx`](ui/IconButton.tsx.md)               | The app's small square icon-only button with hover, focus and disabled looks. |
+| [`InlineConfirm.tsx`](ui/InlineConfirm.tsx.md)         | One-line yes/no question shown in place of a dialog, e.g. before deleting a row. |
+| [`InlineText.tsx`](ui/InlineText.tsx.md)               | Text the user edits in place: click to edit, Enter or leaving saves, Escape cancels. |
+| [`MenuPopover.tsx`](ui/MenuPopover.tsx.md)             | A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short. |
+| [`ModalBackdrop.tsx`](ui/ModalBackdrop.tsx.md)         | The dimmed full-screen layer behind dialogs and floating windows, centering them over the main content. |
+| [`PanelToggleButton.tsx`](ui/PanelToggleButton.tsx.md) | Icon button that opens or closes a side panel, its icon and name following side and state. |
+| [`PillPopover.tsx`](ui/PillPopover.tsx.md)             | A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers. |
+| [`PillTabs.tsx`](ui/PillTabs.tsx.md)                   | A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs. |
+| [`PopoverSelector.tsx`](ui/PopoverSelector.tsx.md)     | A dropdown to pick one item from a list, with optional category tabs, footer and a settings view. |
+| [`SaveAsModal.tsx`](ui/SaveAsModal.tsx.md)             | Small dialog asking for one name, e.g. to save a chat; Enter submits. |
+| [`SelectionBubble.tsx`](ui/SelectionBubble.tsx.md)     | Speech-bubble button that appears at a text selection, to act on the selected text. |
+| [`SidePanel.tsx`](ui/SidePanel.tsx.md)                 | The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls. |
+| [`Skeleton.tsx`](ui/Skeleton.tsx.md)                   | Shimmering placeholder block shown where content is still loading. |
+| [`StatusDot.tsx`](ui/StatusDot.tsx.md)                 | The small coloured dot showing whether something is idle, working, waiting on the user, done or failed. |
+| [`StyledSelect.tsx`](ui/StyledSelect.tsx.md)           | The app's own dropdown select, as a boxed form field or as plain inline text. |
+| [`Switch.tsx`](ui/Switch.tsx.md)                       | The app's on/off switch for settings. |
+| [`TopBarFit.tsx`](ui/TopBarFit.tsx.md)                 | Shared rules for a conversation's top bar: how its controls collapse and where pages below it start. |
+| [`TreeGuides.tsx`](ui/TreeGuides.tsx.md)               | Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns. |
+| [`ViewSwitch.tsx`](ui/ViewSwitch.tsx.md)               | Segmented switch between a few views or modes, one pressed button per option. |
+| [`WorktreesIcon.tsx`](ui/WorktreesIcon.tsx.md)         | The icon for git worktrees: one node branching into three, drawn in lucide's style. |
+| [`columnResize.tsx`](ui/columnResize.tsx.md)           | Lets the user drag the width of the chat column or the height of a box, and remembers the size. |
 
 ## Imports from
 
@@ -107,10 +107,10 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×48 | ×150 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×20 | ×22 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
+| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×21 | ×23 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×14 | ×29 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×13 | ×16 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
-| [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×9 | ×10 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
+| [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×10 | ×11 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×9 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
@@ -209,7 +209,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×20 files · ×22 uses
+**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×21 files · ×23 uses
 
 ```tsx
 export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
@@ -233,7 +233,7 @@ export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?:
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure. `hollow` draws only its ring.
 
-**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×9 files · ×10 uses
+**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×10 files · ×11 uses
 
 ```tsx
 export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })

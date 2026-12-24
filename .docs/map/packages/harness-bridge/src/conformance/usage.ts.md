@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/conformance/usage.ts`
 
-Conformance suite: the subscription meters of a harness; runs only when the subject's harness declares `usage`.
+Conformance tests for a harness's subscription meters, the readings of how much of a plan is used.
+
+Consumes:
+- The exact meters the subject expects, in order; an empty list for a harness without meters
+
+Provides:
+- Proof that the engine answers those meters, and `not_found` for a harness it does not list
+
+Invariants:
+- A harness that declares `usage` must have `subject.usageMeters` set, else the test throws
+
+Facts:
+- An engine may read meters in the background, so the suite asks again until they match or a deadline passes: a first wrong answer is no failure
+- This is plan usage per harness, not the token usage of a turn or a session's context
 
 ## Directory
 

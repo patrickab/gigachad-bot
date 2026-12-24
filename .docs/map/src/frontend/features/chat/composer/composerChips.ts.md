@@ -1,6 +1,28 @@
 # `src/frontend/features/chat/composer/composerChips.ts`
 
-Composer chips: labeled text staged above a composer's draft and sent with it. Used by `ChatInput`, `PiComposer` and…
+Stores labeled pieces of text staged for a conversation's next message, such as a selection or large paste.
+
+Any feature can stage text for a conversation without access to its message box: it needs only the conversation's key. The message box shows the staged pieces and appends them to the message on send.
+
+Consumes:
+- The same conversation key the unsent text is kept under
+
+Provides:
+- Staging, editing and removing text for a conversation from anywhere in the app
+- The final message text: the draft followed by each chip's text verbatim
+- The rule for when a paste is too large for the draft
+
+Invariants:
+- Every write goes through the module's setter, which updates cache, storage and listeners together
+- A conversation's chips keep the same array until they change, which React's store subscription needs
+
+State:
+- A module-level cache, persisted in `localStorage` under `gigachad:chips:<key>`
+
+Facts:
+- A chip the browser storage refuses stays in memory for this tab and is still sent
+- A message box without a key keeps its chips in memory and drops them on unmount
+- Another browser tab's changes are not picked up once a key was read, unlike the draft's
 
 ## Directory
 

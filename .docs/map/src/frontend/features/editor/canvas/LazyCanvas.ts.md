@@ -1,6 +1,18 @@
 # `src/frontend/features/editor/canvas/LazyCanvas.ts`
 
-?
+Loads the canvas editors on demand, so pages that only might show a canvas stay small.
+
+Other parts of the app open canvases through these browser-only, lazily loaded wrappers. A static import of an editor would pull ink, camera, attachments and sync code into the importer's bundle.
+
+Provides:
+- Lazy versions of the canvas workspace, the database canvas editor, the file canvas editor and the shared canvas
+- A context that receives every canvas screenshot as PNG, for example to attach it to the canvas's chat
+
+Invariants:
+- This file must not import canvas code statically, only through dynamic imports
+
+Facts:
+- The screenshot context lives here and not beside the screenshot code, so its provider stays out of the canvas bundle
 
 ## Directory
 

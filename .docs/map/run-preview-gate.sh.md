@@ -1,6 +1,20 @@
 # `run-preview-gate.sh`
 
-Serves the factory preview gate on 127.0.0.1:30185, the one address a browser reaches every factory preview through…
+Starts the preview gate, the one address through which a browser reaches every app preview of the factory.
+Entry: Preview gate launcher
+
+Consumes:
+- The gate program in src/backend and the uvicorn of the checkout's Python environment
+
+Provides:
+- The gate on 127.0.0.1:30185, for run.sh in development and for production with `--prod`
+
+Invariants:
+- Development lets the local login pass; `--prod` admits only Tailnet logins that hold the host capability
+
+Facts:
+- The port is fixed: development and production share it, and a gate already listening is reused whichever profile started it
+- It installs nothing, so the Python environment has to exist already
 
 ## Directory
 

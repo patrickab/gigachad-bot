@@ -1,6 +1,25 @@
 # `src/frontend/features/pi/decideInbox.ts`
 
-The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx…
+Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar
+
+The owner's decisions arise in several places: structured questions asked by agents, open brainstorm questions and plans awaiting approval. This pure model gathers them once each, the most blocking kind first and the longest-waiting on top.
+
+Consumes:
+- The brainstorm overview's cards
+- The backend's open structured asks, each with exactly one recommended option
+
+Provides:
+- The inbox items with a unique id, a title, their context and the time they have waited since
+- The lettered options found in a question's text, and a short age label
+
+Invariants:
+- Coder questions, blocked or interrupted tasks and orchestrator asks belong to the supervisor and never appear here
+- A question held by both an idea and its plan is one item naming both
+
+Facts:
+- Only questions of cards whose dot is `needsYou` count, so those of parked cards stay out
+- A plan without specifications is not offered for approval
+- Lettered options are recognised only as `(a) … (b) …` in order from `a`, at least two and at most up to `h`
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/views/brainstorm-answer.ts`
 
-The brainstorm answer of `waves.list` and `brainstorm.get` (`brainstormAnswer`): its logs and the relation graph…
+Builds the brainstorm answer: its records plus a graph linking them to the plans, waves, tasks and agents they led to.
+
+A brainstorm is the log of ideas, questions, decisions, plans and specifications behind the work. This gathers everything the factory did for it and hands it to the graph builder, so a surface can show what each record became and when. It serves both the brainstorm action and the wave listing of a session.
+
+Consumes:
+- The brainstorm's logs: plan records claim plan stores, and those stores decide which waves belong
+- Wave looks, task records and plan looks for state, time spans and each agent's last recorded fact
+- Git, for the titles of merged commits
+
+Provides:
+- The answer of `brainstorm.get`, also embedded in `waves.list`
+
+Invariants:
+- Every wave of a claimed plan store is included, whatever its age or stage
+- A standalone task joins only when it is of the brainstorm's repository, belongs to no wave and names records it comes from
+- A plan is `landed` only when all its stores landed; `cancelled` when each store has waves, all cancelled, and none landed; `planned` without a store
+
+Facts:
+- Commit titles come from one git call per repository; a merged commit no longer in its repository leaves its task without a commit
+- An agent of a standalone task gets its parent from the task record, because its run names no wave or task it could be placed by
+- The task records are read once and shared by all wave looks
 
 ## Directory
 

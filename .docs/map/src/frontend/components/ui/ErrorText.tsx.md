@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/ErrorText.tsx`
 
-?
+Small red line for an error message, announced to screen readers; nothing when there is no error.
+
+Provides:
+- Can be rendered unconditionally with a possibly empty message
 
 ## Directory
 

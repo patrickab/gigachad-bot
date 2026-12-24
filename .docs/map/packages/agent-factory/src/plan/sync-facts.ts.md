@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/plan/sync-facts.ts`
 
-The facts a target sync is built from (contract target-sync), deterministic and without a model: whether a target…
+Decides whether a new target commit is safe to merge into running work, which files matter to it, and what to tell it.
+
+While agents build on their branches, the branch they started from moves on. Without a model, this file works out whether that new commit passed its checks, which of its changes touch an agent's work, and the message the agent reads. The syncs of target branches, tasks and workspaces act on these facts.
+
+Consumes:
+- Recorded landings and gate proofs (recorded runs of a repository's checks)
+- repo-map's import graph at a commit or in the working tree
+- The wave records and brainstorm specifications behind merged commits
+
+Provides:
+- A commit's gate state: green, pending or failing
+- The changed files that matter to a set of touched files; none means unaffected
+- A sync message with conflicts first, then the served specifications, files, commits and diffs
+
+Invariants:
+- A commit whose proof failed stays failing here and is not proven again
+- A commit that a plan landed or a wave merged is green without a new proof, because its merge ran the gates
+
+Facts:
+- Asking for the gate can start a proof; the variant for recorded facts starts nothing and answers null when only a proof can tell
+- Only direct imports count: a change two imports away is not reported
+- A landing counts only while it is its plan's latest: an earlier landed commit needs another ground to be green
+- Diffs are cut at a line limit over all files; what is cut is named with the `git diff` command that shows it
 
 ## Directory
 

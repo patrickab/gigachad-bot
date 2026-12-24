@@ -1,6 +1,24 @@
 # `src/frontend/features/mobile/files/PdfFileView.tsx`
 
-The phone's view of a PDF file (contract mobile-ui): the shared pdf.js viewer at phone width, zoomed by pinch or by 44…
+Shows a PDF on the phone at screen width, zoomed by pinch or touch buttons.
+
+The shared PDF viewer offers its zoom controls only on mouse hover, so the phone zooms by widening the frame the viewer lays out in, which redraws the pages sharply at the new width.
+
+Consumes:
+- The shared PDF viewer, which fits pages to its container's width and scrolls vertically itself
+
+Provides:
+- The spot between the fingers stays in place horizontally while zooming
+
+Invariants:
+- Zoom stops where pages reach the viewer's largest render width; a wider frame only adds margin
+
+State:
+- Zoom, its settled value and the zoom anchor, in component state
+
+Facts:
+- During a pinch the frame is only CSS-scaled; the real width follows 150 ms after the zoom rests, because each width change re-renders the pages
+- Horizontal scrolling belongs to this file's frame, vertical scrolling to the viewer
 
 ## Directory
 

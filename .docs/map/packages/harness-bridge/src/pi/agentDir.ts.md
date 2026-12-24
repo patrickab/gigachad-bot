@@ -1,6 +1,27 @@
 # `packages/harness-bridge/src/pi/agentDir.ts`
 
-Builds the Pi agent dir of one session with a setup, from scratch at every start of its Pi process.
+Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows.
+
+Pi reads MCP servers only from its agent dir (the folder holding its login, models and settings), so a session that must load exactly its definition needs one of its own. The directory is rebuilt from scratch each time a session with an agent definition gets its Pi process launched. It shares the user's login and model catalogue through links and writes everything else fresh.
+
+Consumes:
+- An agent definition already validated by the resolver, which refuses entries and files at names this build places itself
+- The user's Pi agent dir: login, model files, managed binaries, listed entries and selected settings keys
+
+Provides:
+- A session agent dir whose MCP config holds exactly the definition's servers, exposed to the model directly
+- The list of reserved top-level names the definition check refuses
+
+Invariants:
+- Build only while no Pi process of the session runs: the directory is removed first
+- Login and model files stay links, so a login Pi refreshes lands in the user's own files
+
+Facts:
+- What a session writes into its agent dir outside linked entries is lost at the next start
+- Pi expands `${VAR}` and runs `!command` in MCP env and header values; each `$` and `!` is prefixed with `$` to stay literal
+- Listed entries missing from the user's agent dir are skipped silently; an entry under another listed one gets no link of its own
+- A user `settings.json` that is no JSON object fails the build, but only when the definition lists settings keys
+- Without listed settings keys the session gets no `settings.json` at all
 
 ## Directory
 

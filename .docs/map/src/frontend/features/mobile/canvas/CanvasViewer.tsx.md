@@ -1,6 +1,26 @@
 # `src/frontend/features/mobile/canvas/CanvasViewer.tsx`
 
-The phone's read-only canvas (`/m/canvas`): the whole document full screen, panned with one finger, zoomed with two.
+Shows a whole canvas read-only on the phone, moved with one finger and zoomed with two.
+
+A canvas is a free drawing surface with ink, images, notes and embedded file windows; editing stays on the desktop. Embedded files show as tiles that open the phone's own view of that file.
+
+Consumes:
+- A parsed canvas document, which can change while it is shown
+- The shared drawing code for ink, so strokes look as on the desktop
+
+Provides:
+- Tiles that lead to the phone's document, PDF, architecture or canvas page
+
+Invariants:
+- Pan and zoom change only a CSS transform around memoised content, so moving re-renders nothing on the canvas
+
+State:
+- The camera, in component state; fitted once on first show and kept through later document updates
+
+Facts:
+- Pointer capture starts only after the finger moved 8 px, else taps would never reach a tile
+- A click right after a pan or pinch is swallowed, else a gesture ending on a tile would open it
+- An inline nested canvas has no file, so its tile is not tappable
 
 ## Directory
 

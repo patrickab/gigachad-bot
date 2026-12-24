@@ -1,6 +1,21 @@
 # `src/frontend/components/ui/PillTabs.tsx`
 
-PillTabs: a row of rounded pill buttons choosing one value; plain buttons, or an ARIA tablist when given `tabs`.
+A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs.
+
+Consumes:
+- In tab mode an id prefix and the id of the one panel all tabs control
+
+Provides:
+- Tab mode with arrow, Home and End keys that focus and select at once
+- Optional close buttons right after a pill
+
+Invariants:
+- Tab ids are the prefix plus the option's value: a panel labels itself with that id
+
+Facts:
+- Disabling applies to the whole row, not to single pills
+- When the value matches no option the first tab stays reachable by keyboard
+- Key navigation selects by clicking the focused tab, so every selection goes through the one change callback
 
 ## Directory
 

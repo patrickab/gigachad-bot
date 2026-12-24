@@ -10,17 +10,17 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)   | What the PDF views show for a document that did not load: the missing state for a 404, else a plain error. |
-| [`PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)         | ? |
-| [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | Every page of a PDF stacked at a fixed width, for small read-only previews; a PDF that does not load says so. |
-| [`PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md) | ? |
-| [`pdfCanvas.ts`](pdf/pdfCanvas.ts.md)               | ? |
-| [`pdfLayout.ts`](pdf/pdfLayout.ts.md)               | ? |
-| [`pdfPageRegions.ts`](pdf/pdfPageRegions.ts.md)     | ? |
-| [`pdfText.ts`](pdf/pdfText.ts.md)                   | ? |
-| [`pdfjsWorker.ts`](pdf/pdfjsWorker.ts.md)           | ? |
-| [`usePdfPageWindow.ts`](pdf/usePdfPageWindow.ts.md) | ? |
-| [`usePdfZoom.ts`](pdf/usePdfZoom.ts.md)             | ? |
+| [`PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)   | What the PDF views show when a document does not load: "File missing" with its name, or a plain error. |
+| [`PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)         | One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme. |
+| [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | Shows all pages of a PDF stacked at a fixed width, for small read-only previews. |
+| [`PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md) | The PDF viewer's floating buttons: zoom out, zoom presets, zoom in, and light or dark paper. |
+| [`pdfCanvas.ts`](pdf/pdfCanvas.ts.md)               | Canvas helpers of the PDF viewer: sharp pages at any screen scaling, and small stand-in pictures of pages. |
+| [`pdfLayout.ts`](pdf/pdfLayout.ts.md)               | Page geometry of the PDF viewer: page sizes, gaps, and where each page starts in the scroll area. |
+| [`pdfPageRegions.ts`](pdf/pdfPageRegions.ts.md)     | Finds the images and links on a PDF page so theme coloring can spare them. |
+| [`pdfText.ts`](pdf/pdfText.ts.md)                   | Translates between spots on a PDF page and its words: which word was double-clicked, and where a word stands. |
+| [`pdfjsWorker.ts`](pdf/pdfjsWorker.ts.md)           | Tells the PDF library where to load its background worker script from. |
+| [`usePdfPageWindow.ts`](pdf/usePdfPageWindow.ts.md) | Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing. |
+| [`usePdfZoom.ts`](pdf/usePdfZoom.ts.md)             | Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place. |
 
 ## Imports from
 

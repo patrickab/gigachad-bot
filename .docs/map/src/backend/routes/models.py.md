@@ -1,6 +1,28 @@
 # `src/backend/routes/models.py`
 
-Model catalog, model settings, provider usage and prompt routes.
+HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts.
+
+The model picker and the settings pages read and change their data here. The catalog joins what the user configured with the Ollama models installed locally and with what the model gateway (genai-host, the service that runs completions) really serves.
+
+Consumes:
+- Model provider store: providers, defaults and tab order of the user.
+- Ollama's API, for installed local models.
+- genai-host's gateway: served models, reasoning levels and subscription usage.
+- Prompt store of the user.
+
+Provides:
+- Each model settings change answers the whole refreshed catalog.
+- Catalog models the gateway does not serve are listed as `unavailable`.
+- The gateway's reachability is part of its answer, never an HTTP error, so settings still load while it is stopped.
+
+Invariants:
+- Prompt slugs are limited to letters, digits, `_` and `-`, which blocks path traversal.
+- Response models mirror the frontend's `lib/domain/types.ts`; optional keys that are unset stay out of the answer.
+
+Facts:
+- Reading the catalog also syncs installed Ollama models into Pi first, so the gateway lists a new pull.
+- `unavailable` is empty while the gateway is unreachable and nothing is known, which does not mean all models work.
+- Usage figures come from genai-host's 60 s cache unless a refresh is asked for.
 
 ## Directory
 

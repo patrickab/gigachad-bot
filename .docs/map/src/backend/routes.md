@@ -12,44 +12,44 @@ Most routes declare pydantic response models (schemas.py and per-file models), s
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`__init__.py`](routes/__init__.py.md)                 | ? |
-| [`architecture.py`](routes/architecture.py.md)         | HTTP boundary for per-project LikeC4 architecture workspaces. |
-| [`assets.py`](routes/assets.py.md)                     | Authenticated byte serving for stored assets, always scoped to the requesting user's store. |
-| [`canvases.py`](routes/canvases.py.md)                 | HTTP and SSE adapters for transactional collaborative canvas mutations. |
-| [`chat.py`](routes/chat.py.md)                         | The non-Pi chat's completion route: one SSE turn, plain or through the built-in tool loop. |
-| [`config.py`](routes/config.py.md)                     | `/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings. |
-| [`decisions.py`](routes/decisions.py.md)               | `/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract… |
-| [`deploy.py`](routes/deploy.py.md)                     | ? |
-| [`deps.py`](routes/deps.py.md)                         | FastAPI dependencies shared by the routes: per-request user stores, services and access checks. |
-| [`dictation.py`](routes/dictation.py.md)               | Dictation: a browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription… |
-| [`documents.py`](routes/documents.py.md)               | Document routes for the file-tree document feature. |
-| [`factory.py`](routes/factory.py.md)                   | `/api/factory/*`: the factory core's actions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
-| [`factory_preview.py`](routes/factory_preview.py.md)   | `/api/factory/tasks/{id}/preview*`: start, read and stop the preview of a factory task, for logins with host access. |
-| [`file_attach.py`](routes/file_attach.py.md)           | Attaching file-root files to chats and projects as live references. |
-| [`file_git.py`](routes/file_git.py.md)                 | Git views of file roots: working-tree diffs against HEAD, and the worktrees of a mounted clone. |
-| [`file_roots.py`](routes/file_roots.py.md)             | File-root routes: mounts, their trees, host browsing, and reading and writing mounted files. The API owns every… |
-| [`file_watch.py`](routes/file_watch.py.md)             | Live file change reports for signed-in logins: `WS /api/files/watch`. |
-| [`files.py`](routes/files.py.md)                       | `/api/files`: a chat's uploads: store one, parse several for attachment, delete one with what was derived from it. |
-| [`fileviewer.py`](routes/fileviewer.py.md)             | Generic file-viewer routes backing the reusable ``FileViewer`` primitive. |
-| [`histories.py`](routes/histories.py.md)               | Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login. |
-| [`jupyter.py`](routes/jupyter.py.md)                   | Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user. |
-| [`latex.py`](routes/latex.py.md)                       | LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access. |
-| [`models.py`](routes/models.py.md)                     | Model catalog, model settings, provider usage and prompt routes. |
-| [`neovim.py`](routes/neovim.py.md)                     | Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
-| [`ocr.py`](routes/ocr.py.md)                           | ? |
-| [`pi.py`](routes/pi.py.md)                             | Pi-tab support routes: start-folder list (`/repos`), packages, file completion, pastes and memory editing. |
-| [`plugins.py`](routes/plugins.py.md)                   | Plugins of a project (`lib.plugins`) for its pages, host access only since a plugin's server runs with the user's… |
-| [`projects.py`](routes/projects.py.md)                 | Project routes: catalog by slug, kanban cards, chat tabs, rename, archive, delete. |
-| [`schemas.py`](routes/schemas.py.md)                   | Request and response models shared across routes. |
-| [`share_links.py`](routes/share_links.py.md)           | Share links over HTTP (`lib.share_links`). |
-| [`sync.py`](routes/sync.py.md)                         | Server-sent delivery of the Postgres change log. |
-| [`terminal.py`](routes/terminal.py.md)                 | Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`). |
-| [`theme.py`](routes/theme.py.md)                       | ? |
-| [`thread_workspace.py`](routes/thread_workspace.py.md) | Routes for a thread's factory workspace and its live preview. |
-| [`threads.py`](routes/threads.py.md)                   | The browser's /api/threads HTTP routes and sockets over the engine client, incl. old imported threads. |
-| [`tool_server.py`](routes/tool_server.py.md)           | Internal routes pi-host calls: secret requests, allow-listed secrets, UI parts, status items, thread config records. |
-| [`upstream.py`](routes/upstream.py.md)                 | ? |
-| [`workbench.py`](routes/workbench.py.md)               | Workbench files on disk and the chat threads of each file, opened as role workbench-&lt;kind> in the file's folder. |
+| [`__init__.py`](routes/__init__.py.md)                 | Empty package marker that makes the route modules importable as backend.routes. |
+| [`architecture.py`](routes/architecture.py.md)         | HTTP API to read and edit a project's software architecture diagrams, written in the LikeC4 language. |
+| [`assets.py`](routes/assets.py.md)                     | Serves the bytes of a user's stored binary files, such as images, by their storage path. |
+| [`canvases.py`](routes/canvases.py.md)                 | HTTP and live-stream API for collaborative canvases: submit edits, read a snapshot, follow new edits. |
+| [`chat.py`](routes/chat.py.md)                         | Streams one reply of the app's plain model chat, with or without the built-in tools. |
+| [`config.py`](routes/config.py.md)                     | Tells the browser its model defaults and allowed host features, and reads or changes the user's settings. |
+| [`decisions.py`](routes/decisions.py.md)               | HTTP API for questions agents ask the user and for decisions agents took on the user's behalf. |
+| [`deploy.py`](routes/deploy.py.md)                     | Lets a login with host access redeploy the running app from the browser. |
+| [`deps.py`](routes/deps.py.md)                         | Shared building blocks of the routes: per-user stores and services, and the access checks on threads and files. |
+| [`dictation.py`](routes/dictation.py.md)               | Turns a voice recording from the browser into text, using the speech tool installed on the backend host. |
+| [`documents.py`](routes/documents.py.md)               | HTTP API for the documents of projects and for loose notes: list, write, upload, move, rename and remove. |
+| [`factory.py`](routes/factory.py.md)                   | HTTP access to the agent factory, which runs coding agents in the background: actions, task diffs, images, changes. |
+| [`factory_preview.py`](routes/factory_preview.py.md)   | Starts, reads and stops a running preview of a factory task's code, so its changes can be tried before merging. |
+| [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects as live references, without copying them. |
+| [`file_git.py`](routes/file_git.py.md)                 | Git API for mounted folders: changed files and their diffs, and creating or removing worktrees of a clone. |
+| [`file_roots.py`](routes/file_roots.py.md)             | HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files. |
+| [`file_watch.py`](routes/file_watch.py.md)             | WebSocket that tells the browser when files or folders it has open change on disk. |
+| [`files.py`](routes/files.py.md)                       | HTTP API for files uploaded into a chat: store one, parse them for the model, delete one. |
+| [`fileviewer.py`](routes/fileviewer.py.md)             | Serves any file the app can preview, as text or raw bytes, and finds the canvas with a PDF's annotations. |
+| [`histories.py`](routes/histories.py.md)               | HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete. |
+| [`jupyter.py`](routes/jupyter.py.md)                   | Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server. |
+| [`latex.py`](routes/latex.py.md)                       | HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates. |
+| [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
+| [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
+| [`ocr.py`](routes/ocr.py.md)                           | Streams the text and LaTeX formulas a vision model reads out of an image. |
+| [`pi.py`](routes/pi.py.md)                             | Supporting HTTP API of the agent chat tab: start folders, file mentions, pasted videos, packages and user memory. |
+| [`plugins.py`](routes/plugins.py.md)                   | HTTP and WebSocket API that lists projects' plugins, serves their pages and runs their actions. |
+| [`projects.py`](routes/projects.py.md)                 | HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs. |
+| [`schemas.py`](routes/schemas.py.md)                   | Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases. |
+| [`share_links.py`](routes/share_links.py.md)           | HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login. |
+| [`sync.py`](routes/sync.py.md)                         | Live stream that tells a user's open devices which of their documents and other resources changed. |
+| [`terminal.py`](routes/terminal.py.md)                 | WebSocket that runs a login shell on the host for the app's terminal tab, or shows a repository's agent processes. |
+| [`theme.py`](routes/theme.py.md)                       | Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme. |
+| [`thread_workspace.py`](routes/thread_workspace.py.md) | HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge. |
+| [`threads.py`](routes/threads.py.md)                   | The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket. |
+| [`tool_server.py`](routes/tool_server.py.md)           | Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging. |
+| [`upstream.py`](routes/upstream.py.md)                 | Turns failures of the services the backend depends on into HTTP error answers, in one place for all routes. |
+| [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open and create LaTeX, Markdown and PDF files on disk, each with its own agent chats. |
 
 ## Imports from
 

@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/useThreadSideQuestion.tsx`
 
-`/btw` side questions on an agent thread (contracts pi-tab-threads, thread-tab-parts), shown in `BtwTab` as on a Pi…
+Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched.
+
+A user can ask something on the side while an agent works. Each question forks the thread at its latest checkpoint and is answered there; follow-ups go to the same fork, and a panel tab shows the answers.
+
+Consumes:
+- The backend's side-question forks, which no thread list shows
+- The live transcript of every fork
+
+Provides:
+- A handler for `/btw <question>` that ignores any other text
+- The side-question panel, null while there is none
+
+Invariants:
+- The original thread is never written to
+
+State:
+- Questions and answers live in the forks on the backend, so the panel survives a reload
+- Only in this view, lost on reload: the question just asked, failed actions, and questions whose fork could not be made
+
+Facts:
+- Dismissing deletes the fork; a question whose fork was never made has a marked id and is only removed locally
+- Cancel interrupts the fork and keeps it
+- A failed read of the existing side questions is silent; new questions still work
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/pi/ids.ts`
 
-The Pi engine's ids: `TurnId`, `CheckpointId`, transcript item ids and `ImageId`, encoded and decoded only here.
+The only place that encodes and decodes the Pi engine's ids for turns, checkpoints, transcript items and images.
+
+Turn, checkpoint and image ids carry their session inside them, so no index is needed to find what they name. Live streaming and later reading of the session file must give the same item ids, which is why those count positions instead of using Pi's own entry ids.
+
+Provides:
+- Turn, checkpoint and image ids that name their session
+- Item ids that are equal for streamed and stored messages
+- A `not_found` rejection for a turn, checkpoint or image id these functions did not make
+
+Invariants:
+- An item's position never comes from a Pi entry id, since a streamed message has none yet
+
+Facts:
+- An engine-started turn has a UUID as key, so it never collides with Pi's 8-hex entry ids; a terminal Pi's turn has its user message's entry id
+- Calls made by a tool while it ran get `call:` and `result:` ids without a position, so they cannot clash with message ids
+- Fold items append `#fold-<n>` to an item id; that suffix is made in the context edit mapping, not here
 
 ## Directory
 

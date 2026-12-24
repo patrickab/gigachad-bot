@@ -1,6 +1,23 @@
 # `src/frontend/features/pi/factoryDetail.ts`
 
-Pure markdown builders for the factory's agent windows (features/factory AgentWindow): an orchestrator's contracts,…
+Writes the markdown shown in the factory's agent windows: orchestrators, reviewers, plans and scouts
+
+An agent window shows what an agent of the factory did. For agents and plans whose work is structured data, these pure builders turn the factory's answers into readable markdown. The wording is ported from the factory's own text output.
+
+Consumes:
+- The factory's orchestrator, wave and plan answers
+- A scout's record, typed here because the synced answer types do not include it
+
+Provides:
+- Markdown for an orchestrator's contracts, tasks and questions, a wave's reviews, a plan by specification, and a scout's concern and report
+
+Invariants:
+- An unknown cost shows the shared unknown mark and never 0
+
+Facts:
+- A wave counts whole in every specification it serves, so specification costs need not add up to the plan's cost
+- Waves serving no specification are listed in a section of their own at the end of a plan
+- The text mirrors the factory package's task detail output and is not generated from it
 
 ## Directory
 

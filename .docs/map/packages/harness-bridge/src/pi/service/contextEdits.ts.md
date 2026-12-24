@@ -1,6 +1,18 @@
 # `packages/harness-bridge/src/pi/service/contextEdits.ts`
 
-Operation group of context folds and prunes (capabilities `contextFold`, `contextPrune`): pi-context-prune's fold and…
+Declares that Pi sessions report folded and pruned context as transcript items.
+
+Folds and prunes are records the pi-context-prune extension leaves in a session. This module holds no logic: it only makes the engine announce the two abilities, while the shared transcript mapping turns the records into items.
+
+Consumes:
+- The transcript mapping that turns fold and prune records into items, both from the file and live
+
+Provides:
+- The context fold and context prune capabilities of the plain Pi harness
+
+Facts:
+- It registers no service method on purpose: no engine operation belongs to these capabilities
+- A record that does not resolve gives no item, live as well as stored
 
 ## Directory
 

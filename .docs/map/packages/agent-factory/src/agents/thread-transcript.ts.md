@@ -1,19 +1,28 @@
 # `packages/agent-factory/src/agents/thread-transcript.ts`
 
-Maps an engine thread's transcript to Pi message shapes and merges it into a factory session's entries.
+Presents an agent engine thread as if it were a Pi session, so all readers handle both the same way.
 
-Uses connectEngine (no log) for views: getSession, transcript pages, awaitTurn per turn. Strips the mcp__factory__ tool-name prefix; a turn's usage (incl. costUsd, 0 when null) goes on its first assistant message.
+Factory agents run either in Pi, which writes session files, or as threads of the agent engine, which keeps its own transcript. Cost figures and views are written for Pi's format; this module translates a thread on demand instead of copying it to disk.
 
 Consumes:
-- connectEngine
-- Engine.getSession, transcript, awaitTurn
-- sessionThreads from agent-runs.ts
+- Thread transcripts, turn results and status from the agent engine
+- The session's file and its list of threads
 
 Provides:
-- transcriptItems, piMessages, piEvents, agentSessionEntries
+- All entries of a session, from its file and every thread, in time order
+- The translation of one turn into Pi messages and events, with the factory's tools under their bare names
 
 Invariants:
-- not_found thread yields no entries; the model id passed or SessionSummary.model must be <provider>/<id>
+- This is the one reader of a session's entries: reading only the file misses everything done in threads
+- A turn's usage sits on its first assistant message only, so sums count each turn once
+- The last turn of a running thread is not awaited, so a view never blocks
+- A failed turn ends with an assistant error message, which the rate-limit check relies on
+
+Facts:
+- Without an engine, only the file's entries are returned and the gap is not reported; a thread the engine lost is skipped the same way
+- A turn that reports tokens but no cost gets cost 0, not unknown
+- Only completed turns carry usage: a failed or interrupted turn's spending does not appear
+- Reasoning and harness-native items are dropped
 
 ## Directory
 
@@ -37,21 +46,24 @@ Invariants:
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×7 | ×9 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:92-103` |
-| [`piEvents`](#interface-piEvents) | function | ×2 | ×2 | Pi's events of `messages`: each one's `message_end`, a tool result's `tool_execution_end` before it. | `packages/agent-factory/src/agents/thread-transcript.ts:79-86` |
-| [`piMessages`](#interface-piMessages) | function | ×2 | ×2 | A turn's transcript items as Pi messages: a user message, one assistant message per text or tool call, one tool result… | `packages/agent-factory/src/agents/thread-transcript.ts:53-76` |
-| [`transcriptItems`](#interface-transcriptItems) | function | ×2 | ×3 | Every item of the thread's transcript, oldest first, over all its pages. | `packages/agent-factory/src/agents/thread-transcript.ts:29-38` |
-| [`PiMessage`](#interface-PiMessage) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:40` |
+| [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×7 | ×9 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:97-109` |
+| [`askThread`](#interface-askThread) | function | ×2 | ×2 | The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no… | `packages/agent-factory/src/agents/thread-transcript.ts:117-130` |
+| [`piEvents`](#interface-piEvents) | function | ×2 | ×2 | Pi's events of `messages`: each one's `message_end`, a tool result's `tool_execution_end` before it. | `packages/agent-factory/src/agents/thread-transcript.ts:84-91` |
+| [`piMessages`](#interface-piMessages) | function | ×2 | ×2 | A turn's transcript items as Pi messages: a user message, one assistant message per text or tool call, one tool result… | `packages/agent-factory/src/agents/thread-transcript.ts:58-81` |
+| [`transcriptItems`](#interface-transcriptItems) | function | ×2 | ×3 | Every item of the thread's transcript, oldest first, over all its pages. | `packages/agent-factory/src/agents/thread-transcript.ts:34-43` |
+| [`recordAskedUsage`](#interface-recordAskedUsage) | function | ×1 | ×1 | Counts what asking the session's thread outside its turns cost. | `packages/agent-factory/src/agents/thread-transcript.ts:133-138` |
+| [`PiMessage`](#interface-PiMessage) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:45` |
 
 <a id="interface-agentSessionEntries"></a>
 
-**`agentSessionEntries`** · `packages/agent-factory/src/agents/thread-transcript.ts:92-103` · function · ×7 files · ×9 uses
+**`agentSessionEntries`** · `packages/agent-factory/src/agents/thread-transcript.ts:97-109` · function · ×7 files · ×9 uses
 
 ```ts
 export async function agentSessionEntries(session: AgentSession): Promise<Entry[]>
@@ -60,9 +72,20 @@ export async function agentSessionEntries(session: AgentSession): Promise<Entry[
 The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as
 message entries. A file entry keeps its place before a thread message of the same time.
 
+<a id="interface-askThread"></a>
+
+**`askThread`** · `packages/agent-factory/src/agents/thread-transcript.ts:117-130` · function · ×2 files · ×2 uses
+
+```ts
+export async function askThread(engine: Engine, session: AgentSession, question: string, log: (line: string) => void): Promise<string | null>
+```
+
+The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no
+thread or gives no answer: the caller then asks in a turn.
+
 <a id="interface-piEvents"></a>
 
-**`piEvents`** · `packages/agent-factory/src/agents/thread-transcript.ts:79-86` · function · ×2 files · ×2 uses
+**`piEvents`** · `packages/agent-factory/src/agents/thread-transcript.ts:84-91` · function · ×2 files · ×2 uses
 
 ```ts
 export function piEvents(messages: readonly PiMessage[]): PiEvent[]
@@ -72,7 +95,7 @@ Pi's events of `messages`: each one's `message_end`, a tool result's `tool_execu
 
 <a id="interface-piMessages"></a>
 
-**`piMessages`** · `packages/agent-factory/src/agents/thread-transcript.ts:53-76` · function · ×2 files · ×2 uses
+**`piMessages`** · `packages/agent-factory/src/agents/thread-transcript.ts:58-81` · function · ×2 files · ×2 uses
 
 ```ts
 export function piMessages(items: readonly TranscriptItem[], result: TurnResult | null, model: string): PiMessage[]
@@ -84,7 +107,7 @@ running.
 
 <a id="interface-transcriptItems"></a>
 
-**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:29-38` · function · ×2 files · ×3 uses
+**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:34-43` · function · ×2 files · ×3 uses
 
 ```ts
 export async function transcriptItems(engine: Engine, thread: SessionId): Promise<TranscriptItem[]>
@@ -92,9 +115,19 @@ export async function transcriptItems(engine: Engine, thread: SessionId): Promis
 
 Every item of the thread's transcript, oldest first, over all its pages.
 
+<a id="interface-recordAskedUsage"></a>
+
+**`recordAskedUsage`** · `packages/agent-factory/src/agents/thread-transcript.ts:133-138` · function · ×1 files · ×1 uses
+
+```ts
+export async function recordAskedUsage(session: AgentSession, modelId: string, usage: TurnUsage): Promise<void>
+```
+
+Counts what asking the session's thread outside its turns cost.
+
 <a id="interface-PiMessage"></a>
 
-**`PiMessage`** · `packages/agent-factory/src/agents/thread-transcript.ts:40` · type · ×0 files · ×0 uses
+**`PiMessage`** · `packages/agent-factory/src/agents/thread-transcript.ts:45` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiMessage

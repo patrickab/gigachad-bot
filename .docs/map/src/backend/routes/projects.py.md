@@ -1,15 +1,26 @@
 # `src/backend/routes/projects.py`
 
-Project routes: catalog by slug, kanban cards, chat tabs, rename, archive, delete.
+HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs.
 
-Projects are addressed by slug; the only folder association is the optional linked_root field. No route reads or sets a project's role, model or agent settings.
+A project groups a user's files, kanban cards and chat tabs. The web app reads and changes them here; the routes translate requests and errors and leave the data itself to the project store.
 
 Consumes:
-- lib.project_store.ProjectStore
-- lib.chat_cleanup
+- The project store of the requesting user, whose exceptions are mapped here to 404, 400 and 409
+- Chat cleanup, which wraps a project deletion and receives what the deletion released
+- The host's plugins folder, one per host and named by project slug
 
 Provides:
-- /api/projects*
+- Typed answers for the OpenAPI schema that mirror the frontend's `lib/domain/projects.ts`
+- The host's plugin folder follows a project whose rename changed its slug
+
+Invariants:
+- Store calls block on Postgres: a handler stays sync or moves the call to a thread, else it stalls every request and SSE stream
+- A rename moves the plugins folder only for a login with host access, and only when no project of any user still has the old slug
+
+Facts:
+- Card and tab models allow extra keys, so unknown stored keys still reach the client; a stricter model would drop them
+- Project list, read and create answers leave unset fields out: a tab without `name` or `title`, a new project without `linked_root`
+- Saving a tab answers 409 on a ValueError, while the other routes map ValueError to 400
 
 ## Directory
 

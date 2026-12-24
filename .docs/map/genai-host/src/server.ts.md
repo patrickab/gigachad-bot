@@ -1,6 +1,34 @@
 # `genai-host/src/server.ts`
 
-genai-host: completion gateway, usage, engine bridge and tool server for gigachad-bot.
+Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory.
+Entry: genai-host service
+
+The Python backend cannot run models or agents itself; it talks to this service over the local machine. At start it loads the tokens, opens the tool server on a port of its own, connects that server with the agent engine and then serves every route behind one access check.
+
+Consumes:
+- The installed pi command, whose version is read once at start
+- The full and gateway token files
+- The backend's thread records, to refresh a thread's setup before its turn
+- GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
+
+Provides:
+- The model gateway and usage, agent engine routes and events, memory routes, tool secrets and the browser stream
+- A health answer with Pi's version, which redeploy.sh compares with the installed Pi
+- Log lines for requests over five seconds and for a blocked event loop
+
+Invariants:
+- Every route, health and sockets included, passes the origin and token check first
+- Factory grants and thread config versions lie beside the tool server's token state, so development and production never share them
+
+State:
+- factory-grants.json and thread-config-versions.pi.json in the tool state directory
+
+Facts:
+- It exits with an error at start when pi cannot be run or the tool server cannot open
+- The Pi version is fixed at start: after a Pi update health reports the old one until a restart
+- One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
+- The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
+- Deleting a thread also closes its browser; idle browsers are looked for once a minute
 
 ## Directory
 

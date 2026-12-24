@@ -1,6 +1,15 @@
 # `genai-host/src/gateway/extension.ts`
 
-Absolute path of the `gateway-provider` Pi extension that points a Pi child at this genai-host's `/v1`.
+Locates the Pi extension that makes a Pi child process use this genai-host as its model provider.
+
+Consumes:
+- The gateway-provider extension file in genai-host's extensions folder
+
+Provides:
+- The extension's absolute path, independent of the working directory
+
+Facts:
+- The path is built relative to this file, so moving this file or the extension breaks it; existence is not checked
 
 ## Directory
 

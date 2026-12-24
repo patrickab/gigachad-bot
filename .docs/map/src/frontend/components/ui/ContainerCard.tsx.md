@@ -1,6 +1,17 @@
 # `src/frontend/components/ui/ContainerCard.tsx`
 
-?
+A collapsible card in a board column that groups other cards, with title, progress, description and meta line.
+
+Consumes:
+- The shared disclosure row for opening and the elevated surface for its nesting-dependent fill
+
+Provides:
+- Description and meta line stay visible while the card is closed; only the children fold away
+- Without children the title row opens a detail elsewhere instead of folding
+
+Facts:
+- `defaultOpen` is only the initial state, changing it later does nothing
+- Meta and description share a left inset that lines them up with the title after the chevron
 
 ## Directory
 

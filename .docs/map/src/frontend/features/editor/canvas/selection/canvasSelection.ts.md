@@ -1,6 +1,17 @@
 # `src/frontend/features/editor/canvas/selection/canvasSelection.ts`
 
-?
+Geometry of the ink selection: which strokes a lasso catches and how they move and scale.
+
+Provides:
+- Picks strokes with more than 60 percent of their points inside the lasso, so one slightly poking out is not missed
+- Maps strokes and the lasso outline from one box into another, used for moving as well as resizing
+
+Invariants:
+- Scaling never changes a stroke's width: squeezing a drawing must not thin the pen
+- A resized box stays at least 24 canvas units per side, so it can neither collapse nor flip
+
+Facts:
+- Coverage counts recorded points, so a straightened line with two points needs both ends inside
 
 ## Directory
 

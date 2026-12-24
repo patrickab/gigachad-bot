@@ -34,6 +34,8 @@
  * - Handoffs and syncs alone wake nobody: they queue until another turn runs or a decision nears (`relayReason`,
  *   `wave-build.ts`), which gives the building wave a relay turn (`relayChanges`): it passes changes on to its coders and acts on handoffs and syncs (continue, or change what is pending); its closing is
  *   recorded as an `orchestrated` event, as a ruling's is
+ * - Once the wave's review passed it writes the wave's changelog entry (`writeChangelog`): asked outside its conversation (`askThread`),
+ *   in a short turn without tools or closing only when that gives none
  * - Each turn records what it works on (`OrchestratorTurn`, given by its caller) in its `orchestrator_launch`; views and
  *   stats read a turn's subject from there, never from its prompt
  * - Every turn kind runs at the wave's thinking level: a level changed within a session loses its prompt cache
@@ -57,6 +59,9 @@ import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { ROLES } from "../agents/agent-roles.ts";
 import { type AgentLaunch, type Tier } from "../answers.ts";
+import { lastAssistantText } from "../task/commit-writer.ts";
+import { entryText } from "memory-store/changelog";
+import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
 import { sessionSummary } from "../task/task-views.ts";
 import { tasksById } from "../task/tasks.ts";
 import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "./contracts.ts";
@@ -67,6 +72,7 @@ import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies
 import { saveDeadTaskWork } from "../task/merge.ts";
 import type { Json, JsonSchema } from "harness-bridge";
 import { agentEngine } from "../base/engine.ts";
+import { askThread } from "../agents/thread-transcript.ts";
 
 export const ORCHESTRATION_DONE_TOOL = "orchestration_done";
 export const ORCHESTRATOR_PLAN_ENV = ROLES.orchestrator.planValue;
@@ -309,7 +315,7 @@ function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, isEm
   return [SINCE_HEADING, "", ...items.map(({ at, title, text }) => `### ${at.slice(11, 16)} UTC, ${title}\n\n${text}\n`), "## This turn", ""];
 }
 
-type TurnKind = "orchestrate" | "answer" | "rule_on_block" | "rule_on_rejection" | "relay";
+type TurnKind = "orchestrate" | "answer" | "rule_on_block" | "rule_on_rejection" | "relay" | "changelog";
 
 export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (text: string) => void; recordClosing: RecordClosing };
 
@@ -330,6 +336,17 @@ const ANSWER_HANDOFF: ThreadHandoff = {
     additionalProperties: false,
   },
   ending: "On this run end the turn with a final structured answer saying what you did with the question; it reaches nobody, the coder gets only what you sent with tasks.message.",
+};
+
+/** A thread's ending of the changelog turn: the entry alone. */
+const CHANGELOG_HANDOFF: ThreadHandoff = {
+  schema: {
+    type: "object",
+    properties: { entry: { type: "string", description: "The changelog entry as markdown, nothing else" } },
+    required: ["entry"],
+    additionalProperties: false,
+  },
+  ending: "On this run end the turn with the entry as your final structured answer.",
 };
 
 /** What a turn that was not cut short produced; `events` empty and `handoff` null unless it settled. */
@@ -485,4 +502,28 @@ export async function relayChanges(fold: WaveFold & { plan: string }, tasks: Orc
   const closing = await turnClosing(fold, run, deps);
   if (closing !== null) await appendWaveEvent(fold.id, { kind: "orchestrated", ...closing, goal: fold.goal as string });
   return run.isSettled;
+}
+
+/**
+ * The changelog entry of the reviewed wave, from what its orchestrator's session knows: "" when it gave no usable one,
+ * null when cut short. It leaves nothing in the session, so its later turns pay nothing for it, unless it takes a turn.
+ */
+export async function writeChangelog(fold: WaveFold & { plan: string }, deps: TurnDeps): Promise<string | null> {
+  const prompt = [
+    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry as your whole answer, from what you know of the wave as it was built; call no tool and change nothing:`,
+    CHANGELOG_FORMAT,
+  ].join("\n");
+  const engine = await agentEngine(deps.log);
+  const { dir, sessionId } = orchestratorHome(fold.id);
+  const cutShort = new Promise<null>((resolve) => {
+    if (deps.signal.aborted) resolve(null);
+    deps.signal.addEventListener("abort", () => resolve(null), { once: true });
+  });
+  const asked = engine === null ? null : await Promise.race([askThread(engine, { dir, id: sessionId }, prompt, deps.log), cutShort]);
+  if (deps.signal.aborted || deps.cancelled()) return null;
+  if (asked !== null) return entryText(asked);
+  const run = await orchestratorTurn(fold, { kind: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }), questionTask: null, handoff: CHANGELOG_HANDOFF }, deps);
+  if (run === null) return null;
+  const answer = run.handoff === null ? lastAssistantText(run.events) : (run.handoff as { entry: string }).entry;
+  return entryText(answer);
 }

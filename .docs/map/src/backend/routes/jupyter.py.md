@@ -1,6 +1,27 @@
 # `src/backend/routes/jupyter.py`
 
-Jupyter notebooks for logins with host access (`backend.identity.HOST_CAPABILITY`), kernels run as the host user.
+Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server.
+
+Kernels run as the host user, so this file is the security boundary: it checks the login, the page the request came from and the notebook's path. The Jupyter service, one process shared by all backend workers, does the actual work.
+
+Consumes:
+- The Jupyter service: kernels, specs and the upstream connection.
+- File roots: which notebooks may be reached.
+
+Provides:
+- One kernel per notebook, started in the mounted root holding it so that repo-relative paths resolve.
+- A restricted relay, HTTP and WebSocket, to the Jupyter Server API.
+
+Invariants:
+- Every route needs host access and a request from a page of the app.
+- New kernels start only through the kernel route; the relay allows only restart, interrupt and end, plus sessions of kernels started that way.
+- The browser's credentials are replaced by the server's token before a request goes upstream.
+
+Facts:
+- Session requests are read whole, at most 64 KB, because their body is checked before it is forwarded.
+- The relay stays out of the OpenAPI schema, so the frontend has no generated types for it.
+- Relay paths that are not allowed answer 404, disallowed methods 405.
+- Tests replace the service with an in-process host through the dependency.
 
 ## Directory
 

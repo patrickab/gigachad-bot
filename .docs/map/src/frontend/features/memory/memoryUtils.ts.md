@@ -1,6 +1,16 @@
 # `src/frontend/features/memory/memoryUtils.ts`
 
-Pure helpers of the Memory window over the user memory's topic tree and facts (shapes: lib/domain/memory.ts).
+Pure helpers for the Memory window's topic tree and facts: flattening, naming, inserting and sorting.
+
+Consumes:
+- Topic paths separated by slashes, where the last segment is the name under the parent
+
+Provides:
+- The optimistic tree shown before the backend has confirmed a new topic
+
+Facts:
+- A new topic whose parent is not in the tree lands at the top level
+- Fact times are compared as strings, so newest-first order relies on one uniform timestamp format
 
 ## Directory
 

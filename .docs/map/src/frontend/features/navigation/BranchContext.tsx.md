@@ -1,6 +1,30 @@
 # `src/frontend/features/navigation/BranchContext.tsx`
 
-The chat history list and branch metadata, with stable actions in their own context.
+Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them.
+
+A chat can be branched at any question into a child chat; this provider holds that genealogy for the sidebar and chat surfaces. It reads the shared chat history list and refreshes it after every change it makes on the backend.
+
+Consumes:
+- The shared chat histories resource: file list plus per-file branch metadata (chat id, parent id, children, question count)
+- Backend calls for branching, merging, moving and cascade deletion
+- The owner's callback for opening a chat file, and one for telling open tabs that chats moved
+
+Provides:
+- Root chats only in the visible file list; branches are reached through their parent's metadata
+- Actions in a separate context whose value stays stable across history refreshes, so action-only consumers do not re-render
+- After a move, a map of every old path to its new path, descendants included
+- A cycle-safe check whether one chat is an ancestor of another
+
+Invariants:
+- Every mutating action refreshes the histories resource before it resolves
+- Parent links are chat ids, not filenames: resolving them always goes through the chat id index
+
+State:
+- None of its own: the list lives in the shared histories resource
+
+Facts:
+- The backend carries descendant branches along on a move and renames on collision, so new paths are found by comparing chat ids before and after, not computed from the target folder
+- Histories count as loading only while there is neither a value nor an error
 
 ## Directory
 

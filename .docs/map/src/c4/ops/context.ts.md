@@ -1,6 +1,23 @@
 # `src/c4/ops/context.ts`
 
-What every planner works against: the parsed workspace, the window's file, and the syntax-tree-aware edit builders they…
+Shared toolkit of the diagram edit planners: finds elements and builds text edits that fit the source's layout.
+
+Planners decide what to change; this gives them the parsed workspace, lookups that fail with a message for the user, and builders that insert into or remove from `{ }` blocks with matching indentation. It keeps hand-written source formatting intact.
+
+Consumes:
+- A parsed workspace and the name of the file the UI window edits
+
+Provides:
+- Lookups that throw a user-facing error for a missing element or connection
+- Insertion as last child of an element or block, creating the body or `model` block when missing
+
+Invariants:
+- Edits hold offsets into the workspace's current text and are void once another edit is applied
+
+Facts:
+- New top-level elements go into the window's file; without one the operation is refused
+- Model lines are added to a file's first `model` block when it has several
+- Langium's own index argument does not select among repeated property values, so the helper picks from the full list
 
 ## Directory
 

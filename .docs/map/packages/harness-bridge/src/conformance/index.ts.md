@@ -1,14 +1,23 @@
 # `packages/harness-bridge/src/conformance/index.ts`
 
-Entry harness-bridge/conformance: registers every bun:test suite an engine adapter must pass.
+The conformance test kit: registers every test suite an engine adapter must pass to count as compatible.
+Entry: `harness-bridge/conformance`: the test kit an engine adapter's own tests run
 
-runConformance(subject) calls one register function per suite file; each suite opens its own engine through subject.connect().
+An engine adapter connects a coding agent (a harness) to harness-bridge. Its tests call this kit with a description of the adapter, the subject, and get all suites registered under its name in bun's test runner.
 
 Consumes:
-- every suite file of src/conformance
+- A conformance subject: how to connect, which harness and model to use, fresh workspaces and the messages that trigger each turn shape
 
 Provides:
-- runConformance, ConformanceSubject, ConformanceScenarios, LoadedDefinition
+- One call that registers all suites for a subject
+- The subject's types, for adapters that describe themselves
+
+Invariants:
+- A suite file runs only when it is registered here
+
+Facts:
+- Suites skip what the subject's harness does not declare, so a passing run proves only the declared capabilities plus the refusal of the others
+- The tool server suite reaches beyond the engine contract: it also uses `runRole` and `harness-bridge/tools`
 
 ## Directory
 
@@ -16,6 +25,7 @@ Provides:
 
 ## Imports
 
+- [`packages/harness-bridge/src/conformance/btw.ts`](btw.ts.md)
 - [`packages/harness-bridge/src/conformance/capabilities.ts`](capabilities.ts.md)
 - [`packages/harness-bridge/src/conformance/checkpoints.ts`](checkpoints.ts.md)
 - [`packages/harness-bridge/src/conformance/commands.ts`](commands.ts.md)
@@ -48,32 +58,32 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConformanceScenarios`](subject.ts.md#interface-ConformanceScenarios) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:32` |
-| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:32` |
-| [`LoadedDefinition`](subject.ts.md#interface-LoadedDefinition) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:32` |
-| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 |  | `packages/harness-bridge/src/conformance/index.ts:34-61` |
+| [`ConformanceScenarios`](subject.ts.md#interface-ConformanceScenarios) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:33` |
+| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:33` |
+| [`LoadedDefinition`](subject.ts.md#interface-LoadedDefinition) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:33` |
+| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 |  | `packages/harness-bridge/src/conformance/index.ts:35-63` |
 
 <a id="interface-ConformanceScenarios"></a>
 
-**`ConformanceScenarios`** · `packages/harness-bridge/src/conformance/index.ts:32` · re-export · ×0 files · ×0 uses
+**`ConformanceScenarios`** · `packages/harness-bridge/src/conformance/index.ts:33` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/conformance/subject.ts`](subject.ts.md#interface-ConformanceScenarios)
 
 <a id="interface-ConformanceSubject"></a>
 
-**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/index.ts:32` · re-export · ×0 files · ×0 uses
+**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/index.ts:33` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/conformance/subject.ts`](subject.ts.md#interface-ConformanceSubject)
 
 <a id="interface-LoadedDefinition"></a>
 
-**`LoadedDefinition`** · `packages/harness-bridge/src/conformance/index.ts:32` · re-export · ×0 files · ×0 uses
+**`LoadedDefinition`** · `packages/harness-bridge/src/conformance/index.ts:33` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/conformance/subject.ts`](subject.ts.md#interface-LoadedDefinition)
 
 <a id="interface-runConformance"></a>
 
-**`runConformance`** · `packages/harness-bridge/src/conformance/index.ts:34-61` · function · ×0 files · ×0 uses
+**`runConformance`** · `packages/harness-bridge/src/conformance/index.ts:35-63` · function · ×0 files · ×0 uses
 
 ```ts
 export function runConformance(subject: ConformanceSubject): void

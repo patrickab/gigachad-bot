@@ -1,18 +1,29 @@
 # `packages/harness-bridge/src/places/merge.ts`
 
-Merges place layers (global, role, project, thread) into one agent definition with provenance.
+Merges the layered agent settings into one agent definition and records which layer set each value.
 
-The one place where layers become a definition; also flattens a role's include chain and builds a role's own layer.
+Settings for an agent thread come from several layers: global, role, project and the thread itself. This is the only place that decides which wins, so running a role and resolving a thread's place give the same result. It also flattens a role and the base roles it includes into a single layer.
 
 Consumes:
-- PlaceLayer shapes from places/layer.ts and types.ts
-- Role from roles/role.ts
+- Parsed layers with resolved paths, ordered lowest precedence first
+- The workspace on disk, only to check whether `workspace:` context files exist
 
 Provides:
-- resolveLayers, flattenLayers, roleLayer, emptyLayer
+- The agent definition for one harness, plus the origin of every value and of every hidden item
+- A role chain flattened to one layer whose hides still apply to the places below it
 
 Invariants:
-- Layers are given lowest precedence first
+- Scalars: the highest layer that sets one wins; lists add up by item identity
+- A repeated list item keeps its first position and takes the highest layer's value
+- A layer's `hide` removes only items of lower layers; a layer above the hiding one can add the item again
+- `worktree` is false when no layer sets it
+- A merge without a harness or a model is refused
+
+Facts:
+- Context files follow place order, not layer order: adjacent role layers count as one place, their general lists before their harness-specific ones
+- A `workspace:` context file missing from the workspace is dropped silently
+- Harness extras merge per key only when every layer's block is a mapping; otherwise the highest block wins whole and has no provenance
+- Flattening knows no workspace, so workspace files compare by relative path there and by absolute path in the full merge
 
 ## Directory
 

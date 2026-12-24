@@ -1,6 +1,19 @@
 # `src/frontend/features/factory/taskBrief.ts`
 
-A task for its reader, as markdown (the task view's Brief pane). Consumes the core's task and its timeline…
+Writes a factory task up as readable text: its request, final message and what was said to and by its coder
+
+Gives a reader the story of a task without its full session. The text appears in the task screen's brief pane and in the floating agent window.
+
+Consumes:
+- The task's timeline entries in append order, and its state and open question
+
+Provides:
+- Markdown with the brief, the final message once finished, an open question, then all messages oldest first
+
+Facts:
+- The first user entry is skipped as a message because it is the request already shown as the brief
+- Of several coder messages in a row only the last one counts, as the one that ended the turn
+- Failed gates and rejecting reviews are listed as messages to the coder; a failed gate shows its last 15 lines
 
 ## Directory
 

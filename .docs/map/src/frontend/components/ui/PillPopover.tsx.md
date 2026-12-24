@@ -1,6 +1,25 @@
 # `src/frontend/components/ui/PillPopover.tsx`
 
-Pill trigger with an animated popover panel, inline or portaled to `document.body` at the trigger. Traps: a portaled…
+A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers.
+
+The command picker, the popover selector and the agent feature's own popovers build on it. The panel can live in place or be moved to the page body, for pickers whose dimmed page must lie under it.
+
+Consumes:
+- The trigger's position in the window, measured on open and on resize, for a panel in the page body
+
+Provides:
+- Open state owned by the caller, so content can close its own panel
+- Focus inside a closing panel returns to the trigger
+- The raised card look for anything shown beside a panel
+
+Invariants:
+- Centered alignment works only for a panel placed at the trigger in the page body
+- A docked panel is positioned entirely by the caller's classes
+
+Facts:
+- A centered panel is placed twice: its width is known only after it has mounted
+- Scrolling does not move a panel in the page body: only opening and resizing measure again
+- Escape is listened for on the document, not through the app's stack of Escape handlers
 
 ## Directory
 

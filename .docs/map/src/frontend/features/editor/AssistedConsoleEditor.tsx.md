@@ -1,6 +1,27 @@
 # `src/frontend/features/editor/AssistedConsoleEditor.tsx`
 
-?
+Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines.
+
+The browser text editor used where Neovim is not: by the text document editor when Neovim is off, and by the OCR panel. It adds the AI edit step to the bare code editor; without a model it is plain editing.
+
+Consumes:
+- The line height and padding constants of the bare code editor, to place the panel and size the slices in pixels
+- The inline edit panel, which streams the replacement text from the model
+
+Provides:
+- Replaces exactly the selected range with the model's text once the user applies it
+- Children render inside the editor frame, before the editor, for floating controls
+
+Invariants:
+- The selection's offsets are applied to the value as it is on apply: a value the parent changes while the panel is open puts the replacement in the wrong place
+
+State:
+- The open inline edit request (text, offsets, pixel position), local to the component
+
+Facts:
+- While the panel is open the text is two read-only editors, above and below it, so nothing can be typed until it closes
+- The lower slice needs an explicit pixel height, else the scroll viewport does not know its true extent
+- A parent drops an open inline edit by remounting the component with a new key
 
 ## Directory
 

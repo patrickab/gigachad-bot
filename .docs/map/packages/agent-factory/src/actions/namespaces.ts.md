@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/actions/namespaces.ts`
 
-The namespace modules (`action.ts`), one line each: settings, tasks, waves first, then the others sorted. Their order…
+Collects all factory actions into one table and runs any of them by name after checking its parameters
+Entry: Every factory action, called by name with JSON parameters
+
+This is the single door to the factory's commands: the command line, the agents' tool and other programs all go through it. A new group of actions becomes available by being listed here.
+
+Consumes:
+- The namespace value of each action module in this directory
+
+Provides:
+- Action names and result types derived from the declared namespaces
+- Plain JSON on success and only the factory's own error type on failure
+- The notices of all namespaces in one fixed order
+
+Invariants:
+- Only this module and tests import the action modules; the help and notices ones get the table and notices handed in, so none imports back
+- Two namespaces naming the same action fail on load
+
+State:
+- Compiled parameter validators, kept in memory per action from its first call
+
+Facts:
+- The order of the list is visible: it orders the action list, the tool description and the notices
+- A null parameter counts as absent, and a required repository left out becomes the caller's directory
+- An unknown field is refused with the valid ones named, so a caller can correct itself
+- Processes an action starts inherit the environment given by the caller; a host passes one without its secrets, and leaving it out hands on the whole process environment
 
 ## Directory
 

@@ -1,6 +1,29 @@
 # `src/frontend/features/navigation/Sidebar.tsx`
 
-The app sidebar: projects, notes, documents, file roots and their actions.
+The app's left sidebar: one tree of projects, chats, files and code folders, plus agent sessions and provider usage.
+
+It gathers the data and actions of projects, chats, documents and mounted code folders and hands them to the tree builder, which turns them into rows. Picking a row asks the app shell to show the item in a tab. It is rendered once and always reflects the tab in front.
+
+Consumes:
+- The tab in front, for highlighting rows and for replacing a deleted canvas
+- Branch, project, undo-delete and memory viewer contexts
+- Host access, which gates the memory button, session inbox, plugins and adding file mounts
+
+Provides:
+- Requests to open items, start chats and select projects through the shell's callbacks
+- The archive list over projects and code directories, routing a restore by its `project:` or `directory:` key prefix
+
+Invariants:
+- Tree ids starting with `/` are folders on disk and use their own expansion store; all other ids use the workspace tree store
+
+State:
+- Expanded rows are stored per device in two stores: workspace rows and folders on disk
+
+Facts:
+- Focus inside the sidebar is dropped when the front tab changes, otherwise Tab and Space would act on the sidebar instead of the tabs
+- Plugins are polled every 10 seconds while the sidebar is open, because agents write them as folders on disk that no change event reports
+- Opening a stored file in the workbench moves it to disk, so a rename looks the file up by name when the row's path is gone
+- Deleting the canvas on screen shows a scratch canvas; one hidden behind the tab's chat is just dropped
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `src/c4/ops/operation.ts`
 
-The structured edits the UI requests, and what planning one produces.
+Defines every diagram edit the UI can request, what planning one yields and what the service answers.
+
+This is the contract between the diagram editor and the service: drawing gestures travel as these named operations rather than as text changes.
+
+Provides:
+- The operation list and its fields, sent as JSON in an apply request
+- The error type whose message is shown to the user and answered as a 422
+
+Invariants:
+- Each operation name needs exactly one planner; the planner table's type enforces it
+- The snapshots in a result are the complete set: any other stored snapshot file is stale
+
+Facts:
+- The types describe requests but do not check them: operations arrive as unchecked JSON
+- A null pin or bend in a layout operation removes the saved one
 
 ## Directory
 

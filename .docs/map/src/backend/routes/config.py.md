@@ -1,6 +1,22 @@
 # `src/backend/routes/config.py`
 
-`/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings.
+Tells the browser its model defaults and allowed host features, and reads or changes the user's settings.
+
+Consumes:
+- Model provider store for the default models.
+- The request identity, which says whether the login has host access.
+- The user's settings store.
+
+Provides:
+- `host_access` and `neovim_available`, from which the browser learns which host-only features this login has.
+- Settings that contain only what the user set: unset ones are left out of the answer.
+
+Invariants:
+- `neovim_available` is true only when Neovim is installed and the login has host access.
+
+Facts:
+- A settings patch changes only the fields it names; sending null resets a field.
+- The empty model defaults in the response model exist only for stub stores in tests; the schema still lists them as required.
 
 ## Directory
 

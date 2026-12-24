@@ -51,7 +51,7 @@ const costOf = (entry: Entry, kind: "input" | "cacheRead" | "cacheWrite"): numbe
 };
 const timeOf = (entry: Entry) => Date.parse(String(entry.timestamp));
 
-const ORCHESTRATOR_CAUSES = { relaying: "relay", ruling: "ruling", orchestrating: "orchestrating" } as const;
+const ORCHESTRATOR_CAUSES = { relaying: "relay", ruling: "ruling", orchestrating: "orchestrating", changelog: "other" } as const;
 
 function causeOf(entry: Entry, before: readonly Entry[], role: AgentRole, waveEvents: readonly WaveEvent[]): string {
   if (message(before.at(-1) ?? {})?.role === "toolResult") return "tool_wait";

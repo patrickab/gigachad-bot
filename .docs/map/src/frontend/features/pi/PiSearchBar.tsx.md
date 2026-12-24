@@ -1,6 +1,16 @@
 # `src/frontend/features/pi/PiSearchBar.tsx`
 
-The search hit bar at a thread transcript's top edge: the shown hit's position, previous, next and clear.
+Small bar above a thread's transcript for stepping through search hits and clearing the search
+
+Consumes:
+- The zero-based position of the shown hit and the hit count from the thread's search
+
+Provides:
+- Position display with previous, next and clear actions, rendered as the header of the thread's search
+
+Facts:
+- It keeps no state and does not wrap around by itself: the search that renders it decides what a step does
+- It takes no height in the layout and sticks to the top, so it floats over the transcript
 
 ## Directory
 

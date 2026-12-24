@@ -1,6 +1,15 @@
 # `src/frontend/features/plugins/LazyPlugin.ts`
 
-The plugin tab's entry point for the app shell, loaded on first render so no plugin code is in the start page's bundle.
+Loads the plugin tab only when one is first opened, so no plugin code is in the start page's bundle.
+
+Consumes:
+- The plugin tab component, imported on demand
+
+Provides:
+- The plugin tab for the app shell, rendered in the browser only
+
+Facts:
+- A static import of the plugin tab elsewhere in the shell would undo the bundle split
 
 ## Directory
 

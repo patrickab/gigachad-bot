@@ -10,12 +10,12 @@
 
 | Name                                          | Description |
 | --------------------------------------------- | --- |
-| [`comments.ts`](languages/comments.ts.md)     | The documentation of units whose doc comment is a `/** … *\/` block or a run of line comments directly above a… |
-| [`index.ts`](languages/index.ts.md)           | The registry of language units: every unit of contract repo-map-language-units, found by file extension. |
-| [`python.ts`](languages/python.ts.md)         | The unit python (.py). |
-| [`rust.ts`](languages/rust.ts.md)             | The unit rust (.rs). |
-| [`typescript.ts`](languages/typescript.ts.md) | The units typescript (.ts .mts .cts), tsx (.tsx), javascript (.js .mjs .cjs) and jsx (.jsx): one set of queries,… |
-| [`unit.ts`](languages/unit.ts.md)             | The shape of a language unit: what the generic layer (ts/analysis/extract.ts, ts/analysis/resolve.ts) needs to read one… |
+| [`comments.ts`](languages/comments.ts.md)     | Turns the doc comments directly above a definition into plain documentation text. |
+| [`index.ts`](languages/index.ts.md)           | Lists the programming languages repo-map can analyse and picks the right one for a file by its extension. |
+| [`python.ts`](languages/python.ts.md)         | Teaches source analysis to read Python: its definitions, imports, docstrings and module lookup. |
+| [`rust.ts`](languages/rust.ts.md)             | Teaches source analysis to read Rust: its items, `use` and `mod` statements, doc comments and module lookup. |
+| [`typescript.ts`](languages/typescript.ts.md) | Teaches source analysis to read TypeScript and JavaScript, with JSX: exports, imports, doc comments, path aliases. |
+| [`unit.ts`](languages/unit.ts.md)             | The contract a programming language must fulfil so that source analysis can read its files. |
 
 ## Imports from
 

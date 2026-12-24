@@ -1,6 +1,17 @@
 # `src/frontend/features/chat/attachToComposer.ts`
 
-Stages a file on the chat composer as a live reference; a failed read leaves the composer unchanged.
+Attaches an existing file to the chat composer as a live reference to its source.
+
+The one step shared by the file picker and the document picker once a file is chosen.
+
+Consumes:
+- The composer's handle and the caller's busy tracking
+
+Provides:
+- A staged reference attachment for the next message
+
+Facts:
+- A failed read is swallowed: the composer stays unchanged and the user sees no error
 
 ## Directory
 

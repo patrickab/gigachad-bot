@@ -1,6 +1,21 @@
 # `src/frontend/components/ui/TopBarFit.tsx`
 
-What a conversation's top bar tells its controls about the room it has: `TopBar` (features/navigation) measures it and…
+Shared rules for a conversation's top bar: how its controls collapse and where pages below it start.
+
+The bar floats over the chat column; when it would cover the text, its controls shorten themselves. The bar measures and provides the verdict; this file holds what both sides share, so features need not depend on the navigation code.
+
+Consumes:
+- The fit measured and provided by the top bar in the navigation feature
+
+Provides:
+- The current fit for a control, or null outside a bar, where the control decides for itself
+- A collapsible label the bar can measure without expanding it
+- Page offsets, page look and the rounded clip for content scrolling under the bar, shared by the workbench and the conversation
+
+Invariants:
+- The collapsible label keeps its inner and outer data attributes: the bar reads its natural and current width through them
+- The barrier offsets equal the bar's bottom plus its gap: a change of the bar's height must change them
+- The PDF pane keeps the clip's default corner radius, the conversation passes its cards' radius
 
 ## Directory
 

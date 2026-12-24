@@ -1,6 +1,17 @@
 # `src/frontend/components/ui/Disclosure.tsx`
 
-?
+A row with a chevron that opens and closes the content below it.
+
+Provides:
+- Content mounts only while open, so anything it loads waits until asked for
+- A static or clickable row of the same alignment when there is no content to fold
+- Hover actions beside the row, outside the toggle, whose space is always reserved
+
+State:
+- Whether it is open, local; `defaultOpen` sets only the start
+
+Facts:
+- Only omitted (undefined) children make the row static: null children still give it a toggle
 
 ## Directory
 

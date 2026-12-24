@@ -1,6 +1,28 @@
 # `src/frontend/features/editor/canvas/CanvasWorkspace.tsx`
 
-The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document.
+The canvas mode of a tab: an unsaved scratch canvas, or the canvas document the user selected.
+
+With nothing selected it offers a scratch canvas that has no file yet and survives in the browser's storage. Saving it (Alt+S) turns it into a named canvas of the open project, or a loose note without a project, and opens that document.
+
+Consumes:
+- Browser local storage for the scratch canvas
+- The document API, which creates the named canvas file
+
+Provides:
+- Restores the last scratch canvas on mount; corrupt stored content starts empty
+- Reports a newly saved canvas with its scope, so the tab can select it
+
+Invariants:
+- A canvas selection carries its owning scope: a project slug, or an empty string for loose notes
+- The pending scratch write must be flushed on unmount, since unmounting cancels the debounce
+
+State:
+- The scratch canvas lives in component state and, 500 ms after the last change, in local storage
+
+Facts:
+- Scratch writes are debounced because serializing the whole canvas into synchronous storage would stall drawing
+- All tabs and projects share one scratch storage key, so the last writer wins
+- After a successful save the scratch is emptied; on failure the dialog stays open for a retry
 
 ## Directory
 

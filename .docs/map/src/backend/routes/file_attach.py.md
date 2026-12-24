@@ -1,6 +1,26 @@
 # `src/backend/routes/file_attach.py`
 
-Attaching file-root files to chats and projects as live references.
+Attaches files from mounted host folders to chats and projects as live references, without copying them.
+
+A chat or project then always sees the current file on disk, and removing it there never touches the file. PDFs are the exception: they are also synced into the shared library, where their text is extracted.
+
+Consumes:
+- File roots: which host files may be reached, and where a moved file is now.
+- The asset store holding the PDF library.
+- The project store, for a project's file list.
+
+Provides:
+- Attaching answers the file's current content and can be called again at send time to refresh it.
+- Adding to a project accepts files and folders and answers the entries it added.
+
+Invariants:
+- Project entries are stored as absolute paths.
+
+Facts:
+- A folder holding a root `.tex` document stays one entry; any other folder expands to all files below it.
+- Files that are neither PDF nor UTF-8 text are skipped without an error.
+- A relative PDF path is a library key from older chats and still reads the library copy.
+- The answered path can differ from the one sent, because a file that moved inside its mount is followed.
 
 ## Directory
 

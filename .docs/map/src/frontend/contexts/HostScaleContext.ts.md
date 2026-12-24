@@ -1,6 +1,11 @@
 # `src/frontend/contexts/HostScaleContext.ts`
 
-?
+Tells embedded content the zoom of the canvas it sits in, so it can magnify along with it.
+
+A viewport embedded in a canvas is scaled by that canvas's zoom. Renderers deep inside an attachment, such as a mind map in a markdown document, read this value to scale the way nested canvases and graphs do.
+
+Provides:
+- The effective host zoom, 1 outside any canvas
 
 ## Directory
 

@@ -10,7 +10,11 @@
 
 | Name                              | Description |
 | --------------------------------- | --- |
-| [`page.tsx`](present/page.tsx.md) | The presentation window page (`/present?pdf=…&role=…&channel=…`) the LaTeX workbench's Present button opens. |
+| [`page.tsx`](present/page.tsx.md) | The presentation window `/present`: shows a PDF's slides to the audience or in the presenter's view. |
+
+## Entry points
+
+- [`src/frontend/app/present/page.tsx`](present/page.tsx.md) — Presentation window `/present`
 
 ## Imports from
 

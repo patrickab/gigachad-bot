@@ -10,8 +10,8 @@
 
 | Name                              | Description |
 | --------------------------------- | --- |
-| [`index.ts`](log/index.ts.md)     | Log surface: the log primitive (records). |
-| [`records.ts`](log/records.ts.md) | The append-only log primitive: typed records, Log class with folds, schemas for audiences, and the tool-facing Role. |
+| [`index.ts`](log/index.ts.md)     | Entry of the append-only log part of memory-store. |
+| [`records.ts`](log/records.ts.md) | Append-only logs of typed records: every change is kept as a line and the current state is replayed from it. |
 
 ## Imports from
 
@@ -25,21 +25,33 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](log/records.ts.md#interface-Log) | class | ×4 | ×9 |  | `packages/memory-store/ts/log/records.ts:273-593` |
+| [`Log`](log/records.ts.md#interface-Log) | class | ×5 | ×11 |  | `packages/memory-store/ts/log/records.ts:273-593` |
+| [`record`](log/records.ts.md#interface-record) | function | ×4 | ×5 |  | `packages/memory-store/ts/log/records.ts:116-131` |
+| [`text`](log/records.ts.md#interface-text) | constant | ×4 | ×6 |  | `packages/memory-store/ts/log/records.ts:72` |
 | [`Action`](log/records.ts.md#interface-Action) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:141` |
 | [`Item`](log/records.ts.md#interface-Item) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:105` |
-| [`record`](log/records.ts.md#interface-record) | function | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:116-131` |
-| [`text`](log/records.ts.md#interface-text) | constant | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:72` |
-| [`line`](log/records.ts.md#interface-line) | constant | ×2 | ×7 |  | `packages/memory-store/ts/log/records.ts:71` |
+| [`line`](log/records.ts.md#interface-line) | constant | ×3 | ×10 |  | `packages/memory-store/ts/log/records.ts:71` |
 | [`Change`](log/records.ts.md#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:596-601` |
 | [`Field`](log/records.ts.md#interface-Field) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:35-46` |
 | [`json`](log/records.ts.md#interface-json) | function | ×1 | ×1 | Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. | `packages/memory-store/ts/log/records.ts:85` |
 | [`lines`](log/records.ts.md#interface-lines) | constant | ×1 | ×5 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:75-76` |
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:273-593` · class · ×4 files · ×9 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:273-593` · class · ×5 files · ×11 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
+```
+
+**`record`** · `packages/memory-store/ts/log/records.ts:116-131` · function · ×4 files · ×5 uses
+
+```ts
+export function record<F extends Fields>(name: string, definition: { describe: string; fields: F }): RecordType<F>
+```
+
+**`text`** · `packages/memory-store/ts/log/records.ts:72` · constant · ×4 files · ×6 uses
+
+```ts
+export const text
 ```
 
 **`Action`** · `packages/memory-store/ts/log/records.ts:141` · type · ×3 files · ×5 uses
@@ -54,19 +66,7 @@ export type Action
 export type Item<F extends Fields = Fields>
 ```
 
-**`record`** · `packages/memory-store/ts/log/records.ts:116-131` · function · ×3 files · ×4 uses
-
-```ts
-export function record<F extends Fields>(name: string, definition: { describe: string; fields: F }): RecordType<F>
-```
-
-**`text`** · `packages/memory-store/ts/log/records.ts:72` · constant · ×3 files · ×5 uses
-
-```ts
-export const text
-```
-
-**`line`** · `packages/memory-store/ts/log/records.ts:71` · constant · ×2 files · ×7 uses
+**`line`** · `packages/memory-store/ts/log/records.ts:71` · constant · ×3 files · ×10 uses
 
 ```ts
 export const line

@@ -1,6 +1,13 @@
 # `src/frontend/features/latex/present/presentParams.ts`
 
-?
+Defines the address of a presentation window: which PDF, which role and which sync channel it carries.
+
+Provides:
+- Building and parsing of the `/present` query, so opener and opened window agree on it
+- Opens a presentation window as a popup, null when the browser blocks it
+
+Invariants:
+- Building and parsing must name the same query parameters; an incomplete or unknown role parses to null
 
 ## Directory
 

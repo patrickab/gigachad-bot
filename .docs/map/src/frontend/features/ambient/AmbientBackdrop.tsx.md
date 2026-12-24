@@ -1,6 +1,25 @@
 # `src/frontend/features/ambient/AmbientBackdrop.tsx`
 
-?
+Draws the animated night ocean behind the whole app, or a plain grain when animation is turned off.
+
+One fixed canvas under everything, visible wherever the shell paints no surface of its own. The scene follows the composer of an empty conversation and stays where that left it. The sea itself comes from the `deepfocus-ambient` library; this file supplies colors and position and recovers from lost graphics contexts.
+
+Consumes:
+- The user's animated background setting and the theme's ink and paper colors
+- The newest scene anchor on screen, set by an empty conversation's composer
+- The baked sea video under `/ambient/`, fetched by `npm run ambient:fetch`; without it the sea is computed live
+
+Provides:
+- The app's backdrop, also registered as the shared ambient canvas
+
+Invariants:
+- Nothing is drawn until the setting is known, so a user who turned it off never sees it start
+- The color effect runs before the ocean effect, so the first frame has the theme's colors
+
+Facts:
+- A graphics context that stays lost for three seconds is replaced by a fresh canvas; a refused context is retried with growing waits up to a minute
+- Reduced motion gets a still picture
+- The light theme draws nothing when animation is off
 
 ## Directory
 

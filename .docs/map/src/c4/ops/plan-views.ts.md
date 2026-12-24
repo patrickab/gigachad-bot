@@ -1,6 +1,25 @@
 # `src/c4/ops/plan-views.ts`
 
-Planners that edit a view's `include`/`exclude` rules, and the follow-up that makes a gesture's visible effect match…
+Plans showing or hiding elements in a diagram view by editing the view's include and exclude rules.
+
+A view lists what it draws through rules, some of them wide, so adding or removing one name does not always have the visible effect the user asked for. After the edit a follow-up compares what the view really draws and, where needed, includes or excludes the element by name.
+
+Consumes:
+- A view's rules from the syntax tree and the set of elements it draws from the computed model
+
+Provides:
+- Edits that show or hide elements in a view
+- The follow-up operation the batch runner applies after adding, including or removing
+- Removal of single entries from a rule, also used when an element is deleted
+
+Invariants:
+- Only views the workspace calls editable are changed; those with filters or styles are refused
+
+Facts:
+- Including an excluded element first drops the exclusion; whether another rule then draws it is only known after a re-parse
+- Only a bare reference counts as naming an element; one with a selector such as `x.*` does not
+- A rule that loses an entry is rewritten from the kept entries joined by commas, so comments between them are lost
+- Including with descendants always appends a rule, even when the element is already named
 
 ## Directory
 

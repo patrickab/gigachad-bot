@@ -1,6 +1,19 @@
 # `src/frontend/features/latex/LatexBuildStatus.tsx`
 
-The LaTeX workbench's build status in the top bar: a dot and a few words, a failure opening the parsed TeX errors and…
+Top bar indicator of the LaTeX build: building, built or failed, with the TeX errors and log tail on click.
+
+Consumes:
+- The build state of the shared LaTeX build hook: running flag, last result, request failure
+
+Provides:
+- Tells a missing LaTeX installation apart from a failed build
+- Names an error's file only when it is not the shown file, relative to the project folder
+
+Invariants:
+- A request failure takes precedence over the last build result, both in the text and in the details
+
+Facts:
+- Only a problem state is clickable; before the first build nothing renders
 
 ## Directory
 

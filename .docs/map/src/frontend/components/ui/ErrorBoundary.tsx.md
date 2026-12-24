@@ -1,6 +1,18 @@
 # `src/frontend/components/ui/ErrorBoundary.tsx`
 
-?
+Catches a crash while drawing a part of the app and shows a message with a reload button in its place.
+
+It keeps one broken tab from taking the whole app down. The fallback also names the components where it broke, so a screenshot of it is enough to act on.
+
+Provides:
+- A fallback that remounts the children on click
+- The full error and component stack in the browser console
+
+State:
+- The caught error and its location, until reset
+
+Facts:
+- Resetting only renders the children again: a cause outside them brings the fallback straight back
 
 ## Directory
 

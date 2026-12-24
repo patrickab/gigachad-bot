@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/actions/actions-decisions.ts`
 
-The decisions namespace: `decisions.list`, a session's decisions in order, and `decisions.record`, a decision the…
+Actions to list a session's decisions and to record one the supervisor took on the owner's behalf
+
+The supervisor is the agent session that runs the factory for the owner, the human. Recording its own rulings lets the owner read and overrule them. The namespace's sentence in the tool description also holds the rule for which questions must go to the owner.
+
+Consumes:
+- The decision log of a session, named by parameter or by the calling session
+
+Provides:
+- A session's decisions in order, with the notice each one settled
+- Recorded decisions with the rejected alternative and an optional wave, task or record they belong to
+
+Invariants:
+- Recording declares no cause to settle, otherwise the agents' tool would log the same decision a second time
+- The decision and its alternative are each one non-empty line
+
+Facts:
+- The escalation rule lives here as prompt text; editing it changes when the supervisor asks the owner
+- Both actions are refused as invalid when no session is known
 
 ## Directory
 

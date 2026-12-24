@@ -1,6 +1,38 @@
 # `packages/agent-factory/src/plan/plan-landing.ts`
 
-A plan's landing (`plans.finish`, `actions-plans.ts`): its central branch, synced with its target and proven green,…
+Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it.
+
+A plan's waves merge into a central branch of the plan; this is the step that brings that branch to the repository's target branch. It syncs with the target, has the checks proven, merges, then writes the plan's report and owner notes and tells the supervisor. What stops it, such as a conflict or a failing check, becomes a fix wave instead of an error where possible.
+
+Consumes:
+- The plan's waves, all of them merged or cancelled, and a merged wave for each of its specifications in this repository
+- The proof of the central branch's tip: a recorded run of the gates
+- The merge step that waves and tasks use as well
+- The plan report and the plan card, handed in by the caller because they lie above this tier
+
+Provides:
+- The answer of `plans.finish`: landed, waiting for a proof, waiting for the target's checkout, or handed to a fix wave
+- The rule which waves a landing covers first, used for the owner notes and the card
+- A push and the repository's `after_land` hooks after a fresh landing
+
+Invariants:
+- One landing per plan at a time, across processes; the plan's state is read under that lock
+- The target is merged into the central branch and never rebased onto: other repositories pin its commits
+- At most three fix waves per plan; after that a stop fails the landing
+- The waves checked at the start are the ones the landing covers: a wave declared meanwhile must not count as landed
+
+State:
+- `landed` and `landing_failed` events in the plan's log
+- Uncommitted worktree changes that stop a sync are kept under `refs/factory/plans/<plan>/worktree-<n>`
+- The full output of a failed merge gate in `<factory home>/landings/`
+
+Facts:
+- Uncommitted files of the target's checkout that collide make the landing wait: nothing moves, and the supervisor is told once per central tip
+- A conflict fix moves the central branch to a commit that holds conflict markers, on which the fix task then works
+- Declaring a fix wave also records `landing_failed`, so that the plan's end counts as handled
+- A failed proof is never reused: once no fix wave is left, a new proof runs
+- A failed after-land hook start throws although the plan has landed; a failed report or owner notes are only told in the note
+- When the tip is on the target already, no report, card or push follows
 
 ## Directory
 
@@ -42,16 +74,16 @@ A plan's landing (`plans.finish`, `actions-plans.ts`): its central branch, synce
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LandingScope`](#interface-LandingScope) | type | ×1 | ×1 | What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. | `packages/agent-factory/src/plan/plan-landing.ts:45` |
-| [`PLAN_FIX_WAVES`](#interface-PLAN_FIX_WAVES) | constant | ×1 | ×1 | How many fix waves a plan's landing stops declare; past it a stop fails the landing. | `packages/agent-factory/src/plan/plan-landing.ts:102` |
-| [`PlanLanding`](#interface-PlanLanding) | interface | ×1 | ×2 | What `plans.finish` answers: landed (`alreadyLanded`, `push`), waiting for its `proof` or for the target checkout's… | `packages/agent-factory/src/plan/plan-landing.ts:85-95` |
-| [`finishPlan`](#interface-finishPlan) | function | ×1 | ×1 | Lands the central branch into the plan's target branch with the waves' landing (`mergeTask`): its tip proven green… | `packages/agent-factory/src/plan/plan-landing.ts:70-79` |
-| [`LandingCaller`](#interface-LandingCaller) | interface | ×0 | ×0 | What a landing needs of its caller: whom it reports to, and the plan's report and card, which lie above plan. | `packages/agent-factory/src/plan/plan-landing.ts:58-63` |
-| [`newlyCoveredWaves`](#interface-newlyCoveredWaves) | function | ×0 | ×0 | The waves a landing covers first: those declared after the plan's landing before. `plan` is the state read before this… | `packages/agent-factory/src/plan/plan-landing.ts:52-55` |
+| [`LandingScope`](#interface-LandingScope) | type | ×1 | ×1 | What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. | `packages/agent-factory/src/plan/plan-landing.ts:46` |
+| [`PLAN_FIX_WAVES`](#interface-PLAN_FIX_WAVES) | constant | ×1 | ×1 | How many fix waves a plan's landing stops declare; past it a stop fails the landing. | `packages/agent-factory/src/plan/plan-landing.ts:103` |
+| [`PlanLanding`](#interface-PlanLanding) | interface | ×1 | ×2 | What `plans.finish` answers: landed (`alreadyLanded`, `push`), waiting for its `proof` or for the target checkout's… | `packages/agent-factory/src/plan/plan-landing.ts:86-96` |
+| [`finishPlan`](#interface-finishPlan) | function | ×1 | ×1 | Lands the central branch into the plan's target branch with the waves' landing (`mergeTask`): its tip proven green… | `packages/agent-factory/src/plan/plan-landing.ts:71-80` |
+| [`LandingCaller`](#interface-LandingCaller) | interface | ×0 | ×0 | What a landing needs of its caller: whom it reports to, and the plan's report and card, which lie above plan. | `packages/agent-factory/src/plan/plan-landing.ts:59-64` |
+| [`newlyCoveredWaves`](#interface-newlyCoveredWaves) | function | ×0 | ×0 | The waves a landing covers first: those declared after the plan's landing before. `plan` is the state read before this… | `packages/agent-factory/src/plan/plan-landing.ts:53-56` |
 
 <a id="interface-LandingScope"></a>
 
-**`LandingScope`** · `packages/agent-factory/src/plan/plan-landing.ts:45` · type · ×1 files · ×1 uses
+**`LandingScope`** · `packages/agent-factory/src/plan/plan-landing.ts:46` · type · ×1 files · ×1 uses
 
 ```ts
 export type LandingScope
@@ -61,7 +93,7 @@ What a landing covers first: the ids of the waves no earlier landing covered, an
 
 <a id="interface-PLAN_FIX_WAVES"></a>
 
-**`PLAN_FIX_WAVES`** · `packages/agent-factory/src/plan/plan-landing.ts:102` · constant · ×1 files · ×1 uses
+**`PLAN_FIX_WAVES`** · `packages/agent-factory/src/plan/plan-landing.ts:103` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PLAN_FIX_WAVES
@@ -71,7 +103,7 @@ How many fix waves a plan's landing stops declare; past it a stop fails the land
 
 <a id="interface-PlanLanding"></a>
 
-**`PlanLanding`** · `packages/agent-factory/src/plan/plan-landing.ts:85-95` · interface · ×1 files · ×2 uses
+**`PlanLanding`** · `packages/agent-factory/src/plan/plan-landing.ts:86-96` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface PlanLanding
@@ -82,7 +114,7 @@ uncommitted files it collides with (`checkoutCollides`), or handed to its `fixWa
 
 <a id="interface-finishPlan"></a>
 
-**`finishPlan`** · `packages/agent-factory/src/plan/plan-landing.ts:70-79` · function · ×1 files · ×1 uses
+**`finishPlan`** · `packages/agent-factory/src/plan/plan-landing.ts:71-80` · function · ×1 files · ×1 uses
 
 ```ts
 export async function finishPlan(plan: string, caller: LandingCaller): Promise<PlanLanding>
@@ -94,7 +126,7 @@ the merge gates then run on. Then removes the waves' review worktrees.
 
 <a id="interface-LandingCaller"></a>
 
-**`LandingCaller`** · `packages/agent-factory/src/plan/plan-landing.ts:58-63` · interface · ×0 files · ×0 uses
+**`LandingCaller`** · `packages/agent-factory/src/plan/plan-landing.ts:59-64` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface LandingCaller
@@ -104,7 +136,7 @@ What a landing needs of its caller: whom it reports to, and the plan's report an
 
 <a id="interface-newlyCoveredWaves"></a>
 
-**`newlyCoveredWaves`** · `packages/agent-factory/src/plan/plan-landing.ts:52-55` · function · ×0 files · ×0 uses
+**`newlyCoveredWaves`** · `packages/agent-factory/src/plan/plan-landing.ts:53-56` · function · ×0 files · ×0 uses
 
 ```ts
 export function newlyCoveredWaves(plan: PlanState, waves: readonly WaveFile[]): WaveFile[]

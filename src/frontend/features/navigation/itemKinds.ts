@@ -61,6 +61,12 @@ export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind> = {
     location: (item) => ({ category: "diff", file: baseName(item.path) }),
     label: itemName,
   },
+  changelog: {
+    holdsFile: false,
+    activity: null,
+    location: (item) => ({ category: "changelog", file: baseName(item.path) }),
+    label: itemName,
+  },
   workbench: {
     holdsFile: true,
     activity: "edit",

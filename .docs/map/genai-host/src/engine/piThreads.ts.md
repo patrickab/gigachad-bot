@@ -1,6 +1,31 @@
 # `genai-host/src/engine/piThreads.ts`
 
-The Engine genai-host serves (contracts pi-only-engine, threads-store "What genai-host's engine serves from it"):…
+Shows threads of a retired agent engine next to the current ones, so every old thread keeps its id.
+
+The app once ran threads on another engine. Some were moved to Pi, the current engine, under a new session id; the rest are frozen and can only be read. This layer wraps the Pi engine and hides the difference: the rest of the system sees one engine and its own thread ids.
+
+Consumes:
+- A connected Pi engine
+- The store of moved and frozen threads, which it only reads
+
+Provides:
+- One engine in which moved threads answer under their old id and frozen threads can be listed, searched by title and read
+- A plain-words refusal for any attempt to continue or change a frozen thread
+
+Invariants:
+- Every place a Pi session id leaves this layer is translated back to the thread id, in summaries, events, transcripts and dialogs
+- A moved thread is never listed a second time under its Pi session id; only `harnessSessionId` keeps the Pi id
+- Lists are merged and paged here, newest first with ties by id, each thread once
+
+State:
+- The thread directory read from the store on first use, kept until the bridge reconnects
+
+Facts:
+- A change to the store shows only after a reconnect or restart
+- With the moved threads unreadable every call fails, because ids cannot be told apart; the next call tries again
+- With the frozen threads unreadable Pi's threads still work, but each call on one costs an extra lookup
+- Each list call reads Pi's whole matching listing before it cuts a page
+- Run hooks get Pi's session ids, not thread ids; genai-host registers none
 
 ## Directory
 
@@ -18,12 +43,12 @@ The Engine genai-host serves (contracts pi-only-engine, threads-store "What gena
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:87-337` |
-| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:67` |
+| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:89-347` |
+| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:69` |
 
 <a id="interface-PiThreadsEngine"></a>
 
-**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:87-337` · class · ×1 files · ×2 uses
+**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:89-347` · class · ×1 files · ×2 uses
 
 ```ts
 export class PiThreadsEngine implements Engine
@@ -31,7 +56,7 @@ export class PiThreadsEngine implements Engine
 
 <a id="interface-PiThreadsOptions"></a>
 
-**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:67` · type · ×0 files · ×0 uses
+**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:69` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiThreadsOptions

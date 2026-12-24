@@ -1,6 +1,32 @@
 # `src/frontend/features/conversation/tools/ToolCallRow.tsx`
 
-Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). The default tool row of the Pi…
+The default row for one tool call in a conversation: status and preview, expandable to its input and output.
+
+The chat and the agent thread transcript show every tool call this way unless the tool has a renderer of its own, and such renderers can reuse this row. Expanded, it also lists the calls a tool made while it ran, for example those of a codemode script.
+
+Consumes:
+- A tool call and its run in Pi's protocol shapes; the chat adapts its own calls to them
+- The state and nesting depth of nested calls from the threads domain code
+
+Provides:
+- Status of a call: running, done, failed or not run (no result and not streaming)
+- A clickable preview that opens a workspace file through the caller or a web page in a new tab
+- The last output line under a collapsed row while the tool runs
+- Highlighted code in place of the command line and full input, when the caller passes it
+
+Invariants:
+- The row is memoized by a hand-written comparison: a new prop, or a newly shown field of the call, must be compared there
+- The run, the stages and the nested calls are compared by identity: an update must arrive as a new object, and stable content must keep its object
+
+State:
+- The user's open or closed choice, which overrides the default, and whether the full input is shown
+
+Facts:
+- Only edit tools start open, all others start collapsed
+- Images in a result are not shown here; the thread transcript shows them outside the fold. An otherwise empty output with images shows nothing instead of "(no output)"
+- A diff shows only for a finished call that did not fail, in place of the text output
+- A file preview opens only when the caller passes a file opener; URL schemes other than http(s) are never clickable
+- Arguments are compared shallowly because streaming re-parses them on every frame
 
 ## Directory
 

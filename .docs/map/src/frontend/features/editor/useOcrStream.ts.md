@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/useOcrStream.ts`
 
-Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
+Streams the LaTeX a model reads from an image into editable text.
+
+Consumes:
+- The backend's OCR stream with token, done and error events
+
+Provides:
+- The text so far, a setter for corrections and whether the stream still runs
+- A new image or model restarts the stream; clearing the image or unmounting aborts it
+
+State:
+- The output text, local to the hook
+
+Facts:
+- A correction made during the stream is lost: the next token writes the whole streamed text again
+- An error event is appended to the output as text, while a thrown error ends the stream silently
+- The old output stays until the new stream's first token, so callers clear it themselves
 
 ## Directory
 

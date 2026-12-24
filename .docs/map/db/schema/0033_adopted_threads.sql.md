@@ -1,17 +1,17 @@
 # `db/schema/0033_adopted_threads.sql`
 
-Table of Pi-engine sessions adopted as threads of the owner login.
+Marks agent threads that had no owner in the engine and were given to the host's owner login.
 
-Written by ThreadOwners.adopt (Pi adoption path). Its only reader is ThreadOwners.adopted(), whose only caller is thread_imports.importable_sessions in the branch where the engine does not list sessions itself (t3).
+Sessions started in a terminal are known to the engine but to no user. Adopting one makes it a thread in the app without copying anything.
 
 Consumes:
-- agent_threads(thread_id)
+- The owner row of 0022_agent_threads.sql
 
 Provides:
-- adopted_threads(thread_id, adopted_at)
+- Which threads were adopted rather than created in the app
 
 Invariants:
-- The comment still says 'back on t3, an adopted session's file is offered and swept for import'
+- Written only by the thread owners library
 
 ## Directory
 

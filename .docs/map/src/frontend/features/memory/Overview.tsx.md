@@ -1,6 +1,15 @@
 # `src/frontend/features/memory/Overview.tsx`
 
-The Memory window's topic tree: one row per topic (name, descriptor, fact count), subtopics indented under their…
+The Memory window's start view: the tree of remembered topics and the form that creates a new one.
+
+Consumes:
+- The topic tree, with subtopics nested under their parents
+
+Provides:
+- Opening a topic and creating one, both handed to the caller
+
+Facts:
+- A topic is created by its full slash-separated path, e.g. `coding/python`, and needs a one-line descriptor
 
 ## Directory
 

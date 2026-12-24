@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/user_memory/index.ts`
 
-Library entry of the user_memory plugin, published as `memory-store/user-memory` (package.json `exports`).
+Library entry of the user memory: the reads, edits, agent tools, prompt block and pages other packages may import.
+Entry: Library entry `memory-store/user-memory`
+
+Published as `memory-store/user-memory`. User memory is the topic tree of lasting facts about the user that agents read and write.
+
+Consumes:
+- The modules beside it, whose public part it selects
+
+Provides:
+- The complete public API of the user memory plugin
+
+Invariants:
+- gigachad-bot imports this file as TypeScript source: no module behind it may import a non-TypeScript file or read one at import
+
+Facts:
+- The package's root entry does not reach user memory; it is available only through this entry
 
 ## Directory
 

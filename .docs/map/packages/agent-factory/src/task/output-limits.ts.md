@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/task/output-limits.ts`
 
-Output limits of a task's agent (coder, documenter), counted over its Pi session branch, without Pi or I/O.
+Decides when a task's agent has written too much output and must report or stop its round.
+
+Counts the output tokens in a coder's or documenter's session against two limits of the task's settings. The softer limit asks for a report to the supervisor; the harder one ends the round `blocked` after a last handoff text. The hosts that run the agent act on the answer; this file does no I/O.
+
+Consumes:
+- Session entries in Pi's shape: assistant messages with `usage.output`, `factory-round` entries and the limit messages told earlier
+- `outputReportTokens` and `outputStopTokens` of the task's settings
+
+Provides:
+- Which limit message is due now, and its text
+- Whether the current round is stopped, which makes the hosts refuse every tool call
+- The general span count, also used for the orchestrator's own output notice
+
+Invariants:
+- Counts derive only from the session's entries, so a restarted runner continues the same count
+- Each message is told once per span: a new round, and for the report also a file change or a report call, opens a new span
+- After the stop was told nothing further fires in that round
+
+Facts:
+- A limit that is absent or 0 never fires
+- The message that contains the span-opening call is not counted itself
+- A thread coder gets only the stop, never the report request; its active run's tokens are passed in because no entry holds them yet
+- The report tool's name is repeated here as a literal: renaming `factory_ask_supervisor` elsewhere breaks the report span silently
 
 ## Directory
 

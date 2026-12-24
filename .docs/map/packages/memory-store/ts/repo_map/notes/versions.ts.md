@@ -1,22 +1,30 @@
 # `packages/memory-store/ts/repo_map/notes/versions.ts`
 
-Stored versions of file notes: one add-only log per file, confirmations stored without text.
+Stores every version of each file's note in an append-only log per file, and reads them back.
 
-A version stores the note's text only when it differs from the text in force; every read answers each version with the text in force at it. Knows nothing of git.
+Notes live outside the repository, one log for each file path, so rewriting git history does not touch them. A confirmation is a version without text; reads fill in the text that was in force.
 
 Consumes:
-- memory-store Log and field constructors, through ts/plugin-kit.ts
-- repo_map/store.ts readStoreLog, prepareStoreForAppend
+- The append-only log of memory-store and the store directory resolved by the caller
 
 Provides:
-- latestNotes, orphanNotes, noteVersions, appendNote, noteContentOf, NoteBaseline, StoredNote, NoteContent, NoteAppend
+- The latest note of given paths, the full history of one path, and the notes whose file is gone
+- An append that decides under the log's lock whether the text is new or a confirmation
 
 Invariants:
-- The first version of a log must have text, else store_malformed
-- Equality of text is decided under the log's lock
+- The first version of a log holds text, else the read fails with store_malformed
+- Whether a version has text is decided by its summary alone, because the entry line is also null in a version with text and no entry
+- A read creates nothing; an append touches only the log of its own file
+- Knows nothing of git
+
+State:
+- notes/<path>.jsonl under the store directory, one log per file path
 
 Facts:
-- Same Log-wrapper, checked-read, prepare-store, appendWith and item-from-action shape as pages/overviews.ts
+- The log is read before the append so that a damaged log fails as store_malformed before anything is written
+- Logs whose confirmations repeat the text and logs from before the entry line existed are still read by the same rule
+- A new text part must be added to the stored fields, the comparison list and the readers of a version, else a change in it is taken for a confirmation or lost
+- Logs are opened one after the other so that a large tree does not open them all at once
 
 ## Directory
 

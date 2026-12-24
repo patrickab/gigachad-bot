@@ -435,7 +435,8 @@ describe("Project navigation", () => {
     const onItemOpen = vi.fn()
     const view = render(<Sidebar onItemOpen={onItemOpen} />)
     const code = within(view.getByLabelText("Projects"))
-    expect(await code.findByRole("button", { name: "Open diff for paper" })).toBeInTheDocument()
+    expect(await code.findByRole("button", { name: "Open changelog of paper" })).toBeInTheDocument()
+    expect(code.queryByRole("button", { name: "Open diff for paper" })).not.toBeInTheDocument()
     expect(code.queryByRole("button", { name: /New file in (paper|source)/ })).not.toBeInTheDocument()
     const project = openedProject(view)
 

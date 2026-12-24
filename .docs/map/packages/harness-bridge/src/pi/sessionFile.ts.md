@@ -1,6 +1,26 @@
 # `packages/harness-bridge/src/pi/sessionFile.ts`
 
-Reading a Pi session file: its header, its entries and the active branch, as Pi 1.11 writes them (contract pi-facts).
+Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
+
+Pi stores a conversation as a tree in a JSONL file: rewinding starts a new branch and leaves the old one in place. This file declares the parts of Pi's format the engine reads and gives the path that counts, on which the transcript is built.
+
+Consumes:
+- The session file format as Pi 1.11 writes it, declared by hand
+
+Provides:
+- The header and entries of a file, or the entries of a part of one
+- The active branch, root first
+- A stored custom message in the shape Pi streams it
+
+Invariants:
+- Pure: takes content, never a path
+- The leaf is the last entry line of the file
+
+Facts:
+- A line that is no JSON entry is skipped, as Pi does with one cut off mid-write; a missing header rejects `invalid_input`
+- The branch walk stops at a repeated id, so a file with cyclic parent links still ends
+- Entries are checked only for a type and an id; their other fields are trusted as declared
+- A nested call's arguments are absent when Pi kept only their size, and its error text is cut to 500 characters
 
 ## Directory
 
@@ -19,6 +39,7 @@ Reading a Pi session file: its header, its entries and the active branch, as Pi 
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionFiles.ts`](service/sessionFiles.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
+- [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](transcriptItems.ts.md)
 
 ## Interfaces
@@ -28,8 +49,8 @@ Reading a Pi session file: its header, its entries and the active branch, as Pi 
 | [`PiEntry`](#interface-PiEntry) | type | ×5 | ×31 |  | `packages/harness-bridge/src/pi/sessionFile.ts:113` |
 | [`activeBranch`](#interface-activeBranch) | function | ×4 | ×5 | The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. | `packages/harness-bridge/src/pi/sessionFile.ts:131-141` |
 | [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:40-49` |
+| [`PiImageBlock`](#interface-PiImageBlock) | type | ×3 | ×9 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:23` |
 | [`PiSessionHeader`](#interface-PiSessionHeader) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/sessionFile.ts:12-19` |
-| [`PiImageBlock`](#interface-PiImageBlock) | type | ×2 | ×8 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:23` |
 | [`PiMessage`](#interface-PiMessage) | type | ×2 | ×11 |  | `packages/harness-bridge/src/pi/sessionFile.ts:87` |
 | [`PiUsage`](#interface-PiUsage) | type | ×2 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:27-34` |
 | [`parseEntries`](#interface-parseEntries) | function | ×2 | ×3 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:126-128` |
@@ -76,6 +97,16 @@ The entries from the root to the leaf (the last entry), following `parentId`; `[
 export type PiAssistantMessage
 ```
 
+<a id="interface-PiImageBlock"></a>
+
+**`PiImageBlock`** · `packages/harness-bridge/src/pi/sessionFile.ts:23` · type · ×3 files · ×9 uses
+
+```ts
+export type PiImageBlock
+```
+
+`data`: base64.
+
 <a id="interface-PiSessionHeader"></a>
 
 **`PiSessionHeader`** · `packages/harness-bridge/src/pi/sessionFile.ts:12-19` · type · ×3 files · ×5 uses
@@ -83,16 +114,6 @@ export type PiAssistantMessage
 ```ts
 export type PiSessionHeader
 ```
-
-<a id="interface-PiImageBlock"></a>
-
-**`PiImageBlock`** · `packages/harness-bridge/src/pi/sessionFile.ts:23` · type · ×2 files · ×8 uses
-
-```ts
-export type PiImageBlock
-```
-
-`data`: base64.
 
 <a id="interface-PiMessage"></a>
 

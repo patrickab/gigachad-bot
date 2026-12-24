@@ -1,6 +1,13 @@
 # `src/frontend/features/factory/items.ts`
 
-?
+Defines how a workspace tab names a factory board or one of its tasks, and reads that name back
+
+Provides:
+- The path format of factory tabs: the repository path for a board, `<taskId>@<repo path>` for a task
+
+Invariants:
+- Repository paths must be absolute: the leading slash is what keeps a path containing `@` from reading as a task
+- Task ids must not contain `@` or `/`
 
 ## Directory
 

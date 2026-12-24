@@ -1,6 +1,23 @@
 # `packages/completion-bridge/src/omp/index.ts`
 
-Entry `completion-bridge/omp`: Anthropic chat completions through `omp auth-gateway`.
+Adapter that runs Anthropic chat completions through the OMP command-line tool's local gateway.
+Entry: Package entry `completion-bridge/omp`: creates the OMP adapter
+
+OMP sends subscription requests as its own client, which Pi's SDK alone does not, so Anthropic models go through it when it is installed. The adapter starts OMP's services on the first call, forwards the request to the local gateway and hands back its answer.
+
+Consumes:
+- The gateway's OpenAI-compatible endpoint on loopback, with the bearer token the services provide
+
+Provides:
+- A completion adapter, or nothing when OMP or its credential store is missing or it is switched off
+- Upstream errors with their status and their whole JSON body
+
+Invariants:
+- Request and answer pass through as they are: no field is validated, added or dropped
+- An aborted call stops waiting for the services, but their start goes on for the next call
+
+Facts:
+- The gateway answers 200 to a stream before it asks the provider, so a refused streamed request arrives as a role-only chunk and a failure without a status, not as a rejection
 
 ## Directory
 

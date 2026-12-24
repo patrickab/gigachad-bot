@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/task/tasks.ts`
 
-The factory's own list of tasks, kept outside any Pi session: one JSON file per task, `<factoryHome>/tasks/<id>.json`.
+Stores the factory's list of tasks, one JSON record per task, and each task's lock.
+
+The record says which repository, branch, session, wave and plan a task belongs to, so any process can find it. How the task is doing is not stored here: that comes from its session log.
+
+Consumes:
+- The factory's home directory
+
+Provides:
+- Reading, writing, listing and removing task records
+- The lock that whoever checks a task's state and then acts on it must hold
+- The rules for tags, which group tasks by path-like prefixes
+
+Invariants:
+- A spawned runner holds the task's lock until it exits
+- The id in a record must match its file name, and only UUID-shaped ids are read, so an id never holds a path separator
+
+State:
+- `<factoryHome>/tasks/` holds `<id>.json`, `<id>.log` for the runner's output and `<id>.lock`
+
+Facts:
+- Listing skips invalid records silently, while reading one by id throws
+- Removing a task keeps its branch and its session file
+- A record without a role is a coder's
+- The stored start command is sent again when a task that never reached a state is retried
+- Finding a task by its session reads every record
 
 ## Directory
 

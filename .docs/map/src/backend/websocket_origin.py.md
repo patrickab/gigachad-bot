@@ -1,6 +1,23 @@
 # `src/backend/websocket_origin.py`
 
-Which browser origins may reach the host (terminals, file watching, Jupyter kernels): WebSocket upgrades and changing…
+Decides which web pages may open sockets or send changes to the backend, to stop hostile sites.
+
+Identity comes from the network, not a cookie, so any page the user visits carries their login. CORS keeps such a page from reading answers but not from sending requests or opening a WebSocket, and a terminal socket is code execution on the host. These checks close that gap.
+
+Consumes:
+- The allowed origins and the desktop app's origin from the settings
+- The browser headers `Origin` and `Sec-Fetch-Site`
+
+Provides:
+- A check for WebSocket upgrades, optionally with host access
+- A route dependency answering 403 to cross-site requests
+
+Invariants:
+- A request that changes something needs a trusted `Origin`; a missing one is accepted only for reads not flagged cross-site
+- A WebSocket without `Origin` is refused
+
+Facts:
+- While the origin list is the `*` default, only loopback pages and the desktop app are trusted: `*` does not open these checks
 
 ## Directory
 

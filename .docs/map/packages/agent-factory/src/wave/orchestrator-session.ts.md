@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/wave/orchestrator-session.ts`
 
-A wave's orchestrator session as a look reads it (`readWaveOrchestrator`): its turns with their calls, answers and…
+Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions.
+
+The orchestrator is the agent that plans a wave and steers its coders. The wave views, the orchestrator listings and the plan report use this reading to show what it did and what it is doing now. It only reads; running the turns is orchestrator.ts's work.
+
+Consumes:
+- The session's entries, in one shape whether they come from a Pi session file or an engine thread's transcript
+- The wave's log: orchestrator launches carry what each turn works on, task events give the asking task's id
+- The lock in the orchestrator's directory that is held while a turn runs
+
+Provides:
+- One read of the session per look, null before the first turn
+- Per coder question the text that actually reached the coder, empty when nothing was sent
+- The test whether a call adds tasks to the wave, shared with the wave's role figures
+
+Invariants:
+- An answer is only what the turn sent the asking task with tasks.message, and a refused call delivered nothing; the turn's last message reaches no coder
+- What a turn works on comes from the recorded launches, never from the prompt text
+
+Facts:
+- The running turn is the latest launch's while the turn lock is held, which also holds before its prompt reaches the session file
+- A user message starts a new turn; entries before the first one are dropped
+- A tasks.message call may name the task by key, by id, or by a prefix of the id
 
 ## Directory
 

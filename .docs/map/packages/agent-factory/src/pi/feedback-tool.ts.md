@@ -1,6 +1,21 @@
 # `packages/agent-factory/src/pi/feedback-tool.ts`
 
-The tool `feedback {kind, what, cost?, suggestion?}`: an agent reports a problem that cost runtime or context.
+The tool with which factory agents report problems that cost them time or context
+
+Agents notice waste in the factory's work, such as needless reading, waiting or guessing. This tool lets them report it when it happens without interrupting their work, and files the report with the plan they work for.
+
+Consumes:
+- From its caller: the role and which task, wave and plan the session belongs to
+
+Provides:
+- A stored feedback entry in the plan's feedback log; the call returns at once and wakes nobody
+- A Pi-free specification and recorder, from which the thread version of the tool is built
+
+Invariants:
+- A session that holds neither task nor wave is refused
+
+Facts:
+- The entry is also kept in the tool result's details, so it survives in the session when there is no plan store
 
 ## Directory
 

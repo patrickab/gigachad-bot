@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/stats/insights-runtime.ts`
 
-The `runtime` section of the `insights` answer (contract insights-sections): each covered wave's wall time split into…
+Splits each wave's elapsed time into what it was spent on: agents, queues, checks, reviews, answers and landing.
+
+Many things overlap while a wave (one batch of tasks) runs, so every moment is given to exactly one activity by a fixed precedence. The result answers where the time of a wave went, next to the raw durations of its checks and their steps.
+
+Consumes:
+- Time spans, gate runs and launches from the run facts
+- Each wave's start and end from insights.ts
+
+Provides:
+- Per covered wave and in total: milliseconds and share per activity, gate times by kind, step times by name
+
+Invariants:
+- The parts sum exactly to the wall time; what no interval covers is `unaccounted`
+- The order of `RUNTIME_PARTS` is the precedence: reordering it changes the figures
+- A wave the run facts do not cover gets null, not zeros
+
+Facts:
+- Agent time before the first coder or documenter launch counts as orchestrating; when none launched, all of it does
+- Gate and step times are raw sums, not cut to the wall time: parallel gates overlap, so they can exceed it
+- Over all waves, gates run for a plan outside any wave are added to the total's gates and steps only, not to its time parts
 
 ## Directory
 

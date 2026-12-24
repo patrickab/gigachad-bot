@@ -1,6 +1,15 @@
 # `src/frontend/features/chat/composer/ComposerControls.tsx`
 
-?
+The message box's two menus: "+" for attaching things and the switches for the chat's tools.
+
+Consumes:
+- The tool table and the enabled tools of the tab's chat
+
+Provides:
+- The attach menu and the tools menu
+
+Facts:
+- The attach menu closes before it runs an entry, the tools menu stays open while toggling
 
 ## Directory
 

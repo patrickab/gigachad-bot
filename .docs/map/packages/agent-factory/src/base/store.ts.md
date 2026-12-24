@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/base/store.ts`
 
-The memory store: the one place that calls the `memory-store` library in-process.
+The factory's access to memory stores, where plans, briefs and their facts are kept.
+
+It wraps the memory-store library so that a failed write becomes a factory error that names what failed, and a missing entry a plain empty answer.
+
+Consumes:
+- The memory-store library, called in-process
+- `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`
+
+Provides:
+- Writes that throw naming each failed operation
+- Reads that answer null or an empty list for something that does not exist
+
+Invariants:
+- Only a missing store, path or undeclared directory counts as not there; a corrupt file is an error
+- No heavy imports: the task runner and the scout's Pi process load this file
+
+Facts:
+- Operations that succeeded stay applied when others in the same call fail
+- Reading several entries splits one rendered text at its `## <path>` headers in order, so it depends on the library's text format
 
 ## Directory
 

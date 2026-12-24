@@ -10,26 +10,31 @@
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`action.ts`](actions/action.ts.md)                         | An action as one typed value: `action()` declares its JSON (summary, help, params, mutates, repair) beside its run,… |
-| [`actions-brainstorm.ts`](actions/actions-brainstorm.ts.md) | The brainstorm namespace: the views' access to the repository's brainstorm (`brainstorm.ts`) as the human role `user`,… |
-| [`actions-contexts.ts`](actions/actions-contexts.ts.md)     | The contexts namespace: `contexts.get`, the recorded first contexts of an agent, by its handle (contract… |
-| [`actions-contracts.ts`](actions/actions-contracts.ts.md)   | The contracts namespace: `contracts.apply`, parts of a contract changed and the waves listing it told (`contracts.ts`). |
-| [`actions-decisions.ts`](actions/actions-decisions.ts.md)   | The decisions namespace: `decisions.list`, a session's decisions in order, and `decisions.record`, a decision the… |
-| [`actions-gates.ts`](actions/actions-gates.ts.md)           | The gates namespace: `gates.prove`, a branch's merge_gates proven in the background (`gates-prove.ts`), and the notices… |
-| [`actions-grants.ts`](actions/actions-grants.ts.md)         | The grants namespace: the CLI-only steps through which a thread outside the factory's process (a gigachad thread)… |
-| [`actions-help.ts`](actions/actions-help.ts.md)             | The help namespace: one action's full text, or every action one line each, rendered by `agentActions` (`action.ts`). |
-| [`actions-insights.ts`](actions/actions-insights.ts.md)     | The insights namespace: `insights`, the waves' tables aggregated (`stats/insights.ts`, contracts insights-answer and… |
-| [`actions-map.ts`](actions/actions-map.ts.md)               | The map namespace: `map.agentView`, what an agent of a role sees of a repository's map (`agentMapView`), part by part… |
-| [`actions-notices.ts`](actions/actions-notices.ts.md)       | The notices namespace: the notifier's look in the core (contract plugin-calls). `notices.pending` claims what is due to… |
-| [`actions-plans.ts`](actions/actions-plans.ts.md)           | The plans namespace: `plans.finish`, `plans.get`, `plans.report` and `points.close` over the plan's domain… |
-| [`actions-release.ts`](actions/actions-release.ts.md)       | The release namespace: `release.status`, the factory's release against its repository's master, and `release.promote`,… |
-| [`actions-scouts.ts`](actions/actions-scouts.ts.md)         | The scouts namespace: `scouts.start` and `scouts.get` over the scout domain (`scouts.ts`), and the notice of an ended… |
-| [`actions-settings.ts`](actions/actions-settings.ts.md)     | The settings namespace: what a repository is set up with: models, repositories, branches, settings, `factory.yaml`. |
-| [`actions-tasks.ts`](actions/actions-tasks.ts.md)           | The tasks namespace: every `tasks.*` action over the task's steps (`task-steps.ts`, `wave/wave-task-steps.ts`), the… |
-| [`actions-waves.ts`](actions/actions-waves.ts.md)           | The waves namespace: every `waves.*` action over the wave's steps (`wave-declare.ts`, `wave-update.ts`,… |
-| [`actions-workspaces.ts`](actions/actions-workspaces.ts.md) | The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced, landed,… |
-| [`factory-tool.ts`](actions/factory-tool.ts.md)             | The `factory` tool as Pi offers it: description, schema and answer, built from `ACTIONS`. |
-| [`namespaces.ts`](actions/namespaces.ts.md)                 | The namespace modules (`action.ts`), one line each: settings, tasks, waves first, then the others sorted. Their order… |
+| [`action.ts`](actions/action.ts.md)                         | Defines what a factory action is, plus the parameter schemas, helpers and help text all actions share |
+| [`actions-brainstorm.ts`](actions/actions-brainstorm.ts.md) | Actions to read, edit and open a repository's brainstorm: its ideas, questions, decisions, plans and specifications |
+| [`actions-contexts.ts`](actions/actions-contexts.ts.md)     | Action that shows what an agent was given at each launch: its first context, part by part, and its cache share |
+| [`actions-contracts.ts`](actions/actions-contracts.ts.md)   | Action that changes one part of a plan's contract and tells the waves that work by it |
+| [`actions-decisions.ts`](actions/actions-decisions.ts.md)   | Actions to list a session's decisions and to record one the supervisor took on the owner's behalf |
+| [`actions-gates.ts`](actions/actions-gates.ts.md)           | Action that runs a branch's merge checks in the background, and the notice of how that run ended |
+| [`actions-grants.ts`](actions/actions-grants.ts.md)         | Command-line actions that let a chat thread outside the factory act as its supervisor, by issuing access grants |
+| [`actions-help.ts`](actions/actions-help.ts.md)             | Action that explains the factory's actions: a one-line list of all of them, or one in full |
+| [`actions-insights.ts`](actions/actions-insights.ts.md)     | Action that answers aggregated figures of the factory's waves: cost, time, outliers, failures and trends |
+| [`actions-map.ts`](actions/actions-map.ts.md)               | Action that previews which parts of a repository's map an agent role gets, with token estimates |
+| [`actions-notices.ts`](actions/actions-notices.ts.md)       | Actions with which the Pi plugin fetches the notices due to a session, each delivered only once |
+| [`actions-plans.ts`](actions/actions-plans.ts.md)           | Actions to land a finished plan, read its state and cost report, and settle its open points |
+| [`actions-release.ts`](actions/actions-release.ts.md)       | Actions to check whether the factory's own installed release is out of date and to promote a newer one |
+| [`actions-scouts.ts`](actions/actions-scouts.ts.md)         | Actions to send a read-only scout that answers a question about the code, and to read its report |
+| [`actions-settings.ts`](actions/actions-settings.ts.md)     | Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml |
+| [`actions-tasks.ts`](actions/actions-tasks.ts.md)           | Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them |
+| [`actions-waves.ts`](actions/actions-waves.ts.md)           | Actions on waves, groups of tasks built on one branch: declare, extend, inspect, retry, change, message, cancel |
+| [`actions-workspaces.ts`](actions/actions-workspaces.ts.md) | Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release |
+| [`factory-tool.ts`](actions/factory-tool.ts.md)             | Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer |
+| [`namespaces.ts`](actions/namespaces.ts.md)                 | Collects all factory actions into one table and runs any of them by name after checking its parameters |
+
+## Entry points
+
+- [`packages/agent-factory/src/actions/factory-tool.ts`](actions/factory-tool.ts.md) — The `factory` tool call of the supervisor and of a wave's orchestrator
+- [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md) — Every factory action, called by name with JSON parameters
 
 ## Imports from
 

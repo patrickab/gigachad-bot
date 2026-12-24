@@ -1,6 +1,16 @@
 # `src/frontend/features/mobile/canvas/CanvasList.tsx`
 
-The phone's canvas channel list (`/m/canvases`): the global canvases, then each project's, grouped by project.
+The phone's list of canvases, the global ones first and then each project's.
+
+Consumes:
+- The shared project and document lists of the data layer, kept current while the list is shown
+
+Provides:
+- The rule that a document is a canvas when its path ends in `.canvas`, and the name it is listed under
+
+Facts:
+- Archived projects and projects without canvases are left out
+- One project's failed document list shows its own error and leaves the others visible
 
 ## Directory
 

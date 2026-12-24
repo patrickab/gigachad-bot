@@ -1,25 +1,33 @@
 # `packages/agent-factory/src/wave/wave-build.ts`
 
-The wave runner's look for orchestrating and building waves: starts tasks, task reviews and the orchestrator turn due.
+Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns
 
-Each look hands over verdicts, starts what may start, starts in the background the review of every task due whose review job does not run (reviews of different tasks run together), and, when no `turn` background job runs, picks one orchestrator turn: a coder's open question first, then a ruling, the orchestrating turn, a relay. After a question turn it reads the task anew and escalates to the supervisor only a question still waiting and not passed on.
+A wave is a group of coding tasks that share one branch; its orchestrator is the agent that writes and rules on those tasks. The wave's runner process looks here again and again until the wave can move on to its final review. Each look hands out finished review verdicts, starts tasks that are free to start, and launches task reviews and at most one orchestrator turn in the background, so a slow agent never holds up a start.
 
 Consumes:
-- wave log and task views
-- orchestrator.ts turns
-- review-each.ts dueReviews and handOverVerdicts
-- wave-process background jobs (`turn`, `reviewJob(taskId)`)
+- The wave's folded log and its tasks' live states, read anew at each look
+- The plan's document and the effect of an orchestrator's closing, handed down by the runner entry because plan/, pi/ and actions/ lie above wave
+- The gate proof of the wave's base: no task starts before it passed
 
 Provides:
-- build(): one look of the wave runner
-- rule(): a ruling turn
+- One look at an orchestrating or building wave, answering whether to look again, wait for a poke or rest
+- The ruling turn of the orchestrator on a blocked task, or with no task on the wave's own rejection or failed suites
+- The decision when queued handoffs, syncs, messages and contract changes are worth waking the orchestrator for
 
 Invariants:
-- Only one `turn` job per wave runs at a time (isJobRunning('turn')): a coder's question waits for the running orchestrating, ruling or relay turn
-- At most one review job per task (isJobRunning(reviewJob(taskId))); a build step never starts a second review of a task whose review runs
-- isOpenQuestion (picker) = isWaitingOnQuestion (waiting_answer, no live runner, a question) and no orchestrator note on the task since its state entry
-- After a turn not cut short the task's state decides first: same question (same task id and `at`) still waiting -> one 'gave no answer' orchestrator note unless passed on; no longer waiting -> the coder's answer_wait span, also when it was passed on first
-- The factory never sends tasks.message for the orchestrator; build takes no factory tool
+- A wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it is stacked on has merged
+- Orchestrator turns are picked in a fixed order: a coder's question, a ruling, the orchestrating turn, a relay turn
+- No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave
+- An orchestrating wave never blocks on a failed proof or a failed launch; that is left to its building stage
+- A ruling's closing is logged before the ruling event, so the plan report reads the closing as it stands after the ruling
+
+Facts:
+- The factory never answers a coder's question itself: one the orchestrator left open gets a note to the supervisor
+- A task still in waiting_answer while a runner delivers the answer counts as answered: the message call returns before the state changes
+- Supervisor messages and contract changes wake the orchestrator at once; handoffs wait until a decision nears, 10 minutes at most; syncs have no time limit
+- Started tasks stacked on a cancelled task are cancelled too; the note about it doubles as the marker that stops a second cancel
+- A turn that ends without tasks keeps the wave orchestrating and resting until waves.message answers the orchestrator's question
+- A goal changed during a turn keeps the wave orchestrating instead of letting it build on the old goal
 
 ## Directory
 
@@ -57,6 +65,7 @@ Invariants:
 | --- | --- | --- | --- | --- | --- |
 | [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:52-89` |
 | [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:321` |
+| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to… | `packages/agent-factory/src/wave/wave-build.ts:371-383` |
 | [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:359-364` |
 | [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:287-302` |
 
@@ -79,6 +88,18 @@ them, once); an orchestrating wave that awaits the supervisor's answer rests unt
 ```ts
 export const findingLine
 ```
+
+<a id="interface-recordChangelog"></a>
+
+**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:371-383` · function · ×1 files · ×1 uses
+
+```ts
+export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[], recordClosing: RecordClosing): Promise<void>
+```
+
+Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to
+`waveLanding`'s fallback, it never holds back the merge. Nothing for a wave without an orchestrator, nor where
+`factory.yaml` keeps no changelog.
 
 <a id="interface-rule"></a>
 

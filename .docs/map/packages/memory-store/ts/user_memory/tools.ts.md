@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/user_memory/tools.ts`
 
-The user_memory plugin's four agent tools: definitions for MCP and one call entry (contracts user-memory-plugin and…
+Defines the four tools through which agents list, read, save and edit the user memory, and runs their calls.
+
+Sits between a tool server and the memory: it checks the model's arguments, calls the reads or the editor and turns the answer into text. It holds no memory logic itself.
+
+Consumes:
+- A call's context: the store root and the `actor` recorded as author of each change
+- The reads and the editor of user memory
+
+Provides:
+- Tool definitions with JSON schemas, usable for MCP
+- One call function answering text and an error flag
+
+Invariants:
+- A bad call, unknown topic, conflict or busy store is answered as a `failed` line; only a corrupt log or an unexpected error rejects
+- The validator supports only the schema keywords declared here: a new keyword in a tool schema is not checked until added to it
+
+Facts:
+- The error flag is true as soon as one line failed, even when other edits of the call were applied
+- The tool's `create_topic` op is the editor's `create`; all other ops pass through unchanged
+- Which fields each edit needs is checked by the editor, the tool schema only knows the union of all fields
+- Saving a fact to a named topic answers the topic's facts; saving to the inbox answers only the result line
 
 ## Directory
 

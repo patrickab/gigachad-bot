@@ -10,7 +10,7 @@
 
 | Name                               | Description |
 | ---------------------------------- | --- |
-| [`routes.ts`](memory/routes.ts.md) | The Memory window's routes (contract user-memory-wiring, "genai-host Memory routes"): a thin translation of HTTP to… |
+| [`routes.ts`](memory/routes.ts.md) | HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics. |
 
 ## Imports from
 

@@ -1,6 +1,20 @@
 # `packages/agent-factory/src/actions/actions-release.ts`
 
-The release namespace: `release.status`, the factory's release against its repository's master, and `release.promote`,…
+Actions to check whether the factory's own installed release is out of date and to promote a newer one
+
+The factory runs from a released copy of its own repository, not from the working checkout. These actions compare that copy with master and switch it in the background once the scenario tests pass.
+
+Consumes:
+- The factory's own repository; any other one is refused
+
+Provides:
+- The release status, including whether a promotion is possible now
+- A promotion started in the background
+
+Facts:
+- Promotion is refused while any task, wave or other promotion runs
+- The start answers at once; the outcome is read from the status
+- Open Pi sessions keep the release they started with until reloaded
 
 ## Directory
 

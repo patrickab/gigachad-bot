@@ -1,6 +1,21 @@
 # `src/frontend/features/factory/waveTree.ts`
 
-The board's waves. Consumes the factory's waves (`waves.list`), provides the column a wave's container sits in…
+Decides which board column a factory wave belongs to and nests waves by track and milestone
+
+A wave is a group of tasks reviewed and merged together; its tag, such as `plugin/m1/w1`, names the track and milestone it belongs to. The board uses this to place the waves and to total their progress and spend.
+
+Consumes:
+- The factory's wave records: stage, interruption, tag and usage
+
+Provides:
+- A tree of tag prefixes with the number of waves, merged waves and summed usage at each level
+
+Facts:
+- A building wave has no column until one of its tasks is done: until then only its task cards show
+- `waiting` is not a column of its own: the board draws it at the top of Working
+- Any stage not listed counts as merging, so a new factory stage lands there
+- The tree is built per column, so a track's counts cover only its waves in that column
+- Names sort numbers by value: `w2` comes before `w10`
 
 ## Directory
 

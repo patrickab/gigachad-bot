@@ -497,6 +497,30 @@ const result = await engine.injectContext(session.id, {
 - `injectContext`: `injectContext` works on the harness's sessions
 - `idleContext`: `react: false` adds context to an idle session without a turn; it also keeps an injection an interrupt overtakes
 
+### Ask on the side (`btw`)
+
+`btw` reuses the agent's entire context to create output on cached input, without adding to its conversation.
+
+```ts
+const result = await engine.btw(session.id, { message: [{ type: "text", text: "Write the commit message of your changes." }] });
+// result: { status: "completed", text, output?, usage } | { status: "failed", reason, message, usage }
+```
+
+- For output the agent needs not remember: a commit message, a changelog entry, a title, a status summary. A decision or a finding it must act on goes through `send` or `injectContext`
+- No tool runs, by design: an agent whose tools acted without a trace in its history would be surprised by its own changes. A model that calls one gives `failed` / `tool_call`
+- `outputSchema` as in `send`, the value in `output`
+- `usage` is in no turn's or session's usage: the caller counts it
+- Cheap only while the provider's prompt cache is warm: a session at rest for long pays for its whole context again
+- On Pi the request repeats the session's last one. In a process that sent none yet it is built from the session file, so what extensions edit in each request (a pruned context) is not applied
+
+### Hand off (`handoff`)
+
+`engine.handoff(session.id, { schema, message? })` gives the session's work as a value of `schema`; each harness decides how it asks its agent.
+
+- `runRole` and `awaitHandoff` take the turn's final message as the handoff and call it only when that is missing or invalid, so a normal run costs no extra model call
+- On Pi it is a `btw`: the same limits apply
+- `usage` is in no turn's usage: `runRole` hands it to `onHandoffUsage`
+
 ### On Pi (`harness-bridge/pi`)
 
 - `pi-bare` declares `injectContext` and `idleContext`: `react: false` on an idle session answers `{ into: "idle" }`, and an injection an interrupt overtakes is kept without a turn and read with the next one
@@ -582,6 +606,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `fork` | `fork.ts` | `fork` |
 | `delete` | `sessionDeletion.ts` | `deleteSession` |
 | `usage` | `usageMeters.ts` | `usage`: no meters (see "Limits") |
+| `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 
 Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder; rewrites the `cwd` of its file's header), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).

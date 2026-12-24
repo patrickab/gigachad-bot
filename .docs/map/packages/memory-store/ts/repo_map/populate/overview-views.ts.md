@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/repo_map/populate/overview-views.ts`
 
-What the overviews pass knows about directories: which need an overview, the predicted candidates of a run, the view…
+Decides which directories need an overview and prepares the text a scout reads to write one.
+
+Scouts (read-only agents) write overviews from the map alone, without opening source. The prepared text therefore holds the map's own view of a directory plus its file notes, its import links and the descriptions of its subdirectories.
+
+Consumes:
+- The whole-map snapshot and the map's own rendering of a full directory view
+
+Provides:
+- Which directories need an overview, the texts shown to writers and groups of directories near a token target
+- A prediction of the directories a run would ask for
+
+Invariants:
+- Directory paths follow the map: the root is the empty string, with no leading ./ and no trailing slash
+- A group holds consecutive directories in path order; only a single directory larger than the target exceeds it
+
+Facts:
+- A free-prose overview without a summary counts as missing and is asked for again
+- The prediction adds every ancestor of a directory that needs an overview, because writing a child makes its parent stale
+- Token counts are characters divided by four, not measured as in the notes pass
+- Files without a note contribute no note section, so overviews are better written after the notes
 
 ## Directory
 

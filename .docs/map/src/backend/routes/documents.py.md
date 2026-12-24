@@ -1,6 +1,31 @@
 # `src/backend/routes/documents.py`
 
-Document routes for the file-tree document feature.
+HTTP API for the documents of projects and for loose notes: list, write, upload, move, rename and remove.
+
+A document is either a file stored in the app's database or a file on a mounted host folder that a project refers to. The file tree in the sidebar works through these routes; it passes back the opaque keys they handed out. Rules on where a document lives and how references follow it belong to the document service.
+
+Consumes:
+- Project store: which documents a project lists.
+- Document and asset stores of the user: content of stored files and of library PDFs.
+- File roots: the mounted host folders a document may live in.
+- Jupyter service: a notebook's kernel follows a rename on disk and is shut down on removal.
+
+Provides:
+- Listings that also hold every architecture source of the project.
+- Rename and move keep chats, canvases and other projects pointing at the document.
+- Removal reports the keys and paths really deleted; a mounted file that was only unlinked is not among them.
+- Uploaded PDFs are queued for text extraction, whose Markdown joins the project's files.
+
+Invariants:
+- A document is deleted only once nothing else references it; until then removal only unlinks it from the project.
+- An empty project slug means the loose notes outside any project.
+
+Facts:
+- Listing a project can write: a mounted file that moved is followed and the project's reference rewritten.
+- Images pasted into a canvas stay stored but are hidden from listings by their `pasted-` name prefix.
+- References under the architecture prefix are skipped in listings, because the architecture workspace is the source of truth for them.
+- Handlers are plain functions on purpose: FastAPI runs them in its threadpool, so blocking IO does not stall the event loop.
+- Copies in Nextcloud are a convenience the app never reads back.
 
 ## Directory
 

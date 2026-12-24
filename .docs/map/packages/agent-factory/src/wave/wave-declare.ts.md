@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/wave/wave-declare.ts`
 
-Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
+Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one
+
+A wave is a group of coding tasks sharing one branch that lands on a target branch as a unit. This is what the waves.start and waves.add actions run: it checks the request, fixes the settings the wave will use for its whole life, creates its branch and log and wakes its runner process. Plan-specific steps are passed in by the caller because the plan code sits above the wave code.
+
+Consumes:
+- The repository's stored settings and registration, and the caller's overrides
+- For a wave of a plan: the plan's target, specifications and cross-repository dependencies
+- The gate proof of the target's tip, for a wave that waits for no other
+
+Provides:
+- A wave declared in full or not at all once its record is written: a later failure removes runner, tasks, record and branch
+- Adding tasks, optionally replacing unfinished ones, whose successors then wait for the replacement
+- The naming rule of a wave's branch: target, a dash, and the tag with slashes as dashes
+
+Invariants:
+- Rounds, models and roles are resolved once at declaration; tasks, review and merge read only the declaration
+- A plan's wave takes its target from the plan, never from the caller's folder
+- Freeing an old branch is the last check, so a refused start leaves git as it was
+- Added tasks are checked and appended under the wave's log lock, so a concurrent stage change cannot lose them
+- File overlaps are checked against the task order as it will stand after replacement
+
+Facts:
+- A tag can be declared again only when every wave on that branch was cancelled; its unmerged commits survive on a branch renamed with the old wave's id
+- A wave with after gets no base proof: it starts on a tip that a merge already showed green
+- The replaced task is cancelled only after the new one is recorded, so a failed cancel leaves no gap
+- Adding tasks also drops pending ones that can never start; an orchestrating wave stays orchestrating, any other open one goes back to building or queued
+- A wave with a goal needs a plan; without a goal it needs tasks and a request
 
 ## Directory
 

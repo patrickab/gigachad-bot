@@ -1,6 +1,36 @@
 # `packages/agent-factory/src/pi/task-session.ts`
 
-A factory task's own session (`pi/index.ts` chooses it): the pipeline of the task, run inside its Pi session, its tools…
+Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge
+
+A coder agent works on a task in its own Pi session, and the factory must act around it: decide what an incoming message does, check and review the work when the coder stops, and merge it. This module connects Pi's events to those steps, whose logic it shares with coders that run as threads. It also keeps the coder inside its worktree and its work up to date with the branch it merges into.
+
+Consumes:
+- The task's state, rebuilt from the entries of the session branch
+- The task operations shared with thread coders: message routes, round end, resume and merge
+- `factory.yaml` and the role prompts at the task's base commit, never from the tree the coder edits
+- The task's record and its wave, which can forbid the merge
+
+Provides:
+- The hooks the extension runs while the session holds a task
+- The coder's tools: feedback, asking the supervisor, notes and the map
+- The wave of a task session with the reason its merge must not land, and the retitling of a task, both used by the task runner too
+
+Invariants:
+- Once a wave's review began, none of its tasks merges: the reviewed tree is what lands
+- The target branch is merged into the worktree only when no tool runs
+- A file-writing tool is refused a path outside the worktree; the shell is not guarded, the round's check of the main checkout catches its changes
+- After an output stop every tool call is refused and the round ends blocked without its checks
+
+State:
+- In memory per session: the task's snapshot, the pending message route, the open commit message ask and how the last round ended; the session branch is the durable copy
+
+Facts:
+- The merge starts when the run has settled and is not awaited there: Pi holds back every prompt, a cancel included, until that handler returns
+- A question to the supervisor is refused beside other tool calls or with a message queued, because Pi would then not end the turn
+- The system prompt names the session folder unresolved, never its slot: a slot path would make a resume in another slot rewrite the session file
+- A task found in a state that does not rest at session start was interrupted and is resumed
+- The model is not set again when it is already current: the switch event could make an extension persist it into the worktree
+- The coder's turn end waits for its scouts' reports, which carry the run on
 
 ## Directory
 

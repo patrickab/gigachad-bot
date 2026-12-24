@@ -1,6 +1,17 @@
 # `genai-host/package.json`
 
-?
+Package manifest of genai-host: its dependencies and its start, test and type-check commands.
+
+Consumes:
+- The workspace packages completion-bridge, harness-bridge and memory-store from packages/
+- The root bun workspace, which holds the lockfile and installs the packages
+
+Provides:
+- The dependencies that genai-host, its Pi extensions and the repository's pi-extensions compile against
+
+Facts:
+- The Pi packages are declared as `*`: this file does not decide their version
+- A newer timestamp on this file than on the root node_modules makes the launchers reinstall the workspace
 
 ## Directory
 

@@ -1,6 +1,34 @@
 # `src/backend/routes/neovim.py`
 
-Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection.
+
+The browser shows the terminal and passes keys through, while control messages keep both sides in step: saving, clipboard, theme, files changed elsewhere. Saves do not go to disk from here: the browser stores them through the document's own API, so every save keeps that API's checks and side effects.
+
+Consumes:
+- Neovim installed on the host, with the user's own configuration.
+- The Neovim session library, which drives the process.
+- File roots: which files a document path may name.
+- The browser, for saves and clipboard reads.
+
+Provides:
+- Binary frames as terminal bytes, text frames as JSON control messages; the module header lists the messages.
+- A notebook can be edited as plain text under a virtual file name beside it, so language tools find its project.
+
+Invariants:
+- Only host-access logins from a trusted origin get a session.
+- The first frame must be a valid `open` message, else the socket closes with 1003.
+- Work caused by a control message runs beside the input loop: it can wait for a save whose answer arrives on that same socket.
+- Theme changes are the exception and run in order, so the latest theme wins.
+
+State:
+- Per connection: the Neovim process, the browser questions still unanswered and a queue of outgoing notices.
+
+Facts:
+- Disconnecting discards unsaved edits.
+- Notices go through one queue because one task per frame could reorder them.
+- Input already flows while the session connects, so a prompt from the user's config at startup can be answered.
+- Control messages that fit no model are ignored silently.
+- A save the browser does not answer within 60 s fails.
 
 ## Directory
 

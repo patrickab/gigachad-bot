@@ -1,6 +1,28 @@
 # `src/frontend/features/latex/LatexWorkbench.tsx`
 
-The desktop LaTeX workbench: Neovim over a project's files, its built PDF (`hooks/useLatexBuild`) with SyncTeX both…
+The desktop LaTeX workbench: Neovim over a project's files beside its live-built PDF, with a chat about the project.
+Entry: Desktop LaTeX workbench tab
+
+Fills the shared workbench frame (editor, side pane, chat drawer) with everything LaTeX-specific. Opening a file reads its project, meaning its folder and root document; the root is built on open and after every change in the folder, and the PDF pane shows the result. Lookups run both ways between source lines and PDF spots (SyncTeX), and presentations can additionally get slides inserted and be presented.
+
+Consumes:
+- The LaTeX project of the shown file from the backend: folder, root, candidate roots
+- The shared LaTeX build hook, which builds the root and follows the project folder
+- The shared workbench frame and its Neovim commands for revealing a line and inserting a frame
+- The presentation template set of the root, which decides whether slide features show
+
+Provides:
+- Reports the shown file's project folder so the tab can remember it
+- Passes project folder and root to the frame, so the files of one project share one chat
+
+Invariants:
+- The root builds, never merely the shown file
+- Slide insertion and gap choice exist only for presentation roots; gap choice and PDF double-click also need a Neovim editor
+
+Facts:
+- A failed build keeps the last good PDF; its message fills the pane only when no PDF exists
+- Switching to another file of the workbench keeps the old project until the new one is read, so the workbench never blanks
+- Saving the shown file reads the project again, because a magic comment in it can change the root
 
 ## Directory
 

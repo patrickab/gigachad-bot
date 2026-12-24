@@ -1,6 +1,19 @@
 # `src/frontend/components/ui/file-tree/useInlineRename.ts`
 
-?
+Tracks which tree row is being renamed in place, one at a time.
+
+Consumes:
+- A key per row and the caller's function that performs the rename
+
+Provides:
+- The rename ability a tree row takes, and a way to start a rename from a shortcut or menu
+
+Invariants:
+- Keys must be unique across all trees sharing the hook, else two rows open their input
+- The rename function must reject with a readable reason: the row shows it and stays open
+
+State:
+- The key of the row being renamed, in the calling component
 
 ## Directory
 

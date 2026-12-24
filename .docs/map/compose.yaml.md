@@ -1,15 +1,22 @@
 # `compose.yaml`
 
-Docker Compose definition of the PostgreSQL 17 container behind the backend.
+Defines the PostgreSQL 17 container that holds the app's database, for development and production alike.
 
-One `postgres` service whose host, port, user and password come from the environment run-backend.sh exports; project names `gigachad-dev` and `gigachad-prod` give each profile its own container and volume.
+The backend launcher starts it before the backend and keeps the two profiles apart by running it under different Compose project names, which gives each its own container and data volume.
 
 Consumes:
-- POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST, POSTGRES_PORT (all required)
+- POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST and POSTGRES_PORT from the environment; a missing one stops Compose with an error
 
 Provides:
-- postgres service with a healthcheck so `compose up --wait` returns when it is ready
-- volume gigachad-postgres
+- A `gigachad` database reachable on the given host address and port
+- A health check that `up --wait` relies on to return only once PostgreSQL accepts connections
+
+State:
+- All database content lives in the named volume gigachad-postgres
+
+Facts:
+- The service name `postgres` is what run-backend.sh looks for to decide whether the container already runs
+- The half-second probe during start keeps launches short: without it `up --wait` returns only at the next 5 s probe
 
 ## Directory
 

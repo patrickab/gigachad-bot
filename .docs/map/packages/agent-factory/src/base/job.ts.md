@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/base/job.ts`
 
-Detached jobs: the one lifecycle of every detached runner but a task's and a wave's (gate proofs, land hooks, scouts,…
+The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end.
+
+Gate proofs, land hooks, scouts and the architect all run as their own processes that outlive the call that started them. Each kind supplies its paths, record and work; this file handles the pid lock and tells running, ended and interrupted jobs apart. Tasks and waves have lifecycles of their own.
+
+Consumes:
+- A job kind's description: runner file, lock and log paths, how its record is read and when it counts as ended
+- The pid locks and the detached spawn of the factory
+
+Provides:
+- A job whose runner died reads as interrupted, never as running
+- Undoing of a job's declaration when its runner does not start
+- Listing of the jobs one Pi session started, leaving out those whose record cannot be read
+
+Invariants:
+- The lock is read before the record, and a runner writes its end before it gives the lock up; swapping either order can show a finished job as interrupted
+- The job id is among the runner's arguments: that is how a live runner is recognized
+
+State:
+- The lock and log file of each job, at paths its kind chooses
+
+Facts:
+- A runner whose work throws exits with 1 after releasing the lock; the error goes only to its log
 
 ## Directory
 

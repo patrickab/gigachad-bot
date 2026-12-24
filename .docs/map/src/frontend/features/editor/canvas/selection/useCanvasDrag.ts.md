@@ -1,6 +1,27 @@
 # `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`
 
-?
+Moves and resizes frames, windows and text notes on the canvas by dragging, one undo step per drag.
+
+It follows the pointer on the whole window until release, whichever element the drag started on. The ink selection runs its own drags through the same session.
+
+Consumes:
+- The canvas zoom, to turn pointer travel into canvas units
+- The attachment kind's traits, which say whether a resize may change the height
+
+Provides:
+- A generic drag session for other canvas parts, with travel since the press and a release callback
+
+Invariants:
+- Positions are computed from the values at the press plus total travel, never added up step by step
+- One drag at a time per canvas
+
+State:
+- The running session in a ref
+
+Facts:
+- Every pointer release in the window closes the open history gesture, also when nothing was dragged
+- Frames and PDFs keep their aspect ratio and only change width; text notes and fixed-height windows also change height
+- A press without movement writes nothing
 
 ## Directory
 

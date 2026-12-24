@@ -1,41 +1,43 @@
 # `factory/gates.sh`
 
-The hermetic test pipeline for gigachad-bot: lint, types, python, frontend, pi-host, packages, openapi, desktop steps.
+The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
+Entry: Checks and tests, run by hand and by the factory
 
-One entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy. Steps run in parallel under nice; test commands go through the factory's shared test slots, so slot waiting is inside a gate's duration.
+Developers, the agent factory (which runs coding agents and merges their work) and pre-deploy checks all use this script, so they judge a change the same way. It decides which steps a change needs, runs them in parallel in a clean environment and prints a short verdict with the commands that repeat only what failed. The factory hands that output to the coding agent.
 
 Consumes:
-- factory test slots (`factory slot --`)
-- deploy/lib.sh
-- git merge base with the target branch for --changed, --affected and --fix
-- the import graph's answer for --affected: packages/memory-store/ts/repo_map/cli.ts affected-tests
-- the output of bun test, vitest and packages/agent-factory/scripts/changed-tests.ts, and pytest's lastfailed cache, to name what failed
+- A .venv here or in the main checkout, and node_modules at the root and in src/frontend
+- The import graph of packages/memory-store/ts/repo_map, to find the tests a change affects
+- A development or production PostgreSQL with its password in ~/.secrets, for a throwaway test database
+- The factory's test slots and job limits, when the `factory` command offers them
+- The network, mise and the WebKitGTK headers, for the desktop build only
 
 Provides:
-- `--changed` narrows steps to what the diff reaches
-- `--affected` runs type checks, openapi, only the affected tests and the desktop build when the change reaches it, never lint or a package's size check
-- `--fix` lets ruff and eslint repair the changed files before any step starts; what is left fails `lint`
-- `--reuse` skips a step that passed on the same files and scope
-- `--dry-run` prints each step's commands instead of running them
-- exit 75 = broken environment (the factory blocks the task as infra)
-- arguments that run one test: a test file under tests/, src/frontend/, pi-host/ or packages/, a pytest node id, or `packages/NAME:SCRIPT`
-- a failed run (exit 1) ends with one `rerun: factory/gates.sh ...` line per failed step
-- a passed step whose failed tests (python) or test files (packages) passed when repeated once has a `flaky:` line below its own
+- Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
+- `rerun:` lines at the end of a failed run, short enough for the last 1000 characters the factory keeps
+- Full logs of the last 20 runs under check-logs in the shared git directory
 
 Invariants:
-- `set_reached_steps` decides both which steps a change runs and which files are in a step's reuse key: a step that reads a file outside its paths needs a line there, or a stale pass is reused
-- A pass of a run narrowed to some tests never counts for the whole step
-- A path the import graph cannot judge (an untracked or deleted file among them), or a graph that cannot answer, runs the reached steps in full
-- A rerun line holds only arguments the script itself accepts; a failure nothing can be named for reruns its whole step
-- The `failed:` line and all rerun lines fit in the last 1000 characters of the output, all the factory hands on (ERROR_TAIL_CHARS in packages/agent-factory/src/base/util.ts)
-- The packages step repeats failed files only when everything that failed is an existing test file; a `bun test` run of several files that broke off (no `Ran N tests` line) is never repeated: files that never ran would count as passed
+- Steps see only the few variables passed through `env -i`; one a step needs must be added to that list
+- A path no rule knows runs every step but desktop, and an unjudgeable import graph runs the reached steps in full
+- A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly
+- A pass of a narrowed run never counts for the whole step under --reuse
+- The main checkout's packages are never installed or changed here, only a worktree's own
 
 State:
-- `<git common dir>/check-passed`: passed steps for --reuse, dropped after 7 days
-- `<git common dir>/check-logs`: full logs of the last 20 runs
+- Hashes of passed steps in check-passed in the shared git directory, kept seven days and used by --reuse
+- The hash of the installed lockfile inside a worktree's node_modules
+- A Cargo target directory in the shared git directory, used by every worktree
 
 Facts:
-- The import graph misses code loaded by path or by package name; `unseen_users` searches for its users at run time, so a packages/agent-factory change runs nearly its whole suite
+- --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
+- Desktop runs only when named or reached by --changed or --affected, and after all other steps, because its build rewrites files the types step reads
+- Failed tests run once more; a pass on the rerun passes the step and prints a `flaky:` line
+- Without PostgreSQL the database tests skip and the step still passes, with a note in its log
+- Lint checks Python files against the merge base with origin/master only, since older code predates ruff's rules
+- Python files under packages/ are never linted: they are parser fixtures, some invalid on purpose
+- agent-factory's end-to-end scenarios are never run here
+- The step list in the header comment omits `packages`, which is a step and runs by default
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `src/c4/ops/plan-elements.ts`
 
-Planners that add elements and connections or edit their properties in place.
+Plans adding elements and connections to a diagram and editing their title, description, kind or label.
+
+Consumes:
+- The parsed workspace: known element kinds, sibling names and the declaration of the edited element
+
+Provides:
+- Minimal text edits that leave the rest of a declaration as written
+- The saved position of an element that was drawn at a spot
+
+Invariants:
+- Properties stand before nested elements in a body, so a new property goes after the last property or tag
+
+Facts:
+- An element drawn without a parent on a view scoped to an element becomes that element's child
+- A connection is written once, into the file of its source element, and shows in every view holding both ends
+- A second inline string after the title is LikeC4's summary, not the description
+- A title in the body takes precedence over the inline one when both could be edited
+- A connection from an element to itself is refused
 
 ## Directory
 

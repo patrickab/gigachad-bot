@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/DocumentPicker.tsx`
 
-?
+Search window to attach a document, listing the current project's documents or all documents.
+
+Feeds the shared file finder with stored documents instead of files on disk, shown under their document names. From the list of all documents a row can also be added to the current project.
+
+Consumes:
+- Both document lists from the caller; it loads nothing itself
+
+Provides:
+- Hands the picked document's path to the caller
+
+State:
+- The chosen scope, project first when there is a project, local to the component
+
+Facts:
+- The left arrow switches the scope only at the finder's top folder and while the search is empty; inside a folder it goes up
+- The add button's click must not bubble, else the row is attached as well
 
 ## Directory
 

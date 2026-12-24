@@ -1,24 +1,30 @@
 # `src/backend/server.py`
 
-Assembles the FastAPI backend: middleware, routers and the lifespan that starts its background tasks.
+The backend application: puts together all routes, browser access rules and background services.
+Entry: Backend app
 
-Every uvicorn worker runs the whole lifespan, so per-process tasks (engine thread directory, usage report, change broker, repository sweep, ollama sync, session sweep, preview cleanup, workspace follow-ups) run in every worker. The preview cleanup drops the live previews of ended factory workspaces; a preview's own backend does not run it. The workspace follow-ups carry on what a click on Review or Merge started; a preview runs them for its own threads only.
+Every API request of the frontend enters here. At start it brings the database schema up to date and starts the background work, such as change notifications, document extraction and the adoption of terminal sessions; at shutdown it stops them again.
 
 Consumes:
-- lib.engine.start_directory/stop_directory
-- lib.factory_sessions.start/stop, handed threads.announce_changed
-- lib.preview_cleanup.start/stop
-- lib.workspace_follow_ups.start/stop, handed backend.routes.deps.is_foreign_thread
-- config.is_preview
-- backend.routes.* routers, among them thread_workspace (a thread's factory workspace and preview)
+- Backend settings, above all the allowed browser origins
+- PostgreSQL, the engine and the Jupyter and plugin services
 
 Provides:
-- app, lifespan, healthz
+- The FastAPI app with every router, and `/healthz`
+- HTTP statuses for errors of the architecture store, storage conflicts and unavailable services
 
 Invariants:
-- engine.start_directory() runs unconditionally in each worker's lifespan (an in-memory thread summary directory per process)
-- factory_sessions.start and workspace_follow_ups.start run in every configuration, preview_cleanup.start in every one but a preview's backend
-- Every router is mounted in the one include_router loop; a new route family is added there
+- Production refuses to start when the allowed origins are empty or hold `*`
+- Credentials and private-network access are allowed only with an exact origin list, never with `*`
+- The compression middleware must stay inside CORS, so that 304 and gzipped answers carry the CORS headers
+- A preview's backend must not run the preview cleanup, and runs workspace follow-ups only for its own threads
+
+Facts:
+- The default thread pool is widened to 64: streaming chats and editor sessions hold threads for long and starved short calls
+- At start it stops child processes that a crashed earlier backend left running
+- A storage conflict answers 412: the client must reload and retry
+- The internal tool-server routes use genai-host's token instead of a user identity
+- The session sweep runs in every configuration, previews included
 
 ## Directory
 

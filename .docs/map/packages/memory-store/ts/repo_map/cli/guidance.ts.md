@@ -1,6 +1,17 @@
 # `packages/memory-store/ts/repo_map/cli/guidance.ts`
 
-`repo-map guidance [<repo-path>]`: prints what a note writer of the repository receives (readWriterGuidance).
+The `repo-map guidance` command: prints the instructions someone writing map notes for a repository receives.
+
+Consumes:
+- A repository path, the current directory by default
+
+Provides:
+- The writer instructions on stdout; exit 2 for a usage error
+
+Facts:
+- The argument is only ever a path: unlike the other commands it accepts no known repository name
+- It writes nothing except the store's record of the checkout
+- Instructions over their size limit make the command fail
 
 ## Directory
 

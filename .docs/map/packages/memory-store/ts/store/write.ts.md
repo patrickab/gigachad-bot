@@ -1,22 +1,28 @@
 # `packages/memory-store/ts/store/write.ts`
 
-Mutating operations of the memory store: create a memory_store and apply add/update/retire ops under the root lock.
+Changes memory stores: creates them and applies batches of fact and document edits under one lock.
 
-Every operation runs under the root's one pid lock <root>/.locks/root.pidlock; there are no per-file locks.
+The only writer of memories and documents. A batch of edits is grouped by target file, each file is read, changed and written once, and the caller gets one result per edit.
 
 Consumes:
-- lock.ts withLock
-- store/paths.ts, store/memory.ts
-- util.ts
+- Unvalidated edits from callers; each is checked here before it touches a file
+- The pid lock and atomic file write of the package
 
 Provides:
-- createMemoryStore, applyMemoryOps and their op/result types
+- Idempotent creation of a store; declared directories only ever grow
+- One result per edit in call order; a bad edit is a failed result, not an exception
 
 Invariants:
-- One pid lock per root; in-process callers are queued by withLock
+- Every write under a root runs under its one lock `<root>/.locks/root.pidlock`; there are no per-file locks
+- Folders are created with mode 0700 and files with 0600
 
 Facts:
-- createMemoryStore is also called by user_memory and repo_map/store.ts prepareStoreForAppend
+- A batch is not all-or-nothing: the good edits of a file are written even when others of that file fail
+- `retire` deletes the fact, it leaves no trace in the file
+- `add` creates a missing memory only when it brings a description; every other edit needs an existing one
+- The brainstorm mark is sticky: creating the store again without it keeps it
+- The store is checked before the lock is taken so that a missing store creates no lock folder
+- A file-system error on one file fails that file's edits as `invalid_path`; the other files are still written
 
 ## Directory
 
@@ -37,7 +43,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createMemoryStore`](#interface-createMemoryStore) | function | ×4 | ×3 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:87-102` |
+| [`createMemoryStore`](#interface-createMemoryStore) | function | ×5 | ×4 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:87-102` |
 | [`MemoryOpResult`](#interface-MemoryOpResult) | type | ×2 | ×1 |  | `packages/memory-store/ts/store/write.ts:41-43` |
 | [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op, in the order of `ops`; `ops` is unvalidated input. | `packages/memory-store/ts/store/write.ts:270-278` |
 | [`CreatedMemoryStore`](#interface-CreatedMemoryStore) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:32` |
@@ -45,7 +51,7 @@ Facts:
 
 <a id="interface-createMemoryStore"></a>
 
-**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×4 files · ×3 uses
+**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×5 files · ×4 uses
 
 ```ts
 export async function createMemoryStore(

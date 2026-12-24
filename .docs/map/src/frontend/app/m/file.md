@@ -10,7 +10,11 @@
 
 | Name                           | Description |
 | ------------------------------ | --- |
-| [`page.tsx`](file/page.tsx.md) | The phone's full-screen view of a canvas attachment window, `/m/file?kind=document\|pdf\|architecture&path=&lt;path>`… |
+| [`page.tsx`](file/page.tsx.md) | The phone page `/m/file` that shows a file attached to a canvas full screen: Markdown, PDF or a diagram. |
+
+## Entry points
+
+- [`src/frontend/app/m/file/page.tsx`](file/page.tsx.md) — Phone file page `/m/file?kind=&path=`
 
 ## Imports from
 

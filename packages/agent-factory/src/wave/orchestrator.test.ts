@@ -6,7 +6,7 @@
 import { beforeEach, expect } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ORCHESTRATION_DONE_TOOL, ORCHESTRATOR_TURN_LOCK, orchestrationClosing, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, type OrchestratingSituation } from "./orchestrator.ts";
+import { ORCHESTRATION_DONE_TOOL, ORCHESTRATOR_TURN_LOCK, orchestrationClosing, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
 import { caseDir, caseTests, commitSettings, fakePiEngine, git, makeRepo, noted, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
@@ -17,7 +17,7 @@ import { callAction } from "../core.ts";
 import type { State, ThinkingLevel, Tier } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
-import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { recordOrchestration, type OrchestrationDoneParams } from "../pi/reviewer-tool.ts";
 import { agentConfigPath, resolveSettings, roleTier } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
@@ -320,6 +320,18 @@ test("the brief puts the parts shared by the plan's waves first and the wave's o
   for (const text of ["plan/w2", repo, "The wave serves the specifications"]) expect(shared).not.toContain(text);
   for (const text of ["OWN-GOAL", "The wave serves the specifications: g1", "## What runs now", "## The plan's scouts", "The wave's own contract"]) expect(brief.indexOf(text)).toBeGreaterThan(waveStart);
 }, 30_000);
+test("the changelog turn answers the orchestrator's text as the entry", async () => {
+  const { id, repo } = await orchestrateableWave("GOAL", []);
+  await orchestrate(id, repo);
+  const { fold } = await readWave(id);
+
+  const entry = await writeChangelog({ ...fold, plan: fold.plan as string }, deps);
+
+  expect(lastPrompt()).toContain("Write its changelog entry");
+  expect(await lastLaunchedTurn(id)).toBe("changelog");
+  expect(typeof entry).toBe("string");
+}, 30_000);
+
 test("every kind of turn runs at its wave's level", async () => {
   const cases: [ThinkingLevel | undefined, string][] = [["low", "low"], ["high", "high"], [undefined, "medium"]];
   const lastThinking = () => noted<{ type: string; level: string }>("rpc").findLast((command) => command.type === "set_thinking_level")?.level as string;
@@ -392,8 +404,9 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
       limits: [{ text: "OWNER-LIMIT", audience: "owner" }],
       deviations: [{ text: "INTERNAL-DEVIATION", audience: "internal" }],
     };
+    const heldBy = join(caseDir, "answer-released");
     // A supervisor's message reaches the turn's prompt, so it carries the fake harness's script.
-    const { id, repo } = await orchestrateableWave("GOAL", [{ kind: "message", text: fakePiPrompt(reply(JSON.stringify(handoff))) }]);
+    const { id, repo } = await orchestrateableWave("GOAL", [{ kind: "message", text: fakePiPrompt(reply(JSON.stringify(handoff)), outsideReply("- ASIDE-ENTRY", { heldBy })) }]);
     const { fold } = await readWave(id);
     // A plan's store, as `plans` declares it: its contracts live under run/.
     writeStore(join(caseDir, "stores"), fold.plan as string, { memories: {}, docs: {}, dirs: ["run"] });
@@ -404,6 +417,18 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     expect(run?.closing).toEqual({ summary: "THREAD-SUMMARY", deviations: ["INTERNAL-DEVIATION"], owner_changes: [], breaking: [], follow_ups: [], limits: ["OWNER-LIMIT"], owner_notes: [{ section: "limits", text: "OWNER-LIMIT" }] });
     const decisions = await facts(fold.plan as string, `${CONTRACT_DIR}/${waveContractName(fold.tag)}/decisions`);
     expect(decisions.map((fact) => fact.text).join("\n")).toContain("THREAD-DECISION");
+
+    const { fold: orchestrated } = await readWave(id);
+    const planned = { ...orchestrated, plan: orchestrated.plan as string };
+    const stop = new AbortController();
+    const cutShort = writeChangelog(planned, { ...deps, signal: stop.signal });
+    while (!existsSync(`${heldBy}.asked`)) await Bun.sleep(20);
+    stop.abort();
+    expect(await cutShort).toBeNull();
+
+    writeFileSync(heldBy, "");
+    expect(await writeChangelog(planned, deps)).toBe("- ASIDE-ENTRY");
+    expect(await lastLaunchedTurn(id)).toBe("orchestrating");
   } finally {
     await stopToolServer();
     await pi.stop();

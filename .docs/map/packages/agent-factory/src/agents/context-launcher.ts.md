@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/agents/context-launcher.ts`
 
-The one home of every role's initial context: the ordered parts of its system prompt and of its first message.
+Builds every agent's system prompt and first message from its role's declared parts.
+
+Launchers only gather the inputs of an agent, such as its request, contracts and map; this module puts them in the order and under the headings the role table declares, after the owner's configured prompt files. It also returns each part separately, so the launch can be recorded and its size broken down by kind.
+
+Consumes:
+- The role table's ordered parts
+- Prompt files the agent configuration names per role, with a separate set for the fast lane
+- Repository files such as `AGENTS.md`, read from the folder the agent runs in
+
+Provides:
+- System prompt, first message and the record of each part, for any launch context
+- A thread briefing: the system parts an engine thread's role file does not hold, sent in its first turn so a role's system prompt stays the same in every repository
+- The kind of each part (map, contracts, system prompt, brief, other) for the run facts
+
+Invariants:
+- A configured prompt file that is missing, or a configuration key naming no role, fails the launch instead of giving an empty part
+- An empty input leaves its part out, heading included
+- The module stays loadable by the scout runner and the coder's Pi: only `node:`, plain modules, the settings and packages
+
+Facts:
+- A fixed text is identified by comparing its value with the prompts module's exports: a text that is no export throws
+- Role file text is recognised by exact text equality, so altering such a text on the way sends it twice, in the role file and in the briefing
+- A role without a fast-lane prompt throws when composed for the fast lane
 
 ## Directory
 

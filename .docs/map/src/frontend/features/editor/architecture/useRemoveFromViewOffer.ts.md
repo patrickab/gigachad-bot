@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts`
 
-?
+Removes elements from a saved architecture view, then offers to delete them from the model as well.
+
+Taking an element out of a saved view leaves it in the project's architecture. This hook performs the removal, holds the open question and handles its keys.
+
+Consumes:
+- The window's function for running architecture operations
+
+Provides:
+- The elements the question is about, and the answer that settles it
+
+Invariants:
+- While the question is open, Enter anywhere in the window deletes and Escape keeps, whatever holds focus
+- A change of view drops the open question
+
+State:
+- The ids offered for deletion
+
+Facts:
+- The removal from the view is sent before the question is answered; only the deletion depends on the answer
+- The keys follow the offered ids while the dialog follows the elements still in the model, so Enter stays captured if those elements vanish meanwhile
 
 ## Directory
 

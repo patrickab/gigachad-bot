@@ -1,21 +1,29 @@
 # `src/frontend/features/navigation/workspaceTree.ts`
 
-Builds the sidebar's project/code tree rows: per project Chats, Canvases and Files, plus mounts.
+Builds the rows of the sidebar's tree: projects with chats, canvases and files, and code folders with sessions.
 
-Shows how the desktop splits a project's documents list: a canvas is a document whose path ends .canvas; files are the rest minus architecture sources; a doc with children is a promoted LaTeX project folder.
+It holds no state and calls no backend: the sidebar passes in the data and actions of its hooks, and this file decides which row exists, what it is called and what each click, drop or menu entry does. A project linked to a mounted folder becomes one row that carries both.
 
 Consumes:
-- projectDocumentsResource/notesResource data via useWorkspaceDocuments
-- BranchMeta chat histories by slug prefix
+- Results of the sidebar's hooks for documents, projects, branches, code mounts and renames, typed by those hooks
+- Pending undo-delete keys (`project:`, `document:`, `history:`, `root:`), by which rows about to be deleted are hidden
 
 Provides:
-- projectItems
-- workspaceItems
-- owningProject
+- The whole tree in order: projects, mounts without a visible project, the general scope, unmounted checkouts with sessions, unused checkouts
+- Which project a file belongs to: the one listing it, else the one whose folder holds it
+- The mounts and unmounted checkouts with their archive state, for the archive list
 
 Invariants:
-- Canvas = ProjectDocument.path endsWith .canvas
-- PDF with an extracted <stem>.md hides the md row
+- A mount row's id stays its registered path, so switching worktrees keeps it expanded
+- Disk row ids are absolute paths: the sidebar picks their expansion store by the leading `/`
+- A project's folder is its linked root, else the mount whose folder name equals its slug, the backend architecture store's rule
+
+Facts:
+- Rows of a closed disk folder are not built, only an empty list that marks it as expandable
+- A Markdown file extracted from a PDF has no row of its own and is deleted with the PDF; it is found by name, either stored or in the workbench's markdown folder
+- A mount dragged as a file reference is allowed only while it shows the clone itself, its path would be ambiguous otherwise
+- Stored project files have their own drag kind, so they drop on projects' files and code folders but never among chats or canvases
+- On a row merging a project and a mount, the mount's archive action is left out: the project's archive and delete stand for the whole row
 
 ## Directory
 
@@ -48,14 +56,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and unmounted workspace of the Code section, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:389-394` |
+| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and unmounted workspace of the Code section, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:390-395` |
 | [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one… | `src/frontend/features/navigation/workspaceTree.ts:95-102` |
 | [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root. | `src/frontend/features/navigation/workspaceTree.ts:105-140` |
 | [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows. | `src/frontend/features/navigation/workspaceTree.ts:265-285` |
 
 <a id="interface-directoryEntries"></a>
 
-**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:389-394` · function · ×1 files · ×1 uses
+**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:390-395` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryEntries({ rootTreeData, unmounted, pending, archived }: CodeTreeContext): ArchiveEntry[]

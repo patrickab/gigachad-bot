@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { agreedCommitMessage, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, commitMessageFallback, parseCommitMessage } from "./commitmsg.ts";
+import { agreedCommitMessage, changelogText, commitAnswerMessage, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, commitMessageFallback, parseCommitMessage } from "./commitmsg.ts";
 
 const bullets = (count: number, chars = 10) => Array.from({ length: count }, () => `- ${"x".repeat(chars)}`).join("\n");
 
@@ -38,4 +38,13 @@ test.each([
   ["a body of too many characters", `title\n\n${"x".repeat(COMMIT_BODY_MAX_CHARS + 1)}`],
 ])("an agreed message is invalid: %s", (_case, text) => {
   expect(() => agreedCommitMessage(text)).toThrow(expect.objectContaining({ code: "invalid" }));
+});
+
+test("a changelog entry below the message is split off, also from an invalid message; without one the body stands in", () => {
+  const entry = "- you can press it\n\n```mermaid\ngraph LR\n```";
+  const answer = `feat: a button\n\n- adds it\n\n## Changelog\n${entry}`;
+  expect(parseCommitMessage(answer)).toEqual({ title: "feat: a button", body: "- adds it", changelog: entry });
+  expect(parseCommitMessage(`\`\`\`\n${answer}\n\`\`\``)).toMatchObject({ body: "- adds it", changelog: entry });
+  expect(commitAnswerMessage(`A button\n\n## Changelog\n${entry}`, "Task")).toEqual({ title: "Task", body: "", changelog: entry });
+  expect(changelogText({ title: "feat: a", body: "- adds it" })).toBe("- adds it");
 });

@@ -1,6 +1,32 @@
 # `src/frontend/features/pi/subagents.ts`
 
-The subagent roster's data over a thread's items (contract thread-view, "Subagents"), folded into one row per child.
+Turns a thread's items into the list of subagents it started, with their status, cost, times and details.
+
+An agent can start child agents in three ways: in the background, in the foreground of a tool call, or as a child of its harness (agent runtime). Each leaves different traces in the transcript; this file reads all three into one kind of row for the subagent roster. It also builds and reads the request for a background child's details, and formats durations, tokens and costs for other factory tables.
+
+Consumes:
+- Items `widget/subagent-async` and `widget/subagent-inspect` of the pi-subagents extension: one line with a fixed prefix followed by JSON
+- The `details` of `subagent` tool results, sent as Pi's result JSON `{content, details}`
+- Harness items of kind `subagent`
+
+Provides:
+- One row per child: background ones first, then foreground, then harness children
+- The roster fold: known rows update in place, new ones append, dismissed ones stay out
+- The arguments of `/subagents-inspect-rpc` and the matching of its reply by request id
+- Duration, token and cost texts that show the unknown mark for a missing number
+
+Invariants:
+- Row ids must stay stable between reads (`async:…`, `fg:…`, the child thread id): updating and dismissing go by id
+- Extension data is read leniently: a missing or unknown field never throws
+
+Facts:
+- Background children carry no tokens or cost; harness children carry only label and status
+- A harness child counts as running for as long as the turn that started it runs, since its item tells no end
+- A row that was active and disappears from its source is shown as done, with the time it was noticed as its end
+- Only leaves of a background run become rows; host monitor steps are skipped
+- An unknown background state is shown as running
+- A foreground call without a result has no details to read, so its children appear only once the result arrived
+- Of a harness child's messages only the latest 20 are shown, with tool arguments cut to 200 characters
 
 ## Directory
 

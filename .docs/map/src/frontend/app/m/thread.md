@@ -10,7 +10,11 @@
 
 | Name                             | Description |
 | -------------------------------- | --- |
-| [`page.tsx`](thread/page.tsx.md) | The phone's thread session `/m/thread?id=&lt;thread id>` (contract mobile-ui): one agent thread in `ThreadConversation`,… |
+| [`page.tsx`](thread/page.tsx.md) | The phone page `/m/thread` that shows one agent session as a live conversation. |
+
+## Entry points
+
+- [`src/frontend/app/m/thread/page.tsx`](thread/page.tsx.md) — Phone agent thread page `/m/thread?id=`
 
 ## Imports from
 

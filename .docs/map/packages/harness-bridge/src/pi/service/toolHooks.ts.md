@@ -1,28 +1,33 @@
 # `packages/harness-bridge/src/pi/service/toolHooks.ts`
 
-Pi service operation group for beforeTool: stores gated sessions and holds the tool calls their Pi processes wait on.
+Holds an agent's tool calls until a client allows or denies them.
 
-A gated session's gate is stored under the state dir for its life; the extension's approval dialog becomes a waiting call that clients long-poll (next) and answer (decide). Also computes the contract's writes of a call.
+A session created with a check before each tool is gated: an extension inside Pi stops every gated call and asks. This module keeps the waiting calls, offers them to the client that polls for them and passes the decision back.
 
 Consumes:
-- pi/toolHookExtension.ts constants
-- LiveSession events, Sessions
-- isPlainObject from src/values.ts
+- Approval requests of the tool hook extension, which arrive as specially titled input dialogs
+- The end of turns and Pi processes, which end waiting calls undecided
 
 Provides:
-- TOOL_HOOK_METHODS and input types
-- readToolGate, writeToolGate, isToolApprovalRequest
-- operation group registration
+- A long poll for the oldest waiting call the caller is not already deciding
+- Each call with the paths it would write, or unknown where that cannot be told
+- The stored gate that makes every later Pi process of the session load the extension
 
 Invariants:
-- A call ends undecided, tool not run, when its turn ends or its Pi process exits
-- Gate files are written by rename
+- A gate stays for the session's life, across process restarts, setup changes and service restarts
+- A call without a decision does not run: it waits until decided, or until its turn or process ends
+- The gate is stored before the session is announced, so no session is visible ungated first
 
 State:
-- Waiting calls in service memory only; gate files in <stateDir>/tool-gates/<id>.json
+- One gate file per gated session in the state directory
+- Waiting calls, in memory
 
 Facts:
-- Has its own PATH_WRITING_TOOLS and writesOf (the contract's writes of a call)
+- Nobody tracks which connection holds a hook: a client attaching later can decide a call its predecessor left
+- Only write and edit name their paths; shell, MCP and extension tools count as unknown
+- A codemode script itself counts as writing nothing, because each of its nested calls is asked for on its own
+- A request that arrives without a running turn, or is unreadable, is denied
+- Path expansion must follow Pi's own: home and file URLs are expanded, a leading @ is kept
 
 ## Directory
 

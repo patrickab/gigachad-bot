@@ -22,7 +22,7 @@ import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfVi
 import { CanvasCaptureContext, LazyCanvasWorkspace } from "@/features/editor/canvas/LazyCanvas"
 import type { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
-import { LazyAgentWindow, LazyFactorySurface } from "@/features/factory/LazyFactory"
+import { LazyAgentWindow, LazyChangelogView, LazyFactorySurface } from "@/features/factory/LazyFactory"
 import { LazyPluginTab } from "@/features/plugins/LazyPlugin"
 import { AgentWindowContext } from "@/features/pi/agentWindow"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
@@ -263,7 +263,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
             )}
           </CanvasCaptureContext.Provider>,
       }
-      case "document": case "diff": {
+      case "document": case "diff": case "changelog": {
         const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")
         const isHostedNotebook = shown.kind === "document" && isNotebookPath(shown.path) && platform.hasFeature("jupyter")
         if (isHostedNotebook) return {
@@ -294,6 +294,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           runsUnderTopBar: isPdfDocument,
           raised: isPdfDocument,
           body: shown.kind === "diff" ? <LazyDiffViewer key={shown.path} root={shown.path} />
+            : shown.kind === "changelog" ? <LazyChangelogView key={shown.path} repo={shown.path} />
             : isPdfDocument ? (
               <LazyPdfAssistant
                 key={shown.path}

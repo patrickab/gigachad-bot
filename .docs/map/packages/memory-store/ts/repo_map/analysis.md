@@ -11,14 +11,18 @@
 | Name                                     | Description |
 | ---------------------------------------- | --- |
 | [`languages/`](analysis/languages.md)    | ? |
-| [`cache.ts`](analysis/cache.ts.md)       | Content-keyed parse cache of tree-sitter extractions under the store's .repo-map-cache directory. |
-| [`extract.ts`](analysis/extract.ts.md)   | The per-file pass: text + language unit -> extraction. The only code that holds a syntax tree. |
-| [`grammars.ts`](analysis/grammars.ts.md) | The tree-sitter runtime and its grammars: the only code that imports web-tree-sitter and locates tree-sitter-wasms. |
-| [`index.ts`](analysis/index.ts.md)       | The source analysis of repo-map (contract repo-map-source-analysis): language support, imports resolved to files,… |
-| [`pool.ts`](analysis/pool.ts.md)         | Extraction of a read's files on worker threads (contract parallel-parse): the files the parse cache lacks are extracted… |
-| [`resolve.ts`](analysis/resolve.ts.md)   | Resolution: extraction + path + context -> FileAnalysis. Runs on every call; reads nothing but its arguments. |
-| [`types.ts`](analysis/types.ts.md)       | The shapes of repo-map's source analysis (contract repo-map-source-analysis): what ts/analysis/index.ts answers per… |
-| [`worker.ts`](analysis/worker.ts.md)     | Entry of a parse worker started by ./pool.ts: extracts each file sent to it with ./extract.ts, the language unit found… |
+| [`cache.ts`](analysis/cache.ts.md)       | On-disk cache of what parsing a source file yielded, so unchanged files are never parsed twice. |
+| [`extract.ts`](analysis/extract.ts.md)   | Parses one source file and lifts out its definitions, imports and how often each imported name is used. |
+| [`grammars.ts`](analysis/grammars.ts.md) | Loads the tree-sitter parser and its language grammars, and hands out syntax trees and compiled queries. |
+| [`index.ts`](analysis/index.ts.md)       | Front door of source analysis: turns file contents into each file's imports, definitions and parse outcome. |
+| [`pool.ts`](analysis/pool.ts.md)         | Spreads the parsing of many files over worker threads, falling back to the calling thread. |
+| [`resolve.ts`](analysis/resolve.ts.md)   | Maps the imports found in a file to files of the repository and builds the file's final analysis. |
+| [`types.ts`](analysis/types.ts.md)       | Defines the data shapes in which source analysis reports a file's imports, definitions and uses. |
+| [`worker.ts`](analysis/worker.ts.md)     | The program each parsing worker thread runs: it parses the files the pool sends and returns the results. |
+
+## Entry points
+
+- [`packages/memory-store/ts/repo_map/analysis/worker.ts`](analysis/worker.ts.md) — Parse worker thread, started by the worker pool
 
 ## Imports from
 

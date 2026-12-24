@@ -1,6 +1,29 @@
 # `src/c4/workspace.ts`
 
-Parses a LikeC4 workspace held in memory and indexes the syntax-tree nodes that ops/ edits surgically; payload.ts…
+Loads a diagram workspace from in-memory sources and links each element and view to its place in the source.
+
+The model LikeC4 computes says what exists, the syntax tree says where it is written. Editing planners need both, so a workspace indexes them against each other once after parsing. One is opened for each request, and again after each edit in a batch.
+
+Consumes:
+- Source texts by workspace-relative path; nothing is read from disk
+- LikeC4's parser, computed and laid-out models, and its source locations
+
+Provides:
+- Lookup from an element, relation or view id to its syntax node, and from an element node back to its name
+- Parse errors with workspace-relative file and zero-based line
+- Which views the UI may edit
+
+Invariants:
+- Whoever opens a workspace disposes it
+- A view is editable only when its rules are plain element includes and excludes or auto-layout, and it extends no other view
+
+State:
+- The computed model and the node indexes, kept for the life of the instance and never refreshed: an edit needs a new workspace
+
+Facts:
+- Sources load under a virtual `/workspace/` folder whose prefix is stripped from every reported path
+- When a view name is declared twice, the first declaration wins
+- LikeC4's location lands on a leaf inside a declaration, so lookups climb to the enclosing node
 
 ## Directory
 

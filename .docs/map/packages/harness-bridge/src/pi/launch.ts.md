@@ -1,6 +1,30 @@
 # `packages/harness-bridge/src/pi/launch.ts`
 
-Describes how to start the Pi process of one session: command, argv, environment and working directory.
+Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
+
+A session with an agent definition must run with exactly that definition and nothing from the user's own Pi setup, while a session started in a terminal must keep loading what a terminal Pi loads. This file decides the arguments for both cases and prepares the session's launch files; the caller spawns the process.
+
+Consumes:
+- The session's stored agent definition, resolved again at every launch
+- Pi's command line flags and its built-in MCP and codemode extensions
+
+Provides:
+- A launch description the process wrapper spawns
+- The paths of a session's launch files below `<stateDir>/launch/<sessionId>/`
+
+Invariants:
+- With a definition, call it only while no Pi process of the session runs: the launch files are rebuilt
+- `--session-dir` is never passed: Pi would write session files flat into it
+- The tool approval extension loads only for sessions created with a `beforeTool` hook
+- A session id must be a safe path segment before it names a launch directory
+
+Facts:
+- The definition is resolved anew, so changed context files, extensions and settings reach old sessions at their next start
+- The system prompt goes in as a file, since Pi would read prompt text that happens to name an existing file
+- An empty system prompt is sent as one space, because Pi puts its default prompt in place of an empty one
+- The empty `--append-system-prompt` keeps the agent dir's `APPEND_SYSTEM.md` out
+- `--no-extensions` also drops Pi's MCP support, so it is added back when servers are defined
+- The `+` before each tool picks built-ins without dropping extension or MCP tools
 
 ## Directory
 

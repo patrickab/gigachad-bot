@@ -1,6 +1,17 @@
 # `src/frontend/features/chat/composer/TextChip.tsx`
 
-?
+The pill above the message box for a staged piece of text, which can be peeked at, edited and removed.
+
+Staged text is for example a large paste, a file selection or a diff hunk that is sent along with the message.
+
+Consumes:
+- A staged text chip from the composer's chip store
+
+Provides:
+- Edits and removal of the chip, reported to the message box
+
+Facts:
+- Escape in the text field stops there, so it does not close anything around it
 
 ## Directory
 

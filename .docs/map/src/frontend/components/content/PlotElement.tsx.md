@@ -1,6 +1,31 @@
 # `src/frontend/components/content/PlotElement.tsx`
 
-?
+Shows an interactive chart produced by an agent's plot tool, with zoom, fullscreen and PNG download.
+
+The agent supplies a Plotly figure; this component decides its size, theme and gestures so charts fit the app wherever they appear. The charting library loads only when a chart is actually shown.
+
+Consumes:
+- A figure of data, layout and optional frames from the `sandbox_plot` tool
+- The app's theme name and CSS colors, applied through the plot theme helpers
+
+Provides:
+- A chart that follows its host's width, or also its height in fill mode and in fullscreen
+- PNG export on the page's background color, although the live chart is transparent
+
+Invariants:
+- MathJax must load before Plotly, which detects it at initialization
+- The config object and the empty trace list must stay module-level: a new identity redraws the chart on every render of the host
+- The chart is not mounted until the host has a width above zero
+
+State:
+- The measured host size and the fullscreen flag live in React state
+
+Facts:
+- Fill mode needs a parent with a definite height
+- Trackpad pinches (trusted ctrl+wheel events) are swallowed, since Plotly would zoom too slowly and the browser would zoom the page
+- Touch pinches are replayed as synthetic wheel events; the untrusted flag and missing ctrl key let them pass the swallowing handler
+- Two-finger touches are hidden from Plotly, whose own drag would rotate or pan during a pinch
+- The export temporarily changes the live chart's background and restores it even when the download fails
 
 ## Directory
 

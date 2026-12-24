@@ -23,8 +23,8 @@ import { fitFix, reviewFit } from "./review-each.ts";
 import { CONFLICT_TASKS, type GateData } from "../task/state.ts";
 import { errorText, ifMissing, oneLine, outputTail } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { givenTaskCount, hasClosingMinorsTask, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
-import { waveDir, appendWaveEvents, noteToSupervisor } from "./wave-store.ts";
+import { givenTaskCount, hasClosingMinorsTask, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { waveDir, appendWaveEvents, noteToSupervisor, readWave } from "./wave-store.ts";
 import { testFiles } from "../task/task-shape.ts";
 import type { PointsSummary, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
 import { runner, stopping, log, type StageChoice, type Chooser, choice, targetConfig, holdReviewSlot, releaseReviewSlot, reviewEachDeps } from "./wave-process.ts";
@@ -335,6 +335,8 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
     gated: fold.gatedCommit,
     stop: () => stopping,
     squash: landing,
+    // A plan's wave is in the changelog once its plan lands.
+    ...(fold.plan === null ? { changelog: [waveLanding(await readWave(id))] } : {}),
   });
   // The event stores the steps alone: `round` and `phase` are the session entry's context.
   const gates = outcome.gates.filter((gate: GateData) => gate.phase === "merge_gates").map(({ round: _round, phase: _phase, ...step }): GateStep => step);

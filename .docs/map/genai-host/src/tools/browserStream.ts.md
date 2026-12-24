@@ -1,6 +1,30 @@
 # `genai-host/src/tools/browserStream.ts`
 
-Browser stream route `WS /browser/stream?session=<SessionId>` (contract session-browser, "genai-host stream route").
+WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back.
+
+It sits between the panel and agent-browser's own stream server. Pictures pass through unchanged; the user's mouse and keyboard input passes only after this panel took control from the agent. It pauses the stream when nothing happens, to save work.
+
+Consumes:
+- The browser sessions adapter for stream port, control, viewport and viewer counting
+- agent-browser's local stream server, which sends the next frame only after an acknowledgement
+
+Provides:
+- WS /browser/stream?session=<id>; server.ts serves it behind the full token
+- Status messages to the panel on every control change: who holds control, whether the agent is acting
+
+Invariants:
+- User input is forwarded only while this very socket holds control, checked again when queued messages are sent
+- Closing the socket releases the control it held and ends its count as a viewer
+- While a person holds control the stream never pauses
+
+State:
+- Per socket: queued messages until the upstream opens, the held acknowledgement, the time of last activity
+
+Facts:
+- The pause works by holding back the client's acknowledgement once the agent has been idle for 10 s; an agent action, control change or resize sends it on
+- Close code 1011 means the browser did not start, 1012 that a running stream ended (idle shutdown or crash)
+- Viewport sizes outside the limits are ignored silently
+- Client messages of unknown type are dropped
 
 ## Directory
 

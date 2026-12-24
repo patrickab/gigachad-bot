@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/cli/main.ts`
 
-The memory-store command: parses argv, makes one store call, renders its result.
+The `memory-store` command, with which agents create, list, read and change their file-based memory.
+Entry: The `memory-store` command
+
+Each call parses its arguments, makes one call into the store library and prints the result, so agents can use the memory from any shell.
+
+Consumes:
+- The store library
+- A JSON list of operations from `--ops` or standard input
+
+Provides:
+- Exit codes: 0 success, 1 an error or at least one failed operation, 2 wrong usage
+- One result line per operation, also when some of them failed
+
+Invariants:
+- Standard input is read only by `apply` without `--ops`
+- An option another command owns is refused as wrong usage
+
+Facts:
+- Failed operations do not undo the others: the successful ones stay applied although the exit code is 1
+- An error that is not the library's own is thrown on and not printed as a normal failure
+- `-h` or `--help` anywhere in the arguments prints the usage and does nothing else
 
 ## Directory
 

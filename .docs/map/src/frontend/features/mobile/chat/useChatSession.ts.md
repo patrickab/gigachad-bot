@@ -1,6 +1,28 @@
 # `src/frontend/features/mobile/chat/useChatSession.ts`
 
-One saved chat on the phone: its history read once, a turn sent at a time with its reply streamed in, saved after it.
+Runs one saved chat on the phone: reads its history, streams a reply at a time and saves each exchange.
+
+It shares the desktop chat's streaming code and history file, so a conversation can continue on either device. Every reply that ends is saved together with its question, whether it completed, was stopped or failed.
+
+Consumes:
+- The chat's history file through the backend
+- The shared chat turn code, which sends the prior messages and streams the answer
+
+Provides:
+- Rejects a send while the history is unread or a reply is streaming
+- Leaving the screen aborts the reply and still saves what arrived
+
+Invariants:
+- The stream's abort handle is set before the first wait; it is what refuses a second send
+- It reads the file only once, so a caller must remount it to show another chat
+
+State:
+- Messages, title, project and usage in component state; the history file is the lasting copy
+
+Facts:
+- Sends carry text only, no images
+- Each save writes the messages read at mount plus this device's turns, so turns the desktop added meanwhile are not merged in
+- A history without a chat id gets one from crypto.randomUUID, which another file of the frontend avoids because it exists only in secure contexts
 
 ## Directory
 

@@ -12,8 +12,8 @@
 | ----------------------------------------------- | --- |
 | [`capabilities/`](desktop/capabilities.md)      | ? |
 | [`src/`](desktop/src.md)                        | ? |
-| [`.gitignore`](desktop/.gitignore.md)           | ? |
-| [`Cargo.toml`](desktop/Cargo.toml.md)           | Linux desktop shell of GigaChad Bot: one Tauri window over the frontend's static export or, in dev mode, a server's… |
-| [`build.rs`](desktop/build.rs.md)               | Tauri build step: embeds tauri.conf.json, the capabilities and the icons into the binary. The app manifest puts the… |
-| [`mise.toml`](desktop/mise.toml.md)             | Pinned build toolchain of the desktop app, installed per user by `mise install` (see .docs/desktop.md). |
-| [`tauri.conf.json`](desktop/tauri.conf.json.md) | ? |
+| [`.gitignore`](desktop/.gitignore.md)           | Keeps the desktop app's build output and generated Tauri schemas and permissions out of git. |
+| [`Cargo.toml`](desktop/Cargo.toml.md)           | Rust package manifest of the Linux desktop app: Tauri, its plugins and the crates for probing a server. |
+| [`build.rs`](desktop/build.rs.md)               | Build step of the desktop app: embeds its configuration and puts its own commands under access control. |
+| [`mise.toml`](desktop/mise.toml.md)             | Pins the Rust and Tauri CLI versions the desktop app is built with, installed by `mise install`. |
+| [`tauri.conf.json`](desktop/tauri.conf.json.md) | Main configuration of the desktop app: window, bundled frontend, update source and Linux packages. |

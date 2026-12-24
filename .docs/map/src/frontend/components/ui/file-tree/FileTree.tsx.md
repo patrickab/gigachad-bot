@@ -1,6 +1,35 @@
 # `src/frontend/components/ui/file-tree/FileTree.tsx`
 
-?
+The sidebar's tree of projects, folders, files and sessions, with drag, rename, create and row menus.
+
+Callers describe their rows as data and this file draws every level by the same rules, so project, code and session trees behave alike. What a row does (open, move, rename, delete) stays with the caller's callbacks.
+
+Consumes:
+- Rows as nested items with optional abilities; an ability not given is not shown
+- An expansion controller that knows which branches are open
+- Per-row rename state from the inline rename hook
+
+Provides:
+- Ctrl and Shift multi-selection, dragged together as file paths
+- Rows and sections as drop targets for the drag kinds they accept
+- Inline creation with an optional second choice, which may open a follow-up choice
+- Section strips above a branch's children, one section open at a time
+- Failures of create, move and rename shown inside the tree
+
+Invariants:
+- Row ids are unique across the tree: selection, expansion and drop marks go by id
+- Multi-selectable rows need ids that are file paths: those ids reach the drop callback as paths
+
+State:
+- Selection, open create form, uncapped branches and errors are local; expansion belongs to the controller
+
+Facts:
+- Drag data is unreadable before the drop, so the kind travels in the data type's name
+- An item appearing among its own ancestors is skipped, which stops cyclic data from recursing
+- The choice window is portaled, because the sidebar would contain and squeeze a fixed overlay
+- A create form's choice window listens on the window, since the name field behind it may hold focus
+- Leaving a rename after the same name was refused drops it instead of asking again
+- Branches over their child limit still show a later child holding the active row
 
 ## Directory
 

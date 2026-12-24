@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/notify/notice-look.ts`
 
-The notifier's look (`lookNotices`, `notices.pending`): what is due to a Pi session claimed and answered with what the…
+Answers a Pi session's regular check for news: what to tell it, retry, draw and watch.
+
+The factory's plugin in Pi calls this when something may have changed. One look gathers the session's tasks, waves, scouts and other sessions' relevant work, claims the notices that are due and returns them with the tree the plugin draws and the folders it watches next.
+
+Consumes:
+- What only the plugin knows: its session, repository, last turn and the finished work it can skip
+- The factory's stored tasks, waves, scouts, gate proofs, land hooks and plans
+- The log of notices sent so far
+
+Provides:
+- Notices already claimed for this session, in sending order
+- One automatic retry for interrupted work, claimed so that no other session repeats it
+
+Invariants:
+- Every returned notice or retry was claimed first, so an event reaches one session once, across processes and restarts
+- Other sessions' notes come first, because the last message starts the session's turn and such a note never may
+- Folding works only on what this session claimed; notices a racing session claimed are that one's to deliver
+
+Facts:
+- A look that finds interrupted work returns only the retries; the plugin makes them and looks again
+- An interrupted wave's retry covers its tasks, so those get none of their own
+- Blocked tasks are grouped before claiming, and a held group is not claimed until a later look
+- When a wave was last noticed is taken from notice keys of the form `wave:<id>:...`, so that key format matters here
 
 ## Directory
 

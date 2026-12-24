@@ -1,6 +1,31 @@
 # `src/frontend/features/notebook/notebookTextStore.ts`
 
-The notebook as one plain text (percent format, `notebookText.ts`) for Neovim, held per Neovim session.
+Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in.
+
+One store exists per Neovim session. The notebook editor binds its live model while loaded, and the Neovim side follows text changes, saves edited text and asks to run a cell. The notebook model stays the single source of truth, the text is only a projection of it.
+
+Consumes:
+- The live notebook model with its save and run callbacks, bound by the notebook editor
+- The percent text conversion in `notebookText.ts`
+
+Provides:
+- A React-subscribable state with the buffer extension and the text last handed to Neovim
+- Debounced text updates to followers when the model changes
+- A save that applies the text, persists the notebook and resolves with the text as stored
+
+Invariants:
+- A save is refused when the model changed since the text was handed out, applying it would silently revert that change
+- The state object keeps its identity until it changes, as `useSyncExternalStore` needs
+- The recorded text is updated before persisting, so Neovim's own save is not pushed back to it
+
+State:
+- The bound model, last saved text, followers and debounce timer, in the closure of each store
+
+Facts:
+- Running a cell by line uses the text of the last save and does nothing before the first one
+- The model is watched only while it is bound and someone follows
+- The extension falls back to `.py` when the notebook's language metadata has none the backend accepts
+- A refused save pushes the current text to followers before it throws
 
 ## Directory
 

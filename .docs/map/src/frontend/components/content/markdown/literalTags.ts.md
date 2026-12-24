@@ -1,6 +1,23 @@
 # `src/frontend/components/content/markdown/literalTags.ts`
 
-Raw HTML tags the markdown renderer shows as text: tags its sanitizer would drop, and allowed tags left unpaired.
+Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting.
+
+Models write tags like `<skill>` that the sanitizer would silently drop, and a lone `<b>` would make the rest of a paragraph bold. This markdown plugin escapes such tags before the HTML is parsed.
+
+Consumes:
+- The allowed tag names of the renderer's sanitize schema, passed in by the markdown component
+- The raw HTML nodes of each markdown parent, in order
+
+Provides:
+- Tags outside the allowed list, and allowed ones without a partner, rendered as literal text
+
+Invariants:
+- The allowed list must be the sanitizer's own, or tags are escaped that would render, or dropped that should show
+- Tags are paired across sibling HTML nodes of one parent, because the parser splits `<b>x</b>` into two nodes
+
+Facts:
+- Only the `<` is escaped, as `&lt;`, which the later raw HTML step turns back into text
+- An open `<details>` whose first tag is a closed `<summary>` is left alone: its end may still be streaming in
 
 ## Directory
 

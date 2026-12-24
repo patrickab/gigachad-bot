@@ -1,6 +1,32 @@
 # `genai-host/src/engine/roleDefinition.ts`
 
-A role thread's place (contract thread-config, contract places): resolved by harness-bridge's `resolvePlace` from the…
+Works out the full setup of an agent thread from its role, the user's and project's settings and its own changes.
+
+A thread is started with little more than a role name. What it really runs on (model, instructions, skills, extensions, tools) comes from several files that are layered on each other; the merged result is called the thread's place. This file resolves it for a new thread and again before later turns, and completes it with what the engine expects.
+
+Consumes:
+- harness-bridge's place resolution over the user's global place file, the role file and the project's place file
+- Role files in the repository's roles folder, picked by name
+- The user's Pi agent directory, for files a role wants copied into the thread
+- The backend's answer whether a project has a plugin
+
+Provides:
+- A resolved place with a version that changes when the setup changes
+- The thread's definition without tool access, and the same with fresh grants
+- Checked thread deviations: harness, model, thinking, hidden tools and extra context files
+
+Invariants:
+- All files are read anew on every call, so an edit applies without a restart
+- A role name must match a strict pattern before it becomes a file path
+- A place may name only the running tool server and `factory` as tool servers
+- Grants are issued last, the factory's first because its call may fail, so an earlier error leaks none; the caller binds or revokes them
+
+Facts:
+- Plugin tools are left out unless the project has a plugin; with one the version gets a suffix, so running threads pick them up at their next turn
+- A failed plugin lookup counts as no plugin, so that a silent backend does not block thread starts
+- A listed folder of skills is replaced by the skills in it, because Claude accepts only folders with a SKILL.md
+- A relative extension path is resolved against the folder of the file that listed it
+- A missing file to copy from the agent directory is skipped, any other read error fails the thread start
 
 ## Directory
 

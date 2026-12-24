@@ -14,22 +14,22 @@
 | [`camera/`](canvas/camera.md)                                      | ? |
 | [`ink/`](canvas/ink.md)                                            | ? |
 | [`selection/`](canvas/selection.md)                                | ? |
-| [`CanvasContextMenu.tsx`](canvas/CanvasContextMenu.tsx.md)         | ? |
-| [`CanvasDocumentEditor.tsx`](canvas/CanvasDocumentEditor.tsx.md)   | Editor of a database-stored canvas: the collaboration hook loads and saves it. |
-| [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or bound to a collaboration. |
-| [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | ? |
-| [`CanvasTextNote.tsx`](canvas/CanvasTextNote.tsx.md)               | A text note on the desktop canvas: rendered Markdown, a source textarea while edited, with move and resize handles. |
-| [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | The desktop canvas toolbar: ink tools with their colours and widths, the pointer tool, view and undo/redo controls. |
-| [`CanvasWorkspace.tsx`](canvas/CanvasWorkspace.tsx.md)             | The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document. |
-| [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor of a file-root canvas: loads through the file viewer and autosaves to the same file. |
-| [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | ? |
-| [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | A canvas opened through a share link: the owner's collaboration, through the link's routes. |
-| [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Stores a canvas's pages as a PDF in its project; deliberately kept with no caller. |
-| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | ? |
-| [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | ? |
-| [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | ? |
-| [`useCanvasView.ts`](canvas/useCanvasView.ts.md)                   | ? |
-| [`useCollaborativeCanvas.ts`](canvas/useCollaborativeCanvas.ts.md) | One canvas's collaboration: loads the snapshot, sends debounced per-entity mutations and applies the mutation stream. |
+| [`CanvasContextMenu.tsx`](canvas/CanvasContextMenu.tsx.md)         | The canvas's long-press menu, offering to paste a clipboard image at the pressed point. |
+| [`CanvasDocumentEditor.tsx`](canvas/CanvasDocumentEditor.tsx.md)   | Full-screen editor for a canvas stored in the database, synced live with other clients. |
+| [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar. |
+| [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | The corner grip that resizes text notes and attachment windows on the canvas. |
+| [`CanvasTextNote.tsx`](canvas/CanvasTextNote.tsx.md)               | A text note on the canvas: rendered Markdown that turns into its source text while edited. |
+| [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | The canvas toolbar and its reusable parts: ink tools with colour and width, select, capture, undo and redo. |
+| [`CanvasWorkspace.tsx`](canvas/CanvasWorkspace.tsx.md)             | The canvas mode of a tab: an unsaved scratch canvas, or the canvas document the user selected. |
+| [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file. |
+| [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | Loads the canvas editors on demand, so pages that only might show a canvas stay small. |
+| [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | The canvas a visitor sees and edits after opening a share link. |
+| [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI. |
+| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing never reverts other people's edits. |
+| [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools. |
+| [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | Creates and edits the canvas's text notes: typing on the bare canvas starts one at the pointer. |
+| [`useCanvasView.ts`](canvas/useCanvasView.ts.md)                   | Tracks what a tab's canvas mode shows: a canvas, the scratch canvas or a project's architecture diagram. |
+| [`useCollaborativeCanvas.ts`](canvas/useCollaborativeCanvas.ts.md) | Keeps one canvas in sync with the server, so several clients can edit it at the same time. |
 
 ## Imports from
 

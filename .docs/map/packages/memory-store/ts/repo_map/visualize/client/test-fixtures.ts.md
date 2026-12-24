@@ -1,6 +1,16 @@
 # `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts`
 
-Graph nodes, a small graph and a note shared by the tests of the viewer's pure browser logic; never bundled.
+Sample graph nodes, a small graph and a file note for the tests of the explorer's browser logic.
+
+Consumes:
+- The graph and note types, which the samples must keep matching
+
+Provides:
+- Builders for file and directory nodes that follow the id convention, and a three-node base graph to vary
+
+Facts:
+- Never part of the browser bundle
+- Replacing nodes or edges of the base graph does not adjust the other list, so a test can hold edges to missing nodes
 
 ## Directory
 

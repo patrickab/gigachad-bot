@@ -1,6 +1,24 @@
 # `src/frontend/features/editor/canvas/ink/canvasInk.ts`
 
-Ink tools of the desktop canvas editor: pen and highlighter presets, stroke building from pointer samples, which…
+Ink rules for canvas and PDF writing: colours, widths, which pointer draws or erases, and how erasing hits.
+
+Pure functions and presets without any UI. They turn raw pointer events into strokes and decide what a press means, so that drawing feels the same on the canvas and on PDFs.
+
+Provides:
+- One rule for what a press does: touch never inks, the pen's eraser end always erases, a stylus writes without a selected tool, the mouse needs one
+- Strokes built from the pen's full sample rate instead of one point per frame
+- The strokes that remain after an eraser pass; a touched stroke is removed whole
+
+Invariants:
+- Finished strokes must never be mutated: their bounds are cached per object for the eraser
+- Only a pointer release adds a last point: cancel and lost capture often report 0, 0 and would draw a line to the origin
+
+State:
+- A weak cache of stroke bounds, freed when a stroke is dropped
+
+Facts:
+- The eraser tests the segments between points, because a straightened line has only two of them
+- A stroke with fewer than two points is discarded
 
 ## Directory
 

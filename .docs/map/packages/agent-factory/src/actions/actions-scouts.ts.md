@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/actions/actions-scouts.ts`
 
-The scouts namespace: `scouts.start` and `scouts.get` over the scout domain (`scouts.ts`), and the notice of an ended…
+Actions to send a read-only scout that answers a question about the code, and to read its report
+
+A scout is a small agent that explores a repository so its caller does not have to read much source. The file works out who is calling and for which plan or wave, hands the question to the scout domain, and notifies the supervisor when a scout ends.
+
+Consumes:
+- The caller, plan and wave settings found from the working directory and session
+- The report's section names, shared with the scout's prompt
+
+Provides:
+- A scout's state and report, at once or after waiting for it
+- A notice carrying only the head of the report: the result and the answers
+
+Invariants:
+- A scout cannot start a scout; an environment variable of its process marks it
+
+Facts:
+- A question a running scout already works on is joined: the new caller's own questions are then not asked
+- Waiting ends after 15 minutes at the latest and answers what was written so far
+- A report without a recognised head section before a later one is sent whole; section names match despite markdown marks
+- Only scouts started by a session make a notice, not those of factory agents
 
 ## Directory
 

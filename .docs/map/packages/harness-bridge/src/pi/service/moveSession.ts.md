@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/pi/service/moveSession.ts`
 
-Operation group of `moveSession`: giving an idle session another workspace. No capability gates it.
+Moves an idle session to another working folder.
+
+Pi takes a session's working folder only from the first line of its session file, so the move rewrites that line and leaves the conversation as it is.
+
+Consumes:
+- The session file's header line and the session's writer lock
+
+Provides:
+- The session's summary with its new workspace, announced
+
+Invariants:
+- The session's Pi process is closed before the rewrite: it would keep the old folder and append to the replaced file
+- The file is replaced by rename, so a crash leaves the old or the new one whole
+- A running turn refuses the move, checked before and again inside the lock
+
+Facts:
+- The file stays at its old path although Pi names folders after workspaces: forks refer to their parent by that path
 
 ## Directory
 

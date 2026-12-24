@@ -46,6 +46,8 @@ export type Capability =
   | "usage"
   | "images"
   | "structuredOutput"
+  | "btw"
+  | "handoff"
   | "modelSwitch"
   | "commands"
   | "dialogs"
@@ -253,6 +255,20 @@ export type TurnResult =
   | { status: "completed"; output?: Json; usage: TurnUsage | null }
   | { status: "interrupted" }
   | { status: "failed"; reason: "error" | "output_invalid" | "output_missing"; message: string };
+
+/** `text` is the whole answer, `output` its JSON value when a schema was given. `usage` is in no turn's or session's usage. */
+export type BtwResult =
+  | { status: "completed"; text: string; output?: Json; usage: TurnUsage }
+  | {
+      status: "failed";
+      /** `tool_call`: the model called a tool instead of answering; it never ran. */
+      reason: "error" | "tool_call" | "output_invalid" | "output_missing";
+      message: string;
+      usage: TurnUsage | null;
+    };
+
+/** `output` is valid against the asked schema. `usage` is in no turn's or session's usage. */
+export type HandoffResult = { status: "completed"; output: Json; usage: TurnUsage } | Extract<BtwResult, { status: "failed" }>;
 
 /** Who set a status line or raised a notice. */
 export type ItemOrigin = { kind: "harness" } | { kind: "toolServer"; server: string };
@@ -556,6 +572,23 @@ export interface Engine {
       outputSchema?: JsonSchema;
     },
   ): Promise<TurnId>;
+  /**
+   * Reuses the agent's entire context to create output on cached input, without adding to its conversation. Capability `btw`.
+   * - The model answers from the context as the session's last request had it; no tool runs. A running turn goes on
+   *   undisturbed, and what it has not sent yet is not known to the answer
+   * - Leaves no item, event, turn or usage in the session: the agent never knows it was asked, the caller counts `usage`
+   * - Rejects `not_found`, `invalid_input` for an empty message or a schema that is none; an asked question that got
+   *   no usable answer resolves `failed`
+   */
+  btw(id: SessionId, input: { message: UserContent[]; outputSchema?: JsonSchema }): Promise<BtwResult>;
+  /**
+   * The session's work as a value of `schema`, asked of the agent that did it. Capability `handoff`; how the agent is
+   * asked is the harness's own matter.
+   * - `message` replaces the default request to hand off the work so far
+   * - Adds nothing to the conversation; the caller counts `usage`
+   * - Rejects `not_found` and `invalid_input` as `btw`; a handoff the agent did not give resolves `failed`
+   */
+  handoff(id: SessionId, input: { schema: JsonSchema; message?: UserContent[] }): Promise<HandoffResult>;
   interrupt(id: SessionId): Promise<void>;
   awaitTurn(turn: TurnId): Promise<TurnResult>;
   /**

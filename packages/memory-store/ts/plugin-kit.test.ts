@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 
 const CORE_ROOT = import.meta.dir;
 const PLUGIN_KIT = join(CORE_ROOT, "plugin-kit.ts");
-const PLUGIN_FOLDERS = ["user_memory", "repo_map"].map((name) => join(CORE_ROOT, name));
+const PLUGIN_FOLDERS = ["user_memory", "repo_map", "changelog"].map((name) => join(CORE_ROOT, name));
 const RELATIVE_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
 
 function isPluginSource(path: string): boolean {

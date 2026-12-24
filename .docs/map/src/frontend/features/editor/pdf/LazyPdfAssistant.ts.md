@@ -1,6 +1,14 @@
 # `src/frontend/features/editor/pdf/LazyPdfAssistant.ts`
 
-?
+Loads the PDF assistant on demand, in the browser only
+
+Keeps the assistant and its chat out of the start page's bundle.
+
+Provides:
+- The PDF assistant as a separately loaded component without server rendering
+
+Invariants:
+- It must stay a module of its own: a static import of the assistant pulls it and its chat into the start page's bundle
 
 ## Directory
 

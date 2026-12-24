@@ -1,6 +1,27 @@
 # `genai-host/src/tools/intercom.ts`
 
-The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each…
+The agent tool by which agent sessions message each other: list, send, ask and wait, reply, read.
+
+It lets sessions of any harness talk, including a Pi running in a terminal. The recipient is woken with one line holding the message, or a pointer to read it when it is too long.
+
+Consumes:
+- The engine's session list and the wake line to a session, which holds at most 500 characters
+
+Provides:
+- Messages between sessions, and questions whose call blocks until the reply, a timeout or an abort
+
+Invariants:
+- An ask is registered before its recipient is woken, so an immediate reply finds it
+- A message can be read only by the session it was sent to
+
+State:
+- The last 256 messages, the open asks and the sessions that called the tool, in memory only: a restart drops them
+
+Facts:
+- A terminal session the engine does not know can be reached only after it called this tool once
+- A recipient is matched by exact id, then title, then id prefix; the asker in a reply only by id prefix, not by title
+- A reply after the ask timed out is refused; the session has to send a message instead
+- Asks wait 10 minutes by default and at most one hour
 
 ## Directory
 

@@ -1,6 +1,15 @@
 # `genai-host/src/tools/index.ts`
 
-The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its…
+The list of all agent tool modules genai-host's tool server offers.
+
+Consumes:
+- One factory per tool module
+
+Provides:
+- The set of tools the tool host serves by default
+
+Invariants:
+- A tool that a role names must come from a module listed here, otherwise it is not served
 
 ## Directory
 

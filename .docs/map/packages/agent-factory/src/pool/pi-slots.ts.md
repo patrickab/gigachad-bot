@@ -1,6 +1,37 @@
 # `packages/agent-factory/src/pool/pi-slots.ts`
 
-The registry side of the pi-slot pool: which pi-slot folders exist, who holds each, the machine-wide cap and the queue.
+Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict.
+
+Every factory agent runs in a pi-slot, a reusable worktree with a warm Pi process. This registry caps how many exist across all repositories, leases them in queue order, and recovers folders whose holder died. Long-lived workspaces can pin a slot without a living process.
+
+Consumes:
+- The shared queue and pid locks of pool.ts
+- Folder preparation and removal by pi-slots-folder.ts
+- A callback from the acquirer that saves the work a dead holder left behind
+
+Provides:
+- A lease on a folder at the wanted checkout, or nothing when the caller stopped waiting
+- A pin that holds a slot for its owner until it is unpinned; it never queues and never goes above the cap
+- A lock-free look at slots, owners and waiters
+
+Invariants:
+- Every choice, eviction and shrink happens under the pool lock; folder preparation runs outside it while the lease is held
+- A dead holder's work is saved before its folder is reset or evicted
+- A pinned slot counts in the cap but is never chosen, evicted, reset or removed
+- A new slot's state is written before its folder exists, so folders never pass the cap unnoticed
+- The pin is written and the lease unlocked under the pool lock, since a chooser reads states before it takes a lease
+
+State:
+- Per slot a folder under `<factory home>/pi-slots/` with `slot.json`, the `lease` lock and the host's files, beside the pool's lock and queue
+
+Facts:
+- A child agent, whose parent waits for it while holding a slot, never queues and may get a slot above the cap: queueing could deadlock
+- Releasing a slot removes it when the pool is above the cap and nobody waits
+- An owner still written in an unheld, unpinned slot means its holder died without releasing
+- A failed preparation removes the slot, so the next acquirer starts from a new folder
+- A pin can take a just-freed slot ahead of waiters
+- The cap is 2, 10 or 20 by memory (from 24 and 48 GiB) unless `FACTORY_PI_SLOTS` is set
+- Freeing a slot also releases the apps its agent claimed; a failure there is only logged
 
 ## Directory
 

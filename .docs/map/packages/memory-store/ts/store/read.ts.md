@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/store/read.ts`
 
-Listing and reading of memory_stores; takes no lock and writes nothing.
+Lists and reads memory stores: their memories, documents and logs, as data or as text for agents.
+
+Consumes:
+- The store layout on disk: marker files, declared directories, `.json` memories, `.md` documents and `.jsonl` logs
+
+Provides:
+- Listings of a root, a store or a directory below it, with a text rendering
+- One memory or document, or several joined into one text
+
+Invariants:
+- Takes no lock and writes nothing
+
+Facts:
+- Reading several paths never fails for one bad path: that section shows the error code and message instead
+- Reading several paths does not check that a directory is declared, while the single reads do
+- A corrupt memory stays in a listing, marked `corrupt`, instead of failing it
+- A declared directory missing on disk lists as empty; a missing deeper folder is `not_found`
+- Without a store the listing walks folders but does not descend into the stores it finds
 
 ## Directory
 

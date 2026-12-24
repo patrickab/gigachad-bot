@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/pool/test-slots.ts`
 
-Queues shared machine-wide by every repository this factory serves, so runs share the machine instead of each taking…
+Limits how many test and gate runs execute at once on the machine, across every repository the factory serves.
+
+Several agents test at the same time, and each test run would otherwise take all cores. Merge gates and the `factory slot` command wait here for a free place, and a test command learns how many jobs it may start.
+
+Consumes:
+- The slot queue of pool.ts, one pool per queue under the factory home
+- `FACTORY_SLOTS` and `FACTORY_GATE_SLOTS` as size overrides
+
+Provides:
+- Two queues: tests, sized by cores, and gates (the checks after a coder's turn), sized by memory
+- `FACTORY_TEST_JOBS` and `FACTORY_SLOT_HELD` in the environment of a command that holds a test slot
+- Whether given processes, or children of them, currently wait in a queue
+
+Invariants:
+- A process with `FACTORY_SLOT_HELD` set takes no test slot: a nested run would wait for its own parent
+- Factory gate runs go before an agent's `factory slot` run
+
+State:
+- Slot locks and queue markers under `<factory home>/test-slots` and `<factory home>/gates-slots`
+
+Facts:
+- A held slot is `<n>/hold`, never `<n>.lock`: that name belongs to older flock holds, and the two must not misread each other during a deploy
+- A wait ended by its stop condition answers like a killed command
+- Signals to `factory slot` are forwarded to its command, and a signalled end exits 128 plus the signal number
+- An already set `FACTORY_TEST_JOBS` is left as it is
 
 ## Directory
 

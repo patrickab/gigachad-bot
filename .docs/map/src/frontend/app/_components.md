@@ -10,16 +10,16 @@
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`App.tsx`](_components/App.tsx.md)                           | ? |
-| [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | ? |
-| [`AppEntry.dev.tsx`](_components/AppEntry.dev.tsx.md)         | The app entry under `next dev` (aliased in `next.config.mjs` in place of `AppEntry.tsx`): rendered in the browser only. |
-| [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | The app as `app/page.tsx` renders it: server-rendered, then hydrated; the desktop app without a server address shows… |
-| [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers. |
-| [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render… |
-| [`TabContent.tsx`](_components/TabContent.tsx.md)             | One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it. |
-| [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,… |
-| [`deepLink.ts`](_components/deepLink.ts.md)                   | ? |
-| [`useTabChat.ts`](_components/useTabChat.ts.md)               | One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches. |
+| [`App.tsx`](_components/App.tsx.md)                           | The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects. |
+| [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | The frame shown once around all tabs: the sidebar, the pickers, the prompt editor and the Pi package gallery. |
+| [`AppEntry.dev.tsx`](_components/AppEntry.dev.tsx.md)         | Development stand-in for the app entry that renders the app in the browser only. |
+| [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt. |
+| [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: holds the tabs, routes every open action to the right one, and runs the app-wide watchers. |
+| [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it. |
+| [`TabContent.tsx`](_components/TabContent.tsx.md)             | The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog. |
+| [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match. |
+| [`deepLink.ts`](_components/deepLink.ts.md)                   | Reads the `?open=` link parameter that tells the app which chat, canvas or document to show at startup. |
+| [`useTabChat.ts`](_components/useTabChat.ts.md)               | Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts. |
 
 ## Imports from
 

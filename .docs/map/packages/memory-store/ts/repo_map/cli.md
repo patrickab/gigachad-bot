@@ -10,12 +10,12 @@
 
 | Name                                            | Description |
 | ----------------------------------------------- | --- |
-| [`affected-tests.ts`](cli/affected-tests.ts.md) | `repo-map affected-tests &lt;name or path> [--base &lt;commit>] [--format &lt;text\|json>] [&lt;changed path>...]`: prints the test… |
-| [`guidance.ts`](cli/guidance.ts.md)             | `repo-map guidance [&lt;repo-path>]`: prints what a note writer of the repository receives (readWriterGuidance). |
-| [`populate.ts`](cli/populate.ts.md)             | `repo-map populate &lt;name or path>`: fills the map through factory scouts, a note per file, then the directory overviews. |
-| [`render.ts`](cli/render.ts.md)                 | `repo-map render &lt;name or path> [--out &lt;dir>]`: writes the map of one repository as markdown (renderMap of the contract… |
-| [`repository.ts`](cli/repository.ts.md)         | The repository argument of the commands `repo-map [&lt;name>\|&lt;path>]` and `repo-map render &lt;name or path>`. |
-| [`visualize.ts`](cli/visualize.ts.md)           | `repo-map [&lt;name>\|&lt;path>] [--no-open] [--port &lt;n>] [--host &lt;address>] [--allow-host &lt;name>]... [--export &lt;dir>]`: the… |
+| [`affected-tests.ts`](cli/affected-tests.ts.md) | The `repo-map affected-tests` command: prints which test files a set of changed files can affect. |
+| [`guidance.ts`](cli/guidance.ts.md)             | The `repo-map guidance` command: prints the instructions someone writing map notes for a repository receives. |
+| [`populate.ts`](cli/populate.ts.md)             | The `repo-map populate` command: has agents write the map's file notes and directory overviews. |
+| [`render.ts`](cli/render.ts.md)                 | The `repo-map render` command: writes a repository's map as markdown files. |
+| [`repository.ts`](cli/repository.ts.md)         | Decides which repository a repo-map command means when given a name or a path. |
+| [`visualize.ts`](cli/visualize.ts.md)           | The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy. |
 
 ## Imports from
 

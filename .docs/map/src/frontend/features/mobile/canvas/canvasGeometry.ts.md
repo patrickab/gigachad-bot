@@ -1,6 +1,19 @@
 # `src/frontend/features/mobile/canvas/canvasGeometry.ts`
 
-Geometry of the phone's canvas viewer: window sizes, the content's bounds and the camera that maps canvas to screen.
+Geometry of the phone's canvas viewer: how large things are and how the canvas maps onto the screen.
+
+Consumes:
+- Default window sizes per attachment kind, shared with the desktop canvas
+
+Provides:
+- A camera that fits all content on screen, and one that follows a two-finger pinch
+
+Invariants:
+- Screen position is canvas position times scale plus the camera offset
+
+Facts:
+- Image frames store no height, so the content bounds use a fallback aspect and can differ from the rendered image
+- A small canvas is enlarged to at most 1.5 when fitted
 
 ## Directory
 

@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/pi/map-tools.ts`
 
-The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
+The tools with which agents read and write the repository's map of directory overviews and file notes
+
+The map is a stored description of what each directory and file is for, so agents need not explore the code again every time. These tools give agents access to it, tie each write to the agent that made it, and log how the map is used so its worth can be measured.
+
+Consumes:
+- The memory-store package's repo map: views, writes, staleness checks and the reader and writer rules, embedded unchanged
+- From its caller: the map store, commit, author, plan and session, asked at every call
+
+Provides:
+- `map_read` and `map_write` for Pi sessions, and Pi-free specifications of both for the agent tool table
+- A supervisor's read-only `map_read` on its checkout at HEAD, which logs nothing
+- Map-use log lines for directory reads and for every write, refused ones included
+- A scout's accepted writes in its written log
+
+Invariants:
+- Store, commit and author never come from the model
+- A `map_write` call must carry the fields of exactly one mode, else nothing is written
+- A caller with a list of writable directories is refused any other directory's overview; file notes are not limited by it
+- In a batch each note is written on its own, so a refused one blocks no other
+
+Facts:
+- Notes are checked against the working tree, while views are read at the context's commit
+- A batch is refused as a whole when it is empty, too long or names a file twice
+- A batch with refused notes is not an error result: the refusals stand in its text and details
 
 ## Directory
 

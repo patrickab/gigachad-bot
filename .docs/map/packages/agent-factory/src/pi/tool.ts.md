@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/pi/tool.ts`
 
-The `factory` tool in Pi: every core action for an agent, one tool call per action. Its name, description, schema and…
+The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process
+
+Agents look up and steer factory work through one tool that takes an action name. A long-running session keeps the code it loaded, so every action runs in a new child process of the factory's CLI, and an updated factory takes effect without a reload. The other modules of this directory make their own action calls the same way.
+
+Consumes:
+- The checkout's CLI, run with `bun` from PATH: JSON parameters on stdin, one JSON object on stdout
+- The current agent's values, for the caller's role and the child's environment
+
+Provides:
+- The `factory` tool with the description and schema of the caller's role
+- Typed calls of core actions for the plugin's own modules, which throw the core's error
+- The card and text of an action's result, as the current checkout renders them
+- The caller's role: the assigned one, else coder in a session holding a task, else supervisor
+
+Invariants:
+- No module of this directory runs a core action in its own process
+- Each tool call passes the session id as origin: notices of the work it starts go there
+- A tool failure is always an error result without details
+
+Facts:
+- Only the action calls run through fresh code: the tool's schema is read once at registration, so a changed schema needs a new registration
+- A plugin call without an origin clears the session id in the child, which would otherwise take this session for the origin
+- A plugin call skips the role check that a tool call gets
+- Starting a scout from a session without a task goes through the scout tracker instead of the plain child call, so that waiting works
+- An abort interrupts the child with SIGINT
 
 ## Directory
 

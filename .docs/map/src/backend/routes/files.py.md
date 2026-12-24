@@ -1,6 +1,20 @@
 # `src/backend/routes/files.py`
 
-`/api/files`: a chat's uploads: store one, parse several for attachment, delete one with what was derived from it.
+HTTP API for files uploaded into a chat: store one, parse them for the model, delete one.
+
+Consumes:
+- The user's asset store, where uploads are kept under the chat, or the project chat when a slug is given.
+- Reference tracking, which knows what else still uses a file.
+
+Provides:
+- Stored and parsed uploads in the same attachment shape.
+
+Invariants:
+- A filename that would leave the chat's upload prefix answers 400.
+
+Facts:
+- Deleting an upload also deletes its library PDF copy, extraction and annotations, unless something else still uses them.
+- The `/api/files` prefix is shared with the file-change WebSocket, which concerns mounted host files instead.
 
 ## Directory
 

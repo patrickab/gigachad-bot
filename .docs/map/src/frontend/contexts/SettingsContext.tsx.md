@@ -1,6 +1,26 @@
 # `src/frontend/contexts/SettingsContext.tsx`
 
-App-wide settings from the backend config: tab defaults, the Neovim editor setting, host access; loads the per-user…
+Provides app-wide settings: defaults for new tabs, the OCR model, the Neovim editor choice and host access.
+
+Combines the backend's config with the user's saved settings, which it loads when the app starts. Components ask it whether a feature is available to this login instead of reading the config themselves.
+
+Consumes:
+- The shared backend config: vision model, Neovim availability, host access
+- Per-user settings: last model, Neovim preference, animated background
+- The platform's feature list, which decides whether Neovim can be hosted at all
+
+Provides:
+- The configuration every new tab starts from
+- Whether Neovim is available and whether it is the user's choice
+- Whether this login may use host-only features such as the factory
+
+Invariants:
+- No model name is hardcoded: a new tab's model is the user's last used one, blank until known
+- Neovim needs both the platform's support and the backend's permission; the preference alone never enables it
+
+Facts:
+- The Neovim and host access hooks answer "unavailable" outside the provider, only the full settings hook throws
+- The animated background is null until the stored value is known, so an effect the user turned off never starts
 
 ## Directory
 

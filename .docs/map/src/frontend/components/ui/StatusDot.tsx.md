@@ -1,6 +1,13 @@
 # `src/frontend/components/ui/StatusDot.tsx`
 
-?
+The small coloured dot showing whether something is idle, working, waiting on the user, done or failed.
+
+Provides:
+- One set of status meanings and colours for every place that shows a state
+- A hollow variant that draws only the ring in the same colour
+
+Facts:
+- Hidden from screen readers: the state must also be given as text beside it
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `src/frontend/contexts/UndoDeleteContext.tsx`
 
-?
+Lets the user undo a deletion for six seconds before it is carried out, with a notice at the screen's bottom.
+
+Features hand their deletion here instead of running it at once. When the window closes the deletion is committed; if the backend refuses, the item is put back and the notice shows the reason.
+
+Consumes:
+- From the caller: the deletion to run, a label and optionally how to restore the item
+
+Provides:
+- A delayed, undoable deletion
+- Whether a key is still being deleted, so its row can stay hidden
+
+Invariants:
+- Only one deletion is undoable at a time: scheduling another commits the current one immediately
+- The restore callback runs on Undo and also when the commit fails
+
+State:
+- The undoable deletion in a ref, read synchronously; the notice and the commits in flight in React state
+
+Facts:
+- Hiding or leaving the page commits the pending deletion rather than dropping it
+- A caller either hides its row while the key is pending or removes it optimistically and passes a restore
 
 ## Directory
 

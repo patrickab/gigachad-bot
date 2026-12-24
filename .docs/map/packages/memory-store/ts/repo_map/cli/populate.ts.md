@@ -1,6 +1,19 @@
 # `packages/memory-store/ts/repo_map/cli/populate.ts`
 
-`repo-map populate <name or path>`: fills the map through factory scouts, a note per file, then the directory overviews.
+The `repo-map populate` command: has agents write the map's file notes and directory overviews.
+
+It turns the command line into options for the populate run, which sends scouts (read-only agents of the agent factory) over the repository: first a note per file, then the directory overviews. This file parses arguments and maps the outcome to an exit code.
+
+Consumes:
+- Exactly one repository, with optional path limits, token targets, a single pass, a rewrite and a dry-run switch
+
+Provides:
+- The run's report on stdout
+- Exit 0 when complete, 1 when a file or directory was still missed after its retry or the run failed, 2 for usage and preflight errors
+
+Facts:
+- `--path` limits both passes and `--rewrite` applies to both
+- Files the packing tool skipped do not make a run fail
 
 ## Directory
 

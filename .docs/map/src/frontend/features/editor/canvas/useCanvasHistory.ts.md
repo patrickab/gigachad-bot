@@ -1,6 +1,29 @@
 # `src/frontend/features/editor/canvas/useCanvasHistory.ts`
 
-?
+Undo and redo for one canvas, built so that undoing never reverts other people's edits.
+
+Each local gesture (a stroke, a drag, a text edit) becomes one entry holding the document before and after it. Undo replays only the difference between the two on the live document, so changes made remotely in the meantime stay. All local document writes of the editor pass through here.
+
+Consumes:
+- The domain's diff and restore functions for canvas documents
+
+Provides:
+- Three ways to write: one undoable step, a gesture of many writes counted as one step, or a write without an undo step
+- A live reference to the latest document for long-lived event listeners
+- Undo and redo report whether anything was travelled, so the caller can drop a stale selection
+
+Invariants:
+- Writes must go through this hook: it updates the live reference in the same tick, so a second write before the next render builds on the first
+- The document before a gesture must be read outside state updaters, which run after the live reference already holds the change
+
+State:
+- Undo and redo stacks in component state, at most 50 undo steps; they are lost on unmount
+- The open gesture in a ref
+
+Facts:
+- A gesture enters the undo stack only with its first write, so a click that changes nothing leaves no empty step
+- A write while no gesture is open is applied without an undo step; window state and titles rely on that
+- Opening a gesture clears the redo stack
 
 ## Directory
 

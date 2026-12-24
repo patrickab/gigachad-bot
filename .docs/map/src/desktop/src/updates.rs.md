@@ -1,6 +1,21 @@
 # `src/desktop/src/updates.rs`
 
-! The two app commands through which the frontend updates the app from the rolling GitHub release. ! ! - The one…
+Lets the desktop app check for a newer release and install it, on request of the frontend.
+
+Consumes:
+- The update address and public key in `tauri.conf.json`
+
+Provides:
+- A check that reports no update or the available version
+- An install that downloads, verifies, replaces the app and restarts it
+
+Invariants:
+- A failure leaves the running version and the file on disk untouched
+
+Facts:
+- Only an AppImage updates itself: the `.deb` and the raw binary always report no update
+- The install command returns only when there is nothing to install or it failed; on success the app restarts
+- The install looks the update up again, so it takes what is current then, not what the check reported
 
 ## Directory
 

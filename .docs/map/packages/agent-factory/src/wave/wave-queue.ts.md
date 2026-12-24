@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/wave/wave-queue.ts`
 
-The queue of waves that wait for others (`after`): resolving the names `after` gives, the look at the waves a wave…
+Runs the queue of waves that wait for other waves: when each may start, on which commit, and why one never can
+
+A wave (a group of coding tasks sharing one branch) can be declared to come after others. This file resolves the names it waits for, starts it once their tasks are all merged into their own branches, and wakes the waiting waves when one moves on. A wave can start before the earlier ones have landed: its branch is then cut on a commit that stacks their changes on the target.
+
+Consumes:
+- The logs of the named waves: their stage, branch and base
+- The target's and the waves' branch tips in git
+
+Provides:
+- Name resolution for after: by id, id prefix or tag, refusing itself, cycles and cancelled waves
+- One look at the waves ahead: still waiting for, stacked on, or never able to start
+- The start of a queued wave, and pokes for the waves behind one that moved
+- Moving a still empty wave branch to a new base, also used to prove a base again
+
+Invariants:
+- A wave branch holding commits of its own is never moved
+- A queued wave starts only when every wave it names has all its tasks merged into its branch
+- Names resolve only among waves on the same target branch
+
+Facts:
+- A stack that cannot be built (a conflict, or a branch deleted by its landing) is no error: the wave rests until the next poke
+- A removed wave counts as merged for a wave that started, but means a queued one can never start
+- A wave that can never start stays queued, with the reason as its detail, rather than blocked
+- A queued wave whose named waves all merged while no runner lives counts as stalled: a runner died before its poke
+- A tag resolves to the newest wave carrying it that is not cancelled
 
 ## Directory
 

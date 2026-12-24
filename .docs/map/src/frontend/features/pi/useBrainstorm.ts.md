@@ -1,6 +1,31 @@
 # `src/frontend/features/pi/useBrainstorm.ts`
 
-The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
+Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
+
+A brainstorm is the factory's shared record of a plan's questions, decisions and similar items. The Factory panel shows it live and lets the owner change it; this hook reads it from the agent factory again whenever the backend announces a change.
+
+Consumes:
+- The factory calls `brainstorm.get` and `brainstorm.call`
+- The backend's factory change notices, which cover brainstorm logs as well as wave and task states
+- The factory answer parser: an answer it rejects counts as a failed read
+
+Provides:
+- The last good brainstorm, kept when a later read fails, with the reason in `readError`
+- Add and edit that settle after a re-read and reject with the call's own error
+- Delete that hides the item at once and shows it again only when the call fails
+
+Invariants:
+- One read runs at a time; all reads asked for meanwhile share one follow-up. Overlapping reads piled up on the factory, and keeping only the newest answer meant none ever showed
+- A change must run as the session `origin`: the factory refuses one without it
+- An edit sends the sequence number of the item it was based on
+
+State:
+- Answer, read error and purged ids live in the component, each tagged with repository and store, so another brainstorm never shows them
+
+Facts:
+- Purged ids stay hidden from every later answer, because a read started before the purge still carries the item
+- Purged ids are kept per brainstorm because two repositories number their items alike
+- A purged item's graph node stays in the data: a card or line needs both the node and the log item
 
 ## Directory
 

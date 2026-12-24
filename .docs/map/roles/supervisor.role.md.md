@@ -1,19 +1,21 @@
 # `roles/supervisor.role.md`
 
-Role of supervisor threads: includes coding, adds agent-factory's MCP tools, hides memory and the factory Pi extension.
-
-serverTools.factory makes the consumer issue a factory grant; hiding agent-factory's Pi extension (listed by the global place file) keeps the factory tools MCP-only. Also the role the tool server's fixed terminal-Pi token claims.
+Role of threads that drive agent-factory tasks: a coding thread with the factory and brainstorm tools.
+Entry: Role `supervisor`
 
 Consumes:
-- roles/coding.role.md through include
-- the global place file's pi-bare extension ~/.pi/agent/factory/releases/current/src/pi/index.ts (hidden)
+- The `coding` role, which it includes
 
 Provides:
-- serverTools.factory [factory, brainstorm]
-- hide of the four memory tools, the user memory extension and agent-factory's Pi extension
+- Factory and brainstorm tools, served over MCP
 
 Invariants:
-- Differs from coding only by these items (pi-host/test/roles.test.ts)
+- The factory's own Pi extension stays hidden, so the thread gets the factory tools only over MCP
+- The body stays empty
+
+Facts:
+- Runs in the main checkout, not in a workspace
+- Hides the user memory and the review and merge tools of the coding role
 
 ## Directory
 

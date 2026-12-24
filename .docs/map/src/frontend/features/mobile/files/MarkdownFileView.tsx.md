@@ -1,6 +1,16 @@
 # `src/frontend/features/mobile/files/MarkdownFileView.tsx`
 
-The phone's read-only view of a document file (contract mobile-ui): markdown with math and diagrams through…
+Shows a document file read-only on the phone: formatted Markdown, or a chart for a saved plot.
+
+Consumes:
+- The file's text through the backend's file viewer
+
+Provides:
+- Relative image links resolve against the document's own folder
+
+Facts:
+- A `.plot.json` file renders as its Plotly figure, a malformed one as an error
+- The file is read once per path; a caller that follows changes has to remount it
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/repo_map/analysis/languages/unit.ts`
 
-The shape of a language unit: what the generic layer (ts/analysis/extract.ts, ts/analysis/resolve.ts) needs to read one…
+The contract a programming language must fulfil so that source analysis can read its files.
+
+Each supported language is a unit: tree-sitter queries plus a few small pure functions. Its header is the reference for the capture and property names those queries may use, which the generic extraction interprets. Read it first when adding a language or changing a query.
+
+Provides:
+- The shape of a language unit and the meaning of every query capture and property
+- The list of directories above a path, a helper other parts of repo-map share
+
+Invariants:
+- A unit parses nothing, reads no file and does not touch the parser library
+- A unit's version is bumped whenever its queries or functions change what an extraction holds, since it is part of the cache key
+- New needs of a language extend the shape by an additive optional field
+
+Facts:
+- A query pattern with a `#set!` property must be wrapped whole in parentheses, else the property attaches to the wrong pattern
+- Leaving out import resolution makes a language definitions-only: no dependency edges and no cross-file counts
 
 ## Directory
 

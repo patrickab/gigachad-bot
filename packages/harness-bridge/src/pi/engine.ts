@@ -15,6 +15,8 @@ import {
   type AgentDefinition,
   type Capability,
   type Checkpoint,
+  type BtwResult,
+  type HandoffResult,
   type CheckpointId,
   type ContextBreakdown,
   type ContextUsage,
@@ -29,6 +31,7 @@ import {
   type ImageId,
   type InjectedContext,
   type InjectResult,
+  type Json,
   type JsonSchema,
   type ModelId,
   type Page,
@@ -53,6 +56,7 @@ import {
   type RemoveTurnInput,
   type RewindInput,
 } from "./service/checkpoints";
+import { BTW_METHODS, type BtwInput } from "./service/btw";
 import { COMMAND_METHODS } from "./service/commands";
 import { CONTEXT_USAGE_METHODS } from "./service/contextUsage";
 import { DIALOG_METHODS } from "./service/dialogs";
@@ -141,11 +145,21 @@ export class PiEngine implements Engine {
   }
 
   async send(id: SessionId, input: SendInput): Promise<TurnId> {
-    const images = input.message.filter((part) => part.type === "image");
-    const text = input.message.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
-    if (text === "" && images.length === 0) throw new EngineError("invalid_input", "The message holds no text");
-    const wireInput: WireSendInput = { id, text, images, delivery: input.delivery, outputSchema: input.outputSchema };
+    const wireInput: WireSendInput = { id, ...wireMessageOf(input.message), delivery: input.delivery, outputSchema: input.outputSchema };
     return this.connection.call<TurnId>(TURN_CONTROL_METHODS.send, wireInput);
+  }
+
+  async btw(id: SessionId, input: { message: UserContent[]; outputSchema?: JsonSchema }): Promise<BtwResult> {
+    const wireInput: BtwInput = { id, ...wireMessageOf(input.message), outputSchema: input.outputSchema };
+    return this.connection.call<BtwResult>(BTW_METHODS.btw, wireInput);
+  }
+
+  async handoff(id: SessionId, input: { schema: JsonSchema; message?: UserContent[] }): Promise<HandoffResult> {
+    const message = input.message ?? [{ type: "text", text: HANDOFF_REQUEST }];
+    const result = await this.btw(id, { message, outputSchema: input.schema });
+    if (result.status === "failed") return result;
+    // A completed answer to a schema always holds its value.
+    return { status: "completed", output: result.output as Json, usage: result.usage };
   }
 
   interrupt(id: SessionId): Promise<void> {
@@ -237,6 +251,17 @@ export class PiEngine implements Engine {
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
     return this.connection.call<InjectResult>(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
   }
+}
+
+const HANDOFF_REQUEST =
+  "Hand off your work now: the complete result of your last task, for a reader who has not seen this conversation.";
+
+/** A message's texts, one per line, and its images; `invalid_input` for one that holds neither. */
+function wireMessageOf(message: UserContent[]): Pick<BtwInput, "text" | "images"> {
+  const images = message.filter((part) => part.type === "image");
+  const text = message.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
+  if (text === "" && images.length === 0) throw new EngineError("invalid_input", "The message holds no text");
+  return { text, images };
 }
 
 /** `events` of one session, done right after its `session.deleted`. */

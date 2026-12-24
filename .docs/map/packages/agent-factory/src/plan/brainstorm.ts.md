@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/plan/brainstorm.ts`
 
-The repository's brainstorm: one store `<repo dir>/brainstorm` of seven Logs (idea, question, decision, plan,…
+Stores a repository's brainstorm: its ideas, questions, decisions, plans, specifications, points and agent feedback.
+
+The brainstorm is where a user and the supervising agent work out what to build before any code is written; all sessions of a repository share it. Approved plans and their specifications are read from here to start work, and what reviewers and agents noted during that work comes back as point and feedback records. It also remembers which brainstorm a session has open.
+
+Consumes:
+- memory-store's log primitive for storage, field checks and role schemas
+- The repository's primary checkout path: the store is named from its last path part
+
+Provides:
+- The record fields and what the user and supervisor roles may do with them; their help texts come from the field descriptions
+- Links that name live records at the time they are written
+- The owning sessions of each record, on which the refusal of another session's edits rests
+- Refusals of a wrong value format that name the field and show one valid call
+
+Invariants:
+- `from` is the only link between records; nothing derived from it is stored
+- No role schema shows or writes `sessions`
+- `factory_plans` is written by the approval only
+
+State:
+- One JSONL log per record kind in `<memory store root>/<repo dir>/brainstorm/run/`
+- One mark per session in `<factory home>/brainstorm-sessions/`, overwritten when the session opens another brainstorm
+- Opened brainstorms are cached in the process per repository and origin
+
+Facts:
+- Links are checked on write only: purging a record leaves dangling ids in others
+- A record without `sessions` has no owner until a session's edit adopts it
+- A record written without a session inherits the sessions of the records it links to
+- Each record needs its own `from` field object, because defining a record names the field object it is given
+- A specification that names another one of the same plan in `from` makes its wave wait for that one's
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `packages/completion-bridge/src/pi/completions.ts`
 
-One chat completion over pi-ai, stream and non-stream.
+Runs one chat completion, streamed or whole, through Pi's model library.
+
+It is the core step of the Pi adapter: it looks up the model, translates the request, calls the provider and translates the answer back into the package's contract.
+
+Consumes:
+- A pi-ai model collection with Pi's logins, the request and the abort signal that cancels the upstream call
+
+Provides:
+- A completion or a stream; early upstream failures reject with their HTTP status
+
+Invariants:
+- The first event of a stream is read before the stream is returned, so that a refused request rejects instead of becoming a broken stream
+
+Facts:
+- pi-ai reports an upstream HTTP failure only as text of the form `<status> <body>`: the status is parsed from it, and anything else becomes 502
 
 ## Directory
 

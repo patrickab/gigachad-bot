@@ -1,6 +1,18 @@
 # `src/frontend/features/latex/present/useAudienceWindow.ts`
 
-?
+Opens the audience's window from the presenter's and tracks whether it is open, closed or blocked.
+
+Consumes:
+- Browser popups, which are blocked unless opened from a click or key handler
+
+Provides:
+- Focuses the audience window instead of opening a second one
+
+State:
+- The window handle in a ref and its status in component state; both are lost when the presenter window reloads
+
+Facts:
+- The user closing the audience window is noticed by polling once per second
 
 ## Directory
 

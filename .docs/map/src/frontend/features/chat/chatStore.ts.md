@@ -1,6 +1,28 @@
 # `src/frontend/features/chat/chatStore.ts`
 
-A tab's chat state (messages, streaming flag, usage) and the one assistant reply streaming into it at a time.
+Holds one tab's chat messages and usage, and streams the model's reply into them.
+
+The state lives outside React so a streamed reply updates it without a component in between. The caller appends the question and an empty answer, then asks the store to fill that answer.
+
+Consumes:
+- The shared chat turn code that builds the history and reads the reply stream
+
+Provides:
+- Messages, streaming flag and usage that views subscribe to
+- Synchronous updates: a read or send right after sees them
+- One streamed reply at a time, which can be cancelled
+
+Invariants:
+- The empty answer must be the last message when a send starts, otherwise nothing is sent
+- A stream writes only while its answer is still the chat's last message, so a reset or another loaded chat is never overwritten
+
+State:
+- Messages, usage and streaming flag in memory per store; saving is done elsewhere
+
+Facts:
+- A send resolves to null when it was cancelled, failed or did not complete, so callers must not save then
+- Images sent with a request are switched inactive afterwards
+- Answer text is paced for display; tool and usage events land as they arrive
 
 ## Directory
 

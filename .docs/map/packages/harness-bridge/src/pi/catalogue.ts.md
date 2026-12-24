@@ -1,6 +1,35 @@
 # `packages/harness-bridge/src/pi/catalogue.ts`
 
-Session catalogue: the one place that maps a Pi `SessionId` to its session file and answers what each session file…
+Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state.
+
+The Pi service lists and looks up sessions through this index, including sessions a terminal Pi started. Session files grow large, so it remembers what it read of each file and reads only what was appended since. The index is stored in the state dir, so a restarted service does not reread everything.
+
+Consumes:
+- Pi's JSONL session files below `<agentDir>/sessions`, whose first line is a session header
+- Pi's key order in a line (type, id, parent id, timestamp, then the message role first): lines are classified by their first 256 bytes, others are parsed whole
+- The engine's turn marker and turn-handled records, and the output request text it strips from titles
+
+Provides:
+- The one mapping from a session id to its session file
+- Per-session facts read along the active branch, so abandoned branches never show
+- Hooks to take in a file the engine wrote or forget one it removed
+
+Invariants:
+- Never writes below the sessions directory; a state dir inside it is refused
+- Only lines ending in a newline are scanned, so a line Pi is still writing is read once complete
+- Appended lines are taken incrementally only when they chain onto the last scanned entry; else the whole file is reread
+- Raise the index version when the stored scan state or its meaning changes: unchanged files are otherwise never reread
+
+State:
+- Per-file records in memory, persisted to `<stateDir>/catalogue-index.json`; an index of another version or sessions directory is discarded
+- Looks are serialized, so they never interleave
+
+Facts:
+- Two files with the same header id count as one session: the first in path order wins
+- `usage` entries, which Pi's cache warmer appends after a run, never move a session's updated time
+- A file whose entries name no parent at all is read in file order, a fallback of this catalogue and not Pi's behaviour
+- Running status and marks are not known here; the service adds them
+- A last assistant message that stopped for a tool use leaves the turn without an end
 
 ## Directory
 

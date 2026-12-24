@@ -1,6 +1,22 @@
 # `src/desktop/src/main.rs`
 
-! Opens the app's one window in the stored mode and registers the plugins and app commands the frontend's ! platform…
+Starts the Linux desktop app: registers native plugins and commands and opens its one window.
+Entry: The Linux desktop app
+
+The desktop app holds no application logic: the web frontend owns all behaviour and calls the few native functions registered here through its platform module.
+
+Consumes:
+- `tauri.conf.json`, embedded at build time
+
+Provides:
+- The native commands for updating the app and changing its mode
+- Plugins for opening links, notifications and updates
+
+Invariants:
+- The opener plugin's own link handler stays off; with the frontend's handler also active an external link would open twice
+
+Facts:
+- Explicit sync of the NVIDIA driver is switched off for the process unless the user set the variable: on Wayland the window otherwise dies with "Error 71 (Protocol error)"
 
 ## Directory
 

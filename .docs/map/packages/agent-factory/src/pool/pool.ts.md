@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/pool/pool.ts`
 
-The one slot queue (contract slot-pool): pi-slots and the test and gates queues are built on it.
+The shared queue with numbered slots by which separate factory processes take turns on limited resources.
+
+Factory processes run independently, so their turns are coordinated through files rather than a server. Agent work folders, test runs and gate runs all queue through it, and a process that dies loses its place and its slot by itself.
+
+Consumes:
+- Pid locks of base/lock.ts, which count as free once their process is gone
+- A choose callback of the taker that says what it gets now, or nothing when it must wait
+
+Provides:
+- Order: priority takers first, then first in, first out
+- A view of who waits, by process and parent process
+- The one rule for a pool's size: an environment override when it is a positive integer, else a default
+
+Invariants:
+- Only the head of the queue chooses, and only under the pool lock
+- A child never queues; finding nothing free is an error for it, since a parent waiting for its child could deadlock the factory
+- A marker name starts with pid, process start time and parent pid, in that order: the look parses it
+
+State:
+- In the pool's directory: `pool.lock`, one marker file per waiter in `waiting/`, and `<n>/hold` per numbered slot
+
+Facts:
+- A marker is written only after a first look found nothing free, so a taker that never waits never shows as waiting
+- A marker still being written reads empty and joins the queue at the next look
+- Markers of dead processes are removed by whoever looks next
+- The pool lock waits up to 60 s because an eviction may have to stop a host process under it
+- A taker can do its own work instead of sleeping between looks, and end the wait from it
 
 ## Directory
 

@@ -1,6 +1,31 @@
 # `src/frontend/features/pi/brainstormOverview.ts`
 
-The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
+Turns a repository's brainstorm records into the idea and plan cards of the Brainstorm tab, sorted into status sections
+
+A brainstorm is a set of append-only logs (ideas, questions, decisions, plans, specifications and more) linked by a graph that also holds the factory's waves, tasks and agents. This pure model walks that graph once and yields every idea and plan as one card under Needs you, Building, Ideas, Landed or Parked. The decision inbox, the document pages and the fast-lane cards build on its cards.
+
+Consumes:
+- The narrowed brainstorm answer: the record logs and the factory's graph, whose `from` links point upward to a node's parents
+- The plan tree model, which fills the tree of every plan card
+
+Provides:
+- The non-empty sections in fixed order, each with its sorted cards
+- For every question, the ideas it belongs to, from which an answer's decision is recorded
+- For every plan, the chain of ideas, questions, decisions and foreign specifications it came from
+
+Invariants:
+- A card or record line needs both its log item and a graph node of the same kind; otherwise it is skipped, never thrown on
+- The status dot `needsYou` appears only on cards of the section Needs you
+- A cancelled plan is parked, whatever waits on it
+- A chain record is filed once, under its nearest chain idea; records reaching no idea form a last group without one
+
+Facts:
+- A question counts as answered only when a decision names it directly in `from`
+- A plan stays in Needs you until it is approved and also started in the factory
+- Records of authors other than `user` and `supervisor` count as factory-made, which decides where a decision is shown
+- Specifications belong to a plan by `plan_name`, not by a graph link
+- The upward walk for a card stops at the first idea or plan; the chain walk goes on through ideas
+- Older items can lack fields: no factory plans, priority 0 and an empty title are assumed
 
 ## Directory
 

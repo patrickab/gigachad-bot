@@ -1,6 +1,18 @@
 # `src/frontend/app/_components/App.tsx`
 
-?
+The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects.
+
+An error nothing further in catches ends here in a full-screen message with a reload button.
+
+Consumes:
+- The startup read, settings, project and undo-delete contexts
+
+Provides:
+- Settings, projects and undo of deletions to everything in the app
+- The `main-content` element that the root layout's skip link jumps to
+
+Facts:
+- The startup read provider is the outermost, around the settings and project providers
 
 ## Directory
 

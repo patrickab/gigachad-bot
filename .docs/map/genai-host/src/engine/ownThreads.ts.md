@@ -1,6 +1,27 @@
 # `genai-host/src/engine/ownThreads.ts`
 
-Own threads (contract own-threads): a preview's genai-host shares the machine's Pi engine, so its thread ids are the…
+Keeps a preview copy of the app from changing the user's real threads: it may change only threads it created.
+
+A preview of a factory change runs against the same agent engine as the real app, so it sees the owner's threads. This guard stands before every engine call of the preview: reading stays possible, a change to a foreign thread is refused in plain words.
+
+Consumes:
+- The file GIGACHAD_OWN_THREADS_FILE names, a JSON list of thread ids
+
+Provides:
+- A guard around each engine call that refuses foreign changes and records created, forked and deleted threads
+
+Invariants:
+- A method is refused on a foreign thread unless it is listed as reading or as naming no thread, so a new engine method is refused by default
+- A created or forked thread is recorded before its call answers
+- This process is the only writer of the file, and reads it again for every decision
+
+State:
+- The list of own thread ids in that file, which the backend reads too
+
+Facts:
+- A missing file means no own threads; a malformed one blocks every change, thread creation included
+- Listing the commands of a foreign thread answers an empty list instead of an error
+- An answer to a dialog names no thread, so the guard searches the open dialogs of all own threads for it
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `src/frontend/components/ui/file-tree/useFileTree.ts`
 
-?
+Remembers which branches of a sidebar tree are open, across tabs and reloads.
+
+Consumes:
+- Browser storage under the caller's key; without a key the state lasts as long as the component
+
+Provides:
+- One controller interface with two behaviours: trees with branches open by default, and path trees that start collapsed
+- Mounted trees with the same key share their open branches
+
+Invariants:
+- Path tree ids are slash-separated paths: collapsing a folder closes everything below it by prefix
+
+State:
+- Open branches in localStorage: a map of id to open or closed for default-open trees, a list of open paths for path trees
+
+Facts:
+- The default-open tree writes from the last render's state, so two separate changes in one event lose the first: pass both to the combined setter
+- The path tree re-reads storage per change, so several changes in one event all land
+- An older saved format, a plain list of open ids, is still read by the default-open tree
+- Unreadable saved data counts as nothing saved
 
 ## Directory
 

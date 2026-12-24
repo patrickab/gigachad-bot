@@ -10,8 +10,8 @@
 
 | Name                           | Description |
 | ------------------------------ | --- |
-| [`sync.ts`](render/sync.ts.md) | Make a folder hold exactly a set of rendered pages (contract markdown-sync): the one page sync of the user_memory… |
-| [`tree.ts`](render/tree.ts.md) | Renders a nested-bullet tree of nodes with one-line descriptors (contract tree-render); pure, no I/O. |
+| [`sync.ts`](render/sync.ts.md) | Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers. |
+| [`tree.ts`](render/tree.ts.md) | Renders a tree of paths as nested bullets with a one-line description each. |
 
 ## Imports from
 

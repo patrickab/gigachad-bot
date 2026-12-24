@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/thread/ThreadModelPicker.tsx`
 
-The phone's model picker of an agent thread: a native select over the harness catalog's models, grouped by harness.
+Lets the phone user choose the model an agent thread runs on, grouped by harness.
+
+A harness is the agent program that runs a thread, each with its own models.
+
+Consumes:
+- The catalog of harnesses and their models, shared with the desktop
+
+Provides:
+- Keeps the thinking level where the newly picked model offers it
+
+Facts:
+- Only available harnesses with models are offered; an unlisted current model shows but cannot be picked
+- It is disabled until the thread's current model is known
 
 ## Directory
 

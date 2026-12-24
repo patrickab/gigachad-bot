@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/store/paths.ts`
 
-Path validation and resolution: segments, root, memory_stores, declared targets of reads and writes.
+Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root.
+
+Every read and write names its target by a relative path that comes from an agent or a command line. This file turns such a path into a file, refusing anything that would escape the store root or reach an undeclared folder.
+
+Consumes:
+- `MEMORY_STORE_ROOT` for the default root, else `~/.pi/memory_store`
+- The `.memory_store` marker: a JSON object with a `directories` list and an optional `brainstorm` mark
+
+Provides:
+- Path validation, root resolution and symlink containment for the store and the user_memory plugin
+
+Invariants:
+- No segment may start with a dot, so markers and the lock folder cannot be addressed
+- A path that symlinks take out of the resolved root is refused, dangling links included
+- Below a store's top level only declared directories are reachable, never through a nested store
+
+Facts:
+- With `NODE_ENV=test` the real root is refused: a test must pass its own root
+- A path ending in `.md` is a document; every other path is a memory and gets `.json` appended
+- The brainstorm check treats a corrupt or missing marker as unmarked so listings still succeed; reading the declared directories throws instead
 
 ## Directory
 
@@ -21,11 +40,11 @@ Path validation and resolution: segments, root, memory_stores, declared targets 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveRoot`](#interface-resolveRoot) | function | ×5 | ×9 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
+| [`resolveRoot`](#interface-resolveRoot) | function | ×6 | ×10 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
+| [`splitPath`](#interface-splitPath) | function | ×5 | ×10 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×4 | ×9 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
 | [`insideRoot`](#interface-insideRoot) | function | ×4 | ×6 | `path` unchanged; refuses it when symlinks take it out of the (resolved) root. | `packages/memory-store/ts/store/paths.ts:99-105` |
-| [`splitPath`](#interface-splitPath) | function | ×4 | ×9 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
 | [`LOCKS_DIR`](#interface-LOCKS_DIR) | constant | ×3 | ×2 |  | `packages/memory-store/ts/store/paths.ts:8` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×3 | ×6 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
 | [`isMemoryStore`](#interface-isMemoryStore) | function | ×3 | ×3 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
 | [`shown`](#interface-shown) | function | ×3 | ×11 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:47-49` |
 | [`checkDeclared`](#interface-checkDeclared) | function | ×2 | ×3 | Reads and writes reach the memory_store top level or a declared directory, never through a nested memory_store. | `packages/memory-store/ts/store/paths.ts:168-181` |
@@ -41,11 +60,31 @@ Path validation and resolution: segments, root, memory_stores, declared targets 
 
 <a id="interface-resolveRoot"></a>
 
-**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:42-44` · function · ×5 files · ×9 uses
+**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:42-44` · function · ×6 files · ×10 uses
 
 ```ts
 export function resolveRoot(root: string | undefined): string
 ```
+
+<a id="interface-splitPath"></a>
+
+**`splitPath`** · `packages/memory-store/ts/store/paths.ts:52-64` · function · ×5 files · ×10 uses
+
+```ts
+export function splitPath(path: unknown): string[]
+```
+
+Split a relative `/` path into validated segments; leading-dot segments cannot be addressed.
+
+<a id="interface-StoreOptions"></a>
+
+**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×4 files · ×9 uses
+
+```ts
+export interface StoreOptions
+```
+
+Options of every store call.
 
 <a id="interface-insideRoot"></a>
 
@@ -57,16 +96,6 @@ export async function insideRoot(root: string, path: string): Promise<string>
 
 `path` unchanged; refuses it when symlinks take it out of the (resolved) root.
 
-<a id="interface-splitPath"></a>
-
-**`splitPath`** · `packages/memory-store/ts/store/paths.ts:52-64` · function · ×4 files · ×9 uses
-
-```ts
-export function splitPath(path: unknown): string[]
-```
-
-Split a relative `/` path into validated segments; leading-dot segments cannot be addressed.
-
 <a id="interface-LOCKS_DIR"></a>
 
 **`LOCKS_DIR`** · `packages/memory-store/ts/store/paths.ts:8` · constant · ×3 files · ×2 uses
@@ -74,16 +103,6 @@ Split a relative `/` path into validated segments; leading-dot segments cannot b
 ```ts
 export const LOCKS_DIR
 ```
-
-<a id="interface-StoreOptions"></a>
-
-**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×3 files · ×6 uses
-
-```ts
-export interface StoreOptions
-```
-
-Options of every store call.
 
 <a id="interface-isMemoryStore"></a>
 

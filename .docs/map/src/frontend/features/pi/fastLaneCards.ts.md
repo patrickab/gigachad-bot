@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/fastLaneCards.ts`
 
-The Plans tab's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed…
+Builds the Plans tab's cards for single factory tasks started outside a plan, as building or landed
+
+Fast-lane tasks are started directly, without a plan and its waves, so no plan card would show them. This pure model turns the factory's task list into cards of their own and gives each a one-agent plan tree, so they render like plan cards.
+
+Consumes:
+- The parsed `tasks.list` answer of the factory
+- The brainstorm overview's cards, to leave out tasks already shown there
+
+Provides:
+- The cards of the Building and Landed sections, newest change first
+- The ids of the tasks already shown as lines of idea or plan cards
+
+Invariants:
+- Only tasks without a wave get a card, and none that an idea or plan card already shows
+- Active tasks always show; finished ones only for seven days after their last change
+
+Facts:
+- A task that is done but not merged, or cancelled, sits under Building until it ages out
+- An interrupted task (no living runner) counts as unfinished and blocked, whatever its state says
 
 ## Directory
 

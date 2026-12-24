@@ -10,20 +10,20 @@
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`BranchDiff.tsx`](diff/BranchDiff.tsx.md)               | A branch's diff (a factory task's, a thread workspace's): its changed files in a sidebar card beside per-file diff… |
-| [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | The workspace's folder diff: changed files, inline line notes and the review they form. |
-| [`FileSection.tsx`](diff/FileSection.tsx.md)             | ? |
-| [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | ? |
-| [`ReviewAnnotations.tsx`](diff/ReviewAnnotations.tsx.md) | ? |
-| [`branchPatch.ts`](diff/branchPatch.ts.md)               | A branch's changes as the diff components show them: one unified diff with per-file line counts (a factory task's, a… |
-| [`diffSelection.ts`](diff/diffSelection.ts.md)           | ? |
-| [`diffTree.tsx`](diff/diffTree.tsx.md)                   | ? |
-| [`review.ts`](diff/review.ts.md)                         | ? |
-| [`useDiffLayout.ts`](diff/useDiffLayout.ts.md)           | ? |
-| [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | Opens one changed file of a root in Neovim against HEAD, from the diff view. |
-| [`useDiffScroll.ts`](diff/useDiffScroll.ts.md)           | ? |
-| [`useReviewSession.ts`](diff/useReviewSession.ts.md)     | A diff's review session: persisted line notes, the open draft, and delivery of the formatted review to a target or the… |
-| [`useRootDiff.ts`](diff/useRootDiff.ts.md)               | Polls the changed files of a root and fetches each file's patch whenever its stamp changes. |
+| [`BranchDiff.tsx`](diff/BranchDiff.tsx.md)               | Read-only diff view of a branch (factory task or thread workspace) with a file tree and line comments |
+| [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | Folder diff view of a git checkout: changed files, line notes, sending the review, editing a file in Neovim |
+| [`FileSection.tsx`](diff/FileSection.tsx.md)             | Renders one file of a diff, unified or side by side, with its review notes under their lines |
+| [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the folder diff viewer on demand, in the browser only |
+| [`ReviewAnnotations.tsx`](diff/ReviewAnnotations.tsx.md) | Shows review notes and the note editor below a diff line, with edit and delete |
+| [`branchPatch.ts`](diff/branchPatch.ts.md)               | Parses a branch's diff from the backend into files for the diff view, and writes the text of its review |
+| [`diffSelection.ts`](diff/diffSelection.ts.md)           | Turns the browser's text selection in a diff into the anchor of a review note |
+| [`diffTree.tsx`](diff/diffTree.tsx.md)                   | The changed-files tree of the diff views, with git status, line counts, note counts and totals |
+| [`review.ts`](diff/review.ts.md)                         | Review notes on diff lines: anchoring, finding the line again after changes, storage and review text |
+| [`useDiffLayout.ts`](diff/useDiffLayout.ts.md)           | Decides whether a diff is shown unified or side by side, from the user's setting and the pane width |
+| [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | Opens a changed file in Neovim against its committed version, saves it and follows changes on disk |
+| [`useDiffScroll.ts`](diff/useDiffScroll.ts.md)           | Keeps the selected file of a diff in step with scrolling, and jumps to files and review notes |
+| [`useReviewSession.ts`](diff/useReviewSession.ts.md)     | Runs a diff's review: pending notes, the open draft, and sending the review to a receiver or the clipboard |
+| [`useRootDiff.ts`](diff/useRootDiff.ts.md)               | Keeps the changed files and patches of a git checkout up to date by polling the backend |
 
 ## Imports from
 

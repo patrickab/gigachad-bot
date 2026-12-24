@@ -1,4 +1,4 @@
-// The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating
+// The factory's client-only entry points for the app shell: the factory surface (board, task view), a repository's changelog and the floating
 // agent window (AgentWindow), each loaded on first render.
 // - Trap: the app imports factory code only through here; a static import would pull it into the start page's bundle
 "use client"
@@ -13,5 +13,10 @@ export const LazyFactorySurface = dynamic(
 
 export const LazyAgentWindow = dynamic(
   () => import("./AgentWindow").then((m) => ({ default: m.AgentWindow })),
+  { ssr: false },
+)
+
+export const LazyChangelogView = dynamic(
+  () => import("./ChangelogView").then((m) => ({ default: m.ChangelogView })),
   { ssr: false },
 )

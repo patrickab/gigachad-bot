@@ -1,6 +1,24 @@
 # `src/frontend/components/ui/DataTable.tsx`
 
-A sortable, filterable table over plain records, the `Table` of plugin pages (`features/plugins/hostApi.ts`).
+Sortable, filterable table over plain records, offered to plugin pages as their table.
+
+Consumes:
+- Rows as flat records; columns are derived from their keys when none are given
+
+Provides:
+- Column sorting by header click, an optional text filter, and rows that open by click or Enter
+
+Invariants:
+- The props are a contract with plugins already written: add to them, never rename
+- Missing values (null, undefined, empty text) sort last in both directions
+
+State:
+- Sort order and filter text, local to the mounted table
+
+Facts:
+- The `sort` prop is only the initial order
+- Filter and sort read the raw values, not what a column's custom renderer draws
+- Rows are keyed by position, so stateful cell content does not follow its row when sorting
 
 ## Directory
 

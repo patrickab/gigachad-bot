@@ -1,21 +1,29 @@
 # `packages/agent-factory/roles/orchestrator.role.md`
 
-Role file of the factory's wave orchestrator: its tools, closing handoff schema and the rules it plans and answers by.
+Prompt, tools and answer format of the orchestrator, the agent that splits a wave's goal into tasks for coders.
 
-Gives the orchestrator thread (src/wave/orchestrator.ts) its tools and the typed handoff that stands in for `orchestration_done` on an engine thread. Its prose rules cover cutting a goal into contracts and tasks, rulings, relays, and how a coder's question is answered.
+A wave is a planned set of tasks built on one branch. Its orchestrator writes the contracts the tasks build against, cuts and orders the tasks, answers the coders' questions and rules on blocked or rejected work. The prompt teaches how to cut so that coders work in parallel, and when to ask the supervisor instead of deciding.
 
 Consumes:
-- The parameters of Pi's orchestration_done (ORCHESTRATION_DONE_PARAMS, src/pi/reviewer-tool.ts)
+- Model and thinking level from the factory at each run
+- A brief with the goal, the plan's state, the contracts, the map of the named directories and the plan's scouts
+- The shared read-only shell rules
 
 Provides:
-- The orchestrator role's tools (read-only file tools; factory server tools incl. factory, scout, contract_write, map_read, ask_supervisor, bash)
-- The closing handoff schema (summary, decisions, deviations, owner_changes, breaking, follow_ups, limits)
-- The rules the orchestrator works by
+- The orchestrator's fixed prompt and granted tools
+- The answer schema that closes a turn: summary, decisions, deviations, changes the owner sees, breaking changes, follow-ups and limits
 
 Invariants:
-- The handoff schema must stay in step with orchestration_done's parameters
-- A coder's question is answered only by the orchestrator's tasks.message to the asking task; ask_supervisor passes it on; orchestration_done only when the turn also changed the plan
-- An answer turn on a thread sends its own schema (src/wave/orchestrator.ts), which carries no answer
+- The answer schema equals the parameters of the closing tool in `src/pi/reviewer-tool.ts`: a change goes into both
+- The orchestrator never writes files or commits; it works through contracts and tasks
+
+Facts:
+- A turn that answers a coder's question uses its own schema from `src/wave/orchestrator.ts`, not the one here
+- A coder gets an answer only through a task message: the orchestrator's reply text reaches nobody
+- Only entries marked for the owner reach the plan's owner notes
+- An added task starts at once, so contracts have to be written before the tasks that use them
+- A closing after a ruling restates everything in full, not only what changed
+- The model named in the file is a placeholder the role file format requires, never the one used
 
 ## Directory
 

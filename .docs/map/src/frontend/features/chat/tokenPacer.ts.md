@@ -1,6 +1,27 @@
 # `src/frontend/features/chat/tokenPacer.ts`
 
-Jitter buffer for streamed text: chunks go in as they arrive, `emit` gets them at a steady pace.
+Smooths streamed reply text, so it appears at a steady pace instead of in bursts.
+
+Chunks from the model arrive unevenly. This buffer releases them a few characters per frame, trailing the stream by about 200 ms, at a speed that follows how fast text arrives.
+
+Consumes:
+- Text chunks as they arrive, and a frame scheduler
+
+Provides:
+- Text in order at a steady rate
+- An immediate flush, for an abort or before an event that must follow the text
+- A quick drain that resolves once everything is shown
+
+Invariants:
+- Text is never cut inside a surrogate pair
+
+State:
+- Queue and speed estimate per pacer
+
+Facts:
+- Browsers stop frames in hidden or unfocused windows, so a timer takes over after 100 ms
+- Emits are at least 12 ms apart, which spares fast displays needless renders
+- Time comes from `performance.now()`, because the frame argument has another origin in some environments
 
 ## Directory
 

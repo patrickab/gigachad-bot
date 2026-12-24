@@ -1,6 +1,31 @@
 # `src/frontend/features/pi/factoryView.tsx`
 
-The Pi tab's factory view switch and the factory event cards and notices of a transcript.
+Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
+
+Factory events reach an agent as text and a person as a card. This file draws an event in either form, lets Alt+V flip a whole tab, and adds the actions of an event: jump to what a decision answers, and answer an orchestrator's question in place.
+
+Consumes:
+- The checked factory card and the event's text
+- The transcript's context: how to open a file, how to scroll to a notice, and which notices it holds
+- The factory call `waves.message`, which delivers an answer to a wave's orchestrator
+
+Provides:
+- The rendering of one factory event for notices and tool results
+- The per-tab switch between cards and agent text
+- A subscribable set of notice keys, so an event re-renders only when its own answered notice comes or goes
+
+Invariants:
+- The context value provided by the transcript must stay stable: every factory event of the tab reads it
+- The link to an answered notice is offered only while that notice is in the transcript
+
+State:
+- The tab's switch is kept in sessionStorage per tab id; without storage it holds for the page only
+- A card's own flip and a sent answer are component state and are gone after a reload
+
+Facts:
+- Alt+V is ignored when the key event comes from a terminal
+- A card's flip is relative to the tab's switch, so switching the tab also changes a flipped card
+- It imports the card view and the card model from two files whose names differ only in case
 
 ## Directory
 

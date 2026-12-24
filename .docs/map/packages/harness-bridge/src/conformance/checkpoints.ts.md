@@ -1,6 +1,28 @@
 # `packages/harness-bridge/src/conformance/checkpoints.ts`
 
-Conformance suite: `checkpoints`, `rewind` and `fork` on sessions whose turns write files to the workspace. One session…
+Conformance tests for checkpoints: listing them, rewinding a session to one, and forking a session.
+
+Plays turns that write files and then checks the workspace, the checkpoint list and the transcript after a rewind or fork. A harness that keeps checkpoints but cannot restore files is held to a conversation-only rewind.
+
+Consumes:
+- The subject's `writeFile` scenario, whose turns must each yield one checkpoint
+- The capabilities `checkpoints`, `fork` and `fileRestore` of the subject's harness
+
+Provides:
+- Proof that a rewind drops later turns from both the checkpoint list and the transcript and leaves the session idle
+- Proof that a fork names its source as parent and its turns never show in the source
+- Proof that without `fileRestore` a file-restoring rewind, also the default one, rejects `unsupported` and changes nothing
+
+Invariants:
+- The tests on the shared session depend on their order: the file-restoring rewind changes it, so checks of its original state must come before
+
+State:
+- One session with three file-writing turns, shared by the suite's tests
+
+Facts:
+- Fork runs on a session of its own because a fork may share its source's workspace
+- The three setup turns run even where the harness declares no checkpoints, so the `writeFile` scenario must work for every subject
+- The fork test also needs `checkpoints`; a harness with `fork` alone only gets the unknown-id checks here
 
 ## Directory
 

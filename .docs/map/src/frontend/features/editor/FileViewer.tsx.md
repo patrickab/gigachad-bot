@@ -1,6 +1,27 @@
 # `src/frontend/features/editor/FileViewer.tsx`
 
-File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, Markdown, text).
+File finder window: fuzzy search, folder browsing and a preview of the highlighted file.
+
+The generic picker over a list of paths, which the caller supplies. Without a search the arrows walk the folder tree; a search ignores the folders and ranks all files.
+
+Consumes:
+- The file list from the caller
+- File texts from the backend's file viewer route, image and PDF from their raw URL
+
+Provides:
+- Hands the picked path to the caller; picking a folder opens it instead
+- Room for a status line, a control per row, own row names and an action for the left arrow at the top folder
+
+Invariants:
+- A changed file list goes back to its top folder, so callers must keep the list's identity stable between renders
+
+State:
+- Query, folder stack and a cache of fetched preview texts, all for the life of the window
+
+Facts:
+- The preview waits before following the highlight: swapping the PDF viewer's URL quickly tears down its pdf.js transport mid-render
+- A preview text that fails to load shows empty and is not cached
+- Search results are capped; folder listings are not
 
 ## Directory
 

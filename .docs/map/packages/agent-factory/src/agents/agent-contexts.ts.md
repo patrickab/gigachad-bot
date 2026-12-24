@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/agents/agent-contexts.ts`
 
-Context records (contract `agent-context`): per agent session, what its launches got as context, and the cache share of…
+Records what text each agent session was given as context at launch, and how much of its first request hit the cache.
+
+Every launch of a factory agent leaves a record here, so a person or a view can later see exactly which prompt parts the agent received and how large they were. Launchers and the agent's own Pi plugin write it; the context lookup and the views read it.
+
+Consumes:
+- The session's folder and id, which name the record file
+
+Provides:
+- Per launch: role, time, the full text and size of every context part, and the first answer's cache share
+- The factory's single token estimate, four characters per token; no tokenizer runs
+
+Invariants:
+- The record is append-only, because the launcher and the agent's plugin write the same file from different processes
+- A parts or first-answer line belongs to the latest launch before it; lines before any launch are ignored
+- Only the first first-answer line after a launch counts; later ones are ignored
+
+State:
+- One JSONL file per session: `<session dir>/contexts/<session id>.jsonl`
+
+Facts:
+- The record sits in a subfolder on purpose: a `.jsonl` beside the session files would be found as a session
+- A null cache share means either not answered yet or no input tokens reported
 
 ## Directory
 
@@ -37,7 +58,7 @@ Context records (contract `agent-context`): per agent session, what its launches
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentSession`](#interface-AgentSession) | type | ×8 | ×17 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
+| [`AgentSession`](#interface-AgentSession) | type | ×8 | ×20 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
 | [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×17 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×7 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
@@ -48,7 +69,7 @@ Context records (contract `agent-context`): per agent session, what its launches
 
 <a id="interface-AgentSession"></a>
 
-**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×8 files · ×17 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×8 files · ×20 uses
 
 ```ts
 export type AgentSession

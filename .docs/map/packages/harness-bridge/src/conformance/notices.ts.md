@@ -1,6 +1,16 @@
 # `packages/harness-bridge/src/conformance/notices.ts`
 
-Conformance suite: a notice a harness raises in a turn is a `notice` item, live and in the transcript, never a `native`…
+Conformance tests that a warning, error or info notice from a harness shows as a notice in the transcript.
+
+Consumes:
+- The subject's optional `notify` scenario
+
+Provides:
+- Proof that a notice is stored once with its level and text, and equals its last live version
+- Proof that the notice does not also show as a raw `native` item
+
+Facts:
+- The scenario's presence alone gates the suite: a subject without `notify` passes silently, even when its harness declares `statusItems`
 
 ## Directory
 

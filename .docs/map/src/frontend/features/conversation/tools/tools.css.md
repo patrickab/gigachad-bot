@@ -1,6 +1,21 @@
 # `src/frontend/features/conversation/tools/tools.css`
 
-Ported from kahme247/ompweb app/globals.css (MIT, Copyright (c) 2026 agegr).
+Styles for tool call rows, their expanded details and diffs, and the folded "Process details" line.
+
+Consumes:
+- The app's theme colours and font variables, which switch light and dark
+
+Provides:
+- The look of tool rows in the chat and in agent transcripts, driven by data attributes such as status, category, error and line type
+
+Invariants:
+- Every selector starts with pi- so nothing collides with other app styles
+- Chrome stays monochrome: only status and diff lines carry colour
+- Every animation has an off switch under reduced motion
+
+Facts:
+- The --pi-* variables are defined only on the process details and tool row containers: a diff or output block used outside them loses its font, panel and radius values
+- The paired diff rows use display: contents, so a row element itself cannot carry a background or border
 
 ## Directory
 

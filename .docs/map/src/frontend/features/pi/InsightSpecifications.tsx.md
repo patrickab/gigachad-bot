@@ -1,6 +1,27 @@
 # `src/frontend/features/pi/InsightSpecifications.tsx`
 
-The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
+Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took
+
+Part of the factory's Analytics tab. A specification is a written work order the factory carries out; setting its inputs beside its outcome lets a person see what makes work expensive.
+
+Consumes:
+- The specifications part of the factory's insights answer, which is null when only one wave is in scope
+
+Provides:
+- The specifications table; nothing at all when there are none
+
+Invariants:
+- Every figure is the answer's: the table only formats and sorts
+- A null reads "not recorded", never zero, and sorts last in both directions
+
+State:
+- The sorted column and direction, per mounted table
+
+Facts:
+- Clicking a header cycles ascending, descending, then back to the answer's order
+- The answer has no title for a specification, so a row shows its id, with the plan on hover
+- Rows are keyed by plan and id together
+- The map column shows only up-to-date map files; the other states are in its tooltip
 
 ## Directory
 

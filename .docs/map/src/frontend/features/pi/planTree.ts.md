@@ -1,6 +1,29 @@
 # `src/frontend/features/pi/planTree.ts`
 
-A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
+Builds a plan card's tree of specifications, tasks and agents with their status, timing, tokens and cost
+
+A plan is built in waves of tasks by several agents, some of which serve many parts at once. This pure model groups the factory's graph into branches, one per specification plus one per wave of minor fixes, and sums the figures without counting anything twice. The brainstorm overview fills it into each plan card and the plan tree view draws it.
+
+Consumes:
+- The indexed brainstorm graph, the plan's specifications and the brainstorm's points
+
+Provides:
+- The tree of a plan with branches in merge order and the landing commit
+- The tree types, which the fast-lane cards also build for single tasks
+- The narrowing of a tier name to those the frontend knows
+
+Invariants:
+- Membership comes only from the graph's `from` links, never from ids, titles or times
+- Each wave sits in one branch: the first specification it names, else a minors branch of its own
+- An agent serving waves of several branches belongs to the plan, not to a branch
+- Token and cost sums use each agent once and never a wave's or plan's own figure, which would count shared agents repeatedly
+- The model holds no current time: a running span has no end and the view draws it to now
+
+Facts:
+- One unknown cost or token figure makes the whole sum unknown (null), not a partial sum
+- An agent's status comes from its time span alone, a task's or wave's from its state
+- A branch takes the status of its latest-started wave, unless its specification has landed
+- Facts missing in older factory answers (span, cache tokens, commit) become null instead of failing
 
 ## Directory
 

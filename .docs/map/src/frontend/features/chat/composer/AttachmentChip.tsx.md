@@ -1,6 +1,19 @@
 # `src/frontend/features/chat/composer/AttachmentChip.tsx`
 
-?
+The small pill above the message box that stands for one attachment, with preview, remove and on/off.
+
+Attachments of earlier messages stay in the chat's context until switched off, so they show here beside the draft's own. Those switched off are gathered in a "+N" pill.
+
+Consumes:
+- Attachment records with their active, missing and uploading state
+
+Provides:
+- The attachment pill and the pill gathering inactive attachments
+- The common look of every chip above the composer
+
+Facts:
+- With a context switch the icon is that switch; without one it belongs to the preview button
+- An uploading chip can only be peeked at and removed
 
 ## Directory
 

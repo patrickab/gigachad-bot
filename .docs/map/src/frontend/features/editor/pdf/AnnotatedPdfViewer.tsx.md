@@ -1,6 +1,33 @@
 # `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`
 
-PDF viewer with ink and highlighter annotations shared by every copy of the PDF, and the annotated PDF download.
+PDF viewer to draw and highlight on, with annotations shared by all copies of a PDF and an annotated download
+
+Puts an ink layer over the plain PDF viewer. The annotations are stored as a collaborative canvas document of their own, so the PDF file is never changed; only the download draws them into a copy.
+
+Consumes:
+- A key from the backend naming the annotation document of a PDF, the same for every copy of it
+- The collaborative canvas and its history for storing, syncing and undoing strokes
+- The top bar's `pdf` slot for the drawing tools
+
+Provides:
+- PDF display that still works without ink when the annotations are unavailable
+- Pen, highlighter and eraser over the pages; strokes in the margin belong to the nearest page unless clipped to the pages
+
+Invariants:
+- The ink component stays memoized: publishing the page overlay re-renders its host, which must not re-render it in turn
+- Pointer handlers read the settings through a ref, because re-binding them in the middle of a stroke would lose the gesture
+- Each sample is mapped against the page's current rectangle, since the page can scroll under a held pointer
+
+State:
+- Strokes live in the shared canvas document; the stroke being drawn is written straight to an SVG path and committed when the pointer is released
+
+Facts:
+- The PDF loads in parallel with the annotation key; nothing can be drawn before the annotations have loaded
+- Without a tool selected, the host's pen, if given, sets the ink of a stylus
+- A hovering stylus turns off touch scrolling so that its strokes do not move the page; it returns when the stylus leaves
+- Undo keys and Escape act only where the top bar has the slot, so a canvas that embeds the viewer keeps its own
+- The 'not saved' warning appears only in the top bar, so an embedded viewer does not show it
+- The PDF writing library is loaded on the first download only
 
 ## Directory
 

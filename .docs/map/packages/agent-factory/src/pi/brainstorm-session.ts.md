@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/pi/brainstorm-session.ts`
 
-The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is…
+Gives a supervisor session its brainstorm tool and tells it what changed in its brainstorm records
+
+A brainstorm is the set of records (goals, plans, specifications) a user and a supervisor agent write together before the factory builds. The user can edit those records in other views, so the supervisor would otherwise work on outdated ones. Once a session opened a brainstorm, it gets the tool to read and write the records, and each user turn starts with a digest of the changes; writing an approved plan or specification through the tool starts the plan.
+
+Consumes:
+- The mark that `brainstorm.open` leaves for a session, with the repository and the log positions at that time
+- The brainstorm record logs of the repository, with each action's author
+- The supervisor binding of a thread session, whose `seen` holds the log positions already told
+
+Provides:
+- The supervisor's brainstorm tool, for Pi sessions and for supervisor threads
+- The digest of a Pi session's turn as a message, and that of a supervisor thread for the head of a tool answer
+- The start of an approved plan after a write, with its outcome appended to the tool's answer
+
+Invariants:
+- Only records whose `sessions` names this session appear in its digest; the tool's own reads still see every record
+- The read position moves over other sessions' changes too, so they are never shown later
+- An edit of a specification whose wave takes no new goal is refused before anything is written
+
+State:
+- Pi session: positions read live in the details of the last `brainstorm-diff` message on the branch, so they survive a reload
+- Thread: positions read live in the binding file's `seen`
+
+Facts:
+- All supervisor sessions write as `supervisor`, so another supervisor session's write to a thread's record is hidden from that thread as if it were its own
+- The supervisor's writes are recognised by author in the log, not by tool results, because a codemode script can call the tool
+- A plan that fails to start leaves the record written; the failure is only text in the answer
+- A digest that shows nothing still advances a thread's positions, so later reads scan only new actions
+- A mark without stored positions sets them on its first turn and sends no history
+- User changes are shown as one-line excerpts, the factory's own writes only as counts per plan, to keep each turn small
 
 ## Directory
 

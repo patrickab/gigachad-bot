@@ -1,23 +1,39 @@
 # `src/backend/routes/workbench.py`
 
-Workbench files on disk and the chat threads of each file, opened as role workbench-<kind> in the file's folder.
+HTTP routes of the workbench: open and create LaTeX, Markdown and PDF files on disk, each with its own agent chats.
 
-post_chat creates a thread with role workbench-<kind> and deviations of body.model, registers it, writes its config record, then links it (SessionLinks, chats.json). Before opening or listing, `_carried_over` replaces Pi session ids linked before chats were threads by the user's continuable thread recorded as imported from that session file; nothing is imported, an id without such a record stays linked and unlisted.
+The workbench is where a user edits a document on disk beside an agent that works on the same file. These routes bring a stored project document onto the disk, create new ones, store pasted images and open or list the agent threads linked to a file.
 
 Consumes:
-- lib.engine.create_thread, get_thread, list_threads
-- ThreadImports.by_path (existing imported_threads records) in _carried_over
-- lib.pi_session_files.find_session_file over INTERACTIVE_SESSION_ROOTS (live and archived Pi sessions)
-- lib.thread_configs, through deps.py's Configs dependency
-- SessionLinks (workbench/chats.json)
+- The document, project and asset stores, and the allowed file roots that bound every disk path
+- The engine client, which creates and reads the chat threads
+- Agent roles named `workbench-<kind>`, which carry the prompt for each kind of file
+- LaTeX template sets for presentations, including each set's image macro
+- PDF text extraction, whose markdown a PDF chat reads
 
 Provides:
-- POST /api/workbench/chat, GET /chats, POST /chat/informed, plus prepare/create/promote/image routes
+- For any supported path or stored key, the file to open and its kind
+- One active chat thread per file, plus the list of all its linked threads
+- For a PDF chat the path of the extracted text or that it is pending, for a LaTeX chat the template folder
 
 Invariants:
-- _carried_over skips session ids the user already owns, so adopted Pi sessions (owned under their session id) stay as they are
-- _carried_over renames only to a continuable import whose thread the user owns
-- A new thread is registered before its config record and before it is linked
+- All routes need host access
+- A new thread is registered to the user and gets its configuration record before it is linked to the file
+- No link to a chat changes before the engine answered, so an engine outage loses no chat
+- A folder made for a create or a move is removed again when the operation fails; an existing folder is never adopted (409)
+
+State:
+- Thread links per file live in the document store
+- A per-file lock in this process makes concurrent first opens share one new thread; it does not span workers
+
+Facts:
+- Opening a stored project document moves it to a folder on disk; stored PDFs and canvases stay stored, and notes are refused with 400
+- A PDF is read from its library copy on disk, which is written again when missing
+- Turning a LaTeX file into a project folder cannot be undone
+- Pasting an image into LaTeX can also edit the root file: `graphicx` is added when it is not loaded
+- A linked thread the user does not own is treated as lost: the active one is replaced, one asked for by id answers 404
+- Old links hold Pi session ids from before chats were threads; they are rewritten to the imported thread on open and list, or stay when no import exists
+- Inside the chat-opening handler a local `config` shadows the settings module of that name, so settings cannot be read there
 
 ## Directory
 

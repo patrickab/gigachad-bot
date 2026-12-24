@@ -1,6 +1,21 @@
 # `src/frontend/features/mobile/sessions/SessionList.tsx`
 
-The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server…
+The phone's start list: agent sessions and chats together, newest first, with a search over their content.
+
+Consumes:
+- The live agent session rows and statuses shared with the desktop
+- The list of all chats, which the backend does not push
+- The server's content searches over threads and chats
+
+Provides:
+- Links into the phone's thread and chat pages
+
+State:
+- Chats, their load error and the search text, in component state
+
+Facts:
+- Chats are re-read only when the app returns to the foreground, so a chat started elsewhere can be missing until then
+- The search field uses 16 px text because iOS zooms into smaller inputs
 
 ## Directory
 

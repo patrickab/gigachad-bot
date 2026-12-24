@@ -1,6 +1,31 @@
 # `src/frontend/features/pi/useSessionWaves.ts`
 
-The data of a factory session's panel (a Pi session or an agent thread, by its id as the factory's origin). Consumes…
+Loads the factory work of one agent session: its waves, plans, agents and brainstorm, for the Factory panel.
+
+A wave is a batch of tasks the agent factory runs together. The factory groups its work by the session that started it, and this hook asks for one session's share and reads it again on every change. Since a read takes seconds, the last answer is kept in the browser and shown until the first one arrives.
+
+Consumes:
+- The factory call `waves.list` with the session as origin and `brief`
+- The factory answer parser, for fresh and stored answers alike
+- The backend's factory change notices
+
+Provides:
+- The factory's answer unchanged, plus each task's coder model and a manual refresh
+- `error` with the reason of the last failed read, while the last good list stays shown
+- No list and no request for a null session id
+
+Invariants:
+- An answer the parser rejects is never shown; a stored one is removed
+- Only the newest read's answer is taken
+- The browser cache stays bounded: the 3 most recently stored sessions, at most 500,000 characters each. An unbounded one filled `localStorage` until drafts could not be saved
+
+State:
+- `localStorage`: one answer per session under `gigachad:session-waves:`, and the order of sessions under `gigachad:session-waves-recent`
+
+Facts:
+- Old cache entries are dropped before the new one is written, so it finds room; a failed write costs only the early display
+- A session is a factory session exactly when its brainstorm reference is not null
+- An empty answer is not stored, and removes what was stored for that session
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/preview/AttachmentPreview.tsx`
 
-The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel.
+Opens a chat attachment in full: an image in a floating window, anything else in the tab's side panel.
+
+Text can be read rendered or edited in Neovim; a PDF can be switched to its extracted text when there is one.
+
+Consumes:
+- An attachment, and the user's Neovim setting
+
+Provides:
+- The full preview, with edits handed to the caller to store
+
+Invariants:
+- Neovim is loaded on first use only: a static import puts the terminal in the start page's bundle
+
+Facts:
+- Neovim is offered whenever it is available; the user's preference only makes it the default view
+- In the rendered view only markdown files can change, through their task checkboxes
 
 ## Directory
 

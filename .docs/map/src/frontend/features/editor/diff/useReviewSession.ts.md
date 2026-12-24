@@ -1,6 +1,28 @@
 # `src/frontend/features/editor/diff/useReviewSession.ts`
 
-A diff's review session: persisted line notes, the open draft, and delivery of the formatted review to a target or the…
+Runs a diff's review: pending notes, the open draft, and sending the review to a receiver or the clipboard
+
+Connects the notes a person writes in a diff with whoever should act on them. The receiver is supplied by the caller, for example a factory task or an agent thread.
+
+Consumes:
+- A review target with a send function, whether it can receive now, and optionally its own text format
+- The changed files and patches, to give each note its current location
+
+Provides:
+- Notes grouped by file, and the actions to write, edit and remove them
+- Delivery with its sending, error and copied state
+
+Invariants:
+- The actions object stays the same across renders: the memoized file sections depend on it
+
+State:
+- Notes are stored per root in the browser; draft and delivery state live only in the component
+
+Facts:
+- A sent review removes exactly the note objects it sent, so a note added or edited while sending stays pending
+- A clipboard copy keeps the notes, and so does a failed send
+- A patch whose stamp is older than the file's is not used to locate notes: they are exported as outdated
+- Saving an existing note with empty text deletes it
 
 ## Directory
 

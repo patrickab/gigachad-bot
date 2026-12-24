@@ -1,22 +1,27 @@
 # `src/backend/preview_gate.py`
 
-Identity gate proxying every factory preview through one loopback port, admitting only host-capable logins.
+Access gate in front of factory previews: lets only the owner's browser reach a task's running app.
+Entry: Preview gate, run with uvicorn on port 30185
 
-Routes `/preview/<port>/...` (path kept) and `/preview-api/<port>/...` (prefix stripped) to loopback previews in `PREVIEW_PORTS`, HTTP and WebSocket. Upstream sees its own Host/Origin and no Tailnet identity headers.
+The agent factory runs a copy of the app for each task so that its result can be tried. A preview executes the agent's code as the host user, so this separate server checks the login and then forwards to the right preview by URL path.
 
 Consumes:
-- lib.factory_preview.PREVIEW_PORTS
-- backend.identity (development_login, has_host_access, CAPABILITIES_HEADER)
-- backend.reverse_proxy (LOGIN_HEADER `tailscale-user-login`)
+- Previews on loopback ports reserved for the factory
+- The login and capability headers of Tailscale Serve
 
 Provides:
-- is_allowed(connection): `login = Tailscale-User-Login header or development_login()`; allowed when login is non-empty and (login == development_login() or the `Tailscale-App-Capabilities` JSON grants `gigachad.local/cap/host`)
-- app (Starlette) started as `uvicorn backend.preview_gate:app --port 30185`
+- `/preview/<port>/...` to a preview's frontend with the path kept, `/preview-api/<port>/...` to its backend with the prefix removed
+- Unbuffered HTTP and WebSocket forwarding
 
 Invariants:
-- Development (`GIGACHAD_ENV=development`, `GIGACHAD_DEV_USER` set): a request with no login header passes as the dev login
-- Production: `development_login()` is None, so a request without both the login header and the host capability gets 403 (websocket: close 1008)
-- The gate trusts the headers it receives; it binds 127.0.0.1 and relies on Tailscale Serve to inject them
+- Only the development login or a login with the host capability passes; everyone else gets 403
+- It runs on an origin of its own, so preview code never shares one with the real backend
+- Identity headers are never forwarded to a preview
+- Only the reserved preview ports are reachable, no other local port
+
+Facts:
+- `Host` and `Origin` are rewritten to the preview's own address, because its servers refuse others
+- There is no read timeout: pages compile on first request and chats stream
 
 ## Directory
 

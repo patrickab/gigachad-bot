@@ -1,6 +1,27 @@
 # `src/frontend/features/latex/present/slideEmbeds.ts`
 
-Live frames and videos on presentation slides, placed from the PDF's link annotations.
+Finds the live web applets and videos a presentation PDF links to, and where on each slide they sit.
+
+A PDF cannot hold running web content, so decks mark it through links: the link's rectangle says where the overlay goes and its address says what to show. The slide view draws what is found here over the page.
+
+Consumes:
+- Link annotations of the PDF as pdf.js reads them
+- The built PDF's URL, whose `path` parameter locates the deck's project folder
+
+Provides:
+- Overlay boxes as fractions of the page from its top-left corner
+- Playable addresses for deck videos, relative ones resolved against the project folder
+- The key an embedded applet hands back, read from a `deck-key` message
+
+Invariants:
+- An applet is a link whose address carries `embed=1`; a video is a link whose address ends in a known video extension and carries no such mark
+- The PDF must lie one folder below the project folder (its build folder), or relative videos resolve wrongly
+
+Facts:
+- Video addresses are read from `unsafeUrl`, because pdf.js leaves `url` empty for relative addresses
+- PDF coordinates grow upwards, so the vertical position is flipped
+- The same address on consecutive pages becomes one frame, so an applet survives a slide's overlays instead of reloading
+- A page whose annotations fail to load silently has no overlays
 
 ## Directory
 

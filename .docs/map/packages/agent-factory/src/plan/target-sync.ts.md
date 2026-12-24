@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/plan/target-sync.ts`
 
-Keeps every branch the factory forked below a repository's target up to date with its source, recursively and without a…
+Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
+
+Work on a branch that falls behind its target meets its conflicts late. Wave runners and target moves call this step, which merges the target into the open plans' central branches and those into the waves still building. A wave's orchestrator hears of it only when the move touches files of its unmerged tasks.
+
+Consumes:
+- The gate state of the target's tip
+- The open plans and building waves of the repository, from their records
+- The one branch sync in `plan-store.ts`
+
+Provides:
+- Up-to-date plan and wave branches below a target
+- One sync record per new wave branch tip, with a message when a task is affected; only then is the wave's runner poked
+
+Invariants:
+- Only the target is gated: plan and wave branches move by factory merges alone and are merged ungated
+- A wave whose review has begun takes no merge
+- One sync per repository and target at a time; a second caller returns at once instead of waiting
+
+State:
+- The lock `factory-sync-<target>.lock` in the repository's git directory
+- Sync records in the wave's store; the last one's commit is where the next comparison starts
+
+Facts:
+- A conflict skips the branch without telling anyone: its landing handles it later
+- With a target that is not green, plan branches still flow into their waves; only the target's own commits wait
+- Open plans are found through the repository's waves: a plan without a wave is not synced
+- A wave tip moved by a merged task is recorded too, not only one moved by a merge from the source
+- A task that has not started is judged by its declared files alone; a declared directory covers the changed files below it
 
 ## Directory
 

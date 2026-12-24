@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/FactoryTool.tsx`
 
-A `factory` tool call in a Pi transcript: its verb and params, then its result as a card, a rendered answer or text.
+Shows an agent's calls to the agent factory in the transcript, and supplies the collapsible row other tools reuse
+
+Agents start and steer background coding work through one `factory` tool. This file turns such a call into a readable line (what was asked, of which wave or task) with parameters and result behind it, instead of raw JSON. A settled result that carries a structured card is drawn as that card.
+
+Consumes:
+- The tool call's `action` string plus free parameters, and the run's text blocks and `details.card`
+- The tool-renderer registry, in which the last word on how a call looks can be passed on with `next()`
+- The styles and result view of the default conversation tool rows
+
+Provides:
+- The transcript rendering of every `factory` tool call
+- A collapsed activity row and result disclosure that match the default tool row, reused by the memory tool
+
+Invariants:
+- The row's markup and `pi-activity-*` classes follow the default tool row, so both look alike in one transcript
+- A card replaces the row only once the run has finished without an error
+
+Facts:
+- The renderer registers as a side effect of importing the module: without the import, factory calls fall back to the default row
+- An action missing from the verb table shows its raw name, so old transcripts keep rendering
+- Arguments without an action, or with tasks lacking a key or title, are left to the next renderer
+- A wave task without a model shows as `big`
+- A finished row shows the first line of the result at its right; the duration appears only when there is none
 
 ## Directory
 

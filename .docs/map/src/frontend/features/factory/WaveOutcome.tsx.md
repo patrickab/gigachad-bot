@@ -1,6 +1,19 @@
 # `src/frontend/features/factory/WaveOutcome.tsx`
 
-What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's…
+What happened to a factory wave as a whole: its reviews, failed checks and the merged commit range
+
+A wave is a group of tasks reviewed and merged together. This closes the wave's container on the board, below its tasks.
+
+Consumes:
+- The factory's wave records, whose reviews are mapped to the shared review row
+
+Provides:
+- The quiet button that opens an agent's session, also used for a wave's supervisor
+
+Facts:
+- Only failed gate runs are listed; passed ones are left out
+- Reviews show newest first, with the newest one's findings open
+- The session button is invisible until its row, a `group` element, is hovered or it has focus
 
 ## Directory
 

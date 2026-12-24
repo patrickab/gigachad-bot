@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/InsightRuntime.tsx`
 
-The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it…
+Analytics views of where the factory's running time went and how many agents worked in parallel
+
+Part of the factory's Analytics tab. It splits the wall time of a wave (a batch of tasks agents work on), or of all waves, into parts such as agents running, gates (automatic checks) and waiting, and shows the effective parallelism beside it.
+
+Consumes:
+- The runtime total and parallelism parts of the factory's insights answer
+- The factory's list of runtime parts, which sets the order of the bar's segments
+
+Provides:
+- The wall-time bar, the gate time by kind and step, and the parallelism figures
+
+Invariants:
+- No figure is computed here
+- A null runtime reads "not recorded"
+
+State:
+- Whether the gate breakdown is open
+
+Facts:
+- For one wave the figures come from the first entry of the parallelism waves; over all waves the headline is the median
+- Coders running, average and peak, are always "not recorded" over all waves
+- The gate breakdown button appears only when gates or gate steps exist
+- An unknown runtime part or gate kind shows its raw name
 
 ## Directory
 

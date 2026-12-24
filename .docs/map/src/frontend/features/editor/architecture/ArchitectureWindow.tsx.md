@@ -1,6 +1,31 @@
 # `src/frontend/features/editor/architecture/ArchitectureWindow.tsx`
 
-An architecture window: the tree beside the LikeC4 diagram (or text) of the `.c4` file it is on.
+The architecture editor window: file tree beside the diagram or source text of one LikeC4 file.
+Entry: Architecture editor window
+
+It joins the tree, the diagram surface, the text editor and the project's shared architecture model. The host owns which file is open and how connections are drawn; the model itself is saved in the project's `.c4` files.
+
+Consumes:
+- A `graph/<slug>/<file>` path; an empty file means the first system
+- The top bar's `drawing` and `view` slots when both exist; otherwise the controls sit inside the window
+
+Provides:
+- Navigation between files through `onNavigate`
+- The refused edits, load failures and LikeC4's own complaints shown above the diagram
+
+Invariants:
+- It is rendered at real layout size: CSS scaling would desynchronise React Flow's handles from the pointer
+- Text saves go through the same write queue as diagram edits
+
+State:
+- Whether the tree is open, and diagram or text mode; both are lost with the window
+
+Facts:
+- A saved view without a scope is treated differently: its elements can be added and removed from the view, and nothing can be drawn outside an element
+- A module opens its system's view with the module selected
+- A view the editor cannot edit (it uses filters or styles) is shown read-only, to be edited as text
+- LikeC4 counts error lines from zero, so one is added for display
+- The window opens its own slot scope inside the top bar so that its controls keep a fixed order
 
 ## Directory
 

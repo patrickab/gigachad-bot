@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/populate/report.ts`
 
-Formats what `repo-map populate` prints on stdout: the dry-run listing and the report of a run (pure).
+Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run.
+
+Consumes:
+- The groups and outcomes of both passes, file counts before and after, and the result of the render
+
+Provides:
+- Text that names every missed, skipped and oversized path and every scout failure, with time and cost per pass
+
+Invariants:
+- Pure: no file access
+- A pass that did not run has no section
+
+Facts:
+- A scout counts as started only when the factory answered with its id
+- The cost line appears only when at least one scout reported a cost, and sums only those that did
+- When overviews were asked for and none was written, the report names an outdated factory on PATH as the likely cause
+- The overview groups of a dry run are marked as an estimate
 
 ## Directory
 

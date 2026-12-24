@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/actions/actions-help.ts`
 
-The help namespace: one action's full text, or every action one line each, rendered by `agentActions` (`action.ts`).
+Action that explains the factory's actions: a one-line list of all of them, or one in full
+
+Agents see only short summaries of the actions offered to them. This is where they look up exact fields, answers and refusals, and learn how to run an action their tool does not offer from a shell.
+
+Consumes:
+- The complete action table, handed in as a function by the module that builds it
+
+Provides:
+- Help for every action, whether or not the caller is offered it
+
+Invariants:
+- The table is read at each run, not on load: it is built from the namespaces, this one among them
 
 ## Directory
 

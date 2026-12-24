@@ -1,6 +1,32 @@
 # `packages/harness-bridge/src/pi/service/server.ts`
 
-The Pi service: one long-lived process per `stateDir` that answers its clients over a unix socket and owns the durable…
+Serves the Pi service's clients over a local socket and gives session code its shared basics.
+
+It accepts connections, dispatches method calls and event subscriptions, and makes sure only one service runs per state directory. It knows nothing of sessions: the session code registers its methods here and gets the event log, the writer lock and the stop hooks in return.
+
+Consumes:
+- Service modules that register their methods before clients are answered
+- The event log and the writer locks, one of each per service
+
+Provides:
+- At most one service per state directory: a second one gives way to a socket that answers
+- The interface session code uses to add methods, append events, write session files, report being busy and clean up
+- Replacement by a newer client, only while no part of the service reports being busy
+
+Invariants:
+- Session files are written only inside the session writer lock offered here
+- Frames that arrive early wait until every module is registered, so a client never sees a partial method set
+- A method name can be registered only once
+
+State:
+- Registered methods, open connections and their subscriptions, in memory
+
+Facts:
+- The socket and a newly created state directory are private to the user, but the process umask is left alone because Pi writes the user's workspaces with it
+- On stop the socket file goes first, so a service started meanwhile does not lose its own to this cleanup
+- A socket file nobody listens on is taken over as a crashed service's
+- An unexpected error in a method is logged here and reaches the client as unavailable
+- Closing a connection ends its subscriptions, not the service
 
 ## Directory
 

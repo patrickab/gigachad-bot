@@ -1,6 +1,40 @@
 # `genai-host/src/tools/process.ts`
 
-The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive…
+The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
+
+An agent starts servers, builds or watchers here, and the user can attach to the same tmux window. The file has two halves. The tool and its watcher run in genai-host; a small runner, this same file started inside each tmux window, runs the command, masks secrets in its output and records the exit code. The runner outlives genai-host, so processes survive a restart; the watcher then reads the state from disk and reports each exit to the agent.
+
+Consumes:
+- tmux, mkfifo and bash, and systemd-run where available
+- Secrets resolved by name or handle for the calling role
+- The engine's context injection, with the wake line as a fallback where the engine cannot inject
+
+Provides:
+- Start, logs, send, keys, stop and list for the calling session's processes
+- Reports of an exit or of output matching a pattern, without the output itself
+- The number of running processes as the thread's status line
+- The state directory setting shared by the tool host and the browser sessions
+
+Invariants:
+- Secret values reach the runner only over a one-shot, owner-only socket, never through arguments, files or tmux's environment
+- Output is masked before it reaches the log on disk
+- A process is finished only when its exit file exists; quiet output means nothing
+- Each exit is reported at most once: the reported mark is written before the report
+- The agent never receives output with an exit report; people get the masked last lines as a UI-only part
+
+State:
+- Per process under $GIGACHAD_TOOLS_STATE_DIR/terminal/<session key>/: record, masked log, exit code, reported mark
+- In memory: secret values for a second masking pass, pattern watches, last reported counts; a restart loses them
+
+Facts:
+- The runner loads this file with a filtered environment that lacks GIGACHAD_TOOLS_STATE_DIR: it must take its directory from its arguments, not from the module's default
+- A failed secret lookup repeats the given name or handle in the error to the model, so a value passed there by mistake is echoed
+- A process whose window is gone without an exit code counts as lost, but only 5 s after its start
+- The tmux server is started in its own systemd scope, otherwise restarting the service would kill every process
+- Reusing the name of a finished process deletes its earlier log
+- The end of the masked output is held back until more arrives, so a secret split across two chunks is still caught
+- After a restart a pattern watches only new output; earlier lines are not checked again
+- A stopped process is not reported: its exit is in the result of the stop
 
 ## Directory
 

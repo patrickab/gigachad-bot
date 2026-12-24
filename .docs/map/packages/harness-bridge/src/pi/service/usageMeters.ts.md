@@ -1,6 +1,13 @@
 # `packages/harness-bridge/src/pi/service/usageMeters.ts`
 
-Operation group of `usage`, a harness's usage meters (capability `usage`).
+Answers the question for subscription usage meters: plain Pi has none.
+
+Provides:
+- An empty list of meters for the plain Pi harness, not found for any other
+
+Facts:
+- The empty answer is deliberate: Pi 1.11 exposes no subscription usage
+- No credential is read and no provider is called
 
 ## Directory
 

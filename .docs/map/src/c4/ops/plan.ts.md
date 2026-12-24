@@ -1,6 +1,20 @@
 # `src/c4/ops/plan.ts`
 
-One planner per operation: what source edits and position changes it makes.
+Routes each requested diagram edit to the planner that works out its source and position changes.
+
+Consumes:
+- Operations as unchecked JSON from the request
+
+Provides:
+- One plan per operation: text edits, renames, position changes and what was created
+- A user-facing error for an unknown operation name
+
+Invariants:
+- The table's type demands a planner for every operation, so a new operation without one does not compile
+
+Facts:
+- Arranging nodes changes saved positions only and never the source text
+- Only the operation's name is checked here; its fields are not validated
 
 ## Directory
 

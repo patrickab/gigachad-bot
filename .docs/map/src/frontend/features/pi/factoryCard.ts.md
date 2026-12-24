@@ -1,6 +1,27 @@
 # `src/frontend/features/pi/factoryCard.ts`
 
-The factory's card (contract `cards`, version 1): the readable form of a factory notice or `factory` tool result,…
+Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs
+
+The factory sends each event (a wave, task, review finding, decision or landed plan) with a ready-made card, a structured summary meant for people. This file validates that untrusted structure and extracts from it the contract changes, open-point counts and orchestrator questions the card view shows separately.
+
+Consumes:
+- `details.card` of a factory notice or `factory` tool result, card contract version 1
+
+Provides:
+- A typed card, or null when there is none of version 1
+- A card's rows split into contract changes and remaining rows
+- The wave whose orchestrator a card asks to be answered
+- The keys of all notices in a transcript that carry a card
+
+Invariants:
+- Unknown fields are dropped and malformed entries skipped; one bad entry never loses the card
+- Rows whose counts are shown as points are removed from the row list, so no count shows twice
+
+Facts:
+- The card's `cost` is in cents, a specification's `cost` in dollars
+- Several meanings are read from row labels and texts (`next` with `waves.message`, `open points`, `minors`): a wording change in the factory silently disables them
+- A change's `old` and `new` rows must directly follow its change row
+- The file name differs from the view `FactoryCard.tsx` only in case
 
 ## Directory
 

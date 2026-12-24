@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/module-map/render.ts`
 
-Renders the module map text and picks the paths of a narrow map; pure, no I/O.
+Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories.
+
+Consumes:
+- The memory store's tree renderer, which owns indentation, bullets and separators
+- The state markers defined with the file notes
+
+Provides:
+- One line per file with its state marker and summary; a folder line is its name only
+- The path selection of a narrow map: each listed directory's files and child folders below its ancestors' lines
+
+Invariants:
+- Every file path to render needs an entry; a missing one throws
+- It does no I/O and derives no summary: it shows what the entry carries
+
+Facts:
+- A narrow map is not recursive: child folders appear as names without their content
+- An unknown directory raises `no_such_directory`
 
 ## Directory
 

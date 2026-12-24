@@ -1,6 +1,26 @@
 # `src/frontend/components/content/markdown/markdownTables.ts`
 
-Pipe tables of a markdown source, and edits of one cell, row or column written back into that source.
+Finds the tables in a markdown source and writes edits of a cell, row or column back into it.
+
+This is the source side of table editing: the editor on the page only knows positions, and this file turns them into text changes. Only the table lines an edit touches are rewritten.
+
+Consumes:
+- A real GitHub-flavored markdown parse, so tables in quotes, lists and code fences are read as the renderer reads them
+
+Provides:
+- The tables of a source with each cell's text and position
+- New sources with a cell changed, a row or column added, or an empty row or column removed
+- Conversion between a cell's source and its editable text, with plain pipes and real line breaks
+
+Invariants:
+- A cell's source never holds a bare pipe or a line break
+- The header row and the last column are never removed
+
+Facts:
+- The math plugin keeps an escaped pipe inside `$…$` as LaTeX, so pipes typed in a formula become `\vert`, while pipes in text become `\|`
+- A source that also holds raw HTML tables yields no tables, since rendered tables could not be told apart
+- Edited rows are rewritten in one plain format, so manual column alignment in those lines is lost
+- Rows shorter than the header are filled up when edited, as the renderer shows them
 
 ## Directory
 

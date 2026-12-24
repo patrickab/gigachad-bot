@@ -1,6 +1,28 @@
 # `src/frontend/features/navigation/ProviderUsage.tsx`
 
-The sidebar's provider usage meters and the five-minute poll that keeps them current.
+Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
+
+Each account shows its main limit as a meter and expands to all limits. The section also opens the usage dashboard with token and cost history. A separate poll component, mounted once by the app shell, keeps the numbers current.
+
+Consumes:
+- The shared provider usage resource, whose reports hold limit windows with percent and reset time
+- The sidebar's collapsed flag and the device setting for whether the section is expanded
+
+Provides:
+- A five-minute refresh of provider usage while the sidebar is open
+- Manual refresh and the entry to the usage dashboard
+
+Invariants:
+- The poll component must be mounted once: the section itself never loads usage
+
+State:
+- Whether the section is expanded is a device setting; expanded accounts and the open dashboard are local
+
+Facts:
+- A weekly limit never replaces a missing 5-hour one in the headline, because Anthropic omits the 5-hour window while no session runs
+- The collapsed headline is the lowest main-limit percentage among the available accounts, not a total
+- The section renders nothing when there are no accounts and loading did not fail
+- A failed load shows here as unavailable and not in the startup error banner
 
 ## Directory
 

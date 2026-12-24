@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/task/target-moved.ts`
 
-Tells the factory that a branch moved or turned green: every worktree that lands on it is brought up to it.
+Starts the background sync of open worktrees after the branch they land on moved or turned green.
+
+Agents outside the factory work in long-lived workspaces that later land on a target branch. When that branch gets a new commit or a commit passes its checks, this starts a separate process that brings those workspaces up to it.
+
+Consumes:
+- Workspace records under `<factoryHome>/workspaces`, read as plain JSON
+- `bun` on the PATH, to run the workspace area's sync script
+
+Provides:
+- A fire-and-forget trigger: any failure is logged and never reaches the caller
+
+Invariants:
+- Call it only after the new commit is recorded as mergeable, else the sync proves that commit again
+
+State:
+- The started process logs to `<factoryHome>/target-syncs/runner.log`
+
+Facts:
+- The sync runs in its own process because it needs code of higher areas that this directory may not import
+- Nothing starts when the repository has no workspace in state `open` or `conflict`; waves and tasks sync from their own runners
+- The record fields `repo` and `state` are read without the owning module, so a change of the workspace record format must be made here too
+- One unreadable workspace record makes the whole trigger fail with only a log line
 
 ## Directory
 

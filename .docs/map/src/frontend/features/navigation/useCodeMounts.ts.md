@@ -1,21 +1,26 @@
 # `src/frontend/features/navigation/useCodeMounts.ts`
 
-Data hook of the sidebar's Code section: mounts, worktrees, git status, archive state and each workspace's Pi sessions.
+Collects what the sidebar shows about code folders: files, git worktrees, git status and agent sessions.
 
-It does not map sessions to worktrees itself: `usePiSidebar` resolves each session's checkout, `useWorktrees` lists a mount's git worktrees for the Worktrees folder, and this hook only joins them with the mounts and the repository list.
+A mount is a folder on the backend's disk added to the sidebar. Besides mounts it finds checkouts that hold agent (Pi) sessions without being mounted, and known repositories not used yet. The sidebar's tree builder turns the result into rows.
 
 Consumes:
-- usePiSidebar, usePiRepositories (features/pi)
-- useWorktrees(mounts)
-- root tree and mount resources of lib/client
+- The shared mount tree resource, keyed by the worktrees currently shown in place of their clones
+- Agent sessions and known repositories from the Pi sidebar data
+- Host access, which gates the action to open a folder's agent factory
 
 Provides:
-- sessions (directoryCode, directoryActions, unmountedWorkspaces)
-- mounts, rootTreeData, unmounted (checkouts holding sessions outside every mount), unused (never-mounted repositories without sessions)
-- mountRepository, removeMount, folder (Worktrees section)
+- Mounted, unmounted-with-sessions and unused checkouts as separate groups
+- Mounting that also refreshes the tree and the file picker's availability, and removal with undo
 
 Invariants:
-- `unmounted` and `unused` are decided by `isInside(repository.path, mount)`, so a worktree cwd outside any repository path stays out of both
+- The tree and worktrees are re-read on tab switch only while the sidebar is open; opening it reads them again
+
+State:
+- The last loaded tree, kept on screen until the tree for a newly picked worktree arrives, so the section never empties
+
+Facts:
+- No event reports changes on disk or in a worktree's status, so bringing a tab to the front triggers a re-read shared by every tab
 
 ## Directory
 

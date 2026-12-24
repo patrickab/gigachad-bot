@@ -1,6 +1,30 @@
 # `genai-host/src/engine/threadsStore.ts`
 
-The store of what the retired engine leaves behind for genai-host: moved threads (an old thread id kept as an alias of…
+Disk store for threads of the retired agent engine: which were moved to Pi, and read-only copies of the rest.
+
+When the old engine was retired its threads had to stay visible. A moved thread is an old id that points to the Pi session continuing it; a frozen thread is a stored listing, transcript and images. genai-host's engine layer reads both from here.
+
+Consumes:
+- gigachad's state directory, where the store lies in `threads`
+
+Provides:
+- The moved threads by old id, and the frozen threads' index, transcripts and images
+- Write operations for filling the store, which nothing calls at runtime
+
+Invariants:
+- An old id once recorded never points to another Pi session: recording it again changes only its title
+- Each file is replaced whole, and writes of one opened store run one after another
+- A frozen thread is listed only once the index names it, so its transcript and images are written first
+- Moved and frozen data fail apart: a broken file of one leaves the other readable
+
+State:
+- moved-threads.json and the frozen-threads folder with index, transcripts and images, one store for every genai-host of the host
+
+Facts:
+- A missing moved file means no moved threads, while a missing frozen index is an error
+- File names are hashes of the ids, because an id may hold characters a path cannot
+- A file with another version number than 1 is refused as unavailable
+- Writes are ordered only within one process: two processes recording aliases at once could lose one
 
 ## Directory
 

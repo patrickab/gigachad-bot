@@ -8,7 +8,7 @@
 // - `splitOutputRequest` takes the instructions off a user message's text again, so user items show the sent text only
 // - Trap: the instructions' wording is the format the reader parses; changing it leaves the schema turns of existing
 //   files unread (their user items show the instructions, their results carry no `output`)
-// Used by `transcriptItems.ts` (user items, turn results) and `service/turnControl.ts` (the prompt).
+// Used by `transcriptItems.ts` (user items, turn results), `service/turnControl.ts` (the prompt) and `service/btw.ts`.
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import type { JsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types";
 import { EngineError, type Json, type JsonSchema, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
@@ -64,7 +64,7 @@ export function structuredResultOf(
   if (finalText === undefined) {
     return { status: "failed", reason: "output_missing", message: `Turn ${turn} ended without assistant text to read the output from` };
   }
-  const output = outputOf(finalMessageJson(finalText), schema);
+  const output = outputOf(finalText, schema);
   if ("problem" in output) {
     return { status: "failed", reason: "output_invalid", message: `Turn ${turn} ended with text that is not JSON valid against its schema: ${output.problem}` };
   }
@@ -93,11 +93,11 @@ function finalMessageJson(text: string): string {
   return fenced === null ? trimmed : fenced[1]!.trim();
 }
 
-/** The value of `jsonText` when it is valid against `schema`, else why it is not. */
-function outputOf(jsonText: string, schema: JsonSchema): { value: Json } | { problem: string } {
+/** The JSON value of a final message when it is valid against `schema`, else why it is not. */
+export function outputOf(finalText: string, schema: JsonSchema): { value: Json } | { problem: string } {
   let value: Json;
   try {
-    value = JSON.parse(jsonText) as Json;
+    value = JSON.parse(finalMessageJson(finalText)) as Json;
   } catch (error) {
     return { problem: messageOf(error) };
   }

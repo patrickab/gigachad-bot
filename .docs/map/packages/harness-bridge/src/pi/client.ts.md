@@ -1,24 +1,33 @@
 # `packages/harness-bridge/src/pi/client.ts`
 
-Client of the Pi service over a unix socket; starts the service detached when none runs.
+Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
+
+Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client, which starts the service when none runs and swaps an outdated one for a new one as soon as it is idle.
 
 Consumes:
-- service/main.ts, service/paths.ts, service/protocol.ts
+- The service's frame protocol, socket path and entry script
+- The list of methods a current service must answer, including those of extra modules named in the launch
 
 Provides:
-- connectService, stopService, ServiceClient, ServiceConnection
+- Method calls whose failures arrive as the service's own `EngineError`
+- Event streams that can be resumed from a cursor
+- Stopping the service of a state dir and waiting until its process is gone
 
 Invariants:
-- A service serving another agent dir is refused invalid_input
-- An older idle service is replaced; a busy one is used as is
-- The started service keeps the environment and piCommand of its starter for its life
-- A start settles only once its spawned process serves or has ended: a start-race loser still booting would otherwise take the socket over after the winner stops
+- A service counts as older when its protocol version is lower or it lacks a method this client serves
+- A busy older service is used as it is; calls to a method it lacks reject `outdated` until it runs no turn
+- A service serving another agent dir is refused `invalid_input`
+- A start settles only once the spawned process serves or is gone, else a start race loser could take over the socket later
+
+State:
+- One socket connection with its pending calls and open event iterations; one refresh attempt at a time shared by waiting calls
 
 Facts:
-- startService spawns `bun service/main.ts <launch JSON>` with process.execPath, cwd = the state dir, detached, stdout/stderr to <stateDir>/service.log, and the caller's whole process.env
-- There is no connect-only mode: a refused socket (ENOENT/ECONNREFUSED) always starts a service
-- ServiceClient reconnects (and can start again) on a closed connection
-- stopService does not see a service that is still starting: callers settle their pending connectService first
+- A started service keeps the environment and Pi command of the client that started it
+- Events without a cursor subscribe at the call, not at the first read; an unread subscription stays open on the service until ended or the connection closes
+- Replacing a service ends open event iterations `unavailable`; the consumer resumes them from its cursor
+- Closing the connection from this side ends iterations as done, a lost connection rejects them `unavailable`
+- The service's output goes to `service.log` in the state dir; start failures name that file
 
 ## Directory
 

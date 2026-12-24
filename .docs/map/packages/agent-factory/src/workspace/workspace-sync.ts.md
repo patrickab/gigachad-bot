@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/workspace/workspace-sync.ts`
 
-Brings the target's green tip into a workspace's worktree (contract `workspaces`, section Sync of…
+Merges new commits of the target branch into a workspace's worktree without disturbing a running agent.
+
+A long-lived worktree falls behind the branch it will land on; this keeps it current and reports conflicts early. It runs when the target moved and all agents of the workspace rest, between two steps of a running agent turn, or when the host asks. During a turn it returns a text that tells the agent about conflicts and about merged changes in files it works on.
+
+Consumes:
+- The gate state of the target's tip: only a green tip is merged, and a missing proof is started except from a sandbox
+- The announced turns of the workspace's agent sessions, to know whether a tool may be running
+
+Provides:
+- The sync's answer: number of merged commits, new base, conflict and reinstalled packages
+- The recorded conflict of the workspace, which decides between the states `open` and `conflict`
+
+Invariants:
+- No file changes under a running tool: a sync from outside does nothing while any session is in a turn, one at a step does nothing while another session is
+- The whole sync holds the record's lock, so no landing or release starts during the merge
+- While the worktree holds conflict markers no further commit is merged: resolving the older text would drop the newer change
+- A conflict with a tip that is not green is told to nobody
+
+State:
+- The record keeps the conflict's files, the commit it was found with, the files the agent was told and every file it held so far
+
+Facts:
+- At a step nothing is synced while the index holds staged changes: the sync resets the index and the next step may commit them
+- Only a workspace whose sessions announce their turns is synced automatically
+- A conflict may exist without markers: then the branch's own commits conflict with the target and nothing was merged
+- Packages are refreshed after every sync even without a merge, because the agent may have edited a lockfile
+- At a step the record already says the agent was told, so later failures are logged instead of thrown to keep the text from getting lost
+- With a deleted target branch the sync answers with an empty base instead of failing
 
 ## Directory
 

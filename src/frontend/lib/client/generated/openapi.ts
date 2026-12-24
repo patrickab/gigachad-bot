@@ -6343,6 +6343,17 @@ export interface components {
             /** Detail */
             detail: string | null;
         };
+        /**
+         * WorkspaceMergeBody
+         * @description The agent's changelog entry of the work, empty when it wrote none.
+         */
+        WorkspaceMergeBody: {
+            /**
+             * Changelog
+             * @default
+             */
+            changelog: string;
+        };
         /** WorkspacePlugin */
         WorkspacePlugin: {
             /** Plugin */
@@ -6405,6 +6416,11 @@ export interface components {
         };
         /** WorkspaceReviewBody */
         WorkspaceReviewBody: {
+            /**
+             * Changelog
+             * @default
+             */
+            changelog: string;
             /** Brief */
             brief: string;
         };
@@ -12905,7 +12921,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceMergeBody"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

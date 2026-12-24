@@ -1,6 +1,29 @@
 # `packages/memory-store/ts/repo_map/affected-tests.ts`
 
-Affected tests: which test files a set of changed paths can affect, or `all` with one reason (contract…
+Decides which test files a set of changed files can affect, or answers that all tests must run and why.
+
+Lets a caller run only the tests a change can break instead of the whole suite. It follows imports backwards from the changed files to the tests that reach them. It only selects: it runs no test and knows no test runner.
+
+Consumes:
+- The working tree's tracked files including tests, unlike the map itself, which leaves tests out
+- Resolved imports from the source analysis, with its parse cache
+- Git's comparison of a base commit with the working tree, untracked files included
+
+Provides:
+- A sorted list of affected test files, or `all` with the reason of the first changed path, in sorted order, that needs it
+- The pure decision separately from the reading, so it can be checked on a hand-made graph
+
+Invariants:
+- When the import graph cannot tell what a change affects, the answer is `all`: a slower run is acceptable, a missed test is not
+- Files that parsed with errors count as importing every changed file, because their imports can be lost
+
+Facts:
+- Python `__init__.py`, pytest `conftest.py` and `vitest.setup.ts` files run without an import naming them, so they are added as imports of the files below them
+- A changed `__init__.py` or `conftest.py` answers `all`; a changed `vitest.setup.ts` selects the tests below it
+- The vitest setup file is recognised only by the name `vitest.setup.ts`; another name is not linked to its tests
+- Markdown and text files count as documentation and affect nothing, except test files and `.txt` files whose path holds `requirements` or `constraints`
+- A language added to the source analysis answers `all` until it is also added to the selected languages here; Rust answers `all` today
+- Any changed path outside the graph, such as an untracked file, a lockfile excluded by `.repomapignore` or a deleted file, answers `all`
 
 ## Directory
 

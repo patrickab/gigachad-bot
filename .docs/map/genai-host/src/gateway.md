@@ -10,10 +10,10 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`completionBridge.ts`](gateway/completionBridge.ts.md) | This genai-host's one `CompletionBridge`: the only place that chooses completion-bridge's adapters. |
-| [`extension.ts`](gateway/extension.ts.md)               | Absolute path of the `gateway-provider` Pi extension that points a Pi child at this genai-host's `/v1`. |
-| [`index.ts`](gateway/index.ts.md)                       | Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage` (contract… |
-| [`previewModel.ts`](gateway/previewModel.ts.md)         | The preview model pin (contract preview-model-pin): `GIGACHAD_PREVIEW_MODEL` names the one model every model call of… |
+| [`completionBridge.ts`](gateway/completionBridge.ts.md) | Chooses which coding harness runs model completions here: Anthropic through OMP when installed, the rest through Pi. |
+| [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that makes a Pi child process use this genai-host as its model provider. |
+| [`index.ts`](gateway/index.ts.md)                       | Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota. |
+| [`previewModel.ts`](gateway/previewModel.ts.md)         | Pins every model call of a genai-host to one model named in the environment, so review previews stay cheap. |
 
 ## Imported by
 

@@ -10,7 +10,11 @@
 
 | Name                            | Description |
 | ------------------------------- | --- |
-| [`page.tsx`](share/page.tsx.md) | The share link page (`/share#&lt;secret>`): shows the one resource a link grants, full page. |
+| [`page.tsx`](share/page.tsx.md) | The page behind a share link: shows the one canvas or file the link grants, full screen. |
+
+## Entry points
+
+- [`src/frontend/app/share/page.tsx`](share/page.tsx.md) — Share link page `/share#<secret>`
 
 ## Imports from
 

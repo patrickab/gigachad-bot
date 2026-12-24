@@ -10,14 +10,18 @@
 
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
-| [`factoryGrants.ts`](engine/factoryGrants.ts.md)   | Threads' grants on agent-factory's tool server (contract thread-supervisor, sections 1 and 3), held through the… |
-| [`index.ts`](engine/index.ts.md)                   | Engine bridge: serves harness-bridge's `Engine` to the backend over HTTP and WS. |
-| [`ownThreads.ts`](engine/ownThreads.ts.md)         | Own threads (contract own-threads): a preview's genai-host shares the machine's Pi engine, so its thread ids are the… |
-| [`piService.ts`](engine/piService.ts.md)           | Keeper of the Pi engine service: run by run-pi-engine.sh as the main process of gigachad-bot-pi-engine.service (or of… |
-| [`piThreads.ts`](engine/piThreads.ts.md)           | The Engine genai-host serves (contracts pi-only-engine, threads-store "What genai-host's engine serves from it"):… |
-| [`roleDefinition.ts`](engine/roleDefinition.ts.md) | A role thread's place (contract thread-config, contract places): resolved by harness-bridge's `resolvePlace` from the… |
-| [`threadSetup.ts`](engine/threadSetup.ts.md)       | Turn-start refresh (contract thread-config): before an engine call that can start a role thread's agent process, the… |
-| [`threadsStore.ts`](engine/threadsStore.ts.md)     | The store of what the retired engine leaves behind for genai-host: moved threads (an old thread id kept as an alias of… |
+| [`factoryGrants.ts`](engine/factoryGrants.ts.md)   | Gives agent threads access to the agent factory's tools and takes it back when the thread is deleted. |
+| [`index.ts`](engine/index.ts.md)                   | Serves the agent engine to the backend over HTTP and websocket: threads, turns, live events, images and skills. |
+| [`ownThreads.ts`](engine/ownThreads.ts.md)         | Keeps a preview copy of the app from changing the user's real threads: it may change only threads it created. |
+| [`piService.ts`](engine/piService.ts.md)           | Small keeper process that starts the shared agent engine and brings it back when it crashed or is outdated. |
+| [`piThreads.ts`](engine/piThreads.ts.md)           | Shows threads of a retired agent engine next to the current ones, so every old thread keeps its id. |
+| [`roleDefinition.ts`](engine/roleDefinition.ts.md) | Works out the full setup of an agent thread from its role, the user's and project's settings and its own changes. |
+| [`threadSetup.ts`](engine/threadSetup.ts.md)       | Updates an existing agent thread to its role's current settings just before its next turn starts. |
+| [`threadsStore.ts`](engine/threadsStore.ts.md)     | Disk store for threads of the retired agent engine: which were moved to Pi, and read-only copies of the rest. |
+
+## Entry points
+
+- [`genai-host/src/engine/piService.ts`](engine/piService.ts.md) — Pi engine keeper process
 
 ## Imports from
 

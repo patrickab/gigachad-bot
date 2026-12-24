@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/pi/service/modelSwitch.ts`
 
-Operation group of the model switch: `setModel`, a session's model and thinking level (capability `modelSwitch`).
+Changes a session's model and thinking level, also while a turn runs.
+
+Consumes:
+- Pi's list of available models with their thinking levels
+- The session's running Pi process when there is one, else the session file
+
+Provides:
+- The change recorded the way Pi records it, and the session's new summary, announced
+
+Invariants:
+- Everything is checked before anything changes: the model must be offered and the level must exist for the target model
+- With a running Pi process the change goes through it, since that process is the file's writer; the file is written directly only without one
+- A passed thinking level is set after the model, because switching the model can move the level
+
+Facts:
+- No Pi process is started for a switch: the next one reads the change from the file
+- A model alone behaves differently by case: a running Pi applies its configured level for that model, without a process the recorded level stays
+- A switch through a running Pi takes no writer lock, so the check for a Pi outside the service does not apply to it
+- The entries appended directly hang on the file's last entry
 
 ## Directory
 
