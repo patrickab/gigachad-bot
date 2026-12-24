@@ -1,13 +1,9 @@
 /**
  * The `scout` tool on the real core, the scout's child the fake `pi` of `core-test-kit.ts`: a report reaches a coder or
-<<<<<<< 75b6ec7286e73572cbc55e989fe07d29c2a3b022
- * a supervisor exactly once.
+ * a supervisor exactly once, and a stopped wait leaves no process behind.
  *
  * - Its own time limit: a test starts one CLI child after another and exceeds the suite's 30 s on a loaded machine. Bun
  *   then kills the running child, which fails as `the factory CLI exited 143` between tests
-=======
- * a supervisor exactly once, and a stopped wait leaves no process behind.
->>>>>>> 5b4b0519fd5a18f65b96a8c2d1ec9c40ddce3c64
  */
 import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { join } from "node:path";

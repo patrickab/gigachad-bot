@@ -10,6 +10,7 @@ import pytest
 from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
+from lib.factory_changes import WINDOW_SECONDS as DEFAULT_WINDOW_SECONDS
 from lib.factory_changes import FactoryChanges, scan
 from tests.support.routes import request_identity, route_client
 
@@ -85,13 +86,13 @@ def roots(tmp_path) -> tuple[Path, Path]:
 
 
 class Notices:
-    """Counts the notices of a `FactoryChanges` listening on *roots*."""
+    """Counts the notices of *changes*, whose own window *window_seconds* must equal: the quiet time follows from it."""
 
-    def __init__(self, roots: tuple[Path, Path], window_seconds: float = WINDOW_SECONDS) -> None:
+    def __init__(self, changes: FactoryChanges, window_seconds: float = WINDOW_SECONDS) -> None:
         self.count = 0
         self._noticed = asyncio.Event()
         self._quiet_seconds = window_seconds + QUIET_MARGIN_SECONDS
-        self._stop = FactoryChanges(*roots, window_seconds=window_seconds).listen(self._notice)
+        self._stop = changes.listen(self._notice)
 
     def _notice(self) -> None:
         self.count += 1
@@ -133,7 +134,7 @@ class Notices:
 )
 async def test_write_under_the_factory_folder_is_noticed(tmp_path, roots, written):
     factory_root, _ = roots
-    notices = Notices(roots)
+    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
 
@@ -148,7 +149,7 @@ async def test_records_and_runner_locks_are_noticed_temporary_files_and_other_lo
     for path in NOTICED_PATHS + SILENT_PATHS:
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
     changes = FactoryChanges(*roots, window_seconds=FAST_WINDOW_SECONDS, transcript_interval_seconds=FAST_WINDOW_SECONDS)
-    notices = Notices(changes)
+    notices = Notices(changes, FAST_WINDOW_SECONDS)
     try:
         await notices.running(tmp_path / "factory" / "tasks" / "probe.json")
 
@@ -173,7 +174,7 @@ async def test_transcript_writes_are_noticed_at_once_then_once_per_interval_with
     factory_root, _ = roots
     transcript = factory_root / "waves" / "w1" / TRANSCRIPT
     changes = FactoryChanges(*roots, transcript_interval_seconds=interval_seconds)
-    notices = Notices(changes)
+    notices = Notices(changes, DEFAULT_WINDOW_SECONDS)
     noticed_at: list[float] = []
 
     async def write_transcript(seconds: float) -> None:
@@ -207,7 +208,7 @@ async def test_transcript_writes_are_noticed_at_once_then_once_per_interval_with
 
 async def test_folder_created_later_is_watched(roots):
     factory_root, _ = roots
-    notices = Notices(roots)
+    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
         new_folder = factory_root / "waves" / "w2"
@@ -238,7 +239,7 @@ def test_scan_skips_releases_and_links_leaving_the_roots(tmp_path, roots):
 
 async def test_burst_of_writes_is_one_notice_per_window(roots):
     factory_root, _ = roots
-    notices = Notices(roots, BURST_WINDOW_SECONDS)
+    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS), BURST_WINDOW_SECONDS)
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
 
