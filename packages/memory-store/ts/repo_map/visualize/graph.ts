@@ -10,10 +10,10 @@
  * - A node's page is the view of ts/views at detail full (`readMapViews`, or one read snapshot for the server and the export); a node id that names no directory (resp. file) of the map throws `NodeNotFoundError`
  * - The search index is derived from the graph's nodes, so its ids and summaries are the graph's; its text leaves out
  *   path and summary, which the client ranks from `id` and `summary`
- * - createRepositoryReader (the server's) keeps one snapshot per repository and answers pages and the search index
- *   from it while a stat fingerprint, taken before the read, still matches: the git index and .repomapignore (the
+ * - createRepositoryReader (the server's) keeps one snapshot per repository and answers the graph, pages and the
+ *   search index from it while a stat fingerprint, taken before the read, still matches: the git index and .repomapignore (the
  *   tree's file list), every tree file (lstat: inode, size, mtime, ctime) and every store file but the parse cache.
- *   Anything else a snapshot depended on would need adding to the fingerprint, or pages go stale
+ *   Anything else a snapshot depended on would need adding to the fingerprint, or every answer goes stale
  *   - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen
  * - Used by server.ts and export.ts; imports repo-map through ts/index.ts, except the projections of ts/views/views.ts
  *   (a directory's state, a directory's view, a file's views and interface rows), their one home, the module tree
@@ -227,7 +227,6 @@ export async function readRepositorySearchIndex(name: string, root?: string): Pr
 
 /** The documents of the repositories listed under one root, each answer equal to a fresh read at its request. */
 export interface RepositoryReader {
-  /** Always read fresh; the read is kept for the pages and the search index. */
   graph(name: string): Promise<MapGraph>;
   page(name: string, nodeId: string): Promise<NodePage>;
   searchIndex(name: string): Promise<SearchIndex>;
@@ -285,7 +284,7 @@ export function createRepositoryReader(root?: string): RepositoryReader {
   return {
     async graph(name) {
       const repository = await listedRepository(name);
-      const { snapshot } = await readAndKeep(repository);
+      const { snapshot } = await currentRead(repository);
       return graphOf(snapshot, repository.name, await fileSizesOf(repository.checkoutDir, snapshot));
     },
     async page(name, nodeId) {

@@ -2,9 +2,10 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { Log, line, record } from "../index.ts";
+import { isMemoryStore, LOCKS_DIR } from "../plugin-kit.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "./module-map/test-support.ts";
 import { appendOverview, latestOverviews, type Baseline } from "./pages/overviews.ts";
-import { listRepositories, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
+import { listRepositories, prepareStoreForAppend, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
 import { RepoMapError, type Author } from "./types.ts";
 
 afterEach(cleanUpTestWorld);
@@ -187,6 +188,19 @@ describe("listRepositories", () => {
     const root = join(createTemporaryDirectory(), "missing");
     expect(await listRepositories({ root })).toEqual([]);
     expect(existsSync(root)).toBe(false);
+  });
+});
+
+describe("prepareStoreForAppend", () => {
+  test("creates a missing store and leaves the root's shared lock alone once it exists", async () => {
+    const store = outsideStore();
+    await prepareStoreForAppend(store);
+    expect(await isMemoryStore(store.directory)).toBe(true);
+
+    const locksDirectory = join(store.root!, LOCKS_DIR);
+    rmSync(locksDirectory, { recursive: true });
+    await prepareStoreForAppend(store);
+    expect(existsSync(locksDirectory)).toBe(false);
   });
 });
 

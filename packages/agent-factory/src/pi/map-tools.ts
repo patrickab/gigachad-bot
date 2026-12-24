@@ -7,7 +7,8 @@
  *   it registers hidden until the user asks for the factory, then direct (task sessions always register theirs direct)
  * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
  *   checked against the working tree of `cwd`
- * - A batch writes each note on its own, as a single note call would: a refused entry never blocks the others
+ * - A batch checks its notes against one read of the working tree: a refused entry never blocks the others, a failed
+ *   read refuses them all
  * - The store, the commit and the author come from the caller's context, never from the model; the rules are the package's
  *   (`NOTE_READER_GUIDANCE`, `NOTE_WRITER_GUIDANCE`, `OVERVIEW_WRITER_GUIDANCE` embedded unchanged)
  * - Map-use log (`map-use.ts`): one `read` line per found directory of a directories read (index and file reads log
@@ -31,9 +32,9 @@ import {
   headCommit,
   repoStoreName,
   writeNote,
+  writeNotes,
   writeOverview,
   type Author,
-  type FileEntry,
   type MapDetail,
   type MapViewRequest,
   type Overview,
@@ -238,37 +239,32 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
   return toolText(`${directoryName(directory)}: ${isReplace ? "replaced" : "confirmed"}, version ${written.overview.version}`, { directory, version: written.overview.version });
 }
 
-/** Records one `note` line per path in the plan's map-use log. */
-async function recordNoteUses(context: MapToolContext, paths: readonly string[], outcome: NoteOutcome): Promise<void> {
-  const { role, session, plan, author } = context;
-  await recordMapUse(plan, paths.map((path) => ({ kind: "note" as const, role, session, author: author.id, path, outcome })));
+type NoteUse = { path: string; outcome: NoteOutcome };
+
+/** Records one `note` line per use in the plan's map-use log and, for a scout, each accepted path in its written log. */
+async function recordNoteUses(context: MapToolContext, uses: readonly NoteUse[]): Promise<void> {
+  const { role, session, plan, author, scoutDir } = context;
+  await recordMapUse(plan, uses.map((use) => ({ kind: "note" as const, role, session, author: author.id, ...use })));
+  if (scoutDir === undefined) return;
+  const log = writtenLog(scoutDir);
+  const accepted = uses.filter((use) => use.outcome !== "refused");
+  for (const { path } of accepted) await log.add({ path }, author.id);
 }
 
-/** Records `entries` as accepted: logged with `outcome` and, for a scout, added to its written log. */
-async function recordNotesWritten(context: MapToolContext, entries: readonly FileEntry[], outcome: NoteOutcome): Promise<void> {
-  const paths = entries.map((entry) => entry.path);
-  await recordNoteUses(context, paths, outcome);
-  if (context.scoutDir === undefined) return;
-  const log = writtenLog(context.scoutDir);
-  for (const path of paths) await log.add({ path }, context.author.id);
-}
-
-/** Writes one note and records it, written or refused; a refusal is thrown. */
-async function writeRecordedNote({ file, ...note }: NoteParams, context: MapToolContext): Promise<FileEntry> {
-  const { store, cwd, author } = context;
-  let entry: FileEntry;
+/** Answers what `write` stores; when it throws, records every one of `paths` as refused and rethrows. */
+async function recordingRefusal<Stored>(context: MapToolContext, paths: readonly string[], write: () => Promise<Stored>): Promise<Stored> {
   try {
-    entry = await writeNote({ store, repositoryDir: cwd, path: file, author, ...note });
+    return await write();
   } catch (error) {
-    await recordNoteUses(context, [file], "refused");
+    await recordNoteUses(context, paths.map((path) => ({ path, outcome: "refused" })));
     throw error;
   }
-  await recordNotesWritten(context, [entry], "write");
-  return entry;
 }
 
-async function writeFileNote(note: NoteParams, context: MapToolContext): Promise<MapToolResult> {
-  const entry = await writeRecordedNote(note, context);
+async function writeFileNote({ file, ...note }: NoteParams, context: MapToolContext): Promise<MapToolResult> {
+  const { store, cwd, author } = context;
+  const entry = await recordingRefusal(context, [file], () => writeNote({ store, repositoryDir: cwd, path: file, author, ...note }));
+  await recordNoteUses(context, [{ path: entry.path, outcome: "write" }]);
   return toolText(`${entry.path}: note written, version ${entry.note!.version}`, { path: entry.path, version: entry.note!.version });
 }
 
@@ -285,18 +281,24 @@ function batchRefusal(notes: readonly NoteParams[]): string | null {
 async function writeFileNotes(notes: NoteParams[], context: MapToolContext): Promise<MapToolResult> {
   const refusal = batchRefusal(notes);
   if (refusal !== null) return toolError(`map_write: ${refusal}. Nothing was written`);
+  const { store, cwd, author } = context;
+  const files = notes.map((note) => note.file);
+  const noteWrites = notes.map(({ file, ...note }) => ({ path: file, ...note }));
+  const results = await recordingRefusal(context, files, () => writeNotes({ store, repositoryDir: cwd, author, notes: noteWrites }));
+  await recordNoteUses(context, results.map((result) => ({ path: result.path, outcome: "error" in result ? "refused" : "write" })));
+
   const written: { path: string; version: string }[] = [];
   const refused: { path: string; reason: string }[] = [];
   const answerLines: string[] = [];
-  for (const note of notes) {
-    try {
-      const entry = await writeRecordedNote(note, context);
-      written.push({ path: entry.path, version: entry.note!.version });
-      answerLines.push(`${entry.path}: written, version ${entry.note!.version}`);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      refused.push({ path: note.file, reason });
-      answerLines.push(`${note.file}: refused: ${reason}`);
+  for (const result of results) {
+    if ("error" in result) {
+      const reason = result.error.message;
+      refused.push({ path: result.path, reason });
+      answerLines.push(`${result.path}: refused: ${reason}`);
+    } else {
+      const { version } = result.entry.note!;
+      written.push({ path: result.path, version });
+      answerLines.push(`${result.path}: written, version ${version}`);
     }
   }
   return toolText([`written ${written.length}, refused ${refused.length}`, ...answerLines].join("\n"), { written, refused });
@@ -304,15 +306,10 @@ async function writeFileNotes(notes: NoteParams[], context: MapToolContext): Pro
 
 async function confirmFileNotes(paths: string[], context: MapToolContext): Promise<MapToolResult> {
   const { store, cwd, author } = context;
-  let entries: FileEntry[];
-  try {
-    entries = await confirmNotes({ store, repositoryDir: cwd, paths, author });
-  } catch (error) {
-    await recordNoteUses(context, paths, "refused");
-    throw error;
-  }
-  await recordNotesWritten(context, entries, "confirm");
-  return toolText(`confirmed: ${entries.map((entry) => entry.path).join(", ")}`, { paths: entries.map((entry) => entry.path) });
+  const entries = await recordingRefusal(context, paths, () => confirmNotes({ store, repositoryDir: cwd, paths, author }));
+  const confirmed = entries.map((entry) => entry.path);
+  await recordNoteUses(context, confirmed.map((path) => ({ path, outcome: "confirm" })));
+  return toolText(`confirmed: ${confirmed.join(", ")}`, { paths: confirmed });
 }
 
 const MAP_READ: MapToolDefinition<ReadParams> = {

@@ -2,7 +2,7 @@
  * The overviews pass: writes directory overviews through scouts, depth by depth from the deepest directory up to the root.
  *
  * - Consumes ./overview-views.ts (candidates, view texts, sizes, groups), `runScoutJobs` of ./scout-rounds.ts
- *   (factory calls, check, one retry), `splitIntoParts` of ./pack.ts and repo-map's `readRepository` (overview state)
+ *   (factory calls, check, one retry), `splitIntoParts` of ./pack.ts and repo-map's `readDirectories` (overview state)
  * - Provides `writeOverviews` (the pass) and `predictOverviewGroups` (its estimate for --dry-run), used by populate
  * - Invariants:
  *   - A depth starts only after every scout of the depth below returned; its candidates and view texts are read then,
@@ -13,7 +13,7 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { readRepository } from "../index.ts";
+import { readDirectories } from "../index.ts";
 import type { DirectoryView } from "../index.ts";
 import {
   depthOf,
@@ -53,7 +53,7 @@ export interface OverviewGroupOutcome {
 /** Runs the pass, deepest depth first; outcomes in run order. */
 export async function writeOverviews(options: OverviewPassOptions): Promise<OverviewGroupOutcome[]> {
   const { repositoryDir, targetTokens, isRewrite, scope } = options;
-  const { directories } = await readRepository(repositoryDir);
+  const { directories } = await readDirectories(repositoryDir);
   const versionsBeforePass = overviewVersions(directories);
   const overviewsPass = createOverviewsPass(options, versionsBeforePass);
 
@@ -80,7 +80,7 @@ export async function predictOverviewGroups(
   isRewrite: boolean,
   scope: readonly string[],
 ): Promise<OverviewGroup[]> {
-  const { directories } = await readRepository(repositoryDir);
+  const { directories } = await readDirectories(repositoryDir);
   const candidates = predictedOverviewCandidates(directories, isRewrite).filter((path) => isInScope(path, scope));
   const viewTexts = await readDirectoryViewTexts(repositoryDir, candidates);
 
@@ -157,7 +157,7 @@ async function missedDirectories(
   paths: readonly string[],
   replacedOverviewVersions: ReadonlyMap<string, string>,
 ): Promise<string[]> {
-  const { directories } = await readRepository(repositoryDir);
+  const { directories } = await readDirectories(repositoryDir);
   const directoryByPath = new Map(directories.map((directory) => [directory.path, directory]));
   return paths.filter((path) => {
     const directory = directoryByPath.get(path);
@@ -174,7 +174,7 @@ async function candidatesAtDepth(
   isRewrite: boolean,
   scope: readonly string[],
 ): Promise<string[]> {
-  const { directories } = await readRepository(repositoryDir);
+  const { directories } = await readDirectories(repositoryDir);
   return directories
     .filter((directory) => depthOf(directory.path) === depth)
     .filter((directory) => isRewrite || needsOverview(directory))

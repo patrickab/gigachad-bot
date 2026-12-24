@@ -236,18 +236,16 @@ function aliasTargets(specifier: string, aliases: readonly PathAlias[]): string[
 }
 
 /** The files a path may name: itself, with an added extension, its TypeScript counterpart, its index file. */
-function scriptPathCandidates(path: string): string[] {
+function* scriptPathCandidates(path: string): Generator<string> {
   const normalized = posix.normalize(path).replace(/\/$/, "");
   const isOutsideRepository = normalized === "." || normalized.startsWith("../") || normalized.startsWith("/");
-  if (isOutsideRepository) return [];
+  if (isOutsideRepository) return;
+  yield normalized;
+  for (const added of SCRIPT_EXTENSIONS) yield normalized + added;
   const extension = posix.extname(normalized);
   const withoutExtension = normalized.slice(0, normalized.length - extension.length);
-  return [
-    normalized,
-    ...SCRIPT_EXTENSIONS.map((added) => normalized + added),
-    ...(TYPESCRIPT_COUNTERPARTS[extension] ?? []).map((counterpart) => withoutExtension + counterpart),
-    ...SCRIPT_EXTENSIONS.map((added) => `${normalized}/index${added}`),
-  ];
+  for (const counterpart of TYPESCRIPT_COUNTERPARTS[extension] ?? []) yield withoutExtension + counterpart;
+  for (const added of SCRIPT_EXTENSIONS) yield `${normalized}/index${added}`;
 }
 
 const resolution: ImportResolution = {
@@ -257,10 +255,10 @@ const resolution: ImportResolution = {
       const content = configs.get(configPath);
       return content === undefined ? [] : parseAliases(configPath, content);
     });
-    return (specifier) => {
+    return function* (specifier) {
       const isRelative = specifier.startsWith("./") || specifier.startsWith("../");
-      if (isRelative) return scriptPathCandidates(posix.join(posix.dirname(importingPath), specifier));
-      return aliasTargets(specifier, aliases).flatMap(scriptPathCandidates);
+      const paths = isRelative ? [posix.join(posix.dirname(importingPath), specifier)] : aliasTargets(specifier, aliases);
+      for (const path of paths) yield* scriptPathCandidates(path);
     };
   },
 };

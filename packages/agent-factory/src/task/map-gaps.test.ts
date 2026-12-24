@@ -13,8 +13,13 @@ useCoreFixture();
 const STORE = "repo";
 const CODER: Author = { role: "coder", id: "task-1" };
 
-function writeFiles(repo: string, files: Record<string, string>): void {
+/** Each file with its text; null deletes it. */
+function writeFiles(repo: string, files: Record<string, string | null>): void {
   for (const [path, text] of Object.entries(files)) {
+    if (text === null) {
+      rmSync(join(repo, path));
+      continue;
+    }
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), text);
   }
@@ -31,7 +36,8 @@ async function repoWithOverview(): Promise<string> {
 }
 
 const none: MapGaps = NO_MAP_GAPS;
-const cases: { name: string; committed?: Record<string, string>; changed: Record<string, string>; confirm?: boolean; expected: MapGaps }[] = [
+/** `changed`: null deletes the file; `rootOverview`: the root has an overview too, written before `committed`. */
+const cases: { name: string; rootOverview?: boolean; committed?: Record<string, string>; changed: Record<string, string | null>; confirm?: boolean; expected: MapGaps }[] = [
   { name: "a changed code file without header is a gap", changed: { "tools/new.ts": "export const n = 1;\n" }, expected: { ...none, headerless: ["tools/new.ts"] } },
   { name: "a changed code file with a header is none", changed: { "tools/new.ts": "/** New. */\nexport const n = 1;\n" }, expected: none },
   { name: "changed .md and .json files are none", changed: { "tools/notes.md": "notes\n", "tools/data.json": "{}\n" }, expected: none },
@@ -48,14 +54,24 @@ const cases: { name: string; committed?: Record<string, string>; changed: Record
   },
   { name: "an overview stale only for a path outside the change is none", committed: { "src/a.ts": "/** A, changed before. */\n" }, changed: { "src/b.ts": "/** B. */\nexport const b = 22;\n" }, expected: none },
   { name: "a directory without overview is none", changed: { "lib/c.ts": "/** C, now different. */\n" }, expected: none },
+  { name: "a changed path whose directory is absent at the commit is none", changed: { "lib/c.ts": null }, expected: none },
+  {
+    name: "an ancestor's overview stale by the change is a gap for that reason only, one stale for another reason is none",
+    rootOverview: true,
+    committed: { "src/a.ts": "/** A, changed before. */\n", "other/o.ts": "/** O. */\n" },
+    changed: { "src/b.ts": "/** B. */\nexport const b = 22;\n", "tools/deep/new.ts": "/** New. */\n" },
+    expected: { ...none, staleOverviews: [{ directory: "", reasons: [{ kind: "child_added", path: "tools" }] }] },
+  },
   { name: "an overview the coder confirmed against its working tree is none", changed: { "src/d.ts": "/** D. */\n" }, confirm: true, expected: none },
 ];
 
-test.each(cases)("$name", async ({ committed, changed, confirm, expected }) => {
+test.each(cases)("$name", async ({ rootOverview, committed, changed, confirm, expected }) => {
   const repo = await repoWithOverview();
+  if (rootOverview) await writeOverview({ store: STORE, repositoryDir: repo, directory: "", base: null, author: CODER, text: "The repository." });
   if (committed) {
     writeFiles(repo, committed);
-    git(repo, "commit", "--quiet", "-am", "outside the change");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "outside the change");
   }
   writeFiles(repo, changed);
   if (confirm) {

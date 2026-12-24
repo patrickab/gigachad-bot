@@ -112,6 +112,15 @@ describe("writeGroupPack", () => {
     expect(pack.entryCandidates).toEqual(["src/standalone.ts", "src/main.ts"]);
   });
 
+  test("fails naming the path when the group holds one outside the map", async () => {
+    createGitRepository(repositoryDir, { "a.ts": "export {};\n" });
+    writeFileSync(join(repositoryDir, "untracked.ts"), "export {};\n");
+
+    const packing = writeGroupPack(repositoryDir, ["a.ts", "untracked.ts"], join(world, "work", "group-1"));
+
+    await expect(packing).rejects.toThrow("untracked.ts");
+  });
+
   test("fails with Repomix's stderr when it exits non-zero", async () => {
     createGitRepository(repositoryDir, { "a.ts": "export {};\n" });
     process.env.FAKE_REPOMIX_FAIL = "1";

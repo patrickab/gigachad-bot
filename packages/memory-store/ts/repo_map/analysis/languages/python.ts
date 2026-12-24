@@ -121,26 +121,27 @@ function isExported(name: string, listedNames: ReadonlySet<string>, kind: Interf
 }
 
 /** The files a module may be at below `base`: `a/b.py`, then `a/b/__init__.py`; none outside the repository. */
-function moduleCandidatesAt(base: string, moduleSegments: readonly string[]): string[] {
-  if (base === ".." || base.startsWith("../")) return [];
+function* moduleCandidatesAt(base: string, moduleSegments: readonly string[]): Generator<string> {
+  if (base === ".." || base.startsWith("../")) return;
   const modulePath = posix.join(base, ...moduleSegments);
-  const packageFile = posix.join(modulePath, PACKAGE_FILE_NAME);
-  return moduleSegments.length === 0 ? [packageFile] : [modulePath + MODULE_FILE_EXTENSION, packageFile];
+  if (moduleSegments.length > 0) yield modulePath + MODULE_FILE_EXTENSION;
+  yield posix.join(modulePath, PACKAGE_FILE_NAME);
 }
 
 /** `..a.b` -> two dots, segments a, b. */
-function moduleCandidates(importingPath: string, specifier: string): string[] {
+function* moduleCandidates(importingPath: string, specifier: string): Generator<string> {
   const dotCount = /^\.*/.exec(specifier)![0].length;
   const moduleName = specifier.slice(dotCount);
   const moduleSegments = moduleName === "" ? [] : moduleName.split(".");
   if (dotCount > 0) {
     const parentSteps = Array<string>(dotCount - 1).fill("..");
-    return moduleCandidatesAt(posix.join(posix.dirname(importingPath), ...parentSteps), moduleSegments);
+    yield* moduleCandidatesAt(posix.join(posix.dirname(importingPath), ...parentSteps), moduleSegments);
+    return;
   }
   const directories = directoriesAbove(importingPath);
   const sourceDirectories = directories.map((directory) => posix.join(directory, SOURCE_DIRECTORY_NAME)).reverse();
   const bases = new Set([...directories, ...sourceDirectories]);
-  return [...bases].flatMap((base) => moduleCandidatesAt(base, moduleSegments));
+  for (const base of bases) yield* moduleCandidatesAt(base, moduleSegments);
 }
 
 const resolution: ImportResolution = {

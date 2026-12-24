@@ -116,9 +116,10 @@ export interface ImportResolution {
   configPaths?(importingPath: string, files: ReadonlySet<string>): string[];
   /**
    * The candidate function of one importing file: specifier -> repository-relative paths it may map to, in resolution
-   * order, whether or not they exist. `configs` holds the content of the config files `configPaths` named, where known.
+   * order, whether or not they exist; read only up to the first that exists, so long lists are built lazily.
+   * `configs` holds the content of the config files `configPaths` named, where known.
    */
-  resolverFor(importingPath: string, files: ReadonlySet<string>, configs: ReadonlyMap<string, string>): (specifier: string) => string[];
+  resolverFor(importingPath: string, files: ReadonlySet<string>, configs: ReadonlyMap<string, string>): (specifier: string) => Iterable<string>;
   /**
    * Where a name a statement takes may itself be a module (Python `from pkg import a`): the specifier of that module.
    * A name whose module resolves to a file becomes a record of its own that takes that file whole.
