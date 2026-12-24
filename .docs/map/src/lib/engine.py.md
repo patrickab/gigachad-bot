@@ -30,6 +30,7 @@ Facts:
 - A turn's outcome reads as still open while the thread runs any turn, also when the asked turn ended before; for a turn queued on an idle thread the question gives up after 2 seconds
 - An unknown turn raises not found only once the thread runs none
 - Finding the latest turn reads the whole transcript
+- A read-only move raises EngineOutdated when the engine did not mark the thread, but an engine that ignored the option has moved it writable by then
 - The all-threads stream carries session updates, deletions and dialog starts and ends, so a listed thread turns waiting without a new fetch; it carries no turn event
 - An engine too old to sum a thread's usage raises EngineOutdated; there is no fallback
 - When the event stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost

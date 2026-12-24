@@ -6,23 +6,26 @@ A brainstorm is the agent factory's record of ideas, questions, decisions, plans
 
 Consumes:
 - The factory release's published answer types, taken from the committed copy in `lib/factory-answers`
+- The hand-written shape of the plan, wave and task graph (`work`), until a release publishes it
 
 Provides:
 - The record fields that the factory answer parser checks brainstorm items against
 - The one table of what a card edits: its title field and its text fields
-- The name under which a plan is looked up in the factory: `<repo folder name>/<plan name>`
 
 Invariants:
 - Only types are imported from the factory package, so the bundle carries nothing of the release
-- `from` (parent item ids) is the only link between records
+- `from` (parent item ids) links records; only a plan's `after` orders plans
 - Every record name must be listed here: one the factory adds fails the type check until it is named
 
 Facts:
 - All record fields are optional on an item because older items lack newer fields: readers must default them
+- `work` is absent from an older factory's answer: readers need a fallback
+- A plan's `after` lines are for writing; links, reasons and fulfilment are read from `work`
 - Narrowing an answer is a plain cast without a check; the factory answer parser is what verifies a value
 - An absent cache token count means unknown (older factory), not zero
 - Points and feedback are reported back by a plan's stores: they are shown, never edited
 - A specification with an empty `repo` belongs to the brainstorm's own repository
+- `planStore` has no caller in the app, only its own test: the sidebar's `planStore` is an unrelated callback parameter
 
 ## Directory
 

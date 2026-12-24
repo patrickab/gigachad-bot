@@ -10,7 +10,7 @@ Consumes:
 - The gate proof of the wave's base, whose flaky tests are named so they are no finding against the wave
 - The reviewer role prompt at the wave's base commit, and the reviewer tier from the repository's settings at each run
 - The preview declaration of the reviewed commit's factory settings, for the final review
-- A pi-slot (a pooled working folder) at the reviewed commit for every run
+- A reading folder (a bare pooled checkout, no pi-slot) at the reviewed commit for every run
 
 Provides:
 - The due task reviews, each runnable on its own so reviews of different tasks can run at the same time

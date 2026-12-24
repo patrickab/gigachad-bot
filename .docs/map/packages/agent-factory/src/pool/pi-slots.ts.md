@@ -2,7 +2,7 @@
 
 Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict.
 
-Every factory agent runs in a pi-slot, a reusable worktree with a warm Pi process. This registry caps how many exist across all repositories, leases them in queue order, and recovers folders whose holder died. Long-lived workspaces can pin a slot without a living process.
+Coders, workspaces and wave reviews run in a pi-slot, a reusable worktree with a warm Pi process. This registry caps how many exist across all repositories, leases them first come, first served, and recovers folders whose holder died. The same mechanics serve the separate pool of reading folders; only pi-slots can be pinned, which lets a workspace hold one without a living process.
 
 Consumes:
 - The shared queue and pid locks of pool.ts
@@ -14,18 +14,22 @@ Provides:
 - A lease on a folder at the wanted checkout, or nothing when the caller stopped waiting
 - A pin that holds a slot for its owner until it is unpinned; it never queues and never goes above the cap
 - A lock-free look at slots, owners and waiters
+- The same lease and look for any pool described by its state directory, folder name prefix, cap and way to prepare a folder
 
 Invariants:
 - Every choice, eviction and shrink happens under the pool lock; folder preparation runs outside it while the lease is held
-- A dead holder's work is saved before its folder is reset or evicted
+- A dead holder's work is given to the acquirer's callback before its folder is reset or evicted
 - A pinned slot counts in the cap but is never chosen, evicted, reset or removed
 - A new slot's state is written before its folder exists, so folders never pass the cap unnoticed
 - The pin is written and the lease unlocked under the pool lock, since a chooser reads states before it takes a lease
+- Two pools never share a state directory or a folder name prefix: each counts, evicts and queues only its own folders
 
 State:
-- Per slot a folder under `<factory home>/pi-slots/` with `slot.json`, the `lease` lock and the host's files, beside the pool's lock and queue
+- Per slot a folder under `<factory home>/pi-slots/` (another pool: its own directory) with `slot.json`, the `lease` lock and the host's files, beside the pool's lock and queue
 
 Facts:
+- The lease names the holding runner process, not the agent: when that process dies the slot is free at once, and nothing here looks for an engine thread still working in the folder
+- Reusing a dead holder's slot does not stop the folder's Pi host first; only removing a slot does
 - The cap is 2, 10 or 30 by memory (from 24 and 48 GiB) unless `FACTORY_PI_SLOTS` is a positive integer
 - The cap is worked out by each process from its own environment: processes with different `FACTORY_PI_SLOTS` apply different caps to the same pool, and a release under the smaller one removes slots
 - A child agent, whose parent waits for it while holding a slot, never queues and may get a slot above the cap: queueing could deadlock

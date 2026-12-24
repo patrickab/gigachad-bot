@@ -2,25 +2,29 @@
 
 Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting.
 
-These figures show where tokens, money and time go between the agents that write code and those that coordinate them, and how much really runs in parallel. A wave is one batch of tasks that the factory builds and merges together.
+These figures show where tokens, money and time go between the agents that write code and those that coordinate them, how much really runs in parallel, and what holds the launches up. A wave is one batch of tasks that the factory builds and merges together.
 
 Consumes:
 - The waves' tables with one row per agent, as insights.ts passes them
 - The launch facts, for what an agent's starting context is made of
+- The slot_wait spans of the run facts, for how long launches waited for a work folder
 
 Provides:
 - Token use, cache share and launch composition per role
 - Each tool's share of the tokens a role reads
 - Cost and output share of orchestrator, architect and scouts, and each wave's time to its first task
 - Agent time over wall time per wave, and the agents that waited longest per role
+- Waits for a folder per role, and for reading roles how full the reading folders were against their cap
 
 Invariants:
 - Null means unknown, never 0; tool input and waiting leave out a role without the figures they need
-- Launch facts count only for waves that are both in scope and covered by the run facts
+- Launch facts count only for waves that are both in scope and covered by the run facts; folder waits need only a wave in scope
 
 Facts:
 - A running wave's wall time runs to the time of the answer
 - Time to the first task comes from the orchestrator's row, so it is unknown when that row lacks it
+- A folder wait's role is the part of the span's agent handle before the first colon; spans without folders leave peak and cap null
+- The folder cap is the one of the wait that ended last, the peak the highest of all waits, so a peak can come from a time with another cap
 
 ## Directory
 

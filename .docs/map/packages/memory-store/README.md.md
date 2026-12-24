@@ -9,8 +9,8 @@ Provides:
 - A suggested system prompt for agents that use the store
 
 Facts:
-- It must be updated by hand with the command's usage text, the library's exports and the error codes
-- The fields and write rules of exploration findings are not repeated here; their home is `ts/exploration/records.ts`
+- It must be updated by hand with the command's usage text, the library's exports, the error codes and the sections of the exploration report
+- The home of the fields and write rules of exploration findings is `ts/exploration/records.ts`; only `boundary` is explained here too, because the report groups by it
 - It describes two ways to depend on the package: as a workspace package, and pinned from GitHub by commit
 - In a test run the real memory root is refused, so tests must pass a root of their own
 - A repository's `CHANGELOG.md` only gets entries inserted and is never rebuilt from the log, since a clone on another machine has no log

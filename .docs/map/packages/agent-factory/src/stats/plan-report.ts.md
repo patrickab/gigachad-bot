@@ -1,12 +1,13 @@
 # `packages/agent-factory/src/stats/plan-report.ts`
 
-Builds a plan's report: cost, time, reviews, failures and a closing summary per wave and task.
+Builds a plan's report: cost, time, reviews, failures, machine use and a closing summary per wave and task.
 
 The same numbers serve the read-only report action and the report document in the plan's store. The document is rewritten when a wave of the plan merges and when the plan lands, and holds the details that the short landing card only counts.
 
 Consumes:
 - Wave files, task records and kept runs of the plan; costs all come from agents/metrics.ts
 - The plan's logs of map use, cold resumes and tool failures, its points, feedback and contract decisions
+- The recorded run facts of all waves, and the statistics answer's pure core, which computes every machine and task time figure
 - Git history of the wave's merge, to find added `scripts/migrate-*.ts` files
 
 Provides:
@@ -16,6 +17,7 @@ Provides:
 
 Invariants:
 - Costs stay unrounded dollars and null when unknown; only the text formats them
+- Machine and task time figures are never computed here, only filtered to the plan and formatted
 - The document is written under a lock per plan store and rebuilt whole from state each time
 
 State:
@@ -24,6 +26,9 @@ State:
 Facts:
 - Only writing the document scans for new cold resumes; the action shows what is already logged
 - Supervisor failures are in the factory home's log and are assigned to a plan by time, between its first wave start and last wave end
+- Machine figures run from the first wave's start to the landing, or now; the architect's work before that start is outside them
+- Commands and launches are the plan's own, but pressure samples are of the whole machine, whatever else ran on it
+- A plan without a launch or command recorded with a machine has null machine figures, even when samples exist for its window
 - Probes (lookups that fail normally) are counted apart from failures
 - An unreadable map-use log fails the report and names the file, while a failed migration lookup becomes a line in the summary
 - A wave's last closing event restates the closing whole, so earlier ones are ignored; decisions repeat across turns and are deduplicated

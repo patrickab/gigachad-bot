@@ -8,6 +8,7 @@ Consumes:
 - tmux, mkfifo and bash, and systemd-run where available
 - Secrets resolved by name or handle for the calling role
 - The engine's context injection, with the wake line as a fallback where the engine cannot inject
+- Whether the calling session only reads its workspace, asked on every start, send and keys
 
 Provides:
 - Start, logs, send, keys, stop and list for the calling session's processes
@@ -16,6 +17,7 @@ Provides:
 - The state directory setting shared by the tool host and the browser sessions
 
 Invariants:
+- A session that only reads its workspace gets start, send and keys refused: processes run in the tmux server, outside the session's read-only mount, so an open shell could write too
 - Secret values reach the runner only over a one-shot, owner-only socket, never through arguments, files or tmux's environment
 - Output is masked before it reaches the log on disk
 - A process is finished only when its exit file exists; quiet output means nothing
@@ -30,6 +32,7 @@ State:
 - In memory, filled from disk at start: the unsettled runs and every session that has a run
 
 Facts:
+- A process started before its session became read-only keeps running and can still write; only stop ends it
 - Run files are loaded once at start: a run another genai-host starts later in the same state directory is not watched here
 - The shell that copies a window's output opens the FIFO read-write before write-only, because a plain open for writing waits for good when the runner is gone
 - That shell writes one newline first; the runner holds the FIFO open until it reads it and keeps it out of the log

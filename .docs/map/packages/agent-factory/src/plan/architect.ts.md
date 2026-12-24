@@ -25,7 +25,7 @@ State:
 Facts:
 - The result arrives in two ways: as the turn's typed handoff on an engine thread, or as the details of the last successful `architect_done` call on Pi
 - One done turn settles the store for good: specifications added later start no second architect
-- The turn works on the detached tip of the plan's central branch, in an agent slot of its own that is released afterwards
+- The turn works on the detached tip of the plan's central branch, in a reading folder that is released afterwards
 
 ## Directory
 

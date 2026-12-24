@@ -2,20 +2,22 @@
 
 Shares the machine's limited resources among factory agents: work folders, test and gate runs, and running apps.
 
-Many agents work at the same time in independent processes, and without limits they would exhaust the machine's cores and memory. Starting an agent from nothing is also slow, so work folders with installed dependencies and a running Pi (the coding agent program) are kept and reused; such a folder is called a pi-slot.
+Many agents work at the same time in independent processes, and without limits they would exhaust the machine's cores and memory. Work folders are kept and reused in two separate pools: pi-slots, with dependencies installed, for coders, and bare reading folders for the roles that only read work, so that those never wait for or take a coder's folder.
 
-A launch first queues in `pi-slots.ts` for a folder, which `pi-slots-folder.ts` brings to the wanted commit. `pi-slot-host.ts` then hands the agent's assignment over a local socket to the folder's background host process, which streams Pi's events back; closing the agent frees the folder and any app it claimed. Test runs and gates (a repository's checks) wait in queues of their own, built on the same `pool.ts`. All shared state is files and process locks under the factory home, so a process that dies loses its place by itself, and work it left in a folder is saved before the folder is reset.
+A launch first queues for a folder, in `pi-slots.ts` or `reading-folders.ts`, which share one lease mechanism; `pi-slots-folder.ts` brings the folder to the wanted commit. For an agent run on a warm Pi (the coding agent program), `pi-slot-host.ts` hands the assignment over a local socket to the folder's background host process, which streams Pi's events back and records through `agent-usage.ts` what CPU, memory and processes the launch used. A reading role that needs installed packages borrows a pi-slot for one call (`borrowed-folder.ts`). Test runs and gates (a repository's checks) wait in queues of their own, built on the same `pool.ts`; a test command an agent starts there is measured too. All shared state is files and process locks under the factory home, so a process that dies loses its place by itself; what a dead holder left in a pi-slot is saved before the folder is reset, in a reading folder it is discarded.
 
 ## Boundaries
 
+- Imports nothing from the agents, task or wave areas above it: what saves a dead holder's work is passed in by whoever leases or borrows a pi-slot
 - A child whose parent waits for it while holding a slot must never queue: that could deadlock the factory
 
 ## Where to change
 
-- Change how many agents may run at once on the machine: `packages/agent-factory/src/pool/pi-slots.ts`
+- Change how many agents may run at once on the machine: `packages/agent-factory/src/pool/pi-slots.ts`, `packages/agent-factory/src/pool/reading-folders.ts`
 - Change how many tests or gates run at once, or how many jobs a test run may start: `packages/agent-factory/src/pool/test-slots.ts`
 - Change the queue order or how waiting works for every resource: `packages/agent-factory/src/pool/pool.ts`
 - Change how dependencies get into an agent's work folder: `packages/agent-factory/src/pool/pi-slots-folder.ts`
+- Change how a reading role runs a command that needs installed packages: `packages/agent-factory/src/pool/borrowed-folder.ts`
 - Change the protocol between a launch and the warm Pi process: `packages/agent-factory/src/pool/pi-slot-host-runner.ts`, `packages/agent-factory/src/pool/pi-slot-host.ts`
 
 ## Parent
@@ -29,7 +31,7 @@ A launch first queues in `pi-slots.ts` for a folder, which `pi-slots-folder.ts` 
 | [`app-claims.ts`](pool/app-claims.ts.md)                   | Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool. |
 | [`pi-slot-host-runner.ts`](pool/pi-slot-host-runner.ts.md) | Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it. |
 | [`pi-slot-host.ts`](pool/pi-slot-host.ts.md)               | Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles. |
-| [`pi-slots-folder.ts`](pool/pi-slots-folder.ts.md)         | Creates, resets and removes the reusable git worktrees agents work in, with their installed dependencies. |
+| [`pi-slots-folder.ts`](pool/pi-slots-folder.ts.md)         | Creates, resets and removes the reusable git worktrees agents work in, with or without installed dependencies. |
 | [`pi-slots.ts`](pool/pi-slots.ts.md)                       | Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict. |
 | [`pool.ts`](pool/pool.ts.md)                               | The shared queue with numbered slots by which separate factory processes take turns on limited resources. |
 | [`test-slots.ts`](pool/test-slots.ts.md)                   | Limits how many test and gate runs execute at once on the machine, across every repository the factory serves. |

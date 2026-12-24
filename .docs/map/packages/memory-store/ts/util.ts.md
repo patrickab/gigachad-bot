@@ -35,7 +35,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×16 | ×96 | The library's only error: one sentence with a code. | `packages/memory-store/ts/util.ts:12-19` |
+| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×20 | ×104 | The library's only error: one sentence with a code. | `packages/memory-store/ts/util.ts:12-19` |
 | [`ifMissing`](#interface-ifMissing) | function | ×9 | ×15 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:27-32` |
 | [`writeAtomic`](#interface-writeAtomic) | function | ×5 | ×6 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:51-62` |
 | [`isBusy`](#interface-isBusy) | function | ×3 | ×2 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:22-24` |
@@ -44,7 +44,7 @@ Facts:
 
 <a id="interface-MemoryStoreError"></a>
 
-**`MemoryStoreError`** · `packages/memory-store/ts/util.ts:12-19` · class · ×16 files · ×96 uses
+**`MemoryStoreError`** · `packages/memory-store/ts/util.ts:12-19` · class · ×20 files · ×104 uses
 
 ```ts
 export class MemoryStoreError extends Error

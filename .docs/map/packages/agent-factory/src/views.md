@@ -29,9 +29,9 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
 | [`agent-view.ts`](views/agent-view.ts.md)               | Cleans paths and long ids out of text shown to agents and words factory errors with a way out. |
-| [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md) | Builds the brainstorm answer: its records plus a graph linking them to the plans, waves, tasks and agents they led to. |
+| [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md) | Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks. |
 | [`cards.ts`](views/cards.ts.md)                         | Builds the card of every factory event and the text, one-liner and short notice an agent reads from it. |
-| [`plan-answer.ts`](views/plan-answer.ts.md)             | Builds the answer to "show me this plan": its stage, waves, tasks and what each specification cost. |
+| [`plan-answer.ts`](views/plan-answer.ts.md)             | Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost. |
 | [`plan-card.ts`](views/plan-card.ts.md)                 | Builds the short card that tells the supervisor a plan has landed on its target branch. |
 | [`session-widget.ts`](views/session-widget.ts.md)       | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
 | [`task-detail.ts`](views/task-detail.ts.md)             | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |

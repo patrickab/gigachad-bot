@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - The one way the runner changes a wave's stage, which also saves the kept record at a final stage
-- The review folder, leased once and reused through review and merge
+- The review folder: leased when a step needs it, the held one reused until it is released
 - Background jobs that poke the wave when they changed something
 - A clean stop: running commands and agents are cancelled, and jobs can be awaited before the process ends
 
@@ -25,6 +25,9 @@ State:
 
 Facts:
 - Importing this outside the runner process gives a separate, unrelated state
+- No agent runs in the review folder: it is released while the wave's reviewer works in a reading folder
+- A stage detail names the review folder by its wave only while the folder is held; otherwise its path becomes `<path>`
+- The wait for the review folder ends without a folder when the runner stops or the step is cancelled
 - A job is removed from the list before its poke, because the look it causes may start the next job of the same kind
 - A job that throws is only logged and pokes nothing; a later look picks it up again
 - Taking the review folder aborts a rebase a dead run left in progress
