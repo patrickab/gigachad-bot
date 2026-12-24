@@ -91,7 +91,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       ├── 0034_thread_workspace_follow_ups.sql  Stores what the backend still has to do by itself after a user clicked Review on a thread's workspace.
 │       ├── 0035_thread_workspace_continuation.sql  Remembers that a thread moved to a fresh workspace and its agent has not been told yet.
 │       ├── 0036_thread_workspace_review_rounds.sql  Counts the reviews an agent started on its own, so a review and fix loop always returns to the user.
-│       └── 0037_thread_workspace_merge_call_off.sql  Remembers that a user's message called off a merge and the thread's agent has not been told yet.
+│       ├── 0037_thread_workspace_merge_call_off.sql  Remembers that a user's message called off a merge and the thread's agent has not been told yet.
+│       └── 0038_thread_workspace_worktree_request.sql  The change a reading agent asked a worktree for (contract reading-session), carried out by…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── gigachad-bot-genai-host.service           Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools.
 │   ├── gigachad-bot-pi-engine.service            Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run.
@@ -233,7 +234,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── run.ts                        Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment.
 │   │   │   │   ├── session-move.ts               Lets a Pi agent session resume in another work folder without losing its prompt cache.
 │   │   │   │   ├── settings.ts                   Defines the factory's settings and resolves them: per repository, per task, and per machine for its agents.
-│   │   │   │   ├── spawn.ts                      Starts and stops the factory's background processes so that they survive their caller.
+│   │   │   │   ├── spawn.ts                      Starts and stops the factory's background processes so that they survive their caller, and limits its browsers' CPU use.
 │   │   │   │   ├── store-test-kit.ts             Test helper that fills and reads memory stores directly on disk.
 │   │   │   │   ├── store.ts                      The factory's access to memory stores, where plans, briefs and their facts are kept.
 │   │   │   │   └── util.ts                       Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums.
@@ -282,7 +283,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── plan-views.ts                 Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost.
 │   │   │   │   ├── sync-facts.ts                 Decides whether a new target commit is safe to merge into running work, which files matter to it, and what to tell it.
 │   │   │   │   └── target-sync.ts                Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
-│   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, test and gate runs, and running apps.
+│   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
 │   │   │   │   ├── app-claims.ts                 Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool.
 │   │   │   │   ├── pi-slot-host-runner.ts        Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it.
 │   │   │   │   ├── pi-slot-host.ts               Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles.
@@ -737,7 +738,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   ├── install_deps.py                       Installs Node.js and the locked frontend packages, and repairs outdated lock files in development.
 │   │   ├── jupyter_service.py                    Separate process that runs the Jupyter Server and its notebook kernels for all backend workers.
 │   │   ├── plugin_service.py                     Separate process that runs the servers of project plugins for all backend workers.
-│   │   ├── preview_gate.py                       Access gate in front of factory previews: lets only the owner's browser reach a task's running app.
+│   │   ├── preview_gate.py                       Access gate in front of factory previews: lets only logins with host access reach a preview's running app.
 │   │   ├── reverse_proxy.py                      Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser.
 │   │   ├── routes/                               The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 │   │   │   ├── __init__.py                       Empty package marker that makes the route modules importable as backend.routes.

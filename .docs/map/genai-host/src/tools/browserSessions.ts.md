@@ -6,7 +6,7 @@ Both the agent's browser tool and the user's live Browser panel work on the same
 
 Consumes:
 - The agent-browser command line, version 0.45.0 or newer, and its JSON answers
-- systemd-run where available, so browsers outlive a restart of genai-host
+- systemd-run where available, so browsers outlive a restart of genai-host, use at most 2 cores each and are counted by the agent factory
 - A render device under /dev/dri the user can open; without one Chrome draws on the CPU
 
 Provides:

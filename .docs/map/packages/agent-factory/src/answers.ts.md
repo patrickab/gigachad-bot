@@ -152,7 +152,7 @@ Facts:
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×14 | ×25 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:36-42` |
 | [`Usage`](#interface-Usage) | type | ×14 | ×47 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:104` |
 | [`TaskRole`](#interface-TaskRole) | type | ×12 | ×18 |  | `packages/agent-factory/src/answers.ts:91` |
-| [`PlanState`](#interface-PlanState) | interface | ×11 | ×45 |  | `packages/agent-factory/src/answers.ts:278-294` |
+| [`PlanState`](#interface-PlanState) | interface | ×11 | ×46 |  | `packages/agent-factory/src/answers.ts:278-294` |
 | [`WaveDeclaration`](#interface-WaveDeclaration) | interface | ×11 | ×24 | Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:… | `packages/agent-factory/src/answers.ts:150-178` |
 | [`AgentType`](#interface-AgentType) | type | ×10 | ×19 |  | `packages/agent-factory/src/answers.ts:378` |
 | [`Tier`](#interface-Tier) | type | ×9 | ×28 |  | `packages/agent-factory/src/answers.ts:94` |
@@ -356,7 +356,7 @@ export type TaskRole
 
 <a id="interface-PlanState"></a>
 
-**`PlanState`** · `packages/agent-factory/src/answers.ts:278-294` · interface · ×11 files · ×45 uses
+**`PlanState`** · `packages/agent-factory/src/answers.ts:278-294` · interface · ×11 files · ×46 uses
 
 ```ts
 export interface PlanState

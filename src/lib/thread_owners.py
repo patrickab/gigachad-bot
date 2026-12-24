@@ -82,6 +82,15 @@ def owner_of(pool: ConnectionPool, thread_id: str) -> UUID:
     return row[0]
 
 
+def side_questions_among(pool: ConnectionPool, thread_ids: list[str]) -> set[str]:
+    """Those of *thread_ids* that are side questions, of any user."""
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT thread_id FROM thread_side_questions WHERE thread_id = ANY(%s)", (thread_ids,)
+        ).fetchall()
+    return {row[0] for row in rows}
+
+
 class ThreadOwners:
     """One user's view of thread ownership."""
 

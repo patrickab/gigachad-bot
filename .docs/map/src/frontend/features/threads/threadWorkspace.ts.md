@@ -32,6 +32,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
@@ -40,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×3 | ×3 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-25` |
+| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×4 | ×4 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-25` |
 
 <a id="interface-useThreadWorkspaceState"></a>
 
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:13-25` · function · ×3 files · ×3 uses
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:13-25` · function · ×4 files · ×4 uses
 
 ```ts
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }

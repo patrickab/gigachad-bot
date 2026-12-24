@@ -9,6 +9,7 @@ import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob } from "./workspace-land.ts";
+import { workspaceOfRoot } from "./workspace-turns.ts";
 import { findWorkspace, updateWorkspace, workspacesDir, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
 useCoreFixture();
@@ -194,6 +195,22 @@ test("get leaves a resting workspace's record file untouched and resumes an inte
   expect(existsSync(log)).toBe(true);
   await until(async () => !(await lockHeld(lock)));
   expect(await findWorkspace(landing.id)).toMatchObject({ state: "open", lastLand: { ok: false, reason: "empty" } });
+});
+
+test("a folder belongs to the workspace that still works in it, not to a landed one whose release was cut short", async () => {
+  const repo = await registeredRepo();
+  const [first, second] = [await open(repo), await open(repo)];
+  const path = first.path!;
+  // Each record is the landed one once and both are written in the same order: the order of the folder's files decides nothing.
+  for (const [landed, working] of [[first, second], [second, first]] as const) {
+    for (const { id } of [first, second]) {
+      await updateWorkspace(id, (record) => ({ ...record, path, state: id === landed.id ? "landed" : "open" }));
+    }
+    expect((await workspaceOfRoot(path))?.id).toBe(working.id);
+  }
+
+  for (const { id } of [first, second]) await updateWorkspace(id, (record) => ({ ...record, state: "landed" }));
+  expect(await workspaceOfRoot(path)).toMatchObject({ state: "landed", path });
 });
 
 test("list leaves released workspaces out and narrows by owner", async () => {

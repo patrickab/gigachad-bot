@@ -7,7 +7,8 @@ A wave's log alone does not say whether its runner lives, what its tasks are doi
 Consumes:
 - The wave's folded state, its task records and sessions, and its scouts
 - Agent records, the only source for which sessions belong to an agent
-- The runner's lock and the slot pools, for whether the wave runs, starts or waits for a slot
+- The runner's lock, for whether the wave runs or starts
+- The core budget and the pi-slot queue, for what the wave's runner waits for
 
 Provides:
 - One definition of a wave at rest and of a wave that needs the supervisor

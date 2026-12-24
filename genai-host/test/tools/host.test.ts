@@ -9,7 +9,7 @@ import type { Server } from "bun";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentDefinition, Engine, Json, McpServer, SessionId } from "harness-bridge";
+import { EngineError, type AgentDefinition, type Engine, type Json, type McpServer, type SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 import { createEngineBridge, type EngineBridge } from "../../src/engine/index.ts";
 import type { ToolDeps } from "../../src/tools/deps.ts";
@@ -48,12 +48,16 @@ function echoTool(name: string, uiOnly?: Json): Tool {
   };
 }
 
-/** An engine whose `createSession` records the definition it got; `deleteSession` answers. */
+/** An engine whose `createSession` records the definition it got; it knows one session, THREAD_ID, which only reads. */
 function fakeEngine(definitions: AgentDefinition[]): Engine {
   return {
     createSession: async (input: { agent: AgentDefinition }) => {
       definitions.push(input.agent);
       return { id: THREAD_ID };
+    },
+    getSession: async (id: SessionId) => {
+      if (id !== THREAD_ID) throw new EngineError("not_found", `no session ${id}`);
+      return { id, workspace: "/git/frog", isReadOnly: true };
     },
     deleteSession: async () => undefined,
     close: async () => undefined,
@@ -168,6 +172,12 @@ test("role: null gets no tool server entry", async () => {
   const response = await engineCall(setup.address, "createSession", [{ role: null, harness: "pi-bare", model: "m", workspace: "/tmp" }]);
   expect(response.status).toBe(200);
   expect(setup.definitions[0]!.mcpServers).toEqual([]);
+});
+
+test("a tool learns from the engine that a session only reads; one the engine does not know is writable", async () => {
+  const { deps } = await setUp();
+  expect(await deps.isReadOnlySession(THREAD_ID)).toBe(true);
+  expect(await deps.isReadOnlySession("terminal-pi" as SessionId)).toBe(false);
 });
 
 test("a UI-only part of a thread reaches the backend with genai-host's token", async () => {

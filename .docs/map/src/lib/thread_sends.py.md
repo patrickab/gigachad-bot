@@ -2,7 +2,7 @@
 
 Sends a user's message or harness command to an agent thread, first settling what must happen before its turn.
 
-Between the browser's send and the engine's turn, the app has things to settle: bring the thread's worktree up to date, tell the agent about a merge conflict, a new folder or a merge about to follow, hand over output of commands the user ran, and expand a called skill. This module adds these to the user's text in a fixed order and makes sure a failed send does not lose them. A harness command (such as compacting) only runs in the place the thread's next turn belongs. The thread routes use it; messages from the backend itself go to the engine directly.
+Between the browser's send and the engine's turn, the app has things to settle: bring the thread's worktree up to date, tell the agent about a merge conflict, a new folder or a merge about to follow, hand over output of commands the user ran, and expand a called skill. This module adds these to the user's text in a fixed order and makes sure a failed send does not lose them. A harness command (such as compacting) only runs in the place the thread's next turn belongs. It also takes a message still waiting in the engine's queue back, as the user typed it. The thread routes use it; messages from the backend itself go to the engine directly.
 
 Consumes:
 - The thread's factory workspace (its own git worktree), pending merge and planned turn, through `lib.thread_workspaces`
@@ -13,6 +13,7 @@ Provides:
 - The id of the turn the message started
 - A refusal (`WorkspaceEnded`) when no turn may start now
 - Failures as the engine's and the factory's own exceptions
+- A queued message taken back, and the text of queued messages, without the notes on a coming merge or a reading session
 
 Invariants:
 - An expanded skill comes first in the message: the transcript folds a skill only at a message's start
@@ -24,15 +25,17 @@ Invariants:
 - Message and command start their turn while `lib.thread_workspaces` holds the thread in the place it chose
 - The agent's worktree request counts as done only after the send that carried it succeeded
 - A message whose workspace was parked meanwhile goes on in the one that follows; a command is refused after a release
+- A merge is paused before a queued message is taken back, since the engine ends that message's turn as interrupted; it then waits for the thread's latest turn, or as before when the session is reading
 
 Facts:
 - Order of the text: skill, where the agent works or reads, worktree request, conflict, command output, the user's text, then the note on how to hold a coming merge
 - The transcript's text differs from what the user typed: a called skill's name is replaced by its content, so a search for the typed text does not find the message
 - The note that a session is back in its open worktree is lost when that send fails: nothing stores it
 - A send that does not get the folder's lock is refused with a request to send again
-- A pending merge does not wait for a command's turn by id, only for the thread to be idle, so the way that turn ends never calls the merge off
+- A pending merge does not store a command's turn, but one that waits for a turn also heeds the thread's latest one: a command's turn that did not complete calls it off
 - Pending output and conflict are marked told before the send and put back when it raises an `Exception`, also when the engine took the message and only its answer was lost; a cancelled request is not covered by that
 - An unreadable skill library refuses the send before anything is changed; a skill name the library lacks goes out as typed, since the harness may know it
+- The reading note is cut from a queued message by a pattern of its first and last words: rewording `reading_message` in `lib.thread_workspaces` breaks that
 
 ## Directory
 
@@ -53,22 +56,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:38-41` |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:47-64` |
-| [`take_back`](#interface-take_back) | function | ×0 | ×0 | A message still waiting, taken off the queue, to be changed and sent again: without the merge note `send` adds anew. | `src/lib/thread_sends.py:67-82` |
-| [`without_merge_note`](#interface-without_merge_note) | function | ×0 | ×0 | A sent message as the user knows it, without the note on the merge that follows. | `src/lib/thread_sends.py:85-87` |
+| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:40-43` |
+| [`run_command`](#interface-run_command) | function | ×0 | ×0 | Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded` after a release. | `src/lib/thread_sends.py:68-71` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:54-65` |
+| [`take_back`](#interface-take_back) | function | ×0 | ×0 | A message still waiting, taken off the queue, to be changed and sent again: without the notes `send` adds anew. | `src/lib/thread_sends.py:74-94` |
+| [`without_notes`](#interface-without_notes) | function | ×0 | ×0 | A message sent to a running turn as the user knows it, without the notes on the reading session or the merge that… | `src/lib/thread_sends.py:97-99` |
 
 <a id="interface-MERGE_FOLLOWS"></a>
 
-**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:38-41` · constant · ×0 files · ×0 uses
+**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:40-43` · constant · ×0 files · ×0 uses
 
 ```python
 MERGE_FOLLOWS
 ```
 
+<a id="interface-run_command"></a>
+
+**`run_command`** · `src/lib/thread_sends.py:68-71` · function · ×0 files · ×0 uses
+
+```python
+async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None
+```
+
+Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded` after a release.
+
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/thread_sends.py:47-64` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/thread_sends.py:54-65` · function · ×0 files · ×0 uses
 
 ```python
 async def send(
@@ -84,22 +98,23 @@ Send *text* after what the agent was not told yet of its workspace and the pendi
 
 <a id="interface-take_back"></a>
 
-**`take_back`** · `src/lib/thread_sends.py:67-82` · function · ×0 files · ×0 uses
+**`take_back`** · `src/lib/thread_sends.py:74-94` · function · ×0 files · ×0 uses
 
 ```python
 async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage
 ```
 
-A message still waiting, taken off the queue, to be changed and sent again: without the merge note `send` adds anew.
+A message still waiting, taken off the queue, to be changed and sent again: without the notes `send` adds anew.
 
 The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
+A merge never waits for the message of a reading session, and goes on as it was.
 
-<a id="interface-without_merge_note"></a>
+<a id="interface-without_notes"></a>
 
-**`without_merge_note`** · `src/lib/thread_sends.py:85-87` · function · ×0 files · ×0 uses
+**`without_notes`** · `src/lib/thread_sends.py:97-99` · function · ×0 files · ×0 uses
 
 ```python
-def without_merge_note(text: str) -> str
+def without_notes(text: str) -> str
 ```
 
-A sent message as the user knows it, without the note on the merge that follows.
+A message sent to a running turn as the user knows it, without the notes on the reading session or the merge that follows.

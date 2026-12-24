@@ -531,6 +531,7 @@ export class Sessions {
       model: entry.model ?? NO_RECORDED_MODEL,
       thinking: entry.thinking,
       workspace: entry.workspace,
+      isReadOnly: entry.isReadOnly,
       title: entry.title,
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,

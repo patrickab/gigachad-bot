@@ -56,7 +56,7 @@ function checkpoint(turn: string): Checkpoint {
 function summary(threadId: string): ThreadSummary {
   return {
     threadId, title: null, cwd: "/w", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
+    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
 }
 

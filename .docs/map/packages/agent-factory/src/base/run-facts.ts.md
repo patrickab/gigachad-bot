@@ -2,7 +2,7 @@
 
 Records and reads the measurements of factory runs: launches, prompts, gates, waits, merges and machine use.
 
-Statistics about cost, time, prompt size and machine load need facts that are gone once a run is over. Factory processes append them here as they happen, and the statistics read them back per wave or for all waves. The file also owns the log of failed tool calls, where its own failed writes are reported.
+Statistics about cost, time, prompt size and machine load need facts that are gone once a run is over. Factory processes append them here as they happen, and the statistics read them back per wave or for all waves; the core budget reads the recent commands to size its bookings. The file also owns the log of failed tool calls, where its own failed writes are reported.
 
 Consumes:
 - Facts handed in by the launching, gating, merging, planning and measuring code
@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - A writer that never throws: a failed write becomes a tool failure of the factory and the caller goes on
 - A reader that joins prompt parts, prices and the last usage reading to the launch they belong to
+- A cheap reader of the recent commands alone, bounded by file time and by bytes per file
 - Prompt texts stored once each, found by their sha256 hash
 - The name of this machine, put on every fact written
 - Whom a session's last launch works for: wave, plan, task id and agent
@@ -27,6 +28,7 @@ State:
 - `tool-failures.jsonl` in the factory home, or in the `run` folder of a plan's store
 
 Facts:
+- The recent-commands read takes only the last 2 MiB of each file: older commands of a larger file are left out even inside the asked time
 - Prices, prompt parts, context changes and usage readings follow the wave recorded for their session, not one the caller names
 - An addition or reading joins the latest launch at or before its own time; times are compared as strings, so all must have the same ISO format
 - Machine samples are read only for an asked time window, whatever the scope; without one the list is empty

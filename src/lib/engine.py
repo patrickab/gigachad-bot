@@ -20,6 +20,8 @@
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
 - `thread_usage` is the engine's own sum (contract engine-session-usage); an engine without it raises `EngineOutdated`
+- `move_thread` can move a thread read-only (contract reading-session): its turns then see the folder as a read-only mount.
+  An engine that ignores the option answers a thread without the mark, which raises `EngineOutdated`
 - `send` answers the id of the message's turn, `turn_outcome` how that turn ended: None while it is queued or runs.
   It asks `awaitTurn` only once the thread runs no turn: genai-host keeps an abandoned one open until the turn ends, so
   polling a running turn with it piles them up
@@ -166,6 +168,8 @@ class ThreadSummary(ContractModel):
     status: ThreadStatus
     archived: bool
     pinned: bool
+    # Its turns see `cwd` as a read-only mount
+    is_read_only: bool = False
     parent_thread_id: ThreadId | None = None
     # The harness's own id of the session (Pi's, Claude's), under which its tools file their work; None until it started
     harness_session_id: str | None = None
@@ -334,6 +338,7 @@ class _Session(ContractModel):
     status: Literal["idle", "running", "failed"]
     archived: bool
     pinned: bool
+    is_read_only: bool = False
     parent: ThreadId | None = None
     harness_session_id: str | None = None
 
@@ -482,6 +487,7 @@ def _summary_of(session: _Session, is_waiting: bool) -> ThreadSummary:
         status="waiting" if is_waiting else session.status,
         archived=session.archived,
         pinned=session.pinned,
+        is_read_only=session.is_read_only,
         parent_thread_id=session.parent,
         harness_session_id=session.harness_session_id,
     )
@@ -931,9 +937,16 @@ async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
     return await _thread_summary(session)
 
 
-async def move_thread(thread_id: ThreadId, folder: Path) -> ThreadSummary:
-    """Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already."""
-    session = await _call_as(_Session, "moveSession", thread_id, str(folder), timeout=HARNESS_TIMEOUT_SECONDS)
+async def move_thread(thread_id: ThreadId, folder: Path, *, read_only: bool = False) -> ThreadSummary:
+    """Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already.
+
+    With *read_only* they cannot change the folder, else they can again. `EngineOutdated` when the engine did not mark the
+    thread read-only.
+    """
+    options: list[JsonValue] = [{"readOnly": True}] if read_only else []
+    session = await _call_as(_Session, "moveSession", thread_id, str(folder), *options, timeout=HARNESS_TIMEOUT_SECONDS)
+    if read_only and not session.is_read_only:
+        raise EngineOutdated("The running engine cannot open a session read-only yet")
     return await _thread_summary(session)
 
 

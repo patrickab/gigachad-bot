@@ -45,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createWorkspaceSession`](#interface-createWorkspaceSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/workspace-session.ts:26-78` |
-| [`WorkspaceSession`](#interface-WorkspaceSession) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/workspace-session.ts:18-24` |
+| [`createWorkspaceSession`](#interface-createWorkspaceSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/workspace-session.ts:36-93` |
+| [`WorkspaceSession`](#interface-WorkspaceSession) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/workspace-session.ts:20-26` |
 
 <a id="interface-createWorkspaceSession"></a>
 
-**`createWorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:26-78` · function · ×1 files · ×1 uses
+**`createWorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:36-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function createWorkspaceSession(): WorkspaceSession
@@ -58,7 +58,7 @@ export function createWorkspaceSession(): WorkspaceSession
 
 <a id="interface-WorkspaceSession"></a>
 
-**`WorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:18-24` · interface · ×0 files · ×0 uses
+**`WorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:20-26` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface WorkspaceSession

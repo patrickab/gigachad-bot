@@ -2,13 +2,15 @@
 
 Explains what the agent factory is: its concepts, lifecycles, repository settings, installation and stored state.
 
-The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It defines the terms the code assumes (task, round, wave, plan, contract, release, workspace, the folders agents work in) and says who decides what. It also documents what a repository has to declare to be worked on, and how other hosts supervise the factory or keep workspaces in it.
+The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It defines the terms the code assumes (task, round, wave, plan, contract, release, workspace, the folders agents work in) and says who decides what. It also documents what a repository has to declare to be worked on, how heavy commands share the machine's cores, and how other hosts supervise the factory or keep workspaces in it.
 
 Consumes:
 - The default caps of pi-slots and reading folders, which src/pool owns: a changed default there makes the concepts table wrong
+- The defaults, sizes and waiting order of the core budget in src/pool: a change there makes the section on it wrong
 
 Provides:
 - The key reference of `factory.yaml`, a repository's contract with the factory
+- The key reference of `machine.yaml`, which sizes the machine's core budget, with the order in which commands wait and how browsers count
 - The stages of a task, a wave and a plan, with the reasons a wave can be blocked
 - Which release (the factory's code as one landed commit) a chat, a wave, a task and a new start run on, and when a release is deleted
 - Which agents work in a prepared folder and which in a bare one, the cap of each kind, and how a reading agent runs a test
@@ -19,6 +21,7 @@ Provides:
 - The protocol by which a chat thread of another app becomes a supervisor: issue, bind and revoke a grant
 
 Facts:
+- An invalid `machine.yaml` fails every booking of cores, so a gate run ends in an error and gives no verdict
 - A gate exit code of 75 means a broken environment; any other non-zero code is a failure, and a failed step is rerun once
 - `factory.yaml` is read from a commit of the target branch, but its `settings` from the tip of the default branch
 - Unknown keys in `factory.yaml` are refused by name

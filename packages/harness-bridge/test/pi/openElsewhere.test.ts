@@ -9,7 +9,15 @@ import { promisify } from "node:util";
 
 import { EngineError, type SessionId } from "harness-bridge";
 
-import { outsideWriterOf, type ProcessEntry, type SessionFacts } from "../../src/pi/service/outsideWriters";
+import { buildPiLaunch } from "../../src/pi/launch";
+import { PiProcess } from "../../src/pi/piProcess";
+import {
+  listProcesses,
+  outsideWriterOf,
+  piArgumentsOf,
+  type ProcessEntry,
+  type SessionFacts,
+} from "../../src/pi/service/outsideWriters";
 import { SessionWriterLocks, type SessionOnDisk } from "../../src/pi/service/writerLock";
 
 const execFileAsync = promisify(execFile);
@@ -250,6 +258,31 @@ describe("withWriter with a session on disk", () => {
     await waitFor(async () => (await commandLineOf(standInPid)) === "", "the stand-in ended");
     await locks.withWriter(sessionOnDisk, () => writeCount++);
     expect(writeCount).toBe(1);
+  });
+
+  test("the service's own Pi under bwrap does not count as one open elsewhere", async () => {
+    const sessionOnDisk = await sessionOnDiskInNewWorkspace();
+    const { id, file, workspace } = sessionOnDisk;
+    const launch = await buildPiLaunch({
+      sessionId: id,
+      sessionFile: file,
+      workspace,
+      isReadOnly: true,
+      userAgentDir: root,
+      stateDir: root,
+      piCommand: STAND_IN_PI_COMMAND,
+      extensions: [],
+    });
+    const ownPi = PiProcess.start(launch);
+    try {
+      const isPiOfSession = ({ argv }: ProcessEntry) => piArgumentsOf(argv, STAND_IN_PI_COMMAND)?.includes(file) === true;
+      await waitFor(async () => (await listProcesses(STAND_IN_PI_COMMAND)).some(isPiOfSession), "the Pi under bwrap runs");
+      const locks = new SessionWriterLocks(STAND_IN_PI_COMMAND, join(root, "own-writes.json"));
+      expect(await refusalOf(locks.withWriter(sessionOnDisk, () => {}))).toBeNull();
+    } finally {
+      await ownPi.close();
+    }
+    expect((await listProcesses(STAND_IN_PI_COMMAND)).some(({ argv }) => argv.includes(file))).toBe(false);
   });
 
   test("a restarted service still takes its own last write for its own, an outside write for outside", async () => {

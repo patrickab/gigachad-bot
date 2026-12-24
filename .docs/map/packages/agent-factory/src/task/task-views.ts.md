@@ -5,7 +5,8 @@ Builds the view of a task that clients see: state, usage, timeline and the actio
 Listings, dashboards and agents ask what a task is doing. The answer is read from the task's session log, its live runners and its scouts (read-only helper agents), and includes which actions the factory would accept. The same check that lists an action also refuses it when someone tries it.
 
 Consumes:
-- The task's session log, transcripts of engine threads, scout records and the slot queues
+- The task's session log, transcripts of engine threads and scout records
+- The core budget and the pi-slot queue, for what the task's runner waits for
 - What the caller read of the task's wave: stage, whether it is final and its review usage
 
 Provides:

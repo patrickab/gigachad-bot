@@ -1,30 +1,37 @@
 # `packages/agent-factory/src/base/spawn.ts`
 
-Starts and stops the factory's background processes so that they survive their caller.
+Starts and stops the factory's background processes so that they survive their caller, and limits its browsers' CPU use.
 
-A runner must keep going when the service or terminal that started it restarts. Where possible it is placed in a systemd user scope of its own, in the slice that holds all runners and agents; otherwise it is started as a plain detached process. It also makes the factory as a whole yield a busy CPU to the user's own programs.
+A runner must keep going when the service or terminal that started it restarts. Where possible it is placed in a systemd user scope of its own, in the slice that holds all runners and agents; otherwise it is started as a plain detached process. It also makes the factory as a whole yield a busy CPU to the user's own programs, and gives each browser command a scope with a fixed share of cores, since browsers never wait for cores.
 
 Consumes:
 - `systemd-run` and `systemctl` on PATH and a reachable user manager, all optional
 - `/proc` for the command line of a started process
 - The slice names and the CPU weight reading of `control-group.ts`
+- The drop-in file that `systemctl set-property --runtime` leaves under the runtime directory, to see whether the browsers' quota holds
 
 Provides:
 - A pid that is the runner's own, not that of a wrapper
 - Stopping by SIGTERM, then SIGKILL after 10 seconds, with an error after 10 more
 - The low CPU weight of `factory.slice`, for whoever places a unit in one of the factory's slices
 - Placement of standing runners (up without work of their own) in a slice inside the agents' slice, by which the machine sampler knows them
+- A command line that runs a browser command in a scope of 2 cores in the browser slice, or the command as it is without a user manager or `systemd-run`
+- A quota of 8 cores for the browser slice as a whole, held at each scoped runner start and before each browser command
 
 Invariants:
 - Only Node built-ins and `control-group.ts`, which keeps to them too, are imported, because a task's runner loads this file
 - A runner leads its own process group
-- Setting the CPU weight never fails or delays a start, and starts no process where the weight holds
+- Setting the CPU weight or the browsers' quota never fails or delays a start, and starts no process where it holds
 
 Facts:
 - A scope's own CPU weight only ranks it among the units of its slice: the priority against the user's programs comes from `factory.slice` alone
-- A scope that fails before running the command is replaced by the plain spawn, so a lock never goes to a dead pid
+- A runner's scope that fails before running the command is replaced by the plain spawn, so a lock never goes to a dead pid
+- A browser's scope has no such replacement: when `systemd-run` fails, the browser command fails
 - A scope still starting after 250 ms counts as working: falling back then would run the command twice
 - A spawn returns only once the child shows its own command line, because Bun reports the start while it can still show the parent's
+- The browsers' quota is not read from the slice's control group: that is gone whenever no browser lives, while the property stays
+- Without `--expand-environment=no` systemd-run rewrites `${NAME}` and `$$` in the arguments, such as text typed into a page
+- A browser stays in the scope of the command that started it and keeps that scope alive
 - Stopping lists the processes again on each pass, so one that appears meanwhile is stopped too
 - Commands a runner starts have groups of their own: a runner ended by SIGKILL leaves them running
 

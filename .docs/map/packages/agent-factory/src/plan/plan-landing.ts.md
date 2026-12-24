@@ -129,7 +129,7 @@ export async function finishPlan(plan: string, caller: LandingCaller): Promise<P
 
 Lands the central branch into the plan's target branch with the waves' landing (`mergeTask`): its tip proven green
 first (`baseProof`). A central branch holding the target fast-forwards it; one behind gets the target merged in, which
-the merge gates then run on. Then removes the waves' review worktrees.
+the merge gates then run on.
 
 <a id="interface-LandingCaller"></a>
 

@@ -2,7 +2,7 @@
 
 Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
 
-Agents can run arbitrary commands in terminals and browsers. Their environment is therefore built from a list of allowed names instead of a copy of genai-host's own, which holds provider keys and backend secrets. The scope lets such a process survive a restart of genai-host's service.
+Agents can run arbitrary commands in terminals and browsers. Their environment is therefore built from a list of allowed names instead of a copy of genai-host's own, which holds provider keys and backend secrets. The scope lets such a process survive a restart of genai-host's service; a browser's scope also limits its CPU and lets the agent factory count it against the machine's cores.
 
 Consumes:
 - genai-host's own environment and extra names the caller allows
@@ -11,14 +11,17 @@ Consumes:
 Provides:
 - An environment with only allowed names, plus the LC_ and XDG_ families
 - A command wrapped in a systemd user scope, or unchanged where no user manager can be reached
+- The same for an agent-browser command, in the slice factory-browsers.slice with a CPU quota of 2 cores and its arguments passed on unchanged
 
 Invariants:
 - Provider keys and backend secrets are never on the list
+- The browser scope's options match those the agent factory uses: genai-host imports no factory code, so they are written out here
 
 Facts:
+- Without --expand-environment=no systemd-run expands ${NAME} and $$ in a command's arguments; only the browser scope sets it, the scope of other processes does not
 - GIGACHAD_* variables are not passed on: a child that needs one must get it as an argument or an extra name
-- Without a scope, genai-host ends what it started at its own shutdown
-- The scope sets no memory, CPU or task limit
+- Without a scope, genai-host ends what it started at its own shutdown, and a browser is neither limited nor counted
+- The scope of any process other than a browser sets no memory, CPU or task limit and lies outside the browser slice
 - Pi's update check is always switched off for the child
 - The proxy variables are passed on as they are, including any credentials in their URLs
 

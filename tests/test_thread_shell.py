@@ -1,6 +1,7 @@
 """The Pi tab's `!`/`!!` on threads: a run is a UI part; `!` output reaches the next send exactly once, `!!` never."""
 
 from pathlib import Path
+import shutil
 from typing import Any
 from uuid import UUID
 
@@ -27,6 +28,7 @@ class FakeEngine:
 
     def __init__(self, cwd: Path) -> None:
         self.cwd = cwd
+        self.is_read_only = False
         self.sent_texts: list[str] = []
         self.send_failure: Exception | None = None
 
@@ -42,6 +44,7 @@ class FakeEngine:
             status="idle",
             archived=False,
             pinned=False,
+            is_read_only=self.is_read_only,
         )
 
     async def send(self, thread_id: str, text: str, images: list[Any], mode: str) -> None:
@@ -105,6 +108,18 @@ def test_a_run_in_the_threads_folder_is_answered_and_recorded_as_a_ui_part(fake,
             },
         )
     ]
+
+
+@pytest.mark.skipif(shutil.which("bwrap") is None, reason="bubblewrap is not installed")
+def test_a_run_in_a_reading_thread_cannot_change_its_folder(fake, user, tmp_path):
+    folder = tmp_path / "repo"
+    folder.mkdir()
+    fake.cwd, fake.is_read_only = folder, True
+
+    answer = _shell(user, "pwd; touch new.txt; touch ../beside.txt", context=False).json()
+
+    assert answer["output"].startswith(f"{folder}\n") and "Read-only file system" in answer["output"]
+    assert (answer["exitCode"], list(folder.iterdir()), (tmp_path / "beside.txt").exists()) == (0, [], True)
 
 
 def test_context_output_is_prepended_to_the_next_send_exactly_once(fake, user):

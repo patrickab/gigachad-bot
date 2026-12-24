@@ -51,22 +51,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NO_WORKSPACE`](#interface-NO_WORKSPACE) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:42` |
-| [`OwnedThread`](#interface-OwnedThread) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:44` |
-| [`Pool`](#interface-Pool) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:45` |
-| [`RenameWorkspace`](#interface-RenameWorkspace) | class | ×0 | ×0 | The new name of the workspace's branch. | `src/backend/routes/thread_workspace.py:50-53` |
-| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | class | ×0 | ×0 | A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended). | `src/backend/routes/thread_workspace.py:56-60` |
-| [`get_workspace`](#interface-get_workspace) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:72-73` |
-| [`get_workspace_diff`](#interface-get_workspace_diff) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:110-118` |
-| [`post_land`](#interface-post_land) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:84-87` |
-| [`post_rename`](#interface-post_rename) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:91-94` |
-| [`post_review`](#interface-post_review) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:77-80` |
-| [`post_select_preview`](#interface-post_select_preview) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:98-106` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:47` |
+| [`NO_WORKSPACE`](#interface-NO_WORKSPACE) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:44` |
+| [`OwnedThread`](#interface-OwnedThread) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:46` |
+| [`Pool`](#interface-Pool) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:47` |
+| [`RenameWorkspace`](#interface-RenameWorkspace) | class | ×0 | ×0 | The new name of the workspace's branch. | `src/backend/routes/thread_workspace.py:52-55` |
+| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | class | ×0 | ×0 | A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended). | `src/backend/routes/thread_workspace.py:58-62` |
+| [`get_workspace`](#interface-get_workspace) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:74-75` |
+| [`get_workspace_diff`](#interface-get_workspace_diff) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:112-120` |
+| [`post_land`](#interface-post_land) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:86-89` |
+| [`post_rename`](#interface-post_rename) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:93-96` |
+| [`post_review`](#interface-post_review) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:79-82` |
+| [`post_select_preview`](#interface-post_select_preview) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:100-108` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:49` |
 
 <a id="interface-NO_WORKSPACE"></a>
 
-**`NO_WORKSPACE`** · `src/backend/routes/thread_workspace.py:42` · constant · ×0 files · ×0 uses
+**`NO_WORKSPACE`** · `src/backend/routes/thread_workspace.py:44` · constant · ×0 files · ×0 uses
 
 ```python
 NO_WORKSPACE
@@ -74,7 +74,7 @@ NO_WORKSPACE
 
 <a id="interface-OwnedThread"></a>
 
-**`OwnedThread`** · `src/backend/routes/thread_workspace.py:44` · constant · ×0 files · ×0 uses
+**`OwnedThread`** · `src/backend/routes/thread_workspace.py:46` · constant · ×0 files · ×0 uses
 
 ```python
 OwnedThread
@@ -82,7 +82,7 @@ OwnedThread
 
 <a id="interface-Pool"></a>
 
-**`Pool`** · `src/backend/routes/thread_workspace.py:45` · constant · ×0 files · ×0 uses
+**`Pool`** · `src/backend/routes/thread_workspace.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 Pool
@@ -90,7 +90,7 @@ Pool
 
 <a id="interface-RenameWorkspace"></a>
 
-**`RenameWorkspace`** · `src/backend/routes/thread_workspace.py:50-53` · class · ×0 files · ×0 uses
+**`RenameWorkspace`** · `src/backend/routes/thread_workspace.py:52-55` · class · ×0 files · ×0 uses
 
 ```python
 class RenameWorkspace(BaseModel)
@@ -100,7 +100,7 @@ The new name of the workspace's branch.
 
 <a id="interface-ThreadWorkspaceState"></a>
 
-**`ThreadWorkspaceState`** · `src/backend/routes/thread_workspace.py:56-60` · class · ×0 files · ×0 uses
+**`ThreadWorkspaceState`** · `src/backend/routes/thread_workspace.py:58-62` · class · ×0 files · ×0 uses
 
 ```python
 class ThreadWorkspaceState(BaseModel)
@@ -110,7 +110,7 @@ A thread's workspace (None: it has none) and its preview (None: no workspace, no
 
 <a id="interface-get_workspace"></a>
 
-**`get_workspace`** · `src/backend/routes/thread_workspace.py:72-73` · function · ×0 files · ×0 uses
+**`get_workspace`** · `src/backend/routes/thread_workspace.py:74-75` · function · ×0 files · ×0 uses
 
 ```python
 async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState
@@ -118,7 +118,7 @@ async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceSt
 
 <a id="interface-get_workspace_diff"></a>
 
-**`get_workspace_diff`** · `src/backend/routes/thread_workspace.py:110-118` · function · ×0 files · ×0 uses
+**`get_workspace_diff`** · `src/backend/routes/thread_workspace.py:112-120` · function · ×0 files · ×0 uses
 
 ```python
 async def get_workspace_diff(thread_id: OwnedThread, pool: Pool) -> TaskDiff
@@ -126,7 +126,7 @@ async def get_workspace_diff(thread_id: OwnedThread, pool: Pool) -> TaskDiff
 
 <a id="interface-post_land"></a>
 
-**`post_land`** · `src/backend/routes/thread_workspace.py:84-87` · function · ×0 files · ×0 uses
+**`post_land`** · `src/backend/routes/thread_workspace.py:86-89` · function · ×0 files · ×0 uses
 
 ```python
 async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState
@@ -134,7 +134,7 @@ async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState
 
 <a id="interface-post_rename"></a>
 
-**`post_rename`** · `src/backend/routes/thread_workspace.py:91-94` · function · ×0 files · ×0 uses
+**`post_rename`** · `src/backend/routes/thread_workspace.py:93-96` · function · ×0 files · ×0 uses
 
 ```python
 async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace) -> ThreadWorkspaceState
@@ -142,7 +142,7 @@ async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace)
 
 <a id="interface-post_review"></a>
 
-**`post_review`** · `src/backend/routes/thread_workspace.py:77-80` · function · ×0 files · ×0 uses
+**`post_review`** · `src/backend/routes/thread_workspace.py:79-82` · function · ×0 files · ×0 uses
 
 ```python
 async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState
@@ -150,7 +150,7 @@ async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceStat
 
 <a id="interface-post_select_preview"></a>
 
-**`post_select_preview`** · `src/backend/routes/thread_workspace.py:98-106` · function · ×0 files · ×0 uses
+**`post_select_preview`** · `src/backend/routes/thread_workspace.py:100-108` · function · ×0 files · ×0 uses
 
 ```python
 async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState
@@ -158,7 +158,7 @@ async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorks
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/thread_workspace.py:47` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/thread_workspace.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -52,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRecord`](#interface-PiRecord) | type | ×8 | ×22 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:23` |
-| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:31-159` |
+| [`PiRecord`](#interface-PiRecord) | type | ×8 | ×22 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:26` |
+| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:34-163` |
 
 <a id="interface-PiRecord"></a>
 
-**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:23` · type · ×8 files · ×22 uses
+**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:26` · type · ×8 files · ×22 uses
 
 ```ts
 export type PiRecord
@@ -67,7 +67,7 @@ A record Pi writes on stdout: an event, or a response to a command.
 
 <a id="interface-PiProcess"></a>
 
-**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:31-159` · class · ×2 files · ×3 uses
+**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:34-163` · class · ×2 files · ×3 uses
 
 ```ts
 export class PiProcess

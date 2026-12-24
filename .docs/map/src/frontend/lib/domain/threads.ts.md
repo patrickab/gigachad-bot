@@ -118,7 +118,7 @@ Facts:
 | [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:449` |
 | [`ThreadActivity`](#interface-ThreadActivity) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:228-234` |
 | [`ThreadContextFold`](#interface-ThreadContextFold) | type | ×2 | ×1 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:284-295` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×2 | ×7 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:363` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×2 | ×9 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:363` |
 | [`ToolNotice`](#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:177-183` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:143-165` |
 | [`WIDGET_ERROR_UI_PART_TOOL`](#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:491` |
@@ -555,7 +555,7 @@ A range of the conversation the harness folded into `summary`; `children` are th
 
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:363` · type · ×2 files · ×7 uses
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:363` · type · ×2 files · ×9 uses
 
 ```ts
 export type ThreadWorkspace

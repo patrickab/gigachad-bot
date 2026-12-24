@@ -58,6 +58,8 @@ export type CatalogueEntry = {
   file: string;
   /** The header's `cwd`. */
   workspace: string;
+  /** The header's `readOnly` mark: the session's Pi processes see `workspace` read-only. */
+  isReadOnly: boolean;
   /** ISO 8601 UTC: the header's timestamp, and the last activity entry's (else the header's). */
   createdAt: string;
   updatedAt: string;
@@ -75,7 +77,7 @@ export type CatalogueEntry = {
 /** Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. */
 export type CatalogueReadCounts = { files: number; bytes: number };
 
-type SessionHeader = { id: string; cwd: string; timestamp: string; parentSession?: string };
+type SessionHeader = { id: string; cwd: string; isReadOnly: boolean; timestamp: string; parentSession?: string };
 
 /** What the lines of a file scanned so far tell; carried in the index so a grown file is read on from there. */
 type ScanState = {
@@ -106,7 +108,7 @@ type SessionRecord = FileRecord & { scan: ScanState };
 
 type PersistedIndex = { version: number; sessionsDirectory: string; records: FileRecord[] };
 
-const INDEX_VERSION = 5;
+const INDEX_VERSION = 6;
 const INDEX_FILE_NAME = "catalogue-index.json";
 /** How long a change waits for the index write that takes it in, with every other change until then. */
 export const INDEX_WRITE_INTERVAL_MS = 5000;
@@ -148,10 +150,11 @@ function isoTime(value: unknown): string | null {
 function sessionHeaderOf(line: string): SessionHeader | null {
   const header = parseObject(line);
   if (header === null || header.type !== "session") return null;
-  const { id, cwd, timestamp, parentSession } = header;
+  const { id, cwd, readOnly, timestamp, parentSession } = header;
   const createdAt = isoTime(timestamp);
   if (typeof id !== "string" || id === "" || typeof cwd !== "string" || createdAt === null) return null;
-  return { id, cwd, timestamp: createdAt, ...(typeof parentSession === "string" ? { parentSession } : {}) };
+  const parent = typeof parentSession === "string" ? { parentSession } : {};
+  return { id, cwd, isReadOnly: readOnly === true, timestamp: createdAt, ...parent };
 }
 
 /** The text of a user message's content: a string, or its text blocks joined. */
@@ -393,6 +396,7 @@ function entryOf(record: SessionRecord, parent: SessionId | undefined): Catalogu
     id: scan.header.id as SessionId,
     file: record.path,
     workspace: scan.header.cwd,
+    isReadOnly: scan.header.isReadOnly,
     createdAt: scan.header.timestamp,
     updatedAt: scan.lastEntryAt ?? scan.header.timestamp,
     title: scan.sessionName ?? scan.firstUserTitle ?? "",

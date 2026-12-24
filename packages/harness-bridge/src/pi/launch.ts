@@ -16,17 +16,27 @@
 // - Every call with a setup re-resolves the definition (so changed context files, extensions, settings and tools reach
 //   old sessions) and rebuilds `<stateDir>/launch/<sessionId>/`; it rejects what `definition.ts` rejects. Call it only
 //   while no Pi process of the session runs
-// - It starts nothing: the caller spawns the returned description
+// - A read-only session (`isReadOnly`): the same launch run by `bwrap`, which mounts the workspace read-only for Pi and
+//   all its children and leaves every other path as it is. The mount is tried first, so a missing or broken bubblewrap
+//   rejects `unavailable` by name; bwrap itself runs nothing when it cannot mount, so Pi never runs writable
+// - Trap: bwrap stays as Pi's parent, in Pi's process group, and would die of the group's SIGTERM at once, passing for
+//   Pi's exit while Pi still shuts down. So bwrap ignores SIGTERM (`env --ignore-signal`), Pi does not, and bwrap exits
+//   with Pi
+// - It starts no Pi: the caller spawns the returned description
 // Works with `definition.ts` (resolving the setup) and `agentDir.ts` (the session's agent dir).
-import { mkdir, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { EngineError, type AgentDefinition, type ModelId, type SessionId, type ThinkingLevel } from "harness-bridge";
 
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
 import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
+
+const execFileAsync = promisify(execFile);
 
 const TOOL_HOOK_EXTENSION = fileURLToPath(new URL("./toolHookExtension.ts", import.meta.url));
 
@@ -46,6 +56,8 @@ export type PiLaunchInput = {
   sessionFile: string;
   /** The session's working directory: its header's `cwd`. */
   workspace: string;
+  /** Whether Pi and its children see `workspace` read-only. Default: false. */
+  isReadOnly?: boolean;
   /** `<provider>/<id>`; `undefined` leaves the model to Pi (the session file's, else the default). */
   model?: ModelId;
   /** `undefined` or `null` leaves the level to Pi. */
@@ -90,12 +102,36 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
   const environment = definedValues(input.environment ?? process.env);
   const gateEnvironment: Record<string, string> =
     input.toolGate === undefined ? {} : { [ALSO_TOOLS_VARIABLE]: JSON.stringify(input.toolGate.alsoTools) };
-  return {
+  const launch: PiLaunch = {
     command,
     args: [...commandArguments, ...sessionArguments, ...modelArguments(input), ...setupArguments, ...extensionArguments],
     env: { ...environment, ...gateEnvironment },
     cwd: input.workspace,
   };
+  return input.isReadOnly === true ? withReadOnlyWorkspace(launch) : launch;
+}
+
+/** `launch` with its `cwd` mounted read-only; rejects `unavailable` when bubblewrap cannot do that here. */
+async function withReadOnlyWorkspace(launch: PiLaunch): Promise<PiLaunch> {
+  // bwrap cannot mount onto a path that leads through a symlink.
+  const workspace = await realpath(launch.cwd);
+  const readOnlyMount = ["--unshare-user", "--dev-bind", "/", "/", "--ro-bind", workspace, workspace, "--chdir", workspace];
+  const inReadOnlyMount = (command: string, args: string[]): PiLaunch => ({
+    ...launch,
+    command: "env",
+    args: ["--ignore-signal=TERM", "bwrap", ...readOnlyMount, "--", "env", "--default-signal=TERM", command, ...args],
+  });
+  await requireStartable(inReadOnlyMount("true", []));
+  return inReadOnlyMount(launch.command, launch.args);
+}
+
+async function requireStartable({ command, args, env, cwd }: PiLaunch): Promise<void> {
+  try {
+    await execFileAsync(command, args, { env, cwd });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new EngineError("unavailable", `A read-only session needs a working bubblewrap (bwrap) on this machine: ${reason}`);
+  }
 }
 
 function modelArguments({ model, thinking }: PiLaunchInput): string[] {

@@ -3,15 +3,19 @@
 // - Everything is read from `features/threads`' live state on every render, never copied: after the phone sleeps or
 //   changes network the data layer resumes the thread and the view redraws from it, nothing lost or repeated
 // - Re-render scope: this component selects only chrome (status, model, connection); `TranscriptList` alone follows deltas
+// - Beside the model picker stands where a session with a workspace is (contract reading-session): in its worktree, or only
+//   reading the main checkout, by the live summary's `isReadOnly`; nothing for a session without a workspace
 // - Sends while idle start a turn; while running the user steers or queues a follow-up, both held by the engine and
 //   changeable until the agent reads them (`PendingMessages`); Stop interrupts and puts their texts back into the draft
 // - The draft holds no images: those of a message queued elsewhere are dropped on the way back, and the user is told
 // - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
 "use client"
 
+import { GitBranch } from "lucide-react"
 import { useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
+import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { typedPrompt } from "@/features/threads/skillText"
@@ -42,6 +46,7 @@ const IMAGES_DROPPED = "The message had images. The phone's composer cannot hold
 
 const selectStatus = (state: LiveThreadState) => state.thread.transcript.status
 const selectModel = (state: LiveThreadState) => state.summary?.model ?? null
+const selectIsReadOnly = (state: LiveThreadState) => state.summary?.isReadOnly ?? null
 const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
@@ -54,6 +59,19 @@ function ThreadConnection({ connection }: { connection: ConnectionState }) {
       <StatusDot tone={connection === "offline" ? "error" : "active"} />
       {CONNECTION_LABEL[connection]}
     </p>
+  )
+}
+
+/** Where a session with a workspace is: in its worktree, or reading the main checkout. */
+function ThreadPlace({ threadId }: { threadId: string }) {
+  const { state } = useThreadWorkspaceState(threadId)
+  const isReadOnly = useThreadSelector(threadId, selectIsReadOnly)
+  if (!state?.workspace || isReadOnly === null) return null
+  return (
+    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-ink-muted">
+      <GitBranch aria-hidden className="h-3.5 w-3.5" />
+      {isReadOnly ? "Read-only" : "Worktree"}
+    </span>
   )
 }
 
@@ -119,7 +137,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
         isSendingQueued={followUps.isSending}
         onSend={send}
         onInterrupt={interrupt}
-        controls={<ThreadModelPicker current={model} onChange={changeModel} />}
+        controls={<><ThreadModelPicker current={model} onChange={changeModel} /><ThreadPlace threadId={threadId} /></>}
       />
     </div>
   )

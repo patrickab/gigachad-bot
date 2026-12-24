@@ -20,6 +20,8 @@
 //   text never holds output; an engine rejecting it `unsupported`, `not_found` or `conflict` (a terminal Pi holds the
 //   session) gets the wake line instead.
 //   `notify` matches stay wakes. Neither carries log output
+// - The tmux server runs outside a session's read-only mount (contract reading-session): for a session that only reads
+//   its workspace, every op that could write through a process is refused (`OPERATIONS_REFUSED_WHILE_READING`)
 // - A process's environment is genai-host's child allowlist (childEnv.ts) plus its own secrets: the tmux server
 //   is started with that allowlist and the runner filters again, so no genai-host token or provider key reaches it
 // - genai-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
@@ -80,6 +82,7 @@ const WINDOW_PREFIX = "agent-";
 const SESSION_FOLDER_PREFIX = "gc-";
 const NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 const VARIABLE_PATTERN = /^[A-Z_][A-Z0-9_]*$/;
+const OPERATIONS_REFUSED_WHILE_READING: ReadonlySet<string> = new Set(["start", "send", "keys"]);
 const DEFAULT_LOG_LINES = 40;
 const MAX_RESULT_CHARS = 6_000;
 /** Last output lines a `stop` result and an exit's UI-only part show. */
@@ -300,6 +303,14 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     return capToLastChars(shown) || "(no output)";
   }
 
+  async function requireWritableSession(session: SessionId, operationName: string): Promise<void> {
+    if (!(await deps.isReadOnlySession(session))) return;
+    throw new Error(
+      `${operationName} is refused: this session only reads the repository's main checkout, and a terminal process could change it. ` +
+        "Call `request_worktree` with your task to go on in a worktree; logs, list and stop work here",
+    );
+  }
+
   async function requireWindow(session: SessionId, name: string): Promise<string> {
     const windowId = (await liveWindows()).get(`${tmuxSessionOf(session)}/${WINDOW_PREFIX}${name}`);
     if (windowId === undefined) throw new Error(`agent-${name} is not running`);
@@ -488,8 +499,10 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     description: DESCRIPTION,
     inputSchema: INPUT_SCHEMA as unknown as Tool["inputSchema"],
     async call(input, context) {
-      const operation = operations[String(input.op)];
+      const operationName = String(input.op);
+      const operation = operations[operationName];
       if (operation === undefined) throw new Error(`op must be one of ${Object.keys(operations).join(", ")}`);
+      if (OPERATIONS_REFUSED_WHILE_READING.has(operationName)) await requireWritableSession(context.session, operationName);
       const text = await operation(input, context);
       if (input.op === "start" || input.op === "stop") void poll();
       return { text };

@@ -12,6 +12,8 @@ import type { Tool } from "harness-bridge/tools";
 export type ToolDeps = {
   /** The workspace of the engine session; undefined for a session the engine does not know (a terminal Pi's). */
   sessionWorkspace(session: SessionId): Promise<string | undefined>;
+  /** Whether the engine session only reads its workspace; false for a session the engine does not know (a terminal Pi's). */
+  isReadOnlySession(session: SessionId): Promise<boolean>;
   /** The engine's sessions, not archived, newest first. */
   listSessions(): Promise<KnownSession[]>;
   /** `ToolServer.wake`: one line (1-500 chars, no line break) to the session's model. */
@@ -53,7 +55,7 @@ export type PluginStore = {
  * - `changelog`: describes the merge, "" for none */
 export type ReviewRequest = { brief: string; afterMerge: string; newWorktree: boolean; changelog: string };
 
-/** Review and merge of the workspace the session's thread works in; a refusal rejects with `BackendError`. */
+/** Review and merge of the workspace the session's thread works in, and its way back into a worktree; a refusal rejects with `BackendError`. */
 export type WorkspaceActions = {
   /** Start a review, whose approval leads to the merge; its `number` since the user last had a say, of `limit` allowed. */
   review(session: SessionId, request: ReviewRequest): Promise<{ number: number; limit: number }>;
@@ -63,6 +65,8 @@ export type WorkspaceActions = {
   holdMerge(session: SessionId): Promise<void>;
   /** Lift the hold while the review runs: the merge follows its approval again. */
   resumeMerge(session: SessionId): Promise<void>;
+  /** Have a session that only reads the main checkout woken in a worktree with `task` once its turn ended; a second call replaces the task. */
+  requestWorktree(session: SessionId, task: string): Promise<void>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */

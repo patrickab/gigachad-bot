@@ -2,7 +2,7 @@
 
 The shared queue with numbered slots by which separate factory processes take turns on limited resources.
 
-Factory processes run independently, so their turns are coordinated through files rather than a server. Agent work folders, test runs and gate runs all queue through it, and a process that dies loses its place and its slot by itself.
+Factory processes run independently, so their turns are coordinated through files rather than a server. Agent work folders and merges into a target branch queue through it, and a process that dies loses its place and its slot by itself. Commands that wait for cores do not: the core budget lets others than the head of its queue start.
 
 Consumes:
 - Pid locks of base/lock.ts, which count as free once their process is gone
