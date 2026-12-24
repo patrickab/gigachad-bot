@@ -175,7 +175,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`ThreadConfig`](lib/thread_configs.py.md#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
 | [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×3 | ×5 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UserScope`](lib/changes.py.md#interface-UserScope) | class | ×3 | ×16 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
-| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×5 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:138-139` |
+| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×6 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:138-139` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×3 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`stop_owned`](lib/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/process_owner.py:102-105` |
 | [`sync_pdf`](lib/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:76-82` |
@@ -201,8 +201,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`PreviewError`](lib/factory_preview.py.md#interface-PreviewError) | class | ×2 | ×2 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:97-98` |
 | [`PromptStore`](lib/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/prompt_store.py:64-157` |
 | [`SandboxService`](lib/sandbox_service.py.md#interface-SandboxService) | class | ×2 | ×4 | Architecture & Behavior. | `src/lib/sandbox_service.py:168-493` |
-| [`SecretReferenceRefused`](lib/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/thread_secrets.py:60-61` |
-| [`SecretRequestNotFound`](lib/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/thread_secrets.py:52-53` |
+| [`SecretReferenceRefused`](lib/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/thread_secrets.py:61-62` |
+| [`SecretRequestNotFound`](lib/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/thread_secrets.py:53-54` |
 | [`ShareLinks`](lib/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/share_links.py:96-131` |
 | [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×2 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:41-42` |
 | [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:53-58` |
@@ -253,6 +253,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`Kind`](lib/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/share_links.py:33` |
 | [`Kind`](lib/workbench/__init__.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/workbench/__init__.py:23` |
 | [`Link`](lib/workbench/links.py.md#interface-Link) | class | ×1 | ×3 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
+| [`MAX_REQUEST_TIMEOUT_SECONDS`](lib/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:42` |
 | [`MINERU`](lib/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:25` |
 | [`MutationKind`](lib/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:25` |
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×5 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
@@ -261,7 +262,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`NoHeldMerge`](lib/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/thread_workspaces.py:172-179` |
 | [`NoMergePending`](lib/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/thread_workspaces.py:165-169` |
 | [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:316-326` |
-| [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:49` |
+| [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:50` |
 | [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
 | [`PDFS`](lib/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:24` |
 | [`PREVIEW_PORTS`](lib/factory_preview.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:69` |
@@ -285,16 +286,16 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/prompts/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/prompts/non_user_prompts.py:57-77` |
 | [`SandboxRunner`](lib/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×1 | ×2 |  | `src/lib/agent_sandbox_adapter.py:15-18` |
 | [`SandboxRuntimeState`](lib/sandbox_service.py.md#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/sandbox_service.py:104-110` |
-| [`SecretHandleUnusable`](lib/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/thread_secrets.py:56-57` |
+| [`SecretHandleUnusable`](lib/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/thread_secrets.py:57-58` |
 | [`SecretNameUnknown`](lib/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/secret_allow_list.py:31-32` |
-| [`SecretRequest`](lib/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/thread_secrets.py:69-73` |
+| [`SecretRequest`](lib/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/thread_secrets.py:70-74` |
 | [`SessionLinks`](lib/workbench/links.py.md#interface-SessionLinks) | class | ×1 | ×4 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-164` |
 | [`ShareGrant`](lib/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/share_links.py:84-88` |
 | [`ShareTarget`](lib/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/share_links.py:64-80` |
 | [`ShareTargetNotFound`](lib/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/share_links.py:38-39` |
 | [`Snapshot`](lib/architecture_workspace.py.md#interface-Snapshot) | class | ×1 | ×1 | Workspace contents plus the revisions a commit must still match. | `src/lib/architecture_workspace.py:64-72` |
 | [`StatusLine`](lib/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/thread_tool_status.py:41-45` |
-| [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:84-217` |
+| [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-159` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-44` |
@@ -548,7 +549,7 @@ class UserScope
 
 One authenticated user (and the device acting for them) over the shared connection pool.
 
-**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:138-139` · class · ×3 files · ×5 uses
+**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:138-139` · class · ×3 files · ×6 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -749,7 +750,7 @@ Persistence:
 Safety:
     Contain native failures, remove restore files, and release every native run.
 
-**`SecretReferenceRefused`** · `src/lib/thread_secrets.py:60-61` · class · ×2 files · ×2 uses
+**`SecretReferenceRefused`** · `src/lib/thread_secrets.py:61-62` · class · ×2 files · ×2 uses
 
 ```python
 class SecretReferenceRefused(ValueError)
@@ -757,7 +758,7 @@ class SecretReferenceRefused(ValueError)
 
 A reference that cannot be used: malformed, of another scheme, or not resolvable now.
 
-**`SecretRequestNotFound`** · `src/lib/thread_secrets.py:52-53` · class · ×2 files · ×2 uses
+**`SecretRequestNotFound`** · `src/lib/thread_secrets.py:53-54` · class · ×2 files · ×2 uses
 
 ```python
 class SecretRequestNotFound(LookupError)
@@ -1153,6 +1154,12 @@ class Link
 
 The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
 
+**`MAX_REQUEST_TIMEOUT_SECONDS`** · `src/lib/thread_secrets.py:42` · constant · ×1 files · ×1 uses
+
+```python
+MAX_REQUEST_TIMEOUT_SECONDS
+```
+
 **`MINERU`** · `src/lib/storage_namespace.py:25` · constant · ×1 files · ×1 uses
 
 ```python
@@ -1217,7 +1224,7 @@ class OpenedWorkspace
 
 A workspace opened for a thread about to start, with the context file that tells its agent so.
 
-**`OutcomeState`** · `src/lib/thread_secrets.py:49` · constant · ×1 files · ×1 uses
+**`OutcomeState`** · `src/lib/thread_secrets.py:50` · constant · ×1 files · ×1 uses
 
 ```python
 OutcomeState
@@ -1409,7 +1416,7 @@ class SandboxRuntimeState
 
 Per-slot locks and the asset lock of this process.
 
-**`SecretHandleUnusable`** · `src/lib/thread_secrets.py:56-57` · class · ×1 files · ×1 uses
+**`SecretHandleUnusable`** · `src/lib/thread_secrets.py:57-58` · class · ×1 files · ×1 uses
 
 ```python
 class SecretHandleUnusable(SecretRequestNotFound)
@@ -1425,7 +1432,7 @@ class SecretNameUnknown(LookupError)
 
 The name is not on the allow list.
 
-**`SecretRequest`** · `src/lib/thread_secrets.py:69-73` · class · ×1 files · ×1 uses
+**`SecretRequest`** · `src/lib/thread_secrets.py:70-74` · class · ×1 files · ×1 uses
 
 ```python
 class SecretRequest
@@ -1480,7 +1487,7 @@ Workspace contents plus the revisions a commit must still match.
 class StatusLine
 ```
 
-**`ThreadSecrets`** · `src/lib/thread_secrets.py:84-217` · class · ×1 files · ×3 uses
+**`ThreadSecrets`** · `src/lib/thread_secrets.py:85-234` · class · ×1 files · ×3 uses
 
 ```python
 class ThreadSecrets

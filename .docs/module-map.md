@@ -478,6 +478,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── images.ts                 Returns an image of a session's conversation by its id, and declares image support for messages.
 │   │   │   │   │   ├── injectedContext.ts        Puts information from outside, such as a finished background process, into a running or idle session.
 │   │   │   │   │   ├── lifecycle.ts              Closes Pi processes that sit idle and cleans up after a crash of a Pi process or of the service.
+│   │   │   │   │   ├── liveProgress.ts           Operation group of the live events (capability `liveProgress`, contract `LiveEvent`): what a running session does right…
 │   │   │   │   │   ├── liveSession.ts            Runs one session's Pi process: feeds it turns and turns its event stream into transcript events.
 │   │   │   │   │   ├── main.ts                   Starts the background service that runs Pi sessions, as a process of its own.
 │   │   │   │   │   ├── marks.ts                  Archives and pins sessions, or takes the mark off again.
@@ -965,7 +966,6 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── ComposerDock.tsx              Positions the floating message composer: at the bottom of a conversation, or lifted under a greeting when it is empty.
 │   │   │   │   ├── ContextUsage.tsx              Shows in the top bar how much of the model's context window the chat's last turn used.
 │   │   │   │   ├── EnabledToolsContext.tsx       Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats.
-│   │   │   │   ├── answerSegments.ts             Splits a chat answer into its reasoning and its text, in the order the model wrote them.
 │   │   │   │   ├── attachToComposer.ts           Attaches an existing file to the chat composer as a live reference to its source.
 │   │   │   │   ├── attachments.ts                The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to.
 │   │   │   │   ├── chatStore.ts                  Holds one tab's chat messages and usage, and streams the model's reply into them.
@@ -1380,8 +1380,11 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── ShareButton.tsx               The share button and panel for one resource: create, copy, replace or revoke its public link.
 │   │   │   │   └── useSharedResource.ts          Loads what a share link points to, or reports that the link does not work.
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
+│   │   │   │   ├── PendingMessages.tsx           The messages an agent has not read yet, above a composer: the steers it takes next as one block, then the follow-ups in…
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
+│   │   │   │   ├── ThreadActivityLine.tsx        What a thread's agent does right now, as one line above a composer: thinking, writing, the call it runs, a provider's…
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
+│   │   │   │   ├── skillText.ts                  The skill block a sent message opens with (`thread_sends._expanded_skill`), split off and shown as the call the user…
 │   │   │   │   ├── threadLists.ts                Gives components the catalogue of available agent engines and their models.
 │   │   │   │   ├── threadSessions.ts             Gives components the live session lists and works out each session's status dot, including unread and cache state.
 │   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, kept current while the thread is shown.
@@ -1431,6 +1434,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── useResource.ts                    React hooks that subscribe components to shared backend data and trigger its first load
 │   │   │   ├── useRootFileDocument.ts            React hook that loads, edits, saves and follows one backend-served file for an editor
 │   │   │   ├── useSelectionAction.ts             React hook that tracks the text selected inside a container, for a floating action beside the selection
+│   │   │   ├── useSmoothText.ts                  ?
 │   │   │   ├── useSpeechInput.ts                 React hook for dictation: records the microphone and turns speech into text in an input field
 │   │   │   ├── useStore.ts                       React hook that subscribes a component to a small shared store, or to one part of its value
 │   │   │   ├── useStoredJson.ts                  React hook for a validated JSON value kept in browser storage and synced across components and tabs
@@ -1441,6 +1445,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   └── useViewportReframe.ts             React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms
 │   │   ├── lib/                                  The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers.
 │   │   │   ├── ambientCanvas.ts                  Shares the canvas of the app's animated background with windows that show the same picture
+│   │   │   ├── answerSegments.ts                 Splits a chat answer into its reasoning and its text, in the order the model wrote them.
 │   │   │   ├── canvasExport.ts                   Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots
 │   │   │   ├── canvasRender.ts                   Turns a saved canvas document into a JPEG, for screenshots, PDF export and attaching it to a chat
 │   │   │   ├── chatTurn.ts                       Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message

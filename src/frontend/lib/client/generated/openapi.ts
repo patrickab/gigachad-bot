@@ -2493,7 +2493,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Interrupt */
+        /**
+         * Post Interrupt
+         * @description Stop the running turn; the secrets it asked for are declined, as nobody waits for them any more.
+         */
         post: operations["post_interrupt_api_threads__thread_id__interrupt_post"];
         delete?: never;
         options?: never;
@@ -2674,11 +2677,51 @@ export interface paths {
         };
         /**
          * Get Pending
-         * @description The messages waiting for delivery, oldest first.
+         * @description The messages waiting for delivery, oldest first, as the user typed them.
          */
         get: operations["get_pending_api_threads__thread_id__pending_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/pending/{message_id}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Take Back Pending
+         * @description Take a waiting message off the queue; 409 once the agent is taking it, 404 once it is gone.
+         */
+        post: operations["post_take_back_pending_api_threads__thread_id__pending__message_id__take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/pending/{message_id}/steer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Steer Pending
+         * @description Give a waiting follow-up to the running turn instead of a turn of its own; refused as a take-back.
+         */
+        post: operations["post_steer_pending_api_threads__thread_id__pending__message_id__steer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4730,6 +4773,16 @@ export interface components {
             /** Child File */
             child_file: string;
         };
+        /**
+         * MessageImage
+         * @description An image of a message: its bytes as base64.
+         */
+        MessageImage: {
+            /** Mimetype */
+            mimeType: string;
+            /** Data */
+            data: string;
+        };
         /** Model */
         Model: {
             /** Id */
@@ -5842,6 +5895,13 @@ export interface components {
             y: number;
             /** Words */
             words?: string[];
+        };
+        /** TakenBackMessage */
+        TakenBackMessage: {
+            /** Text */
+            text: string;
+            /** Images */
+            images: components["schemas"]["MessageImage"][];
         };
         /** TaskDiff */
         TaskDiff: {
@@ -12067,6 +12127,76 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PendingMessage"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_take_back_pending_api_threads__thread_id__pending__message_id__take_back_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                message_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakenBackMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_steer_pending_api_threads__thread_id__pending__message_id__steer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                message_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

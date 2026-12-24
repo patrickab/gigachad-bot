@@ -1,13 +1,13 @@
 // The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from here,
 // never harness-bridge's wire types directly. `transcript.ts` builds these from the wire items of `lib/domain/threads.ts`.
 import type {
-  Checkpoint, ContextUsage, DialogRequest, Json, PendingMessage, ThreadImage, ThreadItem, ThreadStatus, ToolStatusLine,
+  Checkpoint, ContextUsage, DialogRequest, Json, PendingMessage, ThreadImage, ThreadActivity, ThreadItem, ThreadStatus, ToolStatusLine,
   TurnId, UiPart,
 } from "@/lib/domain/threads"
 
 export type {
   Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, ImportedFrom, Json, Model, ModelRef,
-  NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, SkillSummary, ThinkingLevel, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
+  NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThinkingLevel, ThreadActivity, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
   ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart, UsageMeter,
 } from "@/lib/domain/threads"
 
@@ -45,6 +45,8 @@ export interface ThreadState {
   toolStatusLines: ToolStatusLine[]
   /** Messages waiting for delivery, oldest first. */
   pending: PendingMessage[]
+  /** What the running turn does right now, null when nothing or unknown. */
+  activity: ThreadActivity | null
 }
 
 export interface TimedStatusText {
@@ -55,7 +57,9 @@ export interface TimedStatusText {
 export interface ToolCallPair {
   /** `parentCallId`: set on a nested call, the call whose tool made it. */
   call?: { id: string; name: string; input: Json; turn: TurnId; at: string; parentCallId?: string }
-  result?: { output: string; isError: boolean; images: ThreadImage[] }
+  /** The output so far while the call runs. */
+  liveOutput?: string
+  result?: { output: string; isError: boolean; images: ThreadImage[]; diff?: string }
   /** The `callId`s of the calls this call's tool made, in the order their calls arrived (the engine sends them in start order). */
   nestedCallIds?: string[]
 }

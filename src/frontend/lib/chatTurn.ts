@@ -7,6 +7,7 @@ import {
   applyChatStreamEvent, createChatStream, currentConnectionPool, decodeChatStreamEvent, leaveConnectionPool,
   settleRunningToolCalls,
 } from "@/lib/client"
+import { answerText } from "@/lib/answerSegments"
 import { toolPayload } from "@/lib/toolCalls"
 import type { ChatRequest, Message, ToolCallRecord, Usage } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
@@ -24,17 +25,21 @@ function mindmapOutput(toolCalls: ToolCallRecord[] | undefined): string | null {
   return null
 }
 
-/** The prior messages as the model reads them: hidden attachment text before user turns, mind map output after assistant turns. */
+/**
+ * The prior messages as the model reads them: hidden attachment text before user turns, answers without their reasoning,
+ * mind map output after assistant turns. An answer of nothing but reasoning is left out.
+ */
 export function buildHistory(messages: Message[]): ChatHistoryEntry[] {
   return messages
     .filter((message) => message.role === "user" || message.role === "assistant")
     .map((message) => {
-      let content = message.content
+      let content = message.role === "assistant" ? answerText(message.content) : message.content
       if (message.role === "user" && message.hiddenContent) content = message.hiddenContent + "\n\n" + content
       const mindmap = mindmapOutput(message.tool_calls)
       if (mindmap) content = [content, mindmap].filter(Boolean).join("\n\n")
       return { role: message.role, content }
     })
+    .filter((entry) => entry.role === "user" || entry.content !== "")
 }
 
 /** Takes the reply's text as it streams; the desktop paces it, by default it lands at once. */

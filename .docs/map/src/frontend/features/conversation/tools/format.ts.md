@@ -34,18 +34,19 @@ Facts:
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../../factory/TaskTimeline.tsx.md)
 - [`src/frontend/features/factory/WaveOutcome.tsx`](../../factory/WaveOutcome.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
+- [`src/frontend/features/threads/ThreadActivityLine.tsx`](../../threads/ThreadActivityLine.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatDuration`](#interface-formatDuration) | function | ×5 | ×5 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:123-126` |
+| [`formatDuration`](#interface-formatDuration) | function | ×6 | ×6 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:123-126` |
+| [`getToolPreview`](#interface-getToolPreview) | function | ×2 | ×2 | Short row preview: the command, path, pattern or query the call acts on. | `src/frontend/features/conversation/tools/format.ts:72-81` |
 | [`ToolCategory`](#interface-ToolCategory) | type | ×1 | ×1 |  | `src/frontend/features/conversation/tools/format.ts:5` |
 | [`formatToolCommand`](#interface-formatToolCommand) | function | ×1 | ×1 | The `$ …` line of the expanded row. | `src/frontend/features/conversation/tools/format.ts:84-93` |
 | [`getTodoSummary`](#interface-getTodoSummary) | function | ×1 | ×1 | Human summary of a todo tool call (`op` plus task), null when the arguments carry no `op`. | `src/frontend/features/conversation/tools/format.ts:26-52` |
 | [`getToolCategory`](#interface-getToolCategory) | function | ×1 | ×2 | Icon and wording group of a tool, from Pi's built-in names and omp's conventions. | `src/frontend/features/conversation/tools/format.ts:12-23` |
 | [`getToolFilePath`](#interface-getToolFilePath) | function | ×1 | ×1 | Path a read/edit/write call targets, null for other tools or a missing path. | `src/frontend/features/conversation/tools/format.ts:96-103` |
-| [`getToolPreview`](#interface-getToolPreview) | function | ×1 | ×1 | Short row preview: the command, path, pattern or query the call acts on. | `src/frontend/features/conversation/tools/format.ts:72-81` |
 | [`hasUrlScheme`](#interface-hasUrlScheme) | function | ×1 | ×1 | Whether a path carries a URL scheme (`https://`, `local://`, ...) rather than naming a file. | `src/frontend/features/conversation/tools/format.ts:106-108` |
 | [`readTargetWebUrl`](#interface-readTargetWebUrl) | function | ×1 | ×1 | The page a `read` of an http(s) URL fetched, without read selectors such as `:raw` or `:10-20`. | `src/frontend/features/conversation/tools/format.ts:111-120` |
 | [`safeJson`](#interface-safeJson) | function | ×1 | ×3 | JSON text of a value, empty when it cannot be serialized. | `src/frontend/features/conversation/tools/format.ts:63-69` |
@@ -53,13 +54,23 @@ Facts:
 
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:123-126` · function · ×5 files · ×5 uses
+**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:123-126` · function · ×6 files · ×6 uses
 
 ```ts
 export function formatDuration(durationMs: number): string
 ```
 
 Seconds label for a run duration (`0.4s`, `12s`).
+
+<a id="interface-getToolPreview"></a>
+
+**`getToolPreview`** · `src/frontend/features/conversation/tools/format.ts:72-81` · function · ×2 files · ×2 uses
+
+```ts
+export function getToolPreview(call: ToolCall): string
+```
+
+Short row preview: the command, path, pattern or query the call acts on.
 
 <a id="interface-ToolCategory"></a>
 
@@ -108,16 +119,6 @@ export function getToolFilePath(call: ToolCall): string | null
 ```
 
 Path a read/edit/write call targets, null for other tools or a missing path.
-
-<a id="interface-getToolPreview"></a>
-
-**`getToolPreview`** · `src/frontend/features/conversation/tools/format.ts:72-81` · function · ×1 files · ×1 uses
-
-```ts
-export function getToolPreview(call: ToolCall): string
-```
-
-Short row preview: the command, path, pattern or query the call acts on.
 
 <a id="interface-hasUrlScheme"></a>
 

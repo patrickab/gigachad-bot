@@ -73,7 +73,7 @@ import { PI_BARE_CAPABILITIES, type WireHarness } from "./service/sessionMethods
 import type { CreateSessionInput, ListOptions } from "./service/sessions";
 import { MOVE_SESSION_METHODS, type MoveSessionInput } from "./service/moveSession";
 import { SET_AGENT_METHODS } from "./service/setAgent";
-import { TURN_CONTROL_METHODS, type SendInput as WireSendInput } from "./service/turnControl";
+import { TURN_CONTROL_METHODS, type PendingInput, type SendInput as WireSendInput } from "./service/turnControl";
 import { USAGE_METER_METHODS, type UsageInput } from "./service/usageMeters";
 
 type SendInput = {
@@ -229,6 +229,16 @@ export class PiEngine implements Engine {
 
   pendingMessages(id: SessionId): Promise<PendingMessage[]> {
     return this.connection.call<PendingMessage[]>(TURN_CONTROL_METHODS.pendingMessages, { id });
+  }
+
+  takeBackPending(id: SessionId, message: string): Promise<UserContent[]> {
+    const input: PendingInput = { id, message };
+    return this.connection.call<UserContent[]>(TURN_CONTROL_METHODS.takeBackPending, input);
+  }
+
+  steerPending(id: SessionId, message: string): Promise<void> {
+    const input: PendingInput = { id, message };
+    return this.connection.call<void>(TURN_CONTROL_METHODS.steerPending, input);
   }
 
   removeTurn(

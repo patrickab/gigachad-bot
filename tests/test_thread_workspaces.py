@@ -189,6 +189,12 @@ class FakeEngine:
     async def turn_outcome(self, thread_id, turn_id) -> engine.TurnOutcome:
         return engine.TurnOutcome("completed")
 
+    async def latest_turn(self, thread_id) -> str:
+        return "turn"
+
+    async def pending_messages(self, thread_id) -> list[engine.PendingMessage]:
+        return []
+
     async def command(self, thread_id, name, args) -> None:
         pass
 
@@ -256,6 +262,8 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "send",
         "inject",
         "turn_outcome",
+        "latest_turn",
+        "pending_messages",
         "command",
         "set_model",
         "set_archived",

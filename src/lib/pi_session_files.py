@@ -463,6 +463,9 @@ class _BranchMapper:
             "isError": bool(message.get("isError", False)),
             "images": self._image_urls(entry_id, content),
         }
+        details = message.get("details")
+        if isinstance(details, dict) and isinstance(details.get("patch"), str):
+            tool_call["result"]["diff"] = details["patch"]
 
     def _image_urls(self, entry_id: str, content: list[JsonValue]) -> list[JsonValue]:
         return [

@@ -3,8 +3,9 @@
 // - Everything is read from `features/threads`' live state on every render, never copied: after the phone sleeps or
 //   changes network the data layer resumes the thread and the view redraws from it, nothing lost or repeated
 // - Re-render scope: this component selects only chrome (status, model, connection); `TranscriptList` alone follows deltas
-// - Sends while idle start a turn; while running the user steers or holds a follow-up, held per thread as
-//   `useThreadFollowUps` does and sent as a prompt once the turn ends; Stop interrupts and puts held texts back
+// - Sends while idle start a turn; while running the user steers or queues a follow-up, both held by the engine and
+//   changeable until the agent reads them (`PendingMessages`); Stop interrupts and puts their texts back into the draft
+// - The draft holds no images: those of a message queued elsewhere are dropped on the way back, and the user is told
 // - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
 "use client"
 
@@ -12,8 +13,11 @@ import { useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
+import { PendingMessages } from "@/features/threads/PendingMessages"
+import { typedPrompt } from "@/features/threads/skillText"
+import { ThreadActivityLine } from "@/features/threads/ThreadActivityLine"
 import { isEngineOutdated, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
-import type { ConnectionState, LiveThreadState, ModelRef } from "@/lib/client"
+import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage } from "@/lib/client"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { ThreadModelPicker } from "./ThreadModelPicker"
 import { ThreadRequests } from "./ThreadRequests"
@@ -33,6 +37,8 @@ const CONNECTION_LABEL: Record<Exclude<ConnectionState, "open">, string> = {
   reconnecting: "Reconnecting…",
   offline: "Offline, retrying",
 }
+
+const IMAGES_DROPPED = "The message had images. The phone's composer cannot hold them, so attach them again on the desktop."
 
 const selectStatus = (state: LiveThreadState) => state.thread.transcript.status
 const selectModel = (state: LiveThreadState) => state.summary?.model ?? null
@@ -59,12 +65,12 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
   const readError = useThreadSelector(threadId, selectError)
   const actions = useThreadActions(threadId)
   const followUps = useThreadFollowUps(threadId)
-  const [modelError, setModelError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const isRunning = status === "running"
 
   const send = async (text: string, mode: ComposerSendMode) => {
     const outgoing = beforeSend ? beforeSend(text) : text
-    if (mode === "followUp" || followUps.waiting !== null) followUps.hold(outgoing, [])
+    if (followUps.waiting !== null) followUps.hold(outgoing, [])
     else {
       await actions.send(outgoing, [], mode).catch((reason: unknown) => {
         if (!isEngineOutdated(reason)) throw reason
@@ -74,20 +80,30 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
     onSent?.()
   }
 
+  /** The texts of messages taken off the queue, for the draft. */
+  const draftTexts = (messages: TakenBackMessage[]): string[] => {
+    if (messages.some(({ images }) => images.length > 0)) setActionError(IMAGES_DROPPED)
+    return messages.flatMap(({ text }) => typedPrompt(text) || [])
+  }
+
   const interrupt = async () => {
-    if (isRunning) await actions.interrupt()
-    return followUps.takeBack()
+    setActionError(null)
+    if (!isRunning) return followUps.takeBack()
+    const { returned, error } = await actions.interrupt()
+    const texts = draftTexts(returned)
+    if (error !== null) setActionError(describeError(error))
+    return [...texts, ...followUps.takeBack()]
   }
 
   const changeModel = (picked: ModelRef) => {
-    setModelError(null)
-    actions.setModel(picked).catch((reason: unknown) => setModelError(describeError(reason)))
+    setActionError(null)
+    actions.setModel(picked).catch((reason: unknown) => setActionError(describeError(reason)))
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ThreadConnection connection={connection} />
-      <ErrorText className="px-3 py-1">{readError ?? modelError}</ErrorText>
+      <ErrorText className="px-3 py-1">{readError ?? actionError}</ErrorText>
       {!isLoaded && <p className="px-3 py-2 text-sm text-ink-faint">Loading…</p>}
       <TranscriptList threadId={threadId} />
       <ThreadRequests threadId={threadId} />
@@ -95,7 +111,10 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
         isRunning={isRunning}
         disabled={!isLoaded}
         canSendWhileRunning
-        queued={followUps.texts}
+        above={(addToDraft) => <>
+          <ThreadActivityLine threadId={threadId} />
+          <PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => draftTexts([message]).forEach(addToDraft)} touch />
+        </>}
         waiting={followUps.waiting}
         isSendingQueued={followUps.isSending}
         onSend={send}

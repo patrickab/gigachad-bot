@@ -37,7 +37,7 @@ import { createStore, type Store } from "@/lib/store"
 import { scheduleFrame } from "../setup"
 import type { ConnectionState } from "../streams/connection"
 import { subscribeThread } from "../streams/threadSocket"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withToolStatusLines, withUiParts } from "./transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withLiveProgress, withToolStatusLines, withUiParts } from "./transcript"
 import type { ThreadState } from "./threadTypes"
 import { countEndedTurn, markUsageReconnected, threadUsageResource } from "./threadUsage"
 
@@ -241,7 +241,7 @@ function createLiveThread(threadId: string): LiveThread {
         const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts), threadId, toolStatusLines)
         const { revision } = store.get()
         const isFirstLoad = revision === 0
-        update({ summary, thread: placed, isLoaded: true, revision: revision + 1, error: null })
+        update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, revision: revision + 1, error: null })
         flush()
         if (!isFirstLoad) threadUsageResource(threadId).invalidate()
       },
@@ -341,7 +341,9 @@ function createLiveThread(threadId: string): LiveThread {
     onConnection: (connection) => {
       const previous = store.get().connection
       const isReconnected = connection === "open" && (previous === "reconnecting" || previous === "offline")
-      update({ connection })
+      // Not known while the stream is down; the next subscription starts with the current one
+      const thread = connection === "open" ? store.get().thread : { ...store.get().thread, activity: null }
+      update({ connection, thread })
       if (isReconnected) markUsageReconnected(threadId)
     },
   })

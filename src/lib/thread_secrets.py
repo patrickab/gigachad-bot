@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import aclosing, asynccontextmanager
+from contextlib import aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass
 import json
 import re
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 
 CHANNEL = "thread_secrets"
 CLI_TIMEOUT_SECONDS = 30
+MAX_REQUEST_TIMEOUT_SECONDS = 3600
 BITWARDEN_REFERENCE = re.compile(r"bw://(?P<item>[^/]+)/(?P<field>[^/]+)")
 ONE_PASSWORD_REFERENCE = re.compile(r"op://[^/]+/[^/]+/[^/]+")
 # Fields of a Bitwarden item's login; any other field name is looked up among the item's custom fields.
@@ -111,6 +112,16 @@ class ThreadSecrets:
             ).fetchall()
         return [SecretRequest(*row) for row in rows]
 
+    def threads_with_open_requests(self, thread_ids: list[str]) -> set[str]:
+        """Those of *thread_ids* that wait for a secret; a request older than any wait is a dead one nobody waits for."""
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT DISTINCT thread_id FROM thread_secret_requests WHERE thread_id = ANY(%s) AND state = 'open'"
+                " AND created_at > clock_timestamp() - make_interval(secs => %s)",
+                (thread_ids, MAX_REQUEST_TIMEOUT_SECONDS),
+            ).fetchall()
+        return {thread_id for (thread_id,) in rows}
+
     def answer(self, thread_id: str, request_id: str, reference: str) -> None:
         """Settle an open request with a reference that resolves now; a refused reference leaves it open."""
         self.require_open(thread_id, request_id)
@@ -123,6 +134,12 @@ class ThreadSecrets:
 
     def decline(self, thread_id: str, request_id: str) -> None:
         self._settle(thread_id, request_id, "declined", None)
+
+    def decline_open(self, thread_id: str) -> None:
+        """Decline whatever the thread still asks for: its turn was stopped, so nobody waits for an answer."""
+        for request in self.open_requests(thread_id):
+            with suppress(SecretRequestNotFound):  # settled meanwhile
+                self.decline(thread_id, request.request_id)
 
     async def request(self, thread_id: str, name: str, purpose: str, timeout_seconds: float) -> SecretRequestOutcome:
         """Open a request and wait until it settles; one still open after *timeout_seconds* is declined."""

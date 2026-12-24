@@ -13,7 +13,7 @@ import { stageChip, useComposerChips } from "@/features/chat/composer/composerCh
 import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
-import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope } from "@/lib/client"
+import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
 import { composerAction, type ComposerAction } from "./composerInput"
@@ -120,6 +120,15 @@ export function returnedMessage(action: ComposerAction, attachments: Attachment[
   return { id: Date.now(), text: typedText(action), attachments }
 }
 
+/** A waiting message taken off the queue to be changed, as the insertion that puts it into the composer; `text` as the user typed it. */
+export function takenBackMessage(text: string, images: TakenBackMessage["images"]): PiInsertion {
+  const files = images.map(({ mimeType, data }, index) => {
+    const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
+    return new File([bytes], `image-${index + 1}.${mimeType.split("/")[1] ?? "png"}`, { type: mimeType })
+  })
+  return { id: Date.now(), text, files }
+}
+
 /** Put `insertion` into the composer of `draftKey` once `enabled`, focus it, then report it through `onInserted`. */
 function useInsertion(insertion: PiInsertion | null, enabled: boolean, draftKey: string, onInserted: (() => void) | undefined, inputRef: RefObject<ChatInputHandle | null>) {
   const insertedIdRef = useRef<number | null>(null)
@@ -145,7 +154,10 @@ interface PiComposerProps {
   disabled: boolean
   commands: PiCommand[]
   dialog: ExtensionDialog | undefined
-  queue: { steering: string[]; followUp: string[] }
+  /** What the agent does right now, first above the draft. */
+  activity?: ReactNode
+  /** The messages the agent has not read yet, nearest above the draft. */
+  pending?: ReactNode
   notices: Notice[]
   statusLines: Record<string, string>
   editorText: { text: string } | null
@@ -181,7 +193,7 @@ const INLINE_STATUSES: Record<string, { view: AgentView; title: string; icon: Re
   "agent-proc-finished": { view: "finished", title: "Read the logs of finished agent processes", icon: <History className="h-3 w-3 shrink-0" /> },
 }
 
-export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, queue, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, activity, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const inputRef = useRef<ChatInputHandle>(null)
   const draftKey = piDraftKey(sessionKey)
   // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
@@ -262,7 +274,6 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
     }
   }
 
-  const queued = [...queue.steering.map((text) => ({ text, kind: "Steer" })), ...queue.followUp.map((text) => ({ text, kind: "Follow-up" }))]
   // Statuses keyed here render beside the workspace label inside the composer, the rest above it
   const inlineStatuses = Object.entries(statusLines).filter(([key]) => key in INLINE_STATUSES)
   const statuses = Object.entries(statusLines).filter(([key]) => !(key in INLINE_STATUSES))
@@ -272,6 +283,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
       {roster}
       {/* Floats over the transcript with the composer, so it masks the turns beneath */}
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-1 rounded-xl bg-paper px-3 py-1.5 text-xs empty:hidden">
+        {activity}
         <ErrorText>{refusal}</ErrorText>
         {notices.map((notice) => (
           <p key={notice.id} role="status" className={notice.tone === "error" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-ink-muted"}>
@@ -283,9 +295,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
             )}
           </p>
         ))}
-        {queued.map((entry, index) => (
-          <p key={`${entry.kind}-${index}`} className="truncate text-ink-muted"><span className="text-ink-faint">{entry.kind}</span> {entry.text}</p>
-        ))}
+        {pending}
         {statuses.length > 0 && <p className="truncate text-ink-faint">{statuses.map(([key, text]) => <span key={key} className="mr-3">{text}</span>)}</p>}
         {textDialog && (
           <div className="flex items-center gap-2 text-ink-muted">

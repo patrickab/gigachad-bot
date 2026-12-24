@@ -7,16 +7,24 @@
 //   summary does not re-render per streamed delta, only the part that reads the transcript does
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 import {
-  answerThreadDialog, archiveThread, forkListedThread, interruptThread, pinThread, putThreadModel,
-  removeThreadTurn, rewindThread, runThreadCommand, sendToThread, liveThread, type LiveThread, type LiveThreadState,
+  ApiError, answerThreadDialog, archiveThread, forkListedThread, interruptThread, pinThread, putThreadModel,
+  removeThreadTurn, rewindThread, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
   type Capability, type CheckpointId, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode, type ThreadSummary,
-  type TurnId,
+  type PendingMessage, type TakenBackMessage, type TurnId,
 } from "@/lib/client"
 import { useHarnesses } from "./threadLists"
 
 export interface ThreadActions {
   send: (text: string, images?: OutgoingImage[], mode?: SendMode) => Promise<void>
-  interrupt: () => Promise<void>
+  /**
+   * Stop the turn. An interrupt drops the waiting messages, so they are taken off the queue first: `returned` holds
+   * them for the composer, also when the interrupt failed (`error`).
+   */
+  interrupt: () => Promise<{ returned: TakenBackMessage[]; error: unknown }>
+  /** Take a waiting message off the queue: its content, null when the agent already has it. */
+  takeBack: (messageId: string) => Promise<TakenBackMessage | null>
+  /** Give a waiting follow-up to the running turn; false when it is no longer waiting. */
+  steerNow: (messageId: string) => Promise<boolean>
   setModel: (model: ModelRef) => Promise<void>
   command: (name: string, args: string) => Promise<void>
   answerDialog: (dialogId: string, answer: Json) => Promise<void>
@@ -30,10 +38,42 @@ export interface ThreadActions {
   removeTurn: (turn: TurnId, opts?: RemoveTurnOptions) => Promise<TurnId[]>
 }
 
+/** The harness has the message, but its agent did not read it yet. */
+const BEING_TAKEN = 409
+/** Not found: the agent has it. */
+const TAKEN_STATUSES = [404, BEING_TAKEN]
+
+async function unlessTaken<T>(change: Promise<T>, taken: T): Promise<T> {
+  try {
+    return await change
+  } catch (reason) {
+    if (reason instanceof ApiError && TAKEN_STATUSES.includes(reason.status)) return taken
+    throw reason
+  }
+}
+
+async function interruptKeepingPending(threadId: string, pending: readonly PendingMessage[]): ReturnType<ThreadActions["interrupt"]> {
+  const attempts = await Promise.all(pending.map(async ({ id, text }) => {
+    try {
+      return { taken: await takeBackThreadMessage(threadId, id), copy: null }
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status !== BEING_TAKEN && TAKEN_STATUSES.includes(reason.status)) return { taken: null, copy: null }
+      // Unread, and dropped by the interrupt: the text is what is left of it. Read just before the stop, it is there twice
+      return { taken: null, copy: { text, images: [] } }
+    }
+  }))
+  let error: unknown = null
+  await interruptThread(threadId).catch((reason: unknown) => { error = reason })
+  const returned = attempts.map(({ taken, copy }) => taken ?? (error === null ? copy : null))
+  return { returned: returned.filter((message) => message !== null), error }
+}
+
 function threadActions(threadId: string, live: LiveThread): ThreadActions {
   return {
     send: (text, images = [], mode = "prompt") => sendToThread(threadId, text, images, mode),
-    interrupt: () => interruptThread(threadId),
+    interrupt: () => interruptKeepingPending(threadId, live.store.get().thread.pending),
+    takeBack: (messageId) => unlessTaken(takeBackThreadMessage(threadId, messageId), null),
+    steerNow: (messageId) => unlessTaken(steerThreadMessage(threadId, messageId).then(() => true), false),
     setModel: (model) => putThreadModel(threadId, model),
     command: (name, args) => runThreadCommand(threadId, name, args),
     answerDialog: (dialogId, answer) => answerThreadDialog(threadId, dialogId, answer),

@@ -47,34 +47,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEntry`](#interface-PiEntry) | type | ×6 | ×32 |  | `packages/harness-bridge/src/pi/sessionFile.ts:113` |
-| [`activeBranch`](#interface-activeBranch) | function | ×5 | ×6 | The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. | `packages/harness-bridge/src/pi/sessionFile.ts:131-141` |
-| [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:40-49` |
+| [`PiEntry`](#interface-PiEntry) | type | ×6 | ×33 |  | `packages/harness-bridge/src/pi/sessionFile.ts:115` |
+| [`activeBranch`](#interface-activeBranch) | function | ×5 | ×6 | The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. | `packages/harness-bridge/src/pi/sessionFile.ts:133-143` |
+| [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×9 |  | `packages/harness-bridge/src/pi/sessionFile.ts:40-49` |
 | [`PiImageBlock`](#interface-PiImageBlock) | type | ×3 | ×9 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:23` |
 | [`PiSessionHeader`](#interface-PiSessionHeader) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/sessionFile.ts:12-19` |
-| [`PiMessage`](#interface-PiMessage) | type | ×2 | ×11 |  | `packages/harness-bridge/src/pi/sessionFile.ts:87` |
+| [`PiMessage`](#interface-PiMessage) | type | ×2 | ×11 |  | `packages/harness-bridge/src/pi/sessionFile.ts:89` |
 | [`PiUsage`](#interface-PiUsage) | type | ×2 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:27-34` |
-| [`parseEntries`](#interface-parseEntries) | function | ×2 | ×3 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:126-128` |
-| [`parseSessionFile`](#interface-parseSessionFile) | function | ×2 | ×2 | The header and the entries of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:118-123` |
-| [`PiCustomEntry`](#interface-PiCustomEntry) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/sessionFile.ts:101` |
-| [`PiCustomMessage`](#interface-PiCustomMessage) | type | ×1 | ×2 | An extension's message: a `custom_message` entry in the file, a `role: "custom"` message in the stream. | `packages/harness-bridge/src/pi/sessionFile.ts:78-85` |
+| [`parseEntries`](#interface-parseEntries) | function | ×2 | ×3 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:128-130` |
+| [`parseSessionFile`](#interface-parseSessionFile) | function | ×2 | ×2 | The header and the entries of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:120-125` |
+| [`PiCustomEntry`](#interface-PiCustomEntry) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/sessionFile.ts:103` |
+| [`PiCustomMessage`](#interface-PiCustomMessage) | type | ×1 | ×2 | An extension's message: a `custom_message` entry in the file, a `role: "custom"` message in the stream. | `packages/harness-bridge/src/pi/sessionFile.ts:80-87` |
 | [`PiNestedCallRecord`](#interface-PiNestedCallRecord) | type | ×1 | ×1 | Pi's record of a call a tool made while it ran (a codemode script's call): `id` is `&lt;callerId>/&lt;n>`; `arguments` is… | `packages/harness-bridge/src/pi/sessionFile.ts:54-62` |
 | [`PiTextBlock`](#interface-PiTextBlock) | type | ×1 | ×5 |  | `packages/harness-bridge/src/pi/sessionFile.ts:21` |
 | [`PiToolCallBlock`](#interface-PiToolCallBlock) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/sessionFile.ts:25` |
-| [`PiToolResultMessage`](#interface-PiToolResultMessage) | type | ×1 | ×2 | `nestedCalls`: the calls the tool made, of all depths in start order, set only when one ran. `usage`: what the tool… | `packages/harness-bridge/src/pi/sessionFile.ts:67-76` |
-| [`customMessageOf`](#interface-customMessageOf) | function | ×1 | ×1 | The message a `custom_message` entry stores, as Pi streams it; its `timestamp` is the entry's. | `packages/harness-bridge/src/pi/sessionFile.ts:144-147` |
-| [`PiCustomMessageEntry`](#interface-PiCustomMessageEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:94-100` |
-| [`PiMessageEntry`](#interface-PiMessageEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:90-93` |
-| [`PiOtherEntry`](#interface-PiOtherEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:102-112` |
-| [`PiSessionFile`](#interface-PiSessionFile) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:115` |
+| [`PiToolResultMessage`](#interface-PiToolResultMessage) | type | ×1 | ×2 | `nestedCalls`: the calls the tool made, of all depths in start order, set only when one ran. `usage`: what the tool… | `packages/harness-bridge/src/pi/sessionFile.ts:68-78` |
+| [`customMessageOf`](#interface-customMessageOf) | function | ×1 | ×1 | The message a `custom_message` entry stores, as Pi streams it; its `timestamp` is the entry's. | `packages/harness-bridge/src/pi/sessionFile.ts:146-149` |
+| [`PiCustomMessageEntry`](#interface-PiCustomMessageEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:96-102` |
+| [`PiMessageEntry`](#interface-PiMessageEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:92-95` |
+| [`PiOtherEntry`](#interface-PiOtherEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:104-114` |
+| [`PiSessionFile`](#interface-PiSessionFile) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:117` |
 | [`PiStopReason`](#interface-PiStopReason) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:36` |
 | [`PiThinkingBlock`](#interface-PiThinkingBlock) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:24` |
-| [`PiUnmappedMessage`](#interface-PiUnmappedMessage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:86` |
+| [`PiUnmappedMessage`](#interface-PiUnmappedMessage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/sessionFile.ts:88` |
 | [`PiUserMessage`](#interface-PiUserMessage) | type | ×0 | ×0 | Every message carries `timestamp` in ms. | `packages/harness-bridge/src/pi/sessionFile.ts:39` |
 
 <a id="interface-PiEntry"></a>
 
-**`PiEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:113` · type · ×6 files · ×32 uses
+**`PiEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:115` · type · ×6 files · ×33 uses
 
 ```ts
 export type PiEntry
@@ -82,7 +82,7 @@ export type PiEntry
 
 <a id="interface-activeBranch"></a>
 
-**`activeBranch`** · `packages/harness-bridge/src/pi/sessionFile.ts:131-141` · function · ×5 files · ×6 uses
+**`activeBranch`** · `packages/harness-bridge/src/pi/sessionFile.ts:133-143` · function · ×5 files · ×6 uses
 
 ```ts
 export function activeBranch(entries: readonly PiEntry[]): PiEntry[]
@@ -92,7 +92,7 @@ The entries from the root to the leaf (the last entry), following `parentId`; `[
 
 <a id="interface-PiAssistantMessage"></a>
 
-**`PiAssistantMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:40-49` · type · ×3 files · ×8 uses
+**`PiAssistantMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:40-49` · type · ×3 files · ×9 uses
 
 ```ts
 export type PiAssistantMessage
@@ -118,7 +118,7 @@ export type PiSessionHeader
 
 <a id="interface-PiMessage"></a>
 
-**`PiMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:87` · type · ×2 files · ×11 uses
+**`PiMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:89` · type · ×2 files · ×11 uses
 
 ```ts
 export type PiMessage
@@ -134,7 +134,7 @@ export type PiUsage
 
 <a id="interface-parseEntries"></a>
 
-**`parseEntries`** · `packages/harness-bridge/src/pi/sessionFile.ts:126-128` · function · ×2 files · ×3 uses
+**`parseEntries`** · `packages/harness-bridge/src/pi/sessionFile.ts:128-130` · function · ×2 files · ×3 uses
 
 ```ts
 export function parseEntries(content: string | Uint8Array): PiEntry[]
@@ -144,7 +144,7 @@ The entries on the lines of a part of a session file, in file order.
 
 <a id="interface-parseSessionFile"></a>
 
-**`parseSessionFile`** · `packages/harness-bridge/src/pi/sessionFile.ts:118-123` · function · ×2 files · ×2 uses
+**`parseSessionFile`** · `packages/harness-bridge/src/pi/sessionFile.ts:120-125` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseSessionFile(content: string | Uint8Array): PiSessionFile
@@ -154,7 +154,7 @@ The header and the entries of a session file, in file order.
 
 <a id="interface-PiCustomEntry"></a>
 
-**`PiCustomEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:101` · type · ×1 files · ×1 uses
+**`PiCustomEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:103` · type · ×1 files · ×1 uses
 
 ```ts
 export type PiCustomEntry
@@ -162,7 +162,7 @@ export type PiCustomEntry
 
 <a id="interface-PiCustomMessage"></a>
 
-**`PiCustomMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:78-85` · type · ×1 files · ×2 uses
+**`PiCustomMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:80-87` · type · ×1 files · ×2 uses
 
 ```ts
 export type PiCustomMessage
@@ -199,18 +199,19 @@ export type PiToolCallBlock
 
 <a id="interface-PiToolResultMessage"></a>
 
-**`PiToolResultMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:67-76` · type · ×1 files · ×2 uses
+**`PiToolResultMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:68-78` · type · ×1 files · ×2 uses
 
 ```ts
 export type PiToolResultMessage
 ```
 
 `nestedCalls`: the calls the tool made, of all depths in start order, set only when one ran. `usage`: what the tool
-used (a script's nested calls and `models.*`), counted once as Pi counts it.
+used (a script's nested calls and `models.*`), counted once as Pi counts it. `details`: the tool's own data beside its
+output; the `edit` tool's `patch` is a unified patch.
 
 <a id="interface-customMessageOf"></a>
 
-**`customMessageOf`** · `packages/harness-bridge/src/pi/sessionFile.ts:144-147` · function · ×1 files · ×1 uses
+**`customMessageOf`** · `packages/harness-bridge/src/pi/sessionFile.ts:146-149` · function · ×1 files · ×1 uses
 
 ```ts
 export function customMessageOf(entry: PiCustomMessageEntry): PiCustomMessage
@@ -220,7 +221,7 @@ The message a `custom_message` entry stores, as Pi streams it; its `timestamp` i
 
 <a id="interface-PiCustomMessageEntry"></a>
 
-**`PiCustomMessageEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:94-100` · type · ×0 files · ×0 uses
+**`PiCustomMessageEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:96-102` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiCustomMessageEntry
@@ -228,7 +229,7 @@ export type PiCustomMessageEntry
 
 <a id="interface-PiMessageEntry"></a>
 
-**`PiMessageEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:90-93` · type · ×0 files · ×0 uses
+**`PiMessageEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:92-95` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiMessageEntry
@@ -236,7 +237,7 @@ export type PiMessageEntry
 
 <a id="interface-PiOtherEntry"></a>
 
-**`PiOtherEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:102-112` · type · ×0 files · ×0 uses
+**`PiOtherEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:104-114` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiOtherEntry
@@ -244,7 +245,7 @@ export type PiOtherEntry
 
 <a id="interface-PiSessionFile"></a>
 
-**`PiSessionFile`** · `packages/harness-bridge/src/pi/sessionFile.ts:115` · type · ×0 files · ×0 uses
+**`PiSessionFile`** · `packages/harness-bridge/src/pi/sessionFile.ts:117` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiSessionFile
@@ -268,7 +269,7 @@ export type PiThinkingBlock
 
 <a id="interface-PiUnmappedMessage"></a>
 
-**`PiUnmappedMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:86` · type · ×0 files · ×0 uses
+**`PiUnmappedMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:88` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiUnmappedMessage

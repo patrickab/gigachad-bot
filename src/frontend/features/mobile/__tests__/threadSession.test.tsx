@@ -1,8 +1,8 @@
 // The phone's thread session at 390x844 against a fake backend (thread routes faked at fetch, the thread socket faked
 // as lib/client's stream tests do): the transcript lists tool calls as one line that opens on tap, the composer sends a
-// prompt when idle, steers or holds a follow-up while running, interrupts, and the picker changes the model.
+// prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, Harness, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { ThreadConversation } from "../thread/ThreadConversation"
 
@@ -64,6 +64,9 @@ const transcript: TranscriptItem[] = [
   { id: "a1", turn: "t1", at, type: "assistant", text: "The folder holds a readme." },
 ]
 
+/** How the fake backend answers a take-back. */
+let answerTakeBack: () => Response
+
 /** The writes the fake backend received, as `<method> <route> <body>`. */
 const writes: { method: string; route: string; body: unknown }[] = []
 
@@ -75,6 +78,11 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   const request = input instanceof Request ? input : new Request(String(input), init)
   const path = new URL(request.url).pathname
   if (path.endsWith("/threads/harnesses")) return jsonResponse([harness])
+  const takeBack = path.match(/\/threads\/[^/]+(\/pending\/[^/]+\/take-back)$/)
+  if (takeBack) {
+    writes.push({ method: request.method, route: takeBack[1], body: null })
+    return answerTakeBack()
+  }
   const [, threadId, route = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
   if (!threadId) throw new Error(`Unexpected request ${path}`)
   if (request.method !== "GET") {
@@ -122,6 +130,10 @@ beforeAll(() => {
   window.dispatchEvent(new Event("resize"))
 })
 
+beforeEach(() => {
+  answerTakeBack = () => jsonResponse({ text: "Afterwards, commit", images: [] })
+})
+
 afterEach(() => {
   writes.length = 0
 })
@@ -155,31 +167,74 @@ describe("the phone's thread session", () => {
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("")
   })
 
-  it("holds a follow-up while running and sends it as a prompt once the turn ends", async () => {
+  it("queues a follow-up at the engine while running and lists it until the agent reads it", async () => {
     await openThread("following")
     socket().emit("following", { type: "turn.started", turn: "t2" })
     fireEvent.click(await screen.findByRole("radio", { name: "Follow up" }))
     typeAndSend("Then summarize")
 
-    expect(await screen.findByRole("list", { name: "Queued follow-ups" })).toHaveTextContent("Then summarize")
-    expect(sends()).toEqual([])
+    await waitFor(() => expect(sends()).toEqual([{ text: "Then summarize", images: [], mode: "followUp" }]))
+    socket().emit("following", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "Then summarize", at }] })
+    expect(await screen.findByRole("region", { name: "Follow-ups" })).toHaveTextContent("Then summarize")
 
-    socket().emit("following", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
-    await waitFor(() => expect(sends()).toEqual([{ text: "Then summarize", images: [], mode: "prompt" }]))
+    socket().emit("following", { type: "pending.updated", pending: [] })
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Follow-ups" })).toBeNull())
   })
 
-  it("interrupts the turn and puts held follow-ups back into the draft", async () => {
+  it("interrupts the turn and puts waiting messages back into the draft", async () => {
     await openThread("stopping")
     socket().emit("stopping", { type: "turn.started", turn: "t2" })
-    fireEvent.click(await screen.findByRole("radio", { name: "Follow up" }))
-    typeAndSend("Afterwards, commit")
-    await screen.findByRole("list", { name: "Queued follow-ups" })
+    socket().emit("stopping", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "Afterwards, commit", at }] })
 
-    fireEvent.click(screen.getByRole("button", { name: "Stop" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
 
-    await waitFor(() => expect(writes.map((write) => write.route)).toEqual(["/interrupt"]))
+    await waitFor(() => expect(writes.map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Afterwards, commit"))
-    expect(screen.queryByRole("list", { name: "Queued follow-ups" })).toBeNull()
+  })
+
+  async function stopWithWaitingMessage(threadId: string) {
+    await openThread(threadId)
+    socket().emit(threadId, { type: "turn.started", turn: "t2" })
+    socket().emit(threadId, { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "The waiting text", at }] })
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
+    await waitFor(() => expect(writes.map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
+  }
+
+  it("keeps the shown text of a waiting message whose take-back failed before the interrupt", async () => {
+    answerTakeBack = () => new Response("{}", { status: 503 })
+    await stopWithWaitingMessage("stopping-badly")
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("The waiting text"))
+  })
+
+  it("keeps the text of a message the harness has but its agent did not read", async () => {
+    answerTakeBack = () => new Response("{}", { status: 409 })
+    await stopWithWaitingMessage("stopping-unread")
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("The waiting text"))
+  })
+
+  it("puts back nothing the agent already read", async () => {
+    answerTakeBack = () => new Response("{}", { status: 404 })
+    await stopWithWaitingMessage("stopping-late")
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("")
+  })
+
+  it("shows a waiting skill message as the call the user typed, also back in the draft", async () => {
+    const sent = '<skill name="review" location="/skills/review/SKILL.md">\nReferences are relative to /skills/review.\n\nRead it all.\n</skill>\n\nthe diff'
+    answerTakeBack = () => jsonResponse({ text: sent, images: [] })
+    await openThread("waiting-skill")
+    socket().emit("waiting-skill", { type: "turn.started", turn: "t2" })
+    socket().emit("waiting-skill", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: sent, at }] })
+    expect(await screen.findByText("/skill:review the diff")).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("/skill:review the diff"))
+  })
+
+  it("says that the images of a waiting message do not fit into the draft", async () => {
+    answerTakeBack = () => jsonResponse({ text: "Look at this", images: [{ mimeType: "image/png", data: "AQID" }] })
+    await stopWithWaitingMessage("stopping-images")
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Look at this"))
+    expect(screen.getByText(/The message had images/)).toBeInTheDocument()
   })
 
   it("changes the thread's model from the harness catalog, keeping a thinking level the model offers", async () => {
