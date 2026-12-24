@@ -65,9 +65,7 @@ export async function renderPlaceholder(pdf: PdfDocument, pageNumber: number, on
   const scratch = document.createElement("canvas")
   scratch.width = Math.ceil(viewport.width)
   scratch.height = Math.ceil(viewport.height)
-  const canvasContext = scratch.getContext("2d")
-  if (!canvasContext) throw new Error("2d canvas context unavailable")
-  const task = page.render({ canvasContext, viewport })
+  const task = page.render({ canvas: scratch, viewport })
   onRenderTask(task)
   await task.promise
   onRenderTask(null)

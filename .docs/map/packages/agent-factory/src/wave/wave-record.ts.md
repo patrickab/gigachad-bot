@@ -1,18 +1,20 @@
 # `packages/agent-factory/src/wave/wave-record.ts`
 
-Defines a wave's event log and how its current state is computed from it, with the rules of each stage
+Defines a wave's event log and how its current state is computed from it, with the rules of each stage.
 
 A wave is a group of coding tasks sharing one branch, and everything that happens to it is one appended event. This file says which events exist, folds them into the state every other wave module reads, and answers questions about the log such as what the orchestrator has not been told yet. It does no reading or writing itself; the wave store keeps the log.
 
 Consumes:
 - The shared wave and task types that answers to clients use
 - Gate step results as the task gates record them
+- memory-store's changelog format for the text of a wave's entry
 
 Provides:
 - The event vocabulary of the wave log and the fold from it to a wave's state
 - The stage table: which stages rest, are final, need attention, take no more tasks, or let a later wave start
 - Which messages, contract changes, syncs and handoffs the orchestrator was not told yet
 - Whether the orchestrator still rules on a block, or the supervisor does
+- A wave's changelog entry: the orchestrator's text, else what its closing says the owner can do now, else the task titles
 
 Invariants:
 - Pure: no I/O and no process state
@@ -27,6 +29,7 @@ Facts:
 - Changing the goal clears the orchestration summary; changing what the wave waits for queues it again
 - A dropped task counts as cancelled, and a repeated task key keeps its first declaration
 - A contract event also adds that contract to the wave's own list
+- Any stage event clears every task's launching mark, so a launch that failed or was stopped leaves its task pending again
 
 ## Directory
 

@@ -83,6 +83,26 @@ test(
   REVIEW_TEST_TIMEOUT_MS,
 );
 
+test(
+  "an approved workspace is reviewed again only once its files or its target changed",
+  async () => {
+    process.env.FAKE_VERDICT_wave = "approve";
+    const workspace = await workspaceWithOpenWork();
+    await reviewed(workspace);
+
+    const again = await callAction("workspaces.review", { id: workspace.id });
+    expect(again).toMatchObject({ state: "open", review: { state: "done", verdict: "approve" } });
+    expect(noted("reviewed")).toHaveLength(1);
+
+    writeFileSync(join(workspace.path!, "new.txt"), "changed\n");
+    await reviewed(workspace);
+    git(workspace.repo, "commit", "--quiet", "--allow-empty", "-m", "move main");
+    await reviewed(workspace);
+    expect(noted("reviewed")).toHaveLength(3);
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
 const BRIEF = "Keep the typed name after a failed login.\n\nNo retry limit is deliberate.";
 
 test.each([

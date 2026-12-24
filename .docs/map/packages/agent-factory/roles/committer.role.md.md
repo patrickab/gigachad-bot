@@ -2,7 +2,7 @@
 
 Prompt, tools and answer format of the agent that writes the commit message for a change someone else made.
 
-The factory gives this agent the diff of a finished change and commits the change with the message it returns. It has the repository with the change applied at hand, for the cases where the diff does not tell what a change is for.
+The factory gives this agent the diff of a finished change and commits the change with the message it returns. Where the task asks for it, the message also carries the change's changelog entry. The agent has the repository with the change applied at hand, for the cases where the diff does not tell what a change is for.
 
 Consumes:
 - Model and thinking level from the factory at each run
@@ -13,7 +13,7 @@ Provides:
 - The answer schema: the message alone
 
 Invariants:
-- The answer is only the message, as the factory parses it as one with `src/task/commitmsg.ts`
+- The answer is only the message, with its changelog entry where asked for, since the factory parses it with `src/task/commitmsg.ts`
 
 Facts:
 - A changed working directory is put back and the answer is void

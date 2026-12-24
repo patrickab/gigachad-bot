@@ -4,11 +4,11 @@ The Pi adapter of harness-bridge: lets a program run, follow and read sessions o
 
 harness-bridge drives any coding agent through one common engine interface, and this is its version for Pi. Sessions run in a long-lived background service, one per state directory, so they outlive the program that started them. A session with an agent definition (its prompt, tools, skills and MCP servers) loads exactly that and nothing from the user's own Pi setup.
 
-A program connects through `index.ts`; the client starts the service if none runs and swaps an outdated one once it is idle. The engine forwards each operation to the service, which has the agent definition checked, a private Pi config folder built and one Pi process started per live session. Conversations live only in Pi's session files, into which an extension loaded into Pi writes turn and rewind records; stored files and live streams pass through the same transcript mapping, so both give identical items. Callbacks of the embedding program run on its own side of the connection, and a tool call that needs approval is blocked when the callback fails.
+A program connects through `index.ts`; the client starts the service if none runs and swaps an outdated one once it is idle. The engine forwards each operation to the service, which has the agent definition checked, a private Pi config folder built and one Pi process started per live session. Conversations live only in Pi's session files: an extension loaded into Pi adds turn and rewind records there, while its answers to side questions go to a separate file and leave no trace. Stored files and live streams pass through the same transcript mapping, so both give identical items. Callbacks of the embedding program run on its own side of the connection, and a tool call that needs approval is blocked when the callback fails.
 
 ## Boundaries
 
-- The two extension files that Pi loads by path (`piExtension.ts`, `toolHookExtension.ts`) must stay free of imports: this package does not resolve inside Pi's process
+- The two extension files Pi loads by path cannot import from this package, which does not resolve inside Pi's process: `toolHookExtension.ts` imports nothing, `piExtension.ts` only types and Pi's own packages
 - The session index never writes below Pi's sessions directory, and the state directory must not lie inside it
 
 ## Where to change
@@ -17,6 +17,7 @@ A program connects through `index.ts`; the client starts the service if none run
 - Add an operation to the Pi engine: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/service`
 - Show a new kind of Pi record in the transcript: `packages/harness-bridge/src/pi/ids.ts`, `packages/harness-bridge/src/pi/sessionFile.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`
 - Record something new in the session file from inside Pi: `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`
+- Change how a side question or handoff is asked, or how its JSON answer is checked: `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/service`, `packages/harness-bridge/src/pi/structuredOutput.ts`
 - Change which tool calls wait for a program's approval: `packages/harness-bridge/src/pi/runHooks.ts`, `packages/harness-bridge/src/pi/toolHookExtension.ts`
 
 ## Parent
@@ -39,11 +40,11 @@ A program connects through `index.ts`; the client starts the service if none run
 | [`index.ts`](pi/index.ts.md)                         | Public entry of the Pi engine: checks the given directories and connects a program to the Pi service. |
 | [`launch.ts`](pi/launch.ts.md)                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
 | [`marks.ts`](pi/marks.ts.md)                         | Stores which Pi sessions are archived or pinned, in one file of the service's state dir. |
-| [`piExtension.ts`](pi/piExtension.ts.md)             | Pi extension the service loads into its Pi processes to mark turns, inject context and rewind conversations. |
+| [`piExtension.ts`](pi/piExtension.ts.md)             | Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions. |
 | [`piProcess.ts`](pi/piProcess.ts.md)                 | Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down. |
 | [`runHooks.ts`](pi/runHooks.ts.md)                   | Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call. |
 | [`sessionFile.ts`](pi/sessionFile.ts.md)             | Parses a Pi session file into its header and entries and picks out the conversation branch that is active. |
-| [`structuredOutput.ts`](pi/structuredOutput.ts.md)   | Lets a program get JSON of a given schema from a Pi turn: writes the request into the prompt and checks the answer. |
+| [`structuredOutput.ts`](pi/structuredOutput.ts.md)   | Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer. |
 | [`toolHookExtension.ts`](pi/toolHookExtension.ts.md) | Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook. |
 | [`transcriptItems.ts`](pi/transcriptItems.ts.md)     | Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming. |
 

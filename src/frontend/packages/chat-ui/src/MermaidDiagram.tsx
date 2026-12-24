@@ -11,7 +11,10 @@ let mermaidQueue = Promise.resolve()
 function enqueueMermaidRender(id: string, code: string, theme: ColorScheme): Promise<string> {
   const job = mermaidQueue.then(async () => {
     // Loaded on the first diagram: mermaid is large and most messages have none.
-    const mermaid = (await import("mermaid")).default
+    const [{ default: mermaid }, { math }] = await Promise.all([import("mermaid"), import("@mermaid-js/plugin-math")])
+    await mermaid.registerPlugins([math])
+    // mermaid measures labels on a canvas, which ignores a font that is a CSS variable: pass the family it stands for
+    const font = getComputedStyle(document.body).getPropertyValue("--font-sans").trim()
     const c = theme === "light" ? DIAGRAM_LIGHT : DIAGRAM_DARK
 
     // theme: "base" is the only mermaid theme fully driven by themeVariables; named
@@ -21,7 +24,7 @@ function enqueueMermaidRender(id: string, code: string, theme: ColorScheme): Pro
       startOnLoad: false,
       theme: "base",
       securityLevel: "strict",
-      fontFamily: "var(--font-sans), system-ui, sans-serif",
+      fontFamily: font ? `${font}, system-ui, sans-serif` : "system-ui, sans-serif",
       logLevel: "fatal",
       themeVariables: {
         primaryColor: c.surfaceElevated,

@@ -5,12 +5,14 @@
  *   until the runner ends: a resumed review judges the same state, the outside agent may go on editing meanwhile
  * - A kind of `src/base/job.ts` whose record is the workspace record: the job runs while the state is `reviewing`,
  *   and the runner leaves that state before it gives its lock up
+ * - An approval holds until the worktree or the target changes: a review asked for again meanwhile starts no job, the
+ *   open workspace keeps the approval it has
  * - The outside agent's brief lives in the record's `review`, so a resumed review and the ended one still carry it
  * - Its pid lock, log and reviewer session live under `<factory home>/workspace-reviews/<id>/`
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { git, snapshotCommit } from "../base/git.ts";
+import { git, snapshotCommit, snapshotTree } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
@@ -38,11 +40,34 @@ export const reviewJob: JobKind<WorkspaceRecord> = {
   origin: () => null,
 };
 
-/** Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief` counts as none. */
+type Reviewed = NonNullable<WorkspaceRecord["reviewed"]>;
+
+/** What a review of `tree`, the worktree's state on top of its HEAD, judges now. */
+async function reviewedNow(record: WorkspaceRecord, tree: string): Promise<Reviewed> {
+  const target = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.target}`]);
+  return { tree, target, base: await git(runCommand, record.path!, ["merge-base", "HEAD", target]) };
+}
+
+/** Whether the workspace's last review approved exactly what a new one would judge. */
+function isStillApproved({ review, reviewed }: WorkspaceRecord, now: Reviewed): boolean {
+  if (review?.state !== "done" || review.verdict !== "approve") return false;
+  return reviewed?.tree === now.tree && reviewed.target === now.target && reviewed.base === now.base;
+}
+
+/**
+ * Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`
+ * counts as none. Answers the open workspace as it is while its approval still holds.
+ */
 export async function startReview(id: string, brief: string | undefined, env: RunnerEnv): Promise<WorkspaceRecord> {
   const record = await findWorkspace(id);
   requireOpen(record);
   await requireTargetBranch(record);
+  if (isStillApproved(record, await reviewedNow(record, await snapshotTree(runCommand, record.path!)))) {
+    // Read again: a landing or sync may have started meanwhile.
+    const current = await findWorkspace(record.id);
+    requireOpen(current);
+    return current;
+  }
   const givenBrief = nonEmpty(brief);
   const review: WorkspaceRecord["review"] = givenBrief === undefined ? { state: "running" } : { state: "running", brief: givenBrief };
   let reviewing = record;
@@ -52,11 +77,12 @@ export async function startReview(id: string, brief: string | undefined, env: Ru
     cwd: record.repo,
     declare: async () => {
       const snapshot = await snapshotCommit(runCommand, record.path!, `chore: the worktree of workspace ${short(record.id)} under review`);
+      const reviewed = await reviewedNow(record, await git(runCommand, record.repo, ["rev-parse", `${snapshot}^{tree}`]));
       await git(runCommand, record.repo, ["update-ref", reviewSnapshotRef(record.id), snapshot]);
       try {
         reviewing = await updateWorkspace(record.id, (current) => {
           requireOpen(current);
-          return { ...current, state: "reviewing", review };
+          return { ...current, state: "reviewing", review, reviewed };
         });
       } catch (error) {
         await dropReviewSnapshot(record.repo, record.id);
@@ -64,7 +90,7 @@ export async function startReview(id: string, brief: string | undefined, env: Ru
       }
     },
     discard: async () => {
-      await updateWorkspace(record.id, (current) => ({ ...current, state: restingState(current.conflict), review: record.review }));
+      await updateWorkspace(record.id, (current) => ({ ...current, state: restingState(current.conflict), review: record.review, reviewed: record.reviewed }));
     },
   });
   return reviewing;

@@ -98,10 +98,10 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`FileTreeItem`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
+| [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
 | [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×7 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
 | [`Dialog`](components/ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`FileImage`](components/content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
-| [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×5 | ×6 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
 | [`Disclosure`](components/ui/Disclosure.tsx.md#interface-Disclosure) | function | ×4 | ×16 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ElevatedContainer`](components/ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FileTree`](components/ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
@@ -190,8 +190,9 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`PAGE_GAP`](components/content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_GUTTER`](components/ui/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TopBarFit.tsx:47` |
 | [`PAGE_SIDE_GAP`](components/content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
+| [`PDF_OPTIONS`](components/content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
 | [`PICKER_PANEL_RADIUS_PX`](components/ui/CommandPicker.tsx.md#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. | `src/frontend/components/ui/CommandPicker.tsx:24` |
-| [`PdfViewer`](components/content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-462` |
+| [`PdfViewer`](components/content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-463` |
 | [`PreviewControls`](components/ui/CommandPicker.tsx.md#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open… | `src/frontend/components/ui/CommandPicker.tsx:153-156` |
 | [`SIDEBAR_CARD_CLASS`](components/ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:22` |
 | [`TREE_META_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
@@ -349,6 +350,16 @@ A row of rounded pill buttons choosing one of `options`.
 - Without it the pills are plain buttons
 - An option with `close` gets a close button right after its pill
 
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×6 files · ×7 uses
+
+```tsx
+export const PlotElement
+```
+
+Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can
+ override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
+ pan/zoom re-renders its host every frame while the figure stays the same object.
+
 **`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:4-29` · function · ×6 files · ×7 uses
 
 ```tsx
@@ -381,16 +392,6 @@ export function FileImage({ src, name, missingClassName, alt = name, ...props }:
 ```
 
 An `<img>` that shows `MissingFile` once its source fails to load.
-
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×5 files · ×6 uses
-
-```tsx
-export const PlotElement
-```
-
-Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can
- override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
- pan/zoom re-renders its host every frame while the figure stays the same object.
 
 **`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×4 files · ×16 uses
 
@@ -1266,6 +1267,14 @@ export const PAGE_SIDE_GAP
 
 Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
 
+**`PDF_OPTIONS`** · `src/frontend/components/content/pdf/pdfjsWorker.ts:8` · constant · ×1 files · ×1 uses
+
+```ts
+export const PDF_OPTIONS
+```
+
+`options` of every react-pdf `Document`: one object, since a changed identity reloads the document.
+
 **`PICKER_PANEL_RADIUS_PX`** · `src/frontend/components/ui/CommandPicker.tsx:24` · constant · ×1 files · ×1 uses
 
 ```tsx
@@ -1274,7 +1283,7 @@ export const PICKER_PANEL_RADIUS_PX
 
 Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it.
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:75-462` · function · ×1 files · ×2 uses
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:75-463` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PdfViewer({

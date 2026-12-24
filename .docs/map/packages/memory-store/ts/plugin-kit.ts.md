@@ -1,11 +1,11 @@
 # `packages/memory-store/ts/plugin-kit.ts`
 
-The only door through which the repository map and user memory may use the memory-store core.
+The only door through which the repository map, user memory and changelog may use the memory-store core.
 
-Both are built on the core but are kept apart from it. One import surface shows exactly what they depend on: the public library plus a few internal path helpers that are not offered to other packages.
+These three plugins are built on the core but are kept apart from it. One import surface shows exactly what they depend on: the public library plus a few internal path helpers that are not offered to other packages.
 
 Provides:
-- The library's public surface and the store's path helpers, for the two plugins
+- The library's public surface and the store's path helpers, for the plugins
 
 Invariants:
 - A plugin imports the core only through this file; `plugin-kit.test.ts` fails on any import that goes around it

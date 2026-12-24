@@ -9,12 +9,14 @@ Consumes:
 - Thread stores for secret requests, UI-only parts, tool status and configuration
 - The owner's allow list of secrets that may be resolved by name
 - The plugins of the projects a workspace folder belongs to, run by the plugin service
+- Review, merge and hold of a thread's workspace, through `lib.thread_workspaces`
 
 Provides:
 - Secret requests that wait until the user answers, declines or the timeout passes
 - A thread's configuration record, which genai-host reads before every turn
-- Review and merge of the workspace the calling agent works in, with refusals worded so the agent can act on them
-- The agent's changelog entry of its work, passed on for the coming merge
+- The newest version of a widget page the thread showed, which an edit changes
+- Review, merge and hold of the workspace the calling agent works in, with refusals worded so the agent can act on them
+- The agent's changelog entry and its plan for after the merge, passed on with the review
 - Listing and calling the project's plugins for a thread
 
 Invariants:
@@ -30,6 +32,8 @@ Facts:
 - The plain plugin list runs no plugin code; the list with actions starts each plugin's server
 - Plugins are looked up from the workspace's main checkout, so a thread in a worktree gets its project's plugins
 - UI-only parts arrive already masked by genai-host and are stored as sent
+- The review and merge calls answer once the job is started or scheduled; the result reaches the agent later through `lib.workspace_follow_ups`
+- Only a review takes a plan for after the merge; the direct merge takes none and skips review and gates
 - The changelog entry is optional, and a merge called without a body still goes through
 
 ## Directory

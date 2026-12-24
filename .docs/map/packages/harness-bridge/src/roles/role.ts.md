@@ -19,6 +19,7 @@ Facts:
 - The handoff type is carried by a member that never exists at runtime
 - Leaving out `places` in the run input means only the role applies: no global or project settings are read
 - The `beforeTool` hook can only be given when the session is created, which is why hooks are part of the run input
+- What a handoff asked for after the turn cost reaches the caller only through `onHandoffUsage`: no turn's usage holds it
 
 ## Directory
 

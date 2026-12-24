@@ -127,6 +127,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryWave`](domain/factory.ts.md#interface-FactoryWave) | type | ×6 | ×12 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:330` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×6 | ×8 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:61` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×6 | ×7 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:337` |
+| [`PlotFigure`](domain/types.ts.md#interface-PlotFigure) | interface | ×6 | ×7 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:52-56` |
 | [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×6 | ×50 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`ThreadImage`](domain/threads.ts.md#interface-ThreadImage) | interface | ×6 | ×9 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:233-236` |
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `&lt;slug>`. | `src/frontend/lib/domain/architecturePaths.ts:8` |
@@ -140,7 +141,6 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FileTreeNode`](domain/files.ts.md#interface-FileTreeNode) | type | ×5 | ×12 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
 | [`ModelProvider`](domain/types.ts.md#interface-ModelProvider) | type | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:193` |
 | [`NestedToolCall`](domain/threads.ts.md#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:245-253` |
-| [`PlotFigure`](domain/types.ts.md#interface-PlotFigure) | interface | ×5 | ×6 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:52-56` |
 | [`RootDiffFiles`](domain/files.ts.md#interface-RootDiffFiles) | type | ×5 | ×7 |  | `src/frontend/lib/domain/files.ts:51` |
 | [`UiPart`](domain/threads.ts.md#interface-UiPart) | type | ×5 | ×14 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:310` |
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×5 | ×5 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:10` |
@@ -564,6 +564,14 @@ export type OutgoingImage
 
 An image the user attaches to a message, its bytes base64-encoded.
 
+**`PlotFigure`** · `src/frontend/lib/domain/types.ts:52-56` · interface · ×6 files · ×7 uses
+
+```ts
+export interface PlotFigure
+```
+
+Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior.
+
 **`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×6 files · ×50 uses
 
 ```ts
@@ -655,14 +663,6 @@ export interface NestedToolCall
 ```
 
 A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept.
-
-**`PlotFigure`** · `src/frontend/lib/domain/types.ts:52-56` · interface · ×5 files · ×6 uses
-
-```ts
-export interface PlotFigure
-```
-
-Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior.
 
 **`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:51` · type · ×5 files · ×7 uses
 

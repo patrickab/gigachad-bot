@@ -2,13 +2,14 @@
 
 The background service that runs Pi agent sessions and serves them to applications over a local socket.
 
-Pi is a coding agent that runs as one process per session. This service owns those processes in a detached process of its own, so sessions keep running when the application that started them goes away, and several clients can follow the same session. The harness-bridge client for Pi launches it and calls its methods. One service runs per state directory.
+Pi is a coding agent whose sessions each run in a Pi process. This service owns those processes in a detached process of its own, one service per state directory, so sessions keep running when the application that started them goes away and a client that reconnects misses nothing. The harness-bridge client for Pi launches it and calls its methods.
 
-The server accepts connections and offers shared basics: an event log on disk, a writer lock per session and stop hooks. Each feature, such as forking or search, is an operation group that registers its methods there and hooks into the shared session state. A message goes through turn control to the session state, which takes the writer lock, gets a Pi process and sends the turn; the live session turns Pi's event stream into transcript events, which the event log stores and replays to clients that reconnect. Conversations live only in Pi's session files, while agent setups, marks, tool gates and running turns are files in the state directory and pending messages are lost on a restart. After a crash, `lifecycle.ts` ends every turn that was cut off before any client is answered.
+The server offers shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers its methods there. A message goes through turn control to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations live only in Pi's session files; agent setups, marks, tool gates and running turns are files in the state directory, while pending messages and open dialogs are held in memory and lost on a restart. After a crash, `lifecycle.ts` ends every turn that was cut off before any client is answered.
 
 ## Boundaries
 
-- Session files are written only inside the session writer lock; it is not reentrant and refuses a session that a Pi outside the service holds
+- The service writes a session file only inside that session's writer lock or through the Pi process that already has the session open
+- The writer lock is not reentrant; it refuses a session that a Pi outside the service holds, except for callers that lock by bare session id
 - Clients reach the service only through the socket protocol, whose three core methods never change shape
 - The server knows nothing of sessions: session features register with it, never the other way round
 - Only the Pi part of harness-bridge imports from this directory
@@ -28,7 +29,7 @@ The server accepts connections and offers shared basics: an event log on disk, a
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`btw.ts`](service/btw.ts.md)                           | Operation group of `btw` and `handoff` (which `engine.ts` asks through `btw`): one question to the session's model with… |
+| [`btw.ts`](service/btw.ts.md)                           | Asks a Pi session's model a side question with the session's whole context, without adding to its conversation. |
 | [`checkpoints.ts`](service/checkpoints.ts.md)           | Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn. |
 | [`commands.ts`](service/commands.ts.md)                 | Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name. |
 | [`contextEdits.ts`](service/contextEdits.ts.md)         | Declares that Pi sessions report folded and pruned context as transcript items. |

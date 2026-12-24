@@ -99,7 +99,7 @@ Facts:
 | [`kindOf`](#interface-kindOf) | function | ×7 | ×10 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
 | [`extOf`](#interface-extOf) | function | ×6 | ×8 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`relativeIn`](#interface-relativeIn) | function | ×6 | ×9 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
-| [`appPath`](#interface-appPath) | function | ×5 | ×7 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
+| [`appPath`](#interface-appPath) | function | ×5 | ×8 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
 | [`shortPath`](#interface-shortPath) | function | ×5 | ×6 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`trimSlash`](#interface-trimSlash) | function | ×4 | ×12 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×3 | ×4 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
@@ -171,7 +171,7 @@ export function relativeIn(base: string, path: string): string
 
 <a id="interface-appPath"></a>
 
-**`appPath`** · `src/frontend/lib/paths.ts:31-33` · function · ×5 files · ×7 uses
+**`appPath`** · `src/frontend/lib/paths.ts:31-33` · function · ×5 files · ×8 uses
 
 ```ts
 export function appPath(path: string): string

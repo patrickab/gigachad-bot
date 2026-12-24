@@ -6,14 +6,15 @@ Entry: The wave runner process: `bun wave-runner.ts <wave id>`, spawned detached
 A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge. It also starts waves queued behind this one, keeps the target branch synced into the wave, and lands the finished plan.
 
 Consumes:
-- The wave's log is the only input that decides the next step; the poke marker only wakes the loop
+- The wave's log, which decides the next step; the poke marker only wakes the loop
 - The wave's lock, taken here or handed over by the poke that spawned the process (waited for up to 10 s)
-- The plan, stats, Pi and action areas above wave/: as the process's composition root it hands their functions to the stage modules, which may not import them
+- The plan, stats, Pi and action areas above wave/: as the process's composition root it hands their functions to the stage modules, which lie below them
 
 Provides:
 - One runner per wave: it holds the wave's lock while it drives and exits 0 when another process holds it
 - A wave blocked by gates is retried once its repository target or its own target is proven green
 - A wave stacked on a cancelled wave is cancelled, its work first, so a runner dying in between repeats the step
+- Limits its steps ran into are recorded as timeout events in the wave's log
 
 Invariants:
 - A stopping runner records no stage change, so the next runner repeats that step from its start: every step must be repeatable
@@ -27,9 +28,10 @@ State:
 Facts:
 - A step that throws is logged and tried again after the next poke or poll; only a removed wave ends the process
 - A failed target sync, green-target retry or plan report is only logged and never stops the wave's own step
-- While a review runs, the log is polled every 250 ms and the running commands are killed once the wave leaves the reviewing stage
+- While the final review runs, the log is polled every 250 ms and the running commands are killed once the wave leaves the reviewing stage
+- The orchestrator's changelog entry is written at the start of the merging stage, before the merge itself
 - A final wave waits instead of resting while its plan's landing is held up by uncommitted files in the target's checkout, because nothing would poke it
-- FACTORY_WAVE_POLL_MS shortens or lengthens the 10 s poll and is meant for tests only
+- FACTORY_WAVE_POLL_MS changes the 10 s poll and is meant for tests only
 
 ## Directory
 

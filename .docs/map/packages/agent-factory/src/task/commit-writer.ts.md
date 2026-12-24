@@ -2,7 +2,7 @@
 
 Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 
-When an outside agent's workspace (a long-lived worktree the factory did not build in) lands, there is no coder to ask for a commit message. This starts one fresh committer agent on the diff and returns its message, or nothing, in which case the caller falls back to a plain title.
+When a workspace (a long-lived branch and folder for an agent outside the factory) lands, there is no factory coder to ask for a commit message. This starts one fresh committer agent on the diff and returns its message, or nothing, in which case the caller falls back to a plain title.
 
 Consumes:
 - A pi-slot (a leased agent folder) the caller holds, already at a detached checkout of the change
@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - One committer run per call: a validated commit message or null, plus the launch and usage for cost accounting
+- The message carries the change's changelog entry when the agent wrote one below it
 
 Invariants:
 - A message is returned only from a run that settled, was not cancelled, edited no file and did not end on a rate limit

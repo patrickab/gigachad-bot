@@ -5,7 +5,7 @@ Operations of one task: start, retry, cancel, route messages, end rounds, merge;
 A task's coder runs either inside Pi or as a thread on the agent engine. Both hosts call these operations, so a task behaves the same whichever runs it. They tie the round pipeline to git, the task's log and the wave (a group of tasks merged together) it belongs to.
 
 Consumes:
-- A host adapter for everything host-specific: writing log entries, messaging the coder, idle state, the task's wave
+- A host adapter for everything host-specific: writing log entries, messaging the coder, idle state, the task's wave, setting its title
 - `factory.yaml` and the coder prompt as they stand at the task's base commit, read once per run
 - The JSON payload of `/factory start` and the wave reviewer's verdict in `/factory reviewed`
 
@@ -18,16 +18,19 @@ Provides:
 Invariants:
 - Every log entry goes through `record`, which updates the snapshot with the same reducer; an entry appended past it leaves the snapshot wrong
 - A wave's refusal to merge is asked right before the merge: nothing may reach the wave's branch once its review began
-- Only a task outside a wave pushes its target, runs `hooks.after_land`, renders the module map and triggers the sync of dependent worktrees
+- Only a task outside a wave pushes its target, runs `hooks.after_land`, renders the module map, writes a changelog entry and triggers the sync of dependent worktrees
 - A verdict applies only while the task is `reviewing` in the named round, so a repeated delivery changes nothing
 
 State:
 - The snapshot, the run's config files and the command runner of one session live in memory in `TaskSession`; the log is the lasting copy
 
 Facts:
-- Entries reach the session file only once a message exists, so the start checks payload, config and model before it records the first entry
+- The start checks payload, git, config and model before its first entry; a failure while the first message is built comes after the task is recorded `running` and is only returned as an error
 - The answer to an open question continues the same round without a rebase; every other message to a resting task commits the worktree and rebases it first
 - A task on a stack commit (built on another task's unmerged work) is not rebased when a run opens: only its merge takes it off the stack
+- The coder is asked for a commit message when the title is not conventional, on a follow-up run after a merge, or, outside a wave, whenever the repository keeps a changelog
+- Files changed since the commit message was asked for void the answer: the round's steps run again
+- The coder's commit subject becomes the title of a task launched with a plain-words title, unless the task already merged once
 - When git cannot tell whether an interrupted merge landed, the task ends `blocked` with an `infra:` reason, since a retry could repeat a landed merge
 - A failed map render or an `after_land` hook that does not start never undoes the merge: the task stays `done` and its reason names the cause
 - The main checkout's `git status` is recorded at the start, so work a coder left there by mistake blocks the task instead of ending it done

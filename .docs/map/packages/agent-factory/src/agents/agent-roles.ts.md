@@ -5,26 +5,29 @@ Defines for each agent role its prompt parts, its allowed tools and factory acti
 This is the one table behind every role list of the factory: coder, documenter, reviewer, scout, orchestrator, architect and committer. Launchers read it to compose an agent's first context, and the tool filter reads it to decide what a role's model may see. The user's own supervising Pi has a separate tool list here.
 
 Consumes:
-- Fixed prompt texts and the headings' inputs supplied by launchers
+- Fixed prompt texts, and the named inputs launchers supply under the headings set here
 - The agent configuration: which extensions load, which reading tools are added and which tools stay hidden
 
 Provides:
 - The order and headings of every role's system prompt and first message
 - The tools and `factory` actions each role, and the supervisor, may use
 - The command-line flags that start a factory Pi with only the factory's extensions and no context files, skills, prompts or themes
+- The one prompt cache retention of every agent, from which the cold resume scan derives the cache lifetime
 
 Invariants:
 - A role has the `factory` tool exactly when it has at least one action
-- A read-only role's system prompt starts with its role file's text and the shell rules, the part an engine thread gets from the role file itself
+- The system prompt of a read-only role with a shell starts with its role file's text and the shell rules, the part an engine thread gets from the role file itself
 - The module imports at run time only `node:`, the prompts and the settings, because the scout runner, the coder's Pi and the slot host load it
-- Every text part must be an exported constant of the prompts module: composing looks up its name and throws otherwise
+- Every fixed text part must be an exported constant of the prompts module: composing looks up its name and throws otherwise
 
 Facts:
 - Tool names are literals because the modules registering them import the launchers, which import this module
 - Roles that see every loaded tool still never see the context-pruning tools; only the orchestrator gets those
+- The scout tool in the coder's and documenter's list serves their engine threads only: a coder's Pi loads none
 - A coder's or documenter's repository role prompt arrives as a section added by the Pi extension, not from this table
 - The scout's plan value names its map store, not its plan, so its runner passes the plan of its run facts explicitly
-- The committer has no extension and no shell: the diff is in its prompt
+- The committer has no extension, no shell and no shell rules in its prompt: the diff is in its first message
+- The supervisor's Pi loads the plugin without the visibility filter, and its `factory` tool leaves out repair actions that stay callable
 
 ## Directory
 

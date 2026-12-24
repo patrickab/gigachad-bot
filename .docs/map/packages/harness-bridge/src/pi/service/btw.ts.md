@@ -1,6 +1,28 @@
 # `packages/harness-bridge/src/pi/service/btw.ts`
 
-Operation group of `btw` and `handoff` (which `engine.ts` asks through `btw`): one question to the session's model with…
+Asks a Pi session's model a side question with the session's whole context, without adding to its conversation.
+
+Lets an app get a commit message, a title or a handoff of the work from the agent that did it, cheaply, because the context is already in the provider's prompt cache. The session's own Pi process asks the model through the engine's extension; this module sends it the question and turns the answer into a result.
+
+Consumes:
+- The engine's Pi extension, which asks the model and writes the answer to a file
+- The shared session state, for the running Pi process or a newly started one
+
+Provides:
+- The side question and, through it, the handoff of the Pi engine
+- The answer's token usage, which no turn or session counts
+
+Invariants:
+- The writer lock is held only while an idle session's Pi process starts, so a turn can start while the question is answered
+
+State:
+- One answer file per question under `btw/` in the state directory, removed once read; leftovers are deleted when the service starts
+
+Facts:
+- A model that calls a tool instead of answering gives `failed` with `tool_call`; the question tells it not to, and the tool never runs
+- A Pi process that ends while it answers (idle close, a new setup, a crash) gives `failed`, not a rejection
+- A schema that does not compile and a Pi process that cannot be started reject the call instead
+- An answer cut off early fails with `error`, also when text had arrived
 
 ## Directory
 

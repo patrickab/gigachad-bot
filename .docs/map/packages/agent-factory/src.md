@@ -48,7 +48,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`cli.ts`](src/cli.ts.md)                         | The `factory` command: runs any factory action from the shell and answers as text or JSON. |
 | [`core.ts`](src/core.ts.md)                       | The factory's public programming interface: the one module clients import to run factory actions. |
 | [`release.ts`](src/release.ts.md)                 | Promotes, rolls back and reports releases: which built version of the factory this machine actually runs. |
-| [`test-preload.ts`](src/test-preload.ts.md)       | Test setup loaded before every test file, keeping tests away from the machine's real factory, memory and systemd. |
+| [`test-preload.ts`](src/test-preload.ts.md)       | Test setup loaded before every test file: keeps tests off the machine's real factory and ends what they leave behind. |
 
 ## Entry points
 

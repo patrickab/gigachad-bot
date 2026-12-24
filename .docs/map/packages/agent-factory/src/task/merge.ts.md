@@ -2,13 +2,14 @@
 
 Merges finished work into its target branch: commit, bring the target in, run merge gates, move the branch safely.
 
-The last step of a passed task, and also how waves, plans and workspaces land. Several may finish at once, so merges queue and run their gates one at a time, and the target moves only when it still is where the gates saw it. Callers get a result that says what to do next: conflicts, failing gates and stale notes go back to an agent instead of being errors.
+The last step of a passed task, and also how waves, plans and workspaces land. Several may finish at once, so merges queue and run their gates one at a time, and the target moves only when it still is where the gates saw it. Callers get a result that says what to do next: conflicts, failing gates and stale notes are results of their own, not errors.
 
-A merge commits and squashes the task's work, rebases onto the target or merges it in, waits for its turn, checks notes and conflict markers, runs the gates and then moves the target through `move-target.sh`. If the target moved meanwhile it starts over from bringing it in, up to three attempts.
+A merge commits and squashes the task's work, rebases onto the target or merges it in, waits for its turn, checks notes and conflict markers, runs the gates, renders the module map and changelog into the commit where asked, and then moves the target through `move-target.sh`. If the target moved meanwhile it starts over from bringing it in, up to three attempts.
 
 Consumes:
-- The repository's factory config: merge gates, protected paths, after-merge hooks, whether to render the map
+- The repository's factory config: merge gates, protected paths, after-merge hooks, whether to render the map and `CHANGELOG.md`
 - The gate runner, and repo-map for stale notes and the rendered module map
+- memory-store's changelog, for the text of `CHANGELOG.md` and the repository's changelog log
 - The exit codes and output of `move-target.sh`
 
 Provides:
@@ -17,11 +18,12 @@ Provides:
 - Saving a dead or stopped task's uncommitted work on its branch before its folder is reused
 - Notice of the irreversible step right before it, so a resume can tell whether it happened
 - One merge fact per landed task, with changed lines per file
+- Changelog entries of a landing on the repository's default branch, in its log and, where configured, in `CHANGELOG.md`
 
 Invariants:
 - The target only ever fast-forwards or is compare-and-swapped; it never moves to a commit that lacks its current tip
-- The landed tree is the gated one, but for rendered map pages, which no gate judges
-- A branch with merge commits of its own, or one whose commits must be kept, is never rebased: the target is merged in
+- The landed tree is the gated one, but for rendered map pages and the changelog, which no gate judges
+- A branch with merge commits of its own, or one whose commits must be kept, is never rebased unless it sits on a stack commit: the target is merged in
 - No git step leaves a checkout half merged: uncommitted changes that do not apply back are restored on the earlier commit and the step fails
 - A cancel ends waits but never cuts the branch move itself
 
@@ -35,7 +37,10 @@ Facts:
 - After-merge hooks run only when the target is checked out in the primary checkout and a lockfile changed; a failing one is reported on a merge that stays landed
 - A rebase that stopped with every conflict resolved by git's rerere is continued here instead of being called a conflict
 - An open rebase found at the start fails the merge and is never aborted: it may hold the coder's resolution
-- A failed map render does not stop the landing; a rendered commit that did not land is dropped again
+- A failed map or changelog render does not stop the landing, and neither stops the other; a rendered commit that did not land is dropped again
+- The render replaces the tip commit, but is a child commit when the branch's commits must stay reachable, as other repositories pin them
+- The changelog log is written after the move: a process that dies in between leaves the entry out of the log
+- Changelog entries of a landing on any branch but the default one are dropped here
 - The factory's own commits skip commit hooks and signing
 
 ## Directory

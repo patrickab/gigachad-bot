@@ -2,18 +2,19 @@
 
 Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders.
 
-Each wave with a goal has one orchestrator session, resumed for every turn. The wave's runner calls it to plan the wave, to answer a coder's question, to rule on a blocked task or a rejected wave, and to pass changes on while the wave builds. Every turn first tells the agent what happened since its last one; planning, ruling and relay turns can end with a structured closing that the plan report reads.
+Each wave with a goal has one orchestrator session, resumed for every turn. The wave's runner calls it to plan the wave, to answer a coder's question, to rule on a blocked task or a rejected wave, to pass changes on while the wave builds, and to write the changelog entry once the review passed. Every turn first tells the agent what happened since its last one; planning, ruling and relay turns can end with a structured closing that the plan report reads.
 
 Consumes:
 - A pi-slot (a pooled working folder) at the wave branch's tip as the turn starts, with the wave's cross-repository dependencies linked
-- The plan's memory store: contracts and scout reports; the plan document itself is fetched by the runner and passed in
+- The plan's memory store: contracts and the list of scouts with their report paths; the plan document itself is fetched by the runner and passed in
 - The repository map at the wave's base: its index goes into the system prompt, the views of the directories the goal names into the brief
-- The wave's log and sync records, for what the orchestrator was not told yet
+- The wave's log, its sync records and its coders' sessions, for what the orchestrator was not told yet
 - A closing recorder handed down by the runner entry, because orchestration_done's effect lives in pi/
 
 Provides:
 - A planning turn whose brief holds the goal, tasks, contracts, plan document, running work and scouts
 - The turns for a coder's question, for a ruling and for relaying changes to a building wave
+- The changelog entry of a reviewed wave, empty when the orchestrator gave no usable one
 - The list of untold items, which also tells the runner whether a relay turn has something to say
 - The names of the environment values and of the turn lock that the orchestrator's tools and the views rely on
 
@@ -26,12 +27,14 @@ Invariants:
 
 State:
 - The orchestrator directory of the wave: the session, brief.md and the turn lock
-- Launches, told marks and a relay turn's closing are events in the wave's log
+- Launches with what each turn works on, told marks and a relay turn's closing are events in the wave's log
 
 Facts:
+- Only a planning turn reports the files it changed to its caller; ruling, relay, answer and changelog turns drop that information
 - A goal that names no file or directory of the map runs on the huge tier instead of the repository's orchestrator tier
 - On the engine orchestration_done is no tool: the thread ends with its parameters as a structured answer, and the prompt's last line says so because the role text is shared with Pi
 - An answer turn on the engine uses its own ending, which nothing reads
+- On the engine the changelog entry is first asked outside the conversation, without the turn lock or a launch event, so later turns pay nothing for it; a normal turn runs only when that gives none
 - A closing the recorder refuses is logged and the turn counts as unclosed; other errors propagate
 - A coder's handoff is told as soon as its report holds one, while its checks and review still run; a done task without one is told as having no handoff
 - A handoff's time is taken from the first report, so later rounds do not restart how long it has waited

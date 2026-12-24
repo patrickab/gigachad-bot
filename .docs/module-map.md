@@ -148,7 +148,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │       ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
 │   │       ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │       ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
-│   │       └── workspace.ts                      The agent tools that have a thread's finished work reviewed and merged, or merged at once without checks.
+│   │       └── workspace.ts                      The agent tools that have a thread's finished work reviewed and merged, merged at once, or its coming merge held.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
 ├── package.json                                  Joins genai-host and everything under packages/ into one bun workspace with a shared lockfile.
 ├── packages/                                     Self-contained packages the app builds on: agent factory, agent control, model calls and stored knowledge.
@@ -303,7 +303,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   └── tool-failures.ts              Records every failed tool call of the factory's agents and the supervisor, and reads those logs back.
 │   │   │   ├── task/                             Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
 │   │   │   │   ├── commit-writer.ts              Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
-│   │   │   │   ├── commitmsg.ts                  Defines the rules for commit messages the factory lands with: format, limits, prompts, parsing and fallback.
+│   │   │   │   ├── commitmsg.ts                  Defines the rules for the factory's commit messages and changelog entries: format, limits, prompts, parsing, fallback.
 │   │   │   │   ├── core-test-kit.ts              Shared test kit for the factory's process tests: temporary git repos, a scripted fake Pi agent and helpers.
 │   │   │   │   ├── gates.ts                      Runs a repository's gate commands (checks such as tests and lint) on a worktree and decides pass, flaky or fail.
 │   │   │   │   ├── land-hook.ts                  Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
@@ -327,7 +327,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── thread-task.ts                Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge.
 │   │   │   │   ├── tool-outbox.ts                Hands a thread coder's notes and questions to the task runner through a file, and checks both.
 │   │   │   │   └── worktree-sync.ts              Merges a moved target branch into a running coder's worktree and blocks its writes outside that worktree.
-│   │   │   ├── test-preload.ts                   Test setup loaded before every test file, keeping tests away from the machine's real factory, memory and systemd.
+│   │   │   ├── test-preload.ts                   Test setup loaded before every test file: keeps tests off the machine's real factory and ends what they leave behind.
 │   │   │   ├── views/                            Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table.
 │   │   │   │   ├── agent-view.ts                 Cleans paths and long ids out of text shown to agents and words factory errors with a way out.
 │   │   │   │   ├── brainstorm-answer.ts          Builds the brainstorm answer: its records plus a graph linking them to the plans, waves, tasks and agents they led to.
@@ -350,7 +350,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── review-preview.ts             Starts a running preview of the app around a wave's final review so the reviewer can check the UI in a browser.
 │   │   │   │   ├── role-figures.ts               Computes per agent role how a wave went: lines changed, tasks cut, review findings and tokens per report.
 │   │   │   │   ├── scout-caller.ts               Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session.
-│   │   │   │   ├── wave-build.ts                 Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns
+│   │   │   │   ├── wave-build.ts                 Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns.
 │   │   │   │   ├── wave-cancel.ts                Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state
 │   │   │   │   ├── wave-declare.ts               Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one
 │   │   │   │   ├── wave-fixes.ts                 Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings
@@ -359,7 +359,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── wave-process.ts               Shared state and tools of the wave runner process: stop signal, stage changes, review worktree, background jobs
 │   │   │   │   ├── wave-proof-gate.ts            Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks
 │   │   │   │   ├── wave-queue.ts                 Runs the queue of waves that wait for other waves: when each may start, on which commit, and why one never can
-│   │   │   │   ├── wave-record.ts                Defines a wave's event log and how its current state is computed from it, with the rules of each stage
+│   │   │   │   ├── wave-record.ts                Defines a wave's event log and how its current state is computed from it, with the rules of each stage.
 │   │   │   │   ├── wave-remove.ts                Deletes a wave's record and tasks, and its branch only when no unmerged work can be lost
 │   │   │   │   ├── wave-retry.ts                 Restarts a blocked or interrupted wave at the right stage, by request or once its target branch passes checks again
 │   │   │   │   ├── wave-review.ts                Takes a built wave through its final checks and review and lands it on the target branch as one commit
@@ -418,7 +418,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   ├── package.json                          Package manifest of harness-bridge: its four public entries, check scripts and dependencies.
 │   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 │   │   │   ├── conformance/                      Shared test kit that every engine adapter must pass to prove it runs coding agents as harness-bridge promises.
-│   │   │   │   ├── btw.ts                        Conformance suite: `handoff` gives a value of its schema, and `btw` answers with text or a typed value and its usage,…
+│   │   │   │   ├── btw.ts                        Conformance tests that asking an agent a side question or for a handoff leaves its conversation unchanged.
 │   │   │   │   ├── capabilities.ts               Conformance tests that operations a harness does not support are refused as unsupported, naming the capability.
 │   │   │   │   ├── checkpoints.ts                Conformance tests for checkpoints: listing them, rewinding a session to one, and forking a session.
 │   │   │   │   ├── commands.ts                   Conformance tests for listing and running a harness's own slash commands in a session.
@@ -462,11 +462,11 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── index.ts                      Public entry of the Pi engine: checks the given directories and connects a program to the Pi service.
 │   │   │   │   ├── launch.ts                     Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
 │   │   │   │   ├── marks.ts                      Stores which Pi sessions are archived or pinned, in one file of the service's state dir.
-│   │   │   │   ├── piExtension.ts                Pi extension the service loads into its Pi processes to mark turns, inject context and rewind conversations.
+│   │   │   │   ├── piExtension.ts                Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions.
 │   │   │   │   ├── piProcess.ts                  Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down.
 │   │   │   │   ├── runHooks.ts                   Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call.
 │   │   │   │   ├── service/                      The background service that runs Pi agent sessions and serves them to applications over a local socket.
-│   │   │   │   │   ├── btw.ts                    Operation group of `btw` and `handoff` (which `engine.ts` asks through `btw`): one question to the session's model with…
+│   │   │   │   │   ├── btw.ts                    Asks a Pi session's model a side question with the session's whole context, without adding to its conversation.
 │   │   │   │   │   ├── checkpoints.ts            Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn.
 │   │   │   │   │   ├── commands.ts               Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name.
 │   │   │   │   │   ├── contextEdits.ts           Declares that Pi sessions report folded and pruned context as transcript items.
@@ -500,7 +500,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── usageMeters.ts            Answers the question for subscription usage meters: plain Pi has none.
 │   │   │   │   │   └── writerLock.ts             Lets only one writer at a time change a session file and refuses sessions open in another Pi.
 │   │   │   │   ├── sessionFile.ts                Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
-│   │   │   │   ├── structuredOutput.ts           Lets a program get JSON of a given schema from a Pi turn: writes the request into the prompt and checks the answer.
+│   │   │   │   ├── structuredOutput.ts           Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer.
 │   │   │   │   ├── toolHookExtension.ts          Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 │   │   │   │   └── transcriptItems.ts            Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming.
 │   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project and per-thread settings.
@@ -528,7 +528,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   └── tsconfig.json                         TypeScript settings for type-checking harness-bridge's source and tests.
 │   └── memory-store/                             Package for what agents remember: file-based memory, the repository map and long-term memory about the user.
 │       ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
-│       ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library and user memory.
+│       ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library, changelog and user memory.
 │       ├── apps/                                 Holds the desktop application of the memory-store package: a Linux window for browsing repository maps.
 │       │   └── repo-map-explorer/                Linux desktop app that shows the repository map explorer of a chosen server in a window of its own.
 │       │       ├── .gitignore                    Keeps the explorer desktop app's build output and generated files out of git.
@@ -546,10 +546,10 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │       ├── src/                          The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
 │       │       │   └── main.rs                   The explorer desktop app itself: opens its one window, guards which pages it shows and keeps its settings.
 │       │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
-│       ├── package.json                          Package manifest of memory-store: its two commands, three library entries, scripts and dependencies.
-│       ├── ts/                                   Stores what agents should remember as plain files, and builds the repository map and the user memory on top of that.
-│       │   ├── changelog/                        ?
-│       │   │   └── index.ts                      Library entry of the changelog plugin, published as `memory-store/changelog`: what each landing of a repository…
+│       ├── package.json                          Package manifest of memory-store: its two commands, four library entries, scripts and dependencies.
+│       ├── ts/                                   Stores agents' memory as plain files, and builds the repository map, user memory and merge changelog on top of it.
+│       │   ├── changelog/                        Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
+│       │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │       │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │       │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
 │       │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
@@ -557,7 +557,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
 │       │   │   ├── index.ts                      Entry of the append-only log part of memory-store.
 │       │   │   └── records.ts                    Append-only logs of typed records: every change is kept as a line and the current state is replayed from it.
-│       │   ├── plugin-kit.ts                     The only door through which the repository map and user memory may use the memory-store core.
+│       │   ├── plugin-kit.ts                     The only door through which the repository map, user memory and changelog may use the memory-store core.
 │       │   ├── render/                           Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync.
 │       │   │   ├── sync.ts                       Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
 │       │   │   └── tree.ts                       Renders a tree of paths as nested bullets with a one-line description each.
@@ -1223,17 +1223,16 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── useWorkspaceDocuments.ts      Lists each project's files and the loose notes for the sidebar, and creates, moves, uploads and deletes them.
 │   │   │   │   ├── useWorkspaceSwitch.ts         Tracks which tab is in front and keeps the previous one visible while the two cross-fade.
 │   │   │   │   ├── useWorktrees.tsx              Lets the user see, pick, create and remove the git worktrees of a mounted repository in the sidebar.
-│   │   │   │   └── workspaceTree.ts              Builds the rows of the sidebar's tree: projects with chats, canvases and files, and code folders with sessions.
+│   │   │   │   └── workspaceTree.ts              Builds the rows of the sidebar's tree: projects with chats, canvases, files and plugins, and code folders with sessions.
 │   │   │   ├── notebook/                         The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim.
 │   │   │   │   ├── NotebookDocument.tsx          Mount point of the notebook editor in a tab: loads it on demand and keeps it alive when the file is renamed.
 │   │   │   │   ├── NotebookEditor.tsx            The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar.
 │   │   │   │   ├── NotebookToolbar.tsx           The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker.
-│   │   │   │   ├── empty.css                     Empty stylesheet that stands in for the Jupyter packages' stylesheets the notebook editor does not use.
-│   │   │   │   ├── markdownRenderer.tsx          Renders markdown cells and outputs of a notebook with the app's own markdown pipeline instead of JupyterLab's.
 │   │   │   │   ├── notebook-theme.css            Gives the notebook editor the app's look: maps app colors and fonts onto JupyterLab's and hides unused chrome.
 │   │   │   │   ├── notebookSync.ts               Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor.
 │   │   │   │   ├── notebookText.ts               Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back.
 │   │   │   │   ├── notebookTextStore.ts          Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in.
+│   │   │   │   ├── outputRenderers.tsx           ?
 │   │   │   │   ├── serviceManager.ts             Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets.
 │   │   │   │   ├── syntaxHighlight.ts            Colors code in notebook cells after the user's Neovim scheme, beyond what JupyterLab's highlighter can tell apart.
 │   │   │   │   ├── turbopack/                    Build-time loaders that let Turbopack bundle the Jupyter packages' stylesheets and icons for the notebook editor.
@@ -1290,7 +1289,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── ThreadTranscript.tsx          Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 │   │   │   │   ├── ThreadView.tsx                The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 │   │   │   │   ├── ThreadWidgets.tsx             Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel.
-│   │   │   │   ├── ThreadWorkspaceControls.tsx   Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions
+│   │   │   │   ├── ThreadWorkspaceControls.tsx   Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions.
 │   │   │   │   ├── VideoPreview.tsx              Shows the video frames a model was given for a pasted video, with their times and the file's metadata
 │   │   │   │   ├── WaveAnalytics.tsx             Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
 │   │   │   │   ├── agentWindow.ts                Lets any view open a factory agent's floating window by the agent's handle, through a React context
@@ -1562,7 +1561,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   ├── public/                               Static files of the web frontend; holds only the web app manifest.
 │   │   │   └── manifest.webmanifest              ?
 │   │   ├── tsconfig.json                         TypeScript settings of the web frontend, including the import aliases for in-repo packages.
-│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, shared setup file and import aliases.
+│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, shared setup file, time limit and import aliases.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 │       ├── agent_sandbox_adapter.py              Lets async backend code run commands and scripts in the blocking native sandbox.
@@ -1796,6 +1795,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 - [`packages/harness-bridge/src/pi/service/main.ts`](map/packages/harness-bridge/src/pi/service/main.ts.md) — Pi service process, launched detached by the engine's client
 - [`packages/harness-bridge/src/tools/index.ts`](map/packages/harness-bridge/src/tools/index.ts.md) — The tool server kit, imported as `harness-bridge/tools`
 - [`packages/memory-store/apps/repo-map-explorer/src/main.rs`](map/packages/memory-store/apps/repo-map-explorer/src/main.rs.md) — The repo-map explorer desktop app
+- [`packages/memory-store/ts/changelog/index.ts`](map/packages/memory-store/ts/changelog/index.ts.md) — Library import `memory-store/changelog`
 - [`packages/memory-store/ts/cli/main.ts`](map/packages/memory-store/ts/cli/main.ts.md) — The `memory-store` command
 - [`packages/memory-store/ts/index.ts`](map/packages/memory-store/ts/index.ts.md) — The memory-store library, imported as `memory-store`
 - [`packages/memory-store/ts/repo_map/analysis/worker.ts`](map/packages/memory-store/ts/repo_map/analysis/worker.ts.md) — Parse worker thread, started by the worker pool
@@ -1806,7 +1806,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 - [`pi-extensions/files.ts`](map/pi-extensions/files.ts.md) — Pi command `/files`
 - [`pi-extensions/tool-server-wake.ts`](map/pi-extensions/tool-server-wake.ts.md) — Pi extension, installed as a user extension of terminal Pi
 - [`redeploy.sh`](map/redeploy.sh.md) — Production deploy
-- [`roles/coding.role.md`](map/roles/coding.role.md.md) — Role `coding`, the default for threads in the Pi tab
+- [`roles/coding.role.md`](map/roles/coding.role.md.md) — Role `coding`, for threads in the Pi tab
 - [`roles/supervisor.role.md`](map/roles/supervisor.role.md.md) — Role `supervisor`
 - [`roles/workbench-canvas.role.md`](map/roles/workbench-canvas.role.md.md) — Role `workbench-canvas`
 - [`roles/workbench-latex.role.md`](map/roles/workbench-latex.role.md.md) — Role `workbench-latex`

@@ -1,27 +1,33 @@
 # `packages/harness-bridge/src/pi/piExtension.ts`
 
-Pi extension the service loads into its Pi processes to mark turns, inject context and rewind conversations.
+Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions.
 
-Pi's session files know messages, not the engine's turns, and Pi offers no direct way to do these things from outside. The service drives this extension through hidden slash commands; the extension writes records into the session file, so the file alone later tells which turn a message belongs to and where a conversation was rewound.
+Pi's session files know messages, not the engine's turns, and the service needs actions that only code inside the Pi process can take. The service drives this extension through hidden slash commands. Most of them write records into the session file, so the file alone later tells which turn a message belongs to and where a conversation was rewound; a side question (`btw`) is answered into a separate file and leaves no record.
 
 Consumes:
-- Pi's extension API: commands, custom entries and messages, session tree navigation, active tools
+- Pi's extension API: commands, custom entries and messages, session tree navigation, active tools, the messages of each model request
 - Commands the service sends as prompts, with a turn key or JSON as argument
 
 Provides:
 - Turn marker, turn-handled, steer and rewind records in the session file
+- The model's answer to a side question, or its error, as JSON in the file the command names
 - The names of the engine's own commands, which are hidden from consumers
 
 Invariants:
 - The record type names must equal those in the transcript mapping; they are repeated because the file cannot import them
 - A command registered here must also be in the engine command set, else consumers see it
 - The turn marker must be sent right before the prompt that starts the turn
+- The `context` handler must run last: an extension with such a handler loaded after this one makes side questions miss its edits and the prompt cache
 
 State:
 - Whether a turn is opening, that is, whether the next message is its first and not a steer
+- The last model request of this process, in memory, which a side question repeats
 
 Facts:
-- The file must stay free of imports: Pi loads it by path into its own process, where this package does not resolve
+- Only types and Pi's own packages may be imported, the latter only while a question is asked: Pi loads the file by path into its own process, where harness-bridge does not resolve, and the service imports it for its constants
+- A side question repeats the session's last request with the same prompt, tools, model and level, so the provider's prompt cache is reused
+- Before the first request of a process, or after a rewind or compaction, the question is built from the session file instead
+- While a run goes on, a side question leaves out messages newer than the last request, since they can hold a tool call without its result
 - A user message that is not the first after a marker is recorded as a steer, just before Pi appends the message
 - The rewind record is what makes a move survive a reload, because Pi takes a file's last line as the current position
 - Rewinding restores the active tools afterwards, since Pi's navigation brings back tools the session may no longer be granted

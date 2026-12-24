@@ -1,5 +1,5 @@
 // Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk
-// request can fail once and succeed moments later. Webpack forgets a failed chunk, so calling `load` again refetches it.
+// request can fail once and succeed moments later. Turbopack forgets a failed chunk, so calling `load` again refetches it.
 
 const ATTEMPTS = 5
 const FIRST_DELAY_MS = 300

@@ -61,7 +61,7 @@ Chats, agent threads, the editor and the factory views all show model output and
 | [`MarkmapDiagram`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`MarkmapViewport`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | interface | ×1 | ×1 | The map's viewport, for a host that moves its camera (e.g. keeps it centered while an embedding canvas zooms). The map… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:36-43` |
 | [`MarkmapViewport`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
-| [`MermaidDiagram`](chat-ui/src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | function | ×1 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block when it fails. Styled by… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:55-83` |
+| [`MermaidDiagram`](chat-ui/src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | function | ×1 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block when it fails. Styled by… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:58-86` |
 | [`MermaidDiagram`](chat-ui/src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:4` |
 | [`PREVIEW_HEAD_CHARS`](chat-ui/src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
 | [`PREVIEW_HEAD_CHARS`](chat-ui/src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | constant | ×1 | ×1 | Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:4` |
@@ -229,7 +229,7 @@ The map is a viewport pinned to its top-left corner, like React Flow.
 
 Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapViewport)
 
-**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:55-83` · function · ×1 files · ×1 uses
+**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:58-86` · function · ×1 files · ×1 uses
 
 ```tsx
 export function MermaidDiagram({ code, theme }: { code: string; theme: ColorScheme })

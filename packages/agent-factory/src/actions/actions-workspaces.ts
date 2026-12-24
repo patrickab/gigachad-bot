@@ -146,13 +146,14 @@ export const WORKSPACES = namespace({
       help: [
         "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})",
         "- `brief`: what the user wanted and which choices were deliberate; the reviewer reads it as intent, never as proof that the code is right, and `review.brief` keeps it. Absent or blank: the reviewer is told there is none",
+        "- While the worktree and the target are as the last review approved them, no new one runs: the answer is the open workspace with that approval",
         "- Judges correctness and robustness, no UI: it opens no preview, the user checks that",
         "- Read-only: the reviewer never edits the worktree",
       ].join("\n"),
       params: { id: WORKSPACE_ID, brief: opt(str({ description: "What the user wanted and which choices were deliberate, for the reviewer" })) },
       mutates: true,
       run: async (params, { env }) => workspaceView(await startReview((await touchWorkspace(params.id)).id, params.brief, env ?? process.env)),
-      view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} under review`),
+      view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} ${workspace.state === "reviewing" ? "under review" : "is still approved"}`),
     }),
     "workspaces.rename": action({
       summary: "Rename the workspace's branch so it says what the work is about",

@@ -49,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresentationWindow`](#interface-PresentationWindow) | function | ×0 | ×0 | One presentation window: `audience` shows the slide alone on black, `presenter` adds the next slide, notes and a timer.… | `src/frontend/features/latex/present/PresentationWindow.tsx:29-91` |
+| [`PresentationWindow`](#interface-PresentationWindow) | function | ×0 | ×0 | One presentation window: `audience` shows the slide alone on black, `presenter` adds the next slide, notes and a timer.… | `src/frontend/features/latex/present/PresentationWindow.tsx:29-93` |
 
 <a id="interface-PresentationWindow"></a>
 
-**`PresentationWindow`** · `src/frontend/features/latex/present/PresentationWindow.tsx:29-91` · function · ×0 files · ×0 uses
+**`PresentationWindow`** · `src/frontend/features/latex/present/PresentationWindow.tsx:29-93` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PresentationWindow({ pdfUrl, role, channel }: PresentParams)

@@ -1,11 +1,11 @@
 # `packages/harness-bridge/src/pi/structuredOutput.ts`
 
-Lets a program get JSON of a given schema from a Pi turn: writes the request into the prompt and checks the answer.
+Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer.
 
-The agent is asked to end its turn with JSON matching the schema. The schema travels inside the user message itself, so the session file alone tells which turn asked for what, and a service started later gives the same result. The request is taken off again wherever the user's message is shown.
+The agent is asked to end its turn with JSON matching the schema. The schema travels inside the user message itself, so the session file alone tells which turn asked for what, and a service started later gives the same result. The request is taken off again wherever the user's message is shown. Side questions and handoffs use the same request and check.
 
 Consumes:
-- The turn's last non-blank assistant text
+- The turn's last non-blank assistant text, or the answer to a side question
 - The JSON Schema validator of the MCP SDK
 
 Provides:
@@ -20,7 +20,7 @@ State:
 - Compiled validators per distinct schema text, kept for the process's life
 
 Facts:
-- Nothing is retried: one invalid final message fails the turn
+- Nothing is retried here: one invalid final message fails the turn; the role runner is what asks again
 - One code fence around the whole answer is accepted; any other text around the JSON makes it invalid
 
 ## Directory

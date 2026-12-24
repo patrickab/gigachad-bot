@@ -46,6 +46,7 @@ class FakeFactory:
         self.landings: list[dict[str, Any]] = []
         self.changelogs: list[dict[str, Any]] = []
         self.review_refusal: FactoryCallError | None = None
+        self.is_still_approved = False
         self.changelog_refusal: FactoryCallError | None = None
         self.land_refusal: FactoryCallError | None = None
         self.views: dict[str, dict[str, Any]] = {}
@@ -85,6 +86,8 @@ class FakeFactory:
             if self.review_refusal is not None:
                 raise self.review_refusal
             self.reviews.append(params)
+            if self.is_still_approved:
+                return dict(view)
             brief = {"brief": params["brief"]} if "brief" in params else {}
             view |= {"state": "reviewing", "review": {"state": "running"} | brief}
         elif action == "workspaces.land":
@@ -289,6 +292,20 @@ def test_an_approved_review_merges_with_its_gates_once_the_agents_turn_completed
     assert "merge starts by itself" in fake_engine.texts[0]
     assert (landings_during_the_turn, shown) == ([], {"kind": "merge", "attempt": None})
     assert factory.landings == [{"id": f"ws-{THREAD}"}]
+
+
+def test_an_approval_whose_merge_was_held_merges_without_a_new_review(client, pool, factory, fake_engine):
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    factory.finish_review("approve", [])
+    _advance(pool, rounds=2)
+    factory.is_still_approved = True
+    _start_review(pool)
+    _advance(pool, rounds=3)
+
+    assert "merge starts by itself" in fake_engine.texts[-1]
+    assert factory.landing_count == 1
 
 
 @pytest.mark.parametrize("is_told_first", [False, True], ids=["during-the-review", "after-its-result"])

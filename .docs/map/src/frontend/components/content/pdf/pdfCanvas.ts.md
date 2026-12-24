@@ -37,7 +37,7 @@ Facts:
 | [`RenderTask`](#interface-RenderTask) | type | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfCanvas.ts:8` |
 | [`mapCanvasToDevicePixels`](#interface-mapCanvasToDevicePixels) | function | ×1 | ×1 | Size the canvas to exactly bitmap / DPR so every bitmap pixel lands on one device pixel. | `src/frontend/components/content/pdf/pdfCanvas.ts:35-39` |
 | [`releaseCanvas`](#interface-releaseCanvas) | function | ×1 | ×2 | Free a canvas' bitmap and hide it. | `src/frontend/components/content/pdf/pdfCanvas.ts:42-47` |
-| [`renderPlaceholder`](#interface-renderPlaceholder) | function | ×1 | ×1 | Rasterize a page at PLACEHOLDER_WIDTH into a scratch canvas, `onRenderTask` hands out the task for cancelling. | `src/frontend/components/content/pdf/pdfCanvas.ts:62-75` |
+| [`renderPlaceholder`](#interface-renderPlaceholder) | function | ×1 | ×1 | Rasterize a page at PLACEHOLDER_WIDTH into a scratch canvas, `onRenderTask` hands out the task for cancelling. | `src/frontend/components/content/pdf/pdfCanvas.ts:62-73` |
 | [`showPlaceholder`](#interface-showPlaceholder) | function | ×1 | ×2 | Draw `source` into `target` scaled down to at most PLACEHOLDER_WIDTH px wide, and show it. | `src/frontend/components/content/pdf/pdfCanvas.ts:50-59` |
 | [`useDevicePixelRatio`](#interface-useDevicePixelRatio) | function | ×1 | ×1 | Live `window.devicePixelRatio`, it changes with browser zoom and when moving between monitors. | `src/frontend/components/content/pdf/pdfCanvas.ts:26-28` |
 
@@ -74,7 +74,7 @@ Free a canvas' bitmap and hide it.
 
 <a id="interface-renderPlaceholder"></a>
 
-**`renderPlaceholder`** · `src/frontend/components/content/pdf/pdfCanvas.ts:62-75` · function · ×1 files · ×1 uses
+**`renderPlaceholder`** · `src/frontend/components/content/pdf/pdfCanvas.ts:62-73` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renderPlaceholder(pdf: PdfDocument, pageNumber: number, onRenderTask: (task: RenderTask | null) => void): Promise<HTMLCanvasElement>

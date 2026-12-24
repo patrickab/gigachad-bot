@@ -2,24 +2,28 @@
 
 Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml
 
-A repository must be registered and carry a `factory.yaml`, the file with its checks and settings, before the factory works on it. These actions serve that setup, including a drafted file for a repository that has none.
+A repository is registered with the factory and described by its `factory.yaml`, the file with its checks and settings. These actions serve that setup, including a drafted file for a repository that has none, and also show what each merge changed on a repository's default branch.
 
 Consumes:
 - The committed `factory.yaml` on the repository's default branch, for settings
 - The working copy's `factory.yaml` in the primary checkout, for the file itself
+- The machine's changelog store of the repository, for the list of merges
 
 Provides:
 - Settings as stored, resolved over the defaults, and the defaults alone, with the commit they came from
 - A checked write of `factory.yaml` that is never committed
+- The newest 200 merges the factory made on this machine, as markdown grouped by day
 
 Invariants:
 - Text that is no valid factory.yaml is never written, an existing file is replaced only on request, and the repository must be registered
+- A path inside a repository always stands for its primary checkout, which is what gets registered, read and written
 
 Facts:
 - Setting settings is always refused: it stays declared only because clients read its parameters
 - Reading the file and reading the settings can disagree, since one reads the working copy and the other the committed default branch
 - A written factory.yaml has no effect on the settings answer until it is committed on the default branch
 - Setting the models replaces the whole list
+- The merge list does not depend on the repository's `changelog` key, which only decides whether merges are also committed to CHANGELOG.md
 
 ## Directory
 

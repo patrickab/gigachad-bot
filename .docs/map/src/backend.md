@@ -4,19 +4,20 @@ The Python web server behind the app: its web API, access checks, live sync and 
 
 The frontend reaches stored data, host files, agents and the agent factory through this server. The app has no login of its own: Tailscale, the private network in front of it, names the user in request headers, and anything that runs code on the host also needs a granted host permission.
 
-`server.py` runs in every worker process; at start it updates the database schema and starts the background work. A request passes the origin and identity checks and reaches a route in `routes/`, which leaves most of the work to the backend's libraries. Notebook kernels and plugin servers run in two separate processes (`jupyter_service.py`, `plugin_service.py`), so they survive a backend reload; the workers reach them over local sockets. `sync.py` passes database change notifications on to a user's open tabs. `preview_gate.py` is a server of its own that lets only the owner's browser reach the running app copy of a factory task.
+`server.py` runs in every worker process; at start it updates the database schema and starts the background work. A request passes the origin and identity checks and reaches a route in `routes/`, which leaves most of the work to the backend's libraries. Notebook kernels and plugin servers run in two separate processes (`jupyter_service.py`, `plugin_service.py`), so they survive a backend reload; the workers reach them over local sockets. `sync.py` passes database change notifications on to a user's open tabs. `preview_gate.py` is a server of its own on a separate origin: it lets only logins with the host permission reach the running app copy of a factory task.
 
 ## Boundaries
 
 - The backend listens on the local machine only, behind Tailscale Serve: the identity headers are trustworthy only then
 - The Jupyter and plugin services check no access themselves: only the workers may call them
+- A factory preview runs an agent's code, so it must never share an origin with the real backend or receive identity headers
 
 ## Where to change
 
 - Add or change an API address: `src/backend/routes`, `src/backend/server.py`
 - Change who counts as a user or may act on the host: `src/backend/identity.py`
 - Change which web pages may call the backend: `src/backend/server.py`, `src/backend/websocket_origin.py`
-- Change compression, caching or how library errors become HTTP answers: `src/backend/http_plumbing.py`, `src/backend/routes/upstream.py`
+- Change compression, caching or how library errors become HTTP answers: `src/backend/http_plumbing.py`, `src/backend/routes/upstream.py`, `src/backend/server.py`
 
 ## Parent
 

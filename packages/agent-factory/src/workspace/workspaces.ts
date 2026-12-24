@@ -47,6 +47,8 @@ export interface WorkspaceRecord {
   conflictFiles?: string[];
   lastLand: WorkspaceView["lastLand"];
   review: WorkspaceView["review"];
+  /** What `review` judges: the worktree's tree, open work included, the target's commit and their merge base; absent in a record of an older release. */
+  reviewed?: { tree: string; target: string; base: string };
   commitMessage?: WorkspaceView["commitMessage"];
   /** The changelog entry the workspace's agent wrote for its landing (`workspaces.changelog`). */
   changelog?: string;
@@ -128,7 +130,7 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
 
 /** The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
-  const { costs, announcesTurns: _, conflictFiles: __, ...fields } = record;
+  const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, ...fields } = record;
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
   return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), releasesAt: null, cost };
 }

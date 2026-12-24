@@ -1,16 +1,17 @@
 # `roles/coding.role.md`
 
 Base role of gigachad's interactive agent threads: default model, tools, skills and Pi extensions.
-Entry: Role `coding`, the default for threads in the Pi tab
+Entry: Role `coding`, for threads in the Pi tab
 
 A role file tells harness-bridge, which launches agents, how to set up a thread. This one serves the Pi tab's coding threads, and every other role in the folder includes it and changes only what differs.
 
 Consumes:
-- The global place file (`~/.config/agents/place.md`) and the project's, which add home files, skills and AGENTS.md
-- pi-context-prune installed under `~/.pi/agent/git`
+- The global place file (`~/.config/agents/place.md`) and the project's (`.agents/place.md`), which add home files, skills, user extensions and AGENTS.md
+- pi-context-prune installed under `~/.pi/agent/git`, and its settings in the agent directory
 
 Provides:
 - Threads on the `pi-bare` harness that work in their own factory workspace when the repository is registered with the factory
+- gigachad's own tools for the agent, among them the browser, secrets, user memory and the review and merge of its workspace
 
 Invariants:
 - The body stays empty: gigachad adds no prompt of its own
@@ -20,6 +21,9 @@ Facts:
 - A tool or extension added here reaches every including role unless that role hides it
 - Only this role remembers: the including roles hide the user memory tools and prompt block
 - The plugin tools listed here are granted only in a project that has a plugin
+- pi-context-prune is listed although the global place file has it too, so that no thread depends on that file
+- The settings of pi-context-prune are copied because it refuses symlinks
+- Codemode, Pi's tool for batching tool calls in a script, is honoured only by the Pi engine
 - Relative paths resolve against the `roles/` folder
 
 ## Directory

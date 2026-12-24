@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { Document } from "react-pdf"
-import "@/components/content/pdf/pdfjsWorker"
+import { PDF_OPTIONS } from "@/components/content/pdf/pdfjsWorker"
 import { readPageAspects, type PdfDocument } from "@/components/content/pdf/pdfLayout"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -77,6 +77,8 @@ export function PresentationWindow({ pdfUrl, role, channel }: PresentParams) {
 
   return <Document
     file={pdfUrl}
+    suspense={false}
+    options={PDF_OPTIONS}
     onLoadSuccess={load}
     loading={<LoadingPlaceholder size="fill" />}
     error={<div className="flex h-full items-center justify-center text-sm text-ink-faint">Could not load the PDF</div>}

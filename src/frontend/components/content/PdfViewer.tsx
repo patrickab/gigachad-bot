@@ -5,8 +5,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Document } from "react-pdf"
-import "react-pdf/dist/esm/Page/AnnotationLayer.css"
-import "react-pdf/dist/esm/Page/TextLayer.css"
+import "react-pdf/dist/Page/AnnotationLayer.css"
+import "react-pdf/dist/Page/TextLayer.css"
 import { useEventListener } from "@/hooks/useEventListener"
 import { PdfLoadFailure } from "./pdf/PdfLoadFailure"
 import { PdfPageSlot } from "./pdf/PdfPageSlot"
@@ -14,7 +14,7 @@ import { PdfZoomControls } from "./pdf/PdfZoomControls"
 import { useDevicePixelRatio } from "./pdf/pdfCanvas"
 import { PAGE_GAP, PAGE_SIDE_GAP, pageTop, readPageAspects, RENDER_WIDTH, scrollTopAfterWidthChange, type PdfDocument } from "./pdf/pdfLayout"
 import { clickedWord, doubleClickedWord, revealedY, type PdfWord } from "./pdf/pdfText"
-import "./pdf/pdfjsWorker"
+import { PDF_OPTIONS } from "./pdf/pdfjsWorker"
 import { usePdfPageWindow } from "./pdf/usePdfPageWindow"
 import { usePdfZoom } from "./pdf/usePdfZoom"
 
@@ -57,7 +57,7 @@ function ignore() {}
  * - A `url` must name bytes that never change: ranges of a file replaced between requests mix two builds into an invalid PDF
  * - One object for all viewers: react-pdf reloads the document when `options` changes identity
  */
-const RANGE_LOADING = { disableStream: true, disableAutoFetch: true }
+const RANGE_LOADING = { ...PDF_OPTIONS, disableStream: true, disableAutoFetch: true }
 
 /** PDF viewer with zoom and page tracking.
  *
@@ -418,6 +418,7 @@ export function PdfViewer({
             <div key={layerUrl} inert={incomingLayer} className={incomingLayer ? "invisible h-0 overflow-hidden" : undefined}>
               <Document
                 file={layerUrl}
+                suspense={false}
                 onLoadSuccess={(pdf) => loadDocument(layerUrl, incomingLayer, pdf)}
                 onLoadError={(error) => {
                   setLoadError(error)

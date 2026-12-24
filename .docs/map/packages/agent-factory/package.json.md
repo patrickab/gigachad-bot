@@ -14,13 +14,13 @@ Provides:
 - Importable entries for the core, the published answer types and the sample answers
 - The extension that Pi loads when this package is installed into it
 - The release scripts: promote, rollback and status
-- The package's gate: type check, README size limit and every test except the end-to-end scenarios
+- The package's own gate: the type check, then the package's test script over all tests
 
 Invariants:
 - Other packages reach the factory only through the three listed exports
 
 Facts:
-- The gate fails when the README exceeds 12288 bytes
+- The repository's check pipeline runs `gates` in place of `types` and `test` because this script exists: removing or renaming it changes how the package is checked
 - `bun run test` runs plain `bun test`, not the changed-tests script the gate uses, so it does not leave out the scenarios
 
 ## Directory
