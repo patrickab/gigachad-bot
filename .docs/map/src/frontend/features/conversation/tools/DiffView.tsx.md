@@ -41,7 +41,6 @@ Facts:
 | [`DiffView`](#interface-DiffView) | function | ×1 | ×2 | A file change, line by line: removed and added lines tinted, gaps between its parts marked. `path` names the file when… | `src/frontend/features/conversation/tools/DiffView.tsx:102-113` |
 | [`FileText`](#interface-FileText) | function | ×1 | ×2 | A file's text with line numbers and syntax colours. | `src/frontend/features/conversation/tools/DiffView.tsx:86-99` |
 | [`ShellCommand`](#interface-ShellCommand) | function | ×1 | ×1 | A shell command behind its prompt, in full. | `src/frontend/features/conversation/tools/DiffView.tsx:137-145` |
-| [`TerminalText`](#interface-TerminalText) | function | ×1 | ×1 | Terminal text in its colours, `start` to `end` of its lines. | `src/frontend/features/conversation/tools/DiffView.tsx:161-167` |
 | [`getResultDiff`](#interface-getResultDiff) | function | ×1 | ×1 | Diff text a tool result carries: `details.patch` (unified) first, else `details.diff` (unified or Pi's display diff). | `src/frontend/features/conversation/tools/DiffView.tsx:15-20` |
 
 <a id="interface-PairedResult"></a>
@@ -83,16 +82,6 @@ export function ShellCommand({ command }: { command: string })
 ```
 
 A shell command behind its prompt, in full.
-
-<a id="interface-TerminalText"></a>
-
-**`TerminalText`** · `src/frontend/features/conversation/tools/DiffView.tsx:161-167` · function · ×1 files · ×1 uses
-
-```tsx
-export function TerminalText({ text, start = 0, end }: { text: string; start?: number; end?: number })
-```
-
-Terminal text in its colours, `start` to `end` of its lines.
 
 <a id="interface-getResultDiff"></a>
 

@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - Sorting per column that cycles through ascending, descending and the written order
-- Cell comparison that orders numbers by value, other text by language, and keeps empty cells last
+- Cell comparison that orders numbers by value without their sign, other text by language, and keeps empty cells last
 
 Invariants:
 - Header cells are matched to columns by node identity, so table and header must get nodes of the same tree
@@ -19,7 +19,7 @@ Facts:
 - Tables with fewer than three body rows are not sortable
 - The written order is kept when the rendered rows and the syntax rows differ in number
 - A header click does nothing while text is selected, so headers stay copyable
-- Leading symbols before a number are skipped, so a currency amount sorts as a number
+- Leading symbols before a number are skipped, so a currency amount sorts as a number; a minus sign is skipped with them, so `-5` sorts as 5
 
 ## Directory
 

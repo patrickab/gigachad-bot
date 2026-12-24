@@ -23,7 +23,7 @@ State:
 - One shell process and the page's progress per connection, held only by its handler
 
 Facts:
-- Escape is a control message, not a byte: a program in the foreground receives it, at the shell's own prompt the browser is told to leave
+- Escape is a control message, not a byte: a program the shell runs in the foreground receives it; at the shell's own prompt, and in the running view, where tmux itself holds the terminal, the browser is told to leave
 - The running view attaches a grouped tmux session with `destroy-unattached`, so closing the tab ends only the view and not the agents
 - A missing, relative or non-directory working directory silently falls back to the home directory
 

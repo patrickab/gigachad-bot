@@ -17,7 +17,7 @@ State:
 
 Facts:
 - The `sort` prop is only the initial order
-- Filter and sort read the raw values, not what a column's custom renderer draws
+- Filter and sort work on the values, not on what a column's custom renderer draws; the filter matches their default text, with decimals rounded to five digits
 - Rows are keyed by position, so stateful cell content does not follow its row when sorting
 
 ## Directory

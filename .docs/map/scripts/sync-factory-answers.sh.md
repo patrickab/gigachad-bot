@@ -6,7 +6,7 @@ Entry: Command `scripts/sync-factory-answers.sh`
 The frontend talks to the agent factory and needs its types at build time, but a build must not depend on what is installed on the machine. The copies are therefore committed and refreshed by hand with this script.
 
 Consumes:
-- An installed factory release: `FACTORY_RELEASE`, else `factory/releases/current` in Pi's agent folder (PI_CODING_AGENT_DIR, default ~/.pi/agent)
+- An installed factory release: `FACTORY_RELEASE`, else `~/.pi/agent/factory/releases/current`
 
 Provides:
 - `answers.ts`, `answer-samples.ts` and `actions.json` in `src/frontend/lib/factory-answers/`

@@ -7,7 +7,7 @@ Every surface that shows markdown goes through it, so chat answers, documents an
 Consumes:
 - Streamdown's default remark and rehype plugins, among them its sanitize schema, whose allowed tag names decide which raw HTML shows as text
 - The shared chat-ui package for code blocks, diagrams, markdown styles and turning a selection into markdown
-- The backend root and the file API to resolve image paths, and the canvas scale for diagrams shown inside a canvas
+- The backend root and the file API to resolve image paths, and the canvas scale for mind maps shown inside a canvas
 
 Provides:
 - Read-only by default: tables sort by header, a click on a display equation copies its LaTeX
@@ -30,10 +30,10 @@ State:
 Facts:
 - Loading the module throws when Streamdown's sanitize plugin no longer carries a schema with tag names
 - Streamdown draws streaming and static mode as different trees: switching the mode mounts the whole text anew
-- Streaming mode mounts a settled text two to four times slower than static mode, so a text that never streamed uses static mode
+- A text that never streamed uses static mode
 - In streaming mode only the changed markdown blocks are parsed again; in static mode every change parses the whole text
 - A list or a table is one block however long it is, so while one streams every change parses all of it again; its formulas are not drawn again
-- Without an image directory and file links, links and images with document-relative or other-host addresses show as blocked; with either set the host resolves them and only the sanitizer checks
+- Without an image directory and file links, links and images with document-relative or scheme-less `//host` addresses show as blocked; with either set the host resolves them and only the sanitizer checks
 - Task indexes are read from the DOM at toggle time, because Streamdown re-renders blocks independently
 - Table and block editing are off while text is streaming; block editing and the outline are also off in the compact form
 - An open cell or block registers an escape layer, so Escape cancels the edit and not the panel around it

@@ -7,7 +7,7 @@ The Pi tab is where the user talks to coding agents running on the host; the con
 Consumes:
 - Repository index: the host's repositories by name.
 - The user's agent threads, to order repositories by last use.
-- File roots and the workbench folder, which bound the folders a request may name.
+- File roots and the workbench folder, which bound the folders a request may name as `cwd`.
 - genai-host's user memory routes.
 - Pi's user `settings.json`, for installed packages.
 
@@ -19,7 +19,7 @@ Provides:
 Invariants:
 - Every route needs host access.
 - A request names either a repository or an absolute folder, never both or neither.
-- A folder for `@` completion must lie in the file roots or the workbench folder.
+- A `cwd` for `@` completion must lie in the file roots or the workbench folder; a `repo` may also be the absolute path of any existing folder, which is then stored as a repository.
 
 Facts:
 - Worktrees under `~/git/worktrees` are left out of the repositories, because the sidebar lists them under their clone.

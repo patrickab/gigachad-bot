@@ -6,7 +6,7 @@ An ask is a question waiting for the user's answer; a decided entry records a ch
 
 Consumes:
 - Decision library: owns the asks and entries, and delivers answers.
-- The agent factory's decision list, for decided entries and for overruling entries whose id starts with `factory:`.
+- The agent factory's decision list, for the decided entries of the session a request names as `origin` and for overruling entries whose id starts with `factory:`.
 
 Provides:
 - Unknown id 404, an ask or entry settled already 409, an answer that does not fit 422.
@@ -16,7 +16,7 @@ Invariants:
 - Every route needs host access, because this state is shared by the whole host and not kept per user.
 
 Facts:
-- Failures of genai-host are not caught here; the app-wide upstream error handling turns them into HTTP.
+- A factory refusal with a code the backend does not know is not caught here; the app-wide upstream error handling turns it into HTTP.
 
 ## Directory
 

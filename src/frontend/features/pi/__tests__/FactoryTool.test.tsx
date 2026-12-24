@@ -72,6 +72,16 @@ describe("factory row", () => {
 })
 
 describe("memory rows", () => {
+  it("ends in the figures of every tool row: the result's size, and a time from one second on", () => {
+    const figures = () => [...document.querySelectorAll(".pi-activity-row-tokens, .pi-activity-row-duration")].map((cell) => cell.textContent)
+    const args = { memory_store: "user", paths: ["a"] }
+    const { unmount } = show("read_memories", args, { ...done("x".repeat(400)), durationMs: 12 })
+    expect(figures()).toEqual(["~100", ""])
+    unmount()
+    show("read_memories", args, { ...done("x".repeat(400)), durationMs: 2300 })
+    expect(figures()).toEqual(["~100", "2.3s"])
+  })
+
   it("summarises a read and renders its result as markdown", () => {
     show("read_memories", { memory_store: "user", paths: ["preferences/food", "people/anna"] }, done("# food\n- oat milk"))
     expect(screen.getByText("read · user · preferences/food, people/anna")).toBeTruthy()

@@ -13,8 +13,9 @@ Invariants:
 - Takes no lock and writes nothing
 
 Facts:
-- Reading several paths never fails for one bad path: that section shows the error code and message instead
-- Reading several paths does not check that a directory is declared, while reading a single memory does
+- A document is read only through the read of several paths; the single read refuses it as `invalid_path`
+- Reading several paths shows the error code and message of a bad, missing or corrupt path in its section instead of failing; a file-system error other than a missing file still fails the whole call
+- Reading several paths does not check that a directory is declared, while the single read does
 - A corrupt memory stays in a listing, marked `corrupt`, instead of failing it
 - A declared directory missing on disk lists as empty; a missing deeper folder is `not_found`
 - Without a store the listing walks folders but does not descend into the stores it finds

@@ -2,7 +2,7 @@
 
 HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files.
 
-The browser never touches the host's file system itself; everything it shows or saves from mounted folders goes through these routes. Attaching files and git features live in sibling route files under the same URL prefix.
+These routes mount and list the folders and write their files; other routes, such as the file viewer's, also serve and change mounted files. Attaching files and git features live in sibling route files under the same URL prefix.
 
 Consumes:
 - File roots: the user's mounts and their path checks.
@@ -17,7 +17,7 @@ Provides:
 
 Invariants:
 - Mounting, cloning and browsing need host access, because a mounted root is readable in full.
-- Only the routes whose answer shows files walk the mounts: a walk takes seconds on large mounts.
+- The file list and the tree walk the mounts, and reading rendered Markdown does when a wiki link's file is not found beside it; the other routes here do not: a walk takes seconds on large mounts.
 
 Facts:
 - Mounting, cloning and unmounting only acknowledge; the caller reads the tree again itself.

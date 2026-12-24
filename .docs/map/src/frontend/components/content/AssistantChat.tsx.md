@@ -12,7 +12,7 @@ Provides:
 - A multi-turn chat whose state lives in the calling component, separate from the view that draws it
 - A one-question stream that either appends failures to the text or rejects, as the caller chooses
 - At most one reply streams at a time per chat; a send during streaming is ignored
-- The pacing of streamed text, at most one update per 60 ms, which the editor's image-to-LaTeX stream uses too
+- The pacing of streamed text, at most one update per 60 ms plus a last one as soon as the stream ends, which the editor's image-to-LaTeX stream uses too
 
 Invariants:
 - A running stream is aborted when its owner unmounts, and an abort is never reported as an error
@@ -23,7 +23,7 @@ State:
 
 Facts:
 - An `error` event inside the stream just ends the reply without an error line; only a thrown stream failure is shown or rejected
-- A failed reply without text stays a lone `…`
+- In the message list, a reply that an `error` event or a stop ends before any text stays a lone `…`
 - Each request gets a fresh random chat id, also within one conversation
 - Tokens are collected in a mutable object and copied to state on a flush, so state lags the stream between flushes
 - Each flush replaces the last message of the list, which relies on nothing else being appended while a reply streams

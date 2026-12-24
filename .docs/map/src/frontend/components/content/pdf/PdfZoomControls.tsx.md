@@ -10,7 +10,7 @@ Provides:
 
 Facts:
 - The paper toggle flushes the state synchronously inside the app's theme color transition
-- The buttons follow pointer movement over the viewer's root element, so they never appear without a pointer that moves there
+- The buttons follow pointer movement over the viewer's root element, so without a pointer that moves there they appear only when the keyboard opens the preset menu
 
 ## Directory
 

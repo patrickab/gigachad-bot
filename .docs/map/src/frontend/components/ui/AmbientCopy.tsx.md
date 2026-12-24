@@ -12,7 +12,7 @@ Provides:
 - A viewport-sized picture shifted so it matches what lies behind the window
 
 Invariants:
-- The window it sits in must clip its overflow and have a 1px border: the offset subtracts that pixel
+- The window it sits in must clip its overflow; the offset subtracts 1px for a window border, so in the picker's preview window, which has none, the picture sits one pixel off
 
 Facts:
 - Renders an empty video, so the window's own colour shows, when there is no background canvas or the browser cannot stream one

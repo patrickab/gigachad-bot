@@ -12,7 +12,7 @@ import { ConventionalTitleCells } from "./FactoryCard"
 import { FactoryEvent } from "./factoryView"
 import { registerToolRenderer } from "./renderers"
 import { PairedResult } from "@/features/conversation/tools/DiffView"
-import { formatDuration } from "@/features/conversation/tools/format"
+import { RowFigures } from "@/features/conversation/tools/RowFigures"
 import type { TextContent, ToolRun } from "./types"
 import "@/features/conversation/tools/tools.css"
 
@@ -27,7 +27,7 @@ interface ActivityRowProps {
   icon: LucideIcon
   tool: string
   summary: string
-  /** At the right of a finished row: a status line, else the duration. */
+  /** At the right of a finished row: a status line, else the figures of every tool row. */
   status?: string
   children: ReactNode
 }
@@ -61,9 +61,7 @@ export function ActivityRow({ run, icon: Icon, tool, summary, status, children }
         </button>
         {isDone && status ? (
           <span className={`pi-activity-row-duration max-w-[45%] truncate ${isError ? "text-danger" : ""}`}>{status}</span>
-        ) : isDone && run.durationMs !== undefined ? (
-          <span className="pi-activity-row-duration">{formatDuration(run.durationMs)}</span>
-        ) : null}
+        ) : <RowFigures run={run} resultText={resultText(run)} />}
         <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-activity-row-chevron" data-expanded={open || undefined} />
       </div>
       {open && (

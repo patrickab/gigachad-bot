@@ -7,12 +7,12 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { EngineError, type AgentDefinition, type Json, type ModelId, type SessionId } from "harness-bridge";
 
 import { validatePiDefinition } from "../../src/pi/definition";
-import { buildPiLaunch, sessionLaunchPaths, type PiLaunchInput } from "../../src/pi/launch";
+import { buildPiLaunch, sessionLaunchPaths, type PiLaunchInput, engineExtensionPaths } from "../../src/pi/launch";
 
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const SESSION_ID = "0198c1f0-7a2b-7c3d-8e4f-001122334455" as SessionId;
@@ -333,4 +333,13 @@ describe("launch without a setup", () => {
     ]);
     expect(existsSync(world.stateDir)).toBe(false);
   });
+});
+
+test("the engine's extensions, which load from copies, import no file of this project", async () => {
+  const names = Object.values(engineExtensionPaths("/state")).map((path) => basename(path));
+  expect(names).toContain("shellDescriptionExtension.ts");
+  for (const name of names) {
+    const source = await readFile(join(import.meta.dir, "..", "..", "src", "pi", name), "utf8");
+    expect(source.match(/(from|import\()\s*"\.[^"]*"/g), name).toBeNull();
+  }
 });

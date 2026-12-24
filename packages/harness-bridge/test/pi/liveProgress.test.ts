@@ -65,7 +65,7 @@ test(
     expect(outputs).toEqual(["one", "one\ntwo", null]);
     const calls = events.flatMap((event) => (event.type === "item.added" && event.item.type === "tool_call" ? [event.item.callId] : []));
     const tools = events.find((event) => event.type === "activity" && event.activity?.kind === "tools");
-    expect(tools).toMatchObject({ activity: { callIds: calls } });
+    expect(tools).toMatchObject({ activity: { callIds: calls, startedAt: { [calls[0]!]: expect.any(String) } } });
 
     const replayed = await eventsUntil((event) => event.type === "turn.ended", events[0]!.cursor);
     expect(replayed.filter(isLiveEvent)).toEqual([]);

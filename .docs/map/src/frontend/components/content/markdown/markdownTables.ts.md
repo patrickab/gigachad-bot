@@ -8,7 +8,7 @@ Consumes:
 - A real GitHub-flavored markdown parse, so tables in quotes, lists and code fences are read as the renderer reads them
 
 Provides:
-- The tables of a source with each cell's text and position
+- The tables of a source with each row's position and the text of its cells
 - New sources with a cell changed, a row or column added, or an empty row or column removed
 - Conversion between a cell's source and its editable text, with plain pipes and real line breaks
 

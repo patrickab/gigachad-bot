@@ -2,7 +2,7 @@
 
 Live stream that tells a user's open devices which of their documents and other resources changed.
 
-Every device of a user keeps this stream open to learn of writes made elsewhere. It replays what a device missed while disconnected, then passes on changes as they are committed; the device fetches the content through the resource's own API.
+The web app on a user's device keeps this stream open, while any of its views follows changes, to learn of writes made elsewhere. It replays what a device missed while disconnected, then passes on changes as they are committed; the device fetches the content through the resource's own API.
 
 Consumes:
 - The Postgres change log, read for the replay and for the current head
@@ -10,12 +10,12 @@ Consumes:
 
 Provides:
 - Resume after a disconnect: a client sends the highest `seq` it applied as `since`
-- Without `since`, a first `cursor` event with the current head: state read after it misses nothing
-- The writing device's id on each event, so a client can ignore echoes of its own writes
+- Without `since`, a first `cursor` event with the current head: state read after it misses nothing, except a change that took a lower `seq` and committed later
+- The writing device's id on each change event, null when the write named no device, so a client can ignore echoes of its own writes
 
 Invariants:
 - The live subscription opens before the replay or head query; the other order loses changes committed in between
-- `seq` only grows within a stream: changes at or below the last delivered one are dropped as overlap
+- `seq` only grows within a stream: changes at or below the last delivered one are dropped as overlap, also one that took its `seq` earlier but committed later
 - Events carry metadata only and only the requesting user's changes
 
 Facts:

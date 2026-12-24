@@ -12,12 +12,12 @@ Consumes:
 Provides:
 - The project of any file: folder, root document and candidate roots.
 - Jumps in both directions, always against the last build.
-- New project files that already point at the folder's root document.
+- New `.tex` files that already point at the project's root document, or start as a new document when there is none; other new files start empty.
 
 Invariants:
 - Every route needs host access.
 - Source paths that SyncTeX reports are checked against the file roots before they are answered.
-- A chosen root must be a root document inside the same mounted folder tree.
+- A chosen root must be a root document inside the mount or git worktree that holds the file, or inside the home folder when neither does.
 
 Facts:
 - Choosing a root writes a `% !TEX root` line into the source file.

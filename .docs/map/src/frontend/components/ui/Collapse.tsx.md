@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/Collapse.tsx`
 
-Wrapper that eases its content open and shut, the app's one expand/collapse motion.
+Wrapper that eases its content open and shut, the app's shared expand/collapse motion.
 
 Consumes:
 - The reduced-motion preference: with it content shows and hides at once

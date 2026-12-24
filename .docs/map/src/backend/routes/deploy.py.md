@@ -13,8 +13,8 @@ Invariants:
 - The redeploy runs as its own systemd user unit: it restarts this backend, so it cannot be a child process of it.
 
 Facts:
-- The fixed unit name is what prevents two redeploys at once.
-- Every failure to start answers 409 with systemd's message, not only a redeploy already running.
+- The fixed unit name refuses a second redeploy from here while one runs; runs started after a landing take turns with it through the script's own lock.
+- Every error exit of `systemd-run` answers 409 with its message, not only a redeploy already running; a missing `systemd-run` is not caught.
 - The script path is derived from this file's depth in the repository, so moving the file breaks it.
 
 ## Directory

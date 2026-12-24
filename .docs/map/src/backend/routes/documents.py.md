@@ -8,22 +8,23 @@ Consumes:
 - Project store: which documents a project lists.
 - Document and asset stores of the user: content of stored files and of library PDFs.
 - File roots: the mounted host folders a document may live in.
-- Jupyter service: a notebook's kernel follows a rename on disk and is shut down on removal.
+- Jupyter service: a notebook's kernel follows a rename on disk and is shut down when a removal deletes the notebook from disk, not when it only unlinks it.
 
 Provides:
-- Listings that also hold every architecture source of the project.
+- A project's listing, which also holds every architecture source of the project.
 - Rename and move keep chats, canvases and other projects pointing at the document.
 - Removal reports the keys and paths really deleted; a mounted file that was only unlinked is not among them.
 - Uploaded PDFs are queued for text extraction, whose Markdown joins the project's files.
 
 Invariants:
-- A document is deleted only once nothing else references it; until then removal only unlinks it from the project.
-- An empty project slug means the loose notes outside any project.
+- A document stored for a project is deleted only once nothing else references it; until then removal only unlinks it from the project. A loose note is deleted at once, whatever references it.
+- A mounted file is only unlinked, except in a workbench document folder, which is deleted from disk once nothing references it.
+- In writes, moves, renames and removals an empty project slug means the loose notes outside any project.
 
 Facts:
 - Listing a project can write: a mounted file that moved is followed and the project's reference rewritten.
 - Images pasted into a canvas stay stored but are hidden from listings by their `pasted-` name prefix.
-- References under the architecture prefix are skipped in listings, because the architecture workspace is the source of truth for them.
+- References under the architecture prefix are skipped in a project's listing, because the architecture workspace is the source of truth for them.
 - Handlers are plain functions on purpose: FastAPI runs them in its threadpool, so blocking IO does not stall the event loop.
 - Text and binary writes carry no revision, so writing a document overwrites a newer version from another device.
 - These routes never read the Nextcloud copies; the docstring's claim that the app never does is too wide, since PDF chats and missing MinerU images use them.

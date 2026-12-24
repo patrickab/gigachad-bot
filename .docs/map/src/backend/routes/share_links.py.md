@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - An unknown, rotated or revoked secret gets the same 404 on every guest route
 - Guests see only the resource's name, never the owner's full key
-- Shared content is never cached (`no-store`), so revoking takes effect at once
+- Shared bytes (`/content`) are never cached (`no-store`) and a canvas snapshot is revalidated on each use, so a new request fails at once after revoking
 - Shared bytes are sent with `nosniff` and a sandbox policy, since they render on the API origin and must not run script there
 
 Facts:

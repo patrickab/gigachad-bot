@@ -13,7 +13,7 @@ Invariants:
 
 Facts:
 - `agent-factory/answers` and `agent-factory/answer-samples` resolve to copies in `lib/factory-answers`, not to the factory package
-- TypeScript only checks here; it emits no files
+- TypeScript only checks here; it emits no JavaScript, just the git-ignored `.tsbuildinfo` cache of incremental checks
 
 ## Directory
 

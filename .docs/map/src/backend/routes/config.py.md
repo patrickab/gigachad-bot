@@ -12,7 +12,7 @@ Provides:
 - Settings that contain only what the user set: unset ones are left out of the answer.
 
 Invariants:
-- `neovim_available` is true only when Neovim is installed and the login has host access.
+- `neovim_available` is true only when Neovim is installed with a configuration folder and the login has host access.
 
 Facts:
 - A settings patch changes only the fields it names; sending null resets a field.

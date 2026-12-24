@@ -10,7 +10,7 @@ Invariants:
 
 Facts:
 - Imports name the `.ts` file extension, which Node needs to resolve them
-- A new subdirectory is not checked until it is added to `include`
+- A file in a new subdirectory that no checked file imports, such as a test, is not checked until the directory is added to `include`
 
 ## Directory
 

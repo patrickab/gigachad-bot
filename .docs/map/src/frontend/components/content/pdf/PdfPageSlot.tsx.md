@@ -2,7 +2,7 @@
 
 One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme.
 
-The viewer gives every page a box of its final size and mounts the real drawing only near the visible area. While that drawing is missing or being redone, a second canvas shows the last picture or a small one, so scrolling and zooming never flash blank. Theme color layers lie over the page, with holes so images and links keep their colors.
+The viewer gives every page a box of its final size and mounts the real drawing only near the visible area. While that drawing is missing or being redone, a second canvas shows the last picture or a small one, so a page that has such a picture does not flash blank while scrolling or zooming. Theme color layers lie over the page, with holes so images and links keep their colors.
 
 Consumes:
 - The viewer's decisions on which pages are mounted, kept or due for a small picture

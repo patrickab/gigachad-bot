@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - The clicked word with the clicked character's position in it and its count among equal words on the same line
-- The height on the page of the first text holding one of the wanted words, else the given spot
+- The height on the page of the first text holding one of the wanted words, else the given spot, or the page's top when that spot lies outside the page
 
 Invariants:
 - The browser selection must be read synchronously in the double-click event, before any await

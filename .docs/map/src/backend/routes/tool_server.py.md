@@ -13,7 +13,7 @@ Consumes:
 
 Provides:
 - Secret requests that wait until the user answers, declines or the timeout passes
-- A thread's configuration record, which genai-host reads before every turn
+- A thread's configuration record, which genai-host reads before an engine call that can start the thread's agent process, such as a send or a command, except for a frozen thread
 - The newest version of a widget page the thread showed, which an edit changes
 - Review and merge of the calling agent's workspace, and holding or resuming a merge that is to follow, with refusals worded so the agent can act on them
 - The agent's changelog entry and its plan for after the merge, passed on with the review
@@ -32,8 +32,8 @@ Facts:
 - The plain plugin list runs no plugin code; the list with actions starts each plugin's server
 - A plugin whose actions cannot be listed appears with its error, and the other plugins are still listed
 - Plugins are looked up from the workspace's main checkout, so a thread in a worktree gets its project's plugins
-- UI-only parts arrive already masked by genai-host and are stored as sent
-- The review and merge calls answer once the job is started or scheduled; the result reaches the agent later through `lib.workspace_follow_ups`
+- UI-only parts are stored as sent: genai-host masks secrets in the output of background processes before, not in widget pages
+- The review and merge calls answer once the job is started or scheduled; `lib.workspace_follow_ups` later gives the agent a review's result, the turn after the landing that followed it and a failed landing it can fix, while a direct merge that landed is told only to the user
 - The changelog entry is stored only after the review or merge was accepted; a refused call drops it
 - Only a review takes a plan for after the merge; the direct merge takes none and skips review and gates
 - A merge called without a body still goes through

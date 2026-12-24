@@ -12,7 +12,7 @@ Consumes:
 - The globals the Tauri desktop app injects before any page script, for its server address
 
 Provides:
-- The `light` and `glass` classes on `<html>` before hydration, so the theme never flashes
+- The `light` and `glass` classes on `<html>` before hydration, from the browser's cached settings: a browser without them starts dark until the settings load
 - `crypto.randomUUID` on plain http, where browsers do not offer it
 - The font variables the global stylesheet reads
 

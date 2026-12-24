@@ -12,7 +12,7 @@ Provides:
 - A configured data layer before a test file loads
 - Session storage, shared resources and user settings cleared after each test
 - Animations that settle at once, as under reduced motion
-- Waits inside a test that give up only after 8 seconds, so a loaded machine does not fail slow tests
+- Testing Library waits (`findBy*`, `waitFor`) that give up only after 8 seconds unless a test names its own limit, so a loaded machine does not fail slow tests; Vitest's own `vi.waitFor` is not covered
 - Stand-ins for text-range measuring, object URLs and `Promise.withResolvers` where missing
 - A `getComputedStyle` that answers `display`, `visibility` and `opacity` without matching jsdom's default stylesheet each time
 

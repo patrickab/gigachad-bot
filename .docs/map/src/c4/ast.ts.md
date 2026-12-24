@@ -1,8 +1,8 @@
 # `src/c4/ast.ts`
 
-The one place that knows how LikeC4's syntax tree is shaped, for the code that edits diagram source text.
+Node types and checks of LikeC4's syntax tree, for the code that edits diagram source text.
 
-LikeC4 is the architecture diagram language whose source files this service edits. Its public API stops at the finished model, but precise text edits need the parsed syntax tree. Keeping all knowledge of that tree here makes a LikeC4 grammar change break in one place instead of silently in many.
+LikeC4 is the architecture diagram language whose source files this service edits. Its public API stops at the finished model, but precise text edits need the parsed syntax tree. Keeping the node types here makes a renamed node type in LikeC4's grammar break in one place; names of node properties are also written out in the planners under `ops/`, which look up source positions by them.
 
 Consumes:
 - LikeC4's grammar: node type names and property shapes, restated here by hand

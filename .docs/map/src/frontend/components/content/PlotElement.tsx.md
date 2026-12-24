@@ -1,11 +1,11 @@
 # `src/frontend/components/content/PlotElement.tsx`
 
-Shows an interactive chart produced by an agent's plot tool, with zoom, fullscreen and PNG download.
+Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download.
 
-The agent supplies a Plotly figure; this component decides its size, theme and gestures so charts fit the app wherever they appear. The charting library loads only when a chart is actually shown, and the formula typesetter MathJax only for a chart with formulas.
+An agent's tool, a notebook output or a saved figure file supplies a Plotly figure; this component decides its size, theme and gestures so charts fit the app wherever they appear. The charting library loads only when a chart is actually shown, and the formula typesetter MathJax only for a chart with formulas.
 
 Consumes:
-- A figure of data, layout and optional frames from the `sandbox_plot` tool
+- A figure of data, layout and optional frames, from the `sandbox_plot` tool, another sandbox run, a notebook output or a figure file
 - The app's theme name and CSS colors, applied through the plot theme helpers
 
 Provides:
@@ -16,7 +16,7 @@ Provides:
 Invariants:
 - MathJax must have finished starting up before a chart whose text holds `$…$` is drawn: Plotly looks for the global each time it draws a text, not when it initializes
 - `window.MathJax` must be set with `typeset: false` before the import: by default MathJax typesets the whole page on load, including nodes React and CodeMirror own
-- The config object and the empty trace list must stay module-level: a new identity redraws the chart on every render of the host
+- The config object and the empty trace list must stay module-level: a new identity redraws the chart on every render of this component, which is memoized and so skips host renders with the same figure
 - The chart is not mounted until the host has a width above zero
 
 State:

@@ -13,7 +13,7 @@ Provides:
 - Removal of single entries from a rule, also used when an element is deleted
 
 Invariants:
-- Only views the workspace calls editable are changed; those with filters or styles are refused
+- Showing and hiding change only views the workspace calls editable and refuse those with filters or styles; dropping the entries of a deleted element has no such check and changes any element view
 
 Facts:
 - Including an excluded element first drops the exclusion; whether another rule then draws it is only known after a re-parse

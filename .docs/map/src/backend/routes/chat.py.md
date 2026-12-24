@@ -15,7 +15,7 @@ Provides:
 Facts:
 - Tool names the catalog does not know are dropped silently: older clients still send the retired `memory` toggle.
 - Prompt images for the sandbox are resolved only when `workspace_agent` or `sandbox_plot` is enabled.
-- Reading, downscaling and encoding images block, so they run off the event loop.
+- Reading and downscaling images block, so they run off the event loop. Encoding images sent without downscaling does so in a plain completion; the tool loop encodes them on the event loop.
 
 ## Directory
 

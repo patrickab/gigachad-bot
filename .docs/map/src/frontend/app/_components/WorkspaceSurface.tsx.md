@@ -30,7 +30,7 @@ State:
 Facts:
 - The sidebar insets are not custom properties: an inherited one restyles every element of the surface on each frame of a sidebar drag
 - The insets are written once in a layout effect before any resize event, because the canvas places its camera by the width it finds on mount
-- When the bar's controls cover the chat column it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
+- When the bar's controls cover the chat column even with their names collapsed, it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
 - A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
 - A notebook is a document item yet opens in the notebook workbench, without the prepare step LaTeX and Markdown items go through
 - A canvas screenshot opens the canvas chat and lands in its draft; the scratch canvas has no chat

@@ -14,7 +14,7 @@ Provides:
 - gigachad's own tools for the agent, among them the terminal, web, browser, secrets, widgets, previews, user memory and the review and merge of its workspace
 
 Invariants:
-- The body stays empty: gigachad adds no prompt of its own
+- The body stays empty: the role file adds no prompt text itself; the user memory block comes from an extension it lists
 - A bare launch with extensions keeps only the built-in tools listed here
 
 Facts:

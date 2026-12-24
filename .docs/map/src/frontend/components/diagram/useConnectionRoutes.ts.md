@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/useConnectionRoutes.ts`
 
-Routes a diagram's connections around its cards, recomputing only what changed since routing can take seconds.
+Routes a diagram's connections around its cards, skipping the work while nothing moved, as it can take seconds.
 
 It decides when the routing library (libavoid) runs and on which cards. One way in serves editable diagrams with live, draggable cards; the other serves read-only diagrams whose connections stay within one frame, and routes each frame by itself.
 

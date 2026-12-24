@@ -7,7 +7,7 @@ Consumes:
 - The factory core's record of the task, for where its code is and for the full id behind a prefix.
 
 Provides:
-- Start answers at once with `starting`; the browser polls until the preview is `ready`.
+- Start answers `starting` once the code is exported, the setup commands of `factory.yaml` have run and the processes are launched, without waiting until they serve; the browser polls until the preview is `ready`.
 - Null when no preview was started for the task.
 - 409 without a `preview` section in `factory.yaml`, 502 when a start or stop fails.
 
@@ -17,7 +17,7 @@ Invariants:
 - Reading and stopping by full id start no factory process, because an open preview pane polls the read.
 
 Facts:
-- A full id the core does not know reads as null and stops as `stopped`; only a prefix or a start answers 404 for an unknown task.
+- A full id the core does not know reads as null and stops as `stopped`, unless a preview is still recorded under it; only a prefix or a start answers 404 for an unknown task.
 - The preview runs in an export of the task's code, never in its worktree folder.
 - Starting a preview that already starts or runs returns that one.
 - Stopping also removes the preview's database and data, and succeeds when none runs.

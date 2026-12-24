@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/columnResize.tsx`
 
-Lets the user drag the width of the chat column or the height of a box, and remembers the size.
+Lets the user drag the chat column's width and remembers it; the height dragging it also offers is unused in the app.
 
 Consumes:
 - Browser storage under a key per box; the chat column's key is one of the app's device settings

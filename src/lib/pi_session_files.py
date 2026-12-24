@@ -475,6 +475,8 @@ class _BranchMapper:
         details = message.get("details")
         if isinstance(details, dict) and isinstance(details.get("patch"), str):
             tool_call["result"]["diff"] = details["patch"]
+        if isinstance(message.get("durationMs"), int | float):
+            tool_call["result"]["durationMs"] = message["durationMs"]
 
     def _image_urls(self, entry_id: str, content: list[JsonValue]) -> list[JsonValue]:
         return [

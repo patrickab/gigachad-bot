@@ -301,8 +301,8 @@ export type SessionActivity = { since: string } & (
   | { kind: "writing" }
   /** The model writes the input of a call of tool `name`. */
   | { kind: "calling"; name: string }
-  /** The calls running, oldest first; same `callId` as their `tool_call` items. */
-  | { kind: "tools"; callIds: string[] }
+  /** The calls running, oldest first; same `callId` as their `tool_call` items. `startedAt`: when each began, by `callId`. */
+  | { kind: "tools"; callIds: string[]; startedAt: Record<string, string> }
   /** The provider failed; the harness asks it again at `retryAt`. */
   | { kind: "retrying"; attempt: number; maxAttempts: number; retryAt: string; error: string }
   | { kind: "compacting" }
@@ -414,7 +414,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
   /**
    * A nested call's `output` is empty when its result is not kept. `diff`: the unified patch of the file change the call
-   * made, for people only, never part of what the agent read; absent when the harness reports none.
+   * made, for people only, never part of what the agent read; absent when the harness reports none. `durationMs`: how long
+   * the tool ran, without the model's time; absent when it did not run, the harness kept none, and on a nested call.
    */
   | {
       type: "tool_result";
@@ -422,6 +423,7 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
       output: string;
       isError: boolean;
       diff?: string;
+      durationMs?: number;
       images?: ImageRef[];
       parentCallId?: string;
     }

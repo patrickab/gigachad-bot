@@ -32,11 +32,11 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`AssistantChat.tsx`](content/AssistantChat.tsx.md) | Reusable small assistant chat: streams model replies and shows the message list with a composer. |
 | [`HtmlFrame.tsx`](content/HtmlFrame.tsx.md)         | Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs. |
 | [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md) | The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it. |
-| [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md) | The only place to import the PDF viewer and PDF page previews from: loads them on demand, in the browser only. |
+| [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md) | Loads the PDF viewer and the PDF page preview on demand, in the browser only. |
 | [`MissingFile.tsx`](content/MissingFile.tsx.md)     | The shared "File missing" placeholder, with image and video elements that fall back to it. |
 | [`PdfViewer.tsx`](content/PdfViewer.tsx.md)         | The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF. |
-| [`PlotElement.tsx`](content/PlotElement.tsx.md)     | Shows an interactive chart produced by an agent's plot tool, with zoom, fullscreen and PNG download. |
-| [`plotTheme.ts`](content/plotTheme.ts.md)           | Decides the colors, height and layout defaults of agent-made charts so they match the app's theme. |
+| [`PlotElement.tsx`](content/PlotElement.tsx.md)     | Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download. |
+| [`plotTheme.ts`](content/plotTheme.ts.md)           | Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme. |
 
 ## Imports from
 

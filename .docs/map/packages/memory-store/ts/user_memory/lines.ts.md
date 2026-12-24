@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - Pure, no I/O
-- A failure is always one line: line breaks in its message are folded, since failures are recognised by line start
+- A failure's message is folded to one line, since failures are recognised by line start; a line break in the topic or id the caller sent is not folded
 
 Facts:
 - The `failed ` prefix is a contract: the tools derive their error flag from it

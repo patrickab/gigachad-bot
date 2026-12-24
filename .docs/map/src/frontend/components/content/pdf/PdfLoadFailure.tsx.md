@@ -1,6 +1,6 @@
 # `src/frontend/components/content/pdf/PdfLoadFailure.tsx`
 
-What the PDF views show when a document does not load: "File missing" with its name, or a plain error.
+What the PDF views show when a document does not load: a plain error, or "File missing" for one error name it knows.
 
 Consumes:
 - The load error react-pdf reports and the document's address
@@ -9,7 +9,7 @@ Provides:
 - One failure display for the viewer and the page preview
 
 Facts:
-- A missing file is recognized by the error's name, because the pdf.js error class is only loaded with the viewers and cannot be imported here
+- A missing file is recognized only by the error name `MissingPDFException`; the locked pdf.js 6.5 reports a 404 as `ResponseException` with a `missing` flag instead, so a missing file shows the plain error
 - The file name comes from the address's `path` parameter if present, else from its last segment
 
 ## Directory

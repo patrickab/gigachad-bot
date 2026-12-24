@@ -20,7 +20,7 @@ State:
 - The running plugin servers, in memory; they end with this process
 
 Facts:
-- An unknown plugin answers 404, a failure inside the plugin 422
+- Over HTTP an unknown plugin answers 404, a failure inside the plugin 422; the WebSocket of an unknown plugin is closed with code 1008
 - At start it stops plugin servers that a killed earlier service left behind
 - Results skip FastAPI's serialisation because walking large tables is slow; they must already be plain JSON
 - The code that reports events to a page also accepts the workers' remote plugin host

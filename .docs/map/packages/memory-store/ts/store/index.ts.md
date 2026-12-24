@@ -9,7 +9,7 @@ Provides:
 - The store API for creating stores, applying ops, listing and reading, with its types
 
 Facts:
-- Path checks, the marker format and the memory-file parser are not exported here: they stay internal to the store
+- Path checks, the marker format and the memory-file parser are not exported here; the package's plugins get the path checks they need through `ts/plugin-kit.ts`
 
 ## Directory
 

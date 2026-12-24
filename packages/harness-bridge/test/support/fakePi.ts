@@ -73,6 +73,7 @@
 //   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset,
 //   with `PI_CODING_AGENT_DIR` set from `--agent-dir` as Pi sets it.
 //   Once all are loaded, `import("@earendil-works/pi-coding-agent")` gives an extension only Pi's message helpers.
+//   The engine's `shellDescriptionExtension.ts` is skipped: it only declares a tool, and loads Pi's whole package.
 //   A throwing command handler is an `extension_error` (`extensionPath: "command:<name>"`) and its prompt `handled`
 // - Each run fires `context` once, after its first messages, with the branch's messages; what a handler returns goes to
 //   the next one only (the fake's turns read no context)
@@ -123,7 +124,7 @@
 // engine runs it as its own process.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 import type {
@@ -154,6 +155,7 @@ export const FAKE_PI_COMMANDS = {
 /** Pause between two streamed text deltas unless a directive sets its own. */
 export const DEFAULT_STREAM_PAUSE_MS = 300;
 
+const SHELL_DESCRIPTION_EXTENSION = "shellDescriptionExtension.ts";
 const FAKE_PI_VERSION = "0.84.3";
 const FAKE_CONTEXT_WINDOW_TOKENS = 200_000;
 const FILE_POLL_INTERVAL_MS = 20;
@@ -2180,7 +2182,9 @@ class NativeFakePi {
   private async loadExtensions(): Promise<void> {
     const agentDirectory = valuesOf(this.argv, "--agent-dir").at(-1);
     if (agentDirectory !== undefined) process.env.PI_CODING_AGENT_DIR = agentDirectory;
-    const modulePaths = valuesOf(this.argv, "--extension").filter((path) => !path.startsWith("builtin:"));
+    const modulePaths = valuesOf(this.argv, "--extension").filter(
+      (path) => !path.startsWith("builtin:") && basename(path) !== SHELL_DESCRIPTION_EXTENSION,
+    );
     const api = this.extensionApi();
     for (const modulePath of modulePaths) {
       const extension = (await import(resolve(modulePath))) as { default: (pi: ExtensionApi) => unknown };

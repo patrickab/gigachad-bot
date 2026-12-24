@@ -20,11 +20,11 @@ Invariants:
 
 Facts:
 - Reading the state starts no stopped preview, but restarts one whose process ended after it was ready
-- Outcomes of a review or landing are not pushed: the browser has to poll the state
-- Review is done by the thread's own agent, which starts review, fixes and merge itself; land merges without review and gates
+- The workspace's state is not pushed: the browser has to poll it to see how a review or landing went
+- The review route only asks the thread's own agent: it starts the factory's review through its tool and fixes the findings, and the backend starts the merge once a review approved; land merges without review and gates
 - Review answers 409 while the agent answers from the main checkout; an idle reading session is moved back into its worktree first
 - A landing that hits a conflict goes to the agent and starts again by itself, so it counts as pending until settled and blocks review and land with 409
-- Selecting a preview answers 503 with the reason when it cannot be set up
+- Selecting a preview answers 503 with the reason when the `preview` section is invalid or a first selection gets no ports or empty database; a failed database copy, setup or process shows as a preview in state `failed` instead
 - The browser selects whenever a tab comes to the front, so a refusal there for foreign threads would show as an error; it answers the state instead
 
 ## Directory

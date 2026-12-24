@@ -3,10 +3,10 @@
 The presentation window `/present`: shows a PDF's slides to the audience or in the presenter's view.
 Entry: Presentation window `/present`
 
-The Present button of the LaTeX workbench opens it, in one window per role; both windows share a channel named in the address.
+The Present button of the LaTeX workbench opens the presenter's window, and the presenter opens the audience's from there; both windows share a channel named in the address.
 
 Consumes:
-- The `pdf`, `role` and `channel` parameters, written by the LaTeX workbench
+- The `pdf`, `role` and `channel` parameters, written by the Present button and, for the audience's window, by the presenter's
 
 Provides:
 - A window titled by its role, so the two can be told apart in the window switcher

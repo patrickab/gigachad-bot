@@ -7,10 +7,12 @@ Tests that start real task and wave runners need agents without calling a model.
 Consumes:
 - The test preload set in bunfig.toml: loading throws when the factory home or memory-store root lies outside the temp dir
 - The factory's public actions, called as a client would to start tasks and waves
+- The machine file format of machine-settings, written per test to set pi-slots and cores
 - harness-bridge's fake native Pi, for tests that run agents as engine threads
 
 Provides:
 - A per-file fixture: scratch dir, a fresh case dir and environment per test, runners and the hosts of pi-slots and reading folders stopped after each
+- A machine file per test with 64 pi-slots unless the test sets others, so a test runs the same on every machine
 - A log of what the fake agents received and did, readable by kind from the test
 - Ready-made repositories, tasks, waves, plan stores and session files
 - Ids with a random part per run, so concurrent test runs do not match each other's runners unless they draw the same 16 bits; the wave and task id helpers differ per test only inside a `caseTests` body, the fixed ids are shared by a file's tests
@@ -23,8 +25,11 @@ Invariants:
 State:
 - Module variables hold the running file's scratch dir, case dir and PATH
 - The fake agents' log lies in the case dir and is named by `FAKE_PI_LOG`
+- The test's machine file is named by `GIGACHAD_MACHINE_FILE` in the process environment
 
 Facts:
+- Setting the machine again in the same dir replaces the whole file: earlier settings are not kept
+- Reading folders are still set by the environment variable `FACTORY_READING_FOLDERS`, not by the machine file
 - The fake `pi` is program text inside a template literal: backslashes, backticks and `${` in it must be escaped
 - The fake `pi` ends itself once the dir of its log is gone, which the fixture removes after the whole file: it can outlive its test, not the file
 - PATH drops every directory holding `agent-worktree`, so the real tool is never used

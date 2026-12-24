@@ -104,7 +104,13 @@ export function safeJson(value: unknown): string {
   }
 }
 
-/** Short row preview: the command, path, pattern or query the call acts on. */
+/** What a shell call is for in the model's words (`shellDescriptionExtension.ts` of harness-bridge), null without them. */
+function getShellDescription(call: ToolCall): string | null {
+  const { description } = call.arguments
+  return getToolCategory(call.name) === "terminal" && typeof description === "string" ? description.trim() || null : null
+}
+
+/** Short row preview: a shell call's description, else the command, path, pattern or query the call acts on. */
 export function getToolPreview(call: ToolCall): string {
   const input = call.arguments
   if (!isRecord(input)) return ""
@@ -112,6 +118,8 @@ export function getToolPreview(call: ToolCall): string {
     const todo = getTodoSummary(input)
     if (todo) return todo.label
   }
+  const description = getShellDescription(call)
+  if (description !== null) return description
   const key = ["command", "commands", "path", "file_path", "pattern", "query", "queries", "url"].find((name) => name in input) ?? Object.keys(input)[0]
   return key === undefined ? "" : formatPreviewValue(input[key]).slice(0, PREVIEW_LIMIT)
 }
@@ -156,8 +164,22 @@ export function readTargetWebUrl(target: string): string | null {
   }
 }
 
-/** Seconds label for a run duration (`0.4s`, `12s`). */
+/** Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). */
 export function formatDuration(durationMs: number): string {
-  const seconds = durationMs / 1000
-  return seconds < 10 ? `${seconds.toFixed(1)}s` : `${Math.round(seconds)}s`
+  const exactSeconds = durationMs / 1000
+  if (exactSeconds < 9.95) return `${exactSeconds.toFixed(1)}s`
+  const seconds = Math.round(exactSeconds)
+  if (seconds < 60) return `${seconds}s`
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+  return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
+}
+
+const CHARS_PER_TOKEN = 4
+
+/** Rough size of a text in the model's context (`~850`, `~1.2k`), empty for no text. Harnesses report no count per call. */
+export function formatTokenEstimate(text: string): string {
+  const tokens = Math.ceil(text.length / CHARS_PER_TOKEN)
+  if (tokens === 0) return ""
+  if (tokens < 1000) return `~${tokens}`
+  return `~${(tokens / 1000).toFixed(tokens < 9950 ? 1 : 0)}k`
 }

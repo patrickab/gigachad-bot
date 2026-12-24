@@ -23,7 +23,7 @@ Facts:
 - All connections from one source to the same target share one bend, because the key holds only the two ends
 - The bend is the offset of the point the curve passes through; the quadratic control point sits twice as far out
 - A straight connection between two unmoved nodes keeps LikeC4's own route; any other is redrawn as one curve
-- New elements only move aside as a block when their top-level ancestor is unpinned; inside a pinned parent they follow the parent
+- New elements only move aside as a block when their top-level ancestor is unpinned, then even out of a pinned parent below it; under a pinned top-level ancestor they follow their parent
 
 ## Directory
 

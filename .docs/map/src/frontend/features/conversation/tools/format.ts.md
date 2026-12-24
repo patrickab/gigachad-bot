@@ -30,28 +30,30 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/conversation/tools/DiffView.tsx`](DiffView.tsx.md)
+- [`src/frontend/features/conversation/tools/RowFigures.tsx`](RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 - [`src/frontend/features/factory/ReviewStep.tsx`](../../factory/ReviewStep.tsx.md)
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../../factory/TaskTimeline.tsx.md)
 - [`src/frontend/features/factory/WaveOutcome.tsx`](../../factory/WaveOutcome.tsx.md)
-- [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
+- [`src/frontend/features/pi/subagents.ts`](../../pi/subagents.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatDuration`](#interface-formatDuration) | function | ×5 | ×5 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:160-163` |
+| [`formatDuration`](#interface-formatDuration) | function | ×5 | ×6 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
 | [`ToolCategory`](#interface-ToolCategory) | type | ×1 | ×1 |  | `src/frontend/features/conversation/tools/format.ts:5` |
-| [`formatToolCommand`](#interface-formatToolCommand) | function | ×1 | ×1 | The `$ …` line of the expanded row. | `src/frontend/features/conversation/tools/format.ts:120-130` |
+| [`formatTokenEstimate`](#interface-formatTokenEstimate) | function | ×1 | ×1 | Rough size of a text in the model's context (`~850`, `~1.2k`), empty for no text. Harnesses report no count per call. | `src/frontend/features/conversation/tools/format.ts:180-185` |
+| [`formatToolCommand`](#interface-formatToolCommand) | function | ×1 | ×1 | The `$ …` line of the expanded row. | `src/frontend/features/conversation/tools/format.ts:128-138` |
 | [`getTodoSummary`](#interface-getTodoSummary) | function | ×1 | ×1 | Human summary of a todo tool call (`op` plus task), null when the arguments carry no `op`. | `src/frontend/features/conversation/tools/format.ts:61-87` |
 | [`getToolCategory`](#interface-getToolCategory) | function | ×1 | ×1 | Icon and wording group of a tool, from Pi's built-in names and omp's conventions. | `src/frontend/features/conversation/tools/format.ts:47-58` |
-| [`getToolFilePath`](#interface-getToolFilePath) | function | ×1 | ×2 | Path a read/edit/write call targets, null for other tools or a missing path. | `src/frontend/features/conversation/tools/format.ts:133-140` |
+| [`getToolFilePath`](#interface-getToolFilePath) | function | ×1 | ×2 | Path a read/edit/write call targets, null for other tools or a missing path. | `src/frontend/features/conversation/tools/format.ts:141-148` |
 | [`getToolLabel`](#interface-getToolLabel) | function | ×1 | ×1 | The name a row shows: `Shell` for `bash`, `Web search` for `mcp__gigachad__web_search`. | `src/frontend/features/conversation/tools/format.ts:21-25` |
-| [`getToolPreview`](#interface-getToolPreview) | function | ×1 | ×1 | Short row preview: the command, path, pattern or query the call acts on. | `src/frontend/features/conversation/tools/format.ts:108-117` |
+| [`getToolPreview`](#interface-getToolPreview) | function | ×1 | ×1 | Short row preview: a shell call's description, else the command, path, pattern or query the call acts on. | `src/frontend/features/conversation/tools/format.ts:114-125` |
 | [`getWrittenText`](#interface-getWrittenText) | function | ×1 | ×1 | The text a `write` call puts into its file, as far as it is written; null for every other call. | `src/frontend/features/conversation/tools/format.ts:35-38` |
-| [`hasUrlScheme`](#interface-hasUrlScheme) | function | ×1 | ×1 | Whether a path carries a URL scheme (`https://`, `local://`, ...) rather than naming a file. | `src/frontend/features/conversation/tools/format.ts:143-145` |
+| [`hasUrlScheme`](#interface-hasUrlScheme) | function | ×1 | ×1 | Whether a path carries a URL scheme (`https://`, `local://`, ...) rather than naming a file. | `src/frontend/features/conversation/tools/format.ts:151-153` |
 | [`languageOfPath`](#interface-languageOfPath) | function | ×1 | ×2 | The highlighter's language for a file: its extension, or its name without one (`Dockerfile`). | `src/frontend/features/conversation/tools/format.ts:41-44` |
-| [`readTargetWebUrl`](#interface-readTargetWebUrl) | function | ×1 | ×1 | The page a `read` of an http(s) URL fetched, without read selectors such as `:raw` or `:10-20`. | `src/frontend/features/conversation/tools/format.ts:148-157` |
+| [`readTargetWebUrl`](#interface-readTargetWebUrl) | function | ×1 | ×1 | The page a `read` of an http(s) URL fetched, without read selectors such as `:raw` or `:10-20`. | `src/frontend/features/conversation/tools/format.ts:156-165` |
 | [`safeJson`](#interface-safeJson) | function | ×1 | ×3 | JSON text of a value, empty when it cannot be serialized. | `src/frontend/features/conversation/tools/format.ts:99-105` |
 | [`shellOutcome`](#interface-shellOutcome) | function | ×1 | ×1 | How a failed shell command ended, from the status line Pi puts last in its output; null when it says nothing. | `src/frontend/features/conversation/tools/format.ts:28-32` |
 | [`TodoSummary`](#interface-TodoSummary) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/tools/format.ts:7` |
@@ -59,13 +61,13 @@ Facts:
 
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:160-163` · function · ×5 files · ×5 uses
+**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:168-175` · function · ×5 files · ×6 uses
 
 ```ts
 export function formatDuration(durationMs: number): string
 ```
 
-Seconds label for a run duration (`0.4s`, `12s`).
+Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`).
 
 <a id="interface-ToolCategory"></a>
 
@@ -75,9 +77,19 @@ Seconds label for a run duration (`0.4s`, `12s`).
 export type ToolCategory
 ```
 
+<a id="interface-formatTokenEstimate"></a>
+
+**`formatTokenEstimate`** · `src/frontend/features/conversation/tools/format.ts:180-185` · function · ×1 files · ×1 uses
+
+```ts
+export function formatTokenEstimate(text: string): string
+```
+
+Rough size of a text in the model's context (`~850`, `~1.2k`), empty for no text. Harnesses report no count per call.
+
 <a id="interface-formatToolCommand"></a>
 
-**`formatToolCommand`** · `src/frontend/features/conversation/tools/format.ts:120-130` · function · ×1 files · ×1 uses
+**`formatToolCommand`** · `src/frontend/features/conversation/tools/format.ts:128-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function formatToolCommand(call: ToolCall): string
@@ -107,7 +119,7 @@ Icon and wording group of a tool, from Pi's built-in names and omp's conventions
 
 <a id="interface-getToolFilePath"></a>
 
-**`getToolFilePath`** · `src/frontend/features/conversation/tools/format.ts:133-140` · function · ×1 files · ×2 uses
+**`getToolFilePath`** · `src/frontend/features/conversation/tools/format.ts:141-148` · function · ×1 files · ×2 uses
 
 ```ts
 export function getToolFilePath(call: ToolCall): string | null
@@ -127,13 +139,13 @@ The name a row shows: `Shell` for `bash`, `Web search` for `mcp__gigachad__web_s
 
 <a id="interface-getToolPreview"></a>
 
-**`getToolPreview`** · `src/frontend/features/conversation/tools/format.ts:108-117` · function · ×1 files · ×1 uses
+**`getToolPreview`** · `src/frontend/features/conversation/tools/format.ts:114-125` · function · ×1 files · ×1 uses
 
 ```ts
 export function getToolPreview(call: ToolCall): string
 ```
 
-Short row preview: the command, path, pattern or query the call acts on.
+Short row preview: a shell call's description, else the command, path, pattern or query the call acts on.
 
 <a id="interface-getWrittenText"></a>
 
@@ -147,7 +159,7 @@ The text a `write` call puts into its file, as far as it is written; null for ev
 
 <a id="interface-hasUrlScheme"></a>
 
-**`hasUrlScheme`** · `src/frontend/features/conversation/tools/format.ts:143-145` · function · ×1 files · ×1 uses
+**`hasUrlScheme`** · `src/frontend/features/conversation/tools/format.ts:151-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function hasUrlScheme(path: string): boolean
@@ -167,7 +179,7 @@ The highlighter's language for a file: its extension, or its name without one (`
 
 <a id="interface-readTargetWebUrl"></a>
 
-**`readTargetWebUrl`** · `src/frontend/features/conversation/tools/format.ts:148-157` · function · ×1 files · ×1 uses
+**`readTargetWebUrl`** · `src/frontend/features/conversation/tools/format.ts:156-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function readTargetWebUrl(target: string): string | null

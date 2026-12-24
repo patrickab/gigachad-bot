@@ -7,7 +7,7 @@ Routes declare what they need and get it built here for the user behind the requ
 Consumes:
 - Request identity: user id, device id and host access.
 - The process-wide Postgres pool.
-- The own-threads file, which lists the threads a preview created; without one configured the process is no preview.
+- The own-threads file, which lists the threads a preview created; without one configured no thread counts as foreign.
 
 Provides:
 - Stores scoped to the requesting user, built anew for each request.
@@ -16,7 +16,7 @@ Provides:
 - File resolution that answers 403 outside the allowed roots and 404 for a missing file.
 
 Invariants:
-- Every route that changes a thread or its workspace must list the change guard: genai-host refuses too, but only after the route already reached the real factory workspace.
+- A route that changes a thread or its workspace needs the change guard, or its own foreign-thread check as the browser socket and the preview selection have: genai-host refuses too, but only after the route already reached the real factory workspace.
 - An own-threads file that is missing or unreadable makes every thread foreign.
 - The refusal text for foreign threads equals genai-host's.
 
@@ -27,7 +27,7 @@ Facts:
 - Finished PDF extractions are published as no device, so the device that queued one refreshes its sidebar too.
 - Sandbox slots are prefixed with a hash of the user id, which separates users without exposing the id.
 - The sandbox runs the user's last used model, the small default model until there is one.
-- Default prompts are seeded on a user's first prompt request in this process.
+- Default prompts are seeded on a user's first prompt request in this process, unless the user has a prompt collection already.
 
 ## Directory
 

@@ -5,13 +5,13 @@ HTTP routes for projects: list, create, rename, archive and delete them, and edi
 A project groups a user's files, kanban cards and chat tabs. The web app reads and changes them here; the routes translate requests and errors and leave the data itself to the project store.
 
 Consumes:
-- The project store of the requesting user, whose exceptions are mapped here to 404, 400 and 409
+- The project store of the requesting user, whose exceptions are mapped here to 404, 400 and 409, except a stale-revision conflict outside update and delete, which the app answers with 412
 - Chat cleanup, which wraps a project deletion and receives what the deletion released
 - The host's plugins folder, one per host and named by project slug
 
 Provides:
-- Typed answers for the OpenAPI schema that mirror the frontend's `lib/domain/projects.ts`
-- The host's plugin folder follows a project whose rename changed its slug
+- Typed answers for the OpenAPI schema, from which the frontend's `lib/domain/projects.ts` derives its types
+- The host's plugin folder follows a project whose rename changed its slug, unless the new slug already has one
 
 Invariants:
 - Store calls block on Postgres: a handler stays sync or moves the call to a thread, else it stalls every request and SSE stream
@@ -20,7 +20,7 @@ Invariants:
 Facts:
 - Card and tab models allow extra keys, so unknown stored keys still reach the client; a stricter model would drop them
 - Project list, read and create answers leave unset fields out: a tab without `name` or `title`, a new project without `linked_root`
-- Saving a tab answers 409 on a ValueError, while the other routes map ValueError to 400
+- Saving a tab answers 409 on a ValueError, creating or updating a project 400; the other routes do not map it
 
 ## Directory
 

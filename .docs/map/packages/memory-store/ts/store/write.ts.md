@@ -2,7 +2,7 @@
 
 Changes memory stores: creates them and applies batches of fact and document edits under one lock.
 
-The only writer of memories and documents. A batch of edits is grouped by target file, each file is read, changed and written once, and the caller gets one result per edit.
+The store API's writer of memories and documents; the agent factory writes a plan's `run/report.md` into its store without it. A batch of edits is grouped by target file, each file is read, changed and written once, and the caller gets one result per edit.
 
 Consumes:
 - Unvalidated edits from callers; each is checked here before it touches a file
@@ -13,16 +13,16 @@ Provides:
 - One result per edit in call order; a bad edit is a failed result, not an exception
 
 Invariants:
-- Every write under a root runs under its one lock `<root>/.locks/root.pidlock`; there are no per-file locks
+- This file writes stores, memories and documents under the one lock of their root, `<root>/.locks/root.pidlock`, not under per-file locks; the logs under the same root have a lock file each
 - Folders are created with mode 0700 and files with 0600
 
 Facts:
 - A batch is not all-or-nothing: the good edits of a file are written even when others of that file fail
 - `retire` deletes the fact, it leaves no trace in the file
-- `add` creates a missing memory only when it brings a description; every other edit needs an existing one
+- `add` creates a missing memory only when it brings a description; every other fact edit needs an existing one
 - The brainstorm mark is sticky: creating the store again without it keeps it
 - The store is checked before the lock is taken so that a missing store creates no lock folder
-- A file-system error on one file fails that file's edits as `invalid_path`; the other files are still written
+- A file-system error while one file is read or written fails that file's edits as `invalid_path`, the other files are still written; one while the edits' paths are resolved rejects the whole call
 
 ## Directory
 

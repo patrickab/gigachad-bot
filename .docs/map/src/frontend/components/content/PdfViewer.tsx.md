@@ -2,7 +2,7 @@
 
 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
 
-Shows long or heavy PDFs without downloading or drawing them whole: it requests only the byte ranges it needs and draws only pages near the visible area. When a document is rebuilt, the new version loads hidden behind the old one and takes over once its visible pages are drawn, keeping zoom and scroll position. Double clicks and reveal requests translate between spots on a page and words.
+Shows long or heavy PDFs without downloading or drawing them whole: it requests only the byte ranges it needs and draws only pages near the visible area. When a document is rebuilt, the new version loads hidden behind the old one and takes over once its pages near the visible area have drawn or failed to, keeping zoom and scroll position. Double clicks and reveal requests translate between spots on a page and words.
 
 Consumes:
 - A PDF address that supports range requests and whose bytes never change; a rebuilt file needs a new address
@@ -15,7 +15,7 @@ Provides:
 - A slot for overlays drawn over each page
 
 Invariants:
-- It must only be imported through `LazyPdfViewer`, or the PDF libraries land in the server bundle
+- It must be imported through `LazyPdfViewer` or by a module that is itself loaded on demand, as the annotated PDF viewer is, or the PDF libraries land in the server bundle
 - The range-loading options object must keep one identity, since react-pdf reloads the document when it changes
 - Each address gets its own document element: pages kept across an address change would render against a destroyed document
 - The scroller needs `overflow-anchor: none`, otherwise native scroll anchoring adds a second correction after width changes

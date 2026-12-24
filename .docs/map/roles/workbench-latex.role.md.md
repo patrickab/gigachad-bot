@@ -14,7 +14,7 @@ Invariants:
 - The body stays empty: instructions belong in the prompt template
 
 Facts:
-- Runs in the main checkout, not in a workspace
+- Runs in the folder of the LaTeX project, not in a workspace
 - Hides the user memory and the review and merge tools of the coding role
 
 ## Directory

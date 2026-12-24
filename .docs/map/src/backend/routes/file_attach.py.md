@@ -2,7 +2,7 @@
 
 Attaches files from mounted host folders to chats and projects as live references, without copying them.
 
-A chat or project then always sees the current file on disk, and removing it there never touches the file. PDFs are the exception: they are also synced into the shared library, where their text is extracted.
+A project then shows the file as it is on disk, and a chat reads it again when a message is sent. PDFs are the exception: they are also synced into the shared library, where their text is extracted. Removing an attached file there leaves it alone on disk, except in a workbench document folder, which is deleted once nothing references it.
 
 Consumes:
 - File roots: which host files may be reached, and where a moved file is now.
@@ -14,10 +14,10 @@ Provides:
 - Adding to a project accepts files and folders and answers the entries it added.
 
 Invariants:
-- Project entries are stored as absolute paths.
+- Project entries added here are stored as absolute paths.
 
 Facts:
-- A folder holding a root `.tex` document stays one entry; any other folder expands to all files below it.
+- A folder holding a root `.tex` document stays one entry; any other folder expands to the files the file tree lists below it, without git-ignored ones and LaTeX build output.
 - Files that are neither PDF nor UTF-8 text are skipped without an error.
 - A relative PDF path is a library key from older chats and still reads the library copy.
 - The answered path can differ from the one sent, because a file that moved inside its mount is followed.

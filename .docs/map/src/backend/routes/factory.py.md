@@ -18,7 +18,7 @@ Provides:
 
 Invariants:
 - Every route needs host access: factory actions run code on the host.
-- The backend keeps no factory state of its own.
+- These routes keep no copy of the factory's records; elsewhere the backend does store factory data, such as overrules of its decisions and the state of previews.
 - Deleting a merged task checks first that its revert applies cleanly; a conflict refuses the delete before anything is removed.
 - The revert runs last: it rewrites the checkout, which reloads a dev server and would cut the request.
 
@@ -29,8 +29,8 @@ Facts:
 - The core's task view names no worktree folder: where the code is checked out comes from git.
 - A task's target branch is its `settings.branch`, which the core also records as its `mainBranch`; `settings` is null until the task started, and its diff is then refused with 409.
 - Starting a task without a tag tags it with the login, because the core would fall back to the host user all logins share.
-- Characters the core refuses in a tag are replaced in the login; otherwise every start by such a login would fail.
-- A task's preview is stopped only after its removal succeeded, so a refused removal keeps it.
+- Characters the core refuses in a tag are replaced in the login; otherwise every start by such a login without a tag of its own would fail.
+- Deleting a task stops its preview only after the removal succeeded, so a refused removal keeps it.
 - The change socket accepts before it refuses an untrusted origin: a close before the handshake reaches the browser as 1006 in every case.
 - A 409 `failed` after a removal means the task is gone but its merged code stayed.
 

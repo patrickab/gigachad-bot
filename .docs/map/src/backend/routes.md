@@ -66,8 +66,8 @@ Most routes get what they need from `deps.py`: stores limited to the requesting 
 | [`thread_workspace.py`](routes/thread_workspace.py.md) | HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge. |
 | [`threads.py`](routes/threads.py.md)                   | The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket. |
 | [`tool_server.py`](routes/tool_server.py.md)           | Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging. |
-| [`upstream.py`](routes/upstream.py.md)                 | Turns failures of the services the backend depends on into HTTP error answers, in one place for all routes. |
-| [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open and create LaTeX, Markdown and PDF files on disk, each with its own agent chats. |
+| [`upstream.py`](routes/upstream.py.md)                 | Turns failures of the services the backend depends on into HTTP error answers, for routes that let them escape. |
+| [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats. |
 
 ## Imports from
 

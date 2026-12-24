@@ -2,7 +2,7 @@
 
 Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
 
-Pages within two viewport heights of the visible area are drawn in full, and pages much further out keep a low-resolution picture, so scrolling never shows a blank page. The pictures are rendered one at a time while scrolling rests, so they never compete with visible pages.
+Pages within two viewport heights of the visible area are drawn in full, and pages much further out keep a low-resolution picture, so scrolling onto a page that has one shows no blank page. The pictures are rendered one at a time while scrolling rests, but without waiting for visible pages to finish drawing.
 
 Consumes:
 - Page elements that register themselves and carry their number in `data-page-number`

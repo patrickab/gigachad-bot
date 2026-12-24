@@ -15,7 +15,7 @@ Invariants:
 - Edits hold offsets into the workspace's current text and are void once another edit is applied
 
 Facts:
-- New top-level elements go into the window's file; without one the operation is refused
+- An element added or moved to the top level goes into the window's file, and is refused without one; a new system gets a file of its own instead
 - Model lines are added to a file's first `model` block when it has several
 - Langium's own index argument does not select among repeated property values, so the helper picks from the full list
 

@@ -10,6 +10,7 @@
  * - Every field is optional and read leniently, unknown ones are ignored
  * - The formatters render an unknown number as `UNKNOWN_MARK` (`formatKnown` of `@/lib/domain/factory`)
  */
+import { formatDuration as formatRunDuration } from "@/features/conversation/tools/format"
 import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { isRecord } from "@/lib/utils"
 import type { Json as ThreadJson, ThreadItem, ThreadStatus, Transcript } from "@/lib/client"
@@ -241,12 +242,11 @@ export function elapsedMs(row: SubagentRow, now: number): number | undefined {
   return row.durationMs
 }
 
+/** Whole seconds below a minute, from there on as the tool rows write it. */
 export function formatDuration(ms: MaybeKnown): string {
   return formatKnown(ms, (known) => {
     const seconds = Math.round(known / 1000)
-    if (seconds < 60) return `${seconds}s`
-    const minutes = Math.floor(seconds / 60)
-    return minutes < 60 ? `${minutes}m ${seconds % 60}s` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+    return seconds < 60 ? `${seconds}s` : formatRunDuration(known)
   })
 }
 

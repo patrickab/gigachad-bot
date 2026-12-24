@@ -9,12 +9,12 @@ Consumes:
 - File roots: which notebooks may be reached.
 
 Provides:
-- One kernel per notebook, started in the mounted root holding it so that repo-relative paths resolve.
+- One kernel per notebook, started in the mounted root or worktree holding it so that repo-relative paths resolve, else in the notebook's own folder.
 - A restricted relay, HTTP and WebSocket, to the Jupyter Server API.
 
 Invariants:
-- Every route needs host access and a request from a page of the app.
-- New kernels start only through the kernel route; the relay allows only restart, interrupt and end, plus sessions of kernels started that way.
+- Every route needs host access. Changes and WebSockets also need a trusted origin; a read without an origin is refused only when the browser marks it as coming from another site.
+- New kernels start only through the kernel route; the only changes the relay allows are a kernel's restart, interrupt and end, plus sessions of kernels started that way.
 - The browser's credentials are replaced by the server's token before a request goes upstream.
 - File roots are asked in a worker thread, as they can run git per mounted clone.
 

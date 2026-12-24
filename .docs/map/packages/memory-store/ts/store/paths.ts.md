@@ -2,19 +2,19 @@
 
 Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root.
 
-Every read and write names its target by a relative path that comes from an agent or a command line. This file turns such a path into a file, refusing anything that would escape the store root or reach an undeclared folder.
+Every read and write names its target by a relative path that comes from the caller: an agent, a command line or another package. This file turns such a path into a file, refusing anything that would escape the store root, and holds the check that refuses undeclared folders.
 
 Consumes:
 - `MEMORY_STORE_ROOT` for the default root, else `~/.pi/memory_store`
 - The `.memory_store` marker: a JSON object with a `directories` list and an optional `brainstorm` mark
 
 Provides:
-- Path validation, root resolution and symlink containment for the store and the user_memory plugin
+- Path validation, root resolution and symlink containment for the store and the package's plugins
 
 Invariants:
 - No segment may start with a dot, so markers and the lock folder cannot be addressed
 - A path that symlinks take out of the resolved root is refused, dangling links included
-- Below a store's top level only declared directories are reachable, never through a nested store
+- Edits and single reads reach below a store's top level only through declared directories, never through a nested store; reading several paths at once skips this check, and a listing checks only the first segment
 
 Facts:
 - With `NODE_ENV=test` the real root is refused: a test must pass its own root

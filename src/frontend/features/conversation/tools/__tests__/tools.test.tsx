@@ -1,5 +1,5 @@
 // How a tool call shows: its patches, its coloured output, its row, and HTML in its output as a framed page.
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { ToolCall, ToolRun } from "../types"
 import { getResultDiff } from "../DiffView"
@@ -88,6 +88,35 @@ describe("ToolCallRow", () => {
     expect(screen.getByRole("button", { name: /done Edit/ }).getAttribute("aria-expanded")).toBe("true")
     expect(screen.getByText("old")).toBeTruthy()
     expect(screen.queryByText("Successfully replaced 1 block(s)")).toBeNull()
+  })
+
+  it("titles a shell call with its description, the command shown once open", () => {
+    render(<ToolCallRow call={callOf("bash", { description: "Verify output colours", command: "make check" })} run={doneWith("ok")} />)
+    expect(screen.getByText("Verify output colours")).toBeTruthy()
+    expect(screen.queryByText("make check")).toBeNull()
+    fireEvent.click(screen.getAllByRole("button")[0])
+    expect(document.querySelector(".pi-tool-call-details")!.textContent).toContain("make check")
+  })
+
+  it("shows the result's estimated tokens, and a run time from one second on", () => {
+    const timed = (durationMs: number): ToolRun => ({ ...doneWith("x".repeat(4800)), durationMs })
+    const { rerender } = render(<ToolCallRow call={callOf("bash", { command: "a" })} run={timed(400)} />)
+    expect(screen.getByText("~1.2k")).toBeTruthy()
+    expect(document.querySelector(".pi-activity-row-duration")!.textContent).toBe("")
+    rerender(<ToolCallRow call={callOf("bash", { command: "a" })} run={timed(1_205_000)} />)
+    expect(screen.getByText("20m 5s")).toBeTruthy()
+  })
+
+  it("counts a running call's time up from its start and keeps its output inside the row", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-01-01T00:00:17Z") })
+    try {
+      const run: ToolRun = { running: true, isError: false, startedAt: "2026-01-01T00:00:00Z", result: { content: [{ type: "text", text: "raw line" }] } }
+      render(<ToolCallRow call={callOf("bash", { command: "a" })} run={run} />)
+      expect(screen.getByText("17s")).toBeTruthy()
+      expect(screen.queryByText("raw line")).toBeNull()
+      act(() => { vi.advanceTimersByTime(2000) })
+      expect(screen.getByText("19s")).toBeTruthy()
+    } finally { vi.useRealTimers() }
   })
 
   it("shows a failed edit's attempt together with the error", () => {

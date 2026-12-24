@@ -12,7 +12,7 @@ Provides:
 
 Invariants:
 - Production is only read, through `pg_dump`
-- Pending workspace follow-ups are cleared in the copy, else the dev backend would message and review the real threads
+- Pending workspace follow-ups are cleared in the copy once the restore succeeded, else the dev backend would message and review the real threads; after a failed restore they are not cleared, and the service is started all the same
 
 Facts:
 - The development database is dropped without asking or backup

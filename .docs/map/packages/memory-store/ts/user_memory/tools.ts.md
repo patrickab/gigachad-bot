@@ -20,7 +20,7 @@ Facts:
 - The error flag is true as soon as one line failed, even when other edits of the call were applied
 - The tool's `create_topic` op is the editor's `create`; all other ops pass through unchanged
 - Which fields each edit needs is checked by the editor, the tool schema only knows the union of all fields
-- Saving a fact to a named topic answers the topic's facts; saving to the inbox answers only the result line
+- Saving a fact to a named topic answers the topic's facts; a save that names no topic, and so goes to the inbox, or that fails answers only the result line
 
 ## Directory
 

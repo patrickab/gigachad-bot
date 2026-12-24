@@ -171,9 +171,11 @@
   color: var(--ink);
   text-decoration-color: var(--ink);
 }
+/* Two columns of figures at the row's end, wide enough for `~12.3k` and `59m 59s` */
+.pi-activity-row-tokens,
 .pi-activity-row-duration {
   margin-left: auto;
-  min-width: 42px;
+  min-width: 48px;
   flex: 0 0 auto;
   color: var(--ink-subtle);
   font-size: 10.5px;
@@ -191,8 +193,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.pi-activity-row-outcome + .pi-activity-row-duration {
+.pi-activity-row-outcome + .pi-activity-row-tokens,
+.pi-activity-row-tokens + .pi-activity-row-duration {
   margin-left: 0;
+}
+@media (max-width: 640px) {
+  .pi-activity-row-tokens { display: none; }
 }
 .pi-activity-row-chevron:not([data-expanded]) {
   transform: rotate(-90deg);
@@ -254,8 +260,7 @@
   font-size: 12px;
 }
 /* The global `pre` card (radius, shadow): the panel is the card */
-.pi-activity-row .pi-tool-call-details pre,
-.pi-activity-row pre.pi-tool-call-live-tail {
+.pi-activity-row .pi-tool-call-details pre {
   border-radius: 0;
   box-shadow: none;
 }
@@ -529,16 +534,4 @@
   padding: 4px 12px;
   color: var(--ink-subtle);
   overflow-wrap: anywhere;
-}
-
-.pi-tool-call-live-tail {
-  margin: 0;
-  padding: 0 0.5rem 0.25rem 1.75rem;
-  overflow: hidden;
-  color: var(--ink-subtle);
-  font-family: var(--pi-mono);
-  font-size: 0.75rem;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: pre;
 }

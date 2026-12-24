@@ -14,7 +14,7 @@ Invariants:
 - The body stays empty
 
 Facts:
-- Runs in the main checkout, not in a workspace
+- Runs in the folder its thread is started in, not in a workspace of its own
 - Hides the user memory and the review and merge tools of the coding role
 
 ## Directory

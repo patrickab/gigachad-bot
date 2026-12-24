@@ -26,7 +26,7 @@ Page sizes are read first, so every page has a box of its final size and a known
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)   | What the PDF views show when a document does not load: "File missing" with its name, or a plain error. |
+| [`PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)   | What the PDF views show when a document does not load: a plain error, or "File missing" for one error name it knows. |
 | [`PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)         | One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme. |
 | [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | Shows all pages of a PDF stacked at a fixed width, for small read-only previews. |
 | [`PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md) | The PDF viewer's floating buttons: zoom out, zoom presets, zoom in, and light or dark paper. |
@@ -36,7 +36,7 @@ Page sizes are read first, so every page has a box of its final size and a known
 | [`pdfText.ts`](pdf/pdfText.ts.md)                   | Translates between spots on a PDF page and its words: which word was double-clicked, and where a word stands. |
 | [`pdfjsWorker.ts`](pdf/pdfjsWorker.ts.md)           | Tells the PDF library where to load its background worker and image decoders from. |
 | [`usePdfPageWindow.ts`](pdf/usePdfPageWindow.ts.md) | Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing. |
-| [`usePdfZoom.ts`](pdf/usePdfZoom.ts.md)             | Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place. |
+| [`usePdfZoom.ts`](pdf/usePdfZoom.ts.md)             | Zoom of the PDF viewer by buttons, keeping the view's center in place, or Ctrl/Cmd + wheel, keeping the cursor's point. |
 
 ## Imports from
 

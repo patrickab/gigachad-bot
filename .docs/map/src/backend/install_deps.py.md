@@ -4,7 +4,7 @@ Installs Node.js and the locked frontend packages, and repairs outdated lock fil
 Entry: Command `python src/backend/install_deps.py`
 
 Consumes:
-- `uv`, `nodeenv` and npm; the frontend's `package.json`, lock file and `.npmrc`
+- `uv`, `nodeenv` and npm; `package.json`, lock file and `.npmrc` of the frontend or, with `npm`, of the folder named, such as the diagram service's
 
 Provides:
 - Operations `frontend` (default), `npm` and `python-lock` on the command line
