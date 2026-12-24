@@ -2,6 +2,8 @@
 // - Trap: every backend read a tab makes on mount is stubbed in the `@/lib/client/api` mock. One left out reaches a running
 //   dev backend, and its answer re-renders every tab in the middle of a count
 // - Works with AppShell, TabManager, TabContent and the sidebar
+// - Trap: the thread socket is stubbed for the same reason: the sidebar shows the connection state, so each open and drop of a
+//   real one commits it once more
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useEffect } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
@@ -72,19 +74,34 @@ vi.mock("@/features/settings/PromptEditor", async (importOriginal) => ({
 vi.mock("@/components/ui/SaveAsModal", async (importOriginal) => ({
   SaveAsModal: counted("SaveAsModal", (await importOriginal<typeof import("@/components/ui/SaveAsModal")>()).SaveAsModal),
 }))
+/** The stubbed reads a mount begins: how late they answer, how many did, and those still open, which `flush` waits for. */
+const reads = vi.hoisted(() => ({ delayMs: 0, answered: 0, open: new Set<Promise<unknown>>() }))
+
+async function answerRead<T>(value: T): Promise<T> {
+  if (reads.delayMs > 0) {
+    const delay = new Promise((resolve) => setTimeout(resolve, reads.delayMs))
+    reads.open.add(delay)
+    await delay
+    reads.open.delete(delay)
+  }
+  reads.answered += 1
+  return value
+}
+
+// Never opens nor drops
+vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
-  listChatHistories: async () => ({ files: ["a.json", "b.json", "c.json"] }),
-  fetchBranchMeta: async () => branchMeta.current,
-  loadChatHistory: async () => ({ messages: [] }),
+  listChatHistories: () => answerRead({ files: ["a.json", "b.json", "c.json"] }),
+  fetchBranchMeta: () => answerRead(branchMeta.current),
+  loadChatHistory: () => answerRead({ messages: [] }),
   saveChat: saved,
   fetchPromptList: promptLists,
   fetchPromptBlocks: async () => ({}),
   fetchPromptRaw: async () => ({ content: "old" }),
-  // The Pi session lists and the harness catalog answer at once
-  fetchThreads: async () => [],
-  fetchHarnesses: async () => [],
-  fetchPiRepositories: async () => [],
+  fetchThreads: () => answerRead([]),
+  fetchHarnesses: () => answerRead([]),
+  fetchPiRepositories: () => answerRead([]),
 }))
 // Only the chat histories load, which a save reads again.
 vi.mock("@/hooks/useResource", async (importOriginal) => {
@@ -123,9 +140,20 @@ vi.mock("@/lib/client/state/resources", async (importOriginal) => ({
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 const { AppShell } = await import("../AppShell")
+const { resetResources } = await import("@/lib/client")
 
 const tab = (id: string): Tab => ({ id, chatId: `chat-${id}`, historyFile: `${id}.json`, title: id, config: DEFAULT_TAB_CONFIG, projectSlug: null, workspaceItem: null, itemHidden: false })
-const flush = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0)) })
+/** Settle until a whole round passes without an answered read: a commit's effects may begin the next one. */
+const flush = async () => {
+  let answeredBefore: number
+  do {
+    answeredBefore = reads.answered
+    await act(async () => {
+      for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0))
+      await Promise.all(reads.open)
+    })
+  } while (reads.answered !== answeredBefore)
+}
 
 /** Renders per tab's surface and of the sidebar, and changes of the branch context, while `action` runs and settles. */
 async function count(action: () => void): Promise<Record<string, number>> {
@@ -145,6 +173,7 @@ describe("chrome mounts, tab switch and chat save renders", () => {
   afterEach(() => {
     cleanup()
     branchMeta.current = {}
+    reads.delayMs = 0
   })
 
   // Before the app's chrome every piece mounted 3 times, the sidebar until it joined the chrome.
@@ -168,6 +197,16 @@ describe("chrome mounts, tab switch and chat save renders", () => {
     branchMeta.current = { "a.json": { chat_id: "chat-a", parent_id: null } }
     expect(await count(() => fireEvent.keyDown(window, { key: "s", altKey: true }))).toEqual({ a: 0, b: 0, c: 0, sidebar: 1, branches: 1 })
     expect(saved).toHaveBeenCalled()
+  })
+
+  it("a save renders no tab and the sidebar once, also when the reads begun by the mount answer late", async () => {
+    cleanup()
+    resetResources()
+    reads.delayMs = 50
+    render(<AppShell />)
+    await flush()
+    branchMeta.current = { "a.json": { chat_id: "chat-a", parent_id: null } }
+    expect(await count(() => fireEvent.keyDown(window, { key: "s", altKey: true }))).toEqual({ a: 0, b: 0, c: 0, sidebar: 1, branches: 1 })
   })
 })
 

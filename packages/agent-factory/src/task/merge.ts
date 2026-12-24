@@ -6,8 +6,13 @@
  *   (`mergeCommit`, as the plan's sync), never rebased: a rebase drops the merges and their resolved conflicts return
  * - `keepCommits` (a plan's landing) always merges a moved target in: other repositories pin the branch's commits
  * - A cancel ends the wait for the merge lock or the merge queue, never the update
- * - The merge queue is a one-slot pool (`pool.ts`) under the git common dir: one merge at a time runs
- *   its gates and moves the target; its directory is named apart from older releases' so they never misread it
+ * - The merge queue is a one-slot pool (`pool.ts`) per target branch under the git common dir: one merge at a time runs
+ *   its gates, moves that target and runs its hooks; merges into different targets do not wait for each other
+ * - Two locks (`flock`) for the whole repository: `factory-merge.lock` for a move alone, `factory-after-merge.lock` for
+ *   an `after_merge` hook, so a long install holds up no move
+ * - The commit that lands is the gated one, or its render or squash, never the merged branch's newest: that branch may
+ *   be a target itself and move meanwhile. One that moved during its gates is gated again, in one of the same
+ *   `MERGE_ATTEMPTS`; a commit that arrives after the last look stays on the branch
  * - `skipsQueue` moves the target without a turn in it: a merge at its gates finds the target moved and brings it in again
  * - `mergeTask` never throws: a failure is a `failed` result; a conflict, a failing gate or a stale note is a result of its own
  * - A move refused by the target checkout's colliding uncommitted changes (`CHECKOUT_RESET_EXIT`) is a `failed` result
@@ -24,8 +29,9 @@
  * - Its gate runs are recorded for `recordAs`; a landed merge of a task (`recordAs.taskId` set) records one merge fact
  *   (contract run-facts) with the per-file lines of the one numstat its changed files come from
  * - A landing on the repository's target (`renderFailed` set: a plan's landing, a task outside a wave) gets the module
- *   map rendered into its commit (`renderMapInto`) after its merge gates passed, before the target fast-forwards; it
- *   adds only rendered pages, so no gate runs again. A retry or a stop drops the render, a failed render lands without it.
+ *   map rendered into its commit (`renderInto`) after its merge gates passed, before the target fast-forwards; it
+ *   adds only rendered pages, so no gate runs again. The merged branch follows its render only once that landed
+ *   (`followRender`), a failed render lands without it.
  * - A landing given `changelog` gets it into its commit's `CHANGELOG.md` the same way where `factory.yaml` says `changelog: true`,
  *   and always into the repository's changelog log once it landed (a process that dies in between leaves it out of the log)
  *   With `keepCommits` the render is a child commit, so the pinned tip stays reachable; else it replaces the tip
@@ -76,18 +82,31 @@ const LOCK_WAIT_MS = 60_000;
 const LOCK_BUSY_EXIT = 75;
 /** How often a queued merge looks whether it is its turn, or the target moved. */
 const QUEUE_POLL_MS = 2_000;
-/** The merge queue's directory under the git common dir. */
-const MERGE_QUEUE_DIR = "factory-merge-pool";
-/** The merge queue's one slot. */
+/** The merge queues' directory under the git common dir; `targets` keeps them apart from the one queue older releases have in it. */
+const MERGE_QUEUES_DIR = join("factory-merge-pool", "targets");
+/** Held in the git common dir while a branch moves. */
+const MERGE_LOCK = "factory-merge.lock";
+/** Held in the git common dir while an `after_merge` hook runs in the primary checkout. */
+const AFTER_MERGE_LOCK = "factory-after-merge.lock";
+/** A merge queue's one slot. */
 const MERGE_SLOT = 1;
 /** Exit code of `move-target.sh` when the branch moved past the base of the commit it was to move to: read again and retry. */
 export const TARGET_MOVED_EXIT = 4;
 /** Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved. */
 export const CHECKOUT_RESET_EXIT = 5;
-/** How often a merge rebases again after the main branch moved during its merge gates. */
+/** How often a merge brings the main branch in and runs its gates, again when that or the merged branch moved meanwhile. */
 export const MERGE_ATTEMPTS = 3;
 /** The shell program that moves the main branch (arguments and exit codes in its header); a release holds it beside this file. */
 const MOVE_TARGET_SCRIPT = join(import.meta.dirname, "move-target.sh");
+/**
+ * Replaces HEAD's commit $1 by $2 as `git reset --keep` does, but only while HEAD is still at $1: a commit that arrived
+ * since is not thrown away. Uncommitted changes in the way refuse it, HEAD back at $1.
+ */
+const REPLACE_HEAD_SCRIPT = `
+git update-ref -m "factory: render" HEAD "$2" "$1" || exit
+git read-tree -m -u "$1" "$2" && exit
+git update-ref HEAD "$1" "$2"
+exit 1`;
 
 /** Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan landing). */
 export type MergeRecord = GateRecord & { taskId: string | null };
@@ -445,9 +464,9 @@ async function changelogTree(exec: Exec, root: string, tree: string, entries: re
 type LandingRender = { map: boolean; changelog: readonly ChangelogEntry[] };
 
 /**
- * Renders the module map and the changelog of `head` (the HEAD of `root`) into a commit checked out in `root`
- * (`reset --keep`, so uncommitted protected paths stay); `head` itself when the render changes nothing. One that fails
- * leaves the other: `failures` says why.
+ * Renders the module map and the changelog of `head` (the HEAD of `root`) into a commit, not checked out; `head` itself
+ * when the render changes nothing. One that fails leaves the other: `failures` says why. Throws when the uncommitted
+ * changes of `root` are in the way of checking the commit out.
  * - `keepCommits`: a child commit of `head`, since another repository may pin `head` itself
  * - else `head` folded: the rendered tree with `head`'s parents, author and message
  */
@@ -467,8 +486,19 @@ async function renderInto(exec: Exec, root: string, head: string, render: Landin
   if (render.changelog.length > 0) tree = await attempt("changelog", tree, () => changelogTree(exec, root, tree, render.changelog));
   if (tree === headTree) return { commit: head, failures };
   const commit = keepCommits ? await git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-m", RENDER_COMMIT_MESSAGE]) : await foldedCommit(exec, root, head, tree);
-  await git(exec, root, ["reset", "-q", "--keep", commit]);
+  await git(exec, root, ["read-tree", "--dry-run", "-m", "-u", head, commit]);
   return { commit, failures };
+}
+
+/** Checks the landed render of `head` out in `root`; the branch stays as it is, logged, when it moved off `head` meanwhile. */
+async function followRender(cleanup: Exec, root: string, head: string, rendered: string): Promise<void> {
+  try {
+    const argv = ["sh", "-c", REPLACE_HEAD_SCRIPT, "sh", head, rendered];
+    const replaced = await underMergeLock({ exec: cleanup, cleanup, cwd: root }, argv);
+    if (!passed(replaced)) throw new Error(outputTail(replaced.output));
+  } catch (error) {
+    console.error(`merge: the branch of ${root} does not follow its landed render ${rendered}: ${errorText(error)}`);
+  }
 }
 
 async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<MergeResult> {
@@ -484,7 +514,6 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   const tail = (output: string) => output.trim().slice(-ERROR_TAIL_CHARS);
 
   const { primary, gitDir } = await primaryCheckout(exec, root);
-  const lock = join(gitDir, "factory-merge.lock");
   // A rebase in progress may hold the coder's resolution: it fails the merge here, it is never aborted.
   await assertCheckoutReady(exec, root, task.branch);
 
@@ -497,7 +526,9 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     status("commit");
     await prepareTaskBranch(exec, root, task, config.protected, text);
   }
-  let ontoBefore = await taskBase(exec, root, task);
+  const treeOf = (commit: string): Promise<string> => git(exec, root, ["rev-parse", `${commit}^{tree}`]);
+  /** The base and the tree the round's or the last attempt's gates passed on. */
+  let gatedOn = { onto: await taskBase(exec, root, task), tree: await treeOf("HEAD") };
   const mergeGates = input.gates ?? config.merge_gates;
   const sameGates = JSON.stringify(mergeGates) === JSON.stringify(input.roundGates ?? config.gates);
 
@@ -511,19 +542,10 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   const isOnDefaultBranch = input.changelog !== undefined && (await defaultBranch(root))?.branch === task.mainBranch;
   const changelog = isOnDefaultBranch ? (input.changelog ?? []) : [];
   const renderFailed = input.renderFailed ?? status;
-  /** The landing commit before the module map and changelog were rendered into it, while the branch holds the render that did not land. */
-  let unrendered: string | null = null;
-  /** Checks the unrendered commit out again: a retry brings the target into it, a stop leaves no render on the branch. */
-  const dropRender = async () => {
-    if (unrendered === null) return;
-    await git(cleanup, root, ["reset", "-q", "--keep", unrendered]);
-    unrendered = null;
-  };
   const withRender = async (head: string): Promise<string> => {
     const render: LandingRender = { map: config.render_map && input.renderFailed !== undefined, changelog: config.changelog ? changelog : [] };
     try {
       const { commit, failures } = await renderInto(exec, root, head, render, keepCommits);
-      if (commit !== head) unrendered = head;
       if (failures.length > 0) renderFailed(failures.join("; "));
       return commit;
     } catch (error) {
@@ -532,17 +554,20 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     }
   };
 
-  /** The ticket's turn: rebase, merge gates, move the target. Again from the rebase when the target moved anyway. */
+  /** Whether the merged branch left `head`: a merge into it, a sync of it or a commit of its owner arrived. */
+  const branchMovedFrom = async (head: string): Promise<boolean> => (await git(cleanup, root, ["rev-parse", "HEAD"])) !== head;
+
+  /** The ticket's turn: rebase, merge gates, move the target. Again from the rebase when the target or the merged branch moved. */
   const turn = async (): Promise<MergeResult> => {
-    // Rebase, gates, move: again from the rebase while another merge lands on the main branch during the gates.
     let moveResult: CommandResult;
-    let head: string;
-    let landing: string;
+    let commit: string;
     for (let attempt = 1; ; attempt++) {
-      await dropRender();
+      const isLastAttempt = attempt === MERGE_ATTEMPTS;
+      // One commit again, when others arrived on the branch.
+      if (!asIs) await squashOntoBase(exec, root, task, text);
       // The first attempt brings the target in only when it moved since that before the queue.
       if (attempt > 1 || (await targetMoved(exec, root, task))) {
-        status(attempt === 1 ? `bring ${task.mainBranch} in` : `bring ${task.mainBranch} in again, it moved (attempt ${attempt})`);
+        status(attempt === 1 ? `bring ${task.mainBranch} in` : `bring ${task.mainBranch} in again, a branch moved (attempt ${attempt})`);
         const stack = await stackBase(exec, root, task);
         const conflicts = await integrateTarget(exec, cleanup, root, task, stack, keepCommits);
         if (conflicts) return { kind: "conflict", files: conflicts, stack };
@@ -559,11 +584,10 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       if (marked.length > 0) return { kind: "conflict_markers", files: marked };
       // Removed before the gates so the gated tree is the landed one; a retry's rebase keeps the removal commit and finds
       // nothing left to remove.
-      head = input.acceptanceTests ? await deleteAcceptanceTests(exec, root, onto, input.acceptanceTests) : unpruned;
-      const removedAcceptanceTests = head !== unpruned;
-      // Merge gates that are the round's gates, on the base the round passed them on (the squash keeps the tree), would
-      // only repeat that run.
-      const isRoundTree = onto === ontoBefore && sameGates && !removedAcceptanceTests;
+      const head = input.acceptanceTests ? await deleteAcceptanceTests(exec, root, onto, input.acceptanceTests) : unpruned;
+      const tree = await treeOf(head);
+      // Merge gates that are the round's gates, on the base and the tree the round passed them on, would only repeat that run.
+      const isRoundTree = onto === gatedOn.onto && tree === gatedOn.tree && sameGates;
       const skip = isRoundTree || (input.gated != null && head === input.gated);
       if (!skip && mergeGates.length > 0) status("merge gates");
       const gateRun = await runGates(skip ? [] : mergeGates, {
@@ -579,34 +603,36 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
         stop: input.stop ?? (() => false),
       });
       gates.push(...gateRun.steps.map((step): GateData => ({ ...step, round, phase: "merge_gates" })));
+      // The gates of a branch that moved under them ran on no commit's tree: neither their pass nor their failure counts.
+      const isMovedInGates = await branchMovedFrom(head);
+      if (isMovedInGates && !isLastAttempt) continue;
       const { failing } = gateRun;
       if (failing !== null) return { kind: "gate_failed", run: { ...gateRun, failing } };
-      ontoBefore = onto;
-      // The fast-forward moves the target to HEAD: an `asIs` working tree must be what was gated.
+      if (isMovedInGates) return fail(`${task.branch} moved during the merge gates of each of the ${MERGE_ATTEMPTS} attempts, the last time off ${head}`);
+      gatedOn = { onto, tree };
+      // What lands is HEAD's tree: an `asIs` working tree must be what was gated.
       if (asIs && (await worktreeChanges(exec, root, false))) return { kind: "dirty" };
       // After the gates: the render adds only rendered pages and the changelog, which no gate judges.
-      if (head !== onto) head = await withRender(head);
+      const rendered = head === onto ? head : await withRender(head);
+      commit = input.squash === undefined ? rendered : await squashCommit(exec, root, rendered, onto, input.squash);
+      // Gated too while attempts are left; after this look, or the last attempt, it stays on the branch.
+      if (!isLastAttempt && (await branchMovedFrom(head))) continue;
 
       status("fast-forward");
       await assertCheckoutReady(exec, root, task.branch);
       const target = await git(exec, primary, ["rev-parse", `refs/heads/${task.mainBranch}`]);
-      landing = input.squash === undefined ? head : await squashCommit(exec, root, head, onto, input.squash);
-      // A squash commit is no branch tip: the move fast-forwards to the commit itself.
-      await intent({ commit: landing, before: target });
-      moveResult = await moveBranch({ exec, cleanup, cwd: root, branch: task.mainBranch, commit: landing, before: target, name: landing === head ? task.branch : landing, status });
-      if (moveResult.exitCode === TARGET_MOVED_EXIT && attempt < MERGE_ATTEMPTS) continue;
+      await intent({ commit, before: target });
+      moveResult = await moveBranch({ exec, cleanup, cwd: root, branch: task.mainBranch, commit, before: target, name: task.branch, status });
+      if (moveResult.exitCode === TARGET_MOVED_EXIT && !isLastAttempt) continue;
       // The output holds the NUL-separated conflicting paths, and PostgreSQL's jsonb refuses a text with NUL.
       const refused = `update of ${task.mainBranch} refused: ${tail(moveResult.output.replaceAll("\0", " "))}`;
       if (moveResult.exitCode === CHECKOUT_RESET_EXIT) return fail(refused, nulList(moveResult.stdout));
       if (moveResult.exitCode === TARGET_MOVED_EXIT) return { ...fail(refused), movedEveryAttempt: true };
       if (!passed(moveResult)) return fail(refused);
+      if (rendered !== head) await followRender(cleanup, root, head, rendered);
       break;
     }
-    // Landed: the render stays.
-    unrendered = null;
     const [before, moved] = moveResult.stdout.trim().split(" ");
-    const commit = await git(cleanup, primary, ["rev-parse", `refs/heads/${task.mainBranch}`]);
-    if (commit !== landing) return fail(`${task.mainBranch} is at ${commit} after the update, not at the task's commit ${landing}`);
     if (before !== commit) {
       const entries = changelog.map((entry) => ({ ...entry, commit: entry.commit ?? commit }));
       const logged = repoStoreName(root).then((store) => recordLandings(store, entries));
@@ -626,10 +652,10 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     if (!changed.some((path) => LOCKFILES.includes(basename(path)))) return merged(commit, null, false);
     for (const argv of config.hooks.after_merge) {
       status(`after_merge ${argv.join(" ")}`);
-      // Under the merge lock, so two tasks never install into the primary checkout at once; its wait counts in the
-      // hook's limit. `-o`: a process the hook leaves behind does not hold the lock.
+      // Under a lock, so two merges never install into the primary checkout at once; its wait counts in the hook's limit.
+      // `-o`: a process the hook leaves behind does not hold the lock.
       const limit = hookTimeoutMs();
-      const hook = await exec(["flock", "-o", lock, ...argv], { cwd: primary, timeoutMs: limit });
+      const hook = await exec(["flock", "-o", join(gitDir, AFTER_MERGE_LOCK), ...argv], { cwd: primary, timeoutMs: limit });
       gates.push({ ...gateStep(argv, hook), round, phase: "after_merge" });
       if (hook.timedOut) return merged(commit, `after_merge failed: ${timedOut(`hooks.after_merge ${argv.join(" ")}`, limit)}: ${tail(hook.output)}`, false);
       if (!passed(hook)) return merged(commit, `after_merge failed: ${argv.join(" ")}: ${tail(hook.output)}`, false);
@@ -637,15 +663,11 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     return merged(commit, null, true);
   };
 
-  if (input.skipsQueue) {
-    try {
-      return await turn();
-    } finally {
-      await dropRender();
-    }
-  }
+  if (input.skipsQueue) return turn();
   // Owners are unique per merge: two merges of one process queue as two takers.
-  const queue = pool<string>({ dir: join(gitDir, MERGE_QUEUE_DIR), size: 1, pollMs: QUEUE_POLL_MS });
+  // Encoded: a branch name's slashes would nest one target's queue in another's.
+  const queueDir = join(gitDir, MERGE_QUEUES_DIR, encodeURIComponent(task.mainBranch));
+  const queue = pool<string>({ dir: queueDir, size: 1, pollMs: QUEUE_POLL_MS });
   const owner = crypto.randomUUID();
   let queuedConflict: MergeResult | null = null;
   /** Between looks: report the place, sleep (a cancelled `exec` ends it), bring in a merge ahead that landed. */
@@ -669,7 +691,6 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     return await turn();
   } finally {
     await queue.release(slot);
-    await dropRender();
   }
 }
 
@@ -682,43 +703,48 @@ function numstat(output: string): MergeFact["files"] {
   });
 }
 
-interface BranchMove {
+interface LockedRun {
+  /** Runs the wait between tries: a cancel ends it. */
   exec: Exec;
-  /** Runs the move itself, which a cancel must not cut in half. */
+  /** Runs the command itself, which a cancel must not cut in half. */
   cleanup: Exec;
   /** Inside the repository: its merge lock and primary checkout are found from here. */
   cwd: string;
+  status?: (text: string) => void;
+}
+
+interface BranchMove extends LockedRun {
   branch: string;
   /** Where `branch` moves to; it must descend from `before`. */
   commit: string;
   /** `branch`'s tip as the caller read it. */
   before: string;
-  /** A commit-ish of `commit` for the fast-forward and the reflog (a branch name or the commit itself). */
+  /** What the reflog names as merged: a branch or the commit itself. */
   name: string;
-  status?: (text: string) => void;
+}
+
+/** Runs `argv` under the merge lock: each try takes the lock or gives up at once; one that stays taken ends in a timeout. */
+async function underMergeLock({ exec, cleanup, cwd, status }: LockedRun, argv: string[]): Promise<CommandResult> {
+  const { gitDir } = await primaryCheckout(exec, cwd);
+  const lock = join(gitDir, MERGE_LOCK);
+  for (const deadline = Date.now() + LOCK_WAIT_MS; ; ) {
+    const result = await cleanup(["flock", "-n", "-E", String(LOCK_BUSY_EXIT), lock, ...argv], { cwd, maxStdoutChars: 100_000 });
+    if (result.exitCode !== LOCK_BUSY_EXIT) return result;
+    if (Date.now() > deadline) throw new Error(timedOut(`the wait for the merge lock ${lock}`, LOCK_WAIT_MS));
+    status?.("wait for the merge lock");
+    if ((await exec(["sleep", "1"], { cwd })).killed) throw new Error("cancelled while waiting for the merge lock");
+  }
 }
 
 /**
  * Moves `branch` to `commit` under the merge lock (`MOVE_TARGET_SCRIPT`); exit `TARGET_MOVED_EXIT` when the branch
- * moved meanwhile, `CHECKOUT_RESET_EXIT` when its checkout's uncommitted changes conflict with it, nothing moved. Each
- * try takes the lock or gives up at once. The update is not killed by a cancel: a fast-forward cut in half leaves the
- * branch's checkout partly updated. The wait between tries is, and a lock that stays taken ends in a timeout.
+ * moved meanwhile, `CHECKOUT_RESET_EXIT` when its checkout's uncommitted changes conflict with it, nothing moved. The
+ * update is not killed by a cancel: a fast-forward cut in half leaves the branch's checkout partly updated.
  */
 export async function moveBranch(move: BranchMove): Promise<CommandResult> {
-  const { exec, cleanup, cwd, branch, commit, before, name } = move;
-  const { primary, gitDir } = await primaryCheckout(exec, cwd);
-  const lock = join(gitDir, "factory-merge.lock");
-  const argv = [
-    "flock", "-n", "-E", String(LOCK_BUSY_EXIT), lock, "sh", MOVE_TARGET_SCRIPT,
-    primary, branch, name, commit, before, String(TARGET_MOVED_EXIT), String(CHECKOUT_RESET_EXIT),
-  ];
-  for (const deadline = Date.now() + LOCK_WAIT_MS; ; ) {
-    const result = await cleanup(argv, { cwd, maxStdoutChars: 100_000 });
-    if (result.exitCode !== LOCK_BUSY_EXIT) return result;
-    if (Date.now() > deadline) throw new Error(timedOut(`the wait for the merge lock ${lock}`, LOCK_WAIT_MS));
-    move.status?.("wait for the merge lock");
-    if ((await exec(["sleep", "1"], { cwd })).killed) throw new Error("cancelled while waiting for the merge lock");
-  }
+  const { branch, commit, before, name } = move;
+  const { primary } = await primaryCheckout(move.exec, move.cwd);
+  return underMergeLock(move, ["sh", MOVE_TARGET_SCRIPT, primary, branch, name, commit, before, String(TARGET_MOVED_EXIT), String(CHECKOUT_RESET_EXIT)]);
 }
 
 export async function mergeTask(input: MergeInput): Promise<MergeOutcome> {
