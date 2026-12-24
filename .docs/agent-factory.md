@@ -144,7 +144,7 @@ flowchart LR
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
   - `--reuse`: a step is skipped when it passed on the same files before, counting only files whose change reaches it. A
     run narrowed to some tests never counts as a pass of the whole step.
-  - Hermetic (`env -i`), steps in parallel at low priority, pytest on `cpu_count - 1` workers with a throwaway
+  - Hermetic (`env -i`), steps in parallel at low priority, each suite on at most 10 workers, pytest with a throwaway
     database each. A failed test, in the `packages` step a failed test file, is rerun once, alone: passing then, the
     step passes and says `flaky`. A `packages` run that broke off, or whose failure names no test file, stays failed.
   - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
