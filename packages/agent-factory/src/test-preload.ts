@@ -4,6 +4,8 @@
  * - An agent dir of its own (`PI_CODING_AGENT_DIR`) as the default of every file: a test, hook or leftover of a timed
  *   out one that restores the environment it started with never lists, nor stops, the real factory's tasks and waves;
  *   a memory-store root of its own (`MEMORY_STORE_ROOT`) likewise
+ * - No machine file (`GIGACHAD_MACHINE_FILE` names one that does not exist): the developer's own never sizes a test. One
+ *   that needs a size writes its own (`setMachine` of `task/core-test-kit.ts`)
  * - A default test timeout of 30 s (a test's own timeout wins): beside other test runs on a loaded machine, a test that
  *   takes 2 s alone passes 5 s, and a timed-out body runs on into the next test of its file
  * - A folder of the run's own as `TMPDIR`: everything a test creates in the temp dir lies in it and goes with it
@@ -95,5 +97,6 @@ process.env.TMPDIR = runFolder;
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");
 process.env.MEMORY_STORE_ROOT = join(runFolder, "memory_store");
+process.env.GIGACHAD_MACHINE_FILE = join(runFolder, "machine.yaml");
 Bun.spawn = withCurrentEnv(Bun.spawn);
 Bun.spawnSync = withCurrentEnv(Bun.spawnSync);

@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { restoreEnv, until } from "./core-test-kit.ts";
+import { restoreEnv, setMachine, until } from "./core-test-kit.ts";
 import { failingTests, rerunsTrailer, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { type CommandResult, runCommand } from "../base/run.ts";
@@ -83,8 +83,7 @@ describe("the command facts of a gate run", () => {
   beforeEach(() => {
     const agentDir = mkdtempSync(join(tmpdir(), "factory-gates-home-"));
     dirs.push(agentDir);
-    mkdirSync(join(agentDir, "factory"));
-    writeFileSync(join(agentDir, "factory", "machine.yaml"), "cores: 4\nreserved: 0\nsuiteCores: 4\n");
+    setMachine({ cores: 4, reserved: 0, suiteCores: 4 }, agentDir);
     process.env.PI_CODING_AGENT_DIR = agentDir;
     delete process.env.FACTORY_SLOT_HELD;
     delete process.env.FACTORY_TEST_JOBS;

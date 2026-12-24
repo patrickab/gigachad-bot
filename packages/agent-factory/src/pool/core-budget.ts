@@ -10,17 +10,17 @@
  *   else two of the same age could each wait for the other
  * - A browser is counted, never booked: the units of `BROWSER_SLICE` (`base/control-group.ts`), read at every look, take
  *   cores from what commands can book, as many as `base/spawn.ts` limits them to, but always leave those of one suite
- * - `machine.yaml` is read at every look, so a waiter follows a changed file and fails on an invalid one
+ * - Its size comes from the machine file (package `machine-settings`), read at every look: a waiter follows a changed
+ *   file and fails on an invalid one
  * - A command inside a booked one (`FACTORY_SLOT_HELD` in the environment it would get) books nothing: waiting for cores
  *   its parent holds could deadlock
  * - Works with `base/machine-usage.ts`, which enforces the cores and records the wait as the command's `booking`
  */
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { constants } from "node:os";
 import { join } from "node:path";
-import { compile, int, obj, opt } from "@earendil-works/pi-schema";
+import { machineSettings, type MachineSettings } from "machine-settings";
 import type { CommandUse, CoreBooking, MachineUsage } from "../answers.ts";
 import { BROWSER_SLICE, sliceControlGroup, unitsInGroup } from "../base/control-group.ts";
 import { procAlive, procStart, withLock } from "../base/lock.ts";
@@ -28,7 +28,7 @@ import { commandName, runMeasured, type MeasuredOptions } from "../base/machine-
 import { runCommand, type CommandResult, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { CORES_PER_BROWSER, MAX_BROWSER_CORES } from "../base/spawn.ts";
-import { checked, errorText, ifMissing, writeAtomic } from "../base/util.ts";
+import { ifMissing, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
 
 export const TEST_JOBS_ENV = "FACTORY_TEST_JOBS";
@@ -40,14 +40,10 @@ export const OVERTAKING_LIMIT_MS = 10 * 60_000;
 const POLL_MS = 1000;
 const LOCK_WAIT_MS = 60_000;
 
-const DEFAULT_RESERVED_CORES = 4;
-const DEFAULT_SUITE_CORES = 8;
-const DEFAULT_SUITES = 2;
-
 /** A browser is never booked. */
 export type CoreRequest = { use: Exclude<CommandUse, "browser">; by: "merge" | "agent" };
 
-export type MachineBudget = { cores: number; reserved: number; suiteCores: number; suites: number };
+export type MachineBudget = Pick<MachineSettings, "cores" | "reserved" | "suiteCores" | "suites">;
 
 export type CoresLook = {
   cores: number;
@@ -83,31 +79,6 @@ type HeldBooking = Booking & { gotAt: string };
 
 const KILLED: CommandResult = { exitCode: null, killed: true, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
 const NOTHING_MEASURED: MachineUsage = { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null };
-
-const machineFileValidator = compile(
-  obj({
-    cores: opt(int({ minimum: 1 })),
-    reserved: opt(int({ minimum: 0 })),
-    suiteCores: opt(int({ minimum: 1 })),
-    suites: opt(int({ minimum: 1 })),
-  }),
-);
-
-/** The budget `<factory home>/machine.yaml` sets, the defaults for what it leaves out. */
-export function readMachineBudget(): MachineBudget {
-  const path = join(factoryHome(), "machine.yaml");
-  const defaults = { cores: navigator.hardwareConcurrency, reserved: DEFAULT_RESERVED_CORES, suiteCores: DEFAULT_SUITE_CORES, suites: DEFAULT_SUITES };
-  if (!existsSync(path)) return defaults;
-  return { ...defaults, ...checked(machineFileValidator, parseYaml(path) ?? {}, path) };
-}
-
-function parseYaml(path: string): unknown {
-  try {
-    return Bun.YAML.parse(readFileSync(path, "utf8"));
-  } catch (error) {
-    throw new Error(`${path}: ${errorText(error)}`);
-  }
-}
 
 /** The cores a request to run `command` wants; `claimsToStart` caps them by what the machine can book at all. */
 async function wantedCores({ use }: CoreRequest, command: string, { suiteCores }: MachineBudget): Promise<number> {
@@ -218,7 +189,7 @@ const isHeld = (booking: Booking): booking is HeldBooking => booking.gotAt !== n
 async function newBooking(request: CoreRequest, command: string): Promise<Booking> {
   const processStart = await procStart(process.pid);
   if (processStart === null) throw new Error(`cannot read the start time of process ${process.pid}`);
-  const cores = await wantedCores(request, command, readMachineBudget());
+  const cores = await wantedCores(request, command, machineSettings());
   return { ...request, id: randomUUID(), cores, askedAt: new Date().toISOString(), gotAt: null, pid: process.pid, processStart, parentPid: process.ppid };
 }
 
@@ -226,7 +197,7 @@ async function newBooking(request: CoreRequest, command: string): Promise<Bookin
 async function startable(own: Booking, browserGroup: string): Promise<Booking | null> {
   const others = (await readBookings()).filter(({ id }) => id !== own.id);
   const waiting = [...others.filter((booking) => !isHeld(booking)), own].sort((a, b) => a.id.localeCompare(b.id));
-  const starting = claimsToStart(readMachineBudget(), others.filter(isHeld), waiting, Date.now(), countLiveBrowsers(browserGroup));
+  const starting = claimsToStart(machineSettings(), others.filter(isHeld), waiting, Date.now(), countLiveBrowsers(browserGroup));
   return starting.find(({ id }) => id === own.id) ?? null;
 }
 
@@ -310,7 +281,7 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
 
 /** Who holds cores, who waits for them and which browsers live now. */
 export async function lookCores(browserGroup = sliceControlGroup(BROWSER_SLICE)): Promise<CoresLook> {
-  const budget = readMachineBudget();
+  const budget = machineSettings();
   const { cores, reserved } = budget;
   const liveBrowsers = countLiveBrowsers(browserGroup);
   const bookings = await readBookings();

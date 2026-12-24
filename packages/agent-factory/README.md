@@ -20,7 +20,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A long-lived worktree an outside agent edits itself (below) |
-| **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's rebase, suite and merge (given back while it is reviewed), or a borrow. Cap: `FACTORY_PI_SLOTS`, else by memory (2, from 24 GiB 10, from 48 GiB 40) |
+| **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's rebase, suite and merge (given back while it is reviewed), or a borrow. Cap: `agentSlots` of the machine file ("Core budget") |
 | **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
 | **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
 | **central branch** | Forks from a target, collects work, is kept up with the target and merges back: a plan, a wave and a workspace each have one |
@@ -142,15 +142,10 @@ Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken env
 
 Every gate step, `factory slot` and `factory borrow` command books cores from one budget per machine (`src/pool/core-budget.ts`), waits until they are free and cannot use more. It gets their number as `FACTORY_TEST_JOBS`; a command inside a booked one books nothing.
 
-| Key of `<home>/machine.yaml` | Default | What |
-|---|---|---|
-| `cores` | the machine's | cores of the machine |
-| `reserved` | 4 | cores never booked |
-| `suiteCores` | 8 | cores of a `suite` or `measurement`, the most a `check` or `probe` books |
-| `suites` | 2 | suites at once |
-
-- The file is optional and read at every look: a change acts at once
-- An invalid file fails every booking, waiting ones too, with an error naming the file and the key; a gate run then throws and gives no verdict
+- **Machine file**: `~/.config/gigachad-bot/machine.yaml` (`GIGACHAD_MACHINE_FILE` names another) sizes the budget and the pi-slots: `cores`, `reserved`, `suiteCores`, `suites`, `agentSlots`. Path rules, entries and defaults: [`packages/machine-settings/README.md`](../machine-settings/README.md)
+- `suiteCores` is what a `suite` or `measurement` books and the most a `check` or `probe` does
+- The file is optional. A change acts at once on commands, waiting ones too; on pi-slots from the next lease on, not on one already queued
+- An invalid file fails every booking, waiting ones too, and every use of a pi-slot, with an error naming the file and the entry; a gate run then throws and gives no verdict
 - **Uses**: `check` a step of `gates`; `suite` the other steps of a wave's or plan's landing and of a proof; `probe` those of a task's merge, and `factory slot` without `--use`; `measurement` runs with no other booked command beside it
 - `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported
 - **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 10 minutes
@@ -183,7 +178,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/tool-server/` | the tool server's state |
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
-| `<home>/machine.yaml`, `core-budget/` | the core budget's sizes; its bookings, held and waiting |
+| `<home>/core-budget/` | the core budget's bookings, held and waiting, and the recorded sizes of commands |
 | `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |

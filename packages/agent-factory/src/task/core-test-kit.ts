@@ -5,6 +5,7 @@
  * - `useCoreFixture()`, called once at the top of a test file: its own scratch dir with the fake `pi` and runner
  *   stand-ins, a fresh case dir (`caseDir`) and environment per test, every runner stopped after each, the scratch dir
  *   removed after the file
+ * - `setMachine`: the machine file of a test, for the cores and pi-slots it runs with; every case starts with one
  * - The helpers read the fixture of the file running (`caseDir`, `$FAKE_PI_LOG`): call them only inside its tests
  * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
  *   release a start runs from
@@ -22,6 +23,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import type { MachineSettings } from "machine-settings";
 import { callAction, FactoryError, type TaskView } from "../core.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
@@ -426,6 +428,15 @@ export function assignAgentValues(values: Record<string, string>): () => void {
   };
 }
 
+/** As many pi-slots and reading folders as a test starts agents: a test runs the same on every machine. */
+const TEST_FOLDERS = 64;
+
+/** Points this process and what it starts to a machine file in `dir` that holds `settings`, with `TEST_FOLDERS` pi-slots unless they say otherwise. */
+export function setMachine(settings: Partial<MachineSettings>, dir = caseDir): void {
+  process.env.GIGACHAD_MACHINE_FILE = join(dir, "machine.yaml");
+  writeFileSync(process.env.GIGACHAD_MACHINE_FILE, Bun.YAML.stringify({ agentSlots: TEST_FOLDERS, ...settings }));
+}
+
 /** Sets up the test file's fixture and registers its hooks; call once at the top of the file. */
 export function useCoreFixture(): void {
   const savedEnv = { ...process.env };
@@ -439,8 +450,8 @@ export function useCoreFixture(): void {
   beforeEach(() => {
     caseDir = join(scratch, `case-${++caseCount}`);
     mkdirSync(caseDir);
-    // Pi-slots and reading folders as many as a test starts agents: a test runs the same on every machine.
-    Object.assign(process.env, { PATH: testPath, HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), FACTORY_PI_SLOTS: "64", FACTORY_READING_FOLDERS: "64", ...GIT_ENV });
+    Object.assign(process.env, { PATH: testPath, HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), FACTORY_READING_FOLDERS: String(TEST_FOLDERS), ...GIT_ENV });
+    setMachine({});
     // Starting a task needs a factory models list; a test that wants none removes it.
     mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
     // With the models of defaults.yaml: a task without models of its own runs on them.

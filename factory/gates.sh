@@ -19,6 +19,9 @@
 #
 # - Hermetic: the steps run under `env -i` with only HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing a parent
 #   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result
+# - The machine file (packages/machine-settings): the script takes `cores` from the caller's file through
+#   scripts/machine-settings.sh, and `factory slot` sees that file too. The steps get a GIGACHAD_MACHINE_FILE that does not
+#   exist, so no test depends on the machine. A refused file is 75, unless FACTORY_TEST_JOBS makes it unneeded
 # - Steps run in parallel (vitest on half the cores then), at low priority (`nice`): the app, its backend and genai-host
 #   stay responsive while a check runs
 # - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
@@ -30,7 +33,8 @@
 # - The last lines of a failed run name per failed step the command that reruns only what failed (`rerun: ...`). A
 #   failure no test or script can be named for, or too many to name in the output the factory keeps, reruns its whole step
 # - Exit 0 passed, 1 a step failed, 75 (EX_TEMPFAIL) the environment is broken (missing tools or packages, an empty
-#   submodule): the factory blocks the task as `infra` instead of asking the coder to fix it. Last line: the reason
+#   submodule, a refused machine file): the factory blocks the task as `infra` instead of asking the coder to fix it.
+#   Last line: the reason
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
@@ -49,8 +53,8 @@
 #   same, it is skipped: a fix in the backend repeats no frontend test. A run narrowed to some tests has a scope of its
 #   own, so its pass never counts for the whole step. A step's test that starts to read a file outside its paths needs a
 #   line in `set_reached_steps`
-# - A test suite runs on at most 10 workers (`test_workers`; inside a factory test slot: on the slot's
-#   FACTORY_TEST_JOBS), each pytest worker with a database of its own. Flaky tests: failed pytest tests run once more, alone
+# - A test suite runs on every core of the machine but one, at most 10 (`test_workers`; inside a factory test slot: on
+#   the slot's FACTORY_TEST_JOBS), each pytest worker with a database of its own. Flaky tests: failed pytest tests run once more, alone
 #   (`--last-failed`), vitest and bun retry a failed test once, a failed bun test file runs once more, alone
 #   (`test_package`, which runs every bun suite). What passes on the rerun passes the step, a `flaky:` line below the
 #   step's says so
@@ -140,6 +144,8 @@ if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
     exec nice -n 10 env -i \
         GIGACHAD_CHECK_CLEAN=1 HOME="$HOME" USER="${USER:-$(id -un)}" LANG="${LANG:-C.UTF-8}" TERM="${TERM:-dumb}" \
         TMPDIR="$run_folder" PATH="$PATH" \
+        ${GIGACHAD_MACHINE_FILE:+GIGACHAD_MACHINE_FILE="$GIGACHAD_MACHINE_FILE"} \
+        ${XDG_CONFIG_HOME:+XDG_CONFIG_HOME="$XDG_CONFIG_HOME"} \
         ${FACTORY_SLOT_HELD:+FACTORY_SLOT_HELD="$FACTORY_SLOT_HELD"} \
         ${FACTORY_TEST_JOBS:+FACTORY_TEST_JOBS="$FACTORY_TEST_JOBS"} \
         ${FACTORY_OWN_TESTS:+FACTORY_OWN_TESTS="$FACTORY_OWN_TESTS" FACTORY_CHANGED="${FACTORY_CHANGED:-}"} \
@@ -148,6 +154,15 @@ if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
 fi
 
 source deploy/lib.sh
+
+# Command prefixes: the caller's variables that locate the machine file, and the steps' ones, which hide it.
+with_machine_file=(env -u GIGACHAD_MACHINE_FILE
+    ${GIGACHAD_MACHINE_FILE:+GIGACHAD_MACHINE_FILE="$GIGACHAD_MACHINE_FILE"}
+    ${XDG_CONFIG_HOME:+XDG_CONFIG_HOME="$XDG_CONFIG_HOME"})
+export GIGACHAD_MACHINE_FILE="$TMPDIR/no-machine-file"
+unset XDG_CONFIG_HOME
+# Assignments alone: the core budget names a command by the first word after `env NAME=value ...`. Empty counts as not set.
+without_machine_file=(env XDG_CONFIG_HOME= GIGACHAD_MACHINE_FILE="$GIGACHAD_MACHINE_FILE")
 
 # Tells the run's owner that the run ended, and waits until it removed everything.
 end_run() {
@@ -266,6 +281,8 @@ set_reached_steps() {
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command.
         packages/memory-store/ts/repo_map/*.ts) reached_steps="packages types genai-host python" ;;
+        # The Python tests read the settings through scripts/machine-settings.sh, whose own change reaches every step.
+        packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         src/*.py) reached_steps="lint types python openapi" ;;
         tests/*.py) reached_steps="lint python" ;;
@@ -430,6 +447,20 @@ fill_submodules() {
 
 fill_submodules || exit "$INFRA"
 
+# How many workers a test suite runs on: a test slot's FACTORY_TEST_JOBS, else every core but one, at most 10. More
+# barely shorten a suite (pytest: 1:42 on 10, 1:24 on 19), and suites that run side by side overload the machine.
+test_workers() {
+    local cores
+    if [[ -n ${FACTORY_TEST_JOBS:-} ]]; then
+        printf '%s' "$FACTORY_TEST_JOBS"
+        return
+    fi
+    cores="$("${with_machine_file[@]}" scripts/machine-settings.sh get cores)" || return
+    printf '%s' "$((cores > 10 ? 10 : cores > 2 ? cores - 1 : 1))"
+}
+# The reader's message on stderr is the last line of a run it refuses.
+worker_count="$(test_workers)" || exit "$INFRA"
+
 python_bin() {
     if [[ -x .venv/bin/python3 ]]; then
         echo "$root/.venv/bin/python3"
@@ -486,6 +517,7 @@ files_matching() {
 # - TypeScript files of the same folder that find modules by their path, to start or read them
 # - files that import a changed package by its name, and those that import the packages of these files
 # - Python tests that read the source tree or start its modules
+# - Python files that name the machine settings, which they read through scripts/machine-settings.sh
 unseen_users() {
     local path package root users packages=() roots=" "
     local finds_modules_by_path='\bimport\.meta\.(dir|dirname|url|path|filename)\b|\b__dirname\b|\bimport\([^"'\''`)]'
@@ -498,6 +530,9 @@ unseen_users() {
             [[ $root != packages/* ]] || packages+=("${root#packages/}")
             if [[ $root != tests ]]; then
                 files_matching "$finds_modules_by_path" "$root/*.ts" "$root/*.tsx" "$root/*.mjs" || return
+            fi
+            if [[ $root == packages/machine-settings ]]; then
+                files_matching 'machine-settings' 'src/*.py' 'tests/test_*.py' || return
             fi
         fi
         if [[ " $(select_steps <<<"$path") " == *" python "* && $roots != *" python "* ]]; then
@@ -612,7 +647,8 @@ run() {
 slot_run() {
     local prefix=()
     if [[ -z ${FACTORY_SLOT_HELD:-} ]] && command -v factory >/dev/null 2>&1 && [[ $(factory --help 2>/dev/null) == *'factory slot'* ]]; then
-        prefix=(factory slot --)
+        # It books cores by the machine file, which its command must not see.
+        prefix=("${with_machine_file[@]}" factory slot -- "${without_machine_file[@]}")
     fi
     run "${prefix[@]}" "$@"
 }
@@ -679,14 +715,6 @@ step_types() {
     return "$status"
 }
 
-# How many workers a test suite runs on: a test slot's FACTORY_TEST_JOBS, else every core but one, at most 10. More
-# barely shorten a suite (pytest: 1:42 on 10, 1:24 on 19), and suites that run side by side overload the machine.
-test_workers() {
-    local cores
-    cores="$(nproc)"
-    printf '%s' "${FACTORY_TEST_JOBS:-$((cores > 10 ? 10 : cores > 2 ? cores - 1 : 1))}"
-}
-
 # Whether this run covers every test of step $1.
 is_full_suite() {
     local every_package=(packages/*/)
@@ -704,21 +732,20 @@ measure_suite() {
     local record="$logs/times-${1//\//-}"
     measured=() junit_report=""
     is_full_suite "${1%%/*}" || return 0
-    measured=("$python" "$root/factory/suite_times.py" measure "$record.json" "$1" "$(test_workers)")
+    measured=("$python" "$root/factory/suite_times.py" measure "$record.json" "$1" "$worker_count")
     junit_report="$record.xml"
 }
 
 step_python() {
-    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache workers selection measured junit_report
+    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache selection measured junit_report
     has_no_affected_test python ${#python_tests[@]} && return
-    workers="$(test_workers)"
     if [[ -z $url && $dry_run -eq 0 ]]; then
         url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
     fi
     cache="$(mktemp -d)"
     # Each worker has a database of its own (tests/conftest.py).
     selection=("${python_tests[@]}")
-    [[ $named_tests -gt 0 ]] || selection+=(-n "$workers" --dist loadfile)
+    [[ $named_tests -gt 0 ]] || selection+=(-n "$worker_count" --dist loadfile)
     measure_suite python
     # xunit1 names each test's file.
     [[ -z $junit_report ]] || selection+=(--junitxml="$junit_report" -o junit_family=xunit1)
@@ -747,7 +774,7 @@ step_frontend() {
     elif [[ $frontend_all -eq 0 ]]; then
         args+=(--changed "$base" --passWithNoTests)
     fi
-    args+=(--maxWorkers="$(test_workers)")
+    args+=(--maxWorkers="$worker_count")
     measure_suite frontend
     [[ -z $junit_report ]] || args+=(--reporter=default --reporter=junit --outputFile.junit="$junit_report")
     (cd src/frontend && slot_run "${measured[@]}" node_modules/.bin/vitest "${args[@]}")
@@ -807,7 +834,7 @@ test_package() {
     output="$(mktemp)"
     measure_suite "$folder"
     [[ -z $junit_report ]] || report_options=(--reporter=junit --reporter-outfile="$junit_report")
-    run_in_folder "$target" slot_run "${measured[@]}" "${bun_test[@]}" --parallel="$(test_workers)" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
+    run_in_folder "$target" slot_run "${measured[@]}" "${bun_test[@]}" --parallel="$worker_count" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
     # Without its last line the run broke off, by a test that exits the only worker: the files after it never ran.
     if [[ $status -ne 0 ]] && ! grep -qE '^Ran [0-9]+ tests? across ' "$output"; then
         printf -- '-- broke off: %s\n' "$target" >>"$output"  # read by `failed_bun_targets`

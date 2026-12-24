@@ -24,6 +24,8 @@
   with the reason. The first app of a pool always starts
 - `maintain` runs on a schedule (`lib.preview_cleanup`): an unused app is frozen, compressed into swap once memory gets
   short, and ended after its `idle_stop_s` or when memory runs out. Apps in use are never touched
+- What an app takes to start and which free memory counts as short are the `app...Mb` entries of `lib.machine_settings`,
+  read once per claim and `maintain` run, before anything is touched: a refused machine file changes nothing
 - A slot's processes run in a systemd slice of their own: it is what gets frozen, and they outlive the service that
   started them. Without a systemd user manager they run as plain children and are never frozen
 - State key `slot-<app>-<repository hash>-<number>` in `lib.factory_preview`'s state root; ports, database, processes and
@@ -87,6 +89,7 @@ from lib.factory_preview import (
     _write_state,
 )
 from lib.git import main_checkout
+from lib.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
 
 KEY_PREFIX = "slot-"
 # How long a warm app may take to serve the commit it was switched to before it is started cold.
@@ -95,10 +98,6 @@ POLL_SECONDS = 0.05
 # Steady server errors on the version URL for this long are the claimant's code, e.g. a page that does not compile.
 BROKEN_SECONDS = 5.0
 KILL_WAIT_SECONDS = 5.0
-# What an app may take while it starts, measured on gigachad-bot's (7 to 8 GB). A further one starts only when this much
-# and `RESERVE_MB` are available, those starting already counted.
-START_MB = 8_000
-RESERVE_MB = 2_000
 # Share of the last 10 s in which some process waited for a CPU, in percent. Load 21 on 20 cores gave 13.
 CPU_WAIT_PERCENT = 60.0
 SHORTAGE_WAIT_SECONDS = 120.0
@@ -108,9 +107,6 @@ FREEZE_AFTER_SECONDS = 300
 CLAIM_EXPIRY_SECONDS = 1800
 # Longer than any claim command can run: until then one of a released holder may still be about to take a slot.
 RELEASED_MARK_SECONDS = 86_400
-# Below the first, frozen apps are compressed; below the second, unused ones end.
-COMPRESS_BELOW_MB = 12_000
-STOP_BELOW_MB = 5_000
 RECLAIM_CHUNK_MB = 256
 SLICE_PARENT = "appslots"
 
@@ -169,6 +165,7 @@ def claim(app: str, holder: str, worktree: Path, holder_pid: int | None = None) 
     `PreviewError` when no slot is free and none may be added, or the app does not come up.
     """
     started_at = time.monotonic()
+    settings = _machine_settings()
     repo = _repository(worktree)
     config = _app_config(worktree, app)
     commit = snapshot(worktree)
@@ -181,7 +178,7 @@ def claim(app: str, holder: str, worktree: Path, holder_pid: int | None = None) 
                 break
             state = _choose(repo, app, commit, config)
             is_cold = state is None or not _is_running(state)
-            shortage = _shortage(repo, app) if is_cold else None
+            shortage = _shortage(repo, app, settings) if is_cold else None
             if shortage is None:
                 state = state or _new_slot(repo, app, commit, config)
                 state.is_clean = state.is_clean and state.holder is None
@@ -193,7 +190,7 @@ def claim(app: str, holder: str, worktree: Path, holder_pid: int | None = None) 
                 _write_state(state)
                 held = state.task_id
                 break
-        if not has_made_room and _available_memory_mb() < START_MB + RESERVE_MB:
+        if not has_made_room and _available_memory_mb() < settings.app_start_mb + settings.app_reserve_mb:
             has_made_room = True
             _end_unused(1)
             continue
@@ -254,6 +251,7 @@ def maintain() -> dict[str, str]:
 
     A slot someone works on is left for the next run.
     """
+    settings = _machine_settings()
     done = {}
     for mark in _state_root().glob("released-*"):
         if time.time() - mark.stat().st_mtime > RELEASED_MARK_SECONDS:
@@ -273,14 +271,14 @@ def maintain() -> dict[str, str]:
                 done[state.task_id] = "removed"
             elif not state.processes:
                 continue
-            elif idle_seconds > _idle_seconds(state) or _available_memory_mb() < STOP_BELOW_MB:
+            elif idle_seconds > _idle_seconds(state) or _available_memory_mb() < settings.app_stop_below_mb:
                 _end(state, {process.name for process in state.processes})
                 done[state.task_id] = "stopped"
             elif idle_seconds > FREEZE_AFTER_SECONDS and not state.is_frozen and _set_frozen(state, True):
                 state.is_frozen = True
                 _write_state(state)
                 done[state.task_id] = "frozen"
-        if _available_memory_mb() < COMPRESS_BELOW_MB and _compress(candidate.task_id):
+        if _available_memory_mb() < settings.app_compress_below_mb and _compress(candidate.task_id):
             done[candidate.task_id] = "compressed"
     return done
 
@@ -517,15 +515,26 @@ def _choose(repo: str, app: str, commit: str, config: PreviewConfig) -> SlotStat
     return min(free, key=cost, default=None)
 
 
-def _shortage(repo: str, app: str) -> str | None:
-    """Why no app may start cold now, None when one may: always while no other of its pool is in use."""
+def _machine_settings() -> MachineSettings:
+    """This machine's settings, a failure to read them as the `PreviewError` a claimant is told."""
+    try:
+        return machine_settings()
+    except (MachineFileError, MachineSettingsUnavailable) as exc:
+        raise PreviewError(str(exc)) from exc
+
+
+def _shortage(repo: str, app: str, settings: MachineSettings) -> str | None:
+    """Why no app may start cold now, None when one may: always while no other of its pool is in use.
+
+    A further app needs its start memory and the reserve available, those starting already counted.
+    """
     holders = [str(state.holder) for state in _pool(repo, app) if _is_held(state)]
     if not holders:
         return None
     starting_count = sum(state.is_starting and _is_held(state) for state in _states())
-    available_mb = _available_memory_mb() - starting_count * START_MB
+    available_mb = _available_memory_mb() - starting_count * settings.app_start_mb
     in_use = f"Every running {app} app is in use ({', '.join(holders)})"
-    if available_mb < START_MB + RESERVE_MB:
+    if available_mb < settings.app_start_mb + settings.app_reserve_mb:
         return f"{in_use} and memory is too short for another: try again later"
     if _cpu_wait_percent() > CPU_WAIT_PERCENT:
         return f"{in_use} and the CPU is too busy to start another: try again later"

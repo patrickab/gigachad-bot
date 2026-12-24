@@ -1,17 +1,12 @@
 /** A resting task resumes in any free pi-slot (`scenario-kit.ts`): real git, runners and `pi`; the model scripted. */
-import { afterEach, expect } from "bun:test";
+import { expect } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { worktreePath } from "../base/git.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import { scenario, write, type Case, type Script } from "./scenario-kit.ts";
+import { setMachine } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
-
-const originalPiSlots = process.env.FACTORY_PI_SLOTS;
-afterEach(() => {
-  if (originalPiSlots === undefined) delete process.env.FACTORY_PI_SLOTS;
-  else process.env.FACTORY_PI_SLOTS = originalPiSlots;
-});
 
 const ask = (question: string) => ({ name: "factory_ask_supervisor", args: { question } });
 
@@ -76,7 +71,7 @@ function expectBranchHoldsWork(c: Case, branch: string): void {
 
 const held = scriptWithHeldB();
 scenario("R1 a resting task resumes in another pi-slot while its last one is held: its folder points there, its file is not rewritten", held.script, async (c) => {
-  process.env.FACTORY_PI_SLOTS = "2";
+  setMachine({ agentSlots: 2 }, c.dir);
   const a = await startRestingA(c);
   const b = await c.act("tasks.start", { title: "feat: hold slot", request: "TASK-B" });
   await c.until(() => c.calls.some((call) => call.prompt.includes("TASK-B")));
@@ -93,7 +88,7 @@ scenario("R1 a resting task resumes in another pi-slot while its last one is hel
 
 const free = scriptWithHeldB();
 scenario("R2 a resting task resumes in its last pi-slot when free: its session file is not rewritten", free.script, async (c) => {
-  process.env.FACTORY_PI_SLOTS = "2";
+  setMachine({ agentSlots: 2 }, c.dir);
   const a = await startRestingA(c);
   await answerA(c, a.id);
   const after = readFileSync(a.session.file, "utf8");

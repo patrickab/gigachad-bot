@@ -5,7 +5,7 @@
  * - `scenario(name, script, body)`: a `test` whose body gets a `Case`: its dir, a repo, `act` (= `callAction` with the
  *   repo as cwd and the case's origin), `until` (the notifier looks before each check) and `wait` (`tasks.wait`), both
  *   until the scenario's deadline (`SCENARIO_TIMEOUT_MS` less `CLEANUP_MARGIN_MS`), the notices its origin got, the model calls seen. The environment
- *   (`PI_CODING_AGENT_DIR`, `HOME`, git identity, `PI_OFFLINE`) is the case's while the body runs, restored after; its
+ *   (`PI_CODING_AGENT_DIR`, `HOME`, `GIGACHAD_MACHINE_FILE`, git identity, `PI_OFFLINE`) is the case's while the body runs, restored after; its
  *   runners are stopped and the server closed
  * - A scenario waits with `wait` and `until`, never for a fixed shorter time: the scenarios run beside each other, and on
  *   a busy machine one cold start of a runner and its `pi` passes 30 s
@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
 import { callAction } from "../core.ts";
-import { git, removeHome, stopPiSlotHosts, until } from "../task/core-test-kit.ts";
+import { git, removeHome, setMachine, stopPiSlotHosts, until } from "../task/core-test-kit.ts";
 import { liveRunners, stopRunners } from "../task/launch.ts";
 import { writeStore, type StoreSeed } from "../base/store-test-kit.ts";
 import type { Notice } from "../notify/notify.ts";
@@ -185,7 +185,6 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
         HOME: dir,
         PI_CODING_AGENT_DIR: agent,
         PI_OFFLINE: "1",
-        FACTORY_PI_SLOTS: "64",
         FACTORY_READING_FOLDERS: "64",
         GIT_CONFIG_GLOBAL: "/dev/null",
         GIT_AUTHOR_NAME: "test",
@@ -193,6 +192,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
         GIT_AUTHOR_EMAIL: "test@example.com",
         GIT_COMMITTER_EMAIL: "test@example.com",
       });
+      setMachine({}, dir);
       // The real `pi` first; never the real `agent-worktree`: the factory makes the worktree with git.
       const worktreeTool = dirname(Bun.which("agent-worktree") ?? "/nonexistent/x");
       process.env.PATH = [PI_DIR ?? "", ...(process.env.PATH ?? "").split(":")].filter((path) => path !== "" && path !== worktreeTool).join(":");

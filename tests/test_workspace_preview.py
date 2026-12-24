@@ -26,6 +26,7 @@ import pytest
 import yaml
 
 from lib import factory_preview, workspace_preview
+from lib.factory_preview import PreviewError
 from lib.workspace_preview import WorkspacePreview, forget, select, status
 from tests.conftest import requires_proc, still_running
 
@@ -150,6 +151,14 @@ def _workspace(tmp_path: Path, name: str, preview: dict[str, Any] | None) -> Pat
     return worktree
 
 
+@pytest.fixture
+def set_warm_previews(tmp_path, monkeypatch) -> Callable[[object], None]:
+    """Gives the machine a file whose only entry is `warmPreviews`."""
+    machine_file = tmp_path / "machine.yaml"
+    monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(machine_file))
+    return lambda count: machine_file.write_text(f"warmPreviews: {count}\n")
+
+
 def _wait_for(workspace_id: str, state: str, seconds: float = 15.0) -> WorkspacePreview:
     deadline = time.monotonic() + seconds
     while (preview := status(workspace_id)) is None or preview.state != state:
@@ -205,8 +214,31 @@ def test_the_third_selection_stops_its_repositorys_least_recently_selected_previ
     assert states == {"a1": "stopped", "a2": "starting", "a3": "starting", "b1": "starting"}
 
 
-def test_a_stopped_preview_keeps_its_ports_and_agent_address_and_starts_again_on_them(tmp_path, monkeypatch):
-    monkeypatch.setattr(workspace_preview, "WARM_PREVIEWS_PER_REPOSITORY", 1)
+def test_with_no_warm_previews_only_the_selected_one_runs(tmp_path, set_warm_previews):
+    section = _section("exec sleep 30")
+    names = ("a1", "a2", "a3")
+    for name in names[:2]:
+        select(f"ws-{name}", tmp_path / "repo", _workspace(tmp_path, name, section))
+    set_warm_previews(0)
+
+    select("ws-a3", tmp_path / "repo", _workspace(tmp_path, "a3", section))
+
+    assert [status(f"ws-{name}").state for name in names] == ["stopped", "stopped", "starting"]
+
+
+def test_a_refused_machine_file_fails_the_selection_and_leaves_every_preview_as_it_is(tmp_path, set_warm_previews):
+    section = _section("exec sleep 30")
+    select("ws-a1", tmp_path / "repo", _workspace(tmp_path, "a1", section))
+    set_warm_previews("many")
+
+    with pytest.raises(PreviewError, match=r"machine\.yaml: warmPreviews: "):
+        select("ws-a2", tmp_path / "repo", _workspace(tmp_path, "a2", section))
+
+    assert (status("ws-a1").state, status("ws-a2")) == ("starting", None)
+
+
+def test_a_stopped_preview_keeps_its_ports_and_agent_address_and_starts_again_on_them(tmp_path, set_warm_previews):
+    set_warm_previews(1)
     section = _section(SERVER, review_gate=GATE)
     repo = tmp_path / "repo"
     first = select("ws-first", repo, _workspace(tmp_path, "first", section))
@@ -273,9 +305,9 @@ def test_forget_frees_ports_and_state_and_may_run_again(tmp_path, previews):
     assert all(factory_preview._is_bindable(port) for port in state.ports.values())
 
 
-def test_forget_drops_the_previews_database_which_a_stop_keeps(tmp_path, monkeypatch, database_url):
+def test_forget_drops_the_previews_database_which_a_stop_keeps(tmp_path, monkeypatch, database_url, set_warm_previews):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
-    monkeypatch.setattr(workspace_preview, "WARM_PREVIEWS_PER_REPOSITORY", 1)
+    set_warm_previews(1)
     # Preview databases are server-wide: a suite running beside this one must not get the same name.
     workspace_id = f"ws{uuid4().hex[:12]}"
     name = f"gigachad_preview_live-{workspace_id}"
@@ -297,9 +329,9 @@ def test_forget_drops_the_previews_database_which_a_stop_keeps(tmp_path, monkeyp
 
 
 def test_a_copy_has_the_sources_rows_but_those_of_a_left_out_table_and_a_stop_drops_it_for_a_new_one(
-    tmp_path, monkeypatch, source_url, workspace_id,
+    tmp_path, set_warm_previews, source_url, workspace_id,
 ):
-    monkeypatch.setattr(workspace_preview, "WARM_PREVIEWS_PER_REPOSITORY", 1)
+    set_warm_previews(1)
     worktree = _workspace(tmp_path, "copy", _copy_section(without_rows=["file"]))
     first = select(workspace_id, tmp_path / "repo", worktree)
     assert first.state == "starting"
@@ -382,8 +414,8 @@ def test_forget_during_a_copy_leaves_neither_process_nor_database(
     assert not _has_database(source_url, workspace_id)
 
 
-def test_the_warm_set_ends_a_running_copy(tmp_path, monkeypatch, source_url, workspace_id, let_copies_finish):
-    monkeypatch.setattr(workspace_preview, "WARM_PREVIEWS_PER_REPOSITORY", 1)
+def test_the_warm_set_ends_a_running_copy(tmp_path, set_warm_previews, source_url, workspace_id, let_copies_finish):
+    set_warm_previews(1)
     select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", _copy_section()))
     pid = _copying_pid(source_url, workspace_id)
 

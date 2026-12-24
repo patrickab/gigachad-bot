@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { readRunFacts } from "../base/run-facts.ts";
-import { assignAgentValues, caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { assignAgentValues, caseDir, git, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { withBorrowedFolder } from "./borrowed-folder.ts";
 import { acquireSlot, lookPiSlots, type SlotOwner } from "./pi-slots.ts";
@@ -48,7 +48,7 @@ describe("withBorrowedFolder", () => {
   });
 
   test("with every pi-slot held it still starts, and its folder is gone afterwards", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const { repo, commit } = repoWithOlderCommit();
     const holder = (await acquireSlot({ repo, checkout: { commit }, owner: { kind: "task", id: "t1" }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
     const borrowed = await withBorrowedFolder({ repo, commit, owner: WAVE, saveDeadHolderWork: saveDeadTaskWork }, async (folder) => folder);
@@ -60,7 +60,7 @@ describe("withBorrowedFolder", () => {
 
 describe("factory borrow", () => {
   // A suite would book every core, so the machine's real browsers count nothing.
-  beforeEach(() => writeFileSync(join(process.env.PI_CODING_AGENT_DIR!, "factory", "machine.yaml"), "cores: 8\nreserved: 0\nsuiteCores: 8\n"));
+  beforeEach(() => setMachine({ cores: 8, reserved: 0, suiteCores: 8 }));
 
   /** Runs `factory borrow -- sh -c <script>` in `cwd`. */
   async function borrow(cwd: string, script: string): Promise<{ exitCode: number; stdout: string; stderr: string }> {

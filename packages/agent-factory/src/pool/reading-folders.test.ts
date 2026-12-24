@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { acquireSlot, lookPiSlots, type SlotLease, type SlotOwner } from "./pi-slots.ts";
 import { refreshSlotPackages } from "./pi-slots-folder.ts";
 import { acquireReadingFolder, lookReadingFolders, readingFolderCap } from "./reading-folders.ts";
@@ -86,7 +86,7 @@ describe("acquireReadingFolder on temp git repositories", () => {
   });
 
   test("a full pi-slot pool neither delays a reading folder nor sees it", async () => {
-    process.env.FACTORY_PI_SLOTS = "1";
+    setMachine({ agentSlots: 1 });
     const repo = makeRepo();
     const task: SlotOwner = { kind: "task", id: "t1" };
     await acquireSlot({ repo, checkout: { commit: headOf(repo) }, owner: task, stop: never, saveDeadHolderWork: async () => {} });

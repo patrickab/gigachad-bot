@@ -15,7 +15,7 @@ import { STACK_SUBJECT } from "./launch.ts";
 import { CHECKOUT_RESET_EXIT, commitRestingWork, MERGE_ATTEMPTS, mergeTask, moveBranch, rebaseWorktree, squashCommit, type MergeInput, type MergeOutcome } from "./merge.ts";
 import { pool, type Pool } from "../pool/pool.ts";
 import { readRunFacts } from "../base/run-facts.ts";
-import { caseSerial, caseTests, restoreEnv, TASK_AGENTS, until } from "./core-test-kit.ts";
+import { caseSerial, caseTests, restoreEnv, setMachine, TASK_AGENTS, until } from "./core-test-kit.ts";
 import { CommandRunner, type Exec } from "../base/run.ts";
 import { runBooked } from "../pool/core-budget.ts";
 import type { MergeData, Settings } from "../answers.ts";
@@ -940,8 +940,8 @@ describe("the cores of mergeTask's gates", () => {
   async function withOwnBudget(body: () => Promise<void>): Promise<void> {
     const saved = { ...process.env };
     const agentDir = join(scratch, `agent-${caseSerial()}`);
-    mkdirSync(join(agentDir, "factory"), { recursive: true });
-    writeFileSync(join(agentDir, "factory", "machine.yaml"), "cores: 6\nreserved: 0\nsuiteCores: 6\n");
+    mkdirSync(agentDir);
+    setMachine({ cores: 6, reserved: 0, suiteCores: 6 }, agentDir);
     process.env.PI_CODING_AGENT_DIR = agentDir;
     delete process.env.FACTORY_SLOT_HELD;
     try {
