@@ -16,7 +16,6 @@ CHAT = "chat"
 PROJECT = "project"
 NOTE = "note"
 ATTACHMENT = "attachment"
-DRAWING = "drawing"
 GRAPH = "graph"
 PROMPT = "prompt"
 # Documents of the old memory system that may still exist; chat listings leave them out.

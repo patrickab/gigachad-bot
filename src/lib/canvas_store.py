@@ -18,6 +18,7 @@ from psycopg.types.json import Jsonb
 
 from lib.changes import UserScope
 from lib.data_store import InvalidStorageKey, validate_key
+from lib.json_io import dump_json, load_json
 from lib.references import canvas_meta
 
 Entity = Literal["stroke", "frame", "attachment", "text"]
@@ -28,6 +29,8 @@ _COLLECTIONS: dict[Entity, str] = {
     "attachment": "attachments",
     "text": "texts",
 }
+# Pre-frame canvases stored their frames and attachments in these fields.
+_LEGACY_COLLECTIONS = ("pages", "imageEmbeds", "pdfEmbeds")
 
 
 class CanvasError(RuntimeError):
@@ -100,7 +103,7 @@ def _entities(value: object, name: str) -> list[dict[str, Any]]:
         return []
     if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
         raise InvalidCanvasSnapshot(f"Canvas {name} must be an array of objects")
-    return [dict(item) for item in value]
+    return value
 
 
 def _with_ids(entity: Entity, values: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -117,16 +120,19 @@ def _with_ids(entity: Entity, values: list[dict[str, Any]]) -> list[dict[str, An
 
 
 def canonical_snapshot(content: bytes) -> dict[str, Any]:
-    """Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else."""
+    """Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else.
+
+    Top-level fields this version does not know stay, so a write never loses what a newer version stored.
+    """
     if not content.strip():
         return {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": []}
     try:
-        document = json.loads(content)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        document = load_json(content)
+    except ValueError as exc:
         raise InvalidCanvasSnapshot("Canvas snapshot is not valid JSON") from exc
     if not isinstance(document, dict) or document.get("version") != 1:
         raise InvalidCanvasSnapshot("Canvas snapshot has an unsupported shape")
-    # Pre-frame canvases stored `pages`, `imageEmbeds` and `pdfEmbeds`, upgraded here on read. 794 is the A4 page width in px.
+    # Legacy collections are upgraded on read. 794 is the A4 page width in px.
     frames = _entities(document["frames"], "frames") if "frames" in document else [
         *({**page, "kind": "page", "width": 794} for page in _entities(document.get("pages"), "pages")),
         *({**image, "kind": "image"} for image in _entities(document.get("imageEmbeds"), "imageEmbeds")),
@@ -140,16 +146,18 @@ def canonical_snapshot(content: bytes) -> dict[str, Any]:
          "height": 80 if text.get("height") is None else text["height"]}
         for text in _entities(document.get("texts"), "texts")
     ]
-    canonical: dict[str, Any] = {
+    for field in _LEGACY_COLLECTIONS:
+        document.pop(field, None)
+    if not isinstance(document.get("viewport"), dict):
+        document.pop("viewport", None)
+    return {
+        **document,
         "version": 1,
         "frames": _with_ids("frame", frames),
         "strokes": _with_ids("stroke", _entities(document.get("strokes"), "strokes")),
         "attachments": _with_ids("attachment", attachments),
         "texts": _with_ids("text", texts),
     }
-    if isinstance(document.get("viewport"), dict):
-        canonical["viewport"] = document["viewport"]
-    return canonical
 
 
 def _canonical_mutation(mutation: CanvasMutation) -> CanvasMutation:
@@ -279,7 +287,7 @@ class CanvasMutationStore:
                 WHERE user_id = %s AND key = %s
                 RETURNING version
                 """,
-                (json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode(), Jsonb(canvas_meta(document)), user_id, key),
+                (dump_json(document), Jsonb(canvas_meta(document)), user_id, key),
             ).fetchone()[0]
             self._scope.record(connection, kind="document", key=key, operation="write", version=version)
         return revision

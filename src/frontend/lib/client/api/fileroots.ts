@@ -16,23 +16,29 @@ export async function fileRootsEnabled(signal?: AbortSignal): Promise<{ enabled:
   return dataOf(apiClient.GET("/api/fileroots/enabled", { signal }))
 }
 
+/** The absolute paths of the mounts that exist, without listing their files. */
+export async function fileRootPaths(): Promise<string[]> {
+  const { roots } = await dataOf(apiClient.GET("/api/fileroots/roots"))
+  return roots
+}
+
 /** Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. */
 export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree> {
   return dataOf(apiClient.GET("/api/fileroots/tree", { params: { query: { worktree: worktrees } }, signal }))
 }
 
-export async function addFileRoot(path: string): Promise<RootTree> {
-  return dataOf(apiClient.POST("/api/fileroots/roots", { body: { path } }))
+export async function addFileRoot(path: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/fileroots/roots", { body: { path } }))
 }
 
 /** Clone an https or ssh git link into `~/git/<repository>` on the backend host and mount it. */
-export async function cloneFileRoot(url: string): Promise<RootTree> {
-  return dataOf(apiClient.POST("/api/fileroots/clone", { body: { url } }))
+export async function cloneFileRoot(url: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/fileroots/clone", { body: { url } }))
 }
 
-export async function removeFileRoot(path: string): Promise<RootTree> {
+export async function removeFileRoot(path: string): Promise<void> {
   // keepalive: a deletion committed while the page unloads still reaches the backend
-  return dataOf(apiClient.DELETE("/api/fileroots/roots", { params: { query: { path } }, keepalive: true }))
+  await dataOf(apiClient.DELETE("/api/fileroots/roots", { params: { query: { path } }, keepalive: true }))
 }
 
 /** List a backend directory for picking a workspace; `~` is the backend user's home. */

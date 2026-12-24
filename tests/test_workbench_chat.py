@@ -412,7 +412,7 @@ def test_a_folder_without_latex_and_a_file_of_another_kind_are_refused(client, f
 
 def test_a_pdf_chat_names_its_extracted_text_or_says_it_is_pending(client, fake, vault, assets, documents, monkeypatch):
     queued = []
-    monkeypatch.setattr(extract_queue, "enqueue", lambda name, content, store: queued.append(name))
+    monkeypatch.setattr(extract_queue, "enqueue", lambda pdf: queued.append(pdf.name))
     pdf = vault / "paper.pdf"
     pdf.write_bytes(b"%PDF-1")
 

@@ -405,6 +405,57 @@ def test_project_rename_moves_binary_content_by_key_only(stores, postgres_pool):
     assert projects.get_project("new")["name"] == "New"
 
 
+@pytest.mark.parametrize("action", [
+    lambda scope: PostgresKeyRelocator(scope).relocate("project/moving/document/x.md", "project/moving/document/y.md"),
+    lambda scope: PostgresProjectRenamer(scope).rename("moving", "moved", "Moved"),
+], ids=["relocate", "rename"])
+def test_unrelated_json_documents_are_not_fetched(stores, postgres_pool, action):
+    docs, projects, _, user = stores
+    projects.create_project("Moving")
+    docs.write_bytes("project/moving/document/x.md", b"x")
+    projects.add_file("moving", "project/moving/document/x.md")
+    unrelated = {"messages": [{"content": "nothing linked" * 10_000}]}
+    for key in ("chat/other/main.json", "note/board.canvas"):
+        put(docs, key, unrelated)
+    scope = CountingScope(postgres_pool, user)
+
+    action(scope)
+
+    assert 0 < scope.counts["documents bytes"] < 2_000
+    assert get(docs, "chat/other/main.json") == get(docs, "note/board.canvas") == unrelated
+
+
+@pytest.mark.parametrize("name", ['quote".md', "ümlaut.md"])
+def test_relocating_rewrites_documents_whose_json_escapes_the_key(stores, postgres_pool, name):
+    docs, _, _, user = stores
+    old, new = f"note/{name}", "note/renamed.md"
+    docs.write_bytes(old, b"x")
+    put(docs, "note/board.canvas", {"attachments": [{"id": "a", "path": old}]})
+    assert old.encode() not in docs.read_bytes("note/board.canvas")[0]
+
+    PostgresKeyRelocator(UserScope(postgres_pool, user)).relocate(old, new)
+
+    assert get(docs, "note/board.canvas")["attachments"][0]["path"] == new
+
+
+def test_a_project_whose_own_file_does_not_name_its_slug_is_renamed_completely(stores, postgres_pool, tmp_path):
+    docs, projects, _, user = stores
+    projects.create_project("Old")
+    put(docs, "chat/old/project.json", {"files": ["note/a.md"]})
+    put(docs, "chat/old/main.json", {"messages": []})
+    mount = tmp_path / "old"
+    with postgres_pool.connection() as conn, conn.transaction():
+        conn.execute("INSERT INTO vault_roots (user_id, path) VALUES (%s, %s)", (user, str(mount)))
+
+    PostgresProjectRenamer(UserScope(postgres_pool, user)).rename("old", "new", "New")
+
+    assert get(docs, "chat/new/project.json") == {"files": ["note/a.md"], "linked_root": str(mount)}
+    assert get(docs, "chat/new/main.json") == {"messages": []}
+    entry = get(docs, "chat/projects-meta.json")["projects"][0]
+    assert (entry["slug"], entry["name"]) == ("new", "New")
+    assert not docs.exists("chat/old")
+
+
 def test_forgetting_a_display_name_reads_every_project_once_and_writes_only_where_one_is_set(stores, postgres_pool):
     _, _, _, user = stores
     scope = CountingScope(postgres_pool, user)

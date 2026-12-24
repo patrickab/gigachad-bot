@@ -1,13 +1,14 @@
 """Background MinerU extraction queue.
 
 Single worker processes PDFs one at a time so MinerU servers don't fight
-for resources. Each queued PDF carries the callback that persists its finished
-parse (``attachment_materialize`` stores it in the requesting user's library).
+for resources. A waiting PDF holds no bytes: ``attachment_materialize`` queues it
+with the callbacks that read it from the requesting user's library when its turn
+comes and persist its finished parse there.
 """
 
 import asyncio
 from collections.abc import Callable
-import hashlib
+from dataclasses import dataclass
 import logging
 from pathlib import Path
 import tempfile
@@ -17,10 +18,27 @@ from lib import mineru
 
 log = logging.getLogger(__name__)
 
+# Reads the queued PDF, None when it was replaced or deleted meanwhile. Runs in a worker thread.
+ReadPdf = Callable[[], bytes | None]
 # Persists a finished parse, given the PDF stem, the markdown file and the images directory. Runs in a worker thread.
 StoreParse = Callable[[str, Path, Path], None]
 
-_queue: asyncio.Queue[tuple[str, bytes, StoreParse] | None] = asyncio.Queue()
+
+@dataclass(frozen=True)
+class QueuedPdf:
+    """A PDF to extract. The callbacks must not hold its bytes: it may wait for hours."""
+
+    name: str
+    sha256: str
+    read: ReadPdf
+    store: StoreParse
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return self.name, self.sha256
+
+
+_queue: asyncio.Queue[QueuedPdf | None] = asyncio.Queue()
 _worker_task: asyncio.Task | None = None
 # The worker's loop: sync routes enqueue from threadpool threads, and asyncio.Queue is not thread-safe.
 _loop: asyncio.AbstractEventLoop | None = None
@@ -28,46 +46,56 @@ _loop: asyncio.AbstractEventLoop | None = None
 _pending: set[tuple[str, str]] = set()
 
 
-def _pending_key(name: str, content: bytes) -> tuple[str, str]:
-    return name, hashlib.sha256(content).hexdigest()
-
-
 async def _worker() -> None:
     while True:
-        item = await _queue.get()
-        if item is None:  # shutdown sentinel from stop()
+        pdf = await _queue.get()
+        if pdf is None:  # shutdown sentinel from stop()
             _queue.task_done()
             break
-        name, content, store = item
         try:
-            log.info("Extracting %s via MinerU", name)
-            with tempfile.TemporaryDirectory() as tmp:
-                pdf_path = Path(tmp) / name
-                await asyncio.to_thread(pdf_path.write_bytes, content)
-                md_path, images_dir = await mineru.parse_pdf(pdf_path, Path(tmp) / "mineru")
-                await asyncio.to_thread(store, pdf_path.stem, md_path, images_dir)
-            log.info("Extraction complete: %s", name)
+            await _extract(pdf)
         except Exception:
-            log.exception("Background MinerU extraction failed for %s", name)
+            log.exception("Background MinerU extraction failed for %s", pdf.name)
         finally:
-            _pending.discard(_pending_key(name, content))
+            _pending.discard(pdf.key)
             _queue.task_done()
 
 
-def enqueue(name: str, content: bytes, store: StoreParse) -> None:
-    """Queue a PDF for background extraction, unless these bytes are already queued or extracting. *store* persists the parse."""
+async def _extract(pdf: QueuedPdf) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf_path = Path(tmp) / pdf.name
+        if not await asyncio.to_thread(_spool, pdf, pdf_path):
+            log.info("Skipping extraction of %s: replaced or deleted while it waited", pdf.name)
+            return
+        log.info("Extracting %s via MinerU", pdf.name)
+        md_path, images_dir = await mineru.parse_pdf(pdf_path, Path(tmp) / "mineru")
+        await asyncio.to_thread(pdf.store, pdf_path.stem, md_path, images_dir)
+    log.info("Extraction complete: %s", pdf.name)
+
+
+def _spool(pdf: QueuedPdf, path: Path) -> bool:
+    """Write the PDF to *path* for MinerU, False when it is gone."""
+    content = pdf.read()
+    if content is None:
+        return False
+    path.write_bytes(content)
+    return True
+
+
+def enqueue(pdf: QueuedPdf) -> None:
+    """Queue a PDF for background extraction, unless the same name and content is already queued or extracting."""
     if _loop is None:
-        _admit(name, content, store)
+        _admit(pdf)
     else:
-        _loop.call_soon_threadsafe(_admit, name, content, store)
+        _loop.call_soon_threadsafe(_admit, pdf)
 
 
-def _admit(name: str, content: bytes, store: StoreParse) -> None:
-    if (key := _pending_key(name, content)) in _pending:
+def _admit(pdf: QueuedPdf) -> None:
+    if pdf.key in _pending:
         return
-    _pending.add(key)
-    _queue.put_nowait((name, content, store))
-    log.info("Queued for extraction: %s (queue depth: %d)", name, _queue.qsize())
+    _pending.add(pdf.key)
+    _queue.put_nowait(pdf)
+    log.info("Queued for extraction: %s (queue depth: %d)", pdf.name, _queue.qsize())
 
 
 async def start() -> None:

@@ -69,6 +69,51 @@ def test_listing_follows_an_edited_gitignore(tmp_path):
     assert [child["name"] for child in root["children"]] == [".gitignore", "debug.log"]
 
 
+@pytest.mark.parametrize(
+    ("gitignores", "files"),
+    [
+        pytest.param({"": "*.log\n!keep.log\n"}, ["a.log", "keep.log", "sub/keep.log"], id="negation-after-a-match"),
+        pytest.param({"": "!keep.log\n*.log\n"}, ["keep.log", "note.md"], id="match-after-a-negation"),
+        pytest.param({"": "*.log\n", "sub": "!*.log\n"}, ["a.log", "sub/a.log", "sub/deep/a.log"], id="deeper-file-re-includes"),
+        pytest.param({"": "!*.md\n", "sub": "*.md\n"}, ["a.md", "sub/a.md"], id="deeper-file-ignores"),
+        pytest.param({"": "out/\n!out/keep.md\n"}, ["out/keep.md", "a.md"], id="nothing-returns-from-an-ignored-folder"),
+        pytest.param({"": "out/*\n!out/keep/\n"}, ["out/a.md", "out/keep/a.md"], id="folder-re-included"),
+        pytest.param({"": "build/\n"}, ["build/a.js", "sub/build", "deep/build/a.js"], id="folder-only"),
+        pytest.param({"": "/top.md\ndocs/a.md\n"}, ["top.md", "sub/top.md", "docs/a.md", "sub/docs/a.md"], id="anchored"),
+        pytest.param({"sub": "/top.md\n"}, ["top.md", "sub/top.md", "sub/deep/top.md"], id="anchored-to-its-own-folder"),
+        pytest.param(
+            {"": "**/cache\nlogs/**\na/**/z.md\n"},
+            ["cache/a", "sub/cache/a", "logs/x/a", "sub/logs/a", "a/z.md", "a/b/c/z.md", "b/z.md"],
+            id="double-asterisk",
+        ),
+        pytest.param({"": "# comment\n\n"}, ["# comment", "a.md"], id="no-patterns"),
+    ],
+)
+def test_a_listing_equals_gits_verdict(tmp_path, gitignores, files):
+    git(tmp_path, "init", "-q")
+    contents = {str(Path(folder, ".gitignore")): text for folder, text in gitignores.items()} | dict.fromkeys(files, "")
+    for name, content in contents.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(content)
+
+    unignored = git(tmp_path, "-c", "core.excludesFile=/dev/null", "ls-files", "--others", "--exclude-standard")
+
+    listed = {str(Path(file["path"]).relative_to(tmp_path)) for file in mounted_roots(tmp_path).list_files()}
+    assert listed == set(unignored.splitlines())
+
+
+def test_the_picker_lists_a_file_under_two_nested_mounts_once(tmp_path):
+    (tmp_path / ".gitignore").write_text("private.md\n")
+    inner = tmp_path / "inner"
+    inner.mkdir()
+    for name in ("shared.md", "private.md"):
+        (inner / name).write_text("")
+
+    listed = [file["path"] for file in mounted_roots(tmp_path, inner).list_files()]
+
+    assert listed == [str(tmp_path / ".gitignore"), str(inner / "private.md"), str(inner / "shared.md")]
+
+
 class _Project:
     """In-memory stand-in for one project's `files` list."""
 

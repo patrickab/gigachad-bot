@@ -1,10 +1,11 @@
 """Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk path.
 
 A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them.
+Only documents and canvas log values whose stored text holds the old key or slug (the needle) are fetched, so a new
+kind of reference must name it literally.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path, PurePosixPath
 import re
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
@@ -17,7 +18,7 @@ from lib import workbench
 from lib.changes import UserScope
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
-from lib.json_io import dump_json
+from lib.json_io import dump_json, load_json
 from lib.storage_namespace import (
     ATTACHMENT,
     CHAT,
@@ -130,25 +131,39 @@ def _rewrite_content(key: str, content: bytes, text: Callable[[str], str], value
     if not rewritable(key):
         return content
     try:
-        decoded = content.decode()
         if key.endswith(TEXT_SUFFIXES):
-            return text(decoded).encode()
-        data = json.loads(decoded)
+            return text(content.decode()).encode()
+        data = load_json(content)
     except ValueError:
         return content
     updated = value(data)
     if key == WORKBENCH_CHATS:
         updated = owe_new_paths(data, updated)
-    return content if updated == data else dump_json(updated).encode()
+    return content if updated == data else dump_json(updated)
+
+
+def _is_escaped_in_json(needle: str) -> bool:
+    """Whether every JSON text, jsonb text included, holds *needle* escaped: it has a `"`, a `\\` or a control character."""
+    return any(char in '"\\' or char < " " for char in needle)
+
+
+def _documents_naming(needle: str) -> tuple[str, tuple[Any, ...]]:
+    """SQL condition on `documents`, with its parameters, for the rewritable ones whose stored bytes may hold *needle*.
+
+    - Stored JSON may also escape non-ASCII characters (`\\u00fc`): a needle JSON can escape selects every rewritable document
+    """
+    if _is_escaped_in_json(needle) or not needle.isascii():
+        return REWRITABLE_SQL, REWRITABLE_PARAMS
+    # CASE fixes the order: PostgreSQL would run the cheaper-looking byte search first, also through large binary files.
+    return f"CASE WHEN {REWRITABLE_SQL} THEN position(%s IN content) > 0 ELSE false END", (*REWRITABLE_PARAMS, needle.encode())
 
 
 def _rewrite_canvas_mutations(connection: Connection, user_id: UUID, value: Callable[[Any], Any], needle: str) -> None:
     """Apply *value* to the stored canvas mutation values naming *needle*, so replaying a canvas log yields rewritten references.
 
-    - Every rewrite names *needle* (the old key or slug) literally, so only values whose jsonb text holds it are read.
-      jsonb text escapes `"`, `\\` and control characters: such a needle reads every value
+    - Only values whose jsonb text holds *needle* (the old key or slug) are read, every value when jsonb text escapes it
     """
-    escaped = any(char in '"\\' or char < " " for char in needle)
+    escaped = _is_escaped_in_json(needle)
     mutations = connection.execute(
         "SELECT mutation_id, value FROM canvas_mutations WHERE user_id = %s AND value IS NOT NULL"
         f"{'' if escaped else ' AND strpos(value::text, %s) > 0'} FOR UPDATE",
@@ -165,7 +180,8 @@ def renamed_documents(
 ) -> Iterator[tuple[str, str, bytes | None]]:
     """Yield `(source_key, target_key, content)` for each document row the rename changes.
 
-    - `rows` are `(key, content, is_dir)` of every document of the user, content None where it cannot change (kept as is)
+    - `rows` are `(key, content, is_dir)` of every document of the user, content None where it cannot change (kept as is).
+      The catalog and the old `project.json` always come with theirs
     - The catalog entry takes the new name
     - A disk folder linked by the old slug's folder name stays linked through `linked_root`
     """
@@ -174,16 +190,16 @@ def renamed_documents(
         target = refs.key(key)
         updated = content if is_dir or content is None else refs.content(key, content)
         if key == PROJECTS_META:
-            meta = json.loads(updated)
+            meta = load_json(updated)
             entry = next(project for project in meta["projects"] if project["slug"] == refs.new)
             entry.update(name=name, updatedAt=utc_now_iso())
-            updated = dump_json(meta).encode()
+            updated = dump_json(meta)
         elif key == project_key:
-            project = json.loads(updated)
+            project = load_json(updated)
             linked_root = project.get("linked_root") or next((root for root in linked_roots if Path(root).name == refs.old), None)
             if linked_root:
                 project["linked_root"] = linked_root
-            updated = dump_json(project).encode()
+            updated = dump_json(project)
         if target != key or updated != content:
             yield key, target, updated
 
@@ -215,14 +231,19 @@ class PostgresProjectRenamer:
             raise
 
     def _rename_rows(self, refs: ProjectReferences, name: str) -> None:
-        """Rewrite the rows in one transaction."""
+        """Rewrite the rows in one transaction.
+
+        - The moved workbench folders end in the old slug, so searching for the slug finds paths into them too
+        """
         user_id = self._scope.user_id
+        always_read = [PROJECTS_META, project_json(refs.old)]
+        naming_slug, naming_params = _documents_naming(refs.old)
         try:
             with self._scope.connection() as connection, connection.transaction():
                 rows = connection.execute(
-                    f"SELECT key, CASE WHEN {REWRITABLE_SQL} THEN content END, is_dir FROM documents WHERE user_id = %s"
-                    " ORDER BY key FOR UPDATE",
-                    (*REWRITABLE_PARAMS, user_id),
+                    f"SELECT key, CASE WHEN key = ANY(%s) OR ({naming_slug}) THEN content END, is_dir FROM documents"
+                    " WHERE user_id = %s ORDER BY key FOR UPDATE",
+                    (always_read, *naming_params, user_id),
                     binary=True,
                 ).fetchall()
                 roots = [path for (path,) in connection.execute(
@@ -277,12 +298,13 @@ class PostgresKeyRelocator:
         """
         refs = KeyReference(old, new)
         user_id = self._scope.user_id
+        naming_old, naming_params = _documents_naming(old)
         try:
             with self._scope.connection() as connection, connection.transaction():
                 rows = connection.execute(
                     "SELECT key, content FROM documents WHERE user_id = %s AND NOT is_dir AND key <> %s"
-                    f" AND {REWRITABLE_SQL} ORDER BY key FOR UPDATE",
-                    (user_id, old, *REWRITABLE_PARAMS),
+                    f" AND {naming_old} ORDER BY key FOR UPDATE",
+                    (user_id, old, *naming_params),
                     binary=True,
                 ).fetchall()
                 for key, stored in rows:

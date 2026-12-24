@@ -77,6 +77,13 @@ class MemoryDataStore:
     def is_file(self, key: str) -> bool:
         return key in self._documents
 
+    def stat(self, key: str) -> Entry | None:
+        if key in self._documents:
+            content, revision = self.read_bytes(key)
+            return Entry(key, is_dir=False, size=len(content), revision=revision, modified=self._modified.get(key))
+        is_implied_directory = any(existing.startswith(f"{key}/") for existing in self._documents)
+        return Entry(key, is_dir=True) if is_implied_directory else None
+
     def mkdir(self, key: str) -> None:
         del key
 

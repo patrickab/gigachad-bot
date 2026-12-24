@@ -1,18 +1,20 @@
 """Tests of chat uploads and asset routes over the stored assets and their Nextcloud mirror."""
 
+import hashlib
 import io
 
 from fastapi import HTTPException
 import pytest
 from starlette.datastructures import Headers, UploadFile
 
+from backend.identity import get_request_identity
+from backend.routes import assets as assets_route
 from backend.routes import files
-from backend.routes.assets import get_asset
 from lib.postgres_data_store import PostgresDataStore
 from lib.references import References, Released
 from tests.conftest import make_asset_store
 from tests.support.documents import documents_root_fixture  # noqa: F401
-from tests.support.routes import request_identity
+from tests.support.routes import request_identity, route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 
@@ -119,28 +121,34 @@ def test_releasing_a_deleted_chat_clears_only_that_chats_uploads(asset_store):
     ]
 
 
+def _get_asset(store, path: str):
+    """GET *path* (already percent-encoded) from the asset route as the owner of *store*, without host access."""
+    overrides = {assets_route.get_asset_store: store, get_request_identity: request_identity(False)}
+    return route_client(assets_route.router, overrides=overrides).get(f"/api/assets/{path}")
+
+
 def test_asset_route_serves_owner_bytes_and_hides_other_users(postgres_pool):
     alice, _ = make_asset_store(postgres_pool, "alice@example.test")
     bob, _ = make_asset_store(postgres_pool, "bob@example.test")
-    written = alice.write("upload", "attachment/chat/chat-8/photo.png", b"\x89PNG\r\n\x1a\nbody", mime="image/png")
+    content = b"\x89PNG\r\n\x1a\nbody"
+    alice.write("upload", "attachment/chat/chat-8/photo.png", content, mime="image/png")
 
-    response = get_asset("attachment/chat/chat-8/photo.png", assets=alice, identity=request_identity(False))
+    response = _get_asset(alice, "attachment/chat/chat-8/photo.png")
 
-    assert response.body == b"\x89PNG\r\n\x1a\nbody"
-    assert response.media_type == "image/png"
-    assert response.headers["etag"] == f'"{written.version}"'
+    assert response.content == content
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["etag"] == f'"{hashlib.sha256(content).hexdigest()}"'
 
     for store, path in ((bob, "attachment/chat/chat-8/photo.png"), (alice, "attachment/chat/chat-8/gone.png")):
-        with pytest.raises(HTTPException) as raised:
-            get_asset(path, assets=store, identity=request_identity(False))
-        assert raised.value.status_code == 404
+        assert _get_asset(store, path).status_code == 404
 
 
 def test_asset_route_rejects_traversal(asset_store):
-    with pytest.raises(HTTPException) as raised:
-        get_asset("../../etc/passwd", assets=asset_store, identity=request_identity(False))
+    # Percent-encoded, because the client resolves a plain `../..` before sending it.
+    response = _get_asset(asset_store, "..%2F..%2Fetc%2Fpasswd")
 
-    assert raised.value.status_code == 404
+    # The route's own detail: an unmatched route answers "Not Found".
+    assert (response.status_code, response.json()) == (404, {"detail": "Asset not found"})
 
 
 def test_pdf_chat_upload_mirrors_to_nextcloud_immediately(asset_store, documents_root):
