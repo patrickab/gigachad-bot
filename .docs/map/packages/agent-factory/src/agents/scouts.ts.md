@@ -27,6 +27,8 @@ State:
 
 Facts:
 - Joining a running scout ignores the new request's questions, writable directories, length and tier; only map and concern are compared, over all callers and plans
+- A scout's view parses its whole session file to sum its cost; listing a plan's scouts builds that view for every scout of every plan at once and filters afterwards
+- Waiting for a scout builds that view anew every 200 ms
 - The written list holds files as well as directories, although its field comment names only directories
 - Waiting for a scout gives up after 15 minutes and says so; the scout goes on
 - A folder without a commit is refused, since map facts are stamped with one

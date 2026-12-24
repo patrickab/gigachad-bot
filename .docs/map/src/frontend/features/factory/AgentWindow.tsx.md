@@ -20,6 +20,7 @@ State:
 - The shown task (`h` and `l` move through the wave's started tasks) and the opened session live in the component
 
 Facts:
+- A wave task's session ids are read again with every growth of its output; until the answer the header shows no session buttons and an opened session stops polling
 - `j` scrolls up and `k` scrolls down, the reverse of vim
 - The key handler listens on the whole window and stands down while a text field has focus or a modifier is held
 - Overviews of orchestrator, reviewer, architect and scout are read once per handle and do not refresh while open

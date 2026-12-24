@@ -867,7 +867,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── pdfLayout.ts              Page geometry of the PDF viewer: page sizes, gaps, and where each page starts in the scroll area.
 │   │   │   │   │   ├── pdfPageRegions.ts         Finds the images and links on a PDF page so theme coloring can spare them.
 │   │   │   │   │   ├── pdfText.ts                Translates between spots on a PDF page and its words: which word was double-clicked, and where a word stands.
-│   │   │   │   │   ├── pdfjsWorker.ts            Tells the PDF library where to load its background worker script from.
+│   │   │   │   │   ├── pdfjsWorker.ts            Tells the PDF library where to load its background worker and image decoders from.
 │   │   │   │   │   ├── usePdfPageWindow.ts       Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
 │   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place.
 │   │   │   │   └── plotTheme.ts                  Decides the colors, height and layout defaults of agent-made charts so they match the app's theme.
@@ -1232,7 +1232,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── notebookSync.ts               Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor.
 │   │   │   │   ├── notebookText.ts               Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back.
 │   │   │   │   ├── notebookTextStore.ts          Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in.
-│   │   │   │   ├── outputRenderers.tsx           ?
+│   │   │   │   ├── outputRenderers.tsx           Shows Markdown and Plotly output in notebooks with the app's own components instead of JupyterLab's renderers.
 │   │   │   │   ├── serviceManager.ts             Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets.
 │   │   │   │   ├── syntaxHighlight.ts            Colors code in notebook cells after the user's Neovim scheme, beyond what JupyterLab's highlighter can tell apart.
 │   │   │   │   ├── turbopack/                    Build-time loaders that let Turbopack bundle the Jupyter packages' stylesheets and icons for the notebook editor.
@@ -1390,7 +1390,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── useEscapeLayer.ts                 React hook that gives the Escape key to the innermost open modal, form or overlay only
 │   │   │   ├── useEventListener.ts               React hook that listens to a DOM event on the window, the document or an element while active
 │   │   │   ├── useFollowFiles.ts                 React hook that reports every change to a set of files and folders, whoever made the change
-│   │   │   ├── useFrameOverSlot.ts               React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves
+│   │   │   ├── useFrameOverSlot.ts               React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves; unused
 │   │   │   ├── useLatestRequest.ts               React hook that lets only the newest of several overlapping requests deliver its answer
 │   │   │   ├── useLatexBuild.ts                  React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes
 │   │   │   ├── useLoadWhile.ts                   React hook that loads data each time a condition turns true and drops answers that arrive too late

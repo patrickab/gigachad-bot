@@ -22,6 +22,8 @@ State:
 - Per process: last entry time per original file, reused until the file's size or mtime changes
 
 Facts:
+- Every thread list and search asks which originals to leave out, which reads the record of every import of every user and opens nearly every original file for its header, however few threads the user has
+- A continuable import with a known sync time has its whole original file parsed once per process and after each change
 - `read_history` answers a continuable import with an empty, complete transcript on purpose: the engine's transcript already holds the whole session
 - An original that got entries after the import's last sync stays listed beside its import; an import with no known sync time counts as synced and hides its original
 - A read-only thread's id holds the original session id after `pi-import:`; for a continuable one that id must be read from the file, so it is unknown once the file is gone

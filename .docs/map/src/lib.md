@@ -226,7 +226,7 @@ A user's message to an agent passes `thread_sends.py`, which brings the thread's
 | [`ThreadConfigs`](lib/thread_configs.py.md#interface-ThreadConfigs) | class | ×2 | ×5 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-137` |
 | [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×2 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:262-282` |
 | [`ToolNotice`](lib/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/thread_tool_status.py:49-57` |
-| [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:43-50` |
+| [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:46-53` |
 | [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×2 | ×5 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×2 | ×4 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UserSettingsStore`](lib/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:72-92` |
@@ -314,7 +314,7 @@ A user's message to an agent passes `thread_sends.py`, which brings the thread's
 | [`StatusLine`](lib/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/thread_tool_status.py:41-45` |
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:84-217` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
-| [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:53-143` |
+| [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-159` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-44` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:16-27` |
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
@@ -820,7 +820,7 @@ class ToolNotice
 
 A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`.
 
-**`UiPart`** · `src/lib/thread_ui_parts.py:43-50` · class · ×2 files · ×2 uses
+**`UiPart`** · `src/lib/thread_ui_parts.py:46-53` · class · ×2 files · ×2 uses
 
 ```python
 class UiPart
@@ -1511,7 +1511,7 @@ class ThreadToolStatus
 
 Every thread's tool-server status lines and notices; callers check thread ownership themselves.
 
-**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:53-143` · class · ×1 files · ×3 uses
+**`ThreadUiParts`** · `src/lib/thread_ui_parts.py:69-159` · class · ×1 files · ×3 uses
 
 ```python
 class ThreadUiParts

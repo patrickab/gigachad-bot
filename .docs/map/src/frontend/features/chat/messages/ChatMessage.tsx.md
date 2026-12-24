@@ -15,6 +15,8 @@ Invariants:
 
 Facts:
 - An unclosed `<thought>` tag means the reasoning is still streaming
+- Only the first `<thought>` block is split off: an answer that reasoned again after a tool call shows the later block, tags included, as answer text
+- The reasoning sits in a native `<details>`, so its markdown is parsed and mounted while the fold is closed, also on every streamed frame
 - The waiting dot is suppressed while a tool call runs, which shows its own progress
 
 ## Directory

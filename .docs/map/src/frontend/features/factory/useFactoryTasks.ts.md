@@ -21,6 +21,9 @@ State:
 - Lists and launches live in the module, keyed by repository path, and outlive the screens that use them; a page reload loses them
 
 Facts:
+- Every read starts two factory processes on the host, and a change notice names neither repository nor task: a change anywhere in the factory reads every watched repository
+- A mounted screen counts as watching also while its tab is in the background or the page is hidden
+- An answer equal to the last one still replaces the lists, so every subscriber renders again
 - Tasks and waves are read together: when either fails, both keep their last values and the error is set
 - The doc comment says a factory without `waves.list` has no waves, but the code reports that as a failed read
 

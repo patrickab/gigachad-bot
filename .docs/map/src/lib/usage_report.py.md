@@ -24,6 +24,10 @@ State:
 - Per process: the refresh task and the time of its last refresh
 
 Facts:
+- The file walk has no skip list, so it also descends into dependency folders below the roots, such as those of the factory releases under `~/.pi/agent`
+- The walk and the parsing run inside the refresh's transaction, on one pooled connection held for the whole refresh
+- Every backend process refreshes on its own schedule, previews included; the advisory lock only serialises them and none skips a round another just did
+- The scan time a report shows is that of the answering process's own last refresh
 - Cost is what the agent wrote into the file, else an estimate from a built-in price table by model family, else unpriced
 - Prices match the first family name found in the model's name, so the order of the table matters
 - Claude Code repeats a message's usage on every content block's line, and Codex repeats a count without a new request; the parsers drop these repeats

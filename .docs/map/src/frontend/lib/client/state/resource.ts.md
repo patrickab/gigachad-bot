@@ -24,7 +24,8 @@ Facts:
 - An invalidation in the same task a request began in does not restart it
 - A failed re-read keeps the old value and is repeated only when `revalidateStale` runs
 - A family never drops a member, so invalidating all members covers every key ever used
-- An equality test keeps the old object when the answer is the same, so nothing re-renders
+- An equality test keeps the old object when the answer is the same, so nothing re-renders; without one every re-read notifies all subscribers
+- Members of a family cannot be given an equality test
 
 ## Directory
 

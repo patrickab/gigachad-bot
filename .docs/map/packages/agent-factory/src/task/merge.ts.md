@@ -32,6 +32,8 @@ State:
 
 Facts:
 - The queue covers gates and move; the lock covers only the move and the after-merge hooks
+- There is one queue per repository, whatever the target: merges into different wave or plan branches wait for each other's gates
+- The error text of a move the checkout's uncommitted changes refused is the end of the script's whole output with each NUL of its file list turned into a space, since clients store the text where NUL is refused; the script's own output keeps the NULs
 - A merge that skips the queue can move the target under a queued one, which then brings it in again
 - Gates are skipped when the round already passed the same gates on the same base, or a wave's review passed on this very commit
 - After-merge hooks run only when the target is checked out in the primary checkout and a lockfile changed; a failing one is reported on a merge that stays landed
@@ -88,11 +90,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`saveDeadTaskWork`](#interface-saveDeadTaskWork) | function | ×9 | ×9 | Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder. A… | `packages/agent-factory/src/task/merge.ts:216-231` |
-| [`mergeTask`](#interface-mergeTask) | function | ×4 | ×4 |  | `packages/agent-factory/src/task/merge.ts:723-730` |
+| [`mergeTask`](#interface-mergeTask) | function | ×4 | ×4 |  | `packages/agent-factory/src/task/merge.ts:724-731` |
 | [`FailedGateRun`](#interface-FailedGateRun) | type | ×2 | ×2 | The gate run of a failed merge gate: its `failing` step is set. | `packages/agent-factory/src/task/merge.ts:158` |
 | [`MergeResult`](#interface-MergeResult) | type | ×2 | ×2 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:171-178` |
 | [`MergedTask`](#interface-MergedTask) | type | ×2 | ×2 | A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/merge.ts:71` |
-| [`moveBranch`](#interface-moveBranch) | function | ×2 | ×2 | Moves `branch` to `commit` under the merge lock (`MOVE_TARGET_SCRIPT`); exit `TARGET_MOVED_EXIT` when the branch moved… | `packages/agent-factory/src/task/merge.ts:706-721` |
+| [`moveBranch`](#interface-moveBranch) | function | ×2 | ×2 | Moves `branch` to `commit` under the merge lock (`MOVE_TARGET_SCRIPT`); exit `TARGET_MOVED_EXIT` when the branch moved… | `packages/agent-factory/src/task/merge.ts:707-722` |
 | [`rebaseWorktree`](#interface-rebaseWorktree) | function | ×2 | ×2 | Rebases the branch of `root` onto `mainBranch`. A conflicting rebase is aborted with `cleanup` and its conflicting… | `packages/agent-factory/src/task/merge.ts:238-260` |
 | [`CHECKOUT_RESET_EXIT`](#interface-CHECKOUT_RESET_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved. | `packages/agent-factory/src/task/merge.ts:86` |
 | [`MERGE_ATTEMPTS`](#interface-MERGE_ATTEMPTS) | constant | ×1 | ×1 | How often a merge rebases again after the main branch moved during its merge gates. | `packages/agent-factory/src/task/merge.ts:88` |
@@ -121,7 +123,7 @@ A missing task, session or entry, or a checkout not ready, is logged and the cha
 
 <a id="interface-mergeTask"></a>
 
-**`mergeTask`** · `packages/agent-factory/src/task/merge.ts:723-730` · function · ×4 files · ×4 uses
+**`mergeTask`** · `packages/agent-factory/src/task/merge.ts:724-731` · function · ×4 files · ×4 uses
 
 ```ts
 export async function mergeTask(input: MergeInput): Promise<MergeOutcome>
@@ -167,7 +169,7 @@ A task as `mergeTask` takes it, also a wave or a plan landing: its agents play n
 
 <a id="interface-moveBranch"></a>
 
-**`moveBranch`** · `packages/agent-factory/src/task/merge.ts:706-721` · function · ×2 files · ×2 uses
+**`moveBranch`** · `packages/agent-factory/src/task/merge.ts:707-722` · function · ×2 files · ×2 uses
 
 ```ts
 export async function moveBranch(move: BranchMove): Promise<CommandResult>

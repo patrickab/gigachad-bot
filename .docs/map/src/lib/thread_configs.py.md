@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Creation that never overwrites an existing record and tells whether it stored one
-- Pinning a model, and swapping the context file of one directory
+- Pinning a model, and swapping or dropping the context files of one directory
 - The record in the form genai-host reads
 
 Invariants:
@@ -25,6 +25,7 @@ Facts:
 - Thread ownership is not checked here: callers must do it
 - Stored JSON uses camelCase names while Python code uses snake_case
 - Changing the model keeps the harness, and clears the pinned thinking level when the new choice has none
+- Replacing a context file with none only removes the ones under the directory, as after a workspace ended
 - Updates to a thread without a record do nothing and raise no error
 
 ## Directory

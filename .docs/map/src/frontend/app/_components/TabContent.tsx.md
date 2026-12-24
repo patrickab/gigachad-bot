@@ -22,6 +22,9 @@ State:
 - The picked folder and the launch waiting for the Pi tab, in component state
 
 Facts:
+- The chat keeps its message subscription in a background tab, so a reply streaming there renders every frame although the tab is not displayed
+- `--under-left` and `--under-right` are inherited custom properties on the main area: each write restyles every element of the tab, and a sidebar drag or toggle writes them every frame on every surface, although only a canvas reads them
+- The active tab always registers a fallback anchor for the background scene, so the scene measures the main area on every drawn frame
 - A harness other than Pi needs a folder: sending without one is refused with a notice
 - The memo sits on a wrapper without hooks, for the same React reason as in `AppSidebar.tsx`
 - Importing Pi's memory row here is a side effect that registers it for chats, so the chat feature need not import Pi

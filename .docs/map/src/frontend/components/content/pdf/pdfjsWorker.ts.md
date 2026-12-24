@@ -1,15 +1,17 @@
 # `src/frontend/components/content/pdf/pdfjsWorker.ts`
 
-Tells the PDF library where to load its background worker script from.
+Tells the PDF library where to load its background worker and image decoders from.
 
 Consumes:
-- The worker file in `public/`, which `next.config.mjs` copies there
+- The worker file and the WebAssembly decoders in `public/`, which `next.config.mjs` copies there
 
 Provides:
 - A configured pdf.js for every component that shows a PDF
+- The shared base options every PDF document element is created with
 
 Invariants:
 - It must be imported, for its side effect, before any react-pdf document renders
+- The options object keeps one identity, because react-pdf reloads the document when it changes
 
 ## Directory
 

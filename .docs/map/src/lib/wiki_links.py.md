@@ -15,6 +15,8 @@ Invariants:
 - The roots must be iterable repeatedly: a generator would be empty after the first lookup
 
 Facts:
+- A name not found beside the note walks every root completely, once per candidate name and per link, `node_modules` and other ignored folders included
+- The link pattern also matches code such as a shell script's `[[ ... ]]` tests, each of which then costs such a search
 - Only paths resolved from the note's own folder go through the caller's access check; a file found by searching a root is returned without it
 - The note's folder wins over the roots, and within a root the first hit of a recursive search is taken
 - A name without a suffix is tried as `.md` first

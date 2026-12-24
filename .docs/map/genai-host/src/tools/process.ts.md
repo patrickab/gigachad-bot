@@ -27,11 +27,13 @@ State:
 - In memory: secret values for a second masking pass, pattern watches, last reported counts; a restart loses them
 
 Facts:
+- Every 2 s the watcher lists tmux windows and reads record, exit code and reported mark of every run ever started, finished ones included
+- The shell that copies a window's output opens the FIFO for writing, which waits for a reader: when the runner ends before it opened the FIFO, that shell stays behind for good
+- Nothing deletes a finished run's files, also not the deletion of its thread; only a new run of the same name in the session replaces them
 - The runner loads this file with a filtered environment that lacks GIGACHAD_TOOLS_STATE_DIR: it must take its directory from its arguments, not from the module's default
 - A failed secret lookup repeats the given name or handle in the error to the model, so a value passed there by mistake is echoed
 - A process whose window is gone without an exit code counts as lost, but only 5 s after its start
 - The tmux server is started in its own systemd scope, otherwise restarting the service would kill every process
-- Reusing the name of a finished process deletes its earlier log
 - The end of the masked output is held back until more arrives, so a secret split across two chunks is still caught
 - After a restart a pattern watches only new output; earlier lines are not checked again
 - A stopped process is not reported: its exit is in the result of the stop

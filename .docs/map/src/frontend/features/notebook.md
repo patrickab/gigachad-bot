@@ -34,7 +34,7 @@ It wraps JupyterLab's notebook component so that notebooks use the app's look, m
 | [`notebookSync.ts`](notebook/notebookSync.ts.md)           | Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor. |
 | [`notebookText.ts`](notebook/notebookText.ts.md)           | Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back. |
 | [`notebookTextStore.ts`](notebook/notebookTextStore.ts.md) | Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in. |
-| [`outputRenderers.tsx`](notebook/outputRenderers.tsx.md)   | ? |
+| [`outputRenderers.tsx`](notebook/outputRenderers.tsx.md)   | Shows Markdown and Plotly output in notebooks with the app's own components instead of JupyterLab's renderers. |
 | [`serviceManager.ts`](notebook/serviceManager.ts.md)       | Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets. |
 | [`syntaxHighlight.ts`](notebook/syntaxHighlight.ts.md)     | Colors code in notebook cells after the user's Neovim scheme, beyond what JupyterLab's highlighter can tell apart. |
 | [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | Stops a notebook's kernel once its last tab closes, for the whole app. |

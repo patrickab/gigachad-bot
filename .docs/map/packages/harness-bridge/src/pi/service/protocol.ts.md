@@ -11,12 +11,15 @@ Provides:
 - Frames in which byte arrays and complete engine errors survive the way
 - The three core methods every service version answers: greeting, replacement and stop
 - The protocol version by which a client recognises an older service
+- The line splitter that also reads the stdout of every Pi process
 
 Invariants:
 - The core methods never change shape, since clients of other versions depend on them
 - The version is raised when an existing method changes shape; a new method needs no raise, because the client compares the method list
 
 Facts:
+- The line splitter joins and splits the held partial line again with every chunk, so its cost grows with the square of a line's length
+- Every frame is decoded through a reviver that looks for tagged bytes, also when it holds none
 - Sending a set or a map throws, since JSON would silently turn it into an empty object
 - A line that is no JSON decodes to null, the reaction is the receiver's
 

@@ -21,6 +21,9 @@ State:
 - One watch thread per process, started with the first listener and stopped after the last
 
 Facts:
+- Files are not told apart: a lock file, a temporary file or a rebuilt cache in a reported folder is a notice like a changed record
+- Scouts waiting for a free place take and drop their caller's queue.lock over and over in the watched scouts folder, so notices come in every window while any scout waits
+- Factory reads can cause notices themselves: workspaces.get writes the workspace's last activity time, and lists write session summaries and wave folds they had to rebuild
 - A new folder ends the current watch and triggers a rescan, otherwise its files would go unnoticed
 - Some folders are watched only to see a brainstorm log folder appear; changes in them are no notice
 - A missing root or a watch error is tried again every 5 seconds

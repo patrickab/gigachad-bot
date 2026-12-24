@@ -20,6 +20,7 @@ Invariants:
 
 Facts:
 - Hand-written shapes (tasks, settings, timeline, release status, wave detail) follow the factory core by hand: no type check catches a drift
+- The task type names a `worktree` the core's task view does not hold
 - `FACTORY_REPO` is a fixed absolute path on the owner's machine
 - A rejected wave has the stage `blocked` with the reason `rejected`
 - A client offers exactly the actions a task lists in `actions`; the core decides what is allowed now

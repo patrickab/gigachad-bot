@@ -285,7 +285,8 @@ describe("mergeTask", () => {
     const outcome = await mergeTask(input(worktree, task, noGates));
 
     expect(mergeData(outcome)).toMatchObject({ ok: false, commit: null });
-    expect(mergeData(outcome).error).toContain(before);
+    for (const named of [before, repo(), "lines.txt"]) expect(mergeData(outcome).error).toContain(named);
+    expect(mergeData(outcome).error).not.toContain("\0");
     expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
     expect(gitIn(repo(), "stash", "list")).toBe("");
   });

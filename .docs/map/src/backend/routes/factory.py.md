@@ -26,6 +26,8 @@ State:
 - One process-wide watch of the factory's state, shared by all sockets.
 
 Facts:
+- The lookup of a task's code location requires a `worktree` key the core's task view does not hold: the diff route and the preview routes using it end in a 500; the test's fake core answers the key, so the tests pass.
+- That lookup runs two factory processes one after the other and reads the task's whole timeline only for its target branch.
 - Starting a task without a tag tags it with the login, because the core would fall back to the host user all logins share.
 - Characters the core refuses in a tag are replaced in the login; otherwise every start by such a login would fail.
 - A task's preview is stopped only after its removal succeeded, so a refused removal keeps it.

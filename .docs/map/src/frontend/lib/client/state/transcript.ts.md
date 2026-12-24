@@ -17,6 +17,9 @@ Invariants:
 - Imported history leads the items; its ids are prefixed so that events never touch it
 
 Facts:
+- Every applied batch answers a new items array, also when only the streaming text, the status or the context usage changed: a view memoized on the array recomputes on each batch, while unchanged items inside it keep their identity
+- UI-only part items are created anew on every batch, so unlike other items they never keep their identity
+- Adding an item scans all items for its id first, so loading a transcript takes time quadratic in its length
 - While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
 - UI-only parts are taken out and placed again on every change: after their tool call, else by time
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown

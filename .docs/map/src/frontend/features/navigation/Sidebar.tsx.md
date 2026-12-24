@@ -20,6 +20,8 @@ State:
 - Expanded rows are stored per device in two stores: workspace rows and folders on disk
 
 Facts:
+- A collapsed sidebar still builds and renders the whole tree and loads its lists: only plugin polling, git status and the re-read of mounts on a tab switch look at the collapsed flag
+- Every hook's data is read in the one component, so any list that changes identity rebuilds and re-renders all rows
 - Focus inside the sidebar is dropped when the front tab changes, otherwise Tab and Space would act on the sidebar instead of the tabs
 - Plugins are polled every 10 seconds while the sidebar is open, because agents write them as folders on disk that no change event reports
 - Opening a stored file in the workbench moves it to disk, so a rename looks the file up by name when the row's path is gone

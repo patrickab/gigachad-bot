@@ -21,10 +21,12 @@ State:
 - The thread directory read from the store on first use, kept until the bridge reconnects
 
 Facts:
+- Each list call reads Pi's whole matching listing before it cuts a page, so following the cursor to the end reads the whole listing once per page
+- Without a limit a list page holds 50 threads, unlike the Pi engine's own list, which then answers everything in one page
 - A change to the store shows only after a reconnect or restart
 - With the moved threads unreadable every call fails, because ids cannot be told apart; the next call tries again
 - With the frozen threads unreadable Pi's threads still work, but each call on one costs an extra lookup
-- Each list call reads Pi's whole matching listing before it cuts a page
+- A frozen transcript is read and parsed whole for every page asked
 - Run hooks get Pi's session ids, not thread ids; genai-host registers none
 
 ## Directory

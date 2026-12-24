@@ -20,7 +20,9 @@ State:
 - Queue and pending set live in memory only, so queued PDFs are lost when the process ends
 
 Facts:
-- A failed extraction is only logged: no retry and no word to the requester
+- A failed extraction is only logged: the queue does not retry it and the requester is not told
+- A failure is not remembered: the next request for the same PDF queues it again, so a caller that polls repeats a failing extraction endlessly
+- Each queued entry holds the PDF's full bytes in memory until its turn
 - Duplicates are recognised by name and content hash, because a live reference attaches the same PDF on every send
 - Stopping waits 5 seconds for the queue to drain, then cancels
 - The MinerU module is imported whole so tests can replace its parse function

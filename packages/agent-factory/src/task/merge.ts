@@ -595,7 +595,8 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       await intent({ commit: landing, before: target });
       moveResult = await moveBranch({ exec, cleanup, cwd: root, branch: task.mainBranch, commit: landing, before: target, name: landing === head ? task.branch : landing, status });
       if (moveResult.exitCode === TARGET_MOVED_EXIT && attempt < MERGE_ATTEMPTS) continue;
-      const refused = `update of ${task.mainBranch} refused: ${tail(moveResult.output)}`;
+      // The output holds the NUL-separated conflicting paths, and PostgreSQL's jsonb refuses a text with NUL.
+      const refused = `update of ${task.mainBranch} refused: ${tail(moveResult.output.replaceAll("\0", " "))}`;
       if (moveResult.exitCode === CHECKOUT_RESET_EXIT) return fail(refused, nulList(moveResult.stdout));
       if (moveResult.exitCode === TARGET_MOVED_EXIT) return { ...fail(refused), movedEveryAttempt: true };
       if (!passed(moveResult)) return fail(refused);

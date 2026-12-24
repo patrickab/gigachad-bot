@@ -13,7 +13,7 @@ Provides:
 - PNG export on the page's background color, although the live chart is transparent
 
 Invariants:
-- MathJax must load before Plotly, which detects it at initialization
+- MathJax must be loaded before a chart whose text holds `$…$` is drawn: Plotly looks for the global each time it draws a text, not when it initializes
 - The config object and the empty trace list must stay module-level: a new identity redraws the chart on every render of the host
 - The chart is not mounted until the host has a width above zero
 
@@ -21,6 +21,8 @@ State:
 - The measured host size and the fullscreen flag live in React state
 
 Facts:
+- MathJax (2 MB) loads before every first chart, also one without formulas, and Plotly starts loading only after it
+- MathJax runs with its default configuration, so on load it typesets the whole page once: `$$…$$` and `\(…\)` in any text outside code and text fields is replaced in the DOM React manages
 - Fill mode needs a parent with a definite height
 - Trackpad pinches (trusted ctrl+wheel events) are swallowed, since Plotly would zoom too slowly and the browser would zoom the page
 - Touch pinches are replayed as synthetic wheel events; the untrusted flag and missing ctrl key let them pass the swallowing handler

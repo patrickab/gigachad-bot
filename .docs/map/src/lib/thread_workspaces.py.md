@@ -91,7 +91,7 @@ Facts:
 | [`MAX_REVIEWS`](#interface-MAX_REVIEWS) | constant | ×1 | ×3 |  | `src/lib/thread_workspaces.py:103` |
 | [`NoMergePending`](#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/thread_workspaces.py:154-158` |
 | [`OpenedWorkspace`](#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:293-303` |
-| [`PendingFollowUp`](#interface-PendingFollowUp) | class | ×1 | ×12 | A follow-up as stored: how far it got and the engine turn it waits for. | `src/lib/thread_workspaces.py:212-240` |
+| [`PendingFollowUp`](#interface-PendingFollowUp) | class | ×1 | ×13 | A follow-up as stored: how far it got and the engine turn it waits for. | `src/lib/thread_workspaces.py:212-240` |
 | [`RestingWorkspace`](#interface-RestingWorkspace) | class | ×1 | ×3 | An open workspace without a follow-up; `thread_ids` are all threads working in its folder, `opener` among them. | `src/lib/thread_workspaces.py:762-769` |
 | [`ReviewLimitReached`](#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:145-151` |
 | [`WorkspaceLanding`](#interface-WorkspaceLanding) | class | ×1 | ×1 | The outcome of the workspace's last landing; `reason` and `detail` say why one failed. | `src/lib/thread_workspaces.py:182-193` |
@@ -244,7 +244,7 @@ A workspace opened for a thread about to start, with the context file that tells
 
 <a id="interface-PendingFollowUp"></a>
 
-**`PendingFollowUp`** · `src/lib/thread_workspaces.py:212-240` · class · ×1 files · ×12 uses
+**`PendingFollowUp`** · `src/lib/thread_workspaces.py:212-240` · class · ×1 files · ×13 uses
 
 ```python
 class PendingFollowUp(BaseModel)

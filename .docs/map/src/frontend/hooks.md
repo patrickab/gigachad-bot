@@ -39,7 +39,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hook that gives the Escape key to the innermost open modal, form or overlay only |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports every change to a set of files and folders, whoever made the change |
-| [`useFrameOverSlot.ts`](hooks/useFrameOverSlot.ts.md)       | React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves |
+| [`useFrameOverSlot.ts`](hooks/useFrameOverSlot.ts.md)       | React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves; unused |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |
 | [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes |
 | [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | React hook that loads data each time a condition turns true and drops answers that arrive too late |

@@ -15,7 +15,7 @@ Invariants:
 - Written only by the thread configs library
 
 Facts:
-- The deviations are stored word for word and not checked by the database; the known keys are harness, model, thinking and hidden tools
+- The deviations are stored word for word and not checked by the database; the library accepts harness, model, thinking, hidden tools and context files, more than the comment here names
 
 ## Directory
 

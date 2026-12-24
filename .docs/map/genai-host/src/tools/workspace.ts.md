@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - Starting a review whose approval leads to the merge, and a direct merge without review and gates
+- The agent's plan for the work left after a reviewed merge, with which the backend wakes it once merged
 - Holding a merge that has not started; nothing merges then until it is asked for again
 - The agent's changelog entry of its work, handed over with a review or a direct merge
 
@@ -18,7 +19,7 @@ Invariants:
 Facts:
 - That rule is only text for the model: the code does not check that the user asked
 - Holding a merge does not stop a review under way, only the merge after it
-- The input schema requires a changelog entry, but a call without one still goes through
+- The input schema requires a changelog entry and the plan for afterwards, but a call without them still goes through as empty
 - The merge waits for the end of the turn because it deletes the folder the agent works in
 - A refusal by the backend becomes the tool's error result; other errors are thrown
 

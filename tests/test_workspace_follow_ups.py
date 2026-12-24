@@ -173,6 +173,7 @@ class FakeEngine:
 @pytest.fixture
 def pool(postgres_pool, monkeypatch):
     monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    monkeypatch.setattr(workspace_follow_ups, "_failed_steps", {})
     return postgres_pool
 
 
@@ -449,6 +450,49 @@ def test_a_result_that_may_not_be_offered_again_is_left_to_the_user(client, pool
     [notice] = _notices(pool)
     assert "no injection" in notice
     assert fake_engine.told == []
+    assert thread_workspaces.pending_follow_ups(pool) == {}
+
+
+def test_a_refused_merge_whose_reason_holds_a_nul_is_told_and_ends(client, pool, factory, fake_engine):
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    factory.finish_review("approve", [])
+    _advance(pool, rounds=2)
+    factory.fail_landing("failed", "update of master refused: README.md\0 conflicts in /repo")
+    _advance(pool, rounds=2)
+
+    [notice] = _notices(pool)
+    assert "README.md" in notice
+    assert thread_workspaces.pending_follow_ups(pool) == {}
+
+
+def test_a_step_that_keeps_failing_pauses_longer_and_is_still_taken(client, pool, factory, fake_engine, monkeypatch, caplog):
+    _start_review(pool)
+    _advance(pool)
+    factory.finish_review()
+    now_seconds = 0
+    tries_at: list[int] = []
+    read_workspace = thread_workspaces.workspace_of
+
+    async def broken(_pool: ConnectionPool, _thread_id: str) -> None:
+        tries_at.append(now_seconds)
+        raise OperationalError("the database is down")
+
+    def advance_until(end_seconds: int) -> None:
+        nonlocal now_seconds
+        while now_seconds < end_seconds:
+            asyncio.run(workspace_follow_ups.advance(pool, is_foreign_thread))
+            now_seconds += workspace_follow_ups.POLL_SECONDS
+
+    monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
+    monkeypatch.setattr(thread_workspaces, "workspace_of", broken)
+    advance_until(200)
+    monkeypatch.setattr(thread_workspaces, "workspace_of", read_workspace)
+    advance_until(300)
+
+    assert tries_at == [0, 4, 12, 28, 60, 120, 180]
+    assert len([record for record in caplog.records if record.exc_info]) == 1
+    assert len(fake_engine.told) == 1
     assert thread_workspaces.pending_follow_ups(pool) == {}
 
 

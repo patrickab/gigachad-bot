@@ -10,12 +10,16 @@ Provides:
 - The shared pool, created on first use
 - Closing at backend shutdown, after which the next use creates a new pool
 
+Invariants:
+- Pooled connections are not in autocommit: several writers in `src/lib/thread_workspaces.py` run more than one statement, or `FOR UPDATE`, without an explicit transaction and rely on the implicit one
+
 State:
 - One pool per process, in a module variable: every backend worker has its own, so the size limits count per worker
 
 Facts:
 - Connections are checked before they are handed out, so one the server closed (restart, dropped database) is replaced instead of failing the request
 - The size variables are read only when the pool is created
+- LISTEN connections are opened beside the pool and do not count against its limit
 
 ## Directory
 

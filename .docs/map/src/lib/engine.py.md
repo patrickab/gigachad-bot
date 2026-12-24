@@ -25,6 +25,10 @@ State:
 - Usage of each ended turn is cached in the process and never evicted
 
 Facts:
+- Asking for the outcome of a turn that still runs gives up after 2 seconds, but the engine call it leaves behind stays open in genai-host until the turn ends: asked repeatedly, such calls pile up
+- The outcome of an ended turn reads the whole transcript for the turn's last text, which no caller uses; finding the latest turn reads the whole transcript too
+- The all-threads stream carries only session.updated and session.deleted, so the directory's handling of dialog and turn events never runs: a listed thread shows a new dialog only after its summary was fetched alone
+- Listing every session follows pages of 50, and genai-host reads the engine's whole listing again for each page
 - When the event stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost
 - Without the started directory (tests, scripts) a list asks the engine once per thread
 - List and usage calls run in bounded numbers: hundreds at once block the event loop and time out

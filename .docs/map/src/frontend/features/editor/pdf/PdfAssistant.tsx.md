@@ -22,10 +22,13 @@ State:
 - Chat history and extracted text live as long as the component; nothing is stored here
 
 Facts:
+- Mounting it starts the extraction, whether or not the assistant is used: the attach call queues it on a cache miss
+- Every poll of a mounted PDF makes the backend read and hash the whole file, also while the page is hidden
+- A failed extraction never reaches this component: it keeps polling, and each poll queues the extraction again
+- Only a failed attach request ends the polling for good; a remount tries again
 - The whole extracted document goes into the system prompt of every chat turn and every question
 - A PDF stored in a project shares the extraction of its library copy, looked up as `PDFs/<file name>`
 - Only mounted files, library PDFs and project PDFs have an extraction; for any other path the assistant shows an error
-- An extraction error ends the polling for good; only a remount tries again
 - Copy in the empty question field copies the PDF selection, because focus has moved into the card
 
 ## Directory

@@ -8,7 +8,7 @@ Consumes:
 - Pi and OMP session logs in JSON Lines format under the session roots in the home directory; OMP puts a `title` line before the session header
 
 Provides:
-- Cheap listing of top-level sessions, newest change first
+- Listing of top-level sessions, newest change first
 - A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed
 - Item ids that stay the same on every read of the same file
 - Image bytes for the `/api/threads/legacy/...` URLs the transcript contains
@@ -18,9 +18,11 @@ Invariants:
 - Unknown entry types yield no item and never fail the read
 
 State:
-- Session names and first prompts cached in memory per path until size or modification time change
+- Session names and first prompts cached in memory per path until size or modification time change; entries of deleted files stay
 
 Facts:
+- A new or changed file is read whole twice by the listing, once for its name and once for its first prompt; the header alone needs only the first lines
+- Finding a session walks the roots in order until a file named after the id turns up, the factory's release folders included; a transcript poll repeats that walk each time and it costs far more than reading the file
 - The transcript follows `parentId` back from the last entry, while session facts and image lookup cover every branch
 - Only files at `<root>/<cwd folder>/<file>` or shallower count as sessions: deeper ones are subagent runs, and several can share one session id
 - A file lying flat in a root, or one with `importedFrom` in its header, belongs to an engine thread and is not a terminal session

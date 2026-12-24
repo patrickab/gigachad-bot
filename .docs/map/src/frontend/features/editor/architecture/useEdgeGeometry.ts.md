@@ -14,8 +14,9 @@ State:
 - The bend being dragged, used for routing before it is saved
 
 Facts:
+- Every change of React Flow's node list reroutes all connections, a mere selection included, because the card list is rebuilt from it
+- Routing runs synchronously during render and its cost depends on how the connections cross: about 15 ms for some 15 cards, over 100 ms for 30 cards with long crossing connections
 - Routes are null until the router has loaded, or when it cannot load; connections then take simple unrouted shapes
-- Any card movement or bend preview reroutes all connections, about 15 ms for some 15 cards
 
 ## Directory
 

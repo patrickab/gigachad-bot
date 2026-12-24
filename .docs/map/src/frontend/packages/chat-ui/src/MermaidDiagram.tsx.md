@@ -3,8 +3,9 @@
 Draws a mermaid code fence as a diagram in the app's colors.
 
 Consumes:
-- The mermaid library, loaded only when the first diagram appears because it is large
-- The fixed RGB diagram colors, since mermaid cannot parse the palette's oklch values
+- The mermaid library and its math plugin, both loaded only when the first diagram appears because they are large
+- The fixed RGB diagram colors
+- The page's `--font-sans`, resolved to the font family it stands for
 
 Provides:
 - The original fence in `data-markdown-source`, so copying a selection yields the source
@@ -19,9 +20,12 @@ State:
 - A module-level promise queue that serializes all renders
 
 Facts:
+- Mermaid measures labels on a canvas, which ignores a CSS variable as font: it must get the resolved family
+- Formulas in labels need the separate math plugin, registered again before every render
 - Mermaid is initialized again before every render, so a theme switch never inherits old colors
 - Only mermaid's "base" theme respects custom colors; named themes ignore them
 - A result for earlier code or another theme counts as pending, so every change shows the placeholder first
+- A queued render runs even when newer code replaced it, only its result is dropped: while a fence streams, every change is parsed, and the view alternates between placeholder and code block
 
 ## Directory
 

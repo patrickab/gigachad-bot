@@ -28,6 +28,8 @@ Facts:
 - A child agent, whose parent waits for it while holding a slot, never queues and may get a slot above the cap: queueing could deadlock
 - Releasing a slot removes it when the pool is above the cap and nobody waits
 - An owner still written in an unheld, unpinned slot means its holder died without releasing
+- A slot recorded as pinned without an owner stays out of use for good: unpinning finds a slot by its owner, and choosing and evicting skip every pinned one
+- Without a preferred folder the first free slot of the repository is taken, whether or not its Pi process is still warm
 - A failed preparation removes the slot, so the next acquirer starts from a new folder
 - A pin can take a just-freed slot ahead of waiters
 - The cap is 2, 10 or 20 by memory (from 24 and 48 GiB) unless `FACTORY_PI_SLOTS` is set
