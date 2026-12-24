@@ -29,7 +29,19 @@ from lib.process_owner import owned_environment
 TIER = "standard"
 # Extractions run one at a time: a hung parse would block every later one.
 PARSE_TIMEOUT_SECONDS = 3600
-_MINERU_KIT = (sys.executable, "-m", "mineru.kit.main", "parse")
+# `mineru-kit`, ended without the C library's exit handlers: the graphics driver may still compile shaders in its own
+# threads by then, and crashed on the memory those handlers free, after a complete parse.
+_LAUNCHER = """
+import os, sys
+from mineru.kit.main import main
+try:
+    main()
+except SystemExit as end:
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(end.code or 0)
+"""
+_MINERU_KIT = (sys.executable, "-c", _LAUNCHER, "parse")
 _IMAGE_LINK = re.compile(r"\]\((images/[^)\s]+)\)")
 
 # Process groups of the running parses, by their leader's pid.
