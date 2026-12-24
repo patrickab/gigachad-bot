@@ -168,7 +168,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── read-only-shell.md                Shared prompt fragment telling agents that may only read how they are allowed to use their shell.
 │   │   │   ├── reviewer.role.md                  Prompt, tools and verdict format of the reviewer, the agent that judges a change before it may merge.
 │   │   │   └── scout.role.md                     Prompt, tools and report format of the scout, the read-only agent that explores code to answer one question.
-│   │   ├── scripts/                              Developer commands of the agent factory: run its affected tests, regenerate sample answers and measure tool sizes.
+│   │   ├── scripts/                              Developer commands of the agent factory: regenerate its sample answers and measure the size of its agents' tools.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
 │   │   │   ├── changed-tests.ts                  The factory package's test check: runs only the test files a change can affect, several at once.
 │   │   │   ├── tool-sizes.ts                     Prints how much text each agent role's tool definitions take up, as a markdown report.

@@ -180,7 +180,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×83 | ×300 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×61 | ×139 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](#interface-errorText) | function | ×62 | ×140 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×37 | ×171 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×25 | ×49 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×25 | ×31 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -222,7 +222,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×61 files · ×139 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×62 files · ×140 uses
 
 ```ts
 export function errorText(error: unknown): string

@@ -25,6 +25,8 @@ State:
 - `one-time-scripts.done` in the same folder: scripts already run, one path per line
 
 Facts:
+- The scenario files run beside each other, a worker per file, so the slowest file sets how long a deploy waits under its lock
+- Scenarios print only failures: a failed promotion quotes just the end of their output
 - A one-time script is marked done before it runs, so one that fails is not run again by the next promotion
 - One-time scripts stay applied when a later check fails and after a rollback; the message names them
 - Only scripts named `migrate-`, `remove-`, `drop-` or `backfill-` directly in the package's `scripts/` count as one-time
