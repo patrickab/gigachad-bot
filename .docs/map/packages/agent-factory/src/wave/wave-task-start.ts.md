@@ -53,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:37-117` |
+| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:37-115` |
 
 <a id="interface-startWaveTasks"></a>
 
-**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:37-117` · function · ×1 files · ×1 uses
+**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:37-115` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]>
@@ -66,8 +66,8 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
 The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through
 `launchTask` with the wave's branch as target; a stacked task on a `stackCommit` of its stack's reviewed changes
 (skipped this step when they conflict), the others on the branch's tip; its tag, plan and id, and records a `task` event for each. Only the wave's runner calls
-it, holding the runner's lock: no task starts twice. A record of this wave no `task` event names (a runner died
-between the launch and its event) is adopted for the first pending task of its title instead of a second launch.
+it, holding the runner's lock: no task starts twice. A pending task that has a record already (a runner
+died between the launch and its `task` event) has it adopted instead of a second launch.
 Nothing starts unless the wave is `building`. The launches run together; resolves with the started keys, or, once all
 ended, throws (`refused` or `failed`) naming every key whose launch failed, the others recorded.
 `signal` (the runner stops): every launch in flight is undone (`launchTask`), and it resolves with the keys started.

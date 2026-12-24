@@ -68,7 +68,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`sessionFile`](#interface-sessionFile) | function | ×11 | ×19 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
-| [`AgentCaller`](#interface-AgentCaller) | type | ×7 | ×17 | `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the… | `packages/agent-factory/src/agents/agent-runs.ts:22` |
+| [`AgentCaller`](#interface-AgentCaller) | type | ×7 | ×18 | `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the… | `packages/agent-factory/src/agents/agent-runs.ts:22` |
 | [`readAgentRecords`](#interface-readAgentRecords) | function | ×6 | ×8 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:41-43` |
 | [`agentSessions`](#interface-agentSessions) | function | ×5 | ×5 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:56-58` |
 | [`AgentRecord`](#interface-AgentRecord) | type | ×3 | ×5 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:24` |
@@ -93,7 +93,7 @@ The session's file `<time>_<id>.jsonl` in its dir, null before it exists.
 
 <a id="interface-AgentCaller"></a>
 
-**`AgentCaller`** · `packages/agent-factory/src/agents/agent-runs.ts:22` · type · ×7 files · ×17 uses
+**`AgentCaller`** · `packages/agent-factory/src/agents/agent-runs.ts:22` · type · ×7 files · ×18 uses
 
 ```ts
 export type AgentCaller

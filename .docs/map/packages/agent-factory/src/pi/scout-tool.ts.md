@@ -54,23 +54,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutTracker`](#interface-ScoutTracker) | interface | ×3 | ×3 |  | `packages/agent-factory/src/pi/scout-tool.ts:53-62` |
-| [`createScoutTracker`](#interface-createScoutTracker) | function | ×3 | ×4 |  | `packages/agent-factory/src/pi/scout-tool.ts:79-144` |
-| [`registerScoutTool`](#interface-registerScoutTool) | function | ×2 | ×3 | Registers `scout`; answers the tracker the extension holds the turn end with. `isReview`: a factory agent's scout… | `packages/agent-factory/src/pi/scout-tool.ts:181-205` |
-| [`REVIEW_SCOUT`](#interface-REVIEW_SCOUT) | constant | ×1 | ×5 | A factory agent's scout: it always waits and explores the agent's own folder (its pi-slot or thread workspace). | `packages/agent-factory/src/pi/scout-tool.ts:152-164` |
-| [`reviewScoutCall`](#interface-reviewScoutCall) | function | ×1 | ×1 | A factory agent's `scout` call through `tracker`: it waits, and a report that is late is given up. | `packages/agent-factory/src/pi/scout-tool.ts:170-175` |
+| [`ScoutTracker`](#interface-ScoutTracker) | interface | ×3 | ×3 |  | `packages/agent-factory/src/pi/scout-tool.ts:63-72` |
+| [`createScoutTracker`](#interface-createScoutTracker) | function | ×3 | ×4 |  | `packages/agent-factory/src/pi/scout-tool.ts:89-154` |
+| [`registerScoutTool`](#interface-registerScoutTool) | function | ×2 | ×3 | Registers `scout`; answers the tracker the extension holds the turn end with. `isReview`: a factory agent's scout… | `packages/agent-factory/src/pi/scout-tool.ts:191-215` |
+| [`REVIEW_SCOUT`](#interface-REVIEW_SCOUT) | constant | ×1 | ×5 | A factory agent's scout: it always waits and explores the agent's own folder (its pi-slot or thread workspace). | `packages/agent-factory/src/pi/scout-tool.ts:162-174` |
+| [`reviewScoutCall`](#interface-reviewScoutCall) | function | ×1 | ×1 | A factory agent's `scout` call through `tracker`: it waits, and a report that is late is given up. | `packages/agent-factory/src/pi/scout-tool.ts:180-185` |
 | [`SCOUT_REPORT_TYPE`](#interface-SCOUT_REPORT_TYPE) | constant | ×0 | ×0 | The custom message that carries a scout's report to a coder. | `packages/agent-factory/src/pi/scout-tool.ts:23` |
 | [`SCOUT_TOOL_DESCRIPTION`](#interface-SCOUT_TOOL_DESCRIPTION) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:25-32` |
 | [`SCOUT_TOOL_NAME`](#interface-SCOUT_TOOL_NAME) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:21` |
-| [`ScoutCaller`](#interface-ScoutCaller) | type | ×0 | ×0 | Who calls `scout`: the cwd the scout explores and the session its notices and joins are recorded for. | `packages/agent-factory/src/pi/scout-tool.ts:41` |
-| [`ScoutReportDraft`](#interface-ScoutReportDraft) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:64` |
-| [`ScoutToolOptions`](#interface-ScoutToolOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:46-51` |
-| [`scoutEnded`](#interface-scoutEnded) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:66-68` |
-| [`scoutReportText`](#interface-scoutReportText) | function | ×0 | ×0 | `factory: scout &lt;id> reported` (or how it ended) and its card's text. | `packages/agent-factory/src/pi/scout-tool.ts:71-74` |
+| [`ScoutCaller`](#interface-ScoutCaller) | type | ×0 | ×0 | Who calls `scout`: the cwd the scout explores and the session its notices and joins are recorded for. | `packages/agent-factory/src/pi/scout-tool.ts:51` |
+| [`ScoutReportDraft`](#interface-ScoutReportDraft) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:74` |
+| [`ScoutToolOptions`](#interface-ScoutToolOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:56-61` |
+| [`scoutEnded`](#interface-scoutEnded) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/scout-tool.ts:76-78` |
+| [`scoutReportText`](#interface-scoutReportText) | function | ×0 | ×0 | `factory: scout &lt;id> reported` (or how it ended) and its card's text. | `packages/agent-factory/src/pi/scout-tool.ts:81-84` |
 
 <a id="interface-ScoutTracker"></a>
 
-**`ScoutTracker`** · `packages/agent-factory/src/pi/scout-tool.ts:53-62` · interface · ×3 files · ×3 uses
+**`ScoutTracker`** · `packages/agent-factory/src/pi/scout-tool.ts:63-72` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ScoutTracker
@@ -78,7 +78,7 @@ export interface ScoutTracker
 
 <a id="interface-createScoutTracker"></a>
 
-**`createScoutTracker`** · `packages/agent-factory/src/pi/scout-tool.ts:79-144` · function · ×3 files · ×4 uses
+**`createScoutTracker`** · `packages/agent-factory/src/pi/scout-tool.ts:89-154` · function · ×3 files · ×4 uses
 
 ```ts
 export function createScoutTracker(options: ScoutToolOptions): ScoutTracker
@@ -86,7 +86,7 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker
 
 <a id="interface-registerScoutTool"></a>
 
-**`registerScoutTool`** · `packages/agent-factory/src/pi/scout-tool.ts:181-205` · function · ×2 files · ×3 uses
+**`registerScoutTool`** · `packages/agent-factory/src/pi/scout-tool.ts:191-215` · function · ×2 files · ×3 uses
 
 ```ts
 export function registerScoutTool(pi: ExtensionAPI, tracker: ScoutTracker, isReview = false): void
@@ -97,7 +97,7 @@ Registers `scout`; answers the tracker the extension holds the turn end with.
 
 <a id="interface-REVIEW_SCOUT"></a>
 
-**`REVIEW_SCOUT`** · `packages/agent-factory/src/pi/scout-tool.ts:152-164` · constant · ×1 files · ×5 uses
+**`REVIEW_SCOUT`** · `packages/agent-factory/src/pi/scout-tool.ts:162-174` · constant · ×1 files · ×5 uses
 
 ```ts
 export const REVIEW_SCOUT
@@ -107,7 +107,7 @@ A factory agent's scout: it always waits and explores the agent's own folder (it
 
 <a id="interface-reviewScoutCall"></a>
 
-**`reviewScoutCall`** · `packages/agent-factory/src/pi/scout-tool.ts:170-175` · function · ×1 files · ×1 uses
+**`reviewScoutCall`** · `packages/agent-factory/src/pi/scout-tool.ts:180-185` · function · ×1 files · ×1 uses
 
 ```ts
 export async function reviewScoutCall(tracker: ScoutTracker, params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer>
@@ -143,7 +143,7 @@ export const SCOUT_TOOL_NAME
 
 <a id="interface-ScoutCaller"></a>
 
-**`ScoutCaller`** · `packages/agent-factory/src/pi/scout-tool.ts:41` · type · ×0 files · ×0 uses
+**`ScoutCaller`** · `packages/agent-factory/src/pi/scout-tool.ts:51` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScoutCaller
@@ -153,7 +153,7 @@ Who calls `scout`: the cwd the scout explores and the session its notices and jo
 
 <a id="interface-ScoutReportDraft"></a>
 
-**`ScoutReportDraft`** · `packages/agent-factory/src/pi/scout-tool.ts:64` · type · ×0 files · ×0 uses
+**`ScoutReportDraft`** · `packages/agent-factory/src/pi/scout-tool.ts:74` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScoutReportDraft
@@ -161,7 +161,7 @@ export type ScoutReportDraft
 
 <a id="interface-ScoutToolOptions"></a>
 
-**`ScoutToolOptions`** · `packages/agent-factory/src/pi/scout-tool.ts:46-51` · interface · ×0 files · ×0 uses
+**`ScoutToolOptions`** · `packages/agent-factory/src/pi/scout-tool.ts:56-61` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ScoutToolOptions
@@ -169,7 +169,7 @@ export interface ScoutToolOptions
 
 <a id="interface-scoutEnded"></a>
 
-**`scoutEnded`** · `packages/agent-factory/src/pi/scout-tool.ts:66-68` · function · ×0 files · ×0 uses
+**`scoutEnded`** · `packages/agent-factory/src/pi/scout-tool.ts:76-78` · function · ×0 files · ×0 uses
 
 ```ts
 export function scoutEnded(scout: ScoutView): boolean
@@ -177,7 +177,7 @@ export function scoutEnded(scout: ScoutView): boolean
 
 <a id="interface-scoutReportText"></a>
 
-**`scoutReportText`** · `packages/agent-factory/src/pi/scout-tool.ts:71-74` · function · ×0 files · ×0 uses
+**`scoutReportText`** · `packages/agent-factory/src/pi/scout-tool.ts:81-84` · function · ×0 files · ×0 uses
 
 ```ts
 export function scoutReportText(scout: ScoutView): string

@@ -24,6 +24,8 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
+- [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
@@ -38,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×3 | ×3 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:17-27` |
+| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×3 | ×3 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-25` |
 
 <a id="interface-useThreadWorkspaceState"></a>
 
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:17-27` · function · ×3 files · ×3 uses
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:13-25` · function · ×3 files · ×3 uses
 
 ```ts
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }

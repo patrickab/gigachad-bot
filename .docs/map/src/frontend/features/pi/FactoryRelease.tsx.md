@@ -34,11 +34,12 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
+- [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
-- [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -49,14 +50,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | The sidebar's tab row (`children`), tinted with a promote button while the factory is behind its master. | `src/frontend/features/pi/FactoryRelease.tsx:63-92` |
+| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | The sidebar's tab row (`children`), tinted with a promote button while the factory is behind its master. | `src/frontend/features/pi/FactoryRelease.tsx:61-90` |
 
 <a id="interface-FactoryReleaseRow"></a>
 
-**`FactoryReleaseRow`** · `src/frontend/features/pi/FactoryRelease.tsx:63-92` · function · ×1 files · ×2 uses
+**`FactoryReleaseRow`** · `src/frontend/features/pi/FactoryRelease.tsx:61-90` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactoryReleaseRow({ children }: { children: ReactNode })
+export function FactoryReleaseRow({ isShown, children }: {
+  /** False while mounted but hidden: the release status is then not read. */
+  isShown: boolean
+  children: ReactNode
+})
 ```
 
 The sidebar's tab row (`children`), tinted with a promote button while the factory is behind its master.

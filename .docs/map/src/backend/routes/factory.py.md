@@ -64,7 +64,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`factory_result`](#interface-factory_result) | function | ×3 | ×14 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:95-103` |
-| [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×3 | The task *task_id* (id or unique prefix) as the core and its timeline know it. | `src/backend/routes/factory.py:221-230` |
+| [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×2 | Where the code of the task *task_id* (id or unique prefix) is, from one core call. | `src/backend/routes/factory.py:221-227` |
 | [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:49-55` |
 | [`FactoryActionSpec`](#interface-FactoryActionSpec) | class | ×0 | ×0 | One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged. | `src/backend/routes/factory.py:68-75` |
 | [`FactoryActions`](#interface-FactoryActions) | class | ×0 | ×0 |  | `src/backend/routes/factory.py:78-79` |
@@ -74,7 +74,7 @@ Facts:
 | [`factory_changes_socket`](#interface-factory_changes_socket) | function | ×0 | ×0 | Send `factory_changed` per notice of *changes* until the client leaves. | `src/backend/routes/factory.py:188-212` |
 | [`get_actions`](#interface-get_actions) | function | ×0 | ×0 | The core's actions: name -> `{summary, params (JSON schema), mutates}`. | `src/backend/routes/factory.py:161-163` |
 | [`get_factory_changes`](#interface-get_factory_changes) | function | ×0 | ×0 | The process's one watch of the factory's state. | `src/backend/routes/factory.py:182-184` |
-| [`get_task_diff`](#interface-get_task_diff) | function | ×0 | ×0 | The task's code against where it branched off its target. | `src/backend/routes/factory.py:234-238` |
+| [`get_task_diff`](#interface-get_task_diff) | function | ×0 | ×0 | The task's code against where it branched off its target. | `src/backend/routes/factory.py:231-235` |
 | [`login_tag`](#interface-login_tag) | function | ×0 | ×0 | *login* as a one-segment tag: each character the core refuses in a tag replaced by `-`. | `src/backend/routes/factory.py:142-144` |
 | [`post_call`](#interface-post_call) | function | ×0 | ×0 | Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result. | `src/backend/routes/factory.py:148-157` |
 | [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store an image attached to a task's request or message, answer its absolute path. | `src/backend/routes/factory.py:167-176` |
@@ -93,13 +93,13 @@ Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}
 
 <a id="interface-factory_task_ref"></a>
 
-**`factory_task_ref`** · `src/backend/routes/factory.py:221-230` · function · ×1 files · ×3 uses
+**`factory_task_ref`** · `src/backend/routes/factory.py:221-227` · function · ×1 files · ×2 uses
 
 ```python
 async def factory_task_ref(task_id: str) -> FactoryTaskRef
 ```
 
-The task *task_id* (id or unique prefix) as the core and its timeline know it.
+Where the code of the task *task_id* (id or unique prefix) is, from one core call.
 
 <a id="interface-FACTORY_ERROR_STATUS"></a>
 
@@ -187,7 +187,7 @@ The process's one watch of the factory's state.
 
 <a id="interface-get_task_diff"></a>
 
-**`get_task_diff`** · `src/backend/routes/factory.py:234-238` · function · ×0 files · ×0 uses
+**`get_task_diff`** · `src/backend/routes/factory.py:231-235` · function · ×0 files · ×0 uses
 
 ```python
 async def get_task_diff(task_id: TaskId) -> TaskDiff

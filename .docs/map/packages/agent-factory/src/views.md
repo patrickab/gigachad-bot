@@ -68,7 +68,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`notice`](views/cards.ts.md#interface-notice) | function | ×6 | ×17 | The notice `key` to `origin` of the card `build` makes; a card that cannot be built is a quiet one titled `title`. | `packages/agent-factory/src/views/cards.ts:961-964` |
 | [`factoryToolError`](views/agent-view.ts.md#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:52-55` |
 | [`lineNotice`](views/cards.ts.md#interface-lineNotice) | function | ×4 | ×9 | `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. | `packages/agent-factory/src/views/cards.ts:967-971` |
-| [`TreeInput`](views/view-rows.ts.md#interface-TreeInput) | type | ×3 | ×4 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:464-476` |
+| [`TreeInput`](views/view-rows.ts.md#interface-TreeInput) | type | ×3 | ×5 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:497-509` |
 | [`agentError`](views/agent-view.ts.md#interface-agentError) | function | ×3 | ×3 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:47-49` |
 | [`decision`](views/cards.ts.md#interface-decision) | function | ×3 | ×13 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:814-817` |
 | [`fenced`](views/cards.ts.md#interface-fenced) | function | ×2 | ×3 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:59-62` |
@@ -81,34 +81,34 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`waveCard`](views/cards.ts.md#interface-waveCard) | function | ×2 | ×12 | A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. | `packages/agent-factory/src/views/cards.ts:274-316` |
 | [`waveState`](views/cards.ts.md#interface-waveState) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/cards.ts:143-147` |
 | [`AnswerShapes`](views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:527` |
-| [`LISTED_WINDOW`](views/view-rows.ts.md#interface-LISTED_WINDOW) | constant | ×1 | ×1 | The agents window of a listing without `all`: its waves' window. | `packages/agent-factory/src/views/view-rows.ts:44` |
+| [`LISTED_WINDOW`](views/view-rows.ts.md#interface-LISTED_WINDOW) | constant | ×1 | ×1 | The agents window of a listing without `all`: its waves' window. | `packages/agent-factory/src/views/view-rows.ts:52` |
 | [`MIN_WIDGET_LINES`](views/session-widget.ts.md#interface-MIN_WIDGET_LINES) | constant | ×1 | ×1 | The header line and one more. | `packages/agent-factory/src/views/session-widget.ts:521` |
 | [`SPINNER_FRAME_MS`](views/session-widget.ts.md#interface-SPINNER_FRAME_MS) | constant | ×1 | ×2 | Milliseconds a frame of `SPINNER` stays. | `packages/agent-factory/src/views/session-widget.ts:91` |
-| [`TreeWave`](views/view-rows.ts.md#interface-TreeWave) | type | ×1 | ×1 | A wave for the tree: its view with its agents and runs and when it began and ended. | `packages/agent-factory/src/views/view-rows.ts:41` |
+| [`TreeWave`](views/view-rows.ts.md#interface-TreeWave) | type | ×1 | ×1 | A wave for the tree: its view with its agents and runs and when it began and ended. | `packages/agent-factory/src/views/view-rows.ts:42` |
 | [`WidgetCanvas`](views/session-widget.ts.md#interface-WidgetCanvas) | interface | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:146-151` |
 | [`WidgetLine`](views/session-widget.ts.md#interface-WidgetLine) | interface | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:132-139` |
 | [`WidgetState`](views/session-widget.ts.md#interface-WidgetState) | interface | ×1 | ×1 | What the user set by mouse; the surface keeps one per Pi session. | `packages/agent-factory/src/views/session-widget.ts:109-118` |
 | [`WidgetTone`](views/session-widget.ts.md#interface-WidgetTone) | type | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:21` |
-| [`WidgetView`](views/session-widget.ts.md#interface-WidgetView) | interface | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:140-145` |
-| [`agentTable`](views/view-rows.ts.md#interface-agentTable) | function | ×1 | ×1 | The agents of `input.window`: every agent of the listed waves, and each plan agent and agent outside a wave that is… | `packages/agent-factory/src/views/view-rows.ts:550-558` |
+| [`WidgetView`](views/session-widget.ts.md#interface-WidgetView) | interface | ×1 | ×2 |  | `packages/agent-factory/src/views/session-widget.ts:140-145` |
+| [`agentTable`](views/view-rows.ts.md#interface-agentTable) | function | ×1 | ×1 | The agents of `input.window`: every agent of the listed waves, and each plan agent and agent outside a wave that is… | `packages/agent-factory/src/views/view-rows.ts:583-591` |
 | [`answerSamples`](views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:512-522` |
 | [`architectDetail`](views/task-detail.ts.md#interface-architectDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:128-143` |
 | [`blockedTasksCard`](views/cards.ts.md#interface-blockedTasksCard) | function | ×1 | ×1 | Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log. | `packages/agent-factory/src/views/cards.ts:198-210` |
-| [`brainstormAnswer`](views/brainstorm-answer.ts.md#interface-brainstormAnswer) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:61-109` |
+| [`brainstormAnswer`](views/brainstorm-answer.ts.md#interface-brainstormAnswer) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:61-107` |
 | [`cardsToRule`](views/session-widget.ts.md#interface-cardsToRule) | function | ×1 | ×1 | The count of a session branch's cards waiting for a ruling: per subject the latest `factory-notice`, when its card's… | `packages/agent-factory/src/views/session-widget.ts:41-61` |
 | [`changeRow`](views/cards.ts.md#interface-changeRow) | function | ×1 | ×1 | The row naming a changed part: added, removed or changed, by path and section. | `packages/agent-factory/src/views/cards.ts:796-799` |
 | [`clicked`](views/session-widget.ts.md#interface-clicked) | function | ×1 | ×2 | The state after `click`; `detail` leaves it as it is. | `packages/agent-factory/src/views/session-widget.ts:156-172` |
 | [`contractCard`](views/cards.ts.md#interface-contractCard) | function | ×1 | ×2 | `contracts.apply` changed a contract the wave's done tasks worked by. | `packages/agent-factory/src/views/cards.ts:804-811` |
 | [`dragged`](views/session-widget.ts.md#interface-dragged) | function | ×1 | ×1 | The state while the upper edge is dragged to the screen row `screenY`; `from` is where the button went down. | `packages/agent-factory/src/views/session-widget.ts:543-546` |
-| [`factoryTree`](views/view-rows.ts.md#interface-factoryTree) | function | ×1 | ×1 | `now`: ISO time, the end of everything still open. | `packages/agent-factory/src/views/view-rows.ts:506-544` |
+| [`factoryTree`](views/view-rows.ts.md#interface-factoryTree) | function | ×1 | ×1 | `now`: ISO time, the end of everything still open. | `packages/agent-factory/src/views/view-rows.ts:539-577` |
 | [`failureExcerpt`](views/cards.ts.md#interface-failureExcerpt) | function | ×1 | ×1 | The first lines of a task's failure (`&lt;argv> (exit N)` and its output), at most `FAILURE_EXCERPT_LINES`: the failed… | `packages/agent-factory/src/views/cards.ts:178-182` |
 | [`initialWidgetState`](views/session-widget.ts.md#interface-initialWidgetState) | function | ×1 | ×2 | Depth `default`, nothing toggled, sorted by `started` ascending, height null, scroll 0. | `packages/agent-factory/src/views/session-widget.ts:121-123` |
 | [`insightsCard`](views/cards.ts.md#interface-insightsCard) | function | ×1 | ×1 | The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a… | `packages/agent-factory/src/views/cards.ts:620-655` |
-| [`listWaveAnswer`](views/wave-answers.ts.md#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer. | `packages/agent-factory/src/views/wave-answers.ts:47-69` |
-| [`noticeInputs`](views/tree-input.ts.md#interface-noticeInputs) | function | ×1 | ×1 | What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and its… | `packages/agent-factory/src/views/tree-input.ts:84-106` |
+| [`listWaveAnswer`](views/wave-answers.ts.md#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer. | `packages/agent-factory/src/views/wave-answers.ts:46-66` |
+| [`noticeInputs`](views/tree-input.ts.md#interface-noticeInputs) | function | ×1 | ×1 | What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and its… | `packages/agent-factory/src/views/tree-input.ts:107-130` |
 | [`orchestratorDetail`](views/task-detail.ts.md#interface-orchestratorDetail) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/task-detail.ts:101-109` |
-| [`planAnswer`](views/plan-answer.ts.md#interface-planAnswer) | function | ×1 | ×1 | The plan's specifications with their state and every wave of the plan with its tasks, computed from the waves' logs. | `packages/agent-factory/src/views/plan-answer.ts:46-65` |
-| [`planCard`](views/plan-card.ts.md#interface-planCard) | function | ×1 | ×1 | The plan's landing card for the supervisor; no wave tag or id. | `packages/agent-factory/src/views/plan-card.ts:23-56` |
+| [`planAnswer`](views/plan-answer.ts.md#interface-planAnswer) | function | ×1 | ×1 | The plan's specifications with their state and every wave of the plan with its tasks, computed from the waves' logs. | `packages/agent-factory/src/views/plan-answer.ts:46-64` |
+| [`planCard`](views/plan-card.ts.md#interface-planCard) | function | ×1 | ×1 | The plan's landing card for the supervisor; no wave tag or id. | `packages/agent-factory/src/views/plan-card.ts:22-54` |
 | [`planStageFields`](views/plan-answer.ts.md#interface-planStageFields) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/plan-answer.ts:22-24` |
 | [`planWaves`](views/plan-answer.ts.md#interface-planWaves) | function | ×1 | ×1 | The plan of the store `store` and its waves, oldest first; `not_found` when the store is no plan. | `packages/agent-factory/src/views/plan-answer.ts:14-20` |
 | [`promotionCard`](views/cards.ts.md#interface-promotionCard) | function | ×1 | ×1 | A promotion just started. | `packages/agent-factory/src/views/cards.ts:456-460` |
@@ -123,7 +123,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`taskNoticeCard`](views/cards.ts.md#interface-taskNoticeCard) | function | ×1 | ×1 | A task's notice: its card, a blocked one's failure cut to its first error lines and the file that holds it whole. | `packages/agent-factory/src/views/cards.ts:190-195` |
 | [`taskState`](views/cards.ts.md#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:89-91` |
 | [`unreachableTasks`](views/cards.ts.md#interface-unreachableTasks) | function | ×1 | ×1 | The pending tasks that never can start: a task they wait for, directly or through others, is cancelled. | `packages/agent-factory/src/views/cards.ts:128-141` |
-| [`waveDetail`](views/wave-answers.ts.md#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, feedback, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:21-31` |
+| [`waveDetail`](views/wave-answers.ts.md#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, feedback, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:20-30` |
 | [`waveNoticeCard`](views/cards.ts.md#interface-waveNoticeCard) | function | ×1 | ×3 | A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;… | `packages/agent-factory/src/views/cards.ts:245-271` |
 | [`waveTableCard`](views/cards.ts.md#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:569-594` |
 | [`widgetLines`](views/session-widget.ts.md#interface-widgetLines) | function | ×1 | ×1 | Every line of the widget, top to bottom. None when every group and the table have no rows and `rulings` is 0. | `packages/agent-factory/src/views/session-widget.ts:360-432` |
@@ -156,7 +156,7 @@ export function lineNotice(key: string, origin: string, title: string, build: ()
 
 `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`.
 
-**`TreeInput`** · `packages/agent-factory/src/views/view-rows.ts:464-476` · type · ×3 files · ×4 uses
+**`TreeInput`** · `packages/agent-factory/src/views/view-rows.ts:497-509` · type · ×3 files · ×5 uses
 
 ```ts
 export type TreeInput
@@ -260,7 +260,7 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
-**`LISTED_WINDOW`** · `packages/agent-factory/src/views/view-rows.ts:44` · constant · ×1 files · ×1 uses
+**`LISTED_WINDOW`** · `packages/agent-factory/src/views/view-rows.ts:52` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LISTED_WINDOW: Window
@@ -284,7 +284,7 @@ export const SPINNER_FRAME_MS
 
 Milliseconds a frame of `SPINNER` stays.
 
-**`TreeWave`** · `packages/agent-factory/src/views/view-rows.ts:41` · type · ×1 files · ×1 uses
+**`TreeWave`** · `packages/agent-factory/src/views/view-rows.ts:42` · type · ×1 files · ×1 uses
 
 ```ts
 export type TreeWave
@@ -318,13 +318,13 @@ What the user set by mouse; the surface keeps one per Pi session.
 export type WidgetTone
 ```
 
-**`WidgetView`** · `packages/agent-factory/src/views/session-widget.ts:140-145` · interface · ×1 files · ×1 uses
+**`WidgetView`** · `packages/agent-factory/src/views/session-widget.ts:140-145` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface WidgetView
 ```
 
-**`agentTable`** · `packages/agent-factory/src/views/view-rows.ts:550-558` · function · ×1 files · ×1 uses
+**`agentTable`** · `packages/agent-factory/src/views/view-rows.ts:583-591` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentTable(read: TreeInput, now: string): AgentTable
@@ -355,7 +355,7 @@ export function blockedTasksCard(tasks: readonly TaskView[], title: string): Fac
 
 Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log.
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:61-109` · function · ×1 files · ×1 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:61-107` · function · ×1 files · ×1 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>
@@ -402,7 +402,7 @@ export function dragged(state: WidgetState, from: { lines: number; screenY: numb
 
 The state while the upper edge is dragged to the screen row `screenY`; `from` is where the button went down.
 
-**`factoryTree`** · `packages/agent-factory/src/views/view-rows.ts:506-544` · function · ×1 files · ×1 uses
+**`factoryTree`** · `packages/agent-factory/src/views/view-rows.ts:539-577` · function · ×1 files · ×1 uses
 
 ```ts
 export function factoryTree(read: TreeInput, now: string): FactoryTree
@@ -436,7 +436,7 @@ export function insightsCard(answer: Insights): FactoryCard
 
 The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a line per landed plan.
 
-**`listWaveAnswer`** · `packages/agent-factory/src/views/wave-answers.ts:47-69` · function · ×1 files · ×1 uses
+**`listWaveAnswer`** · `packages/agent-factory/src/views/wave-answers.ts:46-66` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listWaveAnswer(listing: WaveListing): Promise<WavesListAnswer>
@@ -444,7 +444,7 @@ export async function listWaveAnswer(listing: WaveListing): Promise<WavesListAns
 
 `waves.list`'s answer.
 
-**`noticeInputs`** · `packages/agent-factory/src/views/tree-input.ts:84-106` · function · ×1 files · ×1 uses
+**`noticeInputs`** · `packages/agent-factory/src/views/tree-input.ts:107-130` · function · ×1 files · ×1 uses
 
 ```ts
 export async function noticeInputs(
@@ -470,7 +470,7 @@ even those (the notifier's finished, delivered ones).
 export function orchestratorDetail(view: OrchestratorView): string
 ```
 
-**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:46-65` · function · ×1 files · ×1 uses
+**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:46-64` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planAnswer(store: string): Promise<PlanAnswer>
@@ -478,7 +478,7 @@ export async function planAnswer(store: string): Promise<PlanAnswer>
 
 The plan's specifications with their state and every wave of the plan with its tasks, computed from the waves' logs.
 
-**`planCard`** · `packages/agent-factory/src/views/plan-card.ts:23-56` · function · ×1 files · ×1 uses
+**`planCard`** · `packages/agent-factory/src/views/plan-card.ts:22-54` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planCard(store: string, scope: LandingScope): Promise<FactoryCard>
@@ -593,7 +593,7 @@ export function unreachableTasks(tasks: WaveView["tasks"]): string[]
 
 The pending tasks that never can start: a task they wait for, directly or through others, is cancelled.
 
-**`waveDetail`** · `packages/agent-factory/src/views/wave-answers.ts:21-31` · function · ×1 files · ×1 uses
+**`waveDetail`** · `packages/agent-factory/src/views/wave-answers.ts:20-30` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveDetail(id: string)

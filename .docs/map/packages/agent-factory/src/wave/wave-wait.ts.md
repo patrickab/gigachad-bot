@@ -48,11 +48,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WatchedWorkspaces`](#interface-WatchedWorkspaces) | type | ×1 | ×1 | The workspaces (exact ids) a `tasks.wait` watches, and the reader of their current view. | `packages/agent-factory/src/wave/wave-wait.ts:27` |
-| [`waitForTasks`](#interface-waitForTasks) | function | ×1 | ×1 | Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched. A… | `packages/agent-factory/src/wave/wave-wait.ts:41-74` |
-| [`watchedIds`](#interface-watchedIds) | function | ×1 | ×1 | The tasks and gate proofs `ids` name (an id no task has may be a proof's). | `packages/agent-factory/src/wave/wave-wait.ts:77-89` |
+| [`waitForTasks`](#interface-waitForTasks) | function | ×1 | ×1 | Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched. A… | `packages/agent-factory/src/wave/wave-wait.ts:41-73` |
+| [`watchedIds`](#interface-watchedIds) | function | ×1 | ×1 | The tasks and gate proofs `ids` name (an id no task has may be a proof's). | `packages/agent-factory/src/wave/wave-wait.ts:76-88` |
 | [`watchedNothing`](#interface-watchedNothing) | constant | ×1 | ×1 | What a wait of workspaces alone watches. | `packages/agent-factory/src/wave/wave-wait.ts:33` |
-| [`watchedTag`](#interface-watchedTag) | function | ×1 | ×1 | The tasks and waves under `tag`. | `packages/agent-factory/src/wave/wave-wait.ts:97-99` |
-| [`watchedWave`](#interface-watchedWave) | function | ×1 | ×1 | The wave `waveId` and its tasks. | `packages/agent-factory/src/wave/wave-wait.ts:92-94` |
+| [`watchedTag`](#interface-watchedTag) | function | ×1 | ×1 | The tasks and waves under `tag`. | `packages/agent-factory/src/wave/wave-wait.ts:101-103` |
+| [`watchedWave`](#interface-watchedWave) | function | ×1 | ×1 | The wave `waveId` and its started tasks. | `packages/agent-factory/src/wave/wave-wait.ts:91-98` |
 | [`WaitAnswer`](#interface-WaitAnswer) | type | ×0 | ×0 | `proofs` and `workspaces` only when the wait watches them: the answer of every other wait is as before. | `packages/agent-factory/src/wave/wave-wait.ts:30` |
 
 <a id="interface-WatchedWorkspaces"></a>
@@ -67,7 +67,7 @@ The workspaces (exact ids) a `tasks.wait` watches, and the reader of their curre
 
 <a id="interface-waitForTasks"></a>
 
-**`waitForTasks`** · `packages/agent-factory/src/wave/wave-wait.ts:41-74` · function · ×1 files · ×1 uses
+**`waitForTasks`** · `packages/agent-factory/src/wave/wave-wait.ts:41-73` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waitForTasks(watched: Watched, timeoutMs: number, signal: AbortSignal | undefined, workspaces?: WatchedWorkspaces): Promise<WaitAnswer>
@@ -78,7 +78,7 @@ A cancelled task of a watched wave needs no attention: it left the wave, which g
 
 <a id="interface-watchedIds"></a>
 
-**`watchedIds`** · `packages/agent-factory/src/wave/wave-wait.ts:77-89` · function · ×1 files · ×1 uses
+**`watchedIds`** · `packages/agent-factory/src/wave/wave-wait.ts:76-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function watchedIds(ids: readonly string[]): Promise<Watched>
@@ -98,7 +98,7 @@ What a wait of workspaces alone watches.
 
 <a id="interface-watchedTag"></a>
 
-**`watchedTag`** · `packages/agent-factory/src/wave/wave-wait.ts:97-99` · function · ×1 files · ×1 uses
+**`watchedTag`** · `packages/agent-factory/src/wave/wave-wait.ts:101-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchedTag(tag: string): Watched
@@ -108,13 +108,13 @@ The tasks and waves under `tag`.
 
 <a id="interface-watchedWave"></a>
 
-**`watchedWave`** · `packages/agent-factory/src/wave/wave-wait.ts:92-94` · function · ×1 files · ×1 uses
+**`watchedWave`** · `packages/agent-factory/src/wave/wave-wait.ts:91-98` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchedWave(waveId: string): Watched
 ```
 
-The wave `waveId` and its tasks.
+The wave `waveId` and its started tasks.
 
 <a id="interface-WaitAnswer"></a>
 

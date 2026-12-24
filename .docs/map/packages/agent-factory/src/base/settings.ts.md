@@ -15,6 +15,7 @@ Provides:
 - Resolution of a role to its tier and model
 - The list of extensions every factory agent loads, checked to exist before a launch
 - The register of repositories the factory works for
+- The factory root (package folder of one release) a new runner starts from: the current release's, for a wave's task the live wave runner's
 
 Invariants:
 - Working trees and other branches never supply settings, only the default branch's tip
@@ -33,6 +34,8 @@ Facts:
 - The `mini` tier cannot be given to a role or a wave's task, only to a lone task or a supervisor's scout
 - The default tier of a coder is the last one in its list
 - This module and the `factory.yaml` parser import each other, so neither may call the other while loading
+- The waves folder and a wave's lock path are defined here because task code needs a live wave's release and may not import wave code
+- A live wave's release is read from its runner's command line; it is stored nowhere
 
 ## Directory
 

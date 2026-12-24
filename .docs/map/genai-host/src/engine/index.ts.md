@@ -70,15 +70,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:114` |
-| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:129-148` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:123-125` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:174-460` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `genai-host/src/engine/index.ts:163-172` |
+| [`CALL_PATH`](#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:109` |
+| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:126` |
+| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:141-160` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:135-137` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:190-476` |
+| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:479-482` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read… | `genai-host/src/engine/index.ts:179-188` |
+
+<a id="interface-CALL_PATH"></a>
+
+**`CALL_PATH`** · `genai-host/src/engine/index.ts:109` · constant · ×1 files · ×1 uses
+
+```ts
+export const CALL_PATH
+```
 
 <a id="interface-EVENTS_PATH"></a>
 
-**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:114` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:126` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
@@ -86,7 +96,7 @@ export const EVENTS_PATH
 
 <a id="interface-EngineBridge"></a>
 
-**`EngineBridge`** · `genai-host/src/engine/index.ts:129-148` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `genai-host/src/engine/index.ts:141-160` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -94,7 +104,7 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `genai-host/src/engine/index.ts:123-125` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `genai-host/src/engine/index.ts:135-137` · type · ×1 files · ×4 uses
 
 ```ts
 export type EngineSocketData
@@ -105,7 +115,7 @@ engine iteration.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:174-460` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:190-476` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -120,9 +130,19 @@ export function createEngineBridge({
 }: EngineBridgeOptions = {}): EngineBridge
 ```
 
+<a id="interface-warnWhenSlow"></a>
+
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:479-482` · function · ×1 files · ×1 uses
+
+```ts
+export function warnWhenSlow(label: string, started: number, outcome: string | number): void
+```
+
+Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time.
+
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:163-172` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:179-188` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions

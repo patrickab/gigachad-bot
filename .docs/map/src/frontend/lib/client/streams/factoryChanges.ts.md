@@ -29,22 +29,24 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/streams/connection.ts`](connection.ts.md)
+- [`src/frontend/lib/client/streams/pacedRuns.ts`](pacedRuns.ts.md)
 - [`src/frontend/lib/client/urls.ts`](../urls.ts.md)
 
 ## Imported by
 
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
+- [`src/frontend/lib/client/state/factoryReads.ts`](../state/factoryReads.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`observeFactoryChanges`](#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:97-104` |
-| [`factoryChangesConnection`](#interface-factoryChangesConnection) | constant | ×0 | ×0 | The factory notice socket's connection state. | `src/frontend/lib/client/streams/factoryChanges.ts:54` |
+| [`observeFactoryChanges`](#interface-observeFactoryChanges) | function | ×1 | ×1 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:63-70` |
+| [`factoryChangesConnection`](#interface-factoryChangesConnection) | constant | ×0 | ×0 | The factory notice socket's connection state. | `src/frontend/lib/client/streams/factoryChanges.ts:55` |
 
 <a id="interface-observeFactoryChanges"></a>
 
-**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:97-104` · function · ×4 files · ×4 uses
+**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:63-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function observeFactoryChanges(listener: () => unknown): () => void
@@ -52,11 +54,12 @@ export function observeFactoryChanges(listener: () => unknown): () => void
 
 Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
 
-A listener that reads must return its promise: the next run waits for it.
+A listener that reads must return its promise: the next run waits for it and the rest after it. One that returns
+undefined read nothing, so the next notice runs it at once.
 
 <a id="interface-factoryChangesConnection"></a>
 
-**`factoryChangesConnection`** · `src/frontend/lib/client/streams/factoryChanges.ts:54` · constant · ×0 files · ×0 uses
+**`factoryChangesConnection`** · `src/frontend/lib/client/streams/factoryChanges.ts:55` · constant · ×0 files · ×0 uses
 
 ```ts
 export const factoryChangesConnection: ConnectionStateSource

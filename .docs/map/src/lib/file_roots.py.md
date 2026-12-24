@@ -70,11 +70,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×18 | ×79 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
+| [`FileRoots`](#interface-FileRoots) | class | ×18 | ×77 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/file_roots.py:34-260` · class · ×18 files · ×79 uses
+**`FileRoots`** · `src/lib/file_roots.py:34-260` · class · ×18 files · ×77 uses
 
 ```python
 class FileRoots

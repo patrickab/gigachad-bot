@@ -32,11 +32,12 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
-- [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 
 ## Imported by
 
@@ -48,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×2 |  | `src/frontend/features/pi/useBrainstorm.ts:15-26` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:39-137` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×2 |  | `src/frontend/features/pi/useBrainstorm.ts:17-28` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:47-90` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/pi/useBrainstorm.ts:15-26` · interface · ×2 files · ×2 uses
+**`BrainstormData`** · `src/frontend/features/pi/useBrainstorm.ts:17-28` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface BrainstormData
@@ -61,17 +62,16 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:39-137` · function · ×1 files · ×1 uses
+**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:47-90` · function · ×1 files · ×1 uses
 
 ```ts
-export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null): BrainstormData
+export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData
 ```
 
 The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
 
-- Read on mount, on a factory change notice (brainstorm logs, and wave and task states the graph carries), on a reopened notice socket
-- One read at a time: a read asked for while one runs waits for it, and every read asked for meanwhile shares that one follow-up
-- A failed read, or one the parser rejects, keeps the last answer, sets `readError` and is reported with `console.error`
+- Kept current only while `isShown`, the app tab is in front and the page is visible; else the last answer stays
+- A failed read keeps the last answer and sets `readError`
 - Every add, edit and purge runs as the session `origin`: the core refuses one without it
 - Every add and edit re-reads after it settles, then rejects with the call's error if it failed
 - A purged item is hidden before the call and stays hidden from every later answer: a read started before the purge still carries it.

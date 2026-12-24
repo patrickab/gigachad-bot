@@ -12,21 +12,25 @@ Consumes:
 Provides:
 - A docked layout for side panels and a tab layout that lifts the composer under the greeting while the thread is empty
 - Model controls built from any harness's models, handed to the caller's header
-- A launched prompt shown as a turn card until the thread itself holds it
+- A launched prompt shown as a turn card until the thread itself holds it or its send failed
+- A first message that failed stands in this thread's composer, text and images
 
 Invariants:
 - The view reads single fields of the live state and only the transcript child reads the items, so a streamed delta re-renders neither header nor composer
 - While the thread runs in a tab that is neither in front nor previewed, the transcript child keeps the transcript it had; the run's end and showing the tab bring the current one
 - A lead text goes out with one prompt only, even if its owner has not cleared it yet; commands never carry it
 - The first message is submitted once, and only after the thread is loaded
+- With images attached, a text opening with / is decided on the command list as read, never on the empty one shown while it loads
 
 State:
-- The notice, the pending compact and the lead already sent are kept in the component; the draft lives in the shared draft store under the thread's id
+- The notice, the pending compact, the returned first message and the lead already sent are kept in the component; the draft lives in the shared draft store under the thread's id
 
 Facts:
+- A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
 - While an earlier held follow-up is still waiting, every further message is held too, which keeps their order
 - A send refused because the engine is outdated is held instead of failing, when the owner supports follow-ups
+- Held follow-ups taken back return their texts only, not their images
 - A started thread shows its harness but offers no other: the engine refuses to move a thread between harnesses
 - Without a shell handler, ! commands are refused with a notice and the draft stays
 - Secret requests show as cards above the composer, not as its dialog

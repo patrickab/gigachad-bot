@@ -67,7 +67,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceRecord`](#interface-WorkspaceRecord) | interface | ×7 | ×43 |  | `packages/agent-factory/src/workspace/workspaces.ts:36-70` |
-| [`findWorkspace`](#interface-findWorkspace) | function | ×7 | ×18 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:105-107` |
+| [`findWorkspace`](#interface-findWorkspace) | function | ×7 | ×19 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:105-107` |
 | [`listWorkspaces`](#interface-listWorkspaces) | function | ×6 | ×6 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:110-115` |
 | [`updateWorkspace`](#interface-updateWorkspace) | function | ×6 | ×13 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:130-132` |
 | [`restingState`](#interface-restingState) | constant | ×4 | ×5 | The state of a workspace no job holds: `conflict` while markers remain, else `open`. | `packages/agent-factory/src/workspace/workspaces.ts:102` |
@@ -97,7 +97,7 @@ export interface WorkspaceRecord
 
 <a id="interface-findWorkspace"></a>
 
-**`findWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:105-107` · function · ×7 files · ×18 uses
+**`findWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:105-107` · function · ×7 files · ×19 uses
 
 ```ts
 export async function findWorkspace(id: string): Promise<WorkspaceRecord>

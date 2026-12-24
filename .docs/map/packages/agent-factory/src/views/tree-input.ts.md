@@ -58,14 +58,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`noticeInputs`](#interface-noticeInputs) | function | ×1 | ×1 | What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and its… | `packages/agent-factory/src/views/tree-input.ts:84-106` |
-| [`taskAgents`](#interface-taskAgents) | function | ×1 | ×1 | The agents of a task outside a wave: its coder and its scouts. | `packages/agent-factory/src/views/tree-input.ts:39-43` |
-| [`treeInput`](#interface-treeInput) | function | ×1 | ×1 | The tree's input over a listing's wave `looks`. With `origin` its agents outside waves and its brainstorm join; with… | `packages/agent-factory/src/views/tree-input.ts:51-65` |
-| [`sessionAgents`](#interface-sessionAgents) | function | ×0 | ×0 | The agents of the Pi session `origin` that belong to no wave, by `started`: per task it started outside a wave the… | `packages/agent-factory/src/views/tree-input.ts:30-36` |
+| [`noticeInputs`](#interface-noticeInputs) | function | ×1 | ×1 | What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and its… | `packages/agent-factory/src/views/tree-input.ts:107-130` |
+| [`taskAgents`](#interface-taskAgents) | function | ×1 | ×1 | The agents of a task outside a wave: its coder and its scouts. | `packages/agent-factory/src/views/tree-input.ts:42-46` |
+| [`treeInput`](#interface-treeInput) | function | ×1 | ×1 | The tree's input over a listing's wave `looks`. With `origin` its agents outside waves and its brainstorm join; with… | `packages/agent-factory/src/views/tree-input.ts:55-69` |
+| [`sessionAgents`](#interface-sessionAgents) | function | ×0 | ×0 | The agents of the Pi session `origin` that belong to no wave, by `started`: per task it started outside a wave the… | `packages/agent-factory/src/views/tree-input.ts:33-39` |
 
 <a id="interface-noticeInputs"></a>
 
-**`noticeInputs`** · `packages/agent-factory/src/views/tree-input.ts:84-106` · function · ×1 files · ×1 uses
+**`noticeInputs`** · `packages/agent-factory/src/views/tree-input.ts:107-130` · function · ×1 files · ×1 uses
 
 ```ts
 export async function noticeInputs(
@@ -87,7 +87,7 @@ even those (the notifier's finished, delivered ones).
 
 <a id="interface-taskAgents"></a>
 
-**`taskAgents`** · `packages/agent-factory/src/views/tree-input.ts:39-43` · function · ×1 files · ×1 uses
+**`taskAgents`** · `packages/agent-factory/src/views/tree-input.ts:42-46` · function · ×1 files · ×1 uses
 
 ```ts
 export async function taskAgents(record: TaskRecord): Promise<AgentRow[]>
@@ -97,12 +97,12 @@ The agents of a task outside a wave: its coder and its scouts.
 
 <a id="interface-treeInput"></a>
 
-**`treeInput`** · `packages/agent-factory/src/views/tree-input.ts:51-65` · function · ×1 files · ×1 uses
+**`treeInput`** · `packages/agent-factory/src/views/tree-input.ts:55-69` · function · ×1 files · ×1 uses
 
 ```ts
 export async function treeInput(
   looks: WaveLook[],
-  { origin, repo, ended: endedScope, window, settled = [] }: { origin?: string; repo?: string; ended?: { shownIds: ReadonlySet<string>; filter: { repo?: string; tag?: string } }; window: TreeInput["window"]; settled?: readonly { plan: string | null }[] },
+  { origin, repo, ended: endedScope, window, settled = [], records }: { origin?: string; repo?: string; ended?: { shownIds: ReadonlySet<string>; filter: { repo?: string; tag?: string } }; window: TreeInput["window"]; settled?: readonly { plan: string | null }[]; records?: readonly TaskRecord[] },
 ): Promise<TreeInput>
 ```
 
@@ -110,14 +110,16 @@ The tree's input over a listing's wave `looks`. With `origin` its agents outside
 `ended` too, its final waves outside `ended.shownIds` narrowed by `ended.filter` join as their kept folds
 (`sessionEndedFolds`). `settled`: the waves the caller adds from looks of its own (the notifier's final, delivered
 ones): their plans join. `repo`, a primary checkout: its open workspaces join, every open one without it.
+`records`: every task record, read already.
 
 <a id="interface-sessionAgents"></a>
 
-**`sessionAgents`** · `packages/agent-factory/src/views/tree-input.ts:30-36` · function · ×0 files · ×0 uses
+**`sessionAgents`** · `packages/agent-factory/src/views/tree-input.ts:33-39` · function · ×0 files · ×0 uses
 
 ```ts
-export async function sessionAgents(origin: string): Promise<AgentRow[]>
+export async function sessionAgents(origin: string, records?: readonly TaskRecord[]): Promise<AgentRow[]>
 ```
 
 The agents of the Pi session `origin` that belong to no wave, by `started`: per task it started outside a wave the
-coder and the task's scouts; the scouts the session sent itself.
+coder and the task's scouts; the scouts the session sent itself. `records`: every task record, read already (else they
+are read).

@@ -2,25 +2,26 @@
 
 The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process
 
-Agents look up and steer factory work through one tool that takes an action name. A long-running session keeps the code it loaded, so every action runs in a new child process of the factory's CLI, and an updated factory takes effect without a reload. The other modules of this directory make their own action calls the same way.
+Agents look up and steer factory work through one tool that takes an action name. Every action runs in a new child process of the factory's CLI, from the release the session loaded. The other modules of this directory make their own action calls the same way.
 
 Consumes:
-- The checkout's CLI, run with `bun` from PATH: JSON parameters on stdin, one JSON object on stdout
+- The CLI of the factory root this module was loaded from, run through the one spawn in base/release-call.ts
 - The current agent's values, for the caller's role and the child's environment
 
 Provides:
 - The `factory` tool with the description and schema of the caller's role
 - Typed calls of core actions for the plugin's own modules, which throw the core's error
-- The card and text of an action's result, as the current checkout renders them
+- The card and text of an action's result, as the session's own release renders them
 - The caller's role: the assigned one, else coder in a session holding a task, else supervisor
 
 Invariants:
 - No module of this directory runs a core action in its own process
+- A call never follows a promotion to another release; only a starting action goes on into the release its start runs on, inside the child
 - Each tool call passes the session id as origin: notices of the work it starts go there
 - A tool failure is always an error result without details
 
 Facts:
-- Only the action calls run through fresh code: the tool's schema is read once at registration, so a changed schema needs a new registration
+- In a checkout only the action calls run through fresh code: the tool's schema is read once at registration, so a changed schema needs a new registration
 - A plugin call without an origin clears the session id in the child, which would otherwise take this session for the origin
 - A plugin call skips the role check that a tool call gets
 - Starting a scout from a session without a task goes through the scout tracker instead of the plain child call, so that waiting works
@@ -63,7 +64,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`toolError`](#interface-toolError) | constant | ×7 | ×15 |  | `packages/agent-factory/src/pi/tool.ts:28` |
 | [`toolText`](#interface-toolText) | constant | ×6 | ×17 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/pi/tool.ts:27` |
-| [`factoryCall`](#interface-factoryCall) | function | ×4 | ×11 | Runs one core action in the checkout's CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/pi/tool.ts:103-110` |
+| [`factoryCall`](#interface-factoryCall) | function | ×4 | ×12 | Runs one core action in the checkout's CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/pi/tool.ts:103-110` |
 | [`FACTORY_TOOL_NAME`](#interface-FACTORY_TOOL_NAME) | constant | ×2 | ×6 |  | `packages/agent-factory/src/pi/tool.ts:30` |
 | [`callFactoryToolChild`](#interface-callFactoryToolChild) | function | ×2 | ×3 | Runs one factory tool call (`{action, ...}`) in the checkout's CLI; throws a `ToolCallFailure`. | `packages/agent-factory/src/pi/tool.ts:76-82` |
 | [`cliJsonSync`](#interface-cliJsonSync) | function | ×2 | ×3 | Runs the checkout's CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions'… | `packages/agent-factory/src/pi/tool.ts:92-98` |
@@ -94,7 +95,7 @@ A Pi tool's text result, and its error form.
 
 <a id="interface-factoryCall"></a>
 
-**`factoryCall`** · `packages/agent-factory/src/pi/tool.ts:103-110` · function · ×4 files · ×11 uses
+**`factoryCall`** · `packages/agent-factory/src/pi/tool.ts:103-110` · function · ×4 files · ×12 uses
 
 ```ts
 export async function factoryCall<N extends ActionName>(action: N, params: Record<string, unknown>, options: { cwd: string; origin?: string; signal?: AbortSignal }): Promise<ActionResult<N>>

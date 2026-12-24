@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - The user's message with its attachments, on send
-- A handle other features use to add files, change the text or focus the box
+- A handle other features use to add files or stored attachments, change the text or focus the box
 
 Invariants:
 - A send that settles `false` or rejects puts text, chips and attachments back, ahead of anything typed meanwhile
