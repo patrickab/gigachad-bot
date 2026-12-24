@@ -2,7 +2,7 @@
 
 Runs waves: groups of coding tasks that share one branch and are planned, built, reviewed and landed together.
 
-Related tasks are judged as a whole here and reach the target branch as one commit. A supervisor or an approved plan declares a wave, either with ready tasks or with a goal that an orchestrator, the agent that writes the tasks and steers their coders, breaks down. The area also holds the contracts (agreed facts the coders work by), proofs that a branch passes its checks before work builds on it, and the promotion of the factory's own release.
+Related tasks are judged as a whole here and reach the target branch as one commit. A supervisor or an approved plan declares a wave, either with ready tasks or with a goal that an orchestrator, the agent that writes the tasks and steers their coders, breaks down. The area also holds the contracts (agreed facts the coders work by), the gate that holds a wave's tasks back until its base is proven to pass its checks, the process that runs such proofs, and the promotion of the factory's own release.
 
 Declaring a wave writes its event log and pokes it, which starts one detached runner process per wave (`wave-runner.ts`) or wakes the live one. The runner reads the state folded from the log and runs the step its stage asks for: wait for earlier waves and the proof of the base, let the orchestrator plan while tasks start and are reviewed (`wave-build.ts`), then bring the target into the wave's branch (a rebase, or a merge when the branch has merge commits of its own), review, test and land (`wave-review.ts`). A merge conflict or a rejected review sends the wave back to building with a repair task; other failures block it until a retry, a ruling or a target branch that passes its checks again. All progress lives in the log, so a new runner repeats the step a dead one left unfinished. When a wave ends, its agent runs and figures are saved in the log, and the waves waiting for it are poked.
 
@@ -41,7 +41,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`scout-caller.ts`](wave/scout-caller.ts.md)                           | Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session. |
 | [`stand-in-runners-test-kit.ts`](wave/stand-in-runners-test-kit.ts.md) | Test helper that replaces the factory's background wave and task processes with cheap shell loops that do no work. |
 | [`wave-build.ts`](wave/wave-build.ts.md)                               | Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns. |
-| [`wave-cancel.ts`](wave/wave-cancel.ts.md)                             | Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state |
+| [`wave-cancel.ts`](wave/wave-cancel.ts.md)                             | Cancels a wave and cleans up after it: its scouts, its tasks, and a branch a conflict fix had moved |
 | [`wave-declare.ts`](wave/wave-declare.ts.md)                           | Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one |
 | [`wave-fixes.ts`](wave/wave-fixes.ts.md)                               | Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings |
 | [`wave-kept.ts`](wave/wave-kept.ts.md)                                 | Saves a finished wave's agent runs, task facts and result table in its log, so later views need not recompute them |
@@ -129,7 +129,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`appendWaveEvents`](wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×2 | ×2 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:246-261` |
 | [`baseProof`](wave/gates-prove.ts.md#interface-baseProof) | function | ×2 | ×2 | The proof the tasks of a wave on `commit` wait for, null when the tip is known green without one: it has no… | `packages/agent-factory/src/wave/gates-prove.ts:215-218` |
 | [`byStarted`](wave/wave-views.ts.md#interface-byStarted) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/wave-views.ts:158-160` |
-| [`commitSubjects`](wave/wave-fixes.ts.md#interface-commitSubjects) | function | ×2 | ×3 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/wave/wave-fixes.ts:106-111` |
+| [`commitSubjects`](wave/wave-fixes.ts.md#interface-commitSubjects) | function | ×2 | ×3 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/wave/wave-fixes.ts:109-114` |
 | [`findTaskOrPending`](wave/wave-task-steps.ts.md#interface-findTaskOrPending) | function | ×2 | ×3 | The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. | `packages/agent-factory/src/wave/wave-task-steps.ts:34-46` |
 | [`handOver`](wave/wave-update.ts.md#interface-handOver) | function | ×2 | ×2 | A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its… | `packages/agent-factory/src/wave/wave-update.ts:256-281` |
 | [`isPending`](wave/wave-task-steps.ts.md#interface-isPending) | constant | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-task-steps.ts:48` |
@@ -464,7 +464,7 @@ with `dependencies` linked into its worktree (null: none).
 export function byStarted<Row extends AgentRow>(rows: Row[]): Row[]
 ```
 
-**`commitSubjects`** · `packages/agent-factory/src/wave/wave-fixes.ts:106-111` · function · ×2 files · ×3 uses
+**`commitSubjects`** · `packages/agent-factory/src/wave/wave-fixes.ts:109-114` · function · ×2 files · ×3 uses
 
 ```ts
 export async function commitSubjects(repo: string, base: string, tip: string, files: readonly string[]): Promise<string>

@@ -7,7 +7,7 @@ Terminal Pi (the coding agent) lets a user run a command from its prompt; this g
 Consumes:
 - `bash` on the host, in the thread's folder, as the host user
 - `bwrap` on the host, for a read-only run
-- The cleaned environment `lib.factory_cli` builds for commands, without the backend's credentials
+- The environment `lib.factory_cli` builds for commands: the backend's own without a fixed list of names
 
 Provides:
 - A finished run with merged stdout and stderr, cut to the last 2000 lines and 50 KB as Pi does
@@ -15,8 +15,8 @@ Provides:
 - The user's text preceded by waiting command output and widget script errors
 
 Invariants:
-- The backend's own credentials never reach the command's environment
-- An exit code of None means the command was killed at the timeout
+- The variables `lib.factory_cli` lists as backend-only, such as `PGPASSWORD`, are not passed to the command; any other secret in the backend's environment is, such as `POSTGRES_PASSWORD_DEV` from `~/.secrets`
+- An exit code of None means the run reached the timeout; the command was killed then, unless bash itself had already exited
 - A read-only run never falls back to a writable one: without bubblewrap it does not start
 - A part handed over as context holds an object; anything else raises `TypeError`
 

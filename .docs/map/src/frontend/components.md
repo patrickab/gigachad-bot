@@ -29,7 +29,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | Name                                | Description |
 | ----------------------------------- | --- |
 | [`content/`](components/content.md) | Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat. |
-| [`diagram/`](components/diagram.md) | Shared groundwork of diagrams drawn with React Flow: nested cards, camera, and connections routed around cards. |
+| [`diagram/`](components/diagram.md) | Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections. |
 | [`ui/`](components/ui.md)           | The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor. |
 
 ## Imports from

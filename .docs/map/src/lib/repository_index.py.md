@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - Names are unique and derived from the folder's place, since they are the key of the stored list
-- A scan keeps stored folders it did not find as long as they still exist on disk
+- A scan keeps stored folders it did not find as long as they still exist on disk and no found folder has the same name
 
 State:
 - The repositories table; the active store and the scan lock are module-wide
@@ -24,7 +24,7 @@ Facts:
 - The list is shared by every user with host access, not kept per user
 - Any existing absolute directory is accepted and stored on first use: this is no access check
 - An unknown name costs a full disk scan
-- Hidden folders and symlinks are skipped, and the scan does not look inside a repository for nested ones
+- Symlinks are skipped, and the scan does not look inside a repository for nested ones; hidden folders are skipped directly under ~/git and ~/dev, while elsewhere only a fixed list of names such as .cache is
 - Tests replace the store through the module's own switch
 
 ## Directory

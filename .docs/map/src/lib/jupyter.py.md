@@ -11,12 +11,12 @@ Consumes:
 - `uv`, to install `ipykernel` into an environment that lacks it
 
 Provides:
-- The kernels a notebook can use with a default: the one named in the notebook, else the nearest `.venv`, else the app's
+- The kernels a notebook can use with a default: the one named in the notebook when it is among them, else the nearest `.venv`, else the app's
 - Starting, reusing, moving and ending the kernel of a notebook path
 - The allow-lists of paths, methods and session bodies for the browser's proxied traffic, and the proxy connections
 
 Invariants:
-- At most one kernel per resolved notebook path, and the browser cannot start one through the proxy
+- At most one kernel is mapped to a resolved notebook path, and the proxy refuses `POST api/kernels` and sessions that name a kernel missing from that map
 - The server's token never reaches the browser, the environment, the command line or a lasting file
 - The server ends with its parent process, and its kernels end with the server on Linux
 
@@ -27,7 +27,7 @@ State:
 Facts:
 - The token is passed on stdin because kernels inherit the environment and run as the same user
 - The server's info file holds the token, so it is deleted right after the port is read from it
-- Kernels start with SIGINT ignored: an interrupt while native modules load crashes them
+- On Linux, kernels start with SIGINT ignored: an interrupt while native modules load crashes them
 - Listing kernels never runs an environment's Python; `ipykernel` is only looked up as a file
 - A first kernel start can take minutes, because the server start and an `ipykernel` install run inside it
 - Kernels with no connected browser are shut down after two idle hours, so a page reload can reattach

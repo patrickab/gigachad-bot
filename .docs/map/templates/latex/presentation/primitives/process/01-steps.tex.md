@@ -13,7 +13,7 @@ Invariants:
 
 Facts:
 - An optional number freezes that step as the current one, and `[0]` shows a plain pipeline without clicks
-- The build script opens the subsection "Steps" at this id: renaming the file stops the build
+- The build script opens the subsection "Steps" at this id: renaming the file, other than its number, stops the build
 
 ## Directory
 

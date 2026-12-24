@@ -10,7 +10,7 @@ Provides:
 - Rows for a side-by-side view that pair removed lines with the added lines after them
 
 Invariants:
-- It is the only patch parser: every diff view reads patches through it
+- It is the only parser of unified patch lines; the tool-call view parses Pi's own display diff itself and colours text that is neither line by line
 
 Facts:
 - A removed line starting with two dashes and a space is read as a file header when an added line starting with two pluses and a space follows it

@@ -2,7 +2,7 @@
 
 React hook for dictation: records the microphone and turns speech into text in an input field
 
-The backend's speech recogniser (voxtype) cannot stream, so the recording is cut into segments at speech pauses and each is transcribed once. Meanwhile the open segment is transcribed again about every second for a live preview, in which words two passes agree on stay fixed. On stop all segments are appended to the field's text.
+The backend's speech recogniser (voxtype) cannot stream, so the recording is cut into segments at speech pauses and each is transcribed once. Meanwhile the open segment is transcribed again about every second for a live preview, in which words two passes agree on stay fixed until the closed segment's own transcription replaces them. On stop all segments are appended to the field's text.
 
 Consumes:
 - The backend's dictation request, which takes a 16 kHz mono WAV
@@ -18,7 +18,7 @@ Invariants:
 - Only one preview request runs at a time; slow answers skip ticks
 
 State:
-- The running recording, its segments and pending requests live in a ref; unmounting stops the microphone
+- The running recording, its segments and pending requests live in a ref; unmounting stops the microphone of a running recording, not one whose microphone access is still being asked for
 
 Facts:
 - Speech is a block louder than four times a noise floor that follows the quietest recent level

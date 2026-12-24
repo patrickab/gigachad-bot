@@ -3,7 +3,7 @@
 Command that builds the example deck and the slide preview images of every presentation template set.
 Entry: Command `python templates/latex/render.py [set ...]`: rebuilds example decks and slide previews
 
-The app's slide picker shows a picture of each slide pattern, and agents copy frames from one example deck. Both are generated here from the pattern files, so they cannot drift from the theme. A developer runs it by hand after changing a theme, a pattern or the skeleton.
+The app's slide picker shows a picture of each slide pattern, and agents copy frames from one example deck. Both are generated here from the pattern files, so they match the theme as of the last run. A developer runs it by hand after changing a theme, a pattern or the skeleton.
 
 Consumes:
 - The template sets as `src/lib/latex_templates.py` reads them

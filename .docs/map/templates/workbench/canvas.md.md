@@ -12,7 +12,7 @@ Invariants:
 - The wording of the first message must match what the app sends
 
 Facts:
-- The agent knows only the captured parts of the canvas: it cannot open or change the canvas itself
+- The prompt tells the agent that it sees only the captured parts of the canvas; its role still has file tools, and the app also opens this chat for a canvas that is a file on disk
 
 ## Directory
 

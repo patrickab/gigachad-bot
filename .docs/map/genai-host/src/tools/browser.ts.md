@@ -13,7 +13,8 @@ Provides:
 - Text output capped at 6000 characters, with the full text retrievable by an id
 
 Invariants:
-- The flags and commands on the refusal lists, which would name another session, profile or browser or change launch settings, are refused; a command is compared by the first word only, so one written after a flag is not recognised
+- The flags and commands on the refusal lists, which would name another session, profile or browser or change launch settings, are refused before agent-browser is called
+- A command line of several words that starts with a flag is refused: commands are compared by the first word, and the CLI itself accepts global flags before the command
 - A command not known as read-only counts as an action, so it is refused while the user holds control
 - A batch stops at its first failing command
 

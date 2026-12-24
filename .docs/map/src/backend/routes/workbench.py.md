@@ -14,7 +14,7 @@ Consumes:
 Provides:
 - For any supported path or stored key, the file to open and its kind
 - One active chat thread per file, plus the list of all its linked threads
-- For a PDF chat the path of the extracted text or that it is pending, for a LaTeX chat the template folder
+- For a PDF chat the path of the extracted text, or that the extraction is pending or failed recently; for a LaTeX chat the template folder
 
 Invariants:
 - All routes need host access

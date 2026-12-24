@@ -37,12 +37,12 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`code.css`](src/code.css.md)                             | Styles of code blocks, mermaid diagrams and mind maps in chat and documents. |
 | [`diagramPalette.ts`](src/diagramPalette.ts.md)           | The app's dark and light colors as fixed RGB values for diagrams. |
 | [`hints.css`](src/hints.css.md)                           | Styles of the letter labels shown on clickable elements for keyboard navigation. |
-| [`hints.ts`](src/hints.ts.md)                             | Keyboard navigation like Vimium: pressing `f` labels every visible clickable, typing a label activates it. |
+| [`hints.ts`](src/hints.ts.md)                             | Keyboard navigation like Vimium: pressing `f` labels the visible, enabled clickables, typing a label activates it. |
 | [`index.ts`](src/index.ts.md)                             | Public surface of the shared chat rendering library: what the rest of the frontend may import from it. |
 | [`listEditing.ts`](src/listEditing.ts.md)                 | Makes Enter and Tab continue, nest and end markdown lists while the user types. |
 | [`markdown.css`](src/markdown.css.md)                     | Styles of rendered markdown text: headings, lists, tables, links, toggles, the outline and in-place editing. |
 | [`modules.d.ts`](src/modules.d.ts.md)                     | Type declaration that lets TypeScript accept the untyped GitHub-markdown plugin used when copying text. |
-| [`palette.css`](src/palette.css.md)                       | The app's color palette: the values of every text, surface, divider and shadow color for dark and light mode. |
+| [`palette.css`](src/palette.css.md)                       | The app's color palette: the values of its basic text, surface, divider and shadow colors for dark and light mode. |
 | [`previewHead.ts`](src/previewHead.ts.md)                 | Cuts a long answer to its beginning for a collapsed chat card, until the reader scrolls or focuses the preview. |
 | [`scheme.css`](src/scheme.css.md)                         | Default syntax and markdown accent colors, used when the machine supplies no color scheme of its own. |
 | [`schemeTheme.ts`](src/schemeTheme.ts.md)                 | The color theme for highlighted code, matching the user's Neovim colors. |

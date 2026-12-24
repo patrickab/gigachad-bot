@@ -1,8 +1,8 @@
 # `src/frontend/lib/client/http/request.ts`
 
-The frontend's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors.
+The data layer's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors.
 
-Every request of the data layer passes here, so a backend restart or a stale connection does not surface as a failure in each feature. Calls are typed from the backend's generated API schema; routes the schema does not cover use untyped helpers over the same transport.
+Every HTTP request of the data layer passes here, its event streams and WebSockets do not, so a backend restart or a stale connection does not surface as a failure in each feature. Calls are typed from the backend's generated API schema; untyped helpers over the same transport serve event-stream replies, other URLs and some routes the schema does cover.
 
 Consumes:
 - The generated schema types, which must match the backend

@@ -5,7 +5,7 @@ Reads the session files that terminal Pi and OMP leave on disk, to list and show
 Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench and threads imported from such files; the usage report finds its files with the same folder walk.
 
 Consumes:
-- Pi and OMP session logs in JSON Lines format under the session roots: folders of Pi's agent folder, the memory store and OMP's folder in the home directory; OMP puts a `title` line before the session header
+- Pi and OMP session logs in JSON Lines format under the session roots in the home directory; OMP puts a `title` line before the session header
 
 Provides:
 - Listing of top-level sessions, newest change first
@@ -23,7 +23,7 @@ Invariants:
 
 Facts:
 - The transcript follows `parentId` back from the last entry, while session facts and image lookup cover every branch
-- Only files at `<root>/<cwd folder>/<file>` or shallower count as sessions: deeper ones are subagent runs, and several can share one session id
+- The listing takes only files at `<root>/<cwd folder>/<file>` or shallower: deeper ones are subagent runs, and several can share one session id; the lookup by id finds deeper files too
 - A file lying flat in a root, or one with `importedFrom` in its header, belongs to an engine thread and is not a terminal session
 - The listing's change time is the file's modification time, not the time of its last entry
 - The listing opens every top-level file's header on each call and keeps no cache

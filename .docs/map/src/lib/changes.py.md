@@ -2,7 +2,7 @@
 
 Records what changed in each user's data, so that the user's other devices can catch up.
 
-Every store writes a row here in the transaction that changes a resource. A device asks for everything after the last sequence number it saw and reloads the resources named. The module also defines the user scope (connection pool, user, acting device) that stores are built with.
+The stores of documents, canvases, assets and file roots write a row here in the transaction that changes a resource; a write to a file on disk is recorded after it. A device asks for everything after the last sequence number it saw and reloads the resources named. The module also defines the user scope (connection pool, user, acting device) that stores are built with.
 
 Consumes:
 - The `changes` table, whose sequence numbers order a user's changes
@@ -13,12 +13,12 @@ Provides:
 - An escaped LIKE pattern for everything below a key, used for prefix queries
 
 Invariants:
-- A change row is written on the connection of the change it describes, so both commit together
+- The change row of a database change is written on that change's connection, so both commit together; a change to a file on disk gets its row in a transaction of its own afterwards
 - Only the newest row per resource matters: the log is no history and older rows are deleted
 
 Facts:
 - Pruning skips rows another transaction holds, so several rows per resource can exist and readers must still collapse them
-- The version is empty for deletes, vacated rename sources and vault roots
+- The version is empty for deletes, vacated rename sources, vault roots and files on disk
 - The new key of a moved resource is recorded only when the caller passes it: renames within one folder do, project renames and moves to another folder do not, so other devices cannot follow those
 
 ## Directory

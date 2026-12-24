@@ -27,7 +27,7 @@ Facts:
 - The terminal closes before the process is signalled, since a full-screen program on a live terminal waits for replies nobody sends
 - Close signals the group only while the program itself still runs, so children it left behind are not killed
 - The NVIM variable is removed because the backend may itself run inside a Neovim terminal
-- A terminal no program holds any more stays writable but takes nothing: input kept for it would spin the event loop. A live terminal that is full refuses the same way, so only a reported hangup drops input
+- A terminal no program holds any more stays writable but takes nothing: input kept for it would spin the event loop. A live terminal that is full refuses the same way, so a refused write drops input only on a reported hangup; closing the terminal drops it too
 
 ## Directory
 

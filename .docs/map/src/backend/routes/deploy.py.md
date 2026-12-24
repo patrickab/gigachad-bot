@@ -10,9 +10,11 @@ Provides:
 - 202 as soon as the redeploy unit has started; its outcome is not reported.
 
 Invariants:
+- The route needs host access.
 - The redeploy runs as its own systemd user unit: it restarts this backend, so it cannot be a child process of it.
 
 Facts:
+- The route checks no `Origin` and takes no body, so a page of another site that a host login opens can start a redeploy; CORS only hides the answer from it.
 - The fixed unit name refuses a second redeploy from here while one runs; runs started after a landing take turns with it through the script's own lock.
 - Every error exit of `systemd-run` answers 409 with its message, not only a redeploy already running; a missing `systemd-run` is not caught.
 - The script path is derived from this file's depth in the repository, so moving the file breaks it.

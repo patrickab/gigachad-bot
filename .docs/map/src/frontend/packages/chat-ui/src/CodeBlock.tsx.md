@@ -2,7 +2,7 @@
 
 Shows a block of code with syntax colors, line numbers, its language and a copy button.
 
-Used for code in chat answers and wherever else a script is shown, such as a tool call's source. Diagram renderers fall back to it when a diagram cannot be drawn.
+Used for code in chat answers and other rendered markdown, and for the scripts and code tool calls show. Diagram renderers fall back to it when a diagram cannot be drawn.
 
 Consumes:
 - Highlighted markup from the package's Shiki wrapper, which arrives asynchronously

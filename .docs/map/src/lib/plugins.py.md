@@ -10,7 +10,7 @@ Consumes:
 - File watching for the plugin folder and the project folders its actions name
 
 Provides:
-- Listing that reads only `plugin.json`: no plugin code runs before a page opens or an action is called
+- Listing that reads only `plugin.json`: no plugin code runs before a page opens, an action is called or an agent asks for the plugins' actions
 - A server that starts on demand, restarts when its code or project folder changed, and stops 10 minutes after the last use
 - `changed` and `reload` events to open pages
 
@@ -25,10 +25,10 @@ State:
 Facts:
 - The backend's `PYTHONPATH`, `PYTHONHOME` and `VIRTUAL_ENV` are stripped from the child, else its packages would leak into the project's Python
 - An answer is one line of at most 64 MB: a longer one ends the reader, fails all open calls and makes the next use restart the server
-- Restarts look only at the modification time of `.py` files directly in the plugin folder, not in subfolders
+- A code change restarts the server only when it moves the newest modification time of the `.py` files directly in the plugin folder, not in subfolders
 - A caller that gives up on a call does not stop the action inside the plugin process
 - A plugin with a broken `plugin.json` is still listed, with the error, so the mistake is visible
-- Renaming a project moves its plugins only when the new name has none yet
+- Renaming a project moves its plugins only when the new name has no plugins folder yet; the project route also requires host access and that no project still has the old name
 - Changes in the plugin's `data/` folder never reload the page
 
 ## Directory

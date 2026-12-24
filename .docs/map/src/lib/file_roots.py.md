@@ -2,7 +2,7 @@
 
 Guards and serves access to the folders a user has mounted: listing, reading, writing and renaming their files.
 
-A file root is a folder on the host that a user registered, such as a git clone or an Obsidian vault. The app works on the real files there instead of copies, so a path coming from the UI has to pass one check that it lies inside a root. The sidebar tree, the file picker, chat attachments and saves rely on that check.
+A file root is a folder on the host that a user registered, such as a git clone or an Obsidian vault. The app works on the real files there instead of copies, so a path coming from the UI has to pass a check that it lies inside a root, one of its worktrees or, with host access, the home directory. Chat attachments and saves rely on that check; the sidebar tree and the file picker walk the mounted roots themselves.
 
 Consumes:
 - The user's list of root paths from a file root repository, loaded once when the object is created
@@ -13,7 +13,7 @@ Provides:
 - A path check (roots, their worktrees, with host access also home) that raises ValueError for anything outside
 - Ignore-aware flat lists and trees of the mounted files, with absolute paths
 - Following a moved file by its name inside the root that held it
-- Mounting the primary checkout of the git repositories that hold given folders, one mount per repository
+- Mounting the primary checkout of the git repositories that hold given folders, one mount per repository; worktrees of a bare clone are mounted one by one
 - Wiki links, embeds and relative images in markdown rewritten to links to root files
 
 Invariants:

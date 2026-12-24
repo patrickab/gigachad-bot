@@ -7,7 +7,7 @@ The text editor of the message box, one level up, loads these three independent 
 ## Boundaries
 
 - Keys handled here rank below the message box's own, which keep plain Enter for sending
-- The rule for which dollar signs are math is a copy of the one in src/frontend/components/content/markdown/math.ts: change both
+- The rule for which dollar closes a formula comes from src/frontend/components/content/markdown/math.ts, which sent messages use too
 - List continuation follows the shared rule of the chat UI package, which plain text fields use too
 
 ## Parent

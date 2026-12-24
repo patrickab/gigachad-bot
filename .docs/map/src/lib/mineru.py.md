@@ -21,7 +21,7 @@ State:
 Facts:
 - Nothing is cached here; every call parses again, the stored result per user is the only cache
 - The tool is started through a small launcher that skips the C exit handlers, because the graphics driver crashed there after a complete parse
-- A parse is stopped after one hour, because extractions run one at a time and a hung one would block the rest
+- A parse is stopped after one hour, because the background queue extracts one PDF at a time and a hung parse would block the rest; parses of chat uploads run outside that queue
 - Images that the Markdown does not link are dropped
 
 ## Directory

@@ -5,7 +5,7 @@ Backend calls that build LaTeX documents, jump between source and PDF, and offer
 The jump between a line of source and a spot in the PDF uses SyncTeX, the position data a LaTeX build leaves behind.
 
 Consumes:
-- Backend routes under `/api/latex`, plus the workbench route that turns a stored file into a project folder
+- Backend routes under `/api/latex`, plus the workbench route that turns a project's workbench `.tex` into a project folder
 
 Provides:
 - Build results, project root detection and choice, SyncTeX lookups in both directions, and template sets
@@ -15,7 +15,7 @@ Invariants:
 - Pages and lines are 1-based, coordinates are PDF points from the top-left corner
 
 Facts:
-- A TeX error is a successful answer with `ok: false`; only a missing TeX install rejects, with 503
+- A TeX error is a successful answer with `ok: false`; a missing TeX install rejects with 503, a file that is no `.tex` with 400, one outside the file roots with 403 and a missing one with 404
 - SyncTeX puts a whole beamer frame on its end line, so the clicked word, character offset and occurrence are sent to find the real line and column
 - Template preview images are bytes and are reached through `urls.ts`
 

@@ -1,22 +1,26 @@
 # `src/frontend/features/editor/architecture/useCardFit.ts`
 
-Keeps an architecture card large enough for its text and sets the smallest size it can be resized to.
+Grows an architecture card to the text its user types and sets how small it can be resized.
+
+Diagrams must open exactly as saved, so this measures what the text needs but changes a card only after an edit or a resize.
 
 Consumes:
-- The card's text drafts and rendered size, measured in the page
+- The count of the user's text edits from the card's text editor
+- The stylesheet rule for `data-measuring`, which lays the text out uncut while it is measured
 
 Provides:
-- Growth of the card, saved as a size change, while the user types
-- The minimum width and height for resizing, and the autosized height of the bullet fields
+- Growth of the card in width and height, saved as a size change, after the user edited its text
+- The minimum height for resizing, and the height a resized card needs for its text
 
 Invariants:
-- A card only grows by itself and never shrinks, so a size the user chose stays until the text needs more
-- While a resize is running, overflow of the text does not change the card, so the drag is not fought
+- Opening, selecting or measuring a card never reports a change
+- A card only grows by itself and never shrinks
+- The resize floor is never above the card's own height: React Flow would shrink a card that starts below it
 
 Facts:
-- Content height is added up from the rows, because the body stretches to fill the card and its own height says nothing
-- Measuring the content's height and overflow waits for the next frame, to avoid a forced layout on every keystroke; the width of a new title is measured at once, during render
-- A word too long to wrap widens the card
+- Measuring waits for the next frame, so a burst of keystrokes forces one layout
+- The width grows only until no word breaks; everything else wraps
+- Each growth while typing is one write to the server for an element that is already saved
 
 ## Directory
 

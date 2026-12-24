@@ -9,7 +9,7 @@ Consumes:
 - The browser's file input element for picking files
 
 Provides:
-- Notifications that ask for permission once and are silently skipped when refused or unsupported
+- Notifications that ask for permission each time while the user has not decided, and are silently skipped when refused or unsupported
 - A file picker that resolves with an empty list when cancelled, never rejects
 - External links open in a new tab without opener or referrer
 

@@ -28,7 +28,7 @@ Facts:
 - A thread created before the file existed, or through a genai-host no backend drove, has no line and is adopted like a terminal session
 - The file is written inside the registration's transaction: a failed write also undoes the ownership record
 - Side questions and factory sessions are missing from `listed()` but present in `owned()`: ownership checks must not use the listed ids
-- The filter for hidden threads uses NOT EXISTS on purpose: `is_listed` runs per engine event, and NOT IN would scan both tables whole each time
+- The filter for hidden threads uses NOT EXISTS on purpose: `is_listed` runs per engine event that changes a thread's summary, and NOT IN would scan both tables whole each time
 - The registration time of a side question is read without an ownership check: the caller must have checked the thread
 
 ## Directory

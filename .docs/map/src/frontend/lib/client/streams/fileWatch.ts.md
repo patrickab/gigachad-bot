@@ -12,7 +12,7 @@ Provides:
 - The socket's connection state
 
 Invariants:
-- Paths are absolute, and a folder covers everything below it
+- Paths are absolute, and a folder covers the files below it except those in `.git` and `node_modules`, LaTeX build output and editor scratch files
 - A path stays watched until its last registration is released
 
 State:
@@ -20,7 +20,7 @@ State:
 
 Facts:
 - After a reconnect every watched path is announced once, a folder by its own path, since changes during the outage were missed
-- The watch set is sent before the reconnect is reported, so re-reads happen while the server already watches
+- The watch set is sent before the reconnect is reported, but the server does not confirm it: a re-read can run before the server watches again
 - Registrations within 50 ms go out as one frame
 
 ## Directory

@@ -23,9 +23,9 @@ The agent factory runs coding agents in the background and lives in a package of
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`actions.json`](factory-answers/actions.json.md)           | Catalogue of every action the agent factory accepts: what it does, its parameters and whether it changes state |
+| [`actions.json`](factory-answers/actions.json.md)           | Catalogue of the actions one agent factory release accepts: what each does, its parameters and whether it changes state |
 | [`answer-samples.ts`](factory-answers/answer-samples.ts.md) | Generated example of each versioned agent-factory answer, type-checked against the copied answer types. |
-| [`answers.ts`](factory-answers/answers.ts.md)               | Generated copy of the agent factory's answer types: the shape of all factory data the frontend reads. |
+| [`answers.ts`](factory-answers/answers.ts.md)               | Generated copy of the agent factory's answer types: the shape of the published factory answers the frontend reads. |
 
 ## Imported by
 

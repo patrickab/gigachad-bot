@@ -9,7 +9,7 @@ Provides:
 - A connected explanation without the table of contents and wiki structure of the article prompt
 
 Facts:
-- Nearly all of its behaviour comes from the shared blocks: changing one of them changes this prompt
+- Nearly all of its behaviour comes from the shared blocks: changing one of them here changes this prompt for users who have no prompts stored yet, while the others keep their stored copies
 
 ## Directory
 

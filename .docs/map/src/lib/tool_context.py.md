@@ -2,7 +2,7 @@
 
 Defines what a built-in chat tool receives with each call: request settings, models and conversation.
 
-The built-in chat tools, such as web search or charts, keep no settings of their own. Everything they need from the current request, from the user's search and research settings to the sandbox service, travels in this one immutable object.
+The built-in chat tools, such as web search or charts, keep no settings of a request themselves. Everything they need from the current request, from the user's search and research settings to the sandbox service, travels in this one immutable object.
 
 Consumes:
 - Search and research settings sent by the browser with each request

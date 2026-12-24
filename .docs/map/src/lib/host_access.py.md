@@ -13,10 +13,9 @@ Provides:
 - The subfolders of any host folder, for picking a new mount
 
 Invariants:
-- Access is limited to the home directory, and a credential store inside it is always refused
+- The may-be-opened answer is yes only inside the home directory and outside its credential stores; the linked worktree lookup applies neither limit, and diff views admit such a worktree anywhere on the host
 
 Facts:
-- Pi's credential files are secret in any `.pi` folder and in Pi's agent folder wherever it was moved, also through a symlink
 - Secrets are recognized by a fixed list of names; a new tool's credential file is readable until it is added here
 - Folder names match case-sensitively, file names in lower case
 - Every `.env` and `.env.*` file counts as a secret, example files included

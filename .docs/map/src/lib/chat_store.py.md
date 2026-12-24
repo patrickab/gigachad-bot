@@ -2,7 +2,7 @@
 
 Stores all chats and does everything to them: save, delete, move, branch, merge, list and search.
 
-Chats are JSON files that form trees: a branch is a chat of its own that names its parent, and the parent lists its children. Everything that touches chat files goes through here, so tree links, project tabs and the lookup by chat id stay consistent.
+Chats are JSON files that form trees: a branch is a chat of its own that names its parent, and the parent lists its children. Saving, deleting, moving, branching and merging chats goes through here, so tree links and the lookup by chat id stay consistent; deleting a single chat or a tree also drops its project tabs. Renaming or deleting a project and relocating a document change chat files without it.
 
 Consumes:
 - The JSON document layer over the data store, with small metadata stored beside each chat
@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Tree operations whose writes and deletes commit in one transaction
-- Lists and tree metadata without reading chat bodies
+- Lists and tree metadata without reading chat bodies, except those whose stored metadata is missing or outdated
 - Case-insensitive text search, newest chats first, read in batches until enough matched
 - A record of what deleted chats referenced, for the caller to clean up
 
@@ -28,8 +28,8 @@ Facts:
 - Branching copies the branch-point pair into the child, and merging appends the child's messages from that same pair on: a parent that still holds the pair ends up with it twice
 - A merge is refused once the parent has pairs beyond the branch point
 - Reading tree metadata also removes links to missing children from the chat files
-- Loading returns nothing for any failure, a missing chat and a storage error alike
-- Files starting with `_` are left out of lists and search but count as histories; folders starting with `_` are hidden everywhere
+- Loading returns nothing for any failed read, a missing chat and a storage error alike; a filename that is no valid key raises
+- Files starting with `_` are left out of lists and search but count as histories; folders starting with `_` are hidden from all three
 - Legacy chats are bare message lists and are still read
 
 ## Directory

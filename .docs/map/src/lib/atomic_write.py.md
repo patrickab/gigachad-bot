@@ -2,7 +2,7 @@
 
 Replaces a file on disk in one step, so readers never see half-written content.
 
-The content goes to a temporary file beside the target, which is then renamed over it. Workspace files, Jupyter, previews, Pi model settings and mirrored assets are written this way.
+The content goes to a temporary file beside the target, which is then renamed over it. A linked repository's architecture files, Jupyter, previews, Pi model settings and mirrored assets are written this way.
 
 Consumes:
 - A target directory that already exists
@@ -12,7 +12,7 @@ Provides:
 
 Invariants:
 - The temporary file lies in the target's directory under a name unique per write, so concurrent writers never share it
-- The temporary file never outlives the call
+- The temporary file never outlives the call, unless the process is killed during it
 - With a mode given, the file is never more widely readable than that, not even before the rename: the content may be a secret
 
 Facts:

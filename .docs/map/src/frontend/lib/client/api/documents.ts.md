@@ -10,7 +10,7 @@ Provides:
 - Text and binary writes
 
 Invariants:
-- An empty project slug addresses loose notes outside any project
+- An empty project slug addresses loose notes outside any project when writing text, moving, renaming or deleting; binary writes and adding files need a project
 
 Facts:
 - Deleting answers only the keys and paths that are really gone: a mounted file that was merely unlinked is not among them

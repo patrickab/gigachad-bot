@@ -2,10 +2,11 @@
 
 Takes a built wave through its final checks and review and lands it on the target branch as one commit
 
-When all tasks of a wave (a group of coding tasks sharing one branch) are done, its runner process comes here. The target is brought into the branch by the merge step's own rule (a rebase, or a merge where the branch has merge commits), a reviewer judges the change as a whole where that adds something, the full test suite runs on the approved commit, and the target then moves forward to a single commit. A conflict or rejection sends the wave back to building with a repair task; other failures block it.
+When all tasks of a wave (a group of coding tasks sharing one branch) are done, its runner process comes here. The target is brought into the branch, a reviewer judges the change as a whole where that adds something, the full test suite runs on the approved commit, and the target then moves forward to a single commit. A conflict or rejection sends the wave back to building with a repair task; other failures block it.
 
 Consumes:
 - The wave's review folder, held while the target is brought in, released while the reviewer runs, taken again for the suite and the merge
+- The merge step's rule for bringing the target into the branch: a rebase, or a merge when the branch has merge commits of its own
 - The gates and review preview settings of the repository's factory configuration
 - The plan's steps, handed down by the runner entry: a closing task for minor findings, and recording a merged wave's points
 
@@ -17,6 +18,7 @@ Provides:
 
 Invariants:
 - Gates and reviewer see only committed content: a dirty worktree blocks the wave, before the review and after the gates
+- The review and the merge bring the target in by the same rule: a review that always rebased would drop the branch's merge commits and bring their solved conflicts back
 - No agent runs in the review folder: the final reviewer gets a folder of its own at the same commit
 - Nothing between the reviewer's start and the suite reads the review folder's path: another holder can have the folder by then
 - The suite runs only while the branch's tip is the reviewed commit; otherwise the step repeats from its start
@@ -71,17 +73,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: the merge queue, merge gates and the fast-forward of the target to the wave's one commit. The merge gates… | `packages/agent-factory/src/wave/wave-review.ts:314-394` |
-| [`review`](#interface-review) | function | ×1 | ×1 | `reviewing`: rebase, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`; without it no review… | `packages/agent-factory/src/wave/wave-review.ts:125-188` |
-| [`suiteRulingDetail`](#interface-suiteRulingDetail) | function | ×1 | ×1 | The ruling detail on failed suites: how it failed, the failing tests' names, the file with the whole output. | `packages/agent-factory/src/wave/wave-review.ts:86-92` |
-| [`waveCommitsRef`](#interface-waveCommitsRef) | function | ×1 | ×1 | `refs/factory/waves/&lt;tag with "/" as "-">-&lt;first 8 of the id>`: where a wave keeps its task commits. | `packages/agent-factory/src/wave/wave-review.ts:264-266` |
-| [`ClosingMinorsTask`](#interface-ClosingMinorsTask) | type | ×0 | ×0 | The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it; null… | `packages/agent-factory/src/wave/wave-review.ts:114` |
-| [`RecordPoints`](#interface-RecordPoints) | type | ×0 | ×0 | A merged wave's points appended to its plan's list (`recordWavePoints`), answering their counts. | `packages/agent-factory/src/wave/wave-review.ts:308` |
-| [`squashMessage`](#interface-squashMessage) | function | ×0 | ×0 | A wave's commit message: its title, one `- &lt;subject>` per commit, its tag and the ref of its commits. | `packages/agent-factory/src/wave/wave-review.ts:269-271` |
+| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: the merge queue, merge gates and the fast-forward of the target to the wave's one commit. The merge gates… | `packages/agent-factory/src/wave/wave-review.ts:316-396` |
+| [`review`](#interface-review) | function | ×1 | ×1 | `reviewing`: the target brought in, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`;… | `packages/agent-factory/src/wave/wave-review.ts:127-190` |
+| [`suiteRulingDetail`](#interface-suiteRulingDetail) | function | ×1 | ×1 | The ruling detail on failed suites: how it failed, the failing tests' names, the file with the whole output. | `packages/agent-factory/src/wave/wave-review.ts:88-94` |
+| [`waveCommitsRef`](#interface-waveCommitsRef) | function | ×1 | ×1 | `refs/factory/waves/&lt;tag with "/" as "-">-&lt;first 8 of the id>`: where a wave keeps its task commits. | `packages/agent-factory/src/wave/wave-review.ts:266-268` |
+| [`ClosingMinorsTask`](#interface-ClosingMinorsTask) | type | ×0 | ×0 | The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it; null… | `packages/agent-factory/src/wave/wave-review.ts:116` |
+| [`RecordPoints`](#interface-RecordPoints) | type | ×0 | ×0 | A merged wave's points appended to its plan's list (`recordWavePoints`), answering their counts. | `packages/agent-factory/src/wave/wave-review.ts:310` |
+| [`squashMessage`](#interface-squashMessage) | function | ×0 | ×0 | A wave's commit message: its title, one `- &lt;subject>` per commit, its tag and the ref of its commits. | `packages/agent-factory/src/wave/wave-review.ts:271-273` |
 
 <a id="interface-merge"></a>
 
-**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:314-394` · function · ×1 files · ×1 uses
+**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:316-396` · function · ×1 files · ×1 uses
 
 ```ts
 export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise<Chooser | null>
@@ -92,23 +94,23 @@ are skipped on the commit they passed on after the review (`gatedCommit`): they 
 
 <a id="interface-review"></a>
 
-**`review`** · `packages/agent-factory/src/wave/wave-review.ts:125-188` · function · ×1 files · ×1 uses
+**`review`** · `packages/agent-factory/src/wave/wave-review.ts:127-190` · function · ×1 files · ×1 uses
 
 ```ts
 export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null>
 ```
 
-`reviewing`: rebase, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`; without it no review
+`reviewing`: the target brought in, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`; without it no review
 event), then `merge_gates`, the full suite, on the approved commit only: a rejected round costs no suite. Its failure
 blocks, `gates`, and an orchestrated wave's orchestrator rules on it (`suiteFailed`). A wave whose plan wants its closing
 minors task builds that first, untested; asked again after the suite, as the plan's other waves may have ended meanwhile. The gate event names the commit it passed on: the merge tests again only
 another one.
 - The review folder is released before the reviewer runs: until `suite` holds it again, `root` is somebody else's
-- Null, so the step runs again from the rebase: cut short, or the branch moved off the reviewed commit
+- Null, so the step runs again from its start: cut short, or the branch moved off the reviewed commit
 
 <a id="interface-suiteRulingDetail"></a>
 
-**`suiteRulingDetail`** · `packages/agent-factory/src/wave/wave-review.ts:86-92` · function · ×1 files · ×1 uses
+**`suiteRulingDetail`** · `packages/agent-factory/src/wave/wave-review.ts:88-94` · function · ×1 files · ×1 uses
 
 ```ts
 export async function suiteRulingDetail(fold: WaveFold): Promise<string>
@@ -118,7 +120,7 @@ The ruling detail on failed suites: how it failed, the failing tests' names, the
 
 <a id="interface-waveCommitsRef"></a>
 
-**`waveCommitsRef`** · `packages/agent-factory/src/wave/wave-review.ts:264-266` · function · ×1 files · ×1 uses
+**`waveCommitsRef`** · `packages/agent-factory/src/wave/wave-review.ts:266-268` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">): string
@@ -128,7 +130,7 @@ export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">)
 
 <a id="interface-ClosingMinorsTask"></a>
 
-**`ClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-review.ts:114` · type · ×0 files · ×0 uses
+**`ClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-review.ts:116` · type · ×0 files · ×0 uses
 
 ```ts
 export type ClosingMinorsTask
@@ -140,7 +142,7 @@ stage choice appends with it (the approving `review`), whose minor findings the 
 
 <a id="interface-RecordPoints"></a>
 
-**`RecordPoints`** · `packages/agent-factory/src/wave/wave-review.ts:308` · type · ×0 files · ×0 uses
+**`RecordPoints`** · `packages/agent-factory/src/wave/wave-review.ts:310` · type · ×0 files · ×0 uses
 
 ```ts
 export type RecordPoints
@@ -150,7 +152,7 @@ A merged wave's points appended to its plan's list (`recordWavePoints`), answeri
 
 <a id="interface-squashMessage"></a>
 
-**`squashMessage`** · `packages/agent-factory/src/wave/wave-review.ts:269-271` · function · ×0 files · ×0 uses
+**`squashMessage`** · `packages/agent-factory/src/wave/wave-review.ts:271-273` · function · ×0 files · ×0 uses
 
 ```ts
 export function squashMessage(declaration: Pick<WaveDeclaration, "id" | "tag" | "title">, subjects: readonly string[]): string

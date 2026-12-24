@@ -10,13 +10,15 @@ Consumes:
 
 Provides:
 - Autosave one second after the last edit; the save shortcut (modifier plus S or Enter) writes at once
+- A failed save is shown above the canvas until a later save succeeds
 
 Invariants:
 - A file whose read fails is never shown as an empty canvas, because autosave could then overwrite its content; a confirmed-missing file starts blank, but so does one with invalid JSON or an unknown version
 
 Facts:
+- A failed save is not retried by itself: the next edit, the save shortcut or closing writes again
+- A save that fails while closing is not shown, the editor is gone by then
 - A forced save also writes unchanged text, an autosave skips it
-- Save errors are swallowed here without a message
 - The save shortcut listens on the whole document and is not limited to the frontmost tab
 
 ## Directory

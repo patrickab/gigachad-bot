@@ -3,7 +3,7 @@
 Styles of the letter labels shown on clickable elements for keyboard navigation.
 
 Consumes:
-- The host's color, shadow and font tokens, each with a system-color fallback
+- The host's color, shadow and font tokens, each with a fallback: system colors, and the system's monospace font
 
 Provides:
 - The look of the label layer that the click-hints script creates

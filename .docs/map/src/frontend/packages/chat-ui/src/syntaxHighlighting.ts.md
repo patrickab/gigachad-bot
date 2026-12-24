@@ -24,7 +24,7 @@ State:
 Facts:
 - The JavaScript regex engine is used to avoid shipping WASM
 - A failed load of the bundle or of a grammar is forgotten, so the next call tries again
-- A failed bundle load rejects, a failed grammar load gives plain text; other highlighting errors give an empty string or null
+- A failed bundle load rejects, a failed grammar load gives plain text; after another highlighting error the code is tried as plain text, and only if that fails too the result is an empty string or null
 - Fences inside a Markdown or LaTeX block are colored only when their language is already registered
 - The `<pre>` attributes and line markup are cut out of Shiki's HTML by string matching, which depends on its output shape
 

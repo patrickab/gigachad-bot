@@ -11,7 +11,7 @@ At start, `host.ts` launches one tool server with every tool module listed in `i
 - The server opens no second engine connection: it uses the engine bridge's
 - An agent asking for a secret gets only a handle or a name, never the value
 - Processes started for agents get an allow-listed environment, never a copy of genai-host's own
-- Only the browser sessions module knows agent-browser's command line
+- The browser sessions module runs agent-browser; the browser tool checks an agent's command line against its refused flags and commands before handing it over
 
 ## Where to change
 

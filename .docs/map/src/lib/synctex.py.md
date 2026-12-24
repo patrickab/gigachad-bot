@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - Source file, line and column for a point in the PDF
 - Page, corner and searchable words for a source line
-- The source line after a page's slide, where a new slide goes
+- The last source line of a page's slide, after which a new slide goes
 
 Invariants:
 - Lines are 1-based, columns are 0-based UTF-8 byte offsets, points count from the page's top-left
@@ -22,7 +22,7 @@ Facts:
 - A missing synctex tool raises an error, while missing build data, a failure or the 10 s timeout answer nothing
 - Finding a slide's end reads the SyncTeX file itself and needs no synctex tool
 - Slide ends are looked for only in .tex files of the main file's folder, build output excluded
-- A page without its own slide is taken to be drawn by a heading, and the new slide goes after the deeper headings below it
+- On a page without its own slide the new slide goes after the source line that drew most of it, and when that line is a heading also after the deeper headings right below it
 
 ## Directory
 

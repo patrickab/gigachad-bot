@@ -2,7 +2,7 @@
 
 The shared reconnect logic of the frontend's live streams, and the app-wide connection state.
 
-A stream supplies only how to open its connection. This core decides when to retry, where to resume, when to close and what connection state the user sees.
+A stream supplies how to open its connection, and optionally the order of its cursors, its backoff and how long to stay open after the last subscriber. This core decides when to retry, where to resume, when to close and what connection state the user sees.
 
 Consumes:
 - A transport per stream that opens one connection and reports through a link

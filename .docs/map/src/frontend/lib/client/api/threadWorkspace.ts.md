@@ -11,8 +11,8 @@ Provides:
 - Every call but the diff answers the thread's whole workspace state, ready to replace the caller's
 
 Facts:
-- A thread without a workspace is refused with 409; the factory's own refusals carry its code and message
-- Reading the state never starts a preview, selecting it does
+- Review, land, rename and diff of a thread without a workspace are refused with 409, while reading its state or selecting its preview answers a null workspace; the factory's own refusals carry its code and message
+- Reading the state never starts a preview, selecting it does while the workspace is open
 - The diff includes uncommitted changes and has the shape of a factory task's diff
 
 ## Directory

@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - `example.tex`, `example.pdf` and `previews/` are generated and never edited by hand
-- Slide rules every theme shares live in `templates/workbench/latex.md`; a theme's `STYLE.md` holds only its own
+- Slide rules every theme shares live in `templates/workbench/latex.md`; the themes' `STYLE.md` files repeat some of them, such as the source right under what it backs
 
 Facts:
 - Every project owns a copy of its theme files, so a fix in the templates never reaches existing projects; this is kept on purpose

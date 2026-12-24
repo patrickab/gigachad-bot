@@ -11,9 +11,9 @@ Provides:
 
 Facts:
 - Removing a worktree with uncommitted changes, or a branch not fully merged, is rejected with 409 unless forced
-- Creating a worktree pulls its base branch first; opening the default branch neither pulls nor switches the main checkout
+- Creating a worktree pulls its base branch first when the clone has an `origin`; opening the default branch neither pulls nor switches the main checkout
 - Binary and oversized files have no patch and are answered with `supported` false
-- Line counts are null for a file without a text diff
+- Line counts are null for a file without a text diff, and for all files when the caller asks for none
 
 ## Directory
 

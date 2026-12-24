@@ -3,7 +3,7 @@
 Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it.
 Entry: Command line for app slots (claim, refresh, release, visit, status, maintain), run by `factory/preview.sh app`
 
-Starting a full app for every agent that wants to look at its change is slow and takes much memory. A slot is a permanent checkout with fixed ports and running processes: a claim checks the claimant's files out there and hot reload picks up the difference, a release resets the data for the next one. The factory reaches it through `factory/preview.sh app ...`, and a scheduled cleanup freezes or ends slots nobody uses.
+Starting a full app for every agent that wants to look at its change is slow and takes much memory. A slot is a permanent checkout with fixed ports and running processes: a claim checks the claimant's files out there and hot reload or a restart of the processes concerned picks up the difference, a release resets the data for the next one. The factory reaches it through `factory/preview.sh app ...`, and a scheduled cleanup freezes or ends slots nobody uses.
 
 Consumes:
 - The `preview` section of the claiming worktree's `factory.yaml`: which processes an app runs, its sync rules, `on_claim` commands and version URL
@@ -19,7 +19,7 @@ Provides:
 - Scheduled upkeep of unused slots: freeze, compress into swap, stop, remove
 
 Invariants:
-- Whoever needs both locks takes the slot's lock file before the global one, and nothing slow runs under the global one
+- Whoever needs both locks takes the slot's lock file before the global one; checkout, installs and starts run outside the global one, while upkeep resets, ends or removes a slot under it
 - The machine's settings are read once at the start of a claim or upkeep run, before a lock is taken or a slot touched
 - A slot's path never changes, because a dev server's build state is tied to it
 - The claimant's branch, index and files stay untouched: the snapshot uses a copy of its index
@@ -36,7 +36,7 @@ Facts:
 - A claim lapses after 30 minutes without use or when its recorded holder process is gone
 - Snapshot commits have fixed dates, so a refresh without edits yields the same commit and switches nothing
 - A slot must be thawed before anything starts in its slice, else the start hangs
-- A warm app that never serves the new commit is restarted cold once before the claim fails
+- A warm app that never serves the new commit is restarted cold once before the claim fails; a process that ended, or steady server errors without a package sync before them, fail it at once
 - A cold start beside an app in use waits up to two minutes for memory and CPU; the first app of a pool always starts
 
 ## Directory

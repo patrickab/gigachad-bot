@@ -1,6 +1,6 @@
 # `src/frontend/lib/client/streams/factoryChanges.ts`
 
-Tells factory views over one WebSocket when factory tasks changed, so they re-read instead of polling.
+Tells factory views over one WebSocket when the factory's state changed, so they re-read instead of polling.
 
 The agent factory runs coding agents in the background. A notice only says that something changed; each listener then reads what it shows.
 
@@ -16,7 +16,7 @@ Invariants:
 - Callers read on mount themselves: the first open runs no listener
 
 Facts:
-- Each listener runs one at a time with 2 s of rest after it, because a read starts a factory process on the host while a busy factory notifies twice a second
+- Each listener runs one at a time with 2 s of rest after it, because a read starts a factory process on the host while the backend sends up to two notices a second for a busy factory
 - A run that returns undefined counts as having read nothing and takes no rest
 - Notices during a run or its rest become a single further run
 - The socket stays 2 s after the last listener leaves, so a remount keeps it

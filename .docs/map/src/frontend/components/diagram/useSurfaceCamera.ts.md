@@ -1,30 +1,33 @@
 # `src/frontend/components/diagram/useSurfaceCamera.ts`
 
-Controls the view of a React Flow diagram: when it refits, how it zooms, and what stays centred on resize.
+The camera of every diagram surface: first view, zoom, pan, and holding or revealing a card.
 
-React Flow, the library that draws the diagrams, keeps the current view itself but fits it before cards have their final size and pins it to the top-left corner. This hook corrects both and adds the pinch gesture the app's canvases share.
+React Flow, the library that draws the diagrams, keeps the current view and pans by drag; every other move is made here. The shared diagram surface uses it and passes some of its moves on to the feature, for example to keep an opened card where it was pressed.
 
 Consumes:
-- The React Flow instance, null until the diagram is ready
-- The host's scale, when the diagram sits inside a canvas that zooms
+- Nodes with parents before their children and their size in `style`, as `nestCards` makes them; the measured size counts only without one
+- The host's scale, given only when the diagram sits inside a canvas that zooms
 
 Provides:
-- An animated fit, wheel zoom around the centre and two-finger pinch and pan
-- A view that keeps its centre when the frame resizes or the host canvas zooms
+- A first view computed before React Flow mounts, so its first frame is final
+- Wheel and pinch zoom that keep the point under the pointer, two-finger pan, and keys while the surface itself has the focus
 - The diagrams' zoom range at a host scale of 1
 
 Invariants:
-- The host must give React Flow these zoom limits times the host scale: the wheel zoom relies on React Flow's limits, only the pinch clamps here
-- The host must report each camera move of the user through `takeCamera`, else the next size change refits over it
+- New nodes alone never move the camera, except in a `fit` view that is still settling
+- The effect that applies a hold must stay an effect, not a layout effect: React Flow takes over new nodes in an effect too, and both have to show in the same frame
+- A resized box keeps its centre only when `hostScale` is given; elsewhere the camera stays
 
 State:
-- Whether the view still follows the fit, in a ref: true until the user moves the camera, true again when `autoFit` turns on
+- Whether the first `fit` view still settles, in a ref: until 120 ms after the last card was measured, or until the user, a hold or a reveal takes the camera
+- The pending hold: the card and where it was before the change; it waits until nodes arrive
 
 Facts:
-- While the view follows the fit, a change of card sizes refits it 120 ms after the last one, since cards measure and grow after the first fit
-- Turning `autoFit` on waits two animation frames, so that React Flow has picked up the host's new size
-- The refit effect leaves out its other dependencies on purpose: it runs when `autoFit` changes, not when the instance does
-- A read-only diagram leaves the pinch to React Flow
+- Browsers do not name the wheel's device: a gesture is a mouse's when its first event comes in lines, or without a horizontal part and with a `wheelDelta` in multiples of 120; events within 200 ms belong to the same gesture
+- A free-spinning mouse wheel with fine steps therefore pans; ctrl+wheel zooms on every device
+- Wheel events sent through Chrome's debugging protocol always look like mouse notches, so a browser test cannot show a trackpad pan that way
+- The wheel listener is a native one, since React's are passive and could not keep the page from zooming
+- A list inside a card scrolls itself only when it sits in React Flow's `nowheel` class and has more to scroll
 
 ## Directory
 

@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - The start and end of the beamer slide around a line
-- A place for a new slide that is always inside the document body, with blank lines and cursor row
+- A place for a new slide, with blank lines and cursor row: inside the document body when the source marks one, else after the slide around the cursor or below the cursor
 - Replacement of the templates' example-image placeholder by a path
 - Matching of whole words that are not command names
 
@@ -17,7 +17,7 @@ Invariants:
 Facts:
 - Finding a slide's start expects lines whose comments are already removed
 - Slides are found by the literal text of their begin and end commands, so slides made by custom macros are not seen
-- A cursor in the preamble places the slide at the end of the document, not at its start
+- A cursor in the preamble places the slide at the end of the document, not at its start; in a source without `\end{document}` it goes right below `\begin{document}`
 - An escaped percent sign does not start a comment, but one after a double backslash is also taken as escaped
 
 ## Directory

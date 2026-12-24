@@ -16,7 +16,7 @@ Invariants:
 
 State:
 - A process-wide lock and, during a run, changed environment variables that are restored afterwards
-- A token encoding cache in the user's cache folder
+- A token encoding cache in the user's cache folder, or in TIKTOKEN_CACHE_DIR when that is set
 
 Facts:
 - A failed download of the token encodings makes the report empty without an error, so their cache is kept outside /tmp

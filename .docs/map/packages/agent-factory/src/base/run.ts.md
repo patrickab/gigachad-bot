@@ -111,8 +111,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×52 | ×242 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
-| [`Exec`](#interface-Exec) | type | ×14 | ×84 |  | `packages/agent-factory/src/base/run.ts:83` |
+| [`runCommand`](#interface-runCommand) | constant | ×52 | ×243 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
+| [`Exec`](#interface-Exec) | type | ×14 | ×88 |  | `packages/agent-factory/src/base/run.ts:83` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×8 | ×19 |  | `packages/agent-factory/src/base/run.ts:67-81` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:189-219` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:88-90` |
@@ -129,7 +129,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×52 files · ×242 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×52 files · ×243 uses
 
 ```ts
 export const runCommand: Exec
@@ -139,7 +139,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:83` · type · ×14 files · ×84 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:83` · type · ×14 files · ×88 uses
 
 ```ts
 export type Exec

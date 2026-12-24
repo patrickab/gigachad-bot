@@ -5,12 +5,12 @@ Lands a workspace's work on its target branch: checks, commit message, merge, pu
 A workspace is a worktree an agent outside the factory works in; this is how its work reaches the target branch. The request marks the workspace as landing and starts a background job, which can be resumed after a crash. The job lets the repository's checks repair the worktree, gets a commit message, merges as a factory task does, and for the default branch pushes and starts the after-land hook. A refused landing returns the workspace to its open or conflict state with the reason and the way out.
 
 Consumes:
-- The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `changelog`, `hooks.after_land`
+- The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `protected`, `changelog`, `hooks.after_land`
 - The commit message stored in the record; without one the thread that did the work is asked outside its conversation, else the committer agent writes it from the diff in a reading folder
 - The changelog entry the workspace's agent wrote, stored in the record by its host
 
 Provides:
-- `lastLand` in the record: the landed commit, or a refusal with reason (empty, conflict, gates, moved, failed) and a hint for the caller
+- `lastLand` in the record: the landed commit with a `detail` when the branch keeps work that did not land, or a refusal with reason (empty, conflict, gates, moved, failed) and a hint for the caller
 - Restart of an interrupted landing or review, for callers outside a sandbox
 - The cost of writing the commit message, added to the record's `costs`
 
@@ -18,16 +18,18 @@ Invariants:
 - At most one merge per landing: the intent is written before the target moves, and a resumed job whose target holds that commit only finishes the landing
 - An error thrown after the target holds the commit is no refusal: the record stays `landing` so that a resume finishes it; an error inside the merge step, which answers it as `failed`, is recorded as a refusal even then
 - The state `landing` is written under the job's lock, so no reader takes a fresh landing for an interrupted one
-- The emptiness and conflict-marker checks run before the repairing checks and again on the tree they leave
+- The emptiness, conflict-marker and protected-path checks run before the repairing checks and again on the tree they leave
 - A landing starts only while no session holds a turn lock of the workspace, else it fails as `busy` with the record unchanged; an agent that announces no turns is not seen. Check and state change share one hold of the record's lock
 
 State:
 - `workspace-lands/` in the factory home holds per workspace the job's lock, log, merge intent and the committer's session
 
 Facts:
+- Uncommitted changes to protected paths refuse the landing as `failed`, naming them, also when gates are skipped: the merge's commit would leave them out. Protected changes committed on the branch do land
+- What is edited in the worktree while it lands is committed onto the branch at the release; the branch stays and `lastLand.detail` names it
 - The first run of `gates` exists for its repairs: its failure is only logged, the merge's own gates decide
 - The merge runs `gates` and `task_gates`, but `task_gates` alone when `gates_at_task_merge` is off and there are any
-- A landing that skips gates also skips the merge queue, but keeps the conflict and marker checks, the push and the hook; the choice is stored for a resume
+- A landing that skips gates also skips the merge queue, but keeps the conflict, marker and protected-path checks, the push and the hook; the choice is stored for a resume
 - Push and after-land hook run only when the target is the default branch, and their failure never undoes the landing
 - A thread idle for over 30 minutes is not asked for the message: its whole context would be paid in full, the committer reads only the diff
 - On the default branch with `changelog: true`, a missing entry has the message written anew even when one was agreed; the agreed message still wins

@@ -10,11 +10,11 @@ Provides:
 - Line numbers drawn by a CSS counter, so they are never selected or copied
 
 Invariants:
-- Light or dark follows the block's own `data-theme` attribute, never a host theme class
+- The block's `data-theme` attribute chooses between `--shiki-dark` and `--shiki-light`, but both hold the same scheme variables, so the colors shown follow the host's theme class
 - Block margins stay in the `utilities` layer with a single class, so the markdown styles' first- and last-child rules can still zero them
 
 Facts:
-- `!important` is needed against the inline styles Shiki puts on its `<pre>`
+- The inline style Shiki puts on its `<pre>` sets only custom properties, so the `!important` box and font rules on that `<pre>` have no inline style to beat
 - Token backgrounds are forced transparent because the host's global Shiki rules would repaint them
 - The host styles every `pre` as a card; these rules undo that inside a code block
 

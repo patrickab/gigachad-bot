@@ -19,7 +19,7 @@ Facts:
 - The dependency group is read at import, so removing or renaming it breaks loading this module
 - Any failure of the fast path is logged and leads to the workspace agent, never to the user
 - The answering model sees the script, not the chart; without a script it only gets the trace count
-- The workspace agent keeps its own sandbox scope, so later requests in a chat revise the same plot file
+- The workspace agent keeps its own sandbox scope, so later requests in a chat that reach it revise the same plot file
 
 ## Directory
 

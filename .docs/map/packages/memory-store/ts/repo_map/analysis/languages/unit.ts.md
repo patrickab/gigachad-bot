@@ -45,14 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×16 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:82-103` |
-| [`directoriesAbove`](#interface-directoriesAbove) | function | ×4 | ×4 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:77-80` |
-| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:114-128` |
-| [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:105-112` |
+| [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` |
+| [`directoriesAbove`](#interface-directoriesAbove) | function | ×4 | ×4 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
+| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:120-134` |
+| [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:111-118` |
 
 <a id="interface-LanguageUnit"></a>
 
-**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:82-103` · interface · ×8 files · ×16 uses
+**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` · interface · ×8 files · ×17 uses
 
 ```ts
 export interface LanguageUnit
@@ -60,7 +60,7 @@ export interface LanguageUnit
 
 <a id="interface-directoriesAbove"></a>
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:77-80` · function · ×4 files · ×4 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×4 files · ×4 uses
 
 ```ts
 export function directoriesAbove(path: string): string[]
@@ -70,7 +70,7 @@ export function directoriesAbove(path: string): string[]
 
 <a id="interface-ImportResolution"></a>
 
-**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:114-128` · interface · ×3 files · ×3 uses
+**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:120-134` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ImportResolution
@@ -78,7 +78,7 @@ export interface ImportResolution
 
 <a id="interface-UnitQueries"></a>
 
-**`UnitQueries`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:105-112` · interface · ×1 files · ×1 uses
+**`UnitQueries`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:111-118` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface UnitQueries

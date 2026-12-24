@@ -19,7 +19,7 @@ Provides:
 Invariants:
 - Every route needs host access: factory actions run code on the host.
 - These routes keep no copy of the factory's records; elsewhere the backend does store factory data, such as overrules of its decisions and the state of previews.
-- Deleting a merged task checks first that its revert applies cleanly; a conflict refuses the delete before anything is removed.
+- Deleting a merged task checks first that its revert can run on the task's target; another checked-out branch, an open git operation, a conflict or uncommitted changes in the way refuse the delete before anything is removed.
 - The revert runs last: it rewrites the checkout, which reloads a dev server and would cut the request.
 
 State:

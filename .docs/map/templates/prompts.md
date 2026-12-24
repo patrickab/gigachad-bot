@@ -29,7 +29,7 @@ Prompts pull in shared passages by writing the passage's name in double braces, 
 | [`advisor.md`](prompts/advisor.md.md)                   | Chat prompt "Advisor": a blunt strategic critic that tests ideas and plans against evidence. |
 | [`article.md`](prompts/article.md.md)                   | Chat prompt "Concept - Article": writes a wiki-style reference article to keep and reread. |
 | [`concept-in-depth.md`](prompts/concept-in-depth.md.md) | Chat prompt "Concept - In-Depth": explains a topic as one continuous lesson from intuition to mastery. |
-| [`empty.md`](prompts/empty.md.md)                       | Chat prompt "&lt;empty prompt>": the choice to chat without any instructions. |
+| [`empty.md`](prompts/empty.md.md)                       | Chat prompt "&lt;empty prompt>": the choice to chat without instructions from a prompt. |
 | [`feynman.md`](prompts/feynman.md.md)                   | Chat prompt "Feynman": plays a sceptical student while the user explains a concept, to expose gaps. |
 | [`quick-overview.md`](prompts/quick-overview.md.md)     | Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic. |
 | [`tutor.md`](prompts/tutor.md.md)                       | Chat prompt "Tutor": guides a learner to the answer with one question and one hint per turn. |

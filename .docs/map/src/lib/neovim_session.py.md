@@ -2,7 +2,7 @@
 
 Runs the Neovim behind the app's embedded editor: its terminal, open documents, saving and merging
 
-Lets a user edit app documents in their own Neovim, shown in the browser as a terminal. Neovim works on private temporary copies, never on the real files, so every save passes through the app and is merged with edits an agent or another program made meanwhile. One session is one Neovim process with any number of open documents, among them a notebook shown as percent text (cells separated by `# %%`).
+Lets a user edit app documents in their own Neovim, shown in the browser as a terminal. The documents the app opens are private temporary copies (a notebook's text has only a virtual name), so their saves pass through the app and are merged with edits an agent or another program made meanwhile; a file the user opens with Neovim's own commands is the real one and is saved directly. One session is one Neovim process with any number of open documents, among them a notebook shown as percent text (cells separated by `# %%`).
 
 Consumes:
 - `nvim` on PATH and the user's own config directory; `is_neovim_installed` requires both
@@ -11,13 +11,13 @@ Consumes:
 - Three-way text merging, where a conflict takes the other side's text, and LaTeX source helpers that compute where a frame or image goes
 
 Provides:
-- `:w` stores the buffer merged with the current disk text, and writes nothing when that text is not UTF-8 or the merge fails
-- `set_text` brings outside edits into a buffer, hidden ones too, keeping the cursor and the user's unsaved edits
+- `:w` stores the buffer merged with the current disk text, or with the last text from `set_text` when the document has no file on disk, and writes nothing when the disk text cannot be read as UTF-8 or the merge fails
+- `set_text` brings outside edits into a buffer, hidden ones too, keeping the cursor and the user's unsaved edits, except that the outside text wins where both changed the same lines
 - Callbacks for yanks, selections, document switches, cell runs, leaving the editor and LaTeX forward search
-- Neovim's `+` and `*` registers backed by the caller's clipboard, falling back to the last copy on an error or after 15 s
+- With a `read_clipboard` callback, pastes from Neovim's `+` and `*` registers in normal and visual mode read the caller's clipboard, falling back to the last copy on an error or after 15 s
 
 Invariants:
-- A document's `base` is always the text Neovim and the stored file last agreed on: every merge starts from it
+- A document's `base` is always the text Neovim and the stored file last agreed on: a merge starts from it, except that `:w`, and a `set_text` that waited for a `:w`, start from the `base` captured before the wait
 - `set_text`, `rename` and `:w` of one document never overlap: each holds that document's lock
 - `connect` must run after `spawn`: document calls wait for the installed save hook and time out without it
 

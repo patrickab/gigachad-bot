@@ -8,7 +8,7 @@ Consumes:
 - The generated API schema for the answers of `/api/pi/memory/*`
 
 Provides:
-- The edit operations a batch may contain and the outcome of each
+- The edit operations the memory views send, a part of those the plugin accepts, and the outcome of each
 
 Invariants:
 - Edits are hand-written and must match what the memory plugin accepts: the relay takes them as free JSON

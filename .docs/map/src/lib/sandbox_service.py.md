@@ -2,7 +2,7 @@
 
 Runs agent tasks and scripts in an isolated sandbox and keeps each chat's workspace between runs.
 
-A chat's sandbox workspace is saved as a snapshot after every run and restored before the next. Each chat has one workspace per scope, a name that separates uses such as plotting from general work. Runner failures become a failed tool result instead of breaking the chat.
+A chat's sandbox workspace is saved as a snapshot after each run the runner returned and restored before the next. Each chat has one workspace per scope, a name that separates uses such as plotting from general work. Runner failures become a failed tool result instead of breaking the chat.
 
 Consumes:
 - The agent_sandbox package, through its adapter, which executes the runs
@@ -32,7 +32,7 @@ Facts:
 - A run whose runner raised (timeout, container error, bad manifest) leaves the active snapshot as it was; a run the runner returned with status `failed` carries a manifest, so its workspace becomes the active one
 - The active snapshot is read before the runner is called, so two processes running one scope both start from the same snapshot and the last to finish wins
 - The result lists at most 20 outputs, and inline text is cut at 8000 characters while the stored asset is whole
-- A plot.json in the workspace is attached as a chart to every run that has one
+- A plot.json in the workspace that holds a JSON object is attached as a chart to every returned run, also when an earlier run wrote it
 
 ## Directory
 

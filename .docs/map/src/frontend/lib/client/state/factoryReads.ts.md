@@ -2,7 +2,7 @@
 
 Shares the agent factory's lists of tasks, waves, plans and releases between views and keeps them current.
 
-Every read of the agent factory starts a process on the host, so views must not each read for themselves. Views asking for the same list share one value, one running read and one failure. A change notice from the factory leads to a new read only while a view showing the list is visible; the hook `hooks/useFactoryRead.ts` binds this to React.
+A read of the agent factory starts a process on the host, which the backend shares at most between equal reads that overlap, so views must not each read for themselves. Views asking for the same list share one value, one running read and one failure. A change notice from the factory leads to a new read only while a view showing the list is visible; the hook `hooks/useFactoryRead.ts` binds this to React.
 
 Consumes:
 - The factory's list actions, called through the backend

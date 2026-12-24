@@ -2,7 +2,7 @@
 
 Stores tool output that agent threads show to people only, such as widgets, notices and command output.
 
-Some output is meant for the user and would only fill the agent's context: long tool results, interactive widgets, workspace notices, commands the user ran. It is kept here beside the engine's transcript and pushed to open browsers. A part can be marked to reach the agent once, with the user's next message.
+Some output is meant for the user and would only fill the agent's context: long tool results, interactive widgets, workspace notices, commands the user ran. It is kept here beside the engine's transcript, and browsers that show the thread are told to load it. A part can be marked to reach the agent once, with the user's next message.
 
 Consumes:
 - Table `thread_ui_parts`, whose rows depend on a registered agent thread
@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - A thread's parts, oldest first, and the newest version of a widget
-- Parts waiting for the next send, each handed out exactly once
+- Parts waiting for the next send, each handed out once, and again only after a failed send gave it back
 - A stream of thread ids that got a part, on any backend worker
 
 Invariants:

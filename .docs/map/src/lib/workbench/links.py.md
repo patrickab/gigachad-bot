@@ -13,14 +13,14 @@ Provides:
 - Marking the links of relocated files so that each of their threads is told the new path
 
 Invariants:
-- Writers of one process take turns, because the very first write has no revision that would guard it
-- A write that conflicts with another process is redone on freshly read links, up to ten times, then raises `StorageConflictError`
+- Changes made through this file take turns within one process, because the very first write has no revision that would guard it; project renames and relocations (`lib/project_rename.py`) rewrite the links past that lock
+- A write that conflicts with another process is redone on freshly read links, ten attempts in all, then raises `StorageConflictError`
 
 State:
-- One user's links in `workbench/chats.json`: absolute path to active, linked and still-to-tell threads
+- One user's links in `workbench/chats.json`: absolute path or stored canvas key to active, linked and still-to-tell threads
 
 Facts:
-- The names say "session" for historical reasons; every id is an agent thread id
+- The names say "session" for historical reasons; an id is an agent thread id, or a Pi session id stored before chats were threads, which the routes replace once that session has an imported thread
 - A stored id may name a thread the user no longer owns or one that is gone: the routes check that, not this file
 - Reading a LaTeX project folder without a link can write: it takes over the links of the LaTeX files inside it once
 - A link stored as a bare thread id is still read and is rewritten in the current shape on its next change

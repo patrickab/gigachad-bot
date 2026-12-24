@@ -19,7 +19,7 @@ State:
 
 Facts:
 - Embedded cross-origin frames recolour only after the old snapshot covers them, because Chrome paints their updates while it holds the page
-- The colour change is applied later than the call when a switch is already running
+- With the reveal the colour change is applied later than the call, after any switch still running; the instant change is applied within the call
 
 ## Directory
 

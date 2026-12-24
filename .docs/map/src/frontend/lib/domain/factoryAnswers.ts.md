@@ -2,7 +2,7 @@
 
 Checks the agent factory's answers before views use them, turning an unknown shape into one problem line
 
-The factory is released separately from this frontend, so an answer can be newer or older than the code reading it. Every hook and tab that reads a factory answer, or a stored copy of one, passes it through this parser first; without it a changed shape would crash the rendering. It compares the version first, then walks the value against a table of expected fields.
+The factory is released separately from this frontend, so an answer can be newer or older than the code reading it. The hooks and tabs that read an answer of a supported action, or a stored copy of one, pass it through this parser first; without it a changed shape would crash the rendering. Answers of other actions, such as `waves.get`, `tasks.get` and `tasks.timeline`, are read unchecked. It compares the version first, then walks the value against a table of expected fields.
 
 Consumes:
 - The factory release's published answer types and its lists of roles, gate kinds and context parts

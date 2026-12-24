@@ -2,18 +2,18 @@
 
 Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data.
 
-Every stored document and asset has a path-like key. Building keys only here keeps readers, writers, renames and cleanup agreeing on where things are.
+Every stored document and asset has a path-like key. Shared prefixes and key builders keep readers, writers, renames and cleanup agreeing on where things are; the modules that store chats, notes, prompts and model settings add their own names to the prefixes.
 
 Consumes:
 - Key validation from the data store library
 
 Provides:
-- Namespace names and functions that build a key for each kind of stored item
+- Namespace names, and functions that build keys for project data, uploads, library PDFs, annotations and sandbox records
 - Parsing of sandbox record keys
 
 Invariants:
 - A slug, ID or name placed in a key is a single segment without separators
-- Keys identify stored records and never follow the layout of the local Documents folder
+- Keys identify stored records; a mirrored PDF or MinerU file lies in the local Documents folder at the path its key spells
 
 Facts:
 - Changing a namespace or layout orphans data already stored under it

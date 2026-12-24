@@ -26,7 +26,7 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 | -------------------------------------- | --- |
 | [`browser.ts`](platform/browser.ts.md) | The web-browser version of the platform layer, plus the notification and file-picker helpers the desktop app reuses. |
 | [`desktop.ts`](platform/desktop.ts.md) | The Linux desktop app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update. |
-| [`index.ts`](platform/index.ts.md)     | The one place frontend code asks for things that differ between the web browser and the Linux desktop app. |
+| [`index.ts`](platform/index.ts.md)     | The frontend's shared entry point for things that differ between the web browser and the Linux desktop app. |
 
 ## Imported by
 

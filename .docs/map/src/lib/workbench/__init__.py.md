@@ -1,8 +1,8 @@
 # `src/lib/workbench/__init__.py`
 
-Decides where workbench documents (LaTeX, Markdown, PDF, canvas) live on disk and moves them with their project.
+Decides where workbench documents (LaTeX, Markdown) live on disk and moves them with their project.
 
-The workbench is where a user edits a document beside a chat with an agent. Every kind has one folder in which its chats run, and every document a folder of its own inside its project's folder. Renaming a project has to move its folders of all kinds together, which happens here.
+The workbench is where a user edits a document beside a chat with an agent. Markdown, PDF and canvas chats run in one folder per kind, LaTeX chats in the folder of their LaTeX project, and every document stored here has a folder of its own inside its project's folder. Renaming a project has to move its folders of all kinds together, which happens here.
 
 Consumes:
 - The workbench root folder, handed in by the caller
@@ -10,15 +10,15 @@ Consumes:
 Provides:
 - The kind of a file by its suffix and the suffix of a new document
 - The path `<root>/<kind>/<slug>/<stem>/` for a document, refusing empty, nested or hidden names
-- A project's folders moved to a new name for all kinds, or not at all
+- A project's folders moved to a new name for all kinds, or none of them when moving one fails, unless putting a moved one back fails too
 
 Invariants:
 - `.tex` stays the first LaTeX suffix: a new document takes the first suffix of its kind
-- A failed project move puts back the folders already moved before it raises
+- A failed project move tries to put back the folders already moved before it raises; one that cannot be put back is only logged
 
 Facts:
-- Canvases have no file suffix, so asking for the suffix of a canvas raises `StopIteration`
-- PDFs are read where they are and canvases stay stored in the app: their kind folders only serve as working directories for chats
+- The suffix table here holds none for canvases, so asking for the suffix of a canvas raises `StopIteration`
+- PDFs and canvases stay where they are, a canvas in the app's storage or on disk: their kind folders only serve as working directories for chats
 - A destination folder left by a deleted project is removed only when it holds nothing but empty folders; anything else raises `FileExistsError`
 - The context manager for a new folder removes the topmost folder it created when its block fails, never one that existed before
 - Notebooks are a workbench chat kind but no document kind here

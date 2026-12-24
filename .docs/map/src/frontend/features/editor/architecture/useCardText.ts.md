@@ -8,6 +8,7 @@ Consumes:
 
 Provides:
 - One change with title and bullets together when focus leaves the card and either differs from the model
+- A count of the user's text edits, which lets the card grow; a model update, a click below the bullets or the clean-up on leaving does not count
 
 Invariants:
 - Typing touches only the drafts: saving a new node's title mid-edit would swap its id and drop the caret
@@ -15,9 +16,10 @@ Invariants:
 - The save reads drafts through refs, since a key handler can change them and blur in the same event
 
 State:
-- Title and bullet drafts and the pending caret position, per card
+- Title and bullet drafts, the edit count and the pending caret position, per card
 
 Facts:
+- The title is a wrapping field but one line in the model: a pasted line break becomes a space
 - Empty bullets and a leading dash or bullet sign are stripped on leaving
 - Enter on an empty bullet removes it and finishes the card
 - Focusing a new title is retried for a few frames, because React Flow keeps a new node hidden until it is measured and a hidden input refuses focus

@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Highlighted HTML, or an empty string until ready
-- Highlighted lines for growing code, or null until ready; a streamed block tokenizes each line once
+- Highlighted lines for growing code, or null until ready; a streamed block tokenizes each finished line once and its last line again with each change
 
 Invariants:
 - Results of superseded code are dropped

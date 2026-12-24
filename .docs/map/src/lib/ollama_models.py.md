@@ -2,7 +2,7 @@
 
 Makes the chat models installed in the local Ollama available to chats by registering them with Pi
 
-Chats reach every model through Pi (the coding agent whose logins and model list the app uses). This file asks Ollama which models are installed and writes the chat-capable ones into Pi's model configuration as the provider `ollama`. The completion gateway reloads that file, so a newly pulled model appears after the next sync.
+Chats reach models through a completion gateway that lists the models Pi knows (the coding agent whose logins and model list the app uses). This file asks Ollama which models are installed and writes the chat-capable ones into Pi's model configuration as the provider `ollama`. The completion gateway reloads that file, so a newly pulled model appears after the next sync.
 
 Consumes:
 - Ollama's HTTP API at the configured base URL: `/api/tags` for the list, `/api/show` for capabilities and context window
@@ -20,7 +20,7 @@ State:
 - Model details cached in memory by digest for the life of the process, since a digest's details never change
 
 Facts:
-- The sync blocks: backend start and `/api/models` wait for it, hence the 3 s timeout
+- The sync blocks its caller: `/api/models` waits for it, hence the 3 s timeout; backend start runs it in a worker thread and does not wait
 - With Ollama down the previously written models stay in the file; a model whose `/api/show` fails is dropped from it until a later sync
 - Models without the `completion` capability (embedding models) are left out
 - Thinking `off` is mapped to `none` because Ollama thinks unless told not to and Pi sends nothing for `off`

@@ -9,16 +9,22 @@ Consumes:
 
 Provides:
 - A function that returns the current model collection on every call
+- A `models.json` that becomes malformed after a load leaves the loaded models in place, with a warning in the log
 
 Invariants:
 - The model catalogue store is never written and never refreshed over the network: Pi itself keeps it current
 - `auth.json` is the only file written, on a token refresh under Pi's own file lock, so no Pi session loses a rotated token
 - The files' state is taken before the load, so that a change during it triggers a reload on the next call
+- The warning about a malformed file leaves out Pi's error text, which can quote the file and its API keys
 
 State:
 - One runtime, its file stamp and the running reload, in memory per created function
 
 Facts:
+- Pi reads a malformed `models.json` as an empty one without throwing, so a second runtime probes the file before each reload
+- While `models.json` is malformed, changes of the catalogue store are not loaded either
+- A `models.json` malformed at the first load still leaves only the built-in models, without a warning
+- The probe reads Pi's private `config`, since the public error also reports a single unusable provider, which Pi skips by itself
 - A failed start or reload rejects the call and is tried again by the next one
 - The stamp includes the inode, because a sync replaces a file by an atomic rename
 - An unreadable catalogue store counts as absent: Pi may be writing it, and the built-in catalogue still applies

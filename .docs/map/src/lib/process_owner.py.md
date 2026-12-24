@@ -1,6 +1,6 @@
 # `src/lib/process_owner.py`
 
-Makes sure programs the backend started never keep running after the backend itself has ended
+Ends programs the backend started and marked as its own, at its shutdown or at the next start after a crash
 
 The backend starts long-running programs such as notebook servers, Neovim and plugins, and those start others. Each gets a mark in its environment naming the backend process that owns it. At shutdown the backend kills what still carries its own mark, and at startup it kills what an earlier, crashed backend left behind.
 
@@ -12,7 +12,7 @@ Provides:
 - Killing of this process's leftovers and of processes whose owner no longer runs
 
 Invariants:
-- Every long-lived child must be started with the marked environment, otherwise it cannot be found later
+- A child is found here later only when it was started with the marked environment; terminal shells and preview processes are started without it
 - The owner is a pid plus its start time: a pid alone could be reused and name the wrong process
 - The calling process and its ancestors are never killed
 

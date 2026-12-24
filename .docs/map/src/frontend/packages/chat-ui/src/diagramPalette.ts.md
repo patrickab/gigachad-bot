@@ -2,7 +2,7 @@
 
 The app's dark and light colors as fixed RGB values for diagrams.
 
-Mermaid cannot parse the oklch colors of the app's palette, and the browser does not convert them when they are read back. Diagrams therefore use this hand-made copy.
+Diagrams use this hand-made copy instead of the oklch colors of the app's palette. The installed mermaid 13 takes plain oklch values too, but drops a color given as a CSS variable or with a calculation inside, as the palette's dark surfaces are written.
 
 Consumes:
 - The role colors in `palette.css`, copied by hand

@@ -2,7 +2,7 @@
 
 The page's one WebSocket for agent threads, carrying live events of every open thread and list changes.
 
-All watched threads share one connection. Each thread resumes from its own last event after a drop, so an interrupted connection does not reload its transcript.
+All watched threads share one connection. Each thread resumes from its own last event after a drop, so an interrupted connection reloads its transcript only when no event had arrived yet or the server refuses the cursor.
 
 Consumes:
 - The backend's `/api/threads/ws` frames and the engine's event cursors

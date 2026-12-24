@@ -17,22 +17,31 @@ Provides:
 - Exit 1 with the failed steps and the report path as last output lines, which is how the factory's supervisor learns of a failure
 
 Invariants:
-- Full and landed runs hold one lock, so two never overlap
+- Full and landed runs hold one lock, so two never overlap; the genai-host restart job does not take it
 - It re-runs itself in an environment of its own, which takes HOME, LANG, the two checkout paths, the SSH agent socket and, when set, XDG_STATE_HOME, PI_CODING_AGENT_DIR and MEMORY_STORE_ROOT from the calling shell and drops the rest
 - A PI_CODING_AGENT_DIR that is an agent session's private folder (<agent folder>/harness-bridge/launch/<id>/agent) becomes <agent folder> before anything uses it, else pi update would miss the user's packages
-- A deploy does not restart the Pi service itself, which holds running threads: it restarts its keeper, which replaces an older service once that is idle
+- A deploy does not restart the Pi service itself, which holds running threads: the genai-host job restarts its keeper, which replaces an older service once that is idle
 - The Python, frontend and C4 lockfiles of the commit to deploy equal the main checkout's, else the run stops before anything is switched; bun.lock is not compared
+- A backend or preview gate that does not come up is reported and the run goes on, failing at its end: the next run compares from the new HEAD and would take the areas behind it as unchanged
+- Only a full deploy and the genai-host restart job store failures as pending: runs of the after_land hook, an upstream's included, show theirs in their own output, and storing them would fail the next landed run again
 
 State:
 - Reports in the folder deploys of gigachad's state folder (XDG_STATE_HOME, default ~/.local/state)
 - Failures not yet told to anyone in deploy-failures.pending beside them
+- What is deployed is read from the production worktree's HEAD alone; no record says which areas were completed
 
 Facts:
+- Steps that still end the run after the production worktree moved, and so skip the areas behind them: the dependency steps, and a genai-host restart job that cannot be started
+- The start limit of the backend has to stay above what run-backend.sh may take: npm ci plus up to 30 s for each of three helper services
+- The start limit counts checks one second apart; a check against a port that is open but does not answer adds up to 2 s, so such a wait lasts longer than the limit says
+- A failed `systemctl restart` of the backend or the preview gate is reported as `failed deploy` with the command, not under the service's own step
 - A landed deploy takes everything between production's commit and origin/master, so earlier pushed work goes live with it
 - Uncommitted changes to tracked files in the production worktree fail a run that has something to deploy; a landed branch other than master is only pushed
 - The genai-host restart job starts from the user manager's environment, so the three folder variables are handed to it explicitly
-- A full deploy looks only at genai-host/ and deploy/addresses.json to decide on a genai-host restart (or at a changed Pi version or a dead service): a change only under packages/ does not request it
-- Runs for an upstream repository also store their failures as pending, including those they just reported from earlier runs
+- Both deploys request the genai-host restart by the mapping of changed files, which counts packages/ except the agent factory; a full deploy also requests it when the installed Pi version differs from the served one or genai-host is down
+- A request made while the restart job runs is taken as already pending, also when the job has restarted genai-host already and only waits for it
+- A full deploy does not promote the factory release, also when packages/agent-factory changed
+- A landed deploy promotes the factory release also while factory work runs, unlike the factory's own promote action
 - When the shared Python environment cannot start uvicorn, production installs its own with `uv sync --frozen`
 - Changed unit files are reported and deploy/install-systemd-service.sh has to be run by hand, except on a host that still has genai-host's unit under its former name, where the run installs the units
 

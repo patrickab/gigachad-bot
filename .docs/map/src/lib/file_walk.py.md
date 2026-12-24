@@ -24,7 +24,7 @@ Facts:
 - The combined expression drops pathspec's internal group name `ps_d`, which cannot repeat in one expression; a pathspec release that names groups differently makes compiling fail with `re.error`
 - `.gitignore` files above the listed folder are not read, so listing a subfolder can show files its repository ignores
 - Linked git worktrees below the listed folder are dropped because they repeat the clone; the listed folder itself may be one
-- Submodules stay listed: their `.git` file points into `.git/modules/`, not `.git/worktrees/`
+- Submodules stay listed while their `.git` file points into `.git/modules/`; a pointer with `/worktrees/` in it marks the folder as a linked worktree and drops it
 - The build output rule is repeated here against the scanned siblings to save a stat per entry; keep it in line with `latex.is_build_output`
 - Paths are sliced as strings because pathlib's `relative_to` was most of a listing's cost
 - Unreadable folders list as empty instead of raising

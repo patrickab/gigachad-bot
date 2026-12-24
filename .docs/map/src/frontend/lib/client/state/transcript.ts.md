@@ -8,7 +8,7 @@ Consumes:
 - Engine items and events, checkpoints, UI-only tool output and tool-server status lines
 
 Provides:
-- The same transcript whether items were read whole, streamed or delivered twice
+- The same items whether they were read whole, streamed or delivered twice, except the error notice of a failed turn, which its live event adds and no read brings back
 - Tool calls merged with their results and nested calls, and items carrying their turn's checkpoint
 - Unchanged items, and an unchanged item list, keep their identity, so views can memoize on them
 

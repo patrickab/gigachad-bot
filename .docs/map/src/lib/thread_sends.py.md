@@ -2,7 +2,7 @@
 
 Sends a user's message or harness command to an agent thread, first settling what must happen before its turn.
 
-Between the browser's send and the engine's turn, the app has things to settle: bring the thread's worktree up to date, tell the agent about a merge conflict, a new folder or a merge about to follow, hand over output of commands the user ran, and expand a called skill. This module adds these to the user's text in a fixed order and makes sure a failed send does not lose them. A harness command (such as compacting) only runs in the place the thread's next turn belongs. It also takes a message still waiting in the engine's queue back, as the user typed it. The thread routes use it; messages from the backend itself go to the engine directly.
+Between the browser's send and the engine's turn, the app has things to settle: bring the thread's worktree up to date, tell the agent about a merge conflict, a new folder or a merge about to follow, hand over output of commands the user ran, and expand a called skill. This module adds these to the user's text in a fixed order and, when the send fails, keeps the command output, the conflict and the note of a new worktree for the next one. A harness command (such as compacting) only runs in the place the thread's next turn belongs. It also takes a message still waiting in the engine's queue back, without the notes on a coming merge or a reading session; a called skill and command output stay in its text. The thread routes use it; messages from the backend itself go to the engine directly.
 
 Consumes:
 - The thread's factory workspace (its own git worktree), pending merge and planned turn, through `lib.thread_workspaces`
@@ -10,18 +10,19 @@ Consumes:
 - The engine: the skill library, the thread's status, the send and the command itself
 
 Provides:
-- The id of the turn the message started
+- The id of the turn the message started or went into
 - A refusal (`WorkspaceEnded`) when no turn may start now
 - Failures as the engine's and the factory's own exceptions
 - A queued message taken back, and the text of queued messages, without the notes on a coming merge or a reading session
 
 Invariants:
 - An expanded skill comes first in the message: the transcript folds a skill only at a message's start
-- A scheduled merge is paused right before a send into the worktree and always resumed after it: it then waits for the message's turn, or for its earlier turn when the send failed
+- A scheduled merge is paused right before a send into the worktree and resumed after it, also when the send failed, unless the worker dies in between: it then waits for the message's turn, or for its earlier turn when the send failed
 - The worktree is synced only when the message starts a turn there: a merge would change the folder under a running one
-- A message to a reading session leaves the merge and its follow-up untouched
+- A message to a reading session does not pause or delay a merge; the turn planned after a landing is dropped all the same
 - The note of a new worktree counts as told only after a send succeeded
 - A user's message takes the place of the turn that would wake the agent after a landing, even when the send is then refused
+- A take-back holds the thread's continuation lock from before the merge is paused until it is resumed; when a send or move keeps the lock, it is refused with the message still queued
 - Message and command start their turn while `lib.thread_workspaces` holds the thread in the place it chose
 - The agent's worktree request counts as done only after the send that carried it succeeded
 - A message whose workspace was parked meanwhile goes on in the one that follows; a command is refused after a release

@@ -45,7 +45,7 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`plan-state.ts`](plan/plan-state.ts.md)             | Records what happened to a plan (declared, landed, failed to land) and answers its current state. |
 | [`plan-store.ts`](plan/plan-store.ts.md)             | Creates and reads a plan's store, branch and specifications, and merges the target branch into the plan's branch. |
 | [`plan-views.ts`](plan/plan-views.ts.md)             | Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost. |
-| [`sync-facts.ts`](plan/sync-facts.ts.md)             | Decides whether a new target commit is safe to merge into running work, which files matter to it, and what to tell it. |
+| [`sync-facts.ts`](plan/sync-facts.ts.md)             | Works out which files of a target's new commits matter to running work, and what to tell the agent about them. |
 | [`target-sync.ts`](plan/target-sync.ts.md)           | Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks. |
 | [`work-graph.ts`](plan/work-graph.ts.md)             | Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress |
 

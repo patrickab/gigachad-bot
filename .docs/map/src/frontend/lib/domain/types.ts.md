@@ -21,7 +21,7 @@ Facts:
 - A plot tool's file (`.plot.json`) counts as a figure with any JSON object; another JSON file needs a list of traces and a layout
 - The text checks before parsing a JSON file are there because a large file would otherwise be parsed on every keystroke
 - A tool result carries no arguments or status: the browser keeps the arguments it has and derives the status
-- An attachment with `vaultPath` has no copy: it is read again on every send, and `missing` marks that this failed
+- An attachment with `vaultPath` has no copy: a send reads it again while it is active and not `missing`; `missing` marks a source that was not found, any other failed read keeps the last content
 - An agent tab may still name an old Pi session instead of a thread, until that session is imported
 - A tool call belongs to the assistant message it interrupted and is no turn of its own, which keeps pair positions and branches intact
 

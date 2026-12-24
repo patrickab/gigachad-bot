@@ -3,7 +3,7 @@
 Guesses the content type of a file from its name and lists which file endings count as images.
 
 Consumes:
-- Python's `mimetypes` registry, which decides for every type but PDF
+- Python's `mimetypes` registry, which decides for every ending it knows except PDF
 
 Provides:
 - A MIME type for any path, never an empty answer

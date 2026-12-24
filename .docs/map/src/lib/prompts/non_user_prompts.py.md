@@ -2,7 +2,7 @@
 
 System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
 
-Backend routes use these to get one structured artifact from a model. They are kept apart from the prompts a user picks in the chat, which `PromptStore` serves.
+The chat's built-in tools use these to get one structured artifact from a model, and the OCR route uses the text recognition one. They are kept apart from the prompts a user picks in the chat, which `PromptStore` serves.
 
 Provides:
 - A prompt that answers with one fenced `markmap` block of learning goals for study material

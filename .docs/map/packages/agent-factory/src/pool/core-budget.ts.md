@@ -5,7 +5,7 @@ Shares the machine's processor cores among heavy commands: each waits its turn, 
 Many agents and merges run tests on one machine at once; without a common budget they would slow each other down. There is no central scheduler: every waiting process looks at the shared bookings itself and starts once the common rule allows it. Test runs, gates (the checks before a merge) and the measured commands of agents pass through here.
 
 Consumes:
-- `<factory home>/machine.yaml` for the cores, the reserved cores, the size of a suite and how many suites run at once; read at every look
+- The machine-settings package for the cores, the reserved cores, the size of a suite and how many suites run at once; read at every look
 - Recorded sizes for checks and probes; suites and measurements take the configured suite size
 - The number of live browsers, counted as units of the browser control group
 - The measured runner, which records the wait and enforces the cores through a systemd user scope; where none can be started, the command runs without a limit
@@ -30,8 +30,7 @@ Facts:
 - Turns: checks first, then merges, then agents, the oldest first within each; a waiter that cannot start lets the next ones pass
 - After 10 minutes of waiting, nothing younger may start where that would delay the waiter
 - A nested command (`FACTORY_SLOT_HELD` set) runs at once, without a limit of its own, and its usage figures are all null
-- An invalid `machine.yaml` makes waiting and new commands fail, not fall back to the defaults
-- Defaults: all hardware threads, 4 reserved, 8 per suite, 2 suites
+- An invalid machine file makes waiting and new commands fail, not fall back to the defaults, which are the machine-settings package's
 - A request larger than the bookable cores is cut to them, so it does not wait forever
 - A booking belongs to a pid and its start time; whoever reads the bookings removes those of dead processes
 - A booking that starts at its first look is never seen as waiting: a waiter writes its file only after a look failed

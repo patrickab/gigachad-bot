@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Subscriptions to one session's events, or to the summaries, deletions and dialogs of all sessions
 - Replay from a cursor and live delivery without a gap or a duplicate, since the switch is one synchronous step
+- The cursor of now, from which a later subscription misses nothing appended after it was taken
 - The live values standing now, given to a session subscription right after its replay, also without a cursor
 - A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log (expired)
 
@@ -31,7 +32,7 @@ Facts:
 - A record torn by a crash is skipped on reading, and the next append starts on a fresh line
 - A deletion is stored only in the all-sessions file and removes the session's own file, so replaying a deleted session's scope gives nothing
 - Steps of a growing item are replayed one by one, not merged
-- Replay reads the scope's whole file into memory and appends are synchronous
+- Replay reads the scope's whole file into memory, except from the cursor of the last event, which reads no file; appends are synchronous
 - A sequence file whose content is no whole number of at least 0 makes opening the log fail; an empty one counts as 0
 
 ## Directory

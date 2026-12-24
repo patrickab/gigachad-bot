@@ -2,7 +2,7 @@
 
 Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder.
 
-All project reads and writes go through here, so slugs stay unique and parallel writers do not lose each other's changes. Renaming to another slug is handed to an injected rename function, and deleting a project reports what it held so shared data can be cleaned up afterwards.
+Projects are created, listed and changed through here, so slugs stay unique and parallel changes this store makes to one project's state do not lose each other. The project rename and the chat store, when it deletes a chat, write these documents themselves. Renaming to another slug is handed to an injected rename function, and deleting a project reports what it held so shared data can be cleaned up afterwards.
 
 Consumes:
 - The chat store and its JSON documents with revisions
@@ -23,7 +23,7 @@ State:
 - The catalog lives in one document in the chat namespace, each project's state in its own project.json there
 
 Facts:
-- Only project.json updates are retried; a conflicting catalog write raises to the caller
+- Only project.json updates are retried; a catalog write checks just the revision read right before it, so a catalog change made after the store read the catalog is overwritten without an error
 - The file list holds two shapes: a plain path, or an object with path and name
 - A project without a linked folder counts as linked to a folder whose name equals its slug
 - The lookup of states by slug reads projects of every user, unlike the store itself

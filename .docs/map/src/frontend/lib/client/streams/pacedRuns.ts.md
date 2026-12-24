@@ -2,7 +2,7 @@
 
 Paces a repeated read that change notices trigger: never two at once, and a rest between them.
 
-The agent factory sends a notice on every change, and each notice makes views read again. This helper keeps a burst of notices from becoming a burst of reads; the factory notice stream and the shared factory reads both use it.
+The backend sends a notice when the agent factory's state changes, up to twice a second, and each notice makes views read again. This helper keeps a burst of notices from becoming a burst of reads; the factory notice stream and the shared factory reads both use it.
 
 Consumes:
 - A run function that answers a promise when it started work, and undefined when it started none

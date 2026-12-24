@@ -6,7 +6,7 @@ Consumes:
 - Chat identifiers of the form `slug/filename` or a bare file name
 
 Provides:
-- The one place that knows how a project is encoded in a chat identifier
+- The rule for how a project is encoded in a chat identifier; the backend, the sidebar's project tree and the tab relocation each apply it on their own
 
 Invariants:
 - Building is the inverse of parsing: both must change together

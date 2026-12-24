@@ -2,7 +2,7 @@
 
 Stores questions agents put to the owner and decisions they took for them, and delivers the owner's replies.
 
-An ask is a question with at least two options that an agent wants the owner to decide; a decided entry is something an agent decided on the owner's behalf, which the owner can overrule once. The decision routes call this module to create, list, answer and overrule them, and it passes each reply on to the asking factory task or wave (a wave is a group of tasks). Decisions the factory itself keeps are merged into the list when a session is named.
+An ask is a question with at least two options that an agent wants the owner to decide; a decided entry is something an agent decided on the owner's behalf, which the owner can overrule once. The decision routes call this module to create, list, answer and overrule them, and it passes a reply on to the asking factory task or wave (a wave is a group of tasks) when the asker names one. Decisions the factory itself keeps are merged into the list when a session is named.
 
 Consumes:
 - PostgreSQL tables decision_asks, decided_entries and decision_overrules; they are host-wide and have no user column
@@ -16,7 +16,7 @@ Provides:
 Invariants:
 - An ask is answered at most once and an entry overruled at most once; the conditional UPDATE and the ON CONFLICT insert guard this against concurrent replies
 - Entry ids carry their origin as prefix: recorded: for stored entries, factory: for the factory's
-- Answers and corrections are passed on in the owner's words, no model rewrites them
+- The owner's own answers and corrections are passed on word for word, a chosen option as its label; no model call here rewrites them
 
 State:
 - Asks, recorded decisions and all overrules live in PostgreSQL; factory decisions stay in the factory and only their overrules are stored here

@@ -6,7 +6,7 @@ An agent reads a video through a Pi extension on the user's machine that turns a
 
 Consumes:
 - The app's file roots, which decide what folders may be written and create the files
-- The user's Pi extension `~/.pi/agent/extensions/video-paste.ts`, which lives outside this repository and defines the accepted formats and the folder
+- The user's Pi extension `~/.pi/agent/extensions/video-paste.ts`, which lives outside this repository; the accepted formats and the folder are set here and must be ones it recognises
 
 Provides:
 - A safe, timestamped mention path for a pasted video
@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - Only absolute, existing folders inside the file roots are written to
 - `.pi`, `.pi/pastes` and its `.gitignore` must not be symlinks, else the write could leave the folder
-- Pastes are never committed: a `.gitignore` of `*` lies beside them
+- A `.gitignore` of `*` is put beside the pastes so git leaves them out; one that is already there is kept as it is
 
 Facts:
 - The size limit is only declared here; `store_paste` does not check it, the caller has to

@@ -17,8 +17,9 @@ Provides:
 
 Invariants:
 - The opener plugin's own link handler stays off in Rust, or every external link opens twice
-- Mode and server origin are written only through `desktop_settings_set`, which restarts the app: code after a successful call must not be relied on, only a rejection comes back
-- The update check runs once per page load and only with a stored server origin, so a running turn is never interrupted later in the session
+- The page writes mode and server origin only through `desktop_settings_set`; the Rust side also stores the mode itself when its dev menu or error view switches to prod
+- `desktop_settings_set` answers success after asking for the app's restart, so code after a successful call must not be relied on
+- The update check runs once per page load and only with a stored server origin; the app relaunches when the download is done, without asking, also when the user has started working by then
 
 State:
 - Page zoom in localStorage under `page-zoom`, also changed by Ctrl+wheel

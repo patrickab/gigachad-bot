@@ -2,7 +2,7 @@
 
 The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone
 
-A canvas holds pages and images, pen strokes, text notes and live file windows. The desktop editor, PDF annotations, exports and the phone viewer all share this model, so a saved canvas reads the same everywhere. Edits travel to the server as single-entity changes instead of whole documents, and undo replays recorded per-entity differences onto whatever the document has become since.
+A canvas holds pages and images, pen strokes, text notes and live file windows. The desktop editor, PDF annotations, exports and the phone viewer all share this model; the editor gets a stored canvas already upgraded by the backend, while a canvas file on disk is upgraded here. Edits of a stored canvas travel to the server as single-entity changes instead of whole documents, a canvas file on disk is saved whole, and undo replays recorded per-entity differences onto whatever the document has become since.
 
 Consumes:
 - Saved canvas JSON of version 1, in the current shape or the older one with `pages`, `pdfEmbeds` and `imageEmbeds`
@@ -22,7 +22,7 @@ Invariants:
 Facts:
 - Invalid JSON or an unknown version loads as an empty canvas, which a caller cannot tell from a really empty one
 - A legacy stroke without an id gets a random one on each load, so parsing the same text twice gives different ids
-- Entities are compared by their JSON text: the same fields in another key order count as a change
+- Entities are compared as JSON values whatever their key order, because the server's log stores them as jsonb, which reorders keys
 - Turning a PDF window's page is navigation: history ignores it, and undoing another change keeps the current page
 - Frames are the artwork that gets rasterised into exports; attachments are live references
 

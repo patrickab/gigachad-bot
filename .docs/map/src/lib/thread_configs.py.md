@@ -2,7 +2,7 @@
 
 Stores each agent thread's role and the settings in which it differs from the defaults.
 
-genai-host, the service that runs the agents, combines this record with the role file and the defaults before every turn. The backend only stores the record and never works out the result itself.
+genai-host, the service that runs the agents, combines this record with the role file and the defaults before it passes a message, a command or injected text to a thread that runs no turn. The backend only stores the record and never works out the result itself.
 
 Consumes:
 - The thread ownership table: a thread must be registered before its record exists

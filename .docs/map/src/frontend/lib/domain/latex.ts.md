@@ -13,10 +13,10 @@ Provides:
 
 Facts:
 - A failed build can still carry a `pdf_path`: it is the newest PDF on disk, from an earlier build
-- A project's `root` is null when no rule found the file that builds; `candidates` then feed a picker
+- A project's `root` is null when no rule found the file that builds; for a `.tex` file `candidates` then feed a picker, for any other file they are empty
 - Positions use different bases: a source line is 1-based, the clicked `column` is a 0-based UTF-8 byte offset, not a character index
 - Pasting an image can rewrite other files: they are listed in `changed`, e.g. the root when `graphicx` was added
-- A null `theme` means the root is not a presentation
+- A null `theme` means the root uses none of the app's presentation template sets; a presentation with another theme gets null too
 
 ## Directory
 

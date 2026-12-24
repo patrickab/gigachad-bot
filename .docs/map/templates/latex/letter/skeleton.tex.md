@@ -2,7 +2,7 @@
 
 Starting document of a new German business letter: recipient, subject, greeting, text and closing.
 
-It becomes the main file of a new letter. Only the content is here; the look and the sender come from two option files beside it.
+It becomes the main file of a new letter. Beside the content it sets the font size, paragraph spacing and text margins; the rest of the look and the sender come from two option files beside it.
 
 Consumes:
 - The design in `layout.lco` and the sender in `sender.lco`

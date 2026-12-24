@@ -18,7 +18,7 @@ Invariants:
 - Every line label a lead can write must also be known to the function that strips leads
 
 Facts:
-- Paths are relative to the thread's working directory when inside it, else absolute
+- File, project and PDF text paths are relative to the thread's working directory when inside it, else absolute; a project's root file is relative to its folder, a canvas is only its file name, the template folder stays absolute
 - Stripping also removes such label lines a user typed at the start of a message
 
 ## Directory

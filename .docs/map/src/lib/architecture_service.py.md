@@ -2,7 +2,7 @@
 
 Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first.
 
-Diagram edits, hand edits of the source and file deletions all go through here, so nothing is saved that the diagram service refused. It reads the project's architecture files, lets the C4 service (the LikeC4 parser and layouter) apply the change, and commits the result.
+Diagram edits, hand edits of the source and file deletions made through the architecture routes all go through here, so none of them is saved when the diagram service refused it; a linked repository's files can also be saved as plain files, without this check. It reads the project's architecture files, lets the C4 service (the LikeC4 parser and layouter) apply the change, and commits the result.
 
 Consumes:
 - The C4 service for the edited sources, layouts and parse errors
@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Validated writes: operations are validated again on freshly read files before each retry
-- Refusals that name the file, the line and the element still referred to
+- Refusals of a strict change that name the file and line of the first parse error, and the element still referred to when it is a dangling reference
 
 Invariants:
 - Store reads, project checks and commits block, so they run off the event loop
@@ -20,7 +20,7 @@ Invariants:
 Facts:
 - New files, deletions, and files read but not changed are not revision-checked: two devices racing on those can overwrite each other, accepted because one user edits one workspace
 - After three lost races the storage conflict reaches the caller
-- An empty workspace is accepted only when the caller passes a project check
+- A change to a workspace that has no sources yet is accepted only when the caller passes a project check; deleting the last source needs none
 
 ## Directory
 

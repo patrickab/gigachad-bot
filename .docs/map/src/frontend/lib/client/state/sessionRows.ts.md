@@ -29,7 +29,6 @@ Facts:
 - The warm prompt-cache time is an estimate: 5 minutes after the last change
 - A thread can be marked read only after a list has shown it
 - Side-question forks never appear, the backend leaves them out
-- These lists are cached apart from those of `threadLists.ts`; both follow the same socket signal
 
 ## Directory
 

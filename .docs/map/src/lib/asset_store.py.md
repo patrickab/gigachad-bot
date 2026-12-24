@@ -18,7 +18,7 @@ Invariants:
 - Every logical path passes key validation
 
 Facts:
-- Never mirror inside a database transaction: it opens a connection of its own and then blocks on disk
+- Never mirror inside a database transaction: it opens a connection of its own when the asset came without its content, and then blocks on disk
 - Writes have no revision check: the last writer wins and the version goes up
 - Listing a prefix has directory semantics: `notes` never matches `notes-old/a.md`
 - Mirrored files get mode 0600

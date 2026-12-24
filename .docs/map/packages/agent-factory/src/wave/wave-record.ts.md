@@ -22,7 +22,7 @@ Invariants:
 - Pure: no I/O and no process state
 - A change to the fold or its shape must raise the fold version in wave-store.ts
 - An event of an unknown kind throws; a new kind needs a case in the fold even when it changes nothing
-- Once a wave's review began no task merge and no target sync may reach its branch until it builds or orchestrates again; the runner's own rebase still moves it
+- Once a wave's review began no task merge and no target sync may reach its branch until it builds or orchestrates again; the runner's own review and merge still move it when they bring the target in
 
 Facts:
 - Untold messages, contract changes and syncs are tracked by counts, so their order in the log must not change; handoffs are tracked by task key
@@ -139,7 +139,7 @@ Facts:
 | [`waveLanding`](#interface-waveLanding) | function | ×2 | ×2 | The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do… | `packages/agent-factory/src/wave/wave-record.ts:476-483` |
 | [`waveRests`](#interface-waveRests) | constant | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-record.ts:45` |
 | [`DEFAULT_THINKING`](#interface-DEFAULT_THINKING) | constant | ×1 | ×1 | The level of a wave whose declaration names none. | `packages/agent-factory/src/wave/wave-record.ts:87` |
-| [`WaveConflict`](#interface-WaveConflict) | type | ×1 | ×2 | A rebase onto the target that conflicted (`wave-review.ts`): the wave builds again with the task `key`, whose worktree… | `packages/agent-factory/src/wave/wave-record.ts:103` |
+| [`WaveConflict`](#interface-WaveConflict) | type | ×1 | ×2 | Bringing the target in conflicted (`wave-review.ts`): the wave builds again with the task `key`, whose worktree holds… | `packages/agent-factory/src/wave/wave-record.ts:103` |
 | [`activeStages`](#interface-activeStages) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:66-68` |
 | [`applyWaveEvent`](#interface-applyWaveEvent) | function | ×1 | ×1 | Applies one event to `fold` in place. | `packages/agent-factory/src/wave/wave-record.ts:348-470` |
 | [`gateStepPassed`](#interface-gateStepPassed) | function | ×1 | ×2 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/wave/wave-record.ts:328-330` |
@@ -440,7 +440,7 @@ The level of a wave whose declaration names none.
 export type WaveConflict
 ```
 
-A rebase onto the target that conflicted (`wave-review.ts`): the wave builds again with the task `key`,
+Bringing the target in conflicted (`wave-review.ts`): the wave builds again with the task `key`,
 whose worktree holds the wave's branch `head` merged onto the target's tip `onto` with the markers left
 (`wave-fixes.ts`). `files`: the conflicting paths.
 

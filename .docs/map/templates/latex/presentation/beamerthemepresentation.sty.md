@@ -13,14 +13,14 @@ Provides:
 - Speaker notes as hidden PDF annotations for presenter views
 
 Invariants:
-- The accent colour is set in one line, and everything that marks focus uses it
+- The accent colour is set in one line, and what a slide marks as its focus uses it; the current chapter in the agenda, on chapter slides and in the progress bar is set off in ink tones instead
 - Names starting with `\gc@` are internal; lengths starting with `\gc` and Beamer fonts are what a deck may tune
 
 State:
 - Agenda, chapter slides and progress bar read data of the previous LaTeX run, so several runs are needed until they are current
 
 Facts:
-- Colours are preceded by `\leavevmode` because a colour at the start of a table cell or top-aligned box pushes its baseline down
+- In `\hl`, `\muted`, `\subtle` and `\source` the colour is preceded by `\leavevmode` because a colour at the start of a table cell or top-aligned box pushes its baseline down; `\hd` and `\eyebrow` set theirs without it
 - The space before a note is removed, since it would shift centred content
 - Beamer's own table of contents is replaced: too many entries first drop the subsections, then shrink the agenda
 - The step rail advances one click per step, counted from the pauses before it, unless a fixed step is given

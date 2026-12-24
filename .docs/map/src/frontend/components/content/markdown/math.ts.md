@@ -8,6 +8,7 @@ Consumes:
 - Markdown source text, and the raw HTML nodes of the parsed tree
 
 Provides:
+- The rule which dollar closes a single-dollar formula, used by the message box's live math too
 - Escaping of single dollars that do not open or close a formula; `$$` is left to the math parser
 - `\( \)` and `\[ \]` rewritten to dollar delimiters
 - Dollar math inside raw HTML, such as table cells from document OCR, marked as code that KaTeX renders
@@ -18,6 +19,7 @@ Invariants:
 
 Facts:
 - A closing dollar must not be followed by a letter, digit or `_`, stricter than Pandoc, so `"$HOME" "$PATH"` stays text
+- A shell variable followed by a real formula in the same paragraph still pairs with that formula's closing dollar
 - Text between two HTML tags is skipped by the escaping, because the raw HTML plugin owns it
 - The HTML formulas survive the sanitizer because it keeps `language-*` classes
 - The delimiter rewrite changes text offsets, so block editing is switched off for sources that need it

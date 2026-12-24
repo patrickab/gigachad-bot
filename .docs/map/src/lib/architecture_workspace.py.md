@@ -22,7 +22,7 @@ Facts:
 - On disk every revision is checked before the first write, but the writes are not one transaction
 - The linked repository is used only once its `docs/architecture` directory exists; until then the database holds the workspace
 - Only files that existed in the snapshot are revision-checked; new files overwrite what appeared meanwhile
-- Deletions run after the write, one by one and unchecked; a leftover layout is harmless because nothing reads one without its view
+- Deletions run after the write, one by one and unchecked; a leftover layout is still read but has no effect as long as no view has its name
 - Tracked files deleted from disk are still listed by git and are filtered out
 
 ## Directory

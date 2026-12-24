@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Kernel listing, start, move and shutdown, plus the streaming proxy for browser traffic
-- The same failure types the in-process host raises, restored from the service's status codes
+- The same failure types the in-process host raises, restored from the service's status codes; a refusal with status 502, such as a failed `ipykernel` install, comes back as `UpstreamContractError`
 
 Invariants:
 - Its methods must stay in step with the in-process host and with the service's routes
@@ -20,7 +20,7 @@ State:
 Facts:
 - Moving a kernel or ending those below a path is only logged when the service is down, since its kernels end with it
 - Ending a single notebook's kernel does raise when the service is down
-- The kernel start timeout of 240 seconds must exceed the server start plus the `ipykernel` install
+- The kernel start timeout of 240 seconds is meant to cover the server start plus the `ipykernel` install, whose own limits add up to 260 seconds (two waits of 40 and one of 180)
 - A proxied answer of 502 or 503 is raised as a service failure instead of being passed through
 - Tests put an in-process host in place of the client
 

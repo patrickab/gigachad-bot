@@ -2,19 +2,19 @@
 
 Types of everything the agent factory answers, plus the shared cost, duration and wave stage texts of its views
 
-The agent factory runs coding agents on tasks, grouped into waves and plans; the frontend reads it through one call route of the backend. This file names its actions, answers and settings for all factory views. The formatters live here because the agent tab's code must not import the factory feature, yet both must show costs and times alike.
+The agent factory runs coding agents on tasks, grouped into waves and plans; the frontend calls its actions through one route of the backend. This file names its actions, answers and settings for all factory views. The formatters live here because the agent tab's code must not import the factory feature, yet both must show costs and times alike.
 
 Consumes:
 - The factory release's published answer types (committed copy in `lib/factory-answers`) for waves, plans, reviews, agents and their enumerations
 - The generated API schema for the backend's own routes: task diff and task preview
 
 Provides:
-- The list of action names a client may call on the factory
+- The list of action names the frontend's factory call accepts, kept by hand: it lacks some of the core's actions and names two the core does not have (`brainstorm.flush`, `sessions.cost`)
 - One wording for unknown numbers: views show `?`
 - The label of a wave's stage, with interruption and block reason
 
 Invariants:
-- Types the release publishes are aliased here, never copied; only what it does not publish is hand-written
+- Waves, plans, wave reviews and agents are aliases of the release's types, never copies; settings, review findings and merge results are hand-written although the release publishes types for them
 - Only types are imported from the factory package, so the bundle carries nothing of the release
 - A null or absent cost, time or token count means unknown and must never be shown as 0
 

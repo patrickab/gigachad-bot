@@ -9,10 +9,10 @@ Provides:
 - The prompt of the workbench role for PDFs
 
 Invariants:
-- The text file must exist and be named in the first message: the agent cannot read the PDF itself
+- The text file must exist and be named in the first message: the prompt tells the agent that it cannot read the PDF itself
 
 Facts:
-- The agent only reads: neither the PDF nor its text file may be changed
+- The prompt forbids changing the PDF or its text file, though the role has tools that write
 
 ## Directory
 

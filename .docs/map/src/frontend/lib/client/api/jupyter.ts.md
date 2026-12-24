@@ -13,7 +13,7 @@ Invariants:
 
 Facts:
 - Starting the kernel name that already runs reuses it; another name replaces the running kernel
-- Answers are not checked against the backend's schema: the domain types are kept by hand
+- The domain types come from the backend's schema, but the untyped calls only assert them: the compiler does not notice a route that answers another type
 - Shutdown succeeds whether or not a kernel runs
 
 ## Directory

@@ -2,12 +2,12 @@
 
 Makes Enter and Tab continue, nest and end markdown lists while the user types.
 
-The rules are computed on plain text, so ordinary textareas and the chat composer's CodeMirror editor behave the same. A ready key handler applies them to textareas.
+The rules are computed on plain text, so ordinary textareas and the chat composer's CodeMirror editor share them; in the composer Shift+Enter takes the part of Enter, which sends the message there. A ready key handler applies them to textareas.
 
 Provides:
 - Text edits (range, replacement, caret) for Enter, Tab and Shift+Tab, null when the caret is in no list item
 - A textarea key handler that reports whether it took the key
-- The end position of the n-th list item, ignoring items inside code fences
+- The end position of the n-th list item's first line, ignoring items inside code fences; the end of the text when there is no such item
 
 Invariants:
 - Enter acts only with the caret at the end of the line

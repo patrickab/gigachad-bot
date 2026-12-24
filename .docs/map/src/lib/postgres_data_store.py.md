@@ -2,7 +2,7 @@
 
 Stores a user's documents in PostgreSQL behind the app's file-like storage interface
 
-The app addresses documents by path-like keys through a storage contract, and this is its database implementation. Each store is bound to one signed-in user. Writes are versioned so that two devices editing the same document are noticed, and each write is entered in the change log.
+The app addresses documents by path-like keys through a storage contract, and this is its database implementation. Each store is bound to one user: the signed-in one, or the owner of a share link a guest opened. Writes are versioned so that two devices editing the same document are noticed, and each write is entered in the change log.
 
 Consumes:
 - The `documents` table, whose `sha256` column the database itself maintains

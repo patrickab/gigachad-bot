@@ -8,12 +8,12 @@ One JSON record per workspace in the factory home holds its state, and every ste
 
 ## Boundaries
 
-- May import base, pool, agents, task, wave and plan; those must not import it
+- May import base, pool, agents, task, central, wave and plan; those must not import it
 - Used by the factory's actions, Pi integration and views
 
 ## Where to change
 
-- Change what blocks a landing, or what happens right after the merge such as push and hook: `packages/agent-factory/src/workspace/workspace-land.ts`
+- Change what is checked or repaired before a landing's merge, how its commit message is found or how a refusal is told: `packages/agent-factory/src/workspace/workspace-land.ts`
 - Change when a repair task starts after a landing: `packages/agent-factory/src/workspace/workspace-full-run.ts`
 - Change what an agent is told about conflicts and merged changes during its turn: `packages/agent-factory/src/workspace/workspace-sync.ts`
 - Change when a turn may begin, or what a running turn keeps out: `packages/agent-factory/src/workspace/workspace-turns.ts`

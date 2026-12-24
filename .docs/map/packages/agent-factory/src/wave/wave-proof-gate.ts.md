@@ -7,10 +7,12 @@ A gate proof is a run of the repository's checks on the target branch's tip befo
 Consumes:
 - The proof runs and their results
 - The plan store's cross-repository dependencies, for a plan's wave
+- The wave records, for the commits their merges produced
 
 Provides:
 - Whether tasks may start: passed, still running, or failed with a detail that says what to do
 - A new proof event after moving the wave's branch to the target's current tip
+- Whether a wave's merge produced a commit, handed to the shared proof code that may not read wave records
 
 Invariants:
 - A wave without a proof counts as passed; so does one whose proof was flaky
@@ -19,6 +21,7 @@ Invariants:
 Facts:
 - Proving again reads the plan store's dependencies of now, not those stored on the wave's declaration
 - The new event carries no proof when the tip has no merge gates or a wave's merge produced it; a tip with a passed proof carries that proof
+- Only waves written to within 24 hours or still open are looked at for a merge commit
 
 ## Directory
 

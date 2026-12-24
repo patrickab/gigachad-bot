@@ -12,7 +12,7 @@ The app shell places it under everything, so it shows wherever no panel covers i
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`AmbientBackdrop.tsx`](ambient/AmbientBackdrop.tsx.md) | Draws the animated night ocean behind the whole app, or a plain grain when animation is turned off. |
+| [`AmbientBackdrop.tsx`](ambient/AmbientBackdrop.tsx.md) | Draws the animated night ocean behind the desktop UI, or in the dark theme a plain grain when animation is turned off. |
 
 ## Imports from
 
