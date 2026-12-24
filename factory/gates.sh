@@ -44,8 +44,8 @@
 #   same, it is skipped: a fix in the backend repeats no frontend test. A run narrowed to some tests has a scope of its
 #   own, so its pass never counts for the whole step. A step's test that starts to read a file outside its paths needs a
 #   line in `set_reached_steps`
-# - pytest runs on a worker per core but one (inside a factory test slot: on the slot's FACTORY_TEST_JOBS, vitest
-#   too), each with a database of its own. Flaky tests: failed pytest tests run once more, alone
+# - A test suite runs on at most 10 workers (`test_workers`; inside a factory test slot: on the slot's
+#   FACTORY_TEST_JOBS), each pytest worker with a database of its own. Flaky tests: failed pytest tests run once more, alone
 #   (`--last-failed`), vitest and bun retry a failed test once, a failed test file of a package runs once more, alone
 #   (`test_package`). What passes on the rerun passes the step, a `flaky:` line below the step's says so
 # - Postgres-backed tests run against a throwaway database (`gigachad_check_<random>`, dropped on exit) on the
@@ -619,10 +619,18 @@ step_types() {
     return "$status"
 }
 
+# How many workers a test suite runs on: a test slot's FACTORY_TEST_JOBS, else every core but one, at most 10. More
+# barely shorten a suite (pytest: 1:42 on 10, 1:24 on 19), and suites that run side by side overload the machine.
+test_workers() {
+    local cores
+    cores="$(nproc)"
+    printf '%s' "${FACTORY_TEST_JOBS:-$((cores > 10 ? 10 : cores > 2 ? cores - 1 : 1))}"
+}
+
 step_python() {
     local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache workers selection
     has_no_affected_test python ${#python_tests[@]} && return
-    workers="${FACTORY_TEST_JOBS:-$(($(nproc) > 2 ? $(nproc) - 1 : 1))}"
+    workers="$(test_workers)"
     if [[ -z $url && $dry_run -eq 0 ]]; then
         url="$(throwaway_database)"
         if [[ -n $url ]]; then
@@ -633,8 +641,7 @@ step_python() {
         fi
     fi
     cache="$(mktemp -d)"
-    # One worker per core but one, each on a database of its own (tests/conftest.py). The factory's merge queue runs
-    # one test suite per repository at a time, so it may take the machine.
+    # Each worker has a database of its own (tests/conftest.py).
     selection=("${python_tests[@]}")
     [[ $named_tests -gt 0 ]] || selection+=(-n "$workers" --dist loadfile)
     slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
@@ -662,8 +669,7 @@ step_frontend() {
     elif [[ $frontend_all -eq 0 ]]; then
         args+=(--changed "$base" --passWithNoTests)
     fi
-    # Beside other steps, vitest gets half the cores: oversubscribed, its tests hit their timeouts.
-    [[ ${#steps[@]} -gt 1 || -n ${FACTORY_TEST_JOBS:-} ]] && args+=(--maxWorkers="${FACTORY_TEST_JOBS:-50%}")
+    args+=(--maxWorkers="$(test_workers)")
     # A test that is slow on a loaded machine is not failing: 15 s instead of vitest's 5 s.
     [[ ${#steps[@]} -gt 1 ]] && args+=(--testTimeout=15000)
     (cd src/frontend && slot_run node_modules/.bin/vitest "${args[@]}")
@@ -704,7 +710,7 @@ run_package_tests() {
     [[ ${#files[@]} -gt 0 ]] || return 0
     if owns_its_checks "$dir"; then
         target="$dir:gates"
-        options+=(--parallel="${FACTORY_TEST_JOBS:-$(nproc)}")
+        options+=(--parallel="$(test_workers)")
     fi
     test_package "$target" "${options[@]}" "${files[@]}"
 }
