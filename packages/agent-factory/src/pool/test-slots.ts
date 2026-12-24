@@ -94,8 +94,8 @@ export async function slotWaitingFor(pids: readonly number[]): Promise<SlotName 
   return null;
 }
 
-/** `factory slot -- <command...>`: runs `argv` holding a slot (directly with `FACTORY_SLOT_HELD` set); its exit code. */
-export async function runInSlot(argv: string[], slots: SlotPool = slotPool()): Promise<number> {
+/** `factory slot -- <command...>`: runs `argv` in `cwd` (absent: the caller's) holding a slot (directly with `FACTORY_SLOT_HELD` set); its exit code. */
+export async function runInSlot(argv: string[], slots: SlotPool = slotPool(), cwd?: string): Promise<number> {
   let signal: NodeJS.Signals | null = null;
   let child: ReturnType<typeof Bun.spawn> | null = null;
   const forward = (received: NodeJS.Signals) => {
@@ -108,7 +108,7 @@ export async function runInSlot(argv: string[], slots: SlotPool = slotPool()): P
     const release = slots.held ? async () => {} : await takeSlot(slots, () => signal !== null);
     if (release === null) return 128 + (constants.signals[signal ?? "SIGTERM"] ?? 15);
     try {
-      child = Bun.spawn(argv, { stdio: ["inherit", "inherit", "inherit"], env: { ...process.env, ...(slots.held ? {} : slots.env) } });
+      child = Bun.spawn(argv, { cwd, stdio: ["inherit", "inherit", "inherit"], env: { ...process.env, ...(cwd === undefined ? {} : { PWD: cwd }), ...(slots.held ? {} : slots.env) } });
       await child.exited;
       if (child.exitCode !== null) return child.exitCode;
       const code = child.signalCode === null ? undefined : constants.signals[child.signalCode as NodeJS.Signals];

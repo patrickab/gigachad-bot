@@ -46,9 +46,9 @@ rm -rf "$2"`;
 
 /**
  * The longest temp dir under which every unix socket of a test fits its limit of 108 bytes, the closing NUL included.
- * The deepest one: `<temp dir>/ft-XXXXXX/factory-scenario-XXXXXX/agent/factory/pi-slots/<12 characters>/host/host.sock`.
+ * The deepest one: `<temp dir>/ft-XXXXXX/factory-scenario-XXXXXX/agent/factory/reading-folders/<12 characters>/host/host.sock`.
  */
-const MAX_TEMP_DIR_BYTES = 22;
+const MAX_TEMP_DIR_BYTES = 15;
 
 /** Makes the run's own folder, in `/tmp` when the temp dir's path is too long for the sockets below it. */
 function makeRunFolder(): string {

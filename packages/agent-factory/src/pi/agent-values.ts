@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { ARCHITECT_PLAN_ENV } from "../plan/architect.ts";
 import { ORCHESTRATOR_PLAN_ENV, ORCHESTRATOR_QUESTION_TASK_ENV, ORCHESTRATOR_WAVE_ENV, ORCHESTRATOR_WORKTREE_ENV } from "../wave/orchestrator.ts";
-import { REVIEW_DIFF_ENV } from "../task/reviewer.ts";
+import { REVIEW_DIFF_ENV, REVIEW_WORKSPACE_ENV } from "../task/reviewer.ts";
 import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE } from "../task/review-browser.ts";
 import { AGENT_ROLE_ENV, ROLES } from "../agents/agent-roles.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
@@ -38,6 +38,7 @@ export const AGENT_VALUE_NAMES: readonly string[] = [
   REVIEW_WAVE_ENV,
   REVIEW_TASK_ENV,
   REVIEW_PLAN_ENV,
+  REVIEW_WORKSPACE_ENV,
   REVIEW_DIFF_ENV,
   REVIEW_PREVIEW_URL_VALUE,
   REVIEW_BROWSER_SESSION_VALUE,

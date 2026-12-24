@@ -1,7 +1,7 @@
 /** The `insights` answer's pure core (`insights.ts`) over fixture waves: summaries, outliers, tasks, cache share, lanes, trend and the run-facts sections. */
 import { describe, expect, test } from "bun:test";
 import type { AgentType, CoderFigures, SessionFigures, WaveTableRow } from "../answers.ts";
-import type { LaunchFact, RunFacts } from "../base/run-facts.ts";
+import type { LaunchFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
 import { contextOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { errorsOf } from "./insights-errors.ts";
 import { specificationsOf } from "./insights-specs.ts";
@@ -167,6 +167,26 @@ describe("insightsOf", () => {
     expect(one.facts).toEqual({ covered: [], uncovered: ["w2"] });
     expect(one.runtime).toEqual({ waves: [{ wave: "w2", tag: "tag/w2", breakdown: null }], total: null });
     expect([one.errors, one.failures, one.specifications]).toEqual([null, null, null]);
+  });
+
+  test("folder waits per role: count, total, median, longest, the peak of the reading folders in use and their latest cap", () => {
+    const slotWait = (agent: string, endedAt: string, waitMs: number, folders?: RuntimeSpan["folders"]): RuntimeSpan => ({
+      wave: "w1", kind: "slot_wait", agent, startedAt: new Date(Date.parse(endedAt) - waitMs).toISOString(), endedAt, ...(folders === undefined ? {} : { folders }),
+    });
+    const spans: RuntimeSpan[] = [
+      slotWait("reviewer:w1", "2025-01-01T10:30:00.000Z", 9000, { inUse: 3, cap: 20 }),
+      slotWait("reviewer:w1", "2025-01-01T10:10:00.000Z", 1000, { inUse: 4, cap: 4 }),
+      slotWait("reviewer:w1", "2025-01-01T10:20:00.000Z", 2000),
+      slotWait("coder:id-a", "2025-01-01T10:05:00.000Z", 5000),
+      slotWait("coder:id-b", "2025-01-01T10:06:00.000Z", 7000),
+      { ...slotWait("scout:s1", "2025-01-01T10:07:00.000Z", 1000), kind: "agent" },
+      { ...slotWait("architect:p1", "2025-01-01T10:07:00.000Z", 1000), wave: "out-of-scope" },
+    ];
+    const answer = insightsOf({ scope: "wave", wave: wave("w1"), at: AT, facts: { ...EMPTY_FACTS, coveredWaves: ["w1"], spans }, failures: null });
+    expect(answer.folderWaits).toEqual({
+      reviewer: { waits: 3, totalMs: 12_000, medianMs: 2000, longestMs: 9000, peakInUse: 4, cap: 20 },
+      coder: { waits: 2, totalMs: 12_000, medianMs: 6000, longestMs: 7000, peakInUse: null, cap: null },
+    });
   });
 
   test("an empty scope all gives zero counts and null figures", () => {

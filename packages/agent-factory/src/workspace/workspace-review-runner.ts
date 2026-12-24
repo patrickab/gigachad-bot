@@ -1,7 +1,7 @@
 /**
  * `bun workspace-review-runner.ts <workspace id>`: the detached runner of one workspace review (`workspace-review.ts`
  * starts it).
- * - The factory reviewer (`runReviewer`) in a pi-slot of its own at the snapshot commit (`reviewSnapshotRef`), its diff
+ * - The factory reviewer (`runReviewer`) in a reading folder at the snapshot commit (`reviewSnapshotRef`), its diff
  *   against the workspace's base; the workspace's own worktree is never touched
  * - Its instruction carries the outside agent's brief (`briefInstruction`), asks for robustness and leaves the UI to the
  *   user: no preview runs here
@@ -25,7 +25,6 @@ import { runJob } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
 import { errorText } from "../base/util.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 import { runReviewer, verdictEnding, type ReviewerRun } from "../task/reviewer.ts";
 import { approvedFrom } from "../task/state.ts";
 import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
@@ -83,7 +82,7 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
   const agent = { tier, model: settings.models[tier], thinking: null };
   const log = (text: string) => console.error(text);
   const isThread = (await agentEngine(log)) !== null;
-  const slotRequest = { repo, checkout: { commit: snapshot }, owner: { kind: "workspace" as const, id: record.id }, child: false, cancelled: isStopping, saveDeadHolderWork: saveDeadTaskWork };
+  const slotRequest = { repo, commit: snapshot, owner: { kind: "workspace" as const, id: record.id }, child: false, cancelled: isStopping };
   return withRoleSlot(slotRequest, async (slot, folder) => {
     const map = await taskMap(folder, diff.paths);
     const instruction = [

@@ -17,15 +17,16 @@
  *   the prompt carries earlier verdicts and findings as text (`earlierVerdictLines`) and the contracts in full, and
  *   the thread answers with its handoff (`verdictEnding`)
  * - A review the runner's stop cut short records nothing
- * - Each run is in a pi-slot of the wave at the reviewed commit (detached) with the wave's `.deps` links, released
+ * - Each run is in a reading folder at the reviewed commit (detached) with the wave's `.deps` links, released
  *   after the run
  * - A task review starts no preview and records no UI checks; the final review (the fit pass) of a wave whose change
- *   touches the reviewed commit's `review_preview.user_visible` runs inside its slot between the preview's start and
- *   stop (`review-preview.ts`), checks the `ui` tests of all the wave's tasks and records them (`uiChecks`)
+ *   touches the reviewed commit's `review_preview.user_visible` runs in its own folder between the start and stop of
+ *   the preview, which runs in a borrowed one (`review-preview.ts`), checks the `ui` tests of all the wave's
+ *   tasks and records them (`uiChecks`)
  * - The final review's session holds no task review: on Pi as on the engine its prompt carries the earlier verdicts
  *   as text
  * - A due review records its round's `review_wait` span (contract run-facts): from the task's `reviewing` state entry
- *   to the review's start, before the reviewer waits for its slot (that wait is the reviewer's own `slot_wait`)
+ *   to the review's start, before the reviewer waits for its folder (that wait is the reviewer's own `slot_wait`)
  */
 import { join } from "node:path";
 import { compose, type ContextInputs } from "../agents/context-launcher.ts";
@@ -54,7 +55,6 @@ import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
 import type { NewWaveEvent, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 import { waveReviewsDir, appendWaveEvents, readWave, waveSlotDependencies } from "./wave-store.ts";
 import { stackOf, type TaskStates } from "./wave-tasks.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { previewInstruction, recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewRequest } from "./review-preview.ts";
 
@@ -133,8 +133,8 @@ type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "waveId" | "s
 
 /**
  * Resumes the reviewer session of `taskId` (the task under review, its change from `base` on; null: the wave's fit
- * pass, in the session of the wave's id), in a pi-slot at `commit`, on the prompt `prompt` builds for the slot's
- * folder, with `diff` behind `read_diff`: the same directory, model and tools at every resume. `preview` runs around
+ * pass, in the session of the wave's id), in a reading folder at `commit`, on the prompt `prompt` builds for
+ * that folder, with `diff` behind `read_diff`: the same directory, model and tools at every resume. `preview` runs around
  * the final review (`withWavePreview`). Null when cut short.
  */
 async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview: PreviewState | null) => Promise<ComposedPrompt>, review: { diff: TaskDiff; changed: readonly string[]; diffName: string; commit: string; base: string }, taskId: string | null, deps: ReviewEachDeps, preview?: ReviewPreviewInput): Promise<(WaveReviewerRun & { preview: PreviewState | null }) | null> {
@@ -150,7 +150,8 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   const tier = roleTier(settings, "reviewer");
   const agent = { tier, model: settings.models[tier], thinking: null };
   const { diff, changed, diffName, base } = review;
-  const slotRequest = { repo: fold.repo, checkout: { commit: review.commit }, dependencies: waveSlotDependencies(fold), owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled, saveDeadHolderWork: saveDeadTaskWork };
+  const reviewed = { repo: fold.repo, commit: review.commit, dependencies: waveSlotDependencies(fold) };
+  const slotRequest = { ...reviewed, owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled };
   const reviewIn = async (slot: PiSlot, folder: string, previewState: PreviewState | null) => {
     const composed = await prompt(folder, previewState);
     const previewValues = previewState?.isReady ? previewState.values : {};
@@ -158,7 +159,7 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
     return { ...run, preview: previewState };
   };
   const run = await withRoleSlot(slotRequest, (slot, folder) =>
-    preview === undefined ? reviewIn(slot, folder, null) : withWavePreview({ ...preview, changed, folder }, deps, (previewState) => reviewIn(slot, folder, previewState)),
+    preview === undefined ? reviewIn(slot, folder, null) : withWavePreview({ ...preview, ...reviewed, changed }, deps, (previewState) => reviewIn(slot, folder, previewState)),
   );
   if (run === null || run.status === "aborted") return null;
   return { ...run, verdict: run.status !== "ok" ? "failed" : approvedFrom(run.status, run.findings) ? "approved" : "rejected" };
@@ -254,11 +255,11 @@ export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiC
 
 /**
  * The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
- * on how all tasks fit together, the wave's whole change
+ * on how all tasks fit together, the wave's whole change at `commit`
  * (`diff`, against the target) behind `read_diff`; with the preview of the wave branch and the wave's UI checks when
  * its change is user-visible. Null when cut short.
  */
-export async function reviewFit(fold: WaveFold, input: { root: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
+export async function reviewFit(fold: WaveFold, input: { commit: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
   const isThread = (await agentEngine(deps.log)) !== null;
   // Its session holds no task review: the contracts in full.
   const contracts = await contractsSection(fold, null);
@@ -293,12 +294,10 @@ export async function reviewFit(fold: WaveFold, input: { root: string; round: nu
     ]),
   });
   deps.log(`fit pass, wave review round ${input.round}`);
-  // A role folder never has a branch checked out: the fit pass runs in a slot of its own at the review folder's HEAD.
-  const commit = await git(deps.exec, input.root, ["rev-parse", "HEAD"]);
   const reviewName = `wave-round-${input.round}`;
-  const { config } = await loadTaskFiles(deps.exec, input.root, commit);
+  const { config } = await loadTaskFiles(deps.exec, fold.repo, input.commit);
   const preview = { declaration: config.review_preview, waveId: fold.id, session: `review-${fold.id}-${input.round}`, screenshots: join(waveReviewsDir(fold.id), "screenshots", reviewName) };
-  const run = await runWaveReviewer(fold, prompt, { diff: input.diff, changed: input.diff.paths, diffName: reviewName, commit, base: input.diff.base }, null, deps, preview);
+  const run = await runWaveReviewer(fold, prompt, { diff: input.diff, changed: input.diff.paths, diffName: reviewName, commit: input.commit, base: input.diff.base }, null, deps, preview);
   if (run === null) return null;
   return { ...run, uiChecks: recordedUiChecks(run.preview, uiChecks, run.uiChecks) };
 }

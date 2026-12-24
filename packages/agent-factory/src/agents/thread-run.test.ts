@@ -13,7 +13,6 @@ import { stopProcesses } from "../base/spawn.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { caseDir, fakePiEngine, git, makeRepo, useCoreFixture, type FakePiEngine } from "../task/core-test-kit.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 import { sessionFile } from "./agent-runs.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
@@ -38,7 +37,7 @@ async function runScout(prompt: string, setUp: ScoutSetUp = {}) {
   const repo = makeRepo(true, "repo");
   setUp.repo?.(repo);
   const session = { dir: join(caseDir, "scout-session"), id: "scout-session-id" };
-  const request = { repo, checkout: { commit: git(repo, "rev-parse", "HEAD") }, owner: { kind: "scout" as const, id: SCOUT_ID }, child: false, session, cancelled: () => false, saveDeadHolderWork: saveDeadTaskWork };
+  const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: { kind: "scout" as const, id: SCOUT_ID }, child: false, session, cancelled: () => false };
   let slotDir = "";
   const launch = (slot: PiSlot): RoleLaunch => ({
     slot,

@@ -19,7 +19,7 @@ import { findWave, listWaves } from "../wave/wave-store.ts";
 import { computeWaveTable } from "../wave/wave-table.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
-import { contextOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
+import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { runtimeOf } from "./insights-runtime.ts";
 import { roundsOf, specificationsOf } from "./insights-specs.ts";
 import { readToolFailures, type ToolFailure } from "./tool-failures.ts";
@@ -85,6 +85,7 @@ export function insightsOf(input: InsightsInput): Insights {
     failures: failuresOf(input.failures),
     probes: probesOf(input.failures),
     waiting: waitingOf(waves),
+    folderWaits: folderWaitsOf(waves, facts),
     errors: errorsOf(waves, facts, input.scope),
     specifications: input.scope === "all" ? specificationsOf(waves, facts) : null,
   };

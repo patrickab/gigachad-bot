@@ -6,11 +6,11 @@
  * - Link: `<dir>/.deps/<repo dir name>`; `/.deps/` is in the dependent repository's common `info/exclude`, so the links
  *   are never dirty, committed nor cleaned by `git clean` without `-x` (the pi-slot reset keeps them explicitly)
  * - A checkout folder removed by hand is recreated on the next link: its stale worktree entry is pruned first
- * - `plan` is the plan name, never the store path
+ * - `plan` is the plan name, never the store path; the links alone say plan, repository and commit (`linkedDependencies`)
  */
 import { existsSync } from "node:fs";
-import { appendFile, mkdir, readdir, readFile, rm, symlink } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { appendFile, mkdir, readdir, readFile, readlink, rm, symlink } from "node:fs/promises";
+import { basename, dirname, join, relative } from "node:path";
 import type { WaveDependency } from "../answers.ts";
 import { git, primaryCheckout, removeWorktree } from "./git.ts";
 import { withLock } from "./lock.ts";
@@ -20,7 +20,8 @@ import { factoryHome } from "./settings.ts";
 const LINKS_DIR = ".deps";
 const EXCLUDE_ENTRY = `/${LINKS_DIR}/`;
 
-const planCheckoutsDir = (plan: string): string => join(factoryHome(), "deps", plan);
+const checkoutsDir = (): string => join(factoryHome(), "deps");
+const planCheckoutsDir = (plan: string): string => join(checkoutsDir(), plan);
 const checkoutPath = (plan: string, dependency: WaveDependency): string => join(planCheckoutsDir(plan), basename(dependency.repo), dependency.commit);
 const planLock = (plan: string): string => join(factoryHome(), "locks", `deps-${plan.replaceAll("/", "-")}`);
 
@@ -34,6 +35,16 @@ export async function linkDependencies(dir: string, plan: string, dependencies: 
   for (const dependency of dependencies) {
     await symlink(await ensureCheckout(plan, dependency), join(linksDir, basename(dependency.repo)));
   }
+}
+
+/** What `linkDependencies` linked into `<dir>/.deps/`, read back from the links; undefined when it holds none. */
+export async function linkedDependencies(dir: string): Promise<{ plan: string; dependencies: WaveDependency[] } | undefined> {
+  const linksDir = join(dir, LINKS_DIR);
+  const checkouts = await Promise.all((await listDirectory(linksDir)).map((name) => readlink(join(linksDir, name))));
+  if (checkouts.length === 0) return undefined;
+  const plan = relative(checkoutsDir(), dirname(dirname(checkouts[0]!)));
+  const dependencies = await Promise.all(checkouts.map(async (checkout) => ({ repo: (await primaryCheckout(runCommand, checkout)).primary, commit: basename(checkout) })));
+  return { plan, dependencies };
 }
 
 /** Removes every shared checkout of `plan` (git worktree remove in its repository, then the folder). */

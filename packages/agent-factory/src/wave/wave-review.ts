@@ -6,6 +6,8 @@
  *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
  *   wave branch's `review_preview` and its change against the target); its `review` event records its UI checks
  * - The suite runs after the approval, once, never before a review
+ * - The wave holds no pi-slot while its reviewer runs: the review folder is released before and taken again for the
+ *   suite, which runs only while the branch's tip is still the reviewed commit
  * - A wave with its closing minors task passes `reviewing` with its rebase and `merge_gates` only: no second closing
  *   task, and a final review only when a task no reviewer judged came after the last approval (a conflict or fix task)
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
@@ -117,6 +119,8 @@ export type ClosingMinorsTask = (fold: WaveFold, pending: readonly NewWaveEvent[
  * blocks, `gates`, and an orchestrated wave's orchestrator rules on it (`suiteFailed`). A wave whose plan wants its closing
  * minors task builds that first, untested; asked again after the suite, as the plan's other waves may have ended meanwhile. The gate event names the commit it passed on: the merge tests again only
  * another one.
+ * - The review folder is released before the reviewer runs: until `suite` holds it again, `root` is somebody else's
+ * - Null, so the step runs again from the rebase: cut short, or the branch moved off the reviewed commit
  */
 export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null> {
   const { id } = fold;
@@ -159,7 +163,8 @@ export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTas
     if (!isApproved && isFitPassWanted(fold, isUiCheckDue(waveConfig.review_preview, diff.paths))) {
       const round = fold.reviews.length + 1;
       log(id, `review round ${round}`);
-      const fit = await reviewFit(fold, { root, round, diff }, { ...reviewEachDeps, log: (text) => log(id, text) });
+      await releaseReviewSlot();
+      const fit = await reviewFit(fold, { commit: tip, round, diff }, { ...reviewEachDeps, log: (text) => log(id, text) });
       // Cut short: the step runs again (or the stage moved on, or the runner stops).
       if (fit === null) return null;
       const { sessionId, agent, verdict, status, findings, uiChecks, usage, wallMs } = fit;
@@ -176,7 +181,7 @@ export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTas
     if (closing !== null) return choice("building", null, `the plan's open minor findings: task ${closing.key} fixes them`, [...approval, ...closing.events]);
     // Recorded before the suite: a runner that stops in it does not review again.
     if (approval.length > 0 && (await appendWaveEvents(id, (now) => (now.stage === "reviewing" ? approval : null))) === null) return null;
-    return await suite(fold, root, tip, config, closingMinorsTask);
+    return await suite(fold, tip, config, closingMinorsTask);
   } catch (error) {
     return choice("blocked", "infra", `review: ${oneLine(errorText(error))}`);
   }
@@ -194,9 +199,20 @@ function rejecting(findings: readonly { severity: string }[]): string {
     .join(" and ");
 }
 
-/** The full suite (`merge_gates`) on the reviewed commit `tip`, then `merging`; a failure blocks the wave (`suiteFailed`). */
-async function suite(fold: WaveFold, root: string, tip: string, config: FactoryConfig, closingMinorsTask: ClosingMinorsTask): Promise<Chooser> {
+/**
+ * The full suite (`merge_gates`) in the review folder on the reviewed commit `tip`, then `merging`; a failure blocks the
+ * wave (`suiteFailed`). Null when cut short while queued for the folder, or when the branch is no longer at `tip`.
+ */
+async function suite(fold: WaveFold, tip: string, config: FactoryConfig, closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null> {
   const { id } = fold;
+  const slot = await holdReviewSlot(fold);
+  if (slot === null) return null;
+  const root = slot.dir;
+  const currentTip = await git(runner.run, root, ["rev-parse", "HEAD"]);
+  if (currentTip !== tip) {
+    log(id, `${fold.branch} moved from the reviewed ${tip} to ${currentTip}: reviewing again`);
+    return null;
+  }
   log(id, "gates");
   const gateRun = await runGates(config.merge_gates, {
     recordAs: { kind: "landing", wave: id, plan: fold.plan, task: null },

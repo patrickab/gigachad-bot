@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { readAgentRecords, sessionFile } from "./agent-runs.ts";
 import { caseDir, git, makeRepo, registeredRepo, restingTask, useCoreFixture } from "../task/core-test-kit.ts";
 import { runRoleChild, withRoleSlot } from "./role-child.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 
 useCoreFixture();
 
@@ -15,7 +14,7 @@ test(
     const repo = makeRepo(true, "repo");
     const caller = { kind: "wave" as const, id: "w1" };
     const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
-    const slotRequest = { repo, checkout: { commit: git(repo, "rev-parse", "HEAD") }, owner: caller, child: false, cancelled: () => false, saveDeadHolderWork: saveDeadTaskWork };
+    const slotRequest = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: caller, child: false, cancelled: () => false };
     await withRoleSlot(slotRequest, (slot) =>
       runRoleChild("reviewer", {
         slot,

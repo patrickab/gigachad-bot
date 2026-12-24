@@ -10,12 +10,11 @@ import { git, noted, until } from "../task/core-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
 import { runWave } from "./wave-runner.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState, TAG, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
 import { findWorkspace } from "../workspace/workspaces.ts";
 import { proofsOfCommit } from "./gates-prove.ts";
-import { waveCommitsRef } from "./wave-review.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { registerRepo } from "../base/settings.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -362,21 +361,46 @@ describe("the closing minors task of a plan's last wave", () => {
 });
 
 describe("the review folder is a pi-slot", () => {
-  test("the merge runs in the wave's slot on its branch, the fit pass in another slot at its HEAD; none stays held", async () => {
-    const seen = join(caseDir, "merge-folder");
-    const repo = await waveRepo(`gates: []\nmerge_gates:\n  - ["sh", "-c", "pwd > ${seen}; git symbolic-ref HEAD >> ${seen}"]\n`);
+  const suiteLog = () => join(caseDir, "suite-runs");
+  /** Each suite run as its folder, branch and commit. */
+  const suiteRuns = () => readFileSync(suiteLog(), "utf8").trim().split("\n").map((line) => line.split(" "));
+
+  /** A wave whose runner waits in its final review until `openReview`; `run` ends with the runner. */
+  async function waveInReview() {
+    const reviewGate = join(caseDir, "review-gate");
+    process.env.FAKE_REVIEW_GATE = reviewGate;
+    const repo = await waveRepo(`gates: []\nmerge_gates:\n  - ["sh", "-c", "echo $(pwd) $(git symbolic-ref HEAD) $(git rev-parse HEAD) >> ${suiteLog()}"]\n`);
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
-    await runWave(WAVE());
-    const wave = await getWave();
-    expect([wave.stage, wave.reviews.at(-1)?.verdict]).toEqual(["merged", "approved"]);
-    const [mergeDir, mergeHead] = readFileSync(seen, "utf8").trim().split("\n");
-    expect(mergeHead).toBe(`refs/heads/${BRANCH}`);
-    const fitSlots = (await lookPiSlots()).slots.filter(({ slot }) => slot.dir !== mergeDir);
-    expect(fitSlots).toHaveLength(1);
-    const fitDir = fitSlots[0].slot.dir;
-    expect([git(fitDir, "rev-parse", "HEAD"), git(fitDir, "rev-parse", "--abbrev-ref", "HEAD")]).toEqual([git(repo, "rev-parse", waveCommitsRef({ id: WAVE(), tag: TAG })), "HEAD"]);
+    const run = runWave(WAVE());
+    await until(() => noted("reviewing").length > 0);
+    return { repo, run, openReview: () => writeFileSync(reviewGate, "") };
+  }
+
+  test("none is held on the wave's branch while the reviewer runs; the suite then runs in one, on the branch at the reviewed commit", async () => {
+    const { repo, run, openReview } = await waveInReview();
+    const headsWhileReviewing = (await waveHeldSlots()).map((dir) => git(dir, "rev-parse", "--abbrev-ref", "HEAD"));
+    openReview();
+    await run;
+    expect(headsWhileReviewing).not.toContain(BRANCH);
+    const { fold } = await readWave(WAVE());
+    expect([fold.stage, fold.reviews.map((review) => review.verdict)]).toEqual(["merged", ["approved"]]);
+    const slotDirs = (await lookPiSlots()).slots.map(({ slot }) => slot.dir);
+    expect(suiteRuns()).toEqual([[expect.any(String), `refs/heads/${BRANCH}`, fold.reviews[0]!.commit]]);
+    expect(slotDirs).toContain(suiteRuns()[0]![0]!);
     expectLandedAsOne(repo, "init");
     expect(await waveHeldSlots()).toEqual([]);
+  }, 30_000);
+
+  test("a branch that moved during the review is reviewed again: the suite runs on the new tip only", async () => {
+    const { repo, run, openReview } = await waveInReview();
+    const reviewedTip = git(repo, "rev-parse", BRANCH);
+    waveCommit(repo, "d.txt", "d\n", "feat: add d");
+    const movedTip = git(repo, "rev-parse", BRANCH);
+    openReview();
+    await run;
+    const { fold } = await readWave(WAVE());
+    expect([fold.stage, fold.reviews.map((review) => review.commit)]).toEqual(["merged", [reviewedTip, movedTip]]);
+    expect(suiteRuns().map(([, , commit]) => commit)).toEqual([movedTip]);
   }, 30_000);
 });
 

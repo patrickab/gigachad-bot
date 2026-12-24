@@ -2,10 +2,10 @@
  * A wave's orchestrator: turns the wave's goal into its contracts and tasks. One Pi session per orchestrated wave, stored in the
  * wave's own directory (`orchestratorHome`), with the map of its goal (`goalMap`): the index with files ends its system
  * prompt, the full views of the directories the goal names go into the brief; resumed for every turn on that wave. The
- * wave's runner calls its turns one after another; the sessions of a plan's waves run side by side, each turn in a pi-slot
+ * wave's runner calls its turns one after another; the sessions of a plan's waves run side by side, each turn in a reading folder
  * of its own at the wave branch's tip as the turn starts (detached), released at the turn's end.
  * - Launched like the reviewer (`withRoleSlot`, `runRoleChild`): its tools and read-only guard come from `pi/reviewer-tool.ts`,
- *   switched by `ORCHESTRATOR_PLAN_ENV`; a folder it changed is put back and its turn is void; its slot links the
+ *   switched by `ORCHESTRATOR_PLAN_ENV`; a folder it changed is put back and its turn is void; its folder links the
  *   wave's cross-repository dependencies (`waveSlotDependencies`)
  * - An orchestrating turn's brief (`brief.md`) holds the documents its session starts from: the goal, the wave's tasks with
  *   their states, the plan document (`plans.get`'s text, fetched by the runner), the whole facts of the contracts the wave
@@ -69,7 +69,6 @@ import { FactoryError, short } from "../base/util.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 import type { Json, JsonSchema } from "harness-bridge";
 import { agentEngine } from "../base/engine.ts";
 import { askThread } from "../agents/thread-transcript.ts";
@@ -178,11 +177,11 @@ async function stackLines(fold: WaveFold): Promise<string[]> {
   return [`Its branch starts on a stack commit holding the changes of the waves ${tags}, not merged yet: their code is in its files, not in its history (git log shows one stack commit, none of their commits).`];
 }
 
-/** The free pi-slots now; the caller's own turn holds one of them. */
+/** The free pi-slots now. */
 export async function freeSlotLine(): Promise<string> {
   const { cap, slots } = await lookPiSlots();
   const heldCount = slots.filter((entry) => entry.owner !== null).length;
-  return `Free pi-slots: ${Math.max(0, cap - heldCount)} of ${cap} (your own turn holds one).`;
+  return `Free pi-slots: ${Math.max(0, cap - heldCount)} of ${cap}.`;
 }
 
 /** The started, unfinished tasks of the open waves on the wave's target. */
@@ -379,7 +378,7 @@ async function orchestratorAgent(fold: WaveFold): Promise<AgentLaunch> {
 }
 
 /**
- * One turn of the wave's orchestrator in its session, in a pi-slot at the wave branch's tip; `prompt` gets the session's
+ * One turn of the wave's orchestrator in its session, in a reading folder at the wave branch's tip; `prompt` gets the session's
  * folder and the map of the goal at the wave's base; `questionTask`: the task whose coder's question it answers; `subject`:
  * what it works on, recorded in its `orchestrator_launch`; `handoff`: how it ends on a thread, absent: with the closing.
  * Null when cut short.
@@ -399,7 +398,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const agent = await orchestratorAgent(fold);
     await appendWaveEvent(fold.id, { kind: "orchestrator_launch", agent, turn: turn.subject });
     const tip = await git(runCommand, fold.repo, ["rev-parse", `refs/heads/${fold.branch}`]);
-    const slotRequest = { repo: fold.repo, checkout: { commit: tip }, dependencies: waveSlotDependencies(fold), owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled, saveDeadHolderWork: saveDeadTaskWork };
+    const slotRequest = { repo: fold.repo, commit: tip, dependencies: waveSlotDependencies(fold), owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled };
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);
       const turnPrompt = await turn.prompt(folder, map);
@@ -429,7 +428,7 @@ export async function runOrchestrator(fold: WaveFold & { plan: string }, planDoc
   const briefFile = join(dir, "brief.md");
   const isGoalChanged = situation.before !== null && situation.before !== fold.goal;
   const opening = !isGoalChanged ? "A wave needs orchestrating" : `The goal of wave ${fold.tag} changed`;
-  // The brief names the turn's folder, known once its slot is.
+  // The brief names the turn's folder, known once it is leased.
   const prompt = async (folder: string, map: MapContext) => {
     const brief = await orchestratingBrief(fold, folder, map.inputs.mapViews, planDocument, situation);
     await writeFile(briefFile, brief.text);

@@ -24,6 +24,8 @@ import { addUsage, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
 
 export const VERDICT_TOOL = "submit_verdict";
 export const REVIEW_DIFF_ENV = "FACTORY_REVIEW_DIFF";
+/** The workspace a workspace's reviewer works for: the owner of the folders it borrows. */
+export const REVIEW_WORKSPACE_ENV = "FACTORY_REVIEW_WORKSPACE";
 /** How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). */
 export const STUB_PREFIX = "[reviewed]";
 const SEVERITIES: readonly Severity[] = ["blocker", "major", "minor"];
@@ -232,7 +234,9 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   await mkdir(input.dir, { recursive: true });
   const diffFile = join(input.dir, `${input.diffName}.diff.json`);
   await writeFile(diffFile, JSON.stringify({ paths: input.diff.paths, patch: input.diff.patch }));
-  const values = { ...input.values, [REVIEW_DIFF_ENV]: diffFile, FACTORY_BASE: input.base };
+  const { kind, id } = input.caller;
+  const workspaceValue: Record<string, string> = kind === "workspace" && id !== null ? { [REVIEW_WORKSPACE_ENV]: id } : {};
+  const values = { ...input.values, ...workspaceValue, [REVIEW_DIFF_ENV]: diffFile, FACTORY_BASE: input.base };
   const first = await runRoleChild("reviewer", { ...input, values });
   if (first === null) return abortedRun(input.agent);
   const firstOutput = runOutput(first);
@@ -288,6 +292,6 @@ function abortedRun(agent: AgentLaunch): ReviewerRun {
 export function gatesSection(gates: GateData[]): string[] {
   if (gates.length === 0) return [];
   const steps = gates.flatMap((gate) => [`### ${gate.argv.join(" ")}: passed in ${Math.round(gate.durationMs / 1000)}s`, "", "```", gate.outputTail.trim(), "```", ""]);
-  const once = "The tests above are not to be run again: your shell is for the code before the change, a search, or one test file to probe a suspected defect, through `factory slot -- <command>`, once.";
+  const once = "The tests above are not to be run again: your shell is for the code before the change, a search, or one test file to probe a suspected defect, once, through `factory borrow -- <command>` (your folder has no installed dependencies: it runs in a prepared one at the same commit).";
   return ["", "## The gates this state passed", "", ...steps, once];
 }

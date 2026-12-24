@@ -29,6 +29,7 @@ import type { AgentTable, FactoryTree, PlanState, StoredSettings, WaveView } fro
 import { lastFactoryState } from "./session-inbox.ts";
 import { handLockFile, lockFile, lockRunner } from "../base/lock.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
+import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { listTasks, type TaskRecord } from "./tasks.ts";
 import { stopWaveRunners, listWaves, planNameOf } from "../wave/wave-store.ts";
@@ -431,8 +432,8 @@ export function useCoreFixture(): void {
   beforeEach(() => {
     caseDir = join(scratch, `case-${++caseCount}`);
     mkdirSync(caseDir);
-    // Pi-slots as many as a test starts agents: a test runs the same on every machine.
-    Object.assign(process.env, { PATH: testPath, HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), FACTORY_PI_SLOTS: "64", ...GIT_ENV });
+    // Pi-slots and reading folders as many as a test starts agents: a test runs the same on every machine.
+    Object.assign(process.env, { PATH: testPath, HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), FACTORY_PI_SLOTS: "64", FACTORY_READING_FOLDERS: "64", ...GIT_ENV });
     // Starting a task needs a factory models list; a test that wants none removes it.
     mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
     // With the models of defaults.yaml: a task without models of its own runs on them.
@@ -468,14 +469,15 @@ export function makeCurrentRelease(commit: string): string {
   return root;
 }
 
-/** Stops the host of every pi-slot of the test's home: a host keeps the environment of the case that started it. */
+/** Stops the host of every pi-slot and reading folder of the test's home: a host keeps the environment of the case that started it. */
 export async function stopPiSlotHosts(): Promise<void> {
-  for (const { slot } of (await lookPiSlots()).slots) {
+  const folders = [...(await lookPiSlots()).slots, ...(await lookReadingFolders()).slots];
+  for (const { slot } of folders) {
     const holder = async () => {
       const pid = await lockRunner(slot.hostLock, slot.hostLock);
       return pid === null ? [] : [pid];
     };
-    await stopProcesses(holder, `the pi-slot host of ${slot.dir}`);
+    await stopProcesses(holder, `the host of ${slot.dir}`);
   }
 }
 

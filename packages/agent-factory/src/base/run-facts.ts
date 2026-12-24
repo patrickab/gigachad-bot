@@ -35,7 +35,11 @@ export type LaunchFact = {
   prices: TokenPrices | null;
 };
 
-export type RuntimeSpan = { wave: string; kind: SpanKind; agent: string | null; startedAt: string; endedAt: string };
+export type RuntimeSpan = {
+  wave: string; kind: SpanKind; agent: string | null; startedAt: string; endedAt: string;
+  /** On the `slot_wait` of a reading role: the reading folders in use (its own included) and the cap when it got its folder. */
+  folders?: { inUse: number; cap: number };
+};
 
 export type GateFact = {
   kind: GateKind; wave: string | null; plan: string | null; task: string | null;

@@ -3,12 +3,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, git, makeRepo, noted, useCoreFixture } from "./core-test-kit.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
-import { acquireSlot, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
+import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
+import { acquireReadingFolder } from "../pool/reading-folders.ts";
 import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";
 import { parseFindings, parseVerdict, reviewPatch, readReviewerOutput, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import type { Finding, UiCheck } from "../answers.ts";
-import { saveDeadTaskWork } from "./merge.ts";
 
 useCoreFixture();
 
@@ -84,15 +84,15 @@ const HOST_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;
 const FINDING: Finding = { file: "x.txt", line: 1, severity: "major", text: "x is wrong" };
 
-describe("role children in pi-slots, with the host's fake pi", () => {
+describe("role children in reading folders, with the host's fake pi", () => {
   let repo: string;
   beforeEach(() => {
-    process.env.FACTORY_PI_SLOTS = "4";
+    process.env.FACTORY_READING_FOLDERS = "4";
     repo = makeRepo(true, "repo");
   });
 
   const head = () => git(repo, "rev-parse", "HEAD");
-  const slotRequest = (owner: SlotOwner = { kind: "wave", id: "w1" }, cancelled = () => false, session?: { dir: string; id: string }) => ({ repo, checkout: { commit: head() }, owner, child: false, session, cancelled, saveDeadHolderWork: saveDeadTaskWork });
+  const slotRequest = (owner: SlotOwner = { kind: "wave", id: "w1" }, cancelled = () => false, session?: { dir: string; id: string }) => ({ repo, commit: head(), owner, child: false, session, cancelled });
   const reviewerLaunch = (slot: PiSlot, overrides: Partial<ReviewerLaunch> = {}): ReviewerLaunch => ({
     slot,
     dir: join(caseDir, "reviews"),
@@ -125,7 +125,7 @@ describe("role children in pi-slots, with the host's fake pi", () => {
       });
       const before = sessionText(session.dir, session.id);
       expect(JSON.parse(before.split("\n")[0]).cwd).toBe(sessionFolder(session));
-      const holder = (await acquireSlot({ repo, checkout: { commit: head() }, owner: { kind: "task", id: "other" }, prefer: undefined, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
+      const holder = (await acquireReadingFolder({ repo, commit: head(), owner: { kind: "wave", id: "other" }, stop: () => false }))!;
       expect(holder.slot.dir).toBe(slotA);
 
       let slotB = "";

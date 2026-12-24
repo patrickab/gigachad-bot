@@ -1,3 +1,4 @@
+/** The run-facts store (`run-facts.ts`): what is written comes back by wave and over all waves; each test has its own factory home. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -63,6 +64,15 @@ test("spec inputs of a plan id with a slash come back with all and with its wave
 
   expect((await readRunFacts("all")).specInputs.map((inputs) => inputs.plan)).toEqual([slashPlan]);
   expect((await readRunFacts({ wave: WAVE })).specInputs.map((inputs) => inputs.plan)).toEqual([slashPlan]);
+});
+
+test("a slot_wait span keeps its folders; a span line without the field reads as before", async () => {
+  const span = { wave: WAVE, kind: "slot_wait" as const, agent: "reviewer:x", startedAt: "2026-01-01T00:01:00Z", endedAt: "2026-01-01T00:02:00Z" };
+  const readingSpan = { ...span, folders: { inUse: 3, cap: 20 } };
+  await recordRunFact({ fact: "span", ...readingSpan });
+  await recordRunFact({ fact: "span", ...span });
+
+  expect((await readRunFacts({ wave: WAVE })).spans).toStrictEqual([readingSpan, span]);
 });
 
 test("an empty store answers empty lists", async () => {

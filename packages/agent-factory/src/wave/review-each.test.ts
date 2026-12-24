@@ -16,7 +16,7 @@ import { listTasks, lockTask, readTask, taskLockPath } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { WaveFold } from "./wave-record.ts";
 import { pokeWave, waveReviewsDir, appendWaveEvent, readWave } from "./wave-store.ts";
-import { lookPiSlots } from "../pool/pi-slots.ts";
+import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { reviewEachDeps } from "./wave-process.ts";
 import { runWave } from "./wave-runner.ts";
 import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState, taskId, useWaveFixture, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
@@ -155,13 +155,13 @@ describe("review per task", () => {
   test("a reviewer that changes its folder: put back, the task's own work untouched, its verdict void, the log names the file", async () => {
     await eachWave(["a"]);
     const { repo, branch } = (await listTasks())[0]!;
-    // Relative: the reviewer's cwd is its pi-slot.
+    // Relative: the reviewer's cwd is its reading folder.
     process.env.FAKE_REVIEW_WRITE = "edit.txt";
     const logged: string[] = [];
     const { fold } = await readWave(WAVE());
     expect(await reviewNext(fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: (text) => logged.push(text) })).toBe(true);
     expect([git(repo, "ls-tree", "--name-only", branch).includes("edit.txt"), git(repo, "show", `${branch}:a.txt`)]).toEqual([false, "a one"]);
-    const [reviewSlot] = (await lookPiSlots()).slots;
+    const [reviewSlot] = (await lookReadingFolders()).slots;
     expect(existsSync(join(reviewSlot!.slot.dir, "edit.txt"))).toBe(false);
     expect((await taskReviews()).map((review) => review.verdict)).toEqual(["failed"]);
     expect(logged.some((line) => line.includes("edit.txt") && !line.includes(caseDir))).toBe(true);
@@ -255,10 +255,9 @@ describe("the UI check is the final review's", () => {
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: a.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: a.id, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [nit], usage: NO_USAGE, wallMs: 1 });
     const { fold } = await readWave(WAVE());
     const withUiTests = { ...fold, tasks: fold.tasks.map((task) => ({ ...task, tests: [{ kind: "ui" as const, file: `src/${task.key}.tsx`, proves: `${task.key} shows` }] })) } as WaveFold;
-    const root = join(caseDir, "review-root");
-    git(repo, "worktree", "add", "--quiet", "--detach", root, BRANCH);
-    const diff = await treeDiff(reviewEachDeps.exec, root, fold.base, git(root, "rev-parse", "HEAD^{tree}"));
-    const run = await reviewFit(withUiTests, { root, round: 1, diff }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+    const reviewedCommit = git(repo, "rev-parse", BRANCH);
+    const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
+    const run = await reviewFit(withUiTests, { commit: reviewedCommit, round: 1, diff }, { ...reviewEachDeps, env: process.env, log: () => undefined });
     const prompt = noted<Call>("reviewed").find((call) => call.key === "wave")?.prompt ?? "";
     return { run, prompt };
   }

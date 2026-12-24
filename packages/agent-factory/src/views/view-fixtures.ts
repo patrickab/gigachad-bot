@@ -392,7 +392,7 @@ function launchFact(at: string, agent: string, role: AgentType, session: string,
 /**
  * Run facts of `factory/w1` only (`factory/w0` predates them), 10:00 to 10:30: the orchestrator works throughout, the
  * coder waits 1 min for a slot, works 10:05-10:25 under one rate-limit incident, its gate queues 1 min and runs 1 min,
- * the landing takes 2 min.
+ * the reviewer waits 30 s for the last free reading folder, the landing takes 2 min.
  */
 function insightRunFacts(): RunFacts {
   const coder = "coder:record0000-1111-4222-8333-944445555666";
@@ -407,6 +407,7 @@ function insightRunFacts(): RunFacts {
       { wave: WAVE_ID, kind: "agent", agent: `orchestrator:${WAVE_ID}`, startedAt: "2025-01-02T10:00:00.000Z", endedAt: "2025-01-02T10:30:00.000Z" },
       { wave: WAVE_ID, kind: "slot_wait", agent: coder, startedAt: "2025-01-02T10:04:00.000Z", endedAt: "2025-01-02T10:05:00.000Z" },
       { wave: WAVE_ID, kind: "agent", agent: coder, startedAt: "2025-01-02T10:05:00.000Z", endedAt: "2025-01-02T10:25:00.000Z" },
+      { wave: WAVE_ID, kind: "slot_wait", agent: `reviewer:${WAVE_ID}`, startedAt: "2025-01-02T10:26:00.000Z", endedAt: "2025-01-02T10:26:30.000Z", folders: { inUse: 20, cap: 20 } },
       { wave: WAVE_ID, kind: "landing", agent: null, startedAt: "2025-01-02T10:27:00.000Z", endedAt: "2025-01-02T10:29:00.000Z" },
     ],
     gates: [

@@ -1,6 +1,6 @@
 /**
- * Who starts a scout (`scoutCallerOf`): the owner of the pi-slot folder it is started in (a wave, a plan, a task), else
- * the calling session; with the store of its plan and the overrides of the wave whose models it runs on.
+ * Who starts a scout (`scoutCallerOf`): the owner of the folder it is started in, a reading folder (a wave, a plan) or a
+ * pi-slot (a task), else the calling session; with the store of its plan and the overrides of the wave whose models it runs on.
  * - Lives in wave/, not beside `agents/scouts.ts`: it reads task and wave records, which lie above agents
  * - A wave gone (removed) leaves its caller without plan or overrides
  */
@@ -8,7 +8,8 @@ import { sep } from "node:path";
 import type { WaveOverrides } from "../answers.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import { realPath } from "../agents/scouts.ts";
-import { lookPiSlots } from "../pool/pi-slots.ts";
+import { lookPiSlots, type SlotOwner } from "../pool/pi-slots.ts";
+import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { readTask } from "../task/tasks.ts";
 import { FactoryError } from "../base/util.ts";
 import type { WaveFile } from "./wave-record.ts";
@@ -26,9 +27,15 @@ async function waveOrUndefined(id: string): Promise<WaveFile | undefined> {
   });
 }
 
+/** Who holds the pi-slot or reading folder that `dir` lies in; nothing when it lies in none or in a free one. */
+async function folderOwner(dir: string): Promise<SlotOwner | null | undefined> {
+  const [piSlots, readingFolders] = await Promise.all([lookPiSlots(), lookReadingFolders()]);
+  return [...piSlots.slots, ...readingFolders.slots].find(({ slot }) => inside(dir, slot.dir))?.owner;
+}
+
 /** The caller of a scout started in `dir` (a real path), the store of its plan and the overrides of the wave whose models it runs on. */
 export async function scoutCallerOf(dir: string, origin: string | undefined): Promise<{ caller: AgentCaller; plan: string | null; waveOverrides: WaveOverrides | null }> {
-  const owner = (await lookPiSlots()).slots.find(({ slot }) => inside(dir, slot.dir))?.owner;
+  const owner = await folderOwner(dir);
   if (owner?.kind === "wave") {
     const wave = await waveOrUndefined(owner.id);
     return { caller: { kind: "wave", id: owner.id }, plan: wave?.declaration.plan ?? null, waveOverrides: wave?.declaration.overrides ?? null };

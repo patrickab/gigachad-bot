@@ -138,7 +138,7 @@ a model or the network.
   | Directory | Holds |
   | --- | --- |
   | `src/base/` | Helpers every area shares: util, locks, detached jobs (`job.ts`), commands, spawn, git, memory store, `factory.yaml`, settings and `Schema`, models, the card model (`card.ts`) |
-  | `src/pool/` | The machine-wide pools: the one pool, pi-slots and their host, test slots |
+  | `src/pool/` | The machine-wide pools: the one pool, pi-slots and their host, reading folders and the pi-slot they borrow, test slots |
   | `src/agents/` | What an agent starts with and what it costs: the role table, agent records, launch contexts (composing, records, map parts), prompts, the run of every read-only role child (`role-child.ts`), scouts, metrics, map use |
   | `src/task/` | One task: its state, record, round pipeline, gates, merge, merge queue, steps that need no wave, runner |
   | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, gate proofs, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
@@ -167,6 +167,8 @@ a model or the network.
     by an import's side effect, no dynamic import to dodge a cycle. A type a lower tier needs lives in the lowest tier
     that uses it
   - Not checked: tests, test kits, `src/test-preload.ts`, `src/scenarios/`, `scripts/`
+- A role that only reads gets its folder through `withRoleSlot` (`src/agents/role-child.ts`): a bare reading folder, never a
+  pi-slot. What needs installed packages there runs in `withBorrowedFolder` (`src/pool/borrowed-folder.ts`), for that call only
 - Wave code is split by concern; a change goes to the module of its concern (each module's header says which). The
   wave runner's stage modules (`src/wave/wave-process.ts`, `src/wave/wave-build.ts`, `src/wave/wave-review.ts`,
   `src/plan/plan-stage.ts`) are imported only by the runner, each other and tests, never by a namespace or domain

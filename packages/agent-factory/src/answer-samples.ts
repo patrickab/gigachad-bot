@@ -3300,6 +3300,24 @@ export const ANSWER_SAMPLES: {
         ]
       }
     },
+    "folderWaits": {
+      "coder": {
+        "waits": 1,
+        "totalMs": 60000,
+        "medianMs": 60000,
+        "longestMs": 60000,
+        "peakInUse": null,
+        "cap": null
+      },
+      "reviewer": {
+        "waits": 1,
+        "totalMs": 30000,
+        "medianMs": 30000,
+        "longestMs": 30000,
+        "peakInUse": 20,
+        "cap": 20
+      }
+    },
     "errors": {
       "rows": [
         {

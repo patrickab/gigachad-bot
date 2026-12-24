@@ -9,7 +9,7 @@
  *   the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
  *   record's `thread` is asked outside its conversation (harness-bridge `btw`) while its context is still cached; else
- *   the committer writes it from the diff in a slot of its own at a snapshot commit. The cost goes to `costs`
+ *   the committer writes it from the diff in a reading folder at a snapshot commit. The cost goes to `costs`
  * - A landing on the repository's default branch gets a changelog entry: the record's `changelog` (the workspace's agent wrote
  *   it), without one whoever is asked for the message writes it, for `changelog: true` even when the message was agreed
  * - A refusal leaves the work's files as they were but for the gates' repairs (committed onto the branch) and
@@ -37,7 +37,7 @@ import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
 import { pushLanded, startLandHook } from "../task/land-hook.ts";
 import { runGates } from "../task/gates.ts";
-import { mergeTask, saveDeadTaskWork, type MergedTask, type MergeResult } from "../task/merge.ts";
+import { mergeTask, type MergedTask, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
 import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireTargetBranch, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
@@ -256,7 +256,7 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
   const snapshot = await snapshotCommit(runCommand, root, "factory: the workspace's change for its commit message");
   const caller = workspaceCaller(record.id);
   const settings = resolveSettings([await loadSettings(record.repo)]);
-  const slotRequest = { repo: record.repo, checkout: { commit: snapshot }, owner: caller, child: true, cancelled: () => false, saveDeadHolderWork: saveDeadTaskWork };
+  const slotRequest = { repo: record.repo, commit: snapshot, owner: caller, child: true, cancelled: () => false };
   const run = await withRoleSlot(slotRequest, (slot) =>
     writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, diff, settings, log: (text) => console.error(text), cancelled: () => false }),
   );

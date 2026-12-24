@@ -186,6 +186,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
         PI_CODING_AGENT_DIR: agent,
         PI_OFFLINE: "1",
         FACTORY_PI_SLOTS: "64",
+        FACTORY_READING_FOLDERS: "64",
         GIT_CONFIG_GLOBAL: "/dev/null",
         GIT_AUTHOR_NAME: "test",
         GIT_COMMITTER_NAME: "test",

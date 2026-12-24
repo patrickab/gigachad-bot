@@ -31,6 +31,7 @@ const ALLOWED = [
   "sed -n '1,20p' src/a.ts",
   "bun test src/a.test.ts 2>&1 | tail -5",
   "factory slot -- bun run types > /dev/null",
+  "factory borrow -- bun run types > /dev/null",
   "FOO=1 timeout 60 bun test src/a.test.ts",
 ];
 

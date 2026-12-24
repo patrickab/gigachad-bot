@@ -33,7 +33,7 @@ export let stopping = false;
 /** Aborted when the runner stops: the launch of a task in progress is undone, no further one starts. */
 export const stopped = new AbortController();
 
-/** The lease of the wave's review folder while the wave reviews or merges. */
+/** The lease of the wave's review folder; null while the wave's reviewer runs (`review`) and outside reviewing and merging. */
 let reviewLease: SlotLease | null = null;
 
 export function log(id: string, text: string): void {
@@ -90,7 +90,7 @@ export async function moveStage(fold: WaveFold, from: WaveStage, choose: Chooser
 }
 
 /**
- * `detail` as the stage event stores it: no path (invariant 10). The review folder is named by its wave, a path in
+ * `detail` as the stage event stores it: no path (invariant 10). The held review folder is named by its wave, a path in
  * the repository is made relative, any other absolute path is `<path>`; the text with its paths goes to the log.
  */
 function pathFree(declaration: WaveDeclaration, detail: string): string {
@@ -114,12 +114,12 @@ export async function targetConfig(declaration: WaveDeclaration, root: string) {
 
 /**
  * The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the
- * runner stops while queued. A rebase a dead run left in progress is aborted. No agent runs in it. Its gates see the
+ * runner stops or the step is cancelled while queued. A rebase a dead run left in progress is aborted. No agent runs in it. Its gates see the
  * wave's cross-repository dependencies.
  */
 export async function holdReviewSlot(fold: WaveFold): Promise<PiSlot | null> {
   if (reviewLease !== null) return reviewLease.slot;
-  const lease = await acquireSlot({ repo: fold.repo, checkout: { branch: fold.branch }, dependencies: waveSlotDependencies(fold), owner: { kind: "wave", id: fold.id }, stop: () => stopping, saveDeadHolderWork: saveDeadTaskWork });
+  const lease = await acquireSlot({ repo: fold.repo, checkout: { branch: fold.branch }, dependencies: waveSlotDependencies(fold), owner: { kind: "wave", id: fold.id }, stop: () => stopping || runner.cancelled, saveDeadHolderWork: saveDeadTaskWork });
   if (lease === null) return null;
   reviewLease = lease;
   await abortLeftoverRebase(runner.cleanup, lease.slot.dir);

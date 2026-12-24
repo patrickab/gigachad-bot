@@ -19,8 +19,11 @@ hooks:
   after_merge: []
 # A `gates` command waits for a slot of the machine's gates queue (FACTORY_GATE_SLOTS, default 3 per 16 GB of memory).
 # Every other gate command takes one of its test slots (FACTORY_SLOTS, default cores / 4 - 1, at least 1) and gets FACTORY_TEST_JOBS =
-# cores / slots as its parallelism; hooks take none. Run tests by hand with `factory slot -- <cmd>`.
-# Agents run in pi-slot folders, at most FACTORY_PI_SLOTS across all repositories (default by memory: 2 below 24 GB, 10 below 48 GB, else 40).
+# cores / slots as its parallelism; hooks take none. Run tests by hand with `factory slot -- <cmd>`,
+# from a reading role's folder with `factory borrow -- <cmd>`.
+# Coders, workspaces and a wave's rebase, suite and merge run in pi-slot folders, prepared by after_create: at most FACTORY_PI_SLOTS
+# across all repositories (default by memory: 2 below 24 GB, 10 below 48 GB, else 40). Roles that only read (reviewer, orchestrator,
+# architect, scout) get bare folders without after_create: at most FACTORY_READING_FOLDERS (default 4, 20, else 60).
 # gates: after every turn of a wave's task and at every task's merge
 # (see gates_at_task_merge).
 # Fast checks only: lint, types, format.

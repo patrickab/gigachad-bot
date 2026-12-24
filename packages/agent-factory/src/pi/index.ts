@@ -51,7 +51,7 @@ export default function (pi: ExtensionAPI) {
   const supervisor = createSupervisorSession(pi, task.scouts);
   const workspace = createWorkspaceSession();
   task.registerTools();
-  // The holder of an app is its agent's pi-slot folder, which only a factory pi has.
+  // The holder of an app is its agent's pi-slot or reading folder, which only a factory pi has.
   if (isFactoryPi()) registerAgentTools(pi, ["app", "browser"]);
 
   pi.registerCommand("factory", {

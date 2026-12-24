@@ -1,12 +1,13 @@
 /**
  * The per-role sections of the `insights` answer (contract insights-sections): context cost, tool input share,
- * orchestration overhead, effective parallelism and waiting share, each a pure function over the scope's waves.
- * - Read the waves' tables (`InsightWave` of `insights.ts`) and, for launch composition, the run facts' launches
+ * orchestration overhead, effective parallelism, waiting share and folder waits, each a pure function over the scope's waves.
+ * - Read the waves' tables (`InsightWave` of `insights.ts`), for launch composition the run facts' launches and for
+ *   folder waits their `slot_wait` spans
  * - Launch facts count only when their wave is a scope wave that the run facts cover (`coveredWaves`)
  * - Null means unknown, never 0; a role without a row that carries the figure a section needs is left out of it
  */
-import { CONTEXT_PART_KINDS, type AgentType, type ContextPartKind, type LaunchComposition, type OrchestrationOverhead, type ParallelismInsight, type RoleContext, type RoleWaiting, type ToolInputShare, type WaveParallelism, type WaveTableRow } from "../answers.ts";
-import type { LaunchFact, RunFacts } from "../base/run-facts.ts";
+import { CONTEXT_PART_KINDS, type AgentType, type ContextPartKind, type FolderWaits, type LaunchComposition, type OrchestrationOverhead, type ParallelismInsight, type RoleContext, type RoleWaiting, type ToolInputShare, type WaveParallelism, type WaveTableRow } from "../answers.ts";
+import type { LaunchFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
 import { fiveNumbers, known, sumKnown } from "../agents/metrics.ts";
 import type { InsightWave } from "./insights.ts";
 
@@ -73,6 +74,29 @@ export function waitingOf(waves: readonly InsightWave[]): Partial<Record<AgentTy
     const top = shared.toSorted((first, second) => second.share - first.share).slice(0, TOP_WAITING_AGENTS);
     return { waitingMs, wallMs, share: wallMs === 0 ? null : waitingMs / wallMs, top };
   });
+}
+
+/** Per role, how long its launches waited for their folder and, for a reading role, how full the reading folders were. */
+export function folderWaitsOf(waves: readonly InsightWave[], facts: RunFacts): FolderWaits {
+  const scopeWaves = new Set(waves.map((wave) => wave.id));
+  const slotWaits = facts.spans.filter((span) => span.kind === "slot_wait" && span.agent !== null && scopeWaves.has(span.wave));
+  const waitsByRole = Map.groupBy(slotWaits, (span) => span.agent!.split(":")[0] as AgentType);
+  return Object.fromEntries([...waitsByRole].map(([role, spans]) => [role, roleFolderWaits(spans)]));
+}
+
+function roleFolderWaits(spans: readonly RuntimeSpan[]): NonNullable<FolderWaits[AgentType]> {
+  const waitsMs = spans.map((span) => Date.parse(span.endedAt) - Date.parse(span.startedAt));
+  const summary = fiveNumbers(waitsMs)!;
+  const oldestFirst = spans.toSorted((first, second) => Date.parse(first.endedAt) - Date.parse(second.endedAt));
+  const folders = oldestFirst.flatMap((span) => span.folders ?? []);
+  return {
+    waits: spans.length,
+    totalMs: waitsMs.reduce((sum, waitMs) => sum + waitMs, 0),
+    medianMs: summary.median,
+    longestMs: summary.max,
+    peakInUse: folders.length === 0 ? null : Math.max(...folders.map(({ inUse }) => inUse)),
+    cap: folders.at(-1)?.cap ?? null,
+  };
 }
 
 function scopedRows(waves: readonly InsightWave[]): ScopedRow[] {

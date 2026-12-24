@@ -140,7 +140,7 @@ flowchart LR
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
-  - Test steps run through `factory slot -- <command>` when the `factory` command has `slot` and `FACTORY_SLOT_HELD` is not set (the factory's own gate runs already hold a slot; the variable passes through `env -i`). `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
+  - Test steps run through `factory slot -- <command>` when the `factory` command has `slot` and `FACTORY_SLOT_HELD` is not set (the factory's own gate runs already hold a slot; the variable passes through `env -i`). A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
     with the target. Docs alone run nothing. A path outside the known projects runs everything.
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
@@ -230,7 +230,7 @@ Deeper behavior from here on.
     - its model calls are pinned to `mistral/mistral-5-0-nano` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin)
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave branch's
-    reviewed commit under the state key `review-<wave id>` (the value of `FACTORY_TASK_ID`; never a task's UI preview), plus a preview gate of its own on a port of the same range
+    reviewed commit under the state key `review-<wave id>` (the value of `FACTORY_TASK_ID`; never a task's UI preview), plus a preview gate of its own on a port of the same range; `start` and `stop` run in a pi-slot borrowed for as long as the preview runs, not in the reviewer's folder
     - its URL, printed by `start` once every process answers, is that gate's loopback origin: the shared gate on 30185
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
@@ -241,7 +241,7 @@ Deeper behavior from here on.
     - What an app is lives in `factory.yaml`: `preview.apps` names its processes, each process says what restarts it
       (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
       language needs a start command, a sync command and its restart paths, no factory code
-    - An agent's app is freed with its pi-slot, at the latest after 30 minutes without use
+    - An agent's app is freed with its folder, at the latest after 30 minutes without use
     - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes or
       when memory runs out. Next to an app in use, another starts only while memory and CPU allow
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
@@ -334,12 +334,17 @@ One per target branch, shared by every task's session through ticket files in
 ## Review
 
 - **Per task, only when declared with `review: true`** (the orchestrator's or supervisor's choice for work others build
-  on): it runs in a reviewer run of its own (own pi-slot, own session), at the same time as the other ones; only the pi-slot pool queues them. A task's later rounds resume its own session.
-- **Per wave (final review)**: on the whole diff since the target, in a worktree on the wave's branch, after the
-  `merge_gates` passed. It judges the tasks without a review of their own in full, and how all fit together. Only a wave
+  on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. A task's later rounds resume its own session.
+- **Per wave (final review)**: on the whole diff since the target, in a reading folder of its own at the rebased commit; the
+  wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
+  branch is still at the reviewed commit (else the wave is rebased and reviewed again). It judges the tasks without a review of their own in full, and how all fit together. Only a wave
   whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
   task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
+- **Folders** (caps by memory: below 24 GiB, from 24 GiB, from 48 GiB):
+  - pi-slots, with packages: coders, workspaces, a wave's rebase, suite and merge, borrows; `FACTORY_PI_SLOTS`, else 2, 10, 40
+  - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else 4, 20, 60
+  - `factory insights` reports per role how long it waited for a folder, and whether the cap on reading folders was reached
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
 - **UI check**: once per wave, in the final review, on the preview of the wave branch (due when `review_preview` is
   declared and the wave's diff touches its `user_visible` globs); it tests the `ui` tests of all the wave's tasks. A

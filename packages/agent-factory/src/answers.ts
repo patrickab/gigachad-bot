@@ -601,6 +601,12 @@ export type ToolProbes = { tool: string; probes: number; byRole: Partial<Record<
 
 /** waitingMs over wallMs of a role's rows with both known; `top`: the 3 rows of highest share, highest first. */
 export type RoleWaiting = { waitingMs: number; wallMs: number; share: number | null; top: { agent: string; name: string; wave: string; tag: string; waitingMs: number; share: number }[] };
+/**
+ * Per role with a `slot_wait` span in scope: how long its launches waited for their folder. `peakInUse` and `cap`: the
+ * most reading folders in use when one of them got its folder, and the latest cap; null for a role that waits for a
+ * pi-slot (coders).
+ */
+export type FolderWaits = Partial<Record<AgentType, { waits: number; totalMs: number; medianMs: number; longestMs: number; peakInUse: number | null; cap: number | null }>>;
 
 export type ErrorRow = { at: string; agent: string; role: AgentType; wave: string | null; model: string | null; provider: string | null; kind: ProviderEventKind; message: string; latencyMs: number | null };
 /** Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider` them per provider ("unknown" for null). */
@@ -651,6 +657,7 @@ export interface Insights {
   /** Most probes first; null: no tool-failure log covers the scope. */
   probes: ToolProbes[] | null;
   waiting: Partial<Record<AgentType, RoleWaiting>>;
+  folderWaits: FolderWaits;
   /** null: no wave of the scope is covered. */
   errors: ErrorLog | null;
   /** null in a wave scope. */

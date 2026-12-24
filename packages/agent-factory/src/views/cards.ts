@@ -22,6 +22,7 @@ import {
   type ErrorLog,
   type Finding,
   type FiveNumbers,
+  type FolderWaits,
   type InsightOutlier,
   type Insights,
   type MinorFinding,
@@ -643,6 +644,7 @@ export function insightsCard(answer: Insights): FactoryCard {
     ...failureLines(answer.failures),
     ...probeLines(answer.probes),
     ...waitingLines(answer.waiting),
+    ...folderWaitLines(answer.folderWaits),
     ...errorLines(answer.errors),
     ...specificationOutcomeLines(answer.specifications),
   ];
@@ -758,6 +760,19 @@ export function waitingLines(waiting: Partial<Record<string, RoleWaiting>>): str
     return [`${role}: ${duration(waitingMs)} of ${duration(wallMs)} wall ${share(fraction)}`, ...topLines];
   });
   return lines.length === 0 ? [] : ["Waiting per role:", ...lines];
+}
+
+/** `duration`, in seconds below a minute: most waits for a folder are that short. */
+const waitDuration = (ms: number): string => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : duration(ms));
+
+/** Per role: how long its launches waited for their folder and, for a reading role, whether the cap on reading folders was reached. */
+function folderWaitLines(folderWaits: FolderWaits): string[] {
+  const lines = Object.entries(folderWaits).map(([role, { waits, totalMs, medianMs, longestMs, peakInUse, cap }]) => {
+    const waitText = `${role}: ${plural(waits, "wait")}, total ${waitDuration(totalMs)}, median ${waitDuration(medianMs)}, longest ${waitDuration(longestMs)}`;
+    if (peakInUse === null || cap === null) return waitText;
+    return `${waitText}; at most ${peakInUse} of ${cap} reading folders in use, cap ${peakInUse >= cap ? "reached" : "not reached"}`;
+  });
+  return lines.length === 0 ? [] : ["Waits for a folder per role:", ...lines];
 }
 
 /** Provider events: counts by kind, incidents by provider, then the latest events. */
