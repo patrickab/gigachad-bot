@@ -2,7 +2,7 @@
 
 Stores waves on disk: each wave's event log and state, the index of recent waves, and the poke that wakes its runner.
 
-Every part of the factory that reads or changes a wave (a group of tasks built and merged together) goes through this file. A wave is an append-only log of events; its current state is folded from them and kept beside the log, so readers never replay it. After a change, a caller pokes the wave, which starts its background runner or tells the live one to look again.
+Every part of the factory that reads or changes a wave (a group of tasks built and merged together) goes through this file. A wave is an append-only log of events; its current state is folded from them and kept beside the log, so a reader replays it only when the kept state is missing, behind the log or of another version. After a change, a caller pokes the wave, which starts its background runner or tells the live one to look again.
 
 Consumes:
 - memory-store's log primitive: its lock, compare-and-append and kept fold
@@ -14,7 +14,7 @@ Provides:
 - Compare-and-append: a function given to the append sees the state under the log's lock, so its checks cannot be raced
 - Listing without reading every wave ever written: by default open waves plus final ones written to in the last 24 hours
 - Lookup of a wave by id, unique id prefix, or tag (the newest wave of that tag not cancelled)
-- A change marker per wave in the waves directory, rewritten after every append, for the notifier to watch
+- A change marker per wave in the waves directory, rewritten after every append to an existing wave (its declaration writes none), for the notifier to watch
 - A checked poke for a wave's start, retry and added tasks: it fails, naming the release, when the new runner ends before it looked at the wave
 
 Invariants:
@@ -23,7 +23,7 @@ Invariants:
 - The index is updated after the append under its own lock, never under the log's lock
 - A function given to the append must not append to the same wave: it would wait on the lock it runs inside
 - A poke writes its marker before it tries the lock, so a runner about to end still finds it
-- A runner clears the poke marker when it looks at the wave; a runner gone with the marker still there did not start
+- A runner clears the poke marker when it looks at the wave; a checked poke counts a new runner gone with the marker still there as not started
 
 State:
 - The wave's home (<plan store>/run/waves/<tag>/<id 8>, or <factory home>/homes/<tag>/<id 8>): log, kept fold, syncs, reviews, sessions
@@ -31,7 +31,7 @@ State:
 
 Facts:
 - A failing index update makes the append throw although its events are already written
-- Removing a wave deletes only its link, index entry, runner log, lock and markers; its home, tasks and branch stay
+- The removal here deletes only the wave's link, index entry, runner log, lock and markers; before it the `waves.remove` action deletes the tasks and a merged or still empty branch, and the home stays
 - The link to the home is created last, so a wave becomes visible only once its declaration is written
 - Target syncs lie in syncs.jsonl, not in the wave log: an older release's fold throws on an unknown event kind
 - The runner's output log <id>.log is not the wave's event log wave.jsonl

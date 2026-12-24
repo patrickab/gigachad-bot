@@ -125,8 +125,8 @@ Every page that talks to the backend first installs `clientSetup.ts`, which give
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×32 | ×46 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×28 | ×38 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×21 | ×83 |  | `src/frontend/lib/domain/types.ts:19-36` |
-| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×17 | ×39 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×17 | ×39 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
+| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×41 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
+| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×41 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×17 | ×28 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×17 | ×28 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×45 |  | `src/frontend/lib/domain/canvasDocument.ts:77-84` |
@@ -376,7 +376,7 @@ Every page that talks to the backend first installs `clientSetup.ts`, which give
 | [`TIERS`](lib/factory-answers/answers.ts.md#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names; `roles` say which role runs on which. | `src/frontend/lib/factory-answers/answers.ts:94` |
 | [`ThreadStatus`](lib/domain/threads.ts.md#interface-ThreadStatus) | re-export | ×2 | ×3 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadStatus`](lib/domain/threads.ts.md#interface-ThreadStatus) | type | ×2 | ×3 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:248` |
-| [`ThreadWorkspace`](lib/domain/threads.ts.md#interface-ThreadWorkspace) | type | ×2 | ×7 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:363` |
+| [`ThreadWorkspace`](lib/domain/threads.ts.md#interface-ThreadWorkspace) | type | ×2 | ×9 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:363` |
 | [`ThreadWorkspaceState`](lib/domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×2 | ×2 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:360` |
 | [`ToolName`](lib/domain/types.ts.md#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:39` |
 | [`WIDGET_ERROR_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:491` |
@@ -1147,11 +1147,11 @@ Message of an `Error`, else the string form of `error`.
 export interface Attachment
 ```
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×17 files · ×39 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×18 files · ×41 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/liveThread.ts.md#interface-LiveThreadState)
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×17 files · ×39 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×41 uses
 
 ```ts
 export interface LiveThreadState
@@ -2893,7 +2893,7 @@ export type ThreadStatus
 
 `waiting`: a dialog or secret request is open.
 
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:363` · type · ×2 files · ×7 uses
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:363` · type · ×2 files · ×9 uses
 
 ```ts
 export type ThreadWorkspace

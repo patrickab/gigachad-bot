@@ -2,32 +2,39 @@
 
 The factory panel beside a session: tabs for its plans, wave analytics and the docs its agents load.
 
-This is where the owner follows and steers the agent factory from a session. The Plans tab lists the brainstorm's ideas and plans with fast-lane tasks (single tasks outside a plan), grouped into Planning, Building and Landed, above them what needs a decision, below them what was decided for the owner. Opening a card replaces the list with its document until the owner goes back.
+This is where the owner follows and steers the agent factory from a session. The Plans tab shows the plans as a graph or, together with ideas and fast-lane tasks (single tasks outside a plan), as a list grouped into Planning, Building and Landed; above them what needs a decision, below them what was decided for the owner. Opening a plan or idea replaces both with its document until the owner goes back.
 
 Consumes:
 - The session's brainstorm reference and waves, from the caller
 - The brainstorm answer and its derived overview, the repository's fast-lane tasks, and the backend's open structured asks
+- The answer's optional `work` graph: without it there is neither a graph nor its switch
 - The file panel's state: whether it is open and shows this tab
-- An agent window host from context, used to open a plan's architect
+- An agent window host from context, used to open a plan's architect, a wave's orchestrator and a task's coder
 
 Provides:
 - The first pinned tab of the file panel
 - Per-card action handlers, so a refused edit shows on the card it belongs to
+- What the plan graph needs: the plans in scope, the edit behind a change, and what opens a node's details
 
 Invariants:
 - Tabs stay mounted while hidden so their state survives a switch; Docs mounts only on its first visit because its answer is large
+- The plan graph mounts when it first shows and then stays mounted, hidden, else it loses its camera, selection and opened plans
+- The set of plan ids given to the graph keeps its identity while its content is unchanged, else every live update lays the graph out again
 - The brainstorm and the fast-lane tasks are read only while Plans is the open view and the panel is the shown tab of an open file panel, as each read is expensive for the host
 - The release status is read in every view of the panel, but only while the panel is the shown tab of an open file panel
 - The open document is keyed by its id only, so a re-read keeps its tab, scroll and drafts
 - A new overview section must be assigned to a group, else it does not compile
-- The Local scope narrows the lists only; documents and references reach every card in both scopes
+- The Local scope narrows the list and the graph only; documents and references reach every card in both scopes
 
 State:
-- Open tab: per-user setting `factory_panel_tab`; Local or Global scope: a device setting
+- Open tab: per-user setting `factory_panel_tab`; Local or Global scope and Tree or Graph view: device settings
 - Open document in localStorage under `brainstorm-document:<store>`; group toggles in localStorage `factory-plans-groups`, both read once at mount
-- Refusals per card, section toggles, the expanded decision and scroll positions in memory only
+- Refusals per card, section toggles, the Decide section's toggle per view, the expanded decision and scroll positions in memory only
 
 Facts:
+- The panel reads the shared brainstorm answer a second time only to know whether the graph's switch shows; that reader never starts a read
+- The scroller is a grid so that its content stretches to the panel's height, and the graph sits in absolutely positioned content because a grown box gives percentage heights nothing to resolve against
+- The Decide section starts open in the list and closed in the graph
 - The structured asks are still polled while the panel is hidden
 - A structured ask that names no session stays listed in Local scope: waves and tasks ask without one and must not go unseen
 - Records and fast-lane tasks without an owner show only in Global scope

@@ -2,11 +2,11 @@
 
 The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 
-The web routes call into these modules, which hold the rules, the stored state and the clients of other services. PostgreSQL keeps the app's own data. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation), and the agent factory, which has coding agents build changes in the background, is reached through its command line tool.
+The web routes call into these modules, which hold the rules, the stored state and the clients of other services. PostgreSQL keeps most of the app's own data; the LaTeX and Markdown documents created in the workbench, for one, are files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation), and the agent factory, which has coding agents build changes in the background, is driven through its command line tool, while its state files on disk are also read and watched directly.
 
-User data goes through stores bound to one user: each change and its entry in the user's change log commit together, and other devices catch up from that log. Deleting something shared happens in two steps: the delete commits first, then a cleanup in `references.py` removes only what nothing else uses.
+Documents (chats, projects, notes and more), binary files such as uploads, and the list of mounted folders go through stores bound to one user: each change and its entry in the user's change log commit together, and other devices catch up from that log. A write to a file in a mounted folder is logged only after it reached the disk, and settings, share links and agent threads are not in that log. Deleting a chat, a project or a project's document happens in two steps: the delete commits first, then a cleanup in `references.py` removes a deleted chat's uploads and, of the data others may share, only what nothing else uses. A note or a single upload is deleted by that cleanup itself.
 
-A user's message to an agent passes `thread_sends.py`, which adds what the agent must know; `engine.py` then hands it to genai-host. `thread_workspaces.py` records which thread works in which worktree (its own git checkout) and decides where a turn runs: there, or reading the repository's main checkout while the work merges and after it landed. It also stores the steps still due after a review or merge was started, and an agent's request for a worktree. The background job `workspace_follow_ups.py` carries these out and wakes the agent afterwards. Each step is claimed in the database before it runs, so it survives a restart and is not done twice.
+A user's message to an agent passes `thread_sends.py`, which adds what the agent must know; `engine.py` then hands it to genai-host. `thread_workspaces.py` records which thread works in which worktree (its own git checkout) and decides where the turn of a message runs: there, in a fresh worktree once the old one was released, or, while a merge starts or runs and after it landed, reading the repository's main checkout without changing it. A reading agent that has to change something asks for a worktree. A message sent while the agent works waits in the engine, and `thread_sends.py` can take it back as the user typed it. `thread_workspaces.py` also stores the steps still due after a review or merge was started, and with them whether the agent asked to go on in a fresh worktree after the merge. The background job `workspace_follow_ups.py` carries these out. It starts a merge once no thread works in the worktree and, when the merge waits for a turn, that turn and the asking thread's latest one there completed with no message left waiting. After a merge that followed a review it wakes the agent, in that fresh worktree or to report from the repository's main checkout, unless a message of the user came first. An agent that asked for a worktree is woken there the same way. A step that starts the merge or a turn of the agent is claimed in the database before it runs, so it does not take effect twice. Steps still due survive a restart; one interrupted midway goes on only when its review or merge visibly runs, else the user is told.
 
 ## Parent
 
@@ -153,7 +153,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×14 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-262` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:66-367` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×28 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×29 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×6 | ×7 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:18-46` |
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×9 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
@@ -165,7 +165,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`StorageConflictError`](lib/data_store.py.md#interface-StorageConflictError) | class | ×4 | ×6 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
 | [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×10 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:64-107` |
 | [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×4 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:72-73` |
-| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×16 | One user's view of thread ownership. | `src/lib/thread_owners.py:85-200` |
+| [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×16 | One user's view of thread ownership. | `src/lib/thread_owners.py:94-209` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:48-49` |
 | [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:193-293` |
 | [`ChatCleanup`](lib/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-33` |
@@ -175,7 +175,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`ThreadConfig`](lib/thread_configs.py.md#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
 | [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×3 | ×5 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UserScope`](lib/changes.py.md#interface-UserScope) | class | ×3 | ×16 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
-| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×6 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:138-139` |
+| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:169-170` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×3 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`stop_owned`](lib/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/process_owner.py:102-105` |
 | [`sync_pdf`](lib/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:76-82` |
@@ -185,16 +185,16 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:73-83` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
-| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×48 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:80-83` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×49 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:80-83` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
 | [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×3 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_task_code.py:31-38` |
-| [`FollowUpPending`](lib/thread_workspaces.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:182-186` |
+| [`FollowUpPending`](lib/thread_workspaces.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:241-245` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:149-151` |
 | [`KernelSpecList`](lib/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/jupyter.py:144-146` |
 | [`NOTE`](lib/storage_namespace.py.md#interface-NOTE) | constant | ×2 | ×2 |  | `src/lib/storage_namespace.py:17` |
-| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×4 | The thread works in no workspace. | `src/lib/thread_workspaces.py:134-135` |
+| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×5 | The thread works in no workspace. | `src/lib/thread_workspaces.py:165-166` |
 | [`NoticeLevel`](lib/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/thread_tool_status.py:37` |
 | [`Plugin`](lib/plugins.py.md#interface-Plugin) | class | ×2 | ×4 |  | `src/lib/plugins.py:64-71` |
 | [`PluginFailed`](lib/plugins.py.md#interface-PluginFailed) | class | ×2 | ×3 | The plugin's own failure: its server does not start or ended, its page does not compile, its action raised. | `src/lib/plugins.py:59-60` |
@@ -207,12 +207,11 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×2 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:41-42` |
 | [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:53-58` |
 | [`ThreadConfigs`](lib/thread_configs.py.md#interface-ThreadConfigs) | class | ×2 | ×5 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-137` |
-| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×2 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:285-305` |
 | [`ToolNotice`](lib/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/thread_tool_status.py:49-57` |
 | [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:46-53` |
 | [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×2 | ×5 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`UserSettingsStore`](lib/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:72-92` |
-| [`WorkspaceBusy`](lib/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/thread_workspaces.py:149-153` |
+| [`WorkspaceBusy`](lib/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/thread_workspaces.py:200-204` |
 | [`forwardable_headers`](lib/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×2 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:86-89` |
 | [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
@@ -259,9 +258,10 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×5 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
 | [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:98-122` |
 | [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:160-170` |
-| [`NoHeldMerge`](lib/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/thread_workspaces.py:172-179` |
-| [`NoMergePending`](lib/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/thread_workspaces.py:165-169` |
-| [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:316-326` |
+| [`NoHeldMerge`](lib/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/thread_workspaces.py:231-238` |
+| [`NoMergePending`](lib/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/thread_workspaces.py:224-228` |
+| [`NotReading`](lib/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/thread_workspaces.py:184-190` |
+| [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:429-439` |
 | [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:50` |
 | [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
 | [`PDFS`](lib/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:24` |
@@ -281,7 +281,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`Released`](lib/references.py.md#interface-Released) | class | ×1 | ×1 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:172-186` |
 | [`RemoteJupyterHost`](lib/jupyter_service.py.md#interface-RemoteJupyterHost) | class | ×1 | ×6 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/jupyter_service.py:62-161` |
 | [`RemotePluginHost`](lib/plugin_service.py.md#interface-RemotePluginHost) | class | ×1 | ×1 | `PluginHost` in the plugin service. Lives on the event loop. | `src/lib/plugin_service.py:37-93` |
-| [`ReviewLimitReached`](lib/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:156-162` |
+| [`ReviewLimitReached`](lib/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:215-221` |
 | [`RoleName`](lib/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:30` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/prompts/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/prompts/non_user_prompts.py:57-77` |
 | [`SandboxRunner`](lib/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×1 | ×2 |  | `src/lib/agent_sandbox_adapter.py:15-18` |
@@ -290,6 +290,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`SecretNameUnknown`](lib/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/secret_allow_list.py:31-32` |
 | [`SecretRequest`](lib/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/thread_secrets.py:70-74` |
 | [`SessionLinks`](lib/workbench/links.py.md#interface-SessionLinks) | class | ×1 | ×4 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-164` |
+| [`SessionsAtWork`](lib/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/thread_workspaces.py:207-212` |
 | [`ShareGrant`](lib/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/share_links.py:84-88` |
 | [`ShareTarget`](lib/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/share_links.py:64-80` |
 | [`ShareTargetNotFound`](lib/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/share_links.py:38-39` |
@@ -298,6 +299,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-159` |
+| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×2 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:372-392` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-44` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:16-27` |
 | [`UpstreamClient`](lib/upstream.py.md#interface-UpstreamClient) | class | ×1 | ×1 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
@@ -305,7 +307,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:79-90` |
-| [`WorkspaceTargets`](lib/thread_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/thread_workspaces.py:308-312` |
+| [`WorkspaceTargets`](lib/thread_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/thread_workspaces.py:421-425` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
 | [`architecture_prefix`](lib/storage_namespace.py.md#interface-architecture_prefix) | function | ×1 | ×1 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:90-92` |
@@ -375,7 +377,7 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×8 files · ×28 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×8 files · ×29 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -471,7 +473,7 @@ class ThreadNotOwned(LookupError)
 
 The user does not own the thread, or no such thread is registered.
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:85-200` · class · ×4 files · ×16 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:94-209` · class · ×4 files · ×16 uses
 
 ```python
 class ThreadOwners
@@ -549,7 +551,7 @@ class UserScope
 
 One authenticated user (and the device acting for them) over the shared connection pool.
 
-**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:138-139` · class · ×3 files · ×6 uses
+**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:169-170` · class · ×3 files · ×8 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -625,7 +627,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/genai_host.py:80-83` · class · ×2 files · ×48 uses
+**`ContractModel`** · `src/lib/genai_host.py:80-83` · class · ×2 files · ×49 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -665,7 +667,7 @@ class FactoryTaskRef
 
 What locates a task's code. `target` is the branch it merges into, None until the task started.
 
-**`FollowUpPending`** · `src/lib/thread_workspaces.py:182-186` · class · ×2 files · ×3 uses
+**`FollowUpPending`** · `src/lib/thread_workspaces.py:241-245` · class · ×2 files · ×3 uses
 
 ```python
 class FollowUpPending(Exception)
@@ -691,7 +693,7 @@ class KernelSpecList(BaseModel)
 NOTE
 ```
 
-**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:134-135` · class · ×2 files · ×4 uses
+**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:165-166` · class · ×2 files · ×5 uses
 
 ```python
 class NoThreadWorkspace(Exception)
@@ -796,14 +798,6 @@ class ThreadConfigs
 
 The configuration record of every thread; callers check thread ownership themselves.
 
-**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:285-305` · class · ×2 files · ×3 uses
-
-```python
-class ThreadWorkspace(BaseModel)
-```
-
-A thread's factory workspace: its branch, its folder (None once released) and its state.
-
 **`ToolNotice`** · `src/lib/thread_tool_status.py:49-57` · class · ×2 files · ×2 uses
 
 ```python
@@ -836,7 +830,7 @@ class UserSettingsStore
 
 One user's settings.
 
-**`WorkspaceBusy`** · `src/lib/thread_workspaces.py:149-153` · class · ×2 files · ×3 uses
+**`WorkspaceBusy`** · `src/lib/thread_workspaces.py:200-204` · class · ×2 files · ×3 uses
 
 ```python
 class WorkspaceBusy(Exception)
@@ -1200,7 +1194,7 @@ class NewAsk(_Request)
 class NewDecided(_Request)
 ```
 
-**`NoHeldMerge`** · `src/lib/thread_workspaces.py:172-179` · class · ×1 files · ×1 uses
+**`NoHeldMerge`** · `src/lib/thread_workspaces.py:231-238` · class · ×1 files · ×1 uses
 
 ```python
 class NoHeldMerge(Exception)
@@ -1208,7 +1202,7 @@ class NoHeldMerge(Exception)
 
 No review runs whose merge is on hold.
 
-**`NoMergePending`** · `src/lib/thread_workspaces.py:165-169` · class · ×1 files · ×1 uses
+**`NoMergePending`** · `src/lib/thread_workspaces.py:224-228` · class · ×1 files · ×1 uses
 
 ```python
 class NoMergePending(Exception)
@@ -1216,7 +1210,15 @@ class NoMergePending(Exception)
 
 No merge is to follow by itself, or it started already.
 
-**`OpenedWorkspace`** · `src/lib/thread_workspaces.py:316-326` · class · ×1 files · ×1 uses
+**`NotReading`** · `src/lib/thread_workspaces.py:184-190` · class · ×1 files · ×1 uses
+
+```python
+class NotReading(Exception)
+```
+
+The agent asked for a worktree though it can change files where it is.
+
+**`OpenedWorkspace`** · `src/lib/thread_workspaces.py:429-439` · class · ×1 files · ×1 uses
 
 ```python
 class OpenedWorkspace
@@ -1382,7 +1384,7 @@ class RemotePluginHost
 
 `PluginHost` in the plugin service. Lives on the event loop.
 
-**`ReviewLimitReached`** · `src/lib/thread_workspaces.py:156-162` · class · ×1 files · ×1 uses
+**`ReviewLimitReached`** · `src/lib/thread_workspaces.py:215-221` · class · ×1 files · ×1 uses
 
 ```python
 class ReviewLimitReached(Exception)
@@ -1449,6 +1451,14 @@ One user's thread links (`WORKBENCH_CHATS`).
 Every change rereads the links and retries when another process wrote them meanwhile, raising
 `StorageConflictError` only when they keep changing.
 
+**`SessionsAtWork`** · `src/lib/thread_workspaces.py:207-212` · class · ×1 files · ×1 uses
+
+```python
+class SessionsAtWork(Exception)
+```
+
+Sessions work in the worktree that was to be released; the message names them.
+
 **`ShareGrant`** · `src/lib/share_links.py:84-88` · class · ×1 files · ×10 uses
 
 ```python
@@ -1511,6 +1521,14 @@ class ThreadUiParts
 
 The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`).
 
+**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:372-392` · class · ×1 files · ×2 uses
+
+```python
+class ThreadWorkspace(BaseModel)
+```
+
+A thread's factory workspace: its branch, its folder (None once released) and its state.
+
 **`ToolContext`** · `src/lib/tool_context.py:31-44` · class · ×1 files · ×1 uses
 
 ```python
@@ -1565,7 +1583,7 @@ class WorkspacePreview(BaseModel)
 
 A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`).
 
-**`WorkspaceTargets`** · `src/lib/thread_workspaces.py:308-312` · class · ×1 files · ×1 uses
+**`WorkspaceTargets`** · `src/lib/thread_workspaces.py:421-425` · class · ×1 files · ×1 uses
 
 ```python
 class WorkspaceTargets(BaseModel)

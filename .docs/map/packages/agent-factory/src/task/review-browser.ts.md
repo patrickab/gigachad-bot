@@ -2,11 +2,12 @@
 
 Runs the reviewer's browser commands, confined to the preview of the change under review.
 
-A reviewer can look at the running preview of a change through a `browser` tool. Each tool call becomes one agent-browser command here, after checks that keep it on the preview's address and away from flags that would escape it.
+A reviewer can look at the running preview of a change through a `browser` tool. Each tool call becomes one agent-browser command here, after checks that keep it on the preview's address and away from flags that would escape it. Agents that claimed an app use the same path for their browser calls.
 
 Consumes:
 - Per-review values set by the factory: preview URL, browser session name, screenshot directory
 - The agent-browser command line program
+- The browser scope of `spawn.ts`, which limits the CPU use of the browser a command starts
 
 Provides:
 - The output text of one browser command, or for a screenshot the path of the saved file
@@ -14,10 +15,12 @@ Provides:
 
 Invariants:
 - Every run carries the review's session and the preview host as the only allowed domain
+- Every run goes through the browser scope, because any command may be the one that starts the browser
 - `open` accepts only the preview's origin or a path resolved against it
 - Any argument starting with `-` that is not listed for the command is refused, because agent-browser reads global flags such as `--session` or `--cdp` anywhere on the line
 
 Facts:
+- The command handed to `exec` starts with `systemd-run` where a user manager is reachable: a fake that looks for agent-browser as the first word misses it
 - `wait --fn` is left out on purpose: it runs JavaScript in the page
 - A text value that starts with `-` is refused as well, for `fill` and `type` too
 - The tool picks the screenshot path, so nothing is written to the worktree; the name counts the files already in the directory

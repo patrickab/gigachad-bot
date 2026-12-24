@@ -184,11 +184,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×84 | ×303 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×86 | ×307 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×64 | ×143 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×37 | ×175 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:107-109` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×26 | ×51 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`short`](#interface-short) | function | ×38 | ×177 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:107-109` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×26 | ×32 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×25 | ×51 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×16 | ×30 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:89-91` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×24 |  | `packages/agent-factory/src/base/util.ts:163-165` |
@@ -218,7 +218,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×84 files · ×303 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×86 files · ×307 uses
 
 ```ts
 export class FactoryError extends Error
@@ -236,7 +236,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:107-109` · function · ×37 files · ×175 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:107-109` · function · ×38 files · ×177 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -244,13 +244,13 @@ export function short(id: string | null | undefined): string
 
 An id as the views show it: its first 8 characters.
 
-<a id="interface-ifMissing"></a>
-
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×26 files · ×51 uses
-
 <a id="interface-writeAtomic"></a>
 
 **`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×26 files · ×32 uses
+
+<a id="interface-ifMissing"></a>
+
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×25 files · ×51 uses
 
 <a id="interface-isRecord"></a>
 

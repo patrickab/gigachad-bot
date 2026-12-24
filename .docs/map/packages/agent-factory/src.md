@@ -34,7 +34,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`notify/`](src/notify.md)                        | Decides what news of background factory work each supervising session is told, and ties its decisions to that news. |
 | [`pi/`](src/pi.md)                                | Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions. |
 | [`plan/`](src/plan.md)                            | Carries a plan from its brainstorm through approval and building to landing on the repository's target branch. |
-| [`pool/`](src/pool.md)                            | Shares the machine's limited resources among factory agents: work folders, test and gate runs, and running apps. |
+| [`pool/`](src/pool.md)                            | Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps. |
 | [`scenarios/`](src/scenarios.md)                  | Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked. |
 | [`stats/`](src/stats.md)                          | Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports. |
 | [`task/`](src/task.md)                            | Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch. |

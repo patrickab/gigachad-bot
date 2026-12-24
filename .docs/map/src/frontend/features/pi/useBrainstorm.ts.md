@@ -24,7 +24,7 @@ State:
 Facts:
 - Purged ids stay hidden from every later answer, because a read started before the purge still carries the item
 - Purged ids are kept per repository because two repositories number their items alike
-- A purged item's graph node stays in the data: a card or line needs both the node and the log item
+- A purged item's node stays in `graph`, since a card or line needs both the node and the log item; from `work` a purged plan goes at once with its waves, tasks and the links to it, since the plan graph draws from `work` alone
 
 ## Directory
 

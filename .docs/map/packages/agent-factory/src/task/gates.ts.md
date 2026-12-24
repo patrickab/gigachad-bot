@@ -5,26 +5,27 @@ Runs a repository's gate commands (checks such as tests and lint) on a worktree 
 Every check of a change goes through here: a task's rounds, the merge, a wave's suite and the proof that gates work. Commands run in order up to the first failure, and a failed one runs a second time, so a flaky test does not block work but is recorded.
 
 Consumes:
-- The queues for test slots and for gates, which limit how many steps run at once
-- The measured run of a command, which records what each step cost
+- The machine's core budget: each run of a step waits for its cores there, runs limited to them and is measured; the budget alone decides whether a run inside a booked command books
 - Two optional lines in a step's output: `factory-tests: ...` for the tests it selected, and a last line `gate-reruns: {...}` for tests it reran itself
 - The pi-slot folder's package refresh, so a changed lockfile never meets old `node_modules`
 
 Provides:
 - A verdict `passed`, `flaky`, `failed` or `infra`, with each step's output tail and the failing step's whole output
 - `FACTORY_BASE` and `FACTORY_CHANGED` for each step of a task gate run, and `FACTORY_OWN_TESTS=1` when a wave task's merge asks for its own tests only
-- One gate fact per run with a step: queue wait, step times and exits, test counts, flaky names
-- One command fact per run of a step, a rerun included: `check` for a step of the gates queue, else `suite`
+- One gate fact per run with a step: the wait for the first step's cores, step times and exits, test counts, flaky names
+- One command fact per booked run of a step, a rerun included: `check` for a step of `gatesQueue`, else `suite` for a landing, plan or proof and `probe` for a task's round or merge
 
 Invariants:
 - The exit code alone decides whether a step passed; selection lines and test counts never change it
 - No second run after the infra exit code, a kill, a timeout, a stop, or when the step says it reran tests itself
-- A failing command is a verdict; only an empty root, a git failure of its own or a failed package refresh throws
-- A gate run inside a command that holds a test slot is not measured: it is part of that command
+- A failing command is a verdict; only an empty root, a git failure of its own, a failed package refresh or an invalid `machine.yaml` throws
+- A stop while a step waits for its cores ends the gate as failed, with that step killed and never run
 
 Facts:
+- The gate fact's `startedAt` is when the first step got its cores; inside a booked command, where nothing is booked, when its command started
+- A gate run stopped while its first step waited records its end as `startedAt`, so its whole time reads as wait
 - A failure to compute the change variables is swallowed: the step runs without them
-- The change variables are computed anew before each run of a step, from the worktree as it is then
+- The change variables are computed before each run of a step, before its wait for cores
 - The rerun trailer counts only as the very last output line: anything printed after it hides it
 - Failing test names and test counts come from output patterns of bun, jest, vitest, go and pytest; an unknown runner's flaky step is recorded under its command
 - With `clean` set, untracked files are deleted from the worktree after the steps: the caller must have checked it was clean

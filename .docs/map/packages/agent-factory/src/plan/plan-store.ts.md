@@ -78,24 +78,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isPlanLanded`](#interface-isPlanLanded) | function | ×4 | ×5 | Whether the plan landed and no wave was declared since, which would reopen it; false for a store without a plan. | `packages/agent-factory/src/plan/plan-store.ts:238-243` |
-| [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×3 | ×5 | The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:207-215` |
-| [`lastEndedWave`](#interface-lastEndedWave) | function | ×3 | ×5 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:231-235` |
+| [`isPlanLanded`](#interface-isPlanLanded) | function | ×4 | ×5 | Whether the plan landed and no wave was declared since, which would reopen it; false for a store without a plan. | `packages/agent-factory/src/plan/plan-store.ts:253-258` |
+| [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×3 | ×5 | The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:222-230` |
+| [`lastEndedWave`](#interface-lastEndedWave) | function | ×3 | ×5 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:246-250` |
 | [`planSpecifications`](#interface-planSpecifications) | function | ×3 | ×3 | The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan… | `packages/agent-factory/src/plan/plan-store.ts:63-68` |
-| [`wavesOfPlan`](#interface-wavesOfPlan) | function | ×3 | ×3 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:226-228` |
+| [`wavesOfPlan`](#interface-wavesOfPlan) | function | ×3 | ×3 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:241-243` |
 | [`createPlanStore`](#interface-createPlanStore) | function | ×2 | ×2 | The plan store `&lt;basename(repo)>/&lt;planName>` with its central branch `planName` off the branch checked out in `repo`,… | `packages/agent-factory/src/plan/plan-store.ts:132-153` |
 | [`planNamesByStore`](#interface-planNamesByStore) | function | ×2 | ×2 | The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. | `packages/agent-factory/src/plan/plan-store.ts:26-32` |
 | [`planRecordOf`](#interface-planRecordOf) | function | ×2 | ×2 | The plan record of `plan` in the brainstorm of `plan.brainstormRepo`. | `packages/agent-factory/src/plan/plan-store.ts:35-41` |
 | [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×2 | ×3 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:118-122` |
 | [`syncCentral`](#interface-syncCentral) | function | ×2 | ×4 | `syncPlanBranch` of any branch and its source that answers the move `CHECKOUT_RESET_EXIT` ended (`resetMove`, branch… | `packages/agent-factory/src/plan/plan-store.ts:182-199` |
-| [`tipOf`](#interface-tipOf) | function | ×2 | ×6 | The commit `branch` of the plan's repository points at. | `packages/agent-factory/src/plan/plan-store.ts:246-248` |
-| [`waveRetryBase`](#interface-waveRetryBase) | function | ×2 | ×2 | The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync… | `packages/agent-factory/src/plan/plan-store.ts:218-223` |
+| [`tipOf`](#interface-tipOf) | function | ×2 | ×6 | The commit `branch` of the plan's repository points at. | `packages/agent-factory/src/plan/plan-store.ts:261-263` |
+| [`waveRetryBase`](#interface-waveRetryBase) | function | ×2 | ×2 | The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync… | `packages/agent-factory/src/plan/plan-store.ts:233-238` |
 | [`ForkedBranch`](#interface-ForkedBranch) | type | ×1 | ×1 | A branch and its source (`target`): a plan's central branch, or a wave's branch on its central or the repository target. | `packages/agent-factory/src/plan/plan-store.ts:159` |
+| [`manualTargetMergeText`](#interface-manualTargetMergeText) | function | ×1 | ×1 | How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or sync… | `packages/agent-factory/src/plan/plan-store.ts:210-219` |
 | [`planSpecificationOf`](#interface-planSpecificationOf) | function | ×1 | ×1 | The specification item of `brainstorm` as a `PlanSpecification`. | `packages/agent-factory/src/plan/plan-store.ts:57-60` |
 | [`planStoresInLandingOrder`](#interface-planStoresInLandingOrder) | function | ×1 | ×1 | Every store of the plan `state` belongs to, in landing order: by each store's first specification in a topological… | `packages/agent-factory/src/plan/plan-store.ts:86-95` |
 | [`primaryRepo`](#interface-primaryRepo) | function | ×1 | ×2 | The primary checkout of the repository the absolute path `repo` is in. | `packages/agent-factory/src/plan/plan-store.ts:52-54` |
 | [`specificationRepo`](#interface-specificationRepo) | function | ×1 | ×1 | The primary checkout of a specification item's repository; its `""` names the brainstorm's own. | `packages/agent-factory/src/plan/plan-store.ts:44-49` |
-| [`syncConflictText`](#interface-syncConflictText) | function | ×1 | ×2 | Why a sync's conflict stops its caller, and the merge by hand that resolves it. | `packages/agent-factory/src/plan/plan-store.ts:202-204` |
+| [`syncConflictText`](#interface-syncConflictText) | function | ×1 | ×2 | Why a sync's conflict stops its caller, and the merge that resolves it. | `packages/agent-factory/src/plan/plan-store.ts:202-204` |
 | [`syncMoveError`](#interface-syncMoveError) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-store.ts:174-176` |
 | [`PlanStoreShare`](#interface-PlanStoreShare) | type | ×0 | ×0 | One store of a plan and the ids of the plan's specifications in its repository. | `packages/agent-factory/src/plan/plan-store.ts:78` |
 | [`requireSpecifications`](#interface-requireSpecifications) | function | ×0 | ×0 | Throws `invalid` unless every id of `ids` is a specification of `plan`; `action` starts the error's text. | `packages/agent-factory/src/plan/plan-store.ts:125-129` |
@@ -103,7 +104,7 @@ Facts:
 
 <a id="interface-isPlanLanded"></a>
 
-**`isPlanLanded`** · `packages/agent-factory/src/plan/plan-store.ts:238-243` · function · ×4 files · ×5 uses
+**`isPlanLanded`** · `packages/agent-factory/src/plan/plan-store.ts:253-258` · function · ×4 files · ×5 uses
 
 ```ts
 export async function isPlanLanded(store: string): Promise<boolean>
@@ -113,7 +114,7 @@ Whether the plan landed and no wave was declared since, which would reopen it; f
 
 <a id="interface-WAVE_PLAN_STEPS"></a>
 
-**`WAVE_PLAN_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:207-215` · constant · ×3 files · ×5 uses
+**`WAVE_PLAN_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:222-230` · constant · ×3 files · ×5 uses
 
 ```ts
 export const WAVE_PLAN_STEPS: WavePlanSteps
@@ -123,7 +124,7 @@ The plan steps of declaring and updating a plan's wave, handed to `declareWave` 
 
 <a id="interface-lastEndedWave"></a>
 
-**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:231-235` · function · ×3 files · ×5 uses
+**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:246-250` · function · ×3 files · ×5 uses
 
 ```ts
 export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined
@@ -143,7 +144,7 @@ The specifications of the plan store `plan` for its own repository, in brainstor
 
 <a id="interface-wavesOfPlan"></a>
 
-**`wavesOfPlan`** · `packages/agent-factory/src/plan/plan-store.ts:226-228` · function · ×3 files · ×3 uses
+**`wavesOfPlan`** · `packages/agent-factory/src/plan/plan-store.ts:241-243` · function · ×3 files · ×3 uses
 
 ```ts
 export async function wavesOfPlan(plan: PlanState): Promise<WaveFile[]>
@@ -206,7 +207,7 @@ unchanged) instead of failing. `sourceCommit` is merged instead of the source's 
 
 <a id="interface-tipOf"></a>
 
-**`tipOf`** · `packages/agent-factory/src/plan/plan-store.ts:246-248` · function · ×2 files · ×6 uses
+**`tipOf`** · `packages/agent-factory/src/plan/plan-store.ts:261-263` · function · ×2 files · ×6 uses
 
 ```ts
 export function tipOf({ repo }: Pick<PlanState, "repo">, branch: string): Promise<string>
@@ -216,7 +217,7 @@ The commit `branch` of the plan's repository points at.
 
 <a id="interface-waveRetryBase"></a>
 
-**`waveRetryBase`** · `packages/agent-factory/src/plan/plan-store.ts:218-223` · function · ×2 files · ×2 uses
+**`waveRetryBase`** · `packages/agent-factory/src/plan/plan-store.ts:233-238` · function · ×2 files · ×2 uses
 
 ```ts
 export async function waveRetryBase(declaration: WaveDeclaration): Promise<{ commit: string; conflict: string | null }>
@@ -233,6 +234,17 @@ export type ForkedBranch
 ```
 
 A branch and its source (`target`): a plan's central branch, or a wave's branch on its central or the repository target.
+
+<a id="interface-manualTargetMergeText"></a>
+
+**`manualTargetMergeText`** · `packages/agent-factory/src/plan/plan-store.ts:210-219` · function · ×1 files · ×1 uses
+
+```ts
+export function manualTargetMergeText({ repo, branch, target, worktree }: PlanState): string
+```
+
+How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or
+sync that runs meanwhile resets the plan's worktree and loses edits made there.
 
 <a id="interface-planSpecificationOf"></a>
 
@@ -285,7 +297,7 @@ The primary checkout of a specification item's repository; its `""` names the br
 export function syncConflictText(plan: PlanState, conflicts: readonly string[]): string
 ```
 
-Why a sync's conflict stops its caller, and the merge by hand that resolves it.
+Why a sync's conflict stops its caller, and the merge that resolves it.
 
 <a id="interface-syncMoveError"></a>
 

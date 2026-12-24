@@ -38,21 +38,19 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/pi/workspace-session.ts`](../pi/workspace-session.ts.md)
-- [`packages/agent-factory/src/workspace/workspace-sync.ts`](workspace-sync.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`announceSession`](#interface-announceSession) | function | ×1 | ×2 | From now on the sessions working in the workspace announce their turns. | `packages/agent-factory/src/workspace/workspace-turns.ts:24-26` |
-| [`beginTurn`](#interface-beginTurn) | function | ×1 | ×1 | Marks `session`'s turn as running, once no sync runs. | `packages/agent-factory/src/workspace/workspace-turns.ts:29-34` |
-| [`endTurn`](#interface-endTurn) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-turns.ts:36-38` |
-| [`isTurnRunning`](#interface-isTurnRunning) | function | ×1 | ×3 | Whether a session other than `session` (null: any) is in a turn; read under the record's lock. | `packages/agent-factory/src/workspace/workspace-turns.ts:41-46` |
-| [`workspaceOfRoot`](#interface-workspaceOfRoot) | function | ×1 | ×2 | The workspace whose worktree is `root`; undefined when it is none. | `packages/agent-factory/src/workspace/workspace-turns.ts:19-21` |
+| [`announceSession`](#interface-announceSession) | function | ×1 | ×2 | From now on the sessions working in the workspace announce their turns. | `packages/agent-factory/src/workspace/workspace-turns.ts:27-29` |
+| [`beginTurn`](#interface-beginTurn) | function | ×1 | ×1 | Marks `session`'s turn as running, once no sync runs; `refused` from the workspace's landing on until that failed. | `packages/agent-factory/src/workspace/workspace-turns.ts:32-39` |
+| [`endTurn`](#interface-endTurn) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-turns.ts:41-43` |
+| [`workspaceOfRoot`](#interface-workspaceOfRoot) | function | ×1 | ×2 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. One… | `packages/agent-factory/src/workspace/workspace-turns.ts:21-24` |
 
 <a id="interface-announceSession"></a>
 
-**`announceSession`** · `packages/agent-factory/src/workspace/workspace-turns.ts:24-26` · function · ×1 files · ×2 uses
+**`announceSession`** · `packages/agent-factory/src/workspace/workspace-turns.ts:27-29` · function · ×1 files · ×2 uses
 
 ```ts
 export async function announceSession(record: WorkspaceRecord): Promise<void>
@@ -62,38 +60,29 @@ From now on the sessions working in the workspace announce their turns.
 
 <a id="interface-beginTurn"></a>
 
-**`beginTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:29-34` · function · ×1 files · ×1 uses
+**`beginTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:32-39` · function · ×1 files · ×1 uses
 
 ```ts
 export async function beginTurn(id: string, session: string): Promise<void>
 ```
 
-Marks `session`'s turn as running, once no sync runs.
+Marks `session`'s turn as running, once no sync runs; `refused` from the workspace's landing on until that failed.
 
 <a id="interface-endTurn"></a>
 
-**`endTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:36-38` · function · ×1 files · ×1 uses
+**`endTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:41-43` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endTurn(id: string, session: string): Promise<void>
 ```
 
-<a id="interface-isTurnRunning"></a>
-
-**`isTurnRunning`** · `packages/agent-factory/src/workspace/workspace-turns.ts:41-46` · function · ×1 files · ×3 uses
-
-```ts
-export async function isTurnRunning(id: string, session: string | null): Promise<boolean>
-```
-
-Whether a session other than `session` (null: any) is in a turn; read under the record's lock.
-
 <a id="interface-workspaceOfRoot"></a>
 
-**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:19-21` · function · ×1 files · ×2 uses
+**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:21-24` · function · ×1 files · ×2 uses
 
 ```ts
 export async function workspaceOfRoot(root: string): Promise<WorkspaceRecord | undefined>
 ```
 
-The workspace whose worktree is `root`; undefined when it is none.
+The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none.
+One that has not landed comes first: a release cut short leaves a landed record on a slot another workspace then gets.

@@ -6,7 +6,7 @@ It lets genai-host run model calls without knowing which engine (Pi's SDK or the
 
 Provides:
 - The operations of an adapter (complete, close) and of the full bridge (also model catalogue, model check, provider quota)
-- An error that carries the upstream's HTTP status and JSON body; any other error counts as an internal failure
+- An error that carries the HTTP status of an upstream failure or of a refused request, and the upstream's JSON body where the adapter has it (the OMP one); any other error counts as an internal failure
 
 Invariants:
 - Imports nothing: no Pi or OMP type leaks in, and HTTP, SSE and `[DONE]` stay with the caller
