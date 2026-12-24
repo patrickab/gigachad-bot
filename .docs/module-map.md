@@ -527,6 +527,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── usageMeters.ts            Answers the question for subscription usage meters: plain Pi has none.
 │   │   │   │   │   └── writerLock.ts             Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
 │   │   │   │   ├── sessionFile.ts                Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
+│   │   │   │   ├── shellDescriptionExtension.ts  Pi extension of the Pi engine, loaded into every Pi process the service starts: Pi's `bash` tool with one more input,…
 │   │   │   │   ├── structuredOutput.ts           Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer.
 │   │   │   │   ├── toolHookExtension.ts          Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 │   │   │   │   └── transcriptItems.ts            Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming.
@@ -671,7 +672,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   ├── pages/                        Reads, checks and stores the overview of each directory, and decides when an overview is out of date.
 │       │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and reads the latest.
 │       │   │   │   ├── page.ts                   Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
-│       │   │   │   ├── render.ts                 Turns a directory's page into compact markdown; agents see it when their overview write names an outdated base.
+│       │   │   │   ├── render.ts                 Turns a directory's overview into markdown; agents see it when their overview write names an outdated base.
 │       │   │   │   └── staleness.ts              The one rule that decides whether a directory's overview is out of date, and why.
 │       │   │   ├── populate/                     The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code.
 │       │   │   │   ├── fan-out.ts                Has scouts (read-only agents) write the file notes of a populate run, one scout per group of files.
@@ -816,23 +817,23 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── thread_workspace.py               HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge.
 │   │   │   ├── threads.py                        The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket.
 │   │   │   ├── tool_server.py                    Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging.
-│   │   │   ├── upstream.py                       Turns failures of the services the backend depends on into HTTP error answers, in one place for all routes.
-│   │   │   └── workbench.py                      HTTP routes of the workbench: open and create LaTeX, Markdown and PDF files on disk, each with its own agent chats.
+│   │   │   ├── upstream.py                       Turns failures of the services the backend depends on into HTTP error answers, for routes that let them escape.
+│   │   │   └── workbench.py                      HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats.
 │   │   ├── server.py                             The backend application: puts together all routes, browser access rules and background services.
 │   │   ├── sync.py                               Passes database change notifications on to each user's open browser tabs, so devices stay in sync.
-│   │   └── websocket_origin.py                   Decides which web pages may open sockets or send changes to the backend, to stop hostile sites.
+│   │   └── websocket_origin.py                   Decides which web pages may open sockets or send Jupyter and plugin requests to the backend, to stop hostile sites.
 │   ├── c4/                                       The diagram service: parses, lays out and edits architecture diagrams for the Python backend.
 │   │   ├── .npmrc                                npm install policy of the diagram service: no dependency install scripts, only releases at least 7 days old.
-│   │   ├── ast.ts                                The one place that knows how LikeC4's syntax tree is shaped, for the code that edits diagram source text.
+│   │   ├── ast.ts                                Node types and checks of LikeC4's syntax tree, for the code that edits diagram source text.
 │   │   ├── fqn.ts                                Helpers for dotted element names such as `shop.api.db`: parent, last name, ancestry and renaming.
 │   │   ├── layout.ts                             Reads and writes hand-arranged diagram positions and merges them over LikeC4's automatic layout.
 │   │   ├── ops/                                  Turns edits a user makes in an architecture diagram into changes of the diagram's LikeC4 source text.
-│   │   │   ├── apply.ts                          Runs a batch of diagram edits all or nothing, re-parsing and checking the sources after each one.
+│   │   │   ├── apply.ts                          Runs a batch of diagram edits all or nothing, re-parsing and checking the sources after each change of their text.
 │   │   │   ├── context.ts                        Shared toolkit of the diagram edit planners: finds elements and builds text edits that fit the source's layout.
 │   │   │   ├── ids.ts                            Derives identifiers for new diagram elements, views and files from their titles and makes them unique.
-│   │   │   ├── operation.ts                      Defines every diagram edit the UI can request, what planning one yields and what the service answers.
+│   │   │   ├── operation.ts                      Defines the structured diagram edits the service applies, what planning one yields and what an edit request answers.
 │   │   │   ├── pins.ts                           Updates saved diagram positions when elements are renamed or moved and when the user arranges a view.
-│   │   │   ├── plan-delete.ts                    Plans deletions in a diagram, removing everything that refers to a deleted element along with it.
+│   │   │   ├── plan-delete.ts                    Plans deletions in a diagram, taking connections, scoped views, extend blocks and view entries of the element along.
 │   │   │   ├── plan-elements.ts                  Plans adding elements and connections to a diagram and editing their title, description, kind or label.
 │   │   │   ├── plan-files.ts                     Plans new diagram files: a system in its own folder, a module beside it, a saved view, or a file's own view.
 │   │   │   ├── plan-move.ts                      Plans moving a diagram element under another parent, rewriting every reference to it and its children.
@@ -867,7 +868,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── AppChrome.tsx                 The frame shown once around all tabs: the sidebar, the pickers, the prompt editor and the Pi package gallery.
 │   │   │   │   ├── AppEntry.dev.tsx              Development stand-in for the app entry that renders the app in the browser only.
 │   │   │   │   ├── AppEntry.tsx                  Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt.
-│   │   │   │   ├── AppShell.tsx                  The app's shell: holds the tabs, routes every open action to the right one, and runs the app-wide watchers.
+│   │   │   │   ├── AppShell.tsx                  The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers.
 │   │   │   │   ├── AppSidebar.tsx                Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it.
 │   │   │   │   ├── TabContent.tsx                The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog.
 │   │   │   │   ├── WorkspaceSurface.tsx          Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match.
@@ -904,10 +905,10 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── AssistantChat.tsx             Reusable small assistant chat: streams model replies and shows the message list with a composer.
 │   │   │   │   ├── HtmlFrame.tsx                 Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs.
 │   │   │   │   ├── LaTeXMarkdown.tsx             The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it.
-│   │   │   │   ├── LazyPdfViewer.tsx             The only place to import the PDF viewer and PDF page previews from: loads them on demand, in the browser only.
+│   │   │   │   ├── LazyPdfViewer.tsx             Loads the PDF viewer and the PDF page preview on demand, in the browser only.
 │   │   │   │   ├── MissingFile.tsx               The shared "File missing" placeholder, with image and video elements that fall back to it.
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
-│   │   │   │   ├── PlotElement.tsx               Shows an interactive chart produced by an agent's plot tool, with zoom, fullscreen and PNG download.
+│   │   │   │   ├── PlotElement.tsx               Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download.
 │   │   │   │   ├── markdown/                     Rendering rules and in-place editing for markdown shown in the app: math, tables, checkboxes, links and blocks.
 │   │   │   │   │   ├── BlockLayer.tsx            Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time.
 │   │   │   │   │   ├── Outline.tsx               Shows a table of contents beside a long markdown text, with a link to each heading.
@@ -924,7 +925,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── math.ts                   Decides which dollar signs in markdown are math and which are money or shell variables.
 │   │   │   │   │   └── sourceBlocks.ts           Finds the blocks and task items of a markdown source and writes an edited block or ticked checkbox back.
 │   │   │   │   ├── pdf/                          Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview.
-│   │   │   │   │   ├── PdfLoadFailure.tsx        What the PDF views show when a document does not load: "File missing" with its name, or a plain error.
+│   │   │   │   │   ├── PdfLoadFailure.tsx        What the PDF views show when a document does not load: a plain error, or "File missing" for one error name it knows.
 │   │   │   │   │   ├── PdfPageSlot.tsx           One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme.
 │   │   │   │   │   ├── PdfPages.tsx              Shows all pages of a PDF stacked at a fixed width, for small read-only previews.
 │   │   │   │   │   ├── PdfZoomControls.tsx       The PDF viewer's floating buttons: zoom out, zoom presets, zoom in, and light or dark paper.
@@ -934,23 +935,23 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── pdfText.ts                Translates between spots on a PDF page and its words: which word was double-clicked, and where a word stands.
 │   │   │   │   │   ├── pdfjsWorker.ts            Tells the PDF library where to load its background worker and image decoders from.
 │   │   │   │   │   ├── usePdfPageWindow.ts       Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
-│   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place.
-│   │   │   │   └── plotTheme.ts                  Decides the colors, height and layout defaults of agent-made charts so they match the app's theme.
+│   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer by buttons, keeping the view's center in place, or Ctrl/Cmd + wheel, keeping the cursor's point.
+│   │   │   │   └── plotTheme.ts                  Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme.
 │   │   │   ├── diagram/                          Shared groundwork of diagrams drawn with React Flow: nested cards, camera, and connections routed around cards.
 │   │   │   │   ├── nestedNodes.ts                Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs.
-│   │   │   │   ├── useConnectionRoutes.ts        Routes a diagram's connections around its cards, recomputing only what changed since routing can take seconds.
+│   │   │   │   ├── useConnectionRoutes.ts        Routes a diagram's connections around its cards, skipping the work while nothing moved, as it can take seconds.
 │   │   │   │   └── useSurfaceCamera.ts           Controls the view of a React Flow diagram: when it refits, how it zooms, and what stays centred on resize.
 │   │   │   └── ui/                               The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor.
 │   │   │       ├── AmbientCopy.tsx               Shows the app's animated background inside a floating window, lined up with the background around it.
 │   │   │       ├── ArchitectureIcon.tsx          The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style.
 │   │   │       ├── BoardColumn.tsx               A kanban board column: a framed header with title and count over a scrolling list of cards.
-│   │   │       ├── Collapse.tsx                  Wrapper that eases its content open and shut, the app's one expand/collapse motion.
-│   │   │       ├── CommandPicker.tsx             The search-list-and-preview picker behind every finder of the app, opened by a button or a shortcut.
+│   │   │       ├── Collapse.tsx                  Wrapper that eases its content open and shut, the app's shared expand/collapse motion.
+│   │   │       ├── CommandPicker.tsx             The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut.
 │   │   │       ├── Composer.tsx                  The message card users type prompts into, with its dictation and send/stop buttons.
-│   │   │       ├── ComposerEditor.tsx            The text editor inside every message composer: a growing markdown field with highlighting and live math.
+│   │   │       ├── ComposerEditor.tsx            The text editor inside the desktop message composers: a growing markdown field with highlighting and live math.
 │   │   │       ├── ConnectionStatus.tsx          Small status line telling the user the backend connection is connecting, reconnecting or offline.
 │   │   │       ├── ContainerCard.tsx             A collapsible card in a board column that groups other cards, with title, progress, description and meta line.
-│   │   │       ├── ContentArea.tsx               Tracks where the visible main content is, so dialogs and floating controls center on it, not on the window.
+│   │   │       ├── ContentArea.tsx               Tracks where the visible main content is, so dialogs and floating windows center on it, not on the window.
 │   │   │       ├── DataTable.tsx                 Sortable, filterable table over plain records, offered to plugin pages as their table.
 │   │   │       ├── Dialog.tsx                    The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header.
 │   │   │       ├── Disclosure.tsx                A row with a chevron that opens and closes the content below it.
@@ -980,14 +981,14 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │       ├── TreeGuides.tsx                Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns.
 │   │   │       ├── ViewSwitch.tsx                Segmented switch between a few views or modes, one pressed button per option.
 │   │   │       ├── WorktreesIcon.tsx             The icon for git worktrees: one node branching into three, drawn in lucide's style.
-│   │   │       ├── columnResize.tsx              Lets the user drag the width of the chat column or the height of a box, and remembers the size.
+│   │   │       ├── columnResize.tsx              Lets the user drag the chat column's width and remembers it; the height dragging it also offers is unused in the app.
 │   │   │       ├── composerEditor/               Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written.
 │   │   │       │   ├── composerHighlighting.ts   Colours the message draft as markdown while typing and marks skills, commands and file mentions in it.
 │   │   │       │   ├── liveMath.ts               Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them.
 │   │   │       │   └── markdownEditing.ts        Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences.
 │   │   │       └── file-tree/                    The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming.
-│   │   │           ├── FileTree.tsx              The sidebar's tree of projects, folders, files and sessions, with drag, rename, create and row menus.
-│   │   │           ├── useFileTree.ts            Remembers which branches of a sidebar tree are open, across tabs and reloads.
+│   │   │           ├── FileTree.tsx              The app's shared tree of projects, files, sessions and diffs, with drag, rename, create and row menus.
+│   │   │           ├── useFileTree.ts            Remembers which branches of a file tree are open, across tabs and reloads.
 │   │   │           └── useInlineRename.ts        Tracks which tree row is being renamed in place, one at a time.
 │   │   ├── contexts/                             State every part of the web frontend can ask for: projects, settings, the current tab and undoable deletions.
 │   │   │   ├── HostScaleContext.ts               Tells embedded content the zoom of the canvas it sits in, so it can magnify along with it.
@@ -1055,6 +1056,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── CodemodeTool.tsx          Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript.
 │   │   │   │   │   ├── DiffView.tsx              Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise.
 │   │   │   │   │   ├── ProcessDetails.tsx        The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts.
+│   │   │   │   │   ├── RowFigures.tsx            The figures at the end of a tool row, the same two columns in every kind of row: the result's size, the run time.
 │   │   │   │   │   ├── ToolCallRow.tsx           The default row for one tool call in a conversation: status and preview, expandable to its input and output.
 │   │   │   │   │   ├── format.ts                 Turns a tool call's name and arguments into the category, preview, command and duration texts its row shows.
 │   │   │   │   │   ├── htmlOutput.tsx            Shows tool output that is HTML in a sandboxed frame instead of as text; the app does not load it at present.

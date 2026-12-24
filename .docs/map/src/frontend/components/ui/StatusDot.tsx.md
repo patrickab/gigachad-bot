@@ -3,7 +3,7 @@
 The small coloured dot showing whether something is idle, working, waiting on the user, done or failed.
 
 Provides:
-- One set of status meanings and colours for every place that shows a state
+- One set of status meanings and colours for the places that use it; the plan tree's marks and the brainstorm's needs-you dot draw their own
 - A hollow variant that draws only the ring in the same colour
 
 Facts:

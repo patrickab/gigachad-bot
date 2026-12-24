@@ -1,7 +1,7 @@
 // A session whose Pi process the service runs: the process, the session's parsed conversation kept while it lives,
 // and the turn it is running.
-// - Started from the session's file and stored setup through `launch.ts`, with the engine's extension
-//   (`piExtension.ts`) loaded; its conversation is read from the file's active branch once, then fed live. A rewind
+// - Started from the session's file and stored setup through `launch.ts`, with the engine's extensions
+//   (`piExtension.ts`, `shellDescriptionExtension.ts`) loaded; its conversation is read from the file's active branch once, then fed live. A rewind
 //   record (`REWIND_RECORD_TYPE`) moved Pi's leaf: the conversation is read from the file's active branch anew, so
 //   nothing of an abandoned turn stays in it (contract `pi-session-tree`)
 // - Trap: Pi restores a file's model and thinking level only when its branch holds a message, else it takes its
@@ -191,6 +191,7 @@ export class LiveSession {
     const { entries, wholeLineBytes } = await sessionFiles.read(session.file);
     const branch = activeBranch(entries);
     const toolGate = await readToolGate(api.stateDir, session.id);
+    const engineExtensions = engineExtensionPaths(api.stateDir);
     const launch = await buildPiLaunch({
       sessionId: session.id,
       sessionFile: session.file,
@@ -200,7 +201,7 @@ export class LiveSession {
       userAgentDir: api.agentDir,
       stateDir: api.stateDir,
       piCommand: api.piCommand,
-      extensions: [engineExtensionPaths(api.stateDir).engine],
+      extensions: [engineExtensions.shellDescription, engineExtensions.engine],
       toolGate,
       ...selectionPiWouldDrop(branch),
     });

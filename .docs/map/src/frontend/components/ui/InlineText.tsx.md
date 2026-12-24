@@ -6,7 +6,7 @@ Consumes:
 - The shared list editing rule of the chat UI package for new lines in multi-line text
 
 Provides:
-- Editing ends only when the save reports success; otherwise the typed text stays in the editor
+- After a confirmed change editing ends once the save reports success; otherwise the typed text stays in the editor
 - An optional reason line saved together with the text
 - Links, buttons and text selection inside a rendered value keep working without opening the editor
 
@@ -19,7 +19,7 @@ State:
 Facts:
 - An unchanged text closes without saving, dropping a reason typed for it
 - Moving focus between the text and its reason line does not save
-- Escape is stopped here, so it does not also close a surrounding layer
+- Escape is kept from the React key handlers of the elements around it; the app's stack of Escape handlers runs earlier and takes the key first while a layer is active
 
 ## Directory
 

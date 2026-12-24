@@ -1,11 +1,11 @@
 # `src/frontend/components/ui/ContentArea.tsx`
 
-Tracks where the visible main content is, so dialogs and floating controls center on it, not on the window.
+Tracks where the visible main content is, so dialogs and floating windows center on it, not on the window.
 
 With sidebars open the window's middle is not the content's middle. Each workspace registers its content region here and overlays ask for the distance to its edges.
 
 Consumes:
-- Content regions registered by workspaces and by nested panes, which narrow the area
+- The content region each workspace tab registers
 
 Provides:
 - Left and right insets of the shown content area, kept current through resizes, sidebar drags and tab switches

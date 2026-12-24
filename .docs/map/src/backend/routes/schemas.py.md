@@ -8,10 +8,10 @@ Consumes:
 
 Provides:
 - One wire format for canvas reads and mutations, used by the owner's routes and the share-link routes alike
-- The API description of a file or folder, with path, name or mime replaceable by the caller
+- The API description of a file, with path, name or mime replaceable by the caller, or of a folder, whose name the caller gives
 
 Invariants:
-- The canvas document is version 1 only; its entities pass through as the client stored them
+- The canvas document is version 1 only; its entities pass these models unchanged, after the canvas store upgraded older ones and filled in missing ids and text sizes
 
 Facts:
 - A folder is listed as a file entry with mime `inode/directory` and its tree in `children`; describing one walks the disk

@@ -7,7 +7,7 @@ Provides:
 - A numeric suffix, starting at 2, when an id is taken
 
 Facts:
-- A title without any ASCII letter or digit gives the id `element`
+- A title left without any ASCII letter or digit after accents are stripped gives the id `element`
 - Accents are stripped rather than dropping the letter
 
 ## Directory

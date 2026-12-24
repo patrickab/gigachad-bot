@@ -3,7 +3,7 @@
 Separate process that runs the Jupyter Server and its notebook kernels for all backend workers.
 Entry: Jupyter service, started by `run-backend.sh` before the workers
 
-The backend runs as several workers that restart on reload. One separate process keeps a single server and one map from notebook to kernel, so running kernels survive a backend restart.
+Production runs the backend as several workers, development reloads it on a code change. One separate process keeps a single server and one map from notebook to kernel, so running kernels survive a reload or a worker's restart, but not a restart of `run-backend.sh`, which starts and stops both.
 
 Consumes:
 - The Jupyter host library, whose operations the routes mirror
@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - It does no access checks of its own: workers check the browser, and the socket's folder must be open to the host user only
 - Exactly one process may run it, else notebooks would have several kernel maps
-- Only allowed paths and methods are proxied, everything else answers 404
+- Only allowed paths and methods are proxied: the HTTP proxy route answers 404 to the rest, and a WebSocket on another path is closed before it is accepted
 
 State:
 - The running Jupyter Server, its token and the notebook-to-kernel map, in memory

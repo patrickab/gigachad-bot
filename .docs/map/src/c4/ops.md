@@ -25,12 +25,12 @@ The diagram editor sends a list of named operations, defined in `operation.ts`. 
 
 | Name                                          | Description |
 | --------------------------------------------- | --- |
-| [`apply.ts`](ops/apply.ts.md)                 | Runs a batch of diagram edits all or nothing, re-parsing and checking the sources after each one. |
+| [`apply.ts`](ops/apply.ts.md)                 | Runs a batch of diagram edits all or nothing, re-parsing and checking the sources after each change of their text. |
 | [`context.ts`](ops/context.ts.md)             | Shared toolkit of the diagram edit planners: finds elements and builds text edits that fit the source's layout. |
 | [`ids.ts`](ops/ids.ts.md)                     | Derives identifiers for new diagram elements, views and files from their titles and makes them unique. |
-| [`operation.ts`](ops/operation.ts.md)         | Defines every diagram edit the UI can request, what planning one yields and what the service answers. |
+| [`operation.ts`](ops/operation.ts.md)         | Defines the structured diagram edits the service applies, what planning one yields and what an edit request answers. |
 | [`pins.ts`](ops/pins.ts.md)                   | Updates saved diagram positions when elements are renamed or moved and when the user arranges a view. |
-| [`plan-delete.ts`](ops/plan-delete.ts.md)     | Plans deletions in a diagram, removing everything that refers to a deleted element along with it. |
+| [`plan-delete.ts`](ops/plan-delete.ts.md)     | Plans deletions in a diagram, taking connections, scoped views, extend blocks and view entries of the element along. |
 | [`plan-elements.ts`](ops/plan-elements.ts.md) | Plans adding elements and connections to a diagram and editing their title, description, kind or label. |
 | [`plan-files.ts`](ops/plan-files.ts.md)       | Plans new diagram files: a system in its own folder, a module beside it, a saved view, or a file's own view. |
 | [`plan-move.ts`](ops/plan-move.ts.md)         | Plans moving a diagram element under another parent, rewriting every reference to it and its children. |

@@ -2,7 +2,7 @@
 
 Plans new diagram files: a system in its own folder, a module beside it, a saved view, or a file's own view.
 
-Users create systems, modules and views by name; this decides the file, folder and starting text each one gets. The resulting layout is the convention every created workspace follows.
+Users create systems, modules and views by name; this decides the file, folder and starting text each one gets. The resulting layout is the convention for files created this way; source files added by hand can have any path.
 
 Consumes:
 - Existing file paths, element names, view ids and element kinds of the workspace

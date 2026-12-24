@@ -1,14 +1,14 @@
 # `src/backend/routes/workbench.py`
 
-HTTP routes of the workbench: open and create LaTeX, Markdown and PDF files on disk, each with its own agent chats.
+HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats.
 
 The workbench is where a user edits a document on disk beside an agent that works on the same file. These routes bring a stored project document onto the disk, create new ones, store pasted images and open or list the agent threads linked to a file.
 
 Consumes:
-- The document, project and asset stores, and the allowed file roots that bound every disk path
+- The document, project and asset stores, and the allowed file roots that bound the disk paths a request opens, chats about or pastes into
 - The engine client, which creates and reads the chat threads
 - Agent roles named `workbench-<kind>`, which carry the prompt for each kind of file
-- LaTeX template sets for presentations, including each set's image macro
+- LaTeX template sets for presentations and letters, including the image macro a set may have
 - PDF text extraction, whose markdown a PDF chat reads
 
 Provides:
@@ -19,8 +19,8 @@ Provides:
 Invariants:
 - All routes need host access
 - A new thread is registered to the user and gets its configuration record before it is linked to the file
-- No link to a chat changes before the engine answered, so an engine outage loses no chat
-- A folder made for a create or a move is removed again when the operation fails; an existing folder is never adopted (409)
+- No chat is unlinked or made active before the engine answered, so an engine outage loses no chat; merging the links of a folder's LaTeX files and renaming old Pi session ids happen before
+- A folder made for a create or a move is removed again when the operation fails; a create never adopts an existing folder (409), a move uses one that holds no file of that name
 
 State:
 - Thread links per file live in the document store
@@ -28,11 +28,11 @@ State:
 
 Facts:
 - Opening a stored project document moves it to a folder on disk; stored PDFs and canvases stay stored, and notes are refused with 400
-- A PDF is read from its library copy on disk, which is written again when missing
+- A stored PDF is read from its library copy on disk, which is written again when missing; a PDF given by its disk path is read in place
 - Turning a LaTeX file into a project folder cannot be undone
 - Pasting an image into LaTeX can also edit the root file: `graphicx` is added when it is not loaded
 - A linked thread the user does not own is treated as lost: the active one is replaced, one asked for by id answers 404
-- Old links hold Pi session ids from before chats were threads; they are rewritten to the imported thread on open and list, or stay when no import exists
+- Old links hold Pi session ids from before chats were threads; on open and list they are rewritten to the user's continuable imported thread, or stay when there is none, except an active one, which resuming the chat replaces by a new thread
 - Inside the chat-opening handler a local `config` shadows the settings module of that name, so settings cannot be read there
 
 ## Directory

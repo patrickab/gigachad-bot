@@ -2,7 +2,7 @@
 
 Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice.
 
-In prod mode the window shows the frontend shipped with the app; in dev mode it loads the page of a server the owner entered, after checking that it answers. Dev mode adds a "Desktop" menu, and a failed check shows an error page, both leading back to prod so the user is never stuck.
+In prod mode the window shows the frontend shipped with the app; in dev mode it loads the page of a server the owner entered, after checking that it answers. Dev mode adds a "Desktop" menu, and a failed check shows an error page, both leading back to prod unless the settings file cannot be written, which is only logged.
 
 Consumes:
 - `desktop-settings.json` in the app's config directory

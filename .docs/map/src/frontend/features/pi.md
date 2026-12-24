@@ -169,7 +169,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 | [`PiWorkspacePicker`](pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:69-205` |
 | [`SessionInbox`](pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Lists the sessions waiting for the user or changed within `INBOX_AGE_MS`, none archived, newest first; nothing without… | `src/frontend/features/pi/SessionInbox.tsx:18-64` |
 | [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:57` |
-| [`ThreadTranscript`](pi/ThreadTranscript.tsx.md#interface-ThreadTranscript) | function | ×1 | ×1 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:552-602` |
+| [`ThreadTranscript`](pi/ThreadTranscript.tsx.md#interface-ThreadTranscript) | function | ×1 | ×1 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:553-603` |
 | [`ThreadView`](pi/ThreadView.tsx.md#interface-ThreadView) | function | ×1 | ×1 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:280-523` |
 | [`legacySessionItem`](pi/LegacySessionTab.tsx.md#interface-legacySessionItem) | function | ×1 | ×1 | The Pi tab item naming session `sessionId` of folder `repo`, shown by `LegacySessionTab`. | `src/frontend/features/pi/LegacySessionTab.tsx:27-29` |
 | [`orchestratorDetail`](pi/factoryDetail.ts.md#interface-orchestratorDetail) | function | ×1 | ×1 | An orchestrator for its reader, as markdown: the contracts it wrote, the tasks it wrote, the questions it was asked… | `src/frontend/features/pi/factoryDetail.ts:36-50` |
@@ -334,7 +334,7 @@ export type ThreadHeaderProps
 
 What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read.
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:552-602` · function · ×1 files · ×1 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:553-603` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, interactive = false }: {

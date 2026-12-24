@@ -8,16 +8,16 @@ Consumes:
 - Model output from the completion library, read in a thread
 
 Provides:
-- Event streams that end with `done`, or with `error` when the turn failed
-- Middleware that inflates gzip request bodies and adds ETag, 304 and gzip to whole JSON and text answers
+- Completion and tool event streams that end with `done`, or with `error` when the turn failed; long-lived change streams send neither
+- Middleware that inflates gzip request bodies, gzips whole JSON and text answers from 1 KB for clients that accept it, and adds ETag and 304 to those that answer a GET
 
 Invariants:
 - Streams, byte ranges and answers with their own ETag or encoding pass the middleware untouched
 - An inflated request body is limited to 512 MB, since a few KB of gzip could otherwise expand without limit
 
 Facts:
-- Event streams send `X-Accel-Buffering: no` and `no-transform`: some proxies otherwise hold a small reply back until it is complete
-- A failure during a stream arrives as an `error` event, because the status 200 is already sent
+- Completion and tool event streams send `X-Accel-Buffering: no` and `no-transform`: some proxies otherwise hold a small reply back until it is complete
+- A failure during a completion or tool stream arrives as an `error` event, because the status 200 is already sent
 - An event stream cut by a backend shutdown ends cleanly with neither `done` nor `error`: sse-starlette cancels it and closes the body, so a reader must take the missing `done` as a cut
 - Bodies from 256 KB are hashed and compressed in a thread so that running streams do not stall
 - Gzip level 1 is deliberate: higher levels cost several times the time for little gain

@@ -1,6 +1,6 @@
 # `src/c4/ops/plan-delete.ts`
 
-Plans deletions in a diagram, removing everything that refers to a deleted element along with it.
+Plans deletions in a diagram, taking connections, scoped views, extend blocks and view entries of the element along.
 
 A leftover reference to a deleted element would be a parse error, so connections, views scoped to it, `extend` blocks and view entries go too. The same search without a target cleans up after a person deleted an element by hand in the text.
 
@@ -8,15 +8,15 @@ Consumes:
 - Resolved references across all source files of the workspace
 
 Provides:
-- Edits deleting the selected elements and connections with all their uses
-- Edits dropping every use whose reference no longer resolves
+- Edits deleting the selected elements and connections with those uses of the elements
+- Edits dropping the connections, scoped views, `extend` blocks and view entries whose reference no longer resolves
 
 Invariants:
 - Spans inside another removed span are dropped, so the resulting edits never overlap
 
 Facts:
-- The cleanup removes any unresolved reference, also one that is merely misspelled
-- Deleting an element takes its nested elements and their uses along
+- The cleanup removes a whole connection for any unresolved reference in it, also a merely misspelled element, kind or tag; an unresolved reference elsewhere, such as an element's kind, stays
+- Deleting an element takes its nested elements and the same uses of them along; a reference in another place, such as a view's style rule or a dynamic view's step, stays, and the batch runner then refuses the deletion
 - A view rule loses only the entries naming the element and goes entirely when none remain
 
 ## Directory

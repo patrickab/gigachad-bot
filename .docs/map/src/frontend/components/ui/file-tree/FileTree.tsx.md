@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/file-tree/FileTree.tsx`
 
-The sidebar's tree of projects, folders, files and sessions, with drag, rename, create and row menus.
+The app's shared tree of projects, files, sessions and diffs, with drag, rename, create and row menus.
 
 Callers describe their rows as data and this file draws every level by the same rules, so project, code and session trees behave alike. What a row does (open, move, rename, delete) stays with the caller's callbacks.
 

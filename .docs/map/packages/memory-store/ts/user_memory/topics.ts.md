@@ -2,7 +2,7 @@
 
 Defines what a user memory topic is, where it lies on disk and how it is read from its log.
 
-Topics form a tree; each is an append-only log whose replay gives the topic's description, pin and live facts. Reads for tools, prompt and pages come from here, and the editor builds on the same paths and replay.
+Topics form a tree; each is a log, appended to and rewritten by a purge, whose replay gives the topic's description, pin and live facts. Reads for tools, prompt and pages come from here, and the editor builds on the same paths and replay.
 
 Consumes:
 - Logs at `<root>/user/<path>.jsonl`; a topic's children lie in the folder of the same name
@@ -13,13 +13,13 @@ Provides:
 - The replayed state the editor checks against, including the number of the next fact id
 
 Invariants:
-- A topic exists only when its log holds a descriptor event; anything else under `user/` is ignored
+- A topic exists only when its log holds a descriptor event; the reads ignore anything else under `user/` except a corrupt log, and the editor refuses to move a topic onto it
 - No path segment may end in `.lock`: the topic's folder would collide with a sibling log's lock file
 - Reads take no lock
 
 Facts:
-- The tree walk enters a folder only below an existing topic, so topics under a missing parent are invisible
-- Symlinks are never followed by the tree walk
+- The tree walk enters a folder only below an existing topic, so topics under a missing parent are left out of the tree, though reading one by its path still works
+- The tree walk skips every symlink it finds in a folder; the folder it starts in may be one itself
 - An event with any key other than descriptor and pinned is ignored when replaying, which is how move records stay harmless
 - One corrupt log makes the whole tree read fail with `corrupt`
 - Fact times and authors describe the last change, not the creation

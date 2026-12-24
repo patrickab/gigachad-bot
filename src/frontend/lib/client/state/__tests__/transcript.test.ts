@@ -41,6 +41,15 @@ describe("mapping engine items", () => {
     expect(state.transcript.items[0]).toMatchObject({ result: { content: "Replaced", diff: "@@ -1 +1 @@" } })
   })
 
+  it("keeps how long the tool ran, and leaves it out when the engine names none", () => {
+    const [timed, untimed] = [{ durationMs: 8400 }, {}].map((duration) => loadThreadState(THREAD, [
+      { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: {} },
+      { ...base, id: "r", type: "tool_result", callId: "k", output: "ok", isError: false, images: [], ...duration },
+    ], "idle").transcript.items[0])
+    expect(timed).toMatchObject({ result: { content: "ok", durationMs: 8400 } })
+    expect(untimed).not.toHaveProperty("result.durationMs")
+  })
+
   it("leaves a tool call without result until the result arrives", () => {
     const state = loadThreadState(THREAD, [{ ...base, id: "c", type: "tool_call", callId: "k", name: "read", input: null }], "idle")
     expect(state.transcript.items[0]).not.toHaveProperty("result")
@@ -104,14 +113,14 @@ describe("live progress", () => {
   const call: TranscriptItem = { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: { command: "make" } }
   const result: TranscriptItem = { ...base, id: "r", type: "tool_result", callId: "k", output: "all", isError: false }
   const event = (body: object) => ({ cursor: "c", session: THREAD, at: base.at, ...body }) as EngineEvent
-  const activity = { kind: "tools" as const, callIds: ["k"], since: base.at }
+  const activity = { kind: "tools" as const, callIds: ["k"], startedAt: { k: base.at }, since: base.at }
   const running = applyThreadEvents(emptyThreadState("running"), THREAD, [
     itemEvent("item.added", call), event({ type: "activity", activity }), event({ type: "tool.output", callId: "k", output: "half" }),
   ])
 
   it("shows a running call's output until its result, and the activity until the turn ends", () => {
     expect(running.activity).toEqual(activity)
-    expect(running.transcript.items).toMatchObject([{ callId: "k", liveOutput: "half" }])
+    expect(running.transcript.items).toMatchObject([{ callId: "k", liveOutput: "half", startedAt: base.at }])
 
     const ended = applyThreadEvents(running, THREAD, [
       itemEvent("item.added", result), event({ type: "turn.ended", turn: "turn-1", result: { status: "completed", usage: null } }),
@@ -119,12 +128,28 @@ describe("live progress", () => {
     expect(ended.activity).toBeNull()
     expect(ended.transcript.items[0]).toMatchObject({ result: { content: "all" } })
     expect(ended.transcript.items[0]).not.toHaveProperty("liveOutput")
+    expect(ended.transcript.items[0]).not.toHaveProperty("startedAt")
+  })
+
+  it("times only the calls still running: an ended one waits for its siblings' results without a time", () => {
+    const sibling: TranscriptItem = { ...call, id: "c2", callId: "k2" }
+    const both = applyThreadEvents(running, THREAD, [
+      itemEvent("item.added", sibling), event({ type: "activity", activity: { ...activity, callIds: ["k", "k2"], startedAt: { k: base.at, k2: base.at } } }),
+    ])
+    expect(both.transcript.items).toMatchObject([{ callId: "k", startedAt: base.at }, { callId: "k2", startedAt: base.at }])
+
+    const oneEnded = applyThreadEvents(both, THREAD, [event({ type: "activity", activity: { ...activity, callIds: ["k2"], startedAt: { k2: base.at } } })])
+    expect(oneEnded.transcript.items[0]).not.toHaveProperty("startedAt")
+    expect(oneEnded.transcript.items[1]).toMatchObject({ startedAt: base.at })
+
+    const allEnded = applyThreadEvents(oneEnded, THREAD, [event({ type: "activity", activity: { kind: "waiting", since: base.at } })])
+    expect(allEnded.transcript.items[1]).not.toHaveProperty("startedAt")
   })
 
   it("survives a reload while the thread runs, not one that finds it idle", () => {
     const reread = (status: "running" | "idle") => withLiveProgress(loadThreadState(THREAD, [call], status), THREAD, running)
 
-    expect(reread("running")).toMatchObject({ activity, transcript: { items: [{ liveOutput: "half" }] } })
+    expect(reread("running")).toMatchObject({ activity, transcript: { items: [{ liveOutput: "half", startedAt: base.at }] } })
     expect(reread("idle").activity).toBeNull()
   })
 })

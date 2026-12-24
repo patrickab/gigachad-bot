@@ -150,8 +150,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
    * `output` empty for a success, else the error text; a nested call without a result did not finish.
    */
   | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
-  /** `diff`: the unified patch of the file change the call made. */
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; images?: ImageRef[]; parentCallId?: string }
+  /** `diff`: the unified patch of the file change the call made. `durationMs`: how long the tool ran. */
+  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; durationMs?: number; images?: ImageRef[]; parentCallId?: string }
   | { type: "subagent"; session: ThreadId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -228,7 +228,8 @@ export type ThreadActivity = { since: string } & (
   | { kind: "waiting" | "thinking" | "writing" | "compacting" }
   /** The model writes the input of a call of tool `name`. */
   | { kind: "calling"; name: string }
-  | { kind: "tools"; callIds: string[] }
+  /** `startedAt`: when each call began, by call id; absent from an engine service of before. */
+  | { kind: "tools"; callIds: string[]; startedAt?: Record<string, string> }
   | { kind: "retrying"; attempt: number; maxAttempts: number; retryAt: string; error: string }
 )
 
@@ -258,6 +259,8 @@ export interface ToolResult {
   images: ThreadImage[]
   /** The unified patch of the file change the call made. */
   diff?: string
+  /** How long the tool ran, without the model's time; absent when it did not run or none was kept. */
+  durationMs?: number
 }
 
 /** A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. */
@@ -306,7 +309,7 @@ export type ThreadItem = ItemBase & (
    * `result` is absent until the tool's result arrives; `liveOutput` is what the running tool printed so far, when known. `nestedCalls`: every call the tool made, of all depths, each
    * followed by the calls it made, siblings in start order; absent when it made none.
    */
-  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; liveOutput?: string; nestedCalls?: NestedToolCall[] }
+  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; liveOutput?: string; startedAt?: string; nestedCalls?: NestedToolCall[] }
   /** `status` is null until a summary of the child thread is known. */
   | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
   | { kind: "notice"; level: NoticeLevel; text: string }

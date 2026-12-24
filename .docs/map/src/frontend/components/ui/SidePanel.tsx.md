@@ -2,7 +2,7 @@
 
 The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls.
 
-Every sidebar uses this card with its scroll area, so all share one shape and motion. The scroll area replaces the native scrollbar with edge fades and a thin overlay thumb.
+The navigation sidebar, the file panel and the document editor's edit chat use this card, so they share one shape and motion; the file lists beside diffs and architecture diagrams draw cards of their own. The scroll area replaces the native scrollbar with edge fades and a thin overlay thumb.
 
 Consumes:
 - The width and open state kept by the owner

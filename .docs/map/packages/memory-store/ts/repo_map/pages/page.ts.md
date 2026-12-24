@@ -23,7 +23,7 @@ State:
 - A weak cache of each tree's paths grouped by directory, in memory
 
 Facts:
-- The header comment says where-to-change rows are shown nowhere, but the code renders them into both the stored and the shown text
+- Where-to-change rows are part of both the stored and the shown text, although comments in `types.ts` say they are shown nowhere
 - The parents' staleness compares that stored text, so changing only a where-to-change row makes the parent's overview stale
 - The first line of the stored text, the summary of a structured overview, is what a parent's page shows for a child
 - A free-prose overview reads as structured parts without a summary; that missing summary is how it is recognised

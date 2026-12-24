@@ -42,8 +42,8 @@ export default liveProgress;
 
 class SessionProgress {
   private activity: ActivityKind | null = null;
-  /** The calls running, oldest first. */
-  private readonly runningCalls = new Set<string>();
+  /** When each running call began, by call id, oldest first. */
+  private readonly runningCalls = new Map<string, string>();
   /** The calls whose output may still show: the running ones, and the ended ones without a result message yet. */
   private readonly outputs = new Map<string, RunningOutput>();
 
@@ -61,7 +61,7 @@ class SessionProgress {
       case "message_update":
         return this.takeDelta(event.assistantMessageEvent as { type: string; toolName?: string });
       case "tool_execution_start":
-        this.runningCalls.add(String(event.toolCallId));
+        this.runningCalls.set(String(event.toolCallId), new Date().toISOString());
         this.outputs.set(String(event.toolCallId), { timer: null, heldBack: null });
         return this.showTools();
       case "tool_execution_update":
@@ -105,8 +105,9 @@ class SessionProgress {
   }
 
   private showTools(): void {
-    const callIds = [...this.runningCalls];
-    this.show(callIds.length > 0 ? { kind: "tools", callIds } : { kind: "waiting" });
+    const callIds = [...this.runningCalls.keys()];
+    const startedAt = Object.fromEntries(this.runningCalls);
+    this.show(callIds.length > 0 ? { kind: "tools", callIds, startedAt } : { kind: "waiting" });
   }
 
   private show(activity: ActivityKind): void {

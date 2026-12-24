@@ -138,6 +138,18 @@ def test_an_edits_result_carries_its_patch(tmp_path):
     assert items[-1]["result"] == {"content": "Replaced", "isError": False, "images": [], "diff": "@@ -1 +1 @@"}
 
 
+def test_a_result_carries_how_long_its_tool_ran(tmp_path):
+    result = _message(
+        "r1", "a1", role="toolResult", toolCallId="call-1", toolName="bash", isError=False,
+        content=[{"type": "text", "text": "ok"}], durationMs=8400,
+    )  # fmt: skip
+    path = _write(tmp_path / "pi.jsonl", [*PI_ENTRIES[:6], result])
+
+    items = pi_session_files.read_transcript(path, SESSION_ID).items
+
+    assert items[-1]["result"] == {"content": "ok", "isError": False, "images": [], "durationMs": 8400}
+
+
 def test_an_omp_file_skips_its_own_entry_types(tmp_path):
     path = _write(tmp_path / "omp.jsonl", OMP_ENTRIES)
 

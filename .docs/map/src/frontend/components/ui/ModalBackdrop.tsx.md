@@ -6,7 +6,7 @@ Consumes:
 - The insets of the visible content area, so sidebars do not push the overlay off-center
 
 Provides:
-- A click anywhere on it asks the owner to close; stacking order comes from the caller's class
+- A click anywhere on it asks the owner to close when the owner gave a close handler; stacking order comes from the caller's class
 
 Invariants:
 - Content that must survive a click has to stop the click's propagation: the backdrop does not check the target

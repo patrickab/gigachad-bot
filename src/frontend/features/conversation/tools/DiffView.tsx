@@ -158,7 +158,7 @@ const TerminalLineView = memo(function TerminalLineView({ line, isDiff }: { line
 })
 
 /** Terminal text in its colours, `start` to `end` of its lines. */
-export function TerminalText({ text, start = 0, end }: { text: string; start?: number; end?: number }) {
+function TerminalText({ text, start = 0, end }: { text: string; start?: number; end?: number }) {
   const lines = useMemo(() => terminalLines(text), [text])
   const isDiff = useMemo(() => isDiffOutput(text), [text])
   return <>{lines.slice(start, end).map((line, index) => (

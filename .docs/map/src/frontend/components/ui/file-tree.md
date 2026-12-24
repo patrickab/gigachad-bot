@@ -24,8 +24,8 @@ A caller passes its rows as data with optional callbacks; an action without a ca
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`FileTree.tsx`](file-tree/FileTree.tsx.md)             | The sidebar's tree of projects, folders, files and sessions, with drag, rename, create and row menus. |
-| [`useFileTree.ts`](file-tree/useFileTree.ts.md)         | Remembers which branches of a sidebar tree are open, across tabs and reloads. |
+| [`FileTree.tsx`](file-tree/FileTree.tsx.md)             | The app's shared tree of projects, files, sessions and diffs, with drag, rename, create and row menus. |
+| [`useFileTree.ts`](file-tree/useFileTree.ts.md)         | Remembers which branches of a file tree are open, across tabs and reloads. |
 | [`useInlineRename.ts`](file-tree/useInlineRename.ts.md) | Tracks which tree row is being renamed in place, one at a time. |
 
 ## Imports from

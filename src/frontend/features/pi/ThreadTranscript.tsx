@@ -153,10 +153,11 @@ function toolCallOf(item: ToolCallItem): ToolCall {
 function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefined {
   if (!item.result) {
     const output = item.liveOutput === undefined ? undefined : { content: [{ type: "text" as const, text: item.liveOutput }] }
-    return isTurnRunning ? { result: output, isError: false, running: true } : undefined
+    return isTurnRunning ? { result: output, isError: false, running: true, ...(item.startedAt !== undefined && { startedAt: item.startedAt }) } : undefined
   }
-  const { content, diff } = item.result
-  return { result: { content: [{ type: "text", text: content }], ...(diff !== undefined && { details: { diff } }) }, isError: item.result.isError, running: false }
+  const { content, diff, durationMs, isError } = item.result
+  const result = { content: [{ type: "text" as const, text: content }], ...(diff !== undefined && { details: { diff } }) }
+  return { result, isError, running: false, ...(durationMs !== undefined && { durationMs }) }
 }
 
 /** A background session that ended well stays out of the transcript, as in the Pi tab. */

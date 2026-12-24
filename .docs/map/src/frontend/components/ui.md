@@ -34,13 +34,13 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`AmbientCopy.tsx`](ui/AmbientCopy.tsx.md)             | Shows the app's animated background inside a floating window, lined up with the background around it. |
 | [`ArchitectureIcon.tsx`](ui/ArchitectureIcon.tsx.md)   | The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style. |
 | [`BoardColumn.tsx`](ui/BoardColumn.tsx.md)             | A kanban board column: a framed header with title and count over a scrolling list of cards. |
-| [`Collapse.tsx`](ui/Collapse.tsx.md)                   | Wrapper that eases its content open and shut, the app's one expand/collapse motion. |
-| [`CommandPicker.tsx`](ui/CommandPicker.tsx.md)         | The search-list-and-preview picker behind every finder of the app, opened by a button or a shortcut. |
+| [`Collapse.tsx`](ui/Collapse.tsx.md)                   | Wrapper that eases its content open and shut, the app's shared expand/collapse motion. |
+| [`CommandPicker.tsx`](ui/CommandPicker.tsx.md)         | The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut. |
 | [`Composer.tsx`](ui/Composer.tsx.md)                   | The message card users type prompts into, with its dictation and send/stop buttons. |
-| [`ComposerEditor.tsx`](ui/ComposerEditor.tsx.md)       | The text editor inside every message composer: a growing markdown field with highlighting and live math. |
+| [`ComposerEditor.tsx`](ui/ComposerEditor.tsx.md)       | The text editor inside the desktop message composers: a growing markdown field with highlighting and live math. |
 | [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | Small status line telling the user the backend connection is connecting, reconnecting or offline. |
 | [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | A collapsible card in a board column that groups other cards, with title, progress, description and meta line. |
-| [`ContentArea.tsx`](ui/ContentArea.tsx.md)             | Tracks where the visible main content is, so dialogs and floating controls center on it, not on the window. |
+| [`ContentArea.tsx`](ui/ContentArea.tsx.md)             | Tracks where the visible main content is, so dialogs and floating windows center on it, not on the window. |
 | [`DataTable.tsx`](ui/DataTable.tsx.md)                 | Sortable, filterable table over plain records, offered to plugin pages as their table. |
 | [`Dialog.tsx`](ui/Dialog.tsx.md)                       | The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header. |
 | [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | A row with a chevron that opens and closes the content below it. |
@@ -70,7 +70,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`TreeGuides.tsx`](ui/TreeGuides.tsx.md)               | Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns. |
 | [`ViewSwitch.tsx`](ui/ViewSwitch.tsx.md)               | Segmented switch between a few views or modes, one pressed button per option. |
 | [`WorktreesIcon.tsx`](ui/WorktreesIcon.tsx.md)         | The icon for git worktrees: one node branching into three, drawn in lucide's style. |
-| [`columnResize.tsx`](ui/columnResize.tsx.md)           | Lets the user drag the width of the chat column or the height of a box, and remembers the size. |
+| [`columnResize.tsx`](ui/columnResize.tsx.md)           | Lets the user drag the chat column's width and remembers it; the height dragging it also offers is unused in the app. |
 
 ## Imports from
 

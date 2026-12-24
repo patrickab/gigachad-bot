@@ -17,7 +17,7 @@ State:
 - One listening connection and the queues of all subscribers, in memory and per process
 
 Facts:
-- A subscriber more than 256 events behind is closed and has to reconnect with `?since=<seq>`
+- A subscriber more than 256 events behind is closed and has to reconnect: the change feed with `?since=<seq>`, a canvas stream with `?sinceRevision=<revision>`
 - A lost connection is retried with growing pauses up to 30 seconds; changes in between are not replayed here
 - Closing a full queue drops its oldest event to make room for the end marker
 

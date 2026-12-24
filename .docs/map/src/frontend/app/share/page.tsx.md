@@ -14,11 +14,11 @@ Provides:
 - A notice when the link is invalid or was revoked
 
 Invariants:
-- The secret stays in the fragment, which is never sent to the page's host
+- The secret stands in the fragment, so loading the page does not send it; the page then sends it to the backend in the path of its requests
 - The data layer is configured at module load, before any request: this page does not pass through the main page's setup
 
 Facts:
-- The frame around a shared file sets no sandbox attribute: the sandboxing comes from the backend response's own headers
+- The frame around a shared file sets no sandbox attribute: the sandboxing comes from the backend response's own headers, which leave a PDF unsandboxed
 
 ## Directory
 

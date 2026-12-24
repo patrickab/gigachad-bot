@@ -8,13 +8,13 @@ Consumes:
 - Markdown source text, and the raw HTML nodes of the parsed tree
 
 Provides:
-- Escaping of every dollar that does not open or close a formula
+- Escaping of single dollars that do not open or close a formula; `$$` is left to the math parser
 - `\( \)` and `\[ \]` rewritten to dollar delimiters
 - Dollar math inside raw HTML, such as table cells from document OCR, marked as code that KaTeX renders
 
 Invariants:
 - Dollar escaping must run before the delimiter rewrite, or the rewritten formulas would be judged again
-- Code spans, fences and verbatim HTML tags stay untouched
+- Code spans, fences and verbatim HTML tags stay untouched by the dollar steps; the delimiter rewrite skips only code spans and closed backtick fences
 
 Facts:
 - A closing dollar must not be followed by a letter, digit or `_`, stricter than Pandoc, so `"$HOME" "$PATH"` stays text

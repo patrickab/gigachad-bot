@@ -9,7 +9,7 @@ Consumes:
 - The change broker's per-user subscription, which wakes a stream when a document changes.
 
 Provides:
-- Edits are idempotent: a mutation id already seen is not applied again, and the answer names the revision holding it.
+- Edits are idempotent: a mutation id already seen is not applied again. A batch of only such ids is answered with the revision holding them, a mixed batch with the new revision of its unseen ones.
 - A stream that first replays everything after `sinceRevision`, then sends each new batch.
 - Reusable mutation, snapshot and follow functions that take a store or user scope instead of a request.
 
@@ -19,7 +19,7 @@ Invariants:
 
 Facts:
 - Snapshots leave out unset fields: `viewport` appears only when the stored canvas has one.
-- The mutation and stream routes must stay registered before the bare snapshot route, whose path parameter matches any path.
+- The stream route must stay registered before the bare snapshot route, whose path parameter matches any path.
 - An invalid mutation or an invalid stored snapshot answers 422.
 
 ## Directory

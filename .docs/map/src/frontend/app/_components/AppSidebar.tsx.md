@@ -14,10 +14,10 @@ Provides:
 - The LaTeX and Markdown workbench is offered only with Neovim enabled and host access
 
 Invariants:
-- Props stay stable callbacks: the memoization depends on it
+- The callbacks among the props change only with the user's defaults for new tabs: the memoization depends on it
 
 Facts:
-- The memo sits here and not on the sidebar itself: React 19.2 keeps stale `useEffectEvent` closures in a memo component that context re-renders
+- The memo sits here and not on the sidebar itself; the stale `useEffectEvent` closures its comment gives as the reason are a fault of React 19.2, the app runs React 19.3.1
 - A chat reveal marks a question only when it belongs to the front tab's chat
 
 ## Directory

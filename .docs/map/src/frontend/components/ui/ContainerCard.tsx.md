@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - Description and meta line stay visible while the card is closed; only the children fold away
-- Without children the title row opens a detail elsewhere instead of folding
+- Without children the title row opens a detail elsewhere instead of folding when given `onSelect`, else it is static
 
 Facts:
 - `defaultOpen` is only the initial state, changing it later does nothing

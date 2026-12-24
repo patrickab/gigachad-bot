@@ -18,4 +18,6 @@ export interface ToolRun {
   isError: boolean
   running: boolean
   durationMs?: number
+  /** ISO time the call began, while it runs: its time counts up from there. */
+  startedAt?: string
 }

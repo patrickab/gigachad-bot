@@ -2,7 +2,7 @@
 
 Loads a diagram workspace from in-memory sources and links each element and view to its place in the source.
 
-The model LikeC4 computes says what exists, the syntax tree says where it is written. Editing planners need both, so a workspace indexes them against each other once after parsing. One is opened for each request, and again after each edit in a batch.
+The model LikeC4 computes says what exists, the syntax tree says where it is written. Editing planners need both, so a workspace indexes them against each other once after parsing. One is opened for each edit request and for each model request the server cannot answer from its cache or a running render, and again after each edit in a batch that changes source text.
 
 Consumes:
 - Source texts by workspace-relative path; nothing is read from disk

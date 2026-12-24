@@ -1,6 +1,6 @@
 # `src/c4/ops/operation.ts`
 
-Defines every diagram edit the UI can request, what planning one yields and what the service answers.
+Defines the structured diagram edits the service applies, what planning one yields and what an edit request answers.
 
 This is the contract between the diagram editor and the service: drawing gestures travel as these named operations rather than as text changes.
 

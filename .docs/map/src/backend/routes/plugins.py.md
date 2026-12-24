@@ -14,7 +14,7 @@ Provides:
 - A live socket that keeps the plugin's server running and reports changed data or changed plugin files.
 
 Invariants:
-- Every route needs host access and a request from a page of the app, because a plugin's server runs with the user's rights.
+- Every route needs host access, because a plugin's server runs with the user's rights. Actions and the live socket also need a trusted origin; a read without an origin is refused only when the browser marks it as coming from another site.
 
 Facts:
 - A project without a folder on disk still runs its plugins, with no project folder.

@@ -12,7 +12,7 @@ Provides:
 - 409 when removing would lose uncommitted changes or delete an unmerged branch, unless forced; other git refusals 400.
 
 Invariants:
-- Diffs work anywhere inside a file root or its worktrees; worktree routes accept only a registered mount itself.
+- Diffs work anywhere inside a file root or its worktrees, and for logins with host access in any linked git worktree on the host; worktree routes accept only a registered mount itself.
 
 Facts:
 - The worktree listing runs two git commands per worktree one after the other, for agents' worktrees too, although the sidebar shows only the clone, the default branch's checkout, the selected one and mounted ones.

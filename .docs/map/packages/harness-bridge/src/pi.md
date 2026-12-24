@@ -26,27 +26,28 @@ A program connects through `index.ts`; the client starts the service if none run
 
 ## Contents
 
-| Name                                                 | Description |
-| ---------------------------------------------------- | --- |
-| [`service/`](pi/service.md)                          | The background service that runs Pi agent sessions and serves them to applications over a local socket. |
-| [`agentDir.ts`](pi/agentDir.ts.md)                   | Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows. |
-| [`catalogue.ts`](pi/catalogue.ts.md)                 | Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state. |
-| [`client.ts`](pi/client.ts.md)                       | Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events. |
-| [`contextEdits.ts`](pi/contextEdits.ts.md)           | Turns Pi's records of folded or pruned context into transcript items that show what was summarized away. |
-| [`definition.ts`](pi/definition.ts.md)               | Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs. |
-| [`engine.ts`](pi/engine.ts.md)                       | The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service. |
-| [`files.ts`](pi/files.ts.md)                         | File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files. |
-| [`ids.ts`](pi/ids.ts.md)                             | Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items. |
-| [`index.ts`](pi/index.ts.md)                         | Public entry of the Pi engine: checks the given directories and connects a program to the Pi service. |
-| [`launch.ts`](pi/launch.ts.md)                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
-| [`marks.ts`](pi/marks.ts.md)                         | Stores which Pi sessions are archived or pinned, in one file of the service's state dir. |
-| [`piExtension.ts`](pi/piExtension.ts.md)             | Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions. |
-| [`piProcess.ts`](pi/piProcess.ts.md)                 | Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down. |
-| [`runHooks.ts`](pi/runHooks.ts.md)                   | Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call. |
-| [`sessionFile.ts`](pi/sessionFile.ts.md)             | Parses a Pi session file into its header and entries and picks out the conversation branch that is active. |
-| [`structuredOutput.ts`](pi/structuredOutput.ts.md)   | Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer. |
-| [`toolHookExtension.ts`](pi/toolHookExtension.ts.md) | Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook. |
-| [`transcriptItems.ts`](pi/transcriptItems.ts.md)     | Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming. |
+| Name                                                                 | Description |
+| -------------------------------------------------------------------- | --- |
+| [`service/`](pi/service.md)                                          | The background service that runs Pi agent sessions and serves them to applications over a local socket. |
+| [`agentDir.ts`](pi/agentDir.ts.md)                                   | Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows. |
+| [`catalogue.ts`](pi/catalogue.ts.md)                                 | Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state. |
+| [`client.ts`](pi/client.ts.md)                                       | Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events. |
+| [`contextEdits.ts`](pi/contextEdits.ts.md)                           | Turns Pi's records of folded or pruned context into transcript items that show what was summarized away. |
+| [`definition.ts`](pi/definition.ts.md)                               | Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs. |
+| [`engine.ts`](pi/engine.ts.md)                                       | The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service. |
+| [`files.ts`](pi/files.ts.md)                                         | File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files. |
+| [`ids.ts`](pi/ids.ts.md)                                             | Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items. |
+| [`index.ts`](pi/index.ts.md)                                         | Public entry of the Pi engine: checks the given directories and connects a program to the Pi service. |
+| [`launch.ts`](pi/launch.ts.md)                                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
+| [`marks.ts`](pi/marks.ts.md)                                         | Stores which Pi sessions are archived or pinned, in one file of the service's state dir. |
+| [`piExtension.ts`](pi/piExtension.ts.md)                             | Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions. |
+| [`piProcess.ts`](pi/piProcess.ts.md)                                 | Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down. |
+| [`runHooks.ts`](pi/runHooks.ts.md)                                   | Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call. |
+| [`sessionFile.ts`](pi/sessionFile.ts.md)                             | Parses a Pi session file into its header and entries and picks out the conversation branch that is active. |
+| [`shellDescriptionExtension.ts`](pi/shellDescriptionExtension.ts.md) | Pi extension of the Pi engine, loaded into every Pi process the service starts: Pi's `bash` tool with one more input,… |
+| [`structuredOutput.ts`](pi/structuredOutput.ts.md)                   | Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer. |
+| [`toolHookExtension.ts`](pi/toolHookExtension.ts.md)                 | Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook. |
+| [`transcriptItems.ts`](pi/transcriptItems.ts.md)                     | Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming. |
 
 ## Entry points
 

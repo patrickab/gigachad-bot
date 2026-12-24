@@ -2,7 +2,7 @@
 
 The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects.
 
-An error nothing further in catches ends here in a full-screen message with a reload button.
+A render error nothing further in catches ends here in a full-screen message with a button that mounts the app again, without reloading the page.
 
 Consumes:
 - The startup read, settings, project and undo-delete contexts

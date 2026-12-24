@@ -403,6 +403,19 @@ test("a fold with children and ledger and a prune give context_folded and contex
   ]);
 });
 
+test("a tool result carries the run time Pi kept for it, and none when Pi kept none", async () => {
+  const writer = new PiSessionWriter();
+  writer.marker("timed-turn");
+  writer.user("run both");
+  const callIds = ["timed", "blocked"];
+  writer.assistant(callIds.map((id) => ({ type: "toolCall", id, name: "bash", arguments: {} })), "toolUse", usageOf(1, 1, 0));
+  writer.message({ role: "toolResult", toolCallId: "timed", toolName: "bash", content: [text("ok")], isError: false, durationMs: 8400 });
+  writer.toolResult("blocked", [text("not allowed")], true);
+
+  const results = (await read(writer)).items.filter((item) => item.type === "tool_result");
+  expect(results.map((item) => ("durationMs" in item ? item.durationMs : "absent"))).toEqual([8400, "absent"]);
+});
+
 /** A turn whose codemode call carries `nestedCalls` (none when `undefined`), then a bash call and a final answer. */
 function codemodeSession(nestedCalls: Fields[] | undefined) {
   const writer = new PiSessionWriter();

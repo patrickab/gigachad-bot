@@ -12,10 +12,10 @@ Provides:
 - New sources with one block replaced or one task checked or unchecked
 
 Invariants:
-- An edit is only made when the count of blocks or tasks equals what is rendered
+- A block is offered for editing, and a task is toggled, only when the count of blocks or tasks equals what is rendered; replacing the text of an open block does not compare again
 
 Facts:
-- A source with `\[…\]` or `\(…\)` math yields no blocks, since normalizing it shifts all positions
+- A source with `\[…\]` or `\(…\)` math yields no blocks, since normalizing it can shift the positions after it
 - An HTML element spread over blank lines, such as `<details>`, counts as one block with all it holds
 - Link definitions are skipped because they render nothing
 - Emptying a block also removes the blank lines after it

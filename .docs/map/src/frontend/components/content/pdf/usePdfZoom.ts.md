@@ -1,6 +1,6 @@
 # `src/frontend/components/content/pdf/usePdfZoom.ts`
 
-Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place.
+Zoom of the PDF viewer by buttons, keeping the view's center in place, or Ctrl/Cmd + wheel, keeping the cursor's point.
 
 Consumes:
 - The viewer's scrolling element

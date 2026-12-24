@@ -27,8 +27,9 @@
 //   become no ThreadItem either: `liveThread.ts` shows the live ones as toasts
 // - An item type this copy does not know (a newer harness-bridge) is dropped, never failing a load
 // - `transcript.items` stays the same array while no item in it changes, and an unchanged item the same object: views memoize on both
-// - `activity` and a running call's `liveOutput` come from live events only, no read answers them: a reload keeps them
-//   (`withLiveProgress`), and a new subscription starts with the current ones
+// - `activity` and a running call's `liveOutput` and `startedAt` come from live events only, no read answers them: a reload
+//   keeps them (`withLiveProgress`), and a new subscription starts with the current ones. Every `activity` names all calls
+//   running, so it ends the `startedAt` of the others
 // - `pending` is replaced whole by every `pending.updated`; the read beside a reload sets it apart (`liveThread.ts`)
 import { threadImageUrl } from "../api"
 import {
@@ -62,7 +63,9 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
 export function withLiveProgress(state: ThreadState, threadId: string, previous: ThreadState): ThreadState {
   if (state.transcript.status !== "running") return state
   const draft = new ThreadDraft(threadId, { ...state, activity: previous.activity })
-  for (const [callId, { liveOutput }] of previous.toolCalls) if (liveOutput !== undefined) draft.setLiveOutput(callId, liveOutput)
+  for (const [callId, { liveOutput, startedAt }] of previous.toolCalls) {
+    if (liveOutput !== undefined || startedAt !== undefined) draft.setLive(callId, { liveOutput, startedAt })
+  }
   return draft.finish()
 }
 
@@ -145,16 +148,20 @@ function contextFoldOf({ from, to, summary, freedTokens, freedTokensEstimated, t
 }
 
 function toolCallItem(
-  callId: string, { call, result, liveOutput }: ToolCallPair & { call: NonNullable<ToolCallPair["call"]> }, nestedCalls: NestedToolCall[],
+  callId: string, { call, result, liveOutput, startedAt }: ToolCallPair & { call: NonNullable<ToolCallPair["call"]> }, nestedCalls: NestedToolCall[],
 ): ThreadItem {
   const extensionType = piExtensionType(call.name)
   if (extensionType !== null) {
     return { kind: "harness", itemId: call.id, harness: "pi", type: extensionType, payload: piExtensionPayload(call.input, result?.output) }
   }
-  const toolResult = result && { content: result.output, isError: result.isError, images: result.images, ...(result.diff !== undefined && { diff: result.diff }) }
+  const toolResult = result && {
+    content: result.output, isError: result.isError, images: result.images,
+    ...(result.diff !== undefined && { diff: result.diff }), ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
+  }
   return {
     kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input,
-    ...(toolResult ? { result: toolResult } : liveOutput !== undefined && { liveOutput }), ...(nestedCalls.length > 0 && { nestedCalls }),
+    ...(toolResult ? { result: toolResult } : { ...(liveOutput !== undefined && { liveOutput }), ...(startedAt !== undefined && { startedAt }) }),
+    ...(nestedCalls.length > 0 && { nestedCalls }),
   }
 }
 
@@ -339,9 +346,10 @@ class ThreadDraft {
         return
       case "activity":
         this.activity = event.activity
+        this.setStartTimes((event.activity?.kind === "tools" && event.activity.startedAt) || {})
         return
       case "tool.output":
-        return this.setLiveOutput(event.callId, event.output ?? undefined)
+        return this.setLive(event.callId, { liveOutput: event.output ?? undefined })
     }
   }
 
@@ -356,7 +364,7 @@ class ThreadDraft {
       }
       case "tool_result": {
         const images = (item.images ?? []).map((image) => this.image(image))
-        const result = { output: item.output, isError: item.isError, images, diff: item.diff }
+        const result = { output: item.output, isError: item.isError, images, diff: item.diff, durationMs: item.durationMs }
         this.toolCalls.set(item.callId, { ...this.toolCalls.get(item.callId), result })
         return this.showToolCall(item.callId)
       }
@@ -373,9 +381,19 @@ class ThreadDraft {
     }
   }
 
-  setLiveOutput(callId: string, liveOutput: string | undefined): void {
-    this.toolCalls.set(callId, { ...this.toolCalls.get(callId), liveOutput })
+  setLive(callId: string, live: Pick<ToolCallPair, "liveOutput" | "startedAt">): void {
+    this.toolCalls.set(callId, { ...this.toolCalls.get(callId), ...live })
     this.showToolCall(callId)
+  }
+
+  /** `startedAt`: the calls running now. One that left them ended, though its result may come only with its siblings'. */
+  private setStartTimes(startedAt: Record<string, string>): void {
+    for (const [callId, pair] of this.toolCalls) {
+      if (pair.startedAt !== undefined && startedAt[callId] === undefined) this.setLive(callId, { startedAt: undefined })
+    }
+    for (const [callId, at] of Object.entries(startedAt)) {
+      if (this.toolCalls.get(callId)?.startedAt !== at) this.setLive(callId, { startedAt: at })
+    }
   }
 
   setCheckpoints(checkpoints: Checkpoint[]): void {

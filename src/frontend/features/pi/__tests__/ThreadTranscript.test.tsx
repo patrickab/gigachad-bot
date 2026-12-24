@@ -56,6 +56,20 @@ describe("ThreadTranscript factory notices", () => {
   })
 })
 
+describe("ThreadTranscript tool run time", () => {
+  it("shows on the row how long the tool ran, and nothing when that is unknown", () => {
+    const call = (itemId: string, durationMs?: number): ThreadItem => ({
+      kind: "toolCall", itemId, callId: itemId, toolName: "edit", args: { path: `${itemId}.ts` },
+      result: { content: "ok", isError: false, images: [], ...(durationMs !== undefined && { durationMs }) },
+    })
+    const { container } = render(<ThreadTranscript transcript={transcriptOf([call("timed", 8400), call("untimed")])} fileLinks={fileLinks} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Process details/ }))
+    expect(container.querySelectorAll(".pi-activity-row")).toHaveLength(2)
+    const durations = [...container.querySelectorAll(".pi-activity-row-duration")].map((element) => element.textContent)
+    expect(durations).toEqual(["8.4s", ""])
+  })
+})
+
 describe("ThreadTranscript codemode call", () => {
   const SCRIPT = "const files = await tools.ls({})"
   const codemodeCall: ThreadItem = {

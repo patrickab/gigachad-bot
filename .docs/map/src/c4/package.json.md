@@ -12,7 +12,7 @@ Invariants:
 - The two LikeC4 packages carry the same exact version
 
 Facts:
-- Runtime dependencies are pinned exactly; the service reads LikeC4 internals that the public API does not cover, so an upgrade needs `ast.ts` rechecked
+- Runtime dependencies are pinned exactly; the service reads LikeC4 internals that the public API does not cover, so an upgrade needs `ast.ts` and the grammar property names used in `ops/` rechecked
 
 ## Directory
 

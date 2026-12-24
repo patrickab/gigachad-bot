@@ -1,21 +1,21 @@
 # `src/frontend/components/content/plotTheme.ts`
 
-Decides the colors, height and layout defaults of agent-made charts so they match the app's theme.
+Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme.
 
 Consumes:
 - The app's CSS variables for ink, surface, grid and font
-- The chart layout the model wrote, in Plotly's format
+- The chart layout the model or a notebook's code wrote, in Plotly's format
 
 Provides:
 - A merged layout in which sizing, transparent backgrounds, text style and axis line colors come from the app and most other choices stay the model's
 - A chart height that grows with the number of stacked subplot rows
 
 Invariants:
-- The model's width, height and autosize are dropped: size comes only from the measured host
+- The model's width, height and autosize are dropped: size comes from the measured host, and the inline height also from the layout's number of subplot rows
 
 Facts:
-- The model may override margins, trace colors, legend and hover label, but not axis colors, font or backgrounds
-- Hovering is always off, whatever the model's layout says
+- The model may override margins, trace colors, legend and hover label, but not the grid, zero and line colors of x and y axes and of the first 3D scene, the base font's family, size and color, or the paper and plot backgrounds
+- The layout's `hovermode` is always off, whatever the model's layout says; a `hovermode` the model sets inside the 3D scene is kept
 - 3D walls stay off because WebGL composites translucent walls on a transparent scene as near-white
 - Subplot rows come from the layout's grid, else from the count of distinct vertical axis domains, so side-by-side plots count as one row
 

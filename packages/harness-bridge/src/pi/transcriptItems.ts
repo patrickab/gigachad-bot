@@ -301,13 +301,14 @@ export class Conversation {
         const imageField = images.length === 0 ? {} : { images };
         const patch = isPlainObject(message.details) ? message.details.patch : undefined;
         const diffField = typeof patch === "string" && patch !== "" ? { diff: patch } : {};
+        const durationField = message.durationMs === undefined ? {} : { durationMs: message.durationMs };
         const nestedCalls = message.nestedCalls?.calls ?? [];
         const nestedItems = nestedCalls.flatMap((record) =>
           nestedCallItems(placement.key, record, message.toolCallId, turn, at),
         );
         return [
           ...nestedItems,
-          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...diffField, ...imageField },
+          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...diffField, ...durationField, ...imageField },
         ];
       }
       case "custom": {

@@ -53,7 +53,7 @@ Facts:
 | [`ThreadSearchResult`](../../domain/threads.ts.md#interface-ThreadSearchResult) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`ThreadUsage`](../../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`TimedStatusText`](#interface-TimedStatusText) | interface | ×1 | ×2 |  | `src/frontend/lib/client/state/threadTypes.ts:52-55` |
-| [`ToolCallPair`](#interface-ToolCallPair) | interface | ×1 | ×3 |  | `src/frontend/lib/client/state/threadTypes.ts:57-65` |
+| [`ToolCallPair`](#interface-ToolCallPair) | interface | ×1 | ×4 |  | `src/frontend/lib/client/state/threadTypes.ts:57-67` |
 | [`Capability`](../../domain/threads.ts.md#interface-Capability) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`Checkpoint`](../../domain/threads.ts.md#interface-Checkpoint) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ContextBreakdown`](../../domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
@@ -163,7 +163,7 @@ export interface TimedStatusText
 
 <a id="interface-ToolCallPair"></a>
 
-**`ToolCallPair`** · `src/frontend/lib/client/state/threadTypes.ts:57-65` · interface · ×1 files · ×3 uses
+**`ToolCallPair`** · `src/frontend/lib/client/state/threadTypes.ts:57-67` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ToolCallPair

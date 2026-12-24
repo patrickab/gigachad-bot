@@ -75,17 +75,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×12 | ×43 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:143-580` |
-| [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×13 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:98` |
-| [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. | `packages/harness-bridge/src/pi/service/liveSession.ts:95` |
-| [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:107-112` |
-| [`piPromptCommand`](#interface-piPromptCommand) | function | ×1 | ×1 | Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field. | `packages/harness-bridge/src/pi/service/liveSession.ts:101-104` |
-| [`PREVIEW_INTERVAL_MS`](#interface-PREVIEW_INTERVAL_MS) | constant | ×0 | ×0 | The shortest time between two previews of a streaming message that only change items already announced. | `packages/harness-bridge/src/pi/service/liveSession.ts:125` |
-| [`PiEventObserver`](#interface-PiEventObserver) | type | ×0 | ×0 | What an operation group hears of Pi's events; taken in order, the next event waits for it. | `packages/harness-bridge/src/pi/service/liveSession.ts:141` |
+| [`LiveSession`](#interface-LiveSession) | class | ×12 | ×43 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:140-578` |
+| [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×13 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:95` |
+| [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. | `packages/harness-bridge/src/pi/service/liveSession.ts:92` |
+| [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:104-109` |
+| [`piPromptCommand`](#interface-piPromptCommand) | function | ×1 | ×1 | Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field. | `packages/harness-bridge/src/pi/service/liveSession.ts:98-101` |
+| [`PREVIEW_INTERVAL_MS`](#interface-PREVIEW_INTERVAL_MS) | constant | ×0 | ×0 | The shortest time between two previews of a streaming message that only change items already announced. | `packages/harness-bridge/src/pi/service/liveSession.ts:122` |
+| [`PiEventObserver`](#interface-PiEventObserver) | type | ×0 | ×0 | What an operation group hears of Pi's events; taken in order, the next event waits for it. | `packages/harness-bridge/src/pi/service/liveSession.ts:138` |
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:143-580` · class · ×12 files · ×43 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:140-578` · class · ×12 files · ×43 uses
 
 ```ts
 export class LiveSession
@@ -93,7 +93,7 @@ export class LiveSession
 
 <a id="interface-TurnPrompt"></a>
 
-**`TurnPrompt`** · `packages/harness-bridge/src/pi/service/liveSession.ts:98` · type · ×3 files · ×13 uses
+**`TurnPrompt`** · `packages/harness-bridge/src/pi/service/liveSession.ts:95` · type · ×3 files · ×13 uses
 
 ```ts
 export type TurnPrompt
@@ -103,7 +103,7 @@ What a user message gives Pi: its text and its images.
 
 <a id="interface-PromptDisposition"></a>
 
-**`PromptDisposition`** · `packages/harness-bridge/src/pi/service/liveSession.ts:95` · type · ×1 files · ×2 uses
+**`PromptDisposition`** · `packages/harness-bridge/src/pi/service/liveSession.ts:92` · type · ×1 files · ×2 uses
 
 ```ts
 export type PromptDisposition
@@ -113,7 +113,7 @@ What Pi did with a prompt (`data.disposition` of its response): `handled` starte
 
 <a id="interface-TurnListener"></a>
 
-**`TurnListener`** · `packages/harness-bridge/src/pi/service/liveSession.ts:107-112` · type · ×1 files · ×2 uses
+**`TurnListener`** · `packages/harness-bridge/src/pi/service/liveSession.ts:104-109` · type · ×1 files · ×2 uses
 
 ```ts
 export type TurnListener
@@ -123,7 +123,7 @@ What the owner of a running turn hears of it.
 
 <a id="interface-piPromptCommand"></a>
 
-**`piPromptCommand`** · `packages/harness-bridge/src/pi/service/liveSession.ts:101-104` · function · ×1 files · ×1 uses
+**`piPromptCommand`** · `packages/harness-bridge/src/pi/service/liveSession.ts:98-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function piPromptCommand(prompt: TurnPrompt): PiRecord
@@ -133,7 +133,7 @@ Pi's `prompt` command for `prompt`; a prompt without images carries no `images` 
 
 <a id="interface-PREVIEW_INTERVAL_MS"></a>
 
-**`PREVIEW_INTERVAL_MS`** · `packages/harness-bridge/src/pi/service/liveSession.ts:125` · constant · ×0 files · ×0 uses
+**`PREVIEW_INTERVAL_MS`** · `packages/harness-bridge/src/pi/service/liveSession.ts:122` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PREVIEW_INTERVAL_MS
@@ -143,7 +143,7 @@ The shortest time between two previews of a streaming message that only change i
 
 <a id="interface-PiEventObserver"></a>
 
-**`PiEventObserver`** · `packages/harness-bridge/src/pi/service/liveSession.ts:141` · type · ×0 files · ×0 uses
+**`PiEventObserver`** · `packages/harness-bridge/src/pi/service/liveSession.ts:138` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiEventObserver

@@ -2,10 +2,10 @@
 
 The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket.
 
-A thread is one agent conversation, run by a separate service called genai-host. This file is the browser's only way to it: it checks who owns a thread, adds what the backend stores about threads (role and model record, workspace, secrets, imports) and relays the engine's events to open pages.
+A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. This file is the browser's main way to it, beside the workbench and workspace routes: it checks who owns a thread, adds what the backend stores about threads (role and model record, workspace, secrets, imports) and relays the engine's events to open pages.
 
 Consumes:
-- The engine client for genai-host, which holds transcripts, summaries and events; its failures escape to the app-wide upstream error handlers
+- The engine client for genai-host, through which transcripts, summaries and events are read; its failures escape to the app-wide upstream error handlers, except an unknown thread (404) and an outdated engine on a send, which are answered here
 - Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status
 - Postgres notifications for secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
 - Factory workspaces, when the resolved settings of a new thread ask for a worktree
@@ -14,7 +14,7 @@ Consumes:
 Provides:
 - One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
 - The announcer other parts of the backend use to say that a thread's summary changed
-- The user's thread list in display order, also used to order repositories by recency
+- The user's thread list, newest registered first, also used to order repositories by recency
 - A relay between the browser panel and genai-host's browser stream of a thread
 
 Invariants:
@@ -27,7 +27,7 @@ Invariants:
 
 State:
 - Open sockets per user, in this process only: `threads_changed` reaches no socket of another worker directly
-- One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open
+- One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open; the engine client's thread directory holds a second such stream of its own
 
 Facts:
 - A thread's relay whose engine stream ends without a failure posts an `error` frame too, unless the thread was deleted: the browser would wait on it forever
@@ -36,7 +36,7 @@ Facts:
 - Socket refusals accept first and then close with a code: a close before the handshake reaches the browser as 1006 for every case
 - A refused resume cursor becomes a `resync` frame, so the browser reloads instead of retrying a cursor that cannot work
 - The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id, so it would steer the real thread's browser
-- A read-only import has no engine thread: engine actions answer 409, its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
+- A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind, which skip that check and fail at the engine; its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
 - Listing threads has a side effect: it mounts each thread's repository as a file root with a project, under a process lock so concurrent tabs do not create two
 - Side questions are hidden forks, absent from lists and search and not announced at creation
 - The items of a side question leave out what it inherited from its parent: only items whose time is later than the fork's registration are answered; an ordinary fork is answered whole
@@ -48,7 +48,7 @@ Facts:
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
 - A widget page carries a sandbox policy that must match the limits of the panel's frame in the frontend's `HtmlFrame.tsx`
 - Images are served only as `image/*`, so an agent's bytes never run as a page of this origin
-- Queued messages, in the pending route and in `pending.updated` events, are shown without the notes the backend added to them
+- Queued messages, in the pending route and in `pending.updated` events, are shown without the backend's notes on a reading session and on a merge that follows; `!` output and an expanded skill put before the text stay
 - A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status, since no event ends that `waiting` in an open view
 - Interrupting a thread declines its open secret requests
 

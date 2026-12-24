@@ -29,6 +29,7 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | [`CodemodeTool.tsx`](tools/CodemodeTool.tsx.md)     | Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript. |
 | [`DiffView.tsx`](tools/DiffView.tsx.md)             | Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise. |
 | [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts. |
+| [`RowFigures.tsx`](tools/RowFigures.tsx.md)         | The figures at the end of a tool row, the same two columns in every kind of row: the result's size, the run time. |
 | [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | The default row for one tool call in a conversation: status and preview, expandable to its input and output. |
 | [`format.ts`](tools/format.ts.md)                   | Turns a tool call's name and arguments into the category, preview, command and duration texts its row shows. |
 | [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Shows tool output that is HTML in a sandboxed frame instead of as text; the app does not load it at present. |
@@ -57,19 +58,20 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×5 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-21` |
-| [`formatDuration`](tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Seconds label for a run duration (`0.4s`, `12s`). | `src/frontend/features/conversation/tools/format.ts:160-163` |
+| [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×5 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
+| [`formatDuration`](tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
 | [`ToolCall`](tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
 | [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
 | [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
-| [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:197-315` |
+| [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:194-308` |
 | [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
 | [`ProcessDetails`](tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` |
 | [`ProcessSummary`](tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
+| [`RowFigures`](tools/RowFigures.tsx.md#interface-RowFigures) | function | ×1 | ×1 | Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result. | `src/frontend/features/conversation/tools/RowFigures.tsx:12-24` |
 
-**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-21` · interface · ×4 files · ×5 uses
+**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface ToolRun
@@ -77,13 +79,13 @@ export interface ToolRun
 
 Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
 
-**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:160-163` · function · ×4 files · ×4 uses
+**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:168-175` · function · ×4 files · ×4 uses
 
 ```ts
 export function formatDuration(durationMs: number): string
 ```
 
-Seconds label for a run duration (`0.4s`, `12s`).
+Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`).
 
 **`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×3 files · ×3 uses
 
@@ -121,13 +123,13 @@ export interface ImageContent
 export interface TextContent
 ```
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:197-315` · constant · ×2 files · ×2 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:194-308` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ToolCallRow
 ```
 
-One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and nested calls.
+One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows input, output and nested calls.
 
 **`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:170-182` · function · ×1 files · ×1 uses
 
@@ -152,3 +154,11 @@ export function ProcessSummary({ messageCount, toolCallCount }: { messageCount: 
 ```
 
 One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn.
+
+**`RowFigures`** · `src/frontend/features/conversation/tools/RowFigures.tsx:12-24` · function · ×1 files · ×1 uses
+
+```tsx
+export function RowFigures({ run, resultText }: { run: ToolRun | undefined; resultText: string | null })
+```
+
+Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result.

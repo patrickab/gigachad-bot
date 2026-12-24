@@ -2,7 +2,7 @@
 
 Turns a parsed diagram workspace into the JSON the backend and UI use to draw views and list files.
 
-Every answer of the diagram service carries this shape: parse errors, element kinds, elements, drawn views and a file tree. It also produces the snapshot files that keep hand-arranged positions stored.
+The diagram service's answers to a model request and to a batch of edits carry this shape: parse errors, element kinds, elements, drawn views and a file tree. It also produces the snapshot files that keep hand-arranged positions stored.
 
 Consumes:
 - The parsed workspace with its laid-out LikeC4 model

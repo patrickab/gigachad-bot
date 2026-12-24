@@ -2,10 +2,10 @@
 
 Shared rules for a conversation's top bar: how its controls collapse and where pages below it start.
 
-The bar floats over the chat column; when it would cover the text, its controls shorten themselves. The bar measures and provides the verdict; this file holds what both sides share, so features need not depend on the navigation code.
+The bar floats over the chat column; when it would cover the text, its controls shorten themselves. The bar measures the fit and the app shell's workspace surface provides it; this file holds what both sides share, so features need not depend on the navigation code.
 
 Consumes:
-- The fit measured and provided by the top bar in the navigation feature
+- The fit measured by the top bar in the navigation feature and provided by the app shell's workspace surface
 
 Provides:
 - The current fit for a control, or null outside a bar, where the control decides for itself

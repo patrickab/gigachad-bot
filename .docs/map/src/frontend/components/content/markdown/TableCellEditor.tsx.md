@@ -22,7 +22,7 @@ State:
 
 Facts:
 - When the row changed underneath, saving is refused and the editor stays open so no typed text is lost
-- Backspace in an empty cell removes its row when that is empty, else its column when that is empty
+- Backspace in an empty cell removes its row when that is empty and not the header, else its column when that is empty and not the last one
 - Ctrl/Cmd+S saves the cell and lets the host's own shortcut continue
 - Without a write function every handler is inert and the table is read-only
 

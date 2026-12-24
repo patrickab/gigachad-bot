@@ -14,7 +14,7 @@ Invariants:
 - The body stays empty: instructions belong in the prompt template
 
 Facts:
-- Runs in the main checkout, not in a workspace
+- Runs in the mounted folder that holds the notebook, else in the notebook's own folder, not in a workspace
 - Hides the user memory and the review and merge tools of the coding role
 
 ## Directory

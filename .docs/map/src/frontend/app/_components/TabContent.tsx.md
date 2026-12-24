@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - The first message, its attachments, model and thinking level handed to the Pi tab when a folder is picked
-- Tab activity marks when a message is sent and when its turn ends
+- Tab activity marks when the composer sends a message and when its turn ends; an edited question sent again sets none
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
@@ -24,9 +24,9 @@ State:
 
 Facts:
 - The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store
-- The active tab always registers a fallback anchor for the background scene, so the scene measures the main area on every drawn frame
+- The active tab registers a fallback anchor for the background scene: while no lifted composer anchors it, the scene measures the main area on every drawn frame
 - A harness other than Pi needs a folder: sending without one is refused with a notice
-- The memo sits on a wrapper without hooks, for the same React reason as in `AppSidebar.tsx`
+- The memo sits on a wrapper without hooks; the React reason its comment refers to is a fault of React 19.2 (see `AppSidebar.tsx`), the app runs React 19.3.1
 - Importing Pi's memory row here is a side effect that registers it for chats, so the chat feature need not import Pi
 - A document opened over the surface gets its own top bar slots, so its tools do not land in the bar of the surface below
 

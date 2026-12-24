@@ -2,7 +2,7 @@
 
 Reads the `?open=` link parameter that tells the app which chat, canvas or document to show at startup.
 
-Factory previews use such links to open the chat or file they want to show. The app shell reads the link once at startup and then removes the parameter from the address.
+No code in this repository builds such a link. The app shell reads the link once at startup and then removes the parameter from the address, unless it is malformed.
 
 Consumes:
 - The `open` parameter: base64url-encoded JSON with a `kind`, and `history_file` for a chat or `path` and `project_slug` for an item

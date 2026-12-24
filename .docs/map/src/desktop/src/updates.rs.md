@@ -10,7 +10,7 @@ Provides:
 - An install that downloads, verifies, replaces the app and restarts it
 
 Invariants:
-- A failure leaves the running version and the file on disk untouched
+- A failure reaches the frontend as an error text and does not restart the app, so the running version stays; restoring the file on disk is left to the updater plugin
 
 Facts:
 - Only an AppImage updates itself: the `.deb` and the raw binary always report no update

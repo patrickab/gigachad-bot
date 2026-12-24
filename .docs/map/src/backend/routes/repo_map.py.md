@@ -2,7 +2,7 @@
 
 Shows the machine's repository map viewer inside the app, as a read-only proxy on the backend.
 
-The map viewer (repo-map explorer) is a service of its own on the host, whose port only the host itself reaches. Passing its page through the backend makes it open wherever the app does.
+The map viewer (repo-map explorer) is a service of its own on the host, which listens on the loopback address and is meant to be published to the tailnet by Tailscale Serve. Passing its page through the backend makes it open wherever the app does.
 
 Consumes:
 - The explorer service at `REPO_MAP_EXPLORER_URL`, by default `http://127.0.0.1:4350`

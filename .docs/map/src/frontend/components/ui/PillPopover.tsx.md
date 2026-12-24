@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - Centered alignment works only for a panel placed at the trigger in the page body
-- A docked panel is positioned entirely by the caller's classes
+- A docked panel gets no position here: the caller places it, by classes or, as the command picker's preview does, by styles set on the panel
 
 Facts:
 - A centered panel is placed twice: its width is known only after it has mounted

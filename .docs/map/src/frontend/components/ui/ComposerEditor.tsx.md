@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/ComposerEditor.tsx`
 
-The text editor inside every message composer: a growing markdown field with highlighting and live math.
+The text editor inside the desktop message composers: a growing markdown field with highlighting and live math.
 
 It wraps CodeMirror so a draft behaves like a controlled text field for its owner while gaining list editing, token colours and rendered formulas. Enter goes to the owner as a submit, never into the text.
 
@@ -10,7 +10,7 @@ Consumes:
 - Fence language packages, each loaded on its first use
 
 Provides:
-- Typed changes reach the owner with the caret offset; changes the owner makes itself do not echo back
+- Typed changes and replacements through the handle reach the owner with the caret offset; a draft string the owner sets does not echo back
 - The owner's key handler runs before every other binding, so open menus can take arrows, Enter or Escape
 - A handle to focus, blur and replace a range as if typed
 

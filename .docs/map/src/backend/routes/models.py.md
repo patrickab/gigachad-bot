@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - Each model settings change answers the whole refreshed catalog.
 - Catalog models the gateway does not serve are listed as `unavailable`.
-- The gateway's reachability is part of its answer, never an HTTP error, so settings still load while it is stopped.
+- The list of what the gateway serves (`/models/pi`) reports an unreachable gateway in its answer, not as an HTTP error, so settings still load while it is stopped; the usage route answers 502 when genai-host fails and no recent report is left.
 
 Invariants:
 - Prompt slugs are limited to letters, digits, `_` and `-`, which blocks path traversal.

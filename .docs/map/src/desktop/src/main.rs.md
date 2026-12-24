@@ -3,7 +3,7 @@
 Starts the Linux desktop app: registers native plugins and commands and opens its one window.
 Entry: The Linux desktop app
 
-The desktop app holds no application logic: the web frontend owns all behaviour and calls the few native functions registered here through its platform module.
+The web frontend owns the app's behaviour and calls the few native functions registered here through its platform module. The native side itself decides which page the window shows, checks the server in dev mode and replaces the app on an update.
 
 Consumes:
 - `tauri.conf.json`, embedded at build time

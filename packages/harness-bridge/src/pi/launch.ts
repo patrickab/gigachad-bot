@@ -42,7 +42,11 @@ import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
 const execFileAsync = promisify(execFile);
 
 /** Each must stay a single file: only it is copied, so it may import packages but no file of this project. */
-const ENGINE_EXTENSION_FILES = { engine: "piExtension.ts", toolHook: "toolHookExtension.ts" };
+const ENGINE_EXTENSION_FILES = {
+  engine: "piExtension.ts",
+  shellDescription: "shellDescriptionExtension.ts",
+  toolHook: "toolHookExtension.ts",
+};
 
 /** Pi drops its own resources with these, so a session loads only its definition. */
 const BARE_PI_FLAGS = ["--no-skills", "--no-prompt-templates", "--no-context-files", "--no-themes", "--no-approve"];
@@ -86,10 +90,11 @@ export type ToolGate = { alsoTools: string[] };
 export type PiLaunch = { command: string; args: string[]; env: Record<string, string>; cwd: string };
 
 /** The running service's own copies of the engine's extensions. */
-export function engineExtensionPaths(stateDir: string): { engine: string; toolHook: string } {
+export function engineExtensionPaths(stateDir: string): Record<keyof typeof ENGINE_EXTENSION_FILES, string> {
   const directory = join(stateDir, "extensions");
   return {
     engine: join(directory, ENGINE_EXTENSION_FILES.engine),
+    shellDescription: join(directory, ENGINE_EXTENSION_FILES.shellDescription),
     toolHook: join(directory, ENGINE_EXTENSION_FILES.toolHook),
   };
 }
@@ -99,6 +104,7 @@ export async function copyEngineExtensions(stateDir: string): Promise<void> {
   const copies = engineExtensionPaths(stateDir);
   await mkdir(dirname(copies.engine), { recursive: true });
   await copyFile(sourceFile(ENGINE_EXTENSION_FILES.engine), copies.engine);
+  await copyFile(sourceFile(ENGINE_EXTENSION_FILES.shellDescription), copies.shellDescription);
   await copyFile(sourceFile(ENGINE_EXTENSION_FILES.toolHook), copies.toolHook);
 }
 

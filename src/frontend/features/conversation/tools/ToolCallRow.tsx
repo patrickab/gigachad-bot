@@ -13,9 +13,8 @@ import { memo, useId, useMemo, useState, type MouseEvent, type ReactNode } from 
 import { Bot, Check, CheckSquare, ChevronDown, CircleAlert, CircleSlash, Code2, FileEdit, FileText, Globe, LoaderCircle, Search, Terminal, Wrench, type LucideIcon } from "lucide-react"
 import type { ToolDisplay } from "./renderers"
 import type { TextContent, ToolCall, ToolRun } from "./types"
-import { DiffView, FileText as FileTextView, getResultDiff, PairedResult, ShellCommand, TerminalText } from "./DiffView"
+import { DiffView, FileText as FileTextView, getResultDiff, PairedResult, ShellCommand } from "./DiffView"
 import {
-  formatDuration,
   formatToolCommand,
   getTodoSummary,
   getToolCategory,
@@ -29,6 +28,7 @@ import {
   shellOutcome,
   type ToolCategory,
 } from "./format"
+import { RowFigures } from "./RowFigures"
 import { diffStats, editPreview, parseToolDiff } from "./patch"
 import { Collapse } from "@/components/ui/Collapse"
 import { useThemeName } from "@/hooks/useThemeName"
@@ -60,9 +60,6 @@ const CATEGORY_ICONS: Record<ToolCategory, LucideIcon> = {
   web: Globe,
   other: Wrench,
 }
-
-/** The lines of a running tool's output a closed row shows. */
-const LIVE_TAIL_LINES = 5
 
 /** What the preview text does when activated: open a workspace file, open a web page, or nothing. */
 type PreviewTarget = { kind: "file"; path: string } | { kind: "web"; url: string } | null
@@ -193,7 +190,7 @@ function ArgumentsInput({ call }: { call: ToolCall }) {
   )
 }
 
-/** One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and nested calls. */
+/** One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows input, output and nested calls. */
 export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = false, onOpenFile, display, stages, code }: ToolCallRowProps) {
   const isRunning = run?.running === true
   const isError = run?.isError === true
@@ -207,7 +204,6 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
 
   const content = run?.result?.content ?? []
   const resultText = run?.result ? content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n") : null
-  const liveTail = isRunning ? (resultText ?? "").trimEnd().split("\n").slice(-LIVE_TAIL_LINES).join("\n") : ""
   // Images are not shown here: the thread transcript (`lib/client/state/transcript.ts`) carries tool images as result images, shown outside the fold
   const hasImages = content.some((block) => block.type === "image")
   const resultIsEmpty = resultText !== null && (resultText.trim() === "" || resultText.trim() === "(no output)")
@@ -283,12 +279,9 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
           <span className="pi-activity-row-outcome">{!isDone && (isRunning || streaming) && "writing · "}{lineCount(writtenText)}</span>
         )}
         {exit && <span className="pi-activity-row-outcome" data-tone="red">{exit}</span>}
-        {isDone && run.durationMs !== undefined && (
-          <span className="pi-activity-row-duration">{formatDuration(run.durationMs)}</span>
-        )}
+        <RowFigures run={run} resultText={resultText} />
         <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-activity-row-chevron" data-expanded={isOpen || undefined} />
       </div>
-      {!isOpen && liveTail && <pre className="pi-tool-call-live-tail" data-tool-live-tail="true"><TerminalText text={liveTail} /></pre>}
       <Collapse open={isOpen} id={detailsId} className="pi-tool-call-details" data-error={isError || undefined}>
         {code ? <InputCode code={code} /> : command !== null ? <ShellCommand command={command} /> : showsArguments && <ArgumentsInput call={call} />}
         {todoSummary && (

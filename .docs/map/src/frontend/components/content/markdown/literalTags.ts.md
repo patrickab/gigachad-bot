@@ -9,7 +9,7 @@ Consumes:
 - The raw HTML nodes of each markdown parent, in order
 
 Provides:
-- Tags outside the allowed list, and allowed ones without a partner, rendered as literal text
+- Tags outside the allowed list, and allowed ones without a partner other than void tags such as `<br>`, rendered as literal text
 
 Invariants:
 - The allowed list must be the sanitizer's own, or tags are escaped that would render, or dropped that should show

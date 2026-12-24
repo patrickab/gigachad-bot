@@ -1,8 +1,8 @@
 # `src/backend/websocket_origin.py`
 
-Decides which web pages may open sockets or send changes to the backend, to stop hostile sites.
+Decides which web pages may open sockets or send Jupyter and plugin requests to the backend, to stop hostile sites.
 
-Identity comes from the network, not a cookie, so any page the user visits carries their login. CORS keeps such a page from reading answers but not from sending requests or opening a WebSocket, and a terminal socket is code execution on the host. These checks close that gap.
+Identity comes from the network, not a cookie, so any page the user visits carries their login. CORS keeps such a page from reading answers but not from sending requests or opening a WebSocket, and a terminal socket is code execution on the host. These checks close that gap for the backend's WebSockets and for the Jupyter and plugin routes; the other HTTP routes do not use them.
 
 Consumes:
 - The allowed origins and the desktop app's origin from the settings
@@ -13,7 +13,7 @@ Provides:
 - A route dependency answering 403 to cross-site requests
 
 Invariants:
-- A request that changes something needs a trusted `Origin`; a missing one is accepted only for reads not flagged cross-site
+- On a route with the dependency a request that changes something needs a trusted `Origin`; without one only a GET or HEAD passes whose `Sec-Fetch-Site` is absent, `same-origin` or `none`
 - A WebSocket without `Origin` is refused
 
 Facts:

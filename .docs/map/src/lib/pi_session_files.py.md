@@ -67,7 +67,7 @@ Facts:
 | [`interactive_session_roots`](#interface-interactive_session_roots) | function | ×0 | ×0 | The live and the archived Pi sessions. | `src/lib/pi_session_files.py:107-109` |
 | [`is_archived_session_file`](#interface-is_archived_session_file) | function | ×0 | ×0 |  | `src/lib/pi_session_files.py:154-155` |
 | [`is_engine_file`](#interface-is_engine_file) | function | ×0 | ×0 | Whether the file is an engine thread's own, not a session the user ran in a terminal. | `src/lib/pi_session_files.py:158-164` |
-| [`legacy_image_url`](#interface-legacy_image_url) | function | ×0 | ×0 |  | `src/lib/pi_session_files.py:490-491` |
+| [`legacy_image_url`](#interface-legacy_image_url) | function | ×0 | ×0 |  | `src/lib/pi_session_files.py:492-493` |
 | [`list_sessions`](#interface-list_sessions) | function | ×0 | ×0 | Every top-level session file under *roots*, newest change first; files with no session header are left out. | `src/lib/pi_session_files.py:167-176` |
 | [`read_image`](#interface-read_image) | function | ×0 | ×0 | The *image_index*-th image part of the entry *entry_id* (any branch), None when absent. | `src/lib/pi_session_files.py:250-264` |
 | [`read_last_entry_time`](#interface-read_last_entry_time) | function | ×0 | ×0 | `read_session_facts(path).updated_at`, without reading more of the file's end than it takes. | `src/lib/pi_session_files.py:213-216` |
@@ -235,7 +235,7 @@ always nest a session under its cwd directory; an imported session's copy names 
 
 <a id="interface-legacy_image_url"></a>
 
-**`legacy_image_url`** · `src/lib/pi_session_files.py:490-491` · function · ×0 files · ×0 uses
+**`legacy_image_url`** · `src/lib/pi_session_files.py:492-493` · function · ×0 files · ×0 uses
 
 ```python
 def legacy_image_url(session_id: str, entry_id: str, image_index: int) -> str

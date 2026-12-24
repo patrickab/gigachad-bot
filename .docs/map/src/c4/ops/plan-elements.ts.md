@@ -14,7 +14,7 @@ Invariants:
 
 Facts:
 - An element drawn without a parent on a view scoped to an element becomes that element's child
-- A connection is written once, into the file of its source element, and shows in every view holding both ends
+- A connection is written once, into the file of its source element, and not into any view
 - A second inline string after the title is LikeC4's summary, not the description
 - A title in the body takes precedence over the inline one when both could be edited
 - A connection from an element to itself is refused

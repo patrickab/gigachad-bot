@@ -15,7 +15,7 @@ Invariants:
 - It describes the plugin runtime's API by hand: a change to that API must be repeated here
 
 Facts:
-- Plugins live in `~/.config/gigachad/plugins/<project>/<plugin>/`, never in the project's repository
+- Plugins live in `~/.config/gigachad/plugins/<project>/<plugin>/` unless the backend's `GIGACHAD_PLUGINS_DIR` names another root, never in the project's repository
 - The front matter description decides when an agent picks the skill
 
 ## Directory
