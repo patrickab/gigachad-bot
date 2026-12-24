@@ -83,23 +83,6 @@ const openPlan = (overrides: Partial<FactoryPlan> = {}): FactoryPlan => ({
 })
 
 describe("planDetail", () => {
-  it("writes the published plans.get sample by specification, then its wave serving none", () => {
-    const [specificationOfSample] = PLAN_SAMPLE.specifications
-    const servingWave = PLAN_SAMPLE.waves.find((wave) => wave.specifications.includes(specificationOfSample.id))!
-    const waveOfNone = PLAN_SAMPLE.waves.find((wave) => wave.specifications.length === 0)!
-    const text = planDetail(PLAN_SAMPLE)
-    expect(isAscending(indexesOf(text, [
-      "stage: open",
-      `## ${specificationOfSample.id}: ${specificationOfSample.title}`,
-      `- ${specificationOfSample.requirements[0]}`,
-      `cost: ${formatCost(specificationOfSample.cost)}`,
-      `- ${servingWave.tag}: ${servingWave.stage}, ${formatCost(servingWave.cost)}`,
-      `  - ${servingWave.tasks[0].key}: ${servingWave.tasks[0].state}, ${servingWave.tasks[0].title} (${servingWave.tasks[0].files.join(", ")})`,
-      "## Waves serving no specification",
-      `- ${waveOfNone.tag}: ${waveOfNone.stage}, ${formatCost(waveOfNone.cost)}`,
-    ]))).toBe(true)
-  })
-
   it("lists the stage, each specification with what was asked and its waves, then waves serving none", () => {
     const plan = openPlan({
       specifications: [

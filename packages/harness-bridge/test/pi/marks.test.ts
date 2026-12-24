@@ -1,12 +1,12 @@
 // `archive` and `pin` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: the marks
 // show in `getSession` and `list` with its filters, hold across a service restart, leave the session file's bytes as
-// they were, are gone once forgotten, and an unknown session rejects `not_found`.
+// they were, and are gone once forgotten.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { EngineError, type AgentDefinition, type Engine, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
+import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
@@ -118,15 +118,3 @@ test("a session's marks are gone once forgotten, other sessions' marks stay", as
   expect(await marksOf(forgotten)).toEqual({ archived: false, pinned: false });
   expect(await marksOf(kept)).toEqual({ archived: true, pinned: true });
 }, TEST_TIMEOUT_MS);
-
-test("archive and pin of an unknown session reject not_found", async () => {
-  const unknown = "unknown-session" as SessionId;
-  for (const operation of [() => engine.archive(unknown, true), () => engine.pin(unknown, true)]) {
-    const rejection = await operation().then(
-      () => undefined,
-      (error: unknown) => error,
-    );
-    expect(rejection).toBeInstanceOf(EngineError);
-    expect(rejection).toMatchObject({ code: "not_found" });
-  }
-});

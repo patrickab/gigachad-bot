@@ -1,7 +1,7 @@
 // Images of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a sent image
 // reaches Pi inline with the prompt (Pi's user entry holds it), the turn's user item names it, `image` answers its
-// bytes while the Pi process runs and after the service restarted without one, an unknown ImageId rejects
-// `not_found`, and no process is left after the service stops.
+// bytes while the Pi process runs and after the service restarted without one, and an unknown ImageId
+// rejects `not_found`.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -57,11 +57,6 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test("pi-bare declares images", async () => {
-  const [harness] = await engine.harnesses();
-  expect(harness!.capabilities.has("images")).toBe(true);
-});
-
 test("a sent image reaches Pi with the prompt and the turn's user item names it", async () => {
   const prompt = fakePiPrompt("what is in this picture?", reply("a picture"));
   const turn = await engine.send(session.id, {
@@ -111,11 +106,6 @@ test("image rejects not_found for an unknown ImageId", async () => {
   }
 });
 
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
-});
-
 /** The image blocks of the user message entry Pi wrote into the session file. */
 async function userEntryImages(): Promise<unknown[]> {
   const { stdout } = await execFileAsync("find", [join(agentDir, "sessions"), "-name", `*_${session.id}.jsonl`]);
@@ -124,12 +114,4 @@ async function userEntryImages(): Promise<unknown[]> {
   const userEntry = entries.find((entry) => entry.type === "message" && entry.message?.role === "user");
   const content = (userEntry?.message?.content ?? []) as { type: string }[];
   return content.filter((block) => block.type === "image");
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }

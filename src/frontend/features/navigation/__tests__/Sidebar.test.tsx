@@ -434,25 +434,6 @@ describe("Project navigation", () => {
     expect(fixtures.renameDocument).toHaveBeenCalledWith("", "/source/first.md", "renamed.md")
   })
 
-  it("moves a tab showing a renamed file and keeps its workbench session", () => {
-    const manager = createRef<TabManagerHandle>()
-    testingRender(<TabManager ref={manager}><WorkspaceDraft /></TabManager>)
-    const workbench = { ...nextTab(), workspaceItem: { kind: "workbench" as const, path: "/data/workbench/latex/proj/paper/paper.tex", projectSlug: "proj" } }
-    const document = { ...nextTab(), workspaceItem: { kind: "document" as const, path: "project/proj/document/notes.md", projectSlug: "proj" } }
-    const other = { ...nextTab(), workspaceItem: { kind: "document" as const, path: "project/proj/document/other.md", projectSlug: "proj" } }
-    act(() => { manager.current!.openTab(workbench); manager.current!.openTab(document); manager.current!.openTab(other) })
-
-    act(() => manager.current!.relocateDocument("/data/workbench/latex/proj/paper/paper.tex", "/data/workbench/latex/proj/paper/thesis.tex"))
-    act(() => manager.current!.relocateDocument("project/proj/document/notes.md", "project/proj/document/ideas.md"))
-
-    const tabs = manager.current!.getTabs()
-    expect(tabs.find((tab) => tab.id === workbench.id)?.workspaceItem).toEqual({
-      kind: "workbench", path: "/data/workbench/latex/proj/paper/thesis.tex", projectSlug: "proj", sessionKey: "/data/workbench/latex/proj/paper/paper.tex",
-    })
-    expect(tabs.find((tab) => tab.id === document.id)?.workspaceItem?.path).toBe("project/proj/document/ideas.md")
-    expect(tabs.find((tab) => tab.id === other.id)).toBe(other)
-  })
-
   it("switches an open LaTeX project's tab to another of its files, and opens files outside in the current tab", () => {
     const manager = createRef<TabManagerHandle>()
     render(<TabManager ref={manager}><TabPicker /></TabManager>)
@@ -1138,8 +1119,10 @@ describe("Tab picker", () => {
 
     // The last tab closes into the plain start page, the picker stays open
     tabRows(view)
+    const [last] = manager.current!.getTabs()
     fireEvent.click(view.getByRole("button", { name: /^Close / }))
     expect(manager.current!.getTabs()).toHaveLength(1)
+    expect(manager.current!.getTabs()[0].id).not.toBe(last.id)
     expect(manager.current!.getTabs()[0].workspaceItem).toBeNull()
     expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
   })

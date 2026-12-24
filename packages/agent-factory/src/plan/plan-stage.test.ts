@@ -58,17 +58,15 @@ describe("landFinishedPlan and the plan's minor findings", () => {
 
   const minor = (waveId: string, text: string): Point => ({ id: text, kind: "minor", state: "open", text, file: "a.ts", line: 1, waveId, wave: "p/specification-1", task: "a", why: null });
 
-  const FIX_MINORS_OFF = "gates: []\nsettings:\n  fixMinors: false\n";
-
-  /** An approved plan `p` whose only wave merged and left two open minor points; `config` is its repo's first `factory.yaml`. */
-  async function endedPlan(name: string, config = "gates: []\n"): Promise<{ repo: string; store: string; waveId: string }> {
+  /** An approved plan `p` whose only wave merged and left two open minor points. */
+  async function endedPlan(name: string): Promise<{ repo: string; store: string; waveId: string }> {
     process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
     const repo = join(caseDir, name);
     mkdirSync(repo);
     git(repo, "init", "--quiet", "-b", "main");
     mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
     writeFileSync(join(caseDir, "agent", "factory", "models.yaml"), Bun.YAML.stringify(Object.values(loadDefaults().models)));
-    commit(repo, "factory.yaml", config, "init");
+    commit(repo, "factory.yaml", "gates: []\n", "init");
     await callAction("repos.add", {}, { cwd: repo });
     const brainstorm = await openBrainstorm(repo);
     await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
@@ -84,31 +82,21 @@ describe("landFinishedPlan and the plan's minor findings", () => {
   }
   const land = async (waveId: string) => landFinishedPlan((await readWave(waveId)).fold, callFactoryTool);
 
-  test("a finished plan with open minor points lands without declaring a minors wave, its points open", async () => {
-    const { repo, store, waveId } = await endedPlan("minors");
+  test("a finished plan with open minor points lands once, declaring no minors wave and leaving its points open", async () => {
+    const { repo, store, waveId } = await endedPlan("lands-once");
     await land(waveId);
     expect(await isPlanLanded(store)).toBe(true);
+    const { landed, stage, minorsWaves } = (await readPlanState(store))!;
+    expect([stage, landed?.target, minorsWaves]).toEqual(["landed", "main", []]);
     expect((await listWaves({ repo })).map((wave) => wave.declaration.id)).toEqual([waveId]);
-    expect((await readPlanState(store))!.minorsWaves).toEqual([]);
     expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "open"], ["m2", "open"]]);
-  });
 
-  /** The plan `p` ended without open minor points. */
-  async function endedPlanWithoutMinors(name: string): Promise<{ repo: string; store: string; waveId: string }> {
-    return endedPlan(name, FIX_MINORS_OFF);
-  }
-
-  test("a finished plan lands once and records it", async () => {
-    const { store, waveId } = await endedPlanWithoutMinors("lands-once");
-    await land(waveId);
-    const { landed, stage } = (await readPlanState(store))!;
-    expect([stage, landed?.target]).toEqual(["landed", "main"]);
     await land(waveId);
     expect((await readPlanState(store))!.landed).toEqual(landed);
   });
 
   test("landing the last dependency declares the waiting plan's wave with no session involved", async () => {
-    const { repo, waveId } = await endedPlanWithoutMinors("starts-waiting");
+    const { repo, waveId } = await endedPlan("starts-waiting");
     const { logs } = await openBrainstorm(repo);
     const [dependency] = await logs.plan.state();
     await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [] }, "user");
@@ -119,7 +107,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
   });
 
   test("a failed landing is recorded and tried again only after a wave of the plan ends", async () => {
-    const { store, waveId } = await endedPlanWithoutMinors("fails");
+    const { store, waveId } = await endedPlan("fails");
     const dirt = join((await readPlanState(store))!.worktree, "dirt.txt");
     writeFileSync(dirt, "uncommitted\n");
     await land(waveId);
@@ -135,7 +123,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
   });
 
   test("a final wave runs the approval, so a specification added since gets its wave", async () => {
-    const { repo, waveId } = await endedPlanWithoutMinors("approves");
+    const { repo, waveId } = await endedPlan("approves");
     const brainstorm = await openBrainstorm(repo);
     await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
     await land(waveId);
@@ -143,7 +131,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
   });
 
   test("a failing approval is noted as plan_failed and the landing is still decided", async () => {
-    const { repo, store, waveId } = await endedPlanWithoutMinors("approval-fails");
+    const { repo, store, waveId } = await endedPlan("approval-fails");
     // The retitled specification already has its wave, so the plan can land although the approval refuses its title.
     const brainstorm = await openBrainstorm(repo);
     const [served] = await brainstorm.logs.specification.state();
@@ -156,7 +144,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
   });
 
   test("a store with a specification still without a wave lands once every specification of its repository has a merged wave", async () => {
-    const { repo, store, waveId } = await endedPlanWithoutMinors("unserved");
+    const { repo, store, waveId } = await endedPlan("unserved");
     const brainstorm = await openBrainstorm(repo);
     // The title is no conventional commit title: the approval is refused, declares no wave and the specification stays without one.
     const { id: unserved } = await brainstorm.logs.specification.add({ plan_name: "p", title: "not conventional", today: [], requirements: ["REQ b"], constraints: [] }, "user");
@@ -236,7 +224,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
   });
 
   test("a wave declared after the landing reopens the plan", async () => {
-    const { repo, store, waveId } = await endedPlanWithoutMinors("reopens");
+    const { repo, store, waveId } = await endedPlan("reopens");
     await land(waveId);
     expect(await isPlanLanded(store)).toBe(true);
     const tasks = [{ key: "a", title: "feat: b", request: "b" }];

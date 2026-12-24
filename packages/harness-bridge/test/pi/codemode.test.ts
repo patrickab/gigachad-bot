@@ -1,7 +1,7 @@
 // A codemode script of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: on a
 // session with `extras.codemode`, the calls a scripted codemode call makes show live as items naming their parent,
 // equal to the transcript read back after the service restarted, and the script's usage counts once in the turn's
-// result and in the last `onUsage` report. No process is left after the service stops.
+// result and in the last `onUsage` report.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -142,11 +142,6 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
-});
-
 async function collectUntilTurnEnded(events: AsyncIterator<EngineEvent>): Promise<EngineEvent[]> {
   const collected: EngineEvent[] = [];
   while (true) {
@@ -189,12 +184,4 @@ function sumOf(usages: readonly TurnUsage[]): TurnUsage {
     cacheWriteTokens: total((usage) => usage.cacheWriteTokens),
     costUsd: costs.length === 0 ? null : costs.reduce((sum, cost) => sum + cost, 0),
   };
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }

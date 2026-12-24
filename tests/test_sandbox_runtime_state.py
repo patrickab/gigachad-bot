@@ -1,13 +1,10 @@
 """A workspace-agent run is durable when it returns, whichever worker serves the chat save."""
 
-import pytest
-
 from lib.sandbox_service import SandboxRuntimeState, SandboxService
 from lib.sandbox_store import SandboxStore
 from tests.fakes import FakeSandboxRunner, MemoryAssetStore, MemoryDataStore, memory_sandbox_service
 
 
-@pytest.mark.asyncio
 async def test_a_run_survives_a_save_on_another_worker() -> None:
     data_store, assets = MemoryDataStore(), MemoryAssetStore()
 

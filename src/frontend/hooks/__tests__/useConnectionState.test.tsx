@@ -1,66 +1,25 @@
-// `useConnectionState` tracks the aggregate state of the data layer's streams, `useIsBackendDown` confirms an outage.
+// `useIsBackendDown` confirms an outage once the data layer's aggregate state (`useConnectionState`) reports a dropped stream.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { createReconnectingStream, type StreamDefinition, type StreamLink } from "@/lib/client"
-import { useConnectionState, useIsBackendDown } from "../useConnectionState"
-
-function Probe() {
-  return <p data-testid="state">{useConnectionState()}</p>
-}
+import { useIsBackendDown } from "../useConnectionState"
 
 function OutageProbe() {
   return <p data-testid="down">{String(useIsBackendDown())}</p>
 }
 
-interface Attempt {
-  link: StreamLink<string, number>
-  isClosed: boolean
-}
-
-/** A stream whose every connection drops at once, driving the aggregate through its states. */
+/** A stream whose connection the test drops. */
 function droppingStream() {
-  const attempts: Attempt[] = []
+  const links: StreamLink<string, number>[] = []
   const definition: StreamDefinition<string, number> = {
     connect(_cursor, link) {
-      const attempt: Attempt = { link, isClosed: false }
-      attempts.push(attempt)
-      return { close: () => { attempt.isClosed = true } }
+      links.push(link)
+      return { close: () => {} }
     },
     backoff: { initialMs: 100, maxMs: 400 },
   }
-  return { attempts, definition, latest: () => attempts[attempts.length - 1] }
+  return { definition, drop: () => links.at(-1)!.dropped() }
 }
-
-describe("useConnectionState", () => {
-  beforeEach(() => vi.useFakeTimers())
-  afterEach(() => { cleanup(); vi.useRealTimers() })
-
-  it("tracks the aggregate from connecting through offline and back to open", () => {
-    render(<Probe />)
-    expect(screen.getByTestId("state").textContent).toBe("open")
-
-    const stream = droppingStream()
-    let unsubscribe = () => {}
-    act(() => {
-      unsubscribe = createReconnectingStream(stream.definition).subscribe({ onFrame: () => {} })
-    })
-    expect(screen.getByTestId("state").textContent).toBe("connecting")
-
-    act(() => stream.latest().link.dropped())
-    expect(screen.getByTestId("state").textContent).toBe("reconnecting")
-
-    act(() => { vi.advanceTimersByTime(100); stream.latest().link.dropped() })
-    act(() => { vi.advanceTimersByTime(200); stream.latest().link.dropped() })
-    expect(screen.getByTestId("state").textContent).toBe("offline")
-
-    act(() => { vi.advanceTimersByTime(400); stream.latest().link.opened() })
-    expect(screen.getByTestId("state").textContent).toBe("open")
-
-    act(() => unsubscribe())
-    expect(screen.getByTestId("state").textContent).toBe("open")
-    expect(stream.latest().isClosed).toBe(true)
-  })
-})
 
 describe("useIsBackendDown", () => {
   beforeEach(() => vi.useFakeTimers())
@@ -77,7 +36,7 @@ describe("useIsBackendDown", () => {
       unsubscribe = createReconnectingStream(stream.definition).subscribe({ onFrame: () => {} })
     })
     expect(fetchStub).not.toHaveBeenCalled()
-    await act(async () => { stream.latest().link.dropped(); await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => { stream.drop(); await vi.advanceTimersByTimeAsync(0) })
     expect(fetchStub).toHaveBeenCalled()
     return () => act(() => unsubscribe())
   }

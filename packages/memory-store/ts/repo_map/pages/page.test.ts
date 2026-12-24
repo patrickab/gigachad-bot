@@ -1,6 +1,6 @@
 /** Tests of ./page.ts on temporary git repositories: the page of a directory, its overview's writes, versions and stale reasons. */
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Log, line, record, text } from "../../index.ts";
 import {
@@ -321,19 +321,6 @@ describe("writeOverview", () => {
 });
 
 describe("the store of readPage and writeOverview", () => {
-  test("a checkout holding a left-over .repo-map/ uses the store under the memory-store root and writes nothing into the checkout", async () => {
-    const world = createWorld();
-    const markerText = "*\n!*.jsonl\n!.gitignore\n";
-    writeRepositoryFile(world.repositoryDir, ".repo-map/.gitignore", markerText);
-
-    const written = await writeFirst(world, "ts", "The sources.");
-
-    expect((await read(world, "ts")).overview).toEqual(written);
-    expect(existsSync(join(world.storeRoot, STORE, "overviews", "ts.jsonl"))).toBe(true);
-    expect(readdirSync(join(world.repositoryDir, ".repo-map"))).toEqual([".gitignore"]);
-    expect(readFileSync(join(world.repositoryDir, ".repo-map", ".gitignore"), "utf8")).toBe(markerText);
-  });
-
   test("a page shows an overview only the legacy log holds, and a write based on it becomes the page's overview", async () => {
     const world = createWorld();
     const legacyOverviewVersion = record("overview", {
@@ -389,16 +376,6 @@ describe("readPage with notes", () => {
     expect((await noteOfAlpha(fileChangedCommit))?.noteStatus).toEqual({ state: "stale" });
   });
 
-  test("a file without note has neither field", async () => {
-    const world = createWorld();
-    await writeNoteOn(world, "ts/a.ts", "Alpha.");
-    const files = (await read(world, "ts")).files;
-    expect(files.slice(1)).toEqual([
-      { path: "ts/b.ts", header: "Beta." },
-      { path: "ts/plain.ts", header: null },
-    ]);
-  });
-
   test("writing or replacing a note leaves the overview's stale reasons as they were", async () => {
     const world = createWorld();
     await writeFirst(world, "ts", "The sources.");
@@ -426,7 +403,7 @@ async function writeFirstParts(world: World, parts: OverviewPartsWrite = sourceP
 }
 
 describe("writeOverview with parts", () => {
-  test("reads back with trimmed, normalised parts and a text whose first line is the summary", async () => {
+  test("reads back with trimmed, normalised parts and a text that starts with the summary and shows the rows", async () => {
     const world = createWorld();
     const written = await writeFirstParts(world);
 
@@ -436,19 +413,9 @@ describe("writeOverview with parts", () => {
       boundaries: ["No I/O."],
       whereToChange: [{ change: "A new export", paths: ["ts/a.ts", "ts/sub"] }],
     });
-    expect(written.text.split("\n")[0]).toBe("The sources.");
+    expect(written.text).toBe("The sources.\n\nAlpha and beta.\n\nBoundaries:\n- No I/O.\n\nWhere to change:\n- A new export: `ts/a.ts`, `ts/sub`");
     expect((await read(world, "ts")).overview).toEqual(written);
     expect((await read(world, "")).children).toEqual([{ path: "ts", overviewLine: "The sources." }]);
-  });
-
-  test("rows are read back in the parts and shown in the text", async () => {
-    const world = createWorld();
-    const written = await writeFirstParts(world);
-    const overview = (await read(world, "ts")).overview;
-
-    expect(overview?.parts.whereToChange).toEqual([{ change: "A new export", paths: ["ts/a.ts", "ts/sub"] }]);
-    expect(overview?.text).toBe("The sources.\n\nAlpha and beta.\n\nBoundaries:\n- No I/O.\n\nWhere to change:\n- A new export: `ts/a.ts`, `ts/sub`");
-    expect(written.text).toBe(overview?.text as string);
   });
 
   test("a version with rows reads with them and its parent written before stays current", async () => {

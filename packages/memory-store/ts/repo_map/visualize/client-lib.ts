@@ -117,11 +117,6 @@ export function repositoryFragment(name: string): string {
   return fragmentOf({ repository: name, selectedId: null });
 }
 
-/** The repository a fragment shows, null for the start page (rules of `parseFragment`). */
-export function repositoryOfFragment(fragment: string, openRepository: string | null = null): string | null {
-  return parseFragment(fragment, openRepository).repository;
-}
-
 /** `<selection> · <repository> · repo-map`, `<repository> · repo-map` or `repo-map`; the selection is the node id. */
 export function documentTitle(target: FragmentTarget): string {
   if (target.repository === null) return APPLICATION_NAME;

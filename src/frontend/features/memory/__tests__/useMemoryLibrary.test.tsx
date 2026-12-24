@@ -42,14 +42,6 @@ async function openPython() {
 
 const shownFacts = (page: ReturnType<typeof useMemoryLibrary>["page"]) => page?.facts.map((f) => f.text) ?? null
 
-it("lists the topic tree with each topic's descriptor", async () => {
-  const { result } = renderHook(() => useMemoryLibrary())
-  await waitFor(() => expect(result.current.tree).not.toBeNull())
-
-  expect(api.topicTree).toHaveBeenCalledWith()
-  expect(result.current.tree).toEqual(TREE)
-})
-
 it("opens a topic with its facts, newest change first", async () => {
   const { result } = await openPython()
 

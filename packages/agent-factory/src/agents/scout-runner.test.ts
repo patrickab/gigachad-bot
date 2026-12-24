@@ -3,7 +3,6 @@ import { beforeEach, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { caseDir, fakeRecord, git, ID_1, ID_2, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { writeStore } from "../base/store-test-kit.ts";
 import { waitForScout } from "./scouts.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
@@ -19,13 +18,6 @@ beforeEach(() => {
 });
 
 function declarationIn(repo: string): ScoutDeclaration {
-  const commit = git(repo, "rev-parse", "HEAD");
-  writeStore(join(caseDir, "stores"), basename(repo), {
-    memories: { "map/area/one": [`CURRENT-FACT at a.txt:1\n(explored at ${commit})`] },
-    docs: {},
-    dirs: ["map"],
-    descriptions: { "map/area/one": "AREA-SUBJECT" },
-  });
   return {
     id: "s1",
     caller: { kind: "session", id: "x" },
@@ -35,9 +27,9 @@ function declarationIn(repo: string): ScoutDeclaration {
     questions: ["QUESTION"],
     mapStore: basename(repo),
     plan: null,
-    writes: ["map/area/one"],
+    writes: [],
     length: "normal",
-    commit,
+    commit: git(repo, "rev-parse", "HEAD"),
     agent: { tier: "small", model: "a/m", thinking: null },
     createdAt: "2000-01-01T00:00:00Z",
   } as ScoutDeclaration;

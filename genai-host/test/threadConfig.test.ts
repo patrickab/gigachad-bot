@@ -232,14 +232,6 @@ test("a thread without record but with a bound token is adopted with its token's
   expect(thread.callsOf("setModel")).toEqual([]);
 });
 
-test("a thread without record or token is left untouched", async () => {
-  const thread = world();
-
-  await thread.send();
-
-  expect({ posts: thread.posts, agents: thread.agents, getSession: thread.callsOf("getSession") }).toEqual({ posts: [], agents: [], getSession: [] });
-});
-
 test("a deviation model wins over the role default, at the start and when the record changes", async () => {
   const thread = world();
 

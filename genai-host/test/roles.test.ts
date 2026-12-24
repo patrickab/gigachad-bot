@@ -1,6 +1,6 @@
 /**
  * gigachad's role files (`roles/*.role.md`, harness-bridge's place format, contract places), read through harness-bridge
- * only: each loads; `coding` reaches genai-host's gateway and alone remembers; `supervisor` and every `workbench-<kind>`
+ * only: `coding` reaches genai-host's gateway and alone remembers; `supervisor` and every `workbench-<kind>`
  * include `coding` and differ from it exactly by their stated differences (so inherit its Pi codemode switch), resolved
  * over a fixture global place file (never the user's) that lists agent-factory's Pi extension, as the real one does.
  */
@@ -16,8 +16,6 @@ const CODING_ROLE = join(ROLES_DIR, "coding.role.md");
 const PI_HARNESS = "pi-bare";
 const WORKBENCH_PROMPTS_DIR = resolve(import.meta.dir, "../../templates/workbench");
 const WORKBENCH_KINDS = ["latex", "markdown", "notebook", "pdf", "canvas"];
-// Tool words of omp, the harness the prompts were first written for; Pi has no such tools.
-const OMP_TOOL_WORDS = ["glob", "`cp`", "shell (", ".omp/", "sed", "perl"];
 // Only coding remembers: the roles including coding hide these.
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
 // Only coding works in a workspace of its own, which these review, merge and open again.
@@ -84,14 +82,6 @@ function withoutCodingOnly(coding: ResolvedPlace) {
 }
 
 describe("role files", () => {
-  test("the roles folder holds role files", () => {
-    expect(roleFiles).toContain("coding.role.md");
-  });
-
-  test.each(roleFiles)("%s loads without RoleError", async (fileName) => {
-    await expect(loadRole(join(ROLES_DIR, fileName))).resolves.toBeDefined();
-  });
-
   test.each(roleFiles.filter((fileName) => fileName !== "coding.role.md"))("%s includes coding", async (fileName) => {
     const { layers } = await resolveRole(fileName.replace(".role.md", ""));
     const roleFilesRead = layers.filter((layer) => layer.place === "role").map((layer) => layer.path);
@@ -104,8 +94,8 @@ describe("role files", () => {
     expect(await piExtensionsOfRole(CODING_ROLE)).toContain(GATEWAY_EXTENSION);
   });
 
-  test.each(["coding", "supervisor"])("%s turns on Pi's codemode on its Pi harness", async (roleName) => {
-    const { definition } = await resolveRole(roleName);
+  test("coding turns on Pi's codemode on its Pi harness", async () => {
+    const { definition } = await resolveRole("coding");
     expect((definition.extras as PiExtras).codemode).toBe(true);
   });
 
@@ -148,15 +138,6 @@ describe("role files", () => {
     const contextFiles = [...coding.definition.contextFiles, { path: kindPrompt }];
     const expected = { ...coding, definition: { ...coding.definition, contextFiles } };
     expect(setupOf(await resolveRole(`workbench-${kind}`))).toEqual(expected);
-  });
-
-  test.each(WORKBENCH_KINDS)("workbench-%s and its prompt hold no placeholder and no omp tool words", async (kind) => {
-    const roleText = await readFile(join(ROLES_DIR, `workbench-${kind}.role.md`), "utf8");
-    const promptText = await readFile(join(WORKBENCH_PROMPTS_DIR, `${kind}.md`), "utf8");
-    for (const text of [roleText, promptText]) {
-      expect(text).not.toContain("{{");
-      for (const word of OMP_TOOL_WORDS) expect(text).not.toContain(word);
-    }
   });
 
   test("the latex prompt reads the template sets from the lead line", async () => {

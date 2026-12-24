@@ -193,31 +193,29 @@ test("a UI-only part of a thread reaches the backend with genai-host's token", a
   expect(request.body).toMatchObject({ session: THREAD_ID, tool: "alpha", content: { lines: ["long output"] } });
 });
 
-test("a tool's status line reaches the backend's thread items route verbatim, origin included", async () => {
+test.each([
+  {
+    label: "status line",
+    report: ({ deps }: Setup) => deps.status(THREAD_ID, "agent-proc", "1 running"),
+    item: { type: "status", key: "agent-proc", text: "1 running" },
+  },
+  {
+    label: "notice",
+    report: ({ host }: Setup) => host.server.notice(THREAD_ID, { level: "warning", text: "disk almost full" }),
+    item: { type: "notice", level: "warning", text: "disk almost full" },
+  },
+])("a tool's $label reaches the backend's thread items route verbatim, origin included", async ({ report, item }) => {
   const received = Promise.withResolvers<BackendRequest>();
   const setup = await setUp(fakeBackend(received.resolve));
 
-  setup.deps.status(THREAD_ID, "agent-proc", "1 running");
+  report(setup);
 
   const request = await received.promise;
   expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/items`);
   expect(request.authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
   expect(request.body).toMatchObject({
     at: expect.any(String),
-    item: { type: "status", origin: { kind: "toolServer", server: "gigachad" }, key: "agent-proc", text: "1 running" },
-  });
-});
-
-test("a tool's notice reaches the backend's thread items route verbatim, origin included", async () => {
-  const received = Promise.withResolvers<BackendRequest>();
-  const setup = await setUp(fakeBackend(received.resolve));
-
-  setup.host.server.notice(THREAD_ID, { level: "warning", text: "disk almost full" });
-
-  const request = await received.promise;
-  expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/items`);
-  expect(request.body).toMatchObject({
-    item: { type: "notice", origin: { kind: "toolServer", server: "gigachad" }, level: "warning", text: "disk almost full" },
+    item: { ...item, origin: { kind: "toolServer", server: "gigachad" } },
   });
 });
 

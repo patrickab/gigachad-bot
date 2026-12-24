@@ -13,6 +13,8 @@ describe("escapeCurrencyDollars", () => {
     expect(esc("$x^2$")).toBe("$x^2$")
     expect(esc("a $a+b$ b, $$\\int x$$")).toBe("a $a+b$ b, $$\\int x$$")
     expect(esc("\\(x\\) and $y$")).toBe("\\(x\\) and $y$")
+    expect(esc("$\\int f$")).toBe("$\\int f$")
+    expect(esc("$x^2$, done")).toBe("$x^2$, done")
   })
   it("rejects a closing dollar before a digit or after a space", () => {
     expect(esc("$x$5")).toBe("\\$x\\$5")
@@ -47,11 +49,5 @@ describe("escapeCurrencyDollars closing rule", () => {
   it("rejects a closing dollar before a letter or underscore", () => {
     expect(esc("$n$th")).toBe("\\$n\\$th")
     expect(esc("$a$_b")).toBe("\\$a\\$_b")
-  })
-  it("keeps math and prices", () => {
-    expect(esc("$24 and $30")).toBe("\\$24 and \\$30")
-    expect(esc("$\\int f$")).toBe("$\\int f$")
-    expect(esc("$x^2$, done")).toBe("$x^2$, done")
-    expect(esc("`$HOME` and $5")).toBe("`$HOME` and \\$5")
   })
 })

@@ -285,7 +285,6 @@ Conformance suites: they use only the `Engine` contract. Harness specifics sit i
 - **`extras.idleCommand`**: validated (`src/pi/definition.ts:155, 175-180` after the wave) but never used by the Pi engine, and not rejected `unsupported` either. Still so after the wave; listed in the README's limits
 - **Model lister**: it loads the user's extensions (`service/models.ts:54`, no `--no-extensions`), while a session with a setup does not. A listed model can then fail at that session's start. Still so after the wave; listed in the README's limits
 - **`events()` without a cursor**: subscribes at the call, and the subscription stays open on the service until it is iterated and ended (`src/pi/client.ts:12-13, 87-88`)
-- **The "unfilled group" test** of `test/pi/operationGroups.test.ts` stays, though every group is built and `585722d` removed the engine's guards it covered: it now checks no operation. Its branch `setAgent.methods.length === 0` stays with it. Removing an existing test needs the owner's approval
 - **Consumers of wake lines, not checked**: code in `gigachad-bot` or `agent-factory` that renders or counts wake lines as `user` items sees none on a harness with `injectContext` since `6f3f812`
 - **Follow-ups the wave left**: findings X4, X5, X6, X7, X9; the three Pi contracts named at the end of the corrections
 

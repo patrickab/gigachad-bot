@@ -1,20 +1,6 @@
+// The row of a chat's tool call: a failed plot's error, and a saved call of a tool that no longer exists.
 import { fireEvent, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { ToolCallRecord } from "@/lib/domain/types"
-
-vi.mock("@/components/content/PlotElement", () => ({
-  PlotElement: () => <div data-testid="plot" />,
-}))
-
-vi.mock("@gigachad/chat-ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@gigachad/chat-ui")>()),
-  CodeBlock: ({ codeString }: { codeString: string }) => <div data-testid="code-block">{codeString}</div>,
-}))
-
-vi.mock("@/components/content/LaTeXMarkdown", () => ({
-  LaTeXMarkdown: ({ content }: { content: string }) => <div data-testid="mermaid-diagram">{content}</div>,
-}))
-
+import { describe, expect, it } from "vitest"
 import { ChatToolCall } from "@/features/chat/toolRenderers"
 
 describe("chat tool rows: sandbox plots", () => {

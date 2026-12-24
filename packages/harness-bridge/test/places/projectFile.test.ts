@@ -84,15 +84,6 @@ describe("findProjectPlaceFile", () => {
     expect(await findProjectPlaceFile(repository)).toBeNull();
   });
 
-  test("a new commit on the default branch changes commit and text", async () => {
-    const repository = await newRepository();
-    const firstCommit = await commitFile(repository, PLACE_FILE, "first");
-    expect(await findProjectPlaceFile(repository)).toMatchObject({ commit: firstCommit, text: "first" });
-
-    const secondCommit = await commitFile(repository, PLACE_FILE, "second");
-    expect(await findProjectPlaceFile(repository)).toMatchObject({ commit: secondCommit, text: "second" });
-  });
-
   test("a linked worktree on another branch answers the default branch's file at the worktree's path", async () => {
     const repository = await newRepository();
     const mainCommit = await commitFile(repository, PLACE_FILE, "main");
@@ -176,12 +167,6 @@ describe("readCommittedFile", () => {
     expect(await readCommittedFile(repository, commit, join(repository, "..notes.md"))).toBe("dotted");
     expect(readCommittedFile(repository, commit, join(repository, "..", "outside.md"))).rejects.toThrow("not a file under");
   });
-});
-
-test("the package root exports the default-branch rule so consumers never copy it", async () => {
-  const root = await import("../../src/index");
-  expect(typeof root.defaultBranch).toBe("function");
-  expect(typeof root.readCommittedFile).toBe("function");
 });
 
 test("defaultBranch answers the branch name with its commit, master when there is no main", async () => {

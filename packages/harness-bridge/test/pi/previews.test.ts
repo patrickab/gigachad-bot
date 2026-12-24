@@ -5,11 +5,9 @@
 // `message_update`) shows its text, reasoning and tool call growing with their final ids and `at`; a message of many
 // deltas gives at most one `item.updated` per preview interval.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
@@ -35,7 +33,6 @@ import {
   toolCall,
 } from "../support/fakePi";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -100,14 +97,6 @@ function isTurnEnded(event: EngineEvent): boolean {
 
 function isAssistantItemAdded(event: EngineEvent): boolean {
   return event.type === "item.added" && event.item.type === "assistant";
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }
 
 test(
@@ -268,11 +257,6 @@ test(
   },
   TURN_TIMEOUT_MS,
 );
-
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
-});
 
 /** The item of `itemId` as each `item.added` / `item.updated` of `events` announced it, in order. */
 function announcementsOf(events: readonly EngineEvent[], itemId: string): TranscriptItem[] {

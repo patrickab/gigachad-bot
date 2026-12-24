@@ -1,6 +1,6 @@
 // A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the actions the user takes on it.
 // Every action is one call of `@/lib/client`'s `api/threads.ts`; the result arrives as events on the thread, not as a return value.
-// Exceptions: `rewind` and a non-dry `removeTurn` re-read the thread themselves (the engine emits no item removal), `fork`
+// Exceptions: a non-dry `removeTurn` re-reads the thread itself (the engine emits no item removal), `fork`
 // answers the new thread, `removeTurn` the turns it drops.
 // - `useThreadCapabilities` is what features gate on, never a harness name: the thread's harness's set from the catalog
 // - `useThreadSelector` reads one part of the live state: a view's chrome (header, composer) that reads only its status and
@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 import {
   ApiError, answerThreadDialog, archiveThread, forkListedThread, interruptThread, pinThread, putThreadModel,
-  removeThreadTurn, rewindThread, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
+  removeThreadTurn, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
   type Capability, type CheckpointId, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode, type ThreadSummary,
   type PendingMessage, type TakenBackMessage, type TurnId,
 } from "@/lib/client"
@@ -30,8 +30,6 @@ export interface ThreadActions {
   answerDialog: (dialogId: string, answer: Json) => Promise<void>
   pin: (pinned: boolean) => Promise<void>
   archive: (archived: boolean) => Promise<void>
-  /** Drop every turn after the checkpoint's, with `restoreFiles` its file changes too; resolves once re-read. */
-  rewind: (checkpointId: CheckpointId, restoreFiles: boolean) => Promise<void>
   /** A new thread holding the transcript up to the checkpoint. */
   fork: (checkpointId: CheckpointId) => Promise<ThreadSummary>
   /** Remove `turn` and every later turn; answers them, oldest first. A non-dry run resolves once re-read. */
@@ -79,10 +77,6 @@ function threadActions(threadId: string, live: LiveThread): ThreadActions {
     answerDialog: (dialogId, answer) => answerThreadDialog(threadId, dialogId, answer),
     pin: (pinned) => pinThread(threadId, pinned),
     archive: (archived) => archiveThread(threadId, archived),
-    rewind: async (checkpointId, restoreFiles) => {
-      await rewindThread(threadId, checkpointId, restoreFiles)
-      await live.reread()
-    },
     fork: (checkpointId) => forkListedThread(threadId, checkpointId),
     removeTurn: async (turn, opts = {}) => {
       const droppedTurns = await removeThreadTurn(threadId, turn, opts)

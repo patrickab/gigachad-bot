@@ -53,6 +53,7 @@ describe("desktop settings", () => {
   it("reads mode and server origin from the injected global", async () => {
     fakeTauri({ mode: "dev", serverOrigin: "https://host.example" })
     const platform = await loadPlatform()
+    expect(platform.kind).toBe("desktop")
     expect(platform.mode()).toBe("dev")
     expect(platform.serverOrigin()).toBe("https://host.example")
   })
@@ -94,11 +95,6 @@ describe("desktop settings", () => {
 })
 
 describe("desktop platform", () => {
-  it("is chosen when the Tauri globals exist", async () => {
-    fakeTauri()
-    expect((await loadPlatform()).kind).toBe("desktop")
-  })
-
   it.each([
     ["host.tailnet.ts.net", "https://host.tailnet.ts.net"],
     ["https://host.tailnet.ts.net/", "https://host.tailnet.ts.net"],

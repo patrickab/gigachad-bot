@@ -56,21 +56,8 @@ describe("taskMarkdown", () => {
     for (const value of values) expect(text).toContain(value);
   });
 
-  const withTests = (tests: StructuredBody["tests"]) => ({ ...structuredTask, tests });
-  test.each([
-    ["change", { ...structuredTask, change: "other" }],
-    ["contract fact", { ...structuredTask, contracts: [{ name: "task-shape", fact: "shape" }, { name: "core" }] }],
-    ["file", { ...structuredTask, files: ["src/waves.ts", "src/other.ts"] }],
-    ["test proves", withTests([fullBody.tests[0]!, { ...aTest("beta", "lasting"), proves: "other" }, fullBody.tests[2]!])],
-    ["test kind", withTests([fullBody.tests[0]!, aTest("beta", "acceptance"), fullBody.tests[2]!])],
-    ["no tests", withTests([])],
-  ])("a changed %s changes the text", (_name, changed) => {
-    expect(taskMarkdown(changed)).not.toBe(taskMarkdown(structuredTask));
-    expect(taskMarkdown(changed)).toBe(taskMarkdown(changed));
-  });
-
   test("an empty test list shows none", () => {
-    expect(taskMarkdown(withTests([]))).toContain("### Tests\nnone");
+    expect(taskMarkdown({ ...structuredTask, tests: [] })).toContain("### Tests\nnone");
   });
 });
 

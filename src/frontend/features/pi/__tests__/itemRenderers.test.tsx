@@ -2,7 +2,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"
-import type { Json } from "@/lib/client"
 import "../BrainstormDiffNotice"
 import "../FactoryNotices"
 import { isSilentShellNotice } from "../ShellNotices"
@@ -19,29 +18,20 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 }))
 
 const FALLBACK_TEXT = "fallback"
-const video = { path: "clip.mp4", durationSeconds: 3, width: 320, height: 240, fps: 25, frames: [{ seconds: 0, image: { data: "f0", mimeType: "image/jpeg" } }] }
-
-const piPayloads: [customType: string, payload: Json][] = [
-  ["brainstorm-diff", { content: "question-3 added", details: { repo: "r", logs: { plan: { from_seq: 2, to_seq: 4 } } } }],
-  ["factory-notice", { content: "factory: wave merged\nmore", display: true }],
-  ["interactive-shell-transfer", { content: "Session build completed", details: { sessionId: "build", exitCode: 2 } }],
-  ["intercom_message", { content: "**From worker**\nhello", details: { from: { name: "worker" }, bodyText: "hello" } }],
-  ["subagent-notify", { content: "done", details: { runs: [{ agent: "scout", status: "done" }] } }],
-  ["video-preview", { content: "Video preview: clip", details: { videos: [video] } }],
-]
-
-const piItem = (customType: string, payload: Json): HarnessItem => ({ kind: "harness", itemId: "i1", harness: "pi", type: `custom/${customType}`, payload })
+const SUBAGENT_NOTIFY: HarnessItem = {
+  kind: "harness", itemId: "i1", harness: "pi", type: "custom/subagent-notify",
+  payload: { content: "done", details: { runs: [{ agent: "scout", status: "done" }] } },
+}
 
 describe("Pi custom message renderers as thread item renderers", () => {
-  it.each(piPayloads)("renders a pi custom/%s item with its Pi renderer", (customType, payload) => {
-    const { container } = render(<>{renderHarnessItem(piItem(customType, payload), () => <p>{FALLBACK_TEXT}</p>)}</>)
+  it("renders a pi custom/subagent-notify item with its Pi renderer", () => {
+    const { container } = render(<>{renderHarnessItem(SUBAGENT_NOTIFY, () => <p>{FALLBACK_TEXT}</p>)}</>)
     expect(screen.queryByText(FALLBACK_TEXT)).toBeNull()
     expect(container).not.toBeEmptyDOMElement()
   })
 
   it("leaves an item of another harness to the fallback", () => {
-    const [customType, payload] = piPayloads[1]
-    render(<>{renderHarnessItem({ ...piItem(customType, payload), harness: "codex" }, () => <p>{FALLBACK_TEXT}</p>)}</>)
+    render(<>{renderHarnessItem({ ...SUBAGENT_NOTIFY, harness: "codex" }, () => <p>{FALLBACK_TEXT}</p>)}</>)
     expect(screen.getByText(FALLBACK_TEXT)).toBeTruthy()
   })
 })
@@ -160,16 +150,6 @@ describe("factory notices", () => {
     expect(screen.queryByRole("button")).toBeNull()
     show("")
     expect(screen.getByText("raw text")).toBeTruthy()
-  })
-
-  it("shows an orchestrator question open, in the warning ink", () => {
-    const title = "the orchestrator of wave ui/2 asks: answer it with waves.message"
-    const card = { v: 1, kind: "wave", tone: "attention", title, tag: "ui/2", id: "2a9081c8", text: "Should the **row** be shown?", rows: [{ label: "next", text: "waves.message" }] }
-    render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content: `factory: ${title}`, display: true, timestamp: 0, details: { key: "wave:2a9081c8:question", card } } as CustomMessage, () => <p>raw text</p>)}</>)
-    expect(screen.getByText(title).closest(".text-warning")).toBeTruthy()
-    expect(screen.getByText(/Should the/)).toBeTruthy()
-    expect(screen.getByText("next")).toBeTruthy()
-    expect(screen.getByText("waves.message")).toBeTruthy()
   })
 
   describe("answering the orchestrator", () => {

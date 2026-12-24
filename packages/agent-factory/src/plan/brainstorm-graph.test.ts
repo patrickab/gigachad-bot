@@ -63,20 +63,17 @@ describe("brainstormGraph", () => {
       const graph = brainstormGraph({ logs, plans: [], waves: [], tasks: [], agents: [], ...input });
       return ["plan-1", "specification-1", "idea-1"].map((id) => nodeOf(graph, id).status);
     };
-    test("a started plan without waves reads building on the plan node and its idea", () => {
-      const [planStatus, , ideaStatus] = statusesOf({ plans: [plan("building")] });
-      expect([planStatus, ideaStatus]).toEqual(["building", "building"]);
-    });
-    test("a landed plan reads landed on the plan node, its specifications and idea", () => {
-      expect(statusesOf({ plans: [plan("landed")], waves: [wave("blocked", ["specification-1"])] })).toEqual(["landed", "landed", "landed"]);
+    test.each<[string, Partial<BrainstormGraphInput>, GraphNode["status"][]]>([
+      ["a started plan without waves reads building on its specification and idea too", { plans: [plan("building")] }, ["building", "building", "building"]],
+      ["a landed plan reads landed on its specifications and idea too", { plans: [plan("landed")], waves: [wave("blocked", ["specification-1"])] }, ["landed", "landed", "landed"]],
+      ["a plan naming no store reads planned", { plans: [plan("planned")] }, ["planned", "planned", "planned"]],
+    ])("%s", (_name, input, statuses) => {
+      expect(statusesOf(input)).toEqual(statuses);
     });
     test("a landed plan whose wave names no specification reads landed on the specification and its idea", () => {
       const specificationFromIdea = items({ id: "specification-1", title: "s", plan_name: "p", from: ["idea-1"] });
       const graph = brainstormGraph({ logs: logsOf({ idea: items({ id: "idea-1", title: "i" }), specification: specificationFromIdea }), plans: [plan("landed")], waves: [wave("merged", [])], tasks: [], agents: [] });
       expect(["specification-1", "idea-1"].map((id) => nodeOf(graph, id).status)).toEqual(["landed", "landed"]);
-    });
-    test("a plan naming no store reads planned", () => {
-      expect(statusesOf({ plans: [plan("planned")] })).toEqual(["planned", "planned", "planned"]);
     });
   });
 

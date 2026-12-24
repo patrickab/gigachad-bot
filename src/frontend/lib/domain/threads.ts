@@ -46,7 +46,7 @@ export type Capability =
   | "contextFold"
   /** The harness prunes tool outputs from its context, each a `context_pruned` item. */
   | "contextPrune"
-  /** Rewind and remove-turn can restore the workspace files; without it they are called with `restoreFiles: false`. */
+  /** Removing a turn can restore the workspace files; without it the removal is called with `restoreFiles: false`. */
   | "fileRestore"
   | "injectContext"
   /** Injected context reaches an idle thread without starting a turn. */

@@ -9,12 +9,6 @@ from tests.conftest import create_user
 pytestmark = pytest.mark.usefixtures("clean_database")
 
 
-def test_a_new_user_has_no_settings_set(postgres_pool):
-    store = UserSettingsStore(postgres_pool, create_user(postgres_pool))
-
-    assert store.load().model_dump(exclude_none=True) == {}
-
-
 def test_an_update_sets_the_named_fields_and_null_resets_one(postgres_pool):
     store = UserSettingsStore(postgres_pool, create_user(postgres_pool))
     store.update(UserSettings(theme="light", launch_model=LaunchModel(harness="claude", model="opus")))

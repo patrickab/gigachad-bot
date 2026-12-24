@@ -197,15 +197,6 @@ async function readExistingDocument(root: string, store: string, path: string): 
   }
 }
 
-export async function readDocument(memoryStore: string, path: string, options: StoreOptions = {}): Promise<string> {
-  const root = resolveRoot(options.root);
-  const store = await storeDir(root, memoryStore);
-  const segments = splitPath(path);
-  if (!isDocument(path)) throw new MemoryStoreError("invalid_path", `${path} is a memory, not a document`);
-  await checkDeclared(store, segments);
-  return readExistingDocument(root, store, path);
-}
-
 function renderMemory(path: string, memory: MemoryFile, withIds: boolean): string {
   const heading = memory.description ? `## ${path} — ${memory.description}` : `## ${path}`;
   const facts = activeFacts(memory);

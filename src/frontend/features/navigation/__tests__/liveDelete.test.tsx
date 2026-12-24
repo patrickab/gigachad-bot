@@ -1,3 +1,4 @@
+// The sidebar, the tabs and the tab picker together: deletions here and elsewhere, reads retried on a tab switch, closing the front tab.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createRef, type RefObject } from "react"
 import { act, cleanup, fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
@@ -251,17 +252,5 @@ describe("the tab picker closing the front tab", () => {
     fireEvent.keyDown(search, { key: "Escape" })
     expect(view.queryByRole("listbox", { name: "Tabs" })).not.toBeInTheDocument()
     expect(manager.current!.getTabs().map((tab) => tab.id)).not.toContain(note.id)
-  })
-
-  it("closing the only tab leaves the plain start page and keeps the picker open", async () => {
-    const { manager, view, initial } = await renderWorkspace(false)
-    const search = openPicker(view)
-
-    fireEvent.keyDown(search, { key: "w", altKey: true })
-    const tabs = manager.current!.getTabs()
-    expect(tabs).toHaveLength(1)
-    expect(tabs[0].id).not.toBe(initial.id)
-    expect(tabs[0].workspaceItem).toBeNull()
-    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
   })
 })

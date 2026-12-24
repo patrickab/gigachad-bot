@@ -1,3 +1,4 @@
+// The dialog that mounts a directory or clones a git link: browsing, completing, confirming and what it shows on failure.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FileMountPicker } from "@/features/navigation/FileMountPicker"
@@ -68,13 +69,17 @@ describe("FileMountPicker", () => {
     expect(input).toHaveValue("/home/noob/git/gigachad-bot/")
   })
 
-  it("keeps the window open and shows the reason when mounting fails", async () => {
+  it.each([
+    { action: "mounting", typed: "/nope", failing: "onConfirm", reason: "Not a directory: /nope" },
+    { action: "cloning", typed: "https://github.com/owner/repo", failing: "onClone", reason: "Directory already exists: /home/noob/git/repo" },
+  ])("keeps the window open and shows the reason when $action fails", async ({ typed, failing, reason }) => {
     const onClose = vi.fn()
-    render(<FileMountPicker open onClose={onClose} onConfirm={async () => { throw new Error("Not a directory: /nope") }} onClone={vi.fn()} />)
+    const callbacks = { onConfirm: vi.fn(), onClone: vi.fn(), [failing]: async () => { throw new Error(reason) } }
+    render(<FileMountPicker open onClose={onClose} {...callbacks} />)
     const input = screen.getByLabelText("File mount path")
-    fireEvent.change(input, { target: { value: "/nope" } })
+    fireEvent.change(input, { target: { value: typed } })
     fireEvent.submit(input)
-    expect(await screen.findByRole("alert")).toHaveTextContent("Not a directory: /nope")
+    expect(await screen.findByRole("alert")).toHaveTextContent(reason)
     expect(onClose).not.toHaveBeenCalled()
   })
 
@@ -96,15 +101,5 @@ describe("FileMountPicker", () => {
     expect(api.browseDirectories).not.toHaveBeenCalled()
     expect(screen.queryByRole("alert")).toBeNull()
     expect(onClose).toHaveBeenCalled()
-  })
-
-  it("keeps the window open and shows git's reason when cloning fails", async () => {
-    const onClose = vi.fn()
-    render(<FileMountPicker open onClose={onClose} onConfirm={vi.fn()} onClone={async () => { throw new Error("Directory already exists: /home/noob/git/repo") }} />)
-    const input = screen.getByLabelText("File mount path")
-    fireEvent.change(input, { target: { value: "https://github.com/owner/repo" } })
-    fireEvent.submit(input)
-    expect(await screen.findByRole("alert")).toHaveTextContent("Directory already exists")
-    expect(onClose).not.toHaveBeenCalled()
   })
 })

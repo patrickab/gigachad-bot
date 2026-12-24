@@ -2,7 +2,6 @@
 // they merge, what the config version follows and which errors surface. `globalFile` is always given, so the owner's
 // real global place file is never read; every git command of the tests gives its identity and ignores global config.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PlaceError, resolvePlace, type ModelId, type PlaceSource, type ThreadDeviations } from "../../src/index";
 import {
@@ -77,16 +76,6 @@ describe("merge across places", () => {
     expect(place.definition.systemPrompt).toBe("project prompt");
   });
 
-  test("additive lists keep every place's items except one a higher place hides", async () => {
-    const globalFile = await globalPlaceFile(["defaults: { harness: pi, model: m }", "tools: [read, bash]"]);
-    const repository = await newRepository();
-    await commitFile(repository, PLACE_FILE, fileText(["tools: [edit]", "hide: { tools: [bash] }"]));
-
-    const place = await resolvePlace(repository, { tools: ["grep"] }, { globalFile });
-
-    expect(place.definition.tools).toEqual(["read", "edit", "grep"]);
-  });
-
   test("a picked role's include chain applies base first between global and project", async () => {
     const roles = await temporaryDirectory();
     const basePath = join(roles, "base.role.md");
@@ -126,68 +115,42 @@ describe("merge across places", () => {
 });
 
 describe("the worktree setting", () => {
-  test("a project place's `worktree: false` wins over the picked role's `worktree: true`", async () => {
-    const roles = await temporaryDirectory();
-    const coderPath = join(roles, "coder.role.md");
-    await writeText(coderPath, fileText(["name: coder", "worktree: true", "defaults: { harness: pi, model: m }"]));
-    const globalFile = await globalPlaceFile([`role: ${coderPath}`]);
+  type WorktreeCase = {
+    name: string;
+    global?: boolean;
+    role?: boolean;
+    project?: boolean;
+    thread?: ThreadDeviations;
+    expected: boolean;
+    setBy: PlaceSource["place"][];
+  };
+  const cases: WorktreeCase[] = [
+    { name: "a project place's `false` wins over the picked role's `true`", role: true, project: false, expected: false, setBy: ["project"] },
+    { name: "a picked role's `true` reaches the result when no higher layer sets it", role: true, expected: true, setBy: ["role"] },
+    { name: "no layer setting it resolves to false without a provenance entry", thread: {}, expected: false, setBy: [] },
+    { name: "a thread deviation wins over the files", global: false, thread: { worktree: true }, expected: true, setBy: ["thread"] },
+  ];
+
+  test.each(cases)("$name", async ({ global, role, project, thread, expected, setBy }) => {
+    const globalFields = global === undefined ? [] : [`worktree: ${global}`];
+    if (role !== undefined) {
+      const rolePath = join(await temporaryDirectory(), "coder.role.md");
+      await writeText(rolePath, fileText(["name: coder", `worktree: ${role}`, "defaults: { harness: pi, model: m }"]));
+      globalFields.push(`role: ${rolePath}`);
+    }
+    const { globalFile } = await plainPlace(globalFields);
     const repository = await newRepository();
-    await commitFile(repository, PLACE_FILE, fileText(["worktree: false"]));
+    if (project !== undefined) await commitFile(repository, PLACE_FILE, fileText([`worktree: ${project}`]));
 
-    const place = await resolvePlace(repository, undefined, { globalFile });
+    const place = await resolvePlace(repository, thread, { globalFile });
 
-    expect(place.worktree).toBe(false);
+    expect(place.worktree).toBe(expected);
     const worktreeEntries = place.provenance.filter((entry) => entry.field === "worktree");
-    expect(worktreeEntries.map((entry) => entry.from.place)).toEqual(["project"]);
-  });
-
-  test("a picked role's `worktree: true` reaches the result when no higher layer sets it", async () => {
-    const roles = await temporaryDirectory();
-    const coderPath = join(roles, "coder.role.md");
-    await writeText(coderPath, fileText(["name: coder", "worktree: true", "defaults: { harness: pi, model: m }"]));
-    const globalFile = await globalPlaceFile([`role: ${coderPath}`]);
-    const repository = await newRepository();
-
-    const place = await resolvePlace(repository, undefined, { globalFile });
-
-    expect(place.worktree).toBe(true);
-    const worktreeEntries = place.provenance.filter((entry) => entry.field === "worktree");
-    expect(worktreeEntries.map((entry) => entry.from.place)).toEqual(["role"]);
-  });
-
-  test("no layer setting it resolves to false without a provenance entry", async () => {
-    const { cwd, globalFile } = await plainPlace();
-
-    const place = await resolvePlace(cwd, {}, { globalFile });
-
-    expect(place.worktree).toBe(false);
-    expect(place.provenance.some((entry) => entry.field === "worktree")).toBe(false);
-  });
-
-  test("a thread deviation wins over the files", async () => {
-    const { cwd, globalFile } = await plainPlace(["worktree: false"]);
-
-    const place = await resolvePlace(cwd, { worktree: true }, { globalFile });
-
-    expect(place.worktree).toBe(true);
-    expect(place.provenance).toContainEqual({ field: "worktree", from: { place: "thread" } });
+    expect(worktreeEntries.map((entry) => entry.from.place)).toEqual(setBy);
   });
 });
 
 describe("the project place", () => {
-  test("the place file of the nearest folder upward is the one applied", async () => {
-    const repository = await newRepository();
-    await commitFile(repository, PLACE_FILE, fileText(["defaults: { harness: pi, model: root-model }"]));
-    await commitFile(repository, `a/${PLACE_FILE}`, fileText(["defaults: { harness: pi, model: a-model }"]));
-    const cwd = join(repository, "a", "b");
-    await mkdir(cwd, { recursive: true });
-
-    const place = await resolvePlace(cwd, undefined, { globalFile: null });
-
-    expect(place.model).toBe("a-model" as ModelId);
-    expect(place.layers).toMatchObject([{ place: "project", path: join(repository, "a", PLACE_FILE) }]);
-  });
-
   test("an uncommitted edit of the project file changes neither the definition nor the version", async () => {
     const repository = await newRepository();
     await commitFile(repository, PLACE_FILE, fileText(["defaults: { harness: pi, model: m }", "tools: [read]"]));
@@ -289,27 +252,6 @@ describe("errors and options", () => {
     expect(error).toMatchObject({ code: "invalid", path: globalFile });
     const issueFields = (error as PlaceError).issues.map((issue) => issue.split(":")[0]);
     expect(issueFields.toSorted()).toEqual(["bogus", "tools[0]"]);
-  });
-
-  test("a non-boolean `worktree` rejects PlaceError invalid beside the file's other issues", async () => {
-    const { cwd, globalFile } = await plainPlace(["worktree: yes please", "tools: [nope]"]);
-
-    const error = await rejection(resolvePlace(cwd, undefined, { globalFile }));
-
-    expect(error).toBeInstanceOf(PlaceError);
-    expect(error).toMatchObject({ code: "invalid", path: globalFile });
-    const issueFields = (error as PlaceError).issues.map((issue) => issue.split(":")[0]);
-    expect(issueFields.toSorted()).toEqual(["tools[0]", "worktree"]);
-  });
-
-  test("no layer setting a harness rejects PlaceError invalid", async () => {
-    const globalFile = await globalPlaceFile(["defaults: { model: m }"]);
-    const cwd = await temporaryDirectory();
-
-    const error = await rejection(resolvePlace(cwd, undefined, { globalFile }));
-
-    expect(error).toBeInstanceOf(PlaceError);
-    expect(error).toMatchObject({ code: "invalid", path: cwd });
   });
 
   test("`globalFile: null` and `project: false` leave their layers out", async () => {

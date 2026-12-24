@@ -8,7 +8,7 @@
 // - The thread's usage sums (`threadUsage.ts`) count each `turn.ended` on arrival, not with its batch, so a held event is
 //   never added to sums read after it. They are read again after every load but the first (a readout reads them on mount);
 //   a reconnect is told to them, as it replays events of turns they may already hold
-// - The engine emits no item removal: after a rewind the caller `reread`s, which drops the rewound turns
+// - The engine emits no item removal: after removing turns the caller `reread`s, which drops them
 // - Streamed events are applied in one batch per display frame (a burst of deltas renders once), timed by the platform
 // - An imported thread's history (`/history`, contract imported-threads) is read on the first reload whose summary has
 //   `imported` and kept in front of the items of every later reload; each summary re-read (`threads_changed`) of an

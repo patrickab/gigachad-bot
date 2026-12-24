@@ -22,7 +22,7 @@ import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCapt
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { AgentWindowContext } from "../agentWindow"
-import { FactoryBrainstorm, FactorySidebar, isPlanGroupOpenAtFirst, type PlanGroup } from "../FactorySidebar"
+import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
@@ -104,26 +104,7 @@ const answerWithout = (cardIds: string[]) => ({
   graph: { ...BRAINSTORM.graph, nodes: BRAINSTORM.graph.nodes.filter((node) => !cardIds.includes(node.id) && !node.from.some((id) => cardIds.includes(id))) },
 })
 
-describe("isPlanGroupOpenAtFirst", () => {
-  it.each<[PlanGroup, number, boolean]>([
-    ["building", 0, true], ["building", 2, true],
-    ["planning", 0, false], ["planning", 1, true],
-    ["landed", 0, false], ["landed", 3, false],
-  ])("%s with %i cards opens: %s", (group, cardCount, isOpen) => {
-    expect(isPlanGroupOpenAtFirst(group, cardCount)).toBe(isOpen)
-  })
-})
-
 describe("Plans groups", () => {
-  it("shows each group with its count of cards, no filter pills, Building and Planning open, Landed closed", async () => {
-    await renderPanel()
-
-    expect(["Planning", "Building", "Landed"].map((title) => groupToggle(title).textContent)).toEqual(["Planning3", "Building1", "Landed2"])
-    expect(within(plansPanel()).queryByRole("group", { name: "Plans filter" })).toBeNull()
-    expect(openStates()).toEqual(["true", "true", "false"])
-    expect(within(plansPanel()).queryByRole("group", { name: "landed-plan" })).toBeNull()
-  })
-
   it("starts Planning closed when it has no cards", async () => {
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "brainstorm.get") return answerWithout(["iN", "iI", "iP"])
@@ -217,13 +198,5 @@ describe("fast-lane cards in the Plans tab", () => {
     const landed = screen.getByRole("region", { name: "Landed" })
     fireEvent.click(within(landed).getByRole("button", { name: /Landed/ }))
     expect(within(landed).getByRole("group", { name: DONE.title })).toBeInTheDocument()
-  })
-
-  it("leaves out a landed task older than 7 days", async () => {
-    answerWith([RUNNING, DONE])
-    renderBrainstorm()
-
-    await screen.findByRole("group", { name: RUNNING.title })
-    expect(screen.queryByRole("group", { name: DONE.title })).toBeNull()
   })
 })

@@ -1,9 +1,9 @@
 // `beforeTool` of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: what a
 // gated session's decision lets reach the workspace, asserted on the files. A hook whose connection closed before the
 // call and a service stopped while a call waits leave the file unwritten; the gate holds from the session's
-// announcement on, across a Pi process restart and a service restart; an ungated session writes without asking. A
-// plain allow, denial and throwing hook, and that an approval shows as no dialog, are the conformance kit's
-// (`src/conformance/runHooks.ts`). With codemode on, each call of a script is put
+// announcement on, across a Pi process restart and a service restart. A plain allow, denial and throwing hook, and
+// that an approval shows as no dialog, are the conformance kit's (`src/conformance/runHooks.ts`); an ungated session
+// writing without asking is checked in `runHooks.test.ts`. With codemode on, each call of a script is put
 // to the hook on its own under the script's call, and a script reaches the definition's MCP tools but no built-in
 // the definition leaves out. A gated session starts with the extensions its service started with, also when a deploy
 // changed their source files since. No process is left after the services stop.
@@ -339,21 +339,6 @@ test(
     expect(calls).toEqual([expect.objectContaining({ session, turn })]);
     expect(await readFile(join(directories.workspace, "allowed.txt"), "utf8")).toBe("after the restart");
     expect(existsSync(join(directories.workspace, "stopped.txt"))).toBe(false);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "a session created without beforeTool writes without asking",
-  async () => {
-    const directories = await directoriesOnSharedService();
-    const engine = await connect(directories);
-    const session = await newSession(engine, directories.workspace, { onRunEnd: () => ({ action: "done" }) });
-
-    const turn = await sendWrite(engine, session, "ungated.txt", "written");
-    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-
-    expect(await readFile(join(directories.workspace, "ungated.txt"), "utf8")).toBe("written");
   },
   TURN_TIMEOUT_MS,
 );

@@ -1,5 +1,5 @@
 /** The architect's turn (`architect.ts`) and its tools in the role child's extension, over the fixture of `core-test-kit.ts`. */
-import { describe, expect, spyOn } from "bun:test";
+import { describe, expect } from "bun:test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -8,7 +8,6 @@ import { startPlanStore, assignAgentValues, caseDir, caseTests, git, makeRepo, n
 import { appendArchitectEvent, architectContracts, architectDir, readArchitectLog, runArchitect, type ArchitectEvent } from "./architect.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
-import * as waveStore from "../wave/wave-store.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "./plan-state.ts";
 import { loadSettings, resolveSettings } from "../base/settings.ts";
@@ -126,8 +125,8 @@ describe("approval with the architect", () => {
   const API_CONTRACT = { name: "c", op: { op: "add", path: "shape", description: "The c shape", text: "the c shape" } };
   const specification = (title: string) => ({ plan_name: "p", title, today: [], requirements: [`REQ ${title}`], constraints: [] });
 
-  /** A registered repository whose brainstorm holds a specification per title, each building on the one before (only the first wave starts), and the unapproved plan `p`. */
-  async function approvablePlan(architect: "yes" | "no", titles: string[]) {
+  /** A registered repository whose brainstorm holds a specification per title, each building on the one before (only the first wave starts), and the unapproved plan `p` that asks for the architect. */
+  async function approvablePlan(titles: string[]) {
     mkdirSync(storeRoot(), { recursive: true });
     Object.assign(process.env, { MEMORY_STORE_ROOT: storeRoot() });
     const repo = makeRepo(true, "repo");
@@ -137,14 +136,14 @@ describe("approval with the architect", () => {
       const from = index === 0 ? [] : [`specification-${index}`];
       await brainstorm.logs.specification.add({ ...specification(title), from }, "user");
     }
-    const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no", architect }, "user");
+    const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no", architect: "yes" }, "user");
     const approve = () => callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: plan.id, based_on_seq: plan.seq, data: { approved: "yes" } }, { origin: "view-session" });
     const waves = async () => (await listWaves({ repo })).map((wave) => wave.declaration);
     return { repo, store: `${basename(repo)}/p`, approve, waves };
   }
 
   test("declares no wave before the architect's done turn, then each wave with its specification's contracts", async () => {
-    const plan = await approvablePlan("yes", ["feat: a", "feat: b"]);
+    const plan = await approvablePlan(["feat: a", "feat: b"]);
     process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: { decisions: DONE.decisions, specifications: [{ specification: "specification-1", provides: ["c"], consumes: [] }, { specification: "specification-2", provides: [], consumes: ["c"] }] } });
     await plan.approve();
     expect(await plan.waves()).toEqual([]);
@@ -158,16 +157,4 @@ describe("approval with the architect", () => {
     expect(readStore(storeRoot(), plan.store).memories["run/contract/c/shape"]).toBeDefined();
   });
 
-  test("declares the wave at once and runs no architect turn by default", async () => {
-    const plan = await approvablePlan("no", ["feat: a"]);
-    // The wave without its runner, which would start an orchestrator.
-    const pokeWaveRunner = spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
-    try {
-      await plan.approve();
-    } finally {
-      pokeWaveRunner.mockRestore();
-    }
-    expect((await plan.waves()).map((wave) => wave.specifications)).toEqual([["specification-1"]]);
-    expect(await readArchitectLog(plan.store)).toEqual([]);
-  });
 });

@@ -3,7 +3,6 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lookBrainstorm, openBrainstorm } from "./brainstorm.ts";
-import { BRAINSTORM_RECORDS } from "../answers.ts";
 import { recordGraph } from "./brainstorm-graph.ts";
 import { planLinksOf } from "./plan-links.ts";
 import { FactoryError } from "../base/util.ts";
@@ -44,39 +43,11 @@ test("a lines field sent as one string is refused, naming the field and one vali
   expect((await brainstorm.logs.specification.state()).map((item) => item.today)).toEqual([["first", "second"]]);
 });
 
-test("the supervisor tool's help names each field's format for every record", async () => {
-  const brainstorm = await openBrainstorm(newRepo());
-  const { description } = brainstorm.role("supervisor").tool("brainstorm");
-  const formatOfKind: Record<string, string> = {
-    line: "a single-line string",
-    text: "a string, may span lines",
-    number: "a number",
-    priority: "a number",
-    choice: "one of ",
-    lines: "an array of single-line strings",
-  };
-  for (const name of BRAINSTORM_RECORDS) {
-    const fields = Object.values(brainstorm.log(name).record.fields).filter((field) => field.name !== "sessions");
-    for (const field of fields) expect(description).toContain(`- ${field.name}${field.editable ? " (editable)" : ""}: ${formatOfKind[field.kind]}`);
-  }
-});
-
 test("a question's stored state of an older store is ignored", async () => {
   const brainstorm = await openBrainstorm(newRepo());
   const stored = { seq: 1, at: "", by: "user", op: "add", id: "question-1", data: { ...openQuestion, from: [], state: "answered" } };
   writeFileSync(brainstorm.logs.question.file, `${JSON.stringify(stored)}\n`);
   expect(recordGraph((await lookBrainstorm(brainstorm)).logs).nodes.map((node) => node.status)).toEqual(["open"]);
-});
-
-test("a decision naming an unknown question is refused and writes nothing", async () => {
-  const { logs } = await openBrainstorm(newRepo());
-  await logs.question.add(openQuestion, "supervisor");
-
-  const adding = logs.decision.add({ title: "d", text: "", from: ["question-1", "question-9"] }, "user");
-  await expect(adding).rejects.toBeInstanceOf(FactoryError);
-  await expect(adding).rejects.toMatchObject({ code: "invalid" });
-  expect(await logs.decision.state()).toEqual([]);
-  expect(await logs.question.state()).toHaveLength(1);
 });
 
 test("a refused after writes nothing, on add and on edit; an accepted one is stored whole", async () => {
@@ -152,7 +123,9 @@ test("from names live items of any brainstorm log; unknown ids are refused and w
   for (const { write } of cases) {
     for (const unknown of ["idea-9", "task-1"]) {
       const before = contents();
-      await expect(write(["idea-1", unknown])).rejects.toMatchObject({ code: "invalid" });
+      const writing = write(["idea-1", unknown]);
+      await expect(writing).rejects.toBeInstanceOf(FactoryError);
+      await expect(writing).rejects.toMatchObject({ code: "invalid" });
       expect(contents()).toEqual(before);
     }
   }

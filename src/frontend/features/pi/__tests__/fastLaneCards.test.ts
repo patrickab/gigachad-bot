@@ -8,7 +8,6 @@ import { fastLaneSections } from "../fastLaneCards"
 
 const NOW_MS = Date.parse("2026-12-16T12:00:00.000Z")
 const DAY_MS = 24 * 60 * 60 * 1000
-const [RUNNING, DONE] = CAPTURED_TASKS_LIST.tasks
 const NONE = new Set<string>()
 
 const parsed = parseFactoryAnswer("tasks.list", CAPTURED_TASKS_LIST)
@@ -24,12 +23,6 @@ const placement = (candidate: FactoryListedTask) => {
 }
 
 describe("fastLaneSections", () => {
-  it("parses the captured tasks.list", () => {
-    expect(parsed.ok).toBe(true)
-    expect(RUNNING.wave).toBeNull()
-    expect(DONE.merged).not.toBeNull()
-  })
-
   it.each([
     ["running", { state: "running" as const }, "building", "running"],
     ["waiting_answer", { state: "waiting_answer" as const }, "building", "waiting answer"],

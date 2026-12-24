@@ -1,3 +1,4 @@
+// Tests of a task's screen with the factory calls and the task list stubbed: the commands offered, what is read again, the diff review and the panes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { FactoryPreview, FactoryTask, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
@@ -30,14 +31,13 @@ const api = vi.hoisted(() => ({
 const store = vi.hoisted(() => ({
   task: undefined as FactoryTask | undefined,
   listedRepos: [] as string[],
-  refreshes: 0,
 }))
 
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/factory/useFactoryTasks", () => ({
   useFactoryTasks: (repo: string) => {
     store.listedRepos.push(repo)
-    return { tasks: [], error: null, refresh: async () => { store.refreshes += 1 } }
+    return { tasks: [], error: null, refresh: async () => {} }
   },
   useFactoryTask: () => store.task,
 }))
@@ -47,7 +47,7 @@ vi.mock("@/features/factory/AgentPanel", () => ({
     <div data-testid="agent-panel" data-can-message={String(canMessage)}>{entries.length} entries</div>,
 }))
 
-import { TaskView, taskCommands } from "@/features/factory/TaskView"
+import { TaskView } from "@/features/factory/TaskView"
 import { shownState } from "@/features/factory/states"
 
 /** What the core lists as `actions` for a task in each state, as the fixture's server answers. */
@@ -92,7 +92,6 @@ const buttons = () => screen.queryAllByRole("button").map((button) => button.tex
 beforeEach(() => {
   store.task = undefined
   store.listedRepos = []
-  store.refreshes = 0
   api.callFactory.mockClear()
   core.command.mockReset().mockResolvedValue({})
   core.diff.mockReset().mockResolvedValue("")
@@ -111,17 +110,6 @@ afterEach(() => {
   window.getSelection()?.removeAllRanges()
   delete (Range.prototype as Partial<Range>).getBoundingClientRect
   vi.unstubAllGlobals()
-})
-
-describe("taskCommands", () => {
-  it("offers exactly the commands among the core's actions", () => {
-    const offered = (actions: FactoryTaskAction[]) => Object.entries(taskCommands(actions)).filter(([, allowed]) => allowed).map(([command]) => command)
-
-    expect(offered([])).toEqual([])
-    expect(offered(["tasks.remove", "tasks.message"])).toEqual([])
-    expect(offered(["tasks.cancel"])).toEqual(["cancel"])
-    expect(offered(["tasks.retry", "tasks.cancel"])).toEqual(["retry", "cancel"])
-  })
 })
 
 describe("TaskView", () => {

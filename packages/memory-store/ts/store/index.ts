@@ -10,7 +10,6 @@ export {
 } from "./write.ts";
 export {
   listMemories,
-  readDocument,
   readMemories,
   readMemory,
   renderList,

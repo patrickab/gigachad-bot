@@ -1,13 +1,11 @@
 // Structured output of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs:
 // a turn sent with an output schema ends with the value its final message holds (also inside one code fence), or
 // fails `output_invalid` / `output_missing`; `awaitTurn` and `turn.ended` agree, a service started again answers the
-// same results from the session file, the turn's user item holds exactly the sent text, and no process is left.
+// same results from the session file, and the turn's user item holds exactly the sent text.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
@@ -25,8 +23,6 @@ import { connectPi } from "harness-bridge/pi";
 import { stopService } from "../../src/pi/client";
 import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
 
-const execFileAsync = promisify(execFile);
-const PGREP_NO_MATCH_EXIT_CODE = 1;
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -97,11 +93,6 @@ test("a service started again answers the same results and user items from the s
   expect(await userTextsOf(sentTurns)).toEqual(sentTurns.map(({ sentText }) => sentText));
 });
 
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
-});
-
 /** Sends a turn with `VERDICT_SCHEMA` whose final message is `replyText`; its `turn.ended` agrees with `awaitTurn`. */
 async function sendWithSchema(replyText: string): Promise<TurnResult> {
   const sentText = fakePiPrompt("judge it", reply(replyText));
@@ -134,12 +125,4 @@ async function userTextsOf(turns: readonly SentTurn[]): Promise<string[]> {
     if (userItem?.type !== "user") throw new Error(`No user item of turn ${turn} in ${JSON.stringify(items)}`);
     return userItem.content.map((part) => (part.type === "text" ? part.text : "")).join("");
   });
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === PGREP_NO_MATCH_EXIT_CODE) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }

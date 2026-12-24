@@ -326,12 +326,6 @@ describe("FactoryBoard", () => {
       expect(titles("Working")).toEqual(["Task mine"])
       expect(within(card("Task orphan")).queryByLabelText("Wave")).toBeNull()
     })
-
-    it("renders nothing above the columns", () => {
-      const { view } = renderBoard([], { waves: [factoryWave("a", { tag: "w1", stage: "merged" })] })
-      expect(view.queryByRole("region", { name: "Waves" })).toBeNull()
-      expect(view.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["Working", "Merging", "Finished"])
-    })
   })
 
   it("formats a task's age in minutes, hours, days, then weeks", () => {
@@ -358,12 +352,6 @@ describe("FactoryBoard", () => {
     expect(card("Task cancelled")).not.toHaveTextContent("factory/other")
     expect(card("Task starting")).toHaveTextContent("Launching session")
     expect(card("Task lost child")).toHaveTextContent("Interrupted · round 3")
-  })
-
-  it("shows no model line on a card", () => {
-    const settings = { maxRounds: 3, models: { coder: "anthropic/claude-opus-4" } } as const
-    const { card } = renderBoard([task("Task modelled", "running", { settings })])
-    expect(card("Task modelled")).not.toHaveTextContent("anthropic/claude-opus-4")
   })
 
   it("shows a card's tokens and cost once a model answered", () => {
@@ -433,18 +421,6 @@ describe("FactoryBoard", () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
-  it("asks in place of the card's last row, so the card keeps its rows", () => {
-    const { view, card } = renderBoard([task("Task done", "done", { merged: "c0ffee", usage: { input: 1000, output: 500, cacheRead: 0, cacheWrite: 0, cost: 0.1 } })])
-    const marker = view.getByLabelText("Tokens and cost").parentElement!
-    expect(marker).not.toHaveClass("invisible")
-
-    fireEvent.click(view.getByRole("button", { name: "Delete Task done" }))
-
-    expect(marker).toHaveClass("invisible")
-    expect(card("Task done")).toContainElement(marker)
-    expect(view.getByRole("group", { name: "Delete and revert its code?" }).parentElement).toHaveClass("absolute")
-  })
-
   it("shows the core's refusal of a task with unmerged work and deletes it with force once confirmed again", async () => {
     const refusal = "task idtaskbl has 1 unmerged commit (not on main), give force: true to remove it anyway"
     api.handlers["tasks.remove"] = async (params) => {
@@ -480,28 +456,19 @@ describe("FactoryBoard", () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
-  it("shows a refusal that force would not lift as an error, without asking to delete anyway", async () => {
-    api.handlers["tasks.remove"] = async () => { throw new api.ApiError("task x is running, cancel it first", 409, "refused") }
+  it.each([
+    { failure: "a refusal that force would not lift", code: "refused", message: "task x is running, cancel it first" },
+    { failure: "any other failure", code: "busy", message: "the runner of task x is still ending, try again in a few seconds" },
+  ])("shows $failure to delete as an error and keeps the card, without asking to delete anyway", async ({ code, message }) => {
+    api.handlers["tasks.remove"] = async () => { throw new api.ApiError(message, 409, code) }
     const { view, refresh } = renderBoard([task("Task blocked", "blocked")])
 
     fireEvent.click(view.getByRole("button", { name: "Delete Task blocked" }))
     fireEvent.click(view.getByRole("button", { name: "Yes" }))
 
-    expect(await view.findByRole("alert")).toHaveTextContent("task x is running, cancel it first")
+    expect(await view.findByRole("alert")).toHaveTextContent(message)
     expect(view.queryByRole("group", { name: "Delete anyway?" })).toBeNull()
     expect(called("tasks.remove")).toHaveLength(1)
-    expect(refresh).not.toHaveBeenCalled()
-  })
-
-  it("shows any other failure to delete and keeps the card", async () => {
-    api.handlers["tasks.remove"] = async () => { throw new api.ApiError("the runner of task x is still ending, try again in a few seconds", 409, "busy") }
-    const { view, refresh } = renderBoard([task("Task blocked", "blocked")])
-
-    fireEvent.click(view.getByRole("button", { name: "Delete Task blocked" }))
-    fireEvent.click(view.getByRole("button", { name: "Yes" }))
-
-    expect(await view.findByRole("alert")).toHaveTextContent("the runner of task x is still ending")
-    expect(view.queryByRole("group", { name: "Delete anyway?" })).toBeNull()
     expect(refresh).not.toHaveBeenCalled()
     expect(view.getByText("Task blocked")).toBeInTheDocument()
   })

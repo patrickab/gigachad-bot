@@ -4,7 +4,6 @@
  */
 import { join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
-import { FACTORY_TOOLS } from "../agents/agent-roles.ts";
 import { describe, expect, test } from "bun:test";
 import { callAction } from "../core.ts";
 import { noticeInputs } from "../views/tree-input.ts";
@@ -212,24 +211,6 @@ describe("reviewer tools", () => {
       expect(contractPaths(root, "shared")).toEqual(["run/contract/shared/shape"]);
       expect(await waveContracts(id)).toContain("shared");
     });
-  });
-
-  test("a factory pi is offered every tool its extension registers by some role", () => {
-    const env = { FACTORY_ORCHESTRATOR_PLAN: "plan-adv", FACTORY_ORCHESTRATOR_WAVE: crypto.randomUUID(), FACTORY_ORCHESTRATOR_WORKTREE: caseDir };
-    const saved = { ...process.env };
-    Object.assign(process.env, env);
-    const unassign = assignAgentValues(env);
-    const registered: string[] = [];
-    try {
-      defaultExtension({ registerTool: (tool: { name: string }) => registered.push(tool.name), on: () => {} } as unknown as ExtensionAPI);
-    } finally {
-      unassign();
-      for (const key of Object.keys(env)) {
-        if (saved[key] === undefined) delete process.env[key];
-        else process.env[key] = saved[key];
-      }
-    }
-    expect(registered.filter((name) => !FACTORY_TOOLS.has(name))).toEqual([]);
   });
 
   test("notify_supervisor sends one quiet notice to the wave's origin and the review goes on", async () => {

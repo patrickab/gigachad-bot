@@ -3,8 +3,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { WaveStage } from "../answers.ts";
-import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, waveTasksMerged, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
+import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
@@ -208,11 +207,6 @@ describe("messages and a changed order", () => {
     ];
     for (const [events, isOrchestrated, expected] of cases) expect(awaitsWaveRuling("blocked", isOrchestrated, events)).toBe(expected);
   });
-
-  test("waveTasksMerged: reviewing starts a wave after it, building does not", () => {
-    expect(["building", "reviewing", "merging", "merged"].map((stage) => waveTasksMerged(stage as WaveStage))).toEqual([false, true, true, true]);
-  });
-
 });
 
 test("a wave's changelog entry is its orchestrator's; an empty one falls back to its tasks' titles", async () => {

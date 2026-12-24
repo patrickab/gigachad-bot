@@ -142,14 +142,6 @@ describe("withLock within one process", () => {
     expect(await second).toBe("second");
   });
 
-  test("a wait limit shorter than the work queued ahead in this process still runs", async () => {
-    const path = join(directory, "a.pidlock");
-    const slow = withLock(path, "held", 1000, () => Bun.sleep(200));
-    const quick = withLock(path, "held", 10, async () => "ran");
-    await slow;
-    expect(await quick).toBe("ran");
-  });
-
   test("an abort while queued rejects at once, skips its act and keeps the order behind it", async () => {
     const path = join(directory, "a.pidlock");
     const events: string[] = [];

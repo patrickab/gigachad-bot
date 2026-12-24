@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend import server
-from lib import engine, extract_queue, jupyter_service, upstream, usage_report
+from lib import engine, extract_queue, jupyter_service, upstream
 
 SYNC_DEPENDENCIES = {
     server: [
@@ -25,19 +25,17 @@ SYNC_DEPENDENCIES = {
     ],
     server.ollama_models: ["sync_pi_provider"],
     server.repository_index: ["sweep_quietly"],
-    usage_report: ["start"],
     engine: ["start_directory"],
 }
 ASYNC_DEPENDENCIES = {
     extract_queue: ["start", "stop"],
-    usage_report: ["stop"],
     engine: ["stop_directory"],
     jupyter_service: ["aclose"],
     upstream: ["close_clients"],
 }
 
-
-SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts")
+SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts", "usage_report")
+SWEEPS_OFF_IN_A_PREVIEW = ("preview_cleanup", "plan_starts", "usage_report")
 
 
 @pytest.fixture
@@ -68,22 +66,11 @@ def test_a_sweep_starts_and_stops_with_the_backend(sweep_calls: dict[str, MagicM
     assert sweep.stop.await_count == 1
 
 
-def test_the_usage_refresh_starts_with_the_backend(sweep_calls: dict[str, MagicMock]) -> None:
-    with TestClient(server.app):
-        usage_report.start.assert_called_once()
-
-
-def test_a_previews_backend_starts_no_usage_refresh(sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("FACTORY_SANDBOX_ENV", "")
-    with TestClient(server.app):
-        usage_report.start.assert_not_called()
-
-
-def test_a_previews_backend_starts_no_preview_cleanup_and_no_plans(
+def test_a_previews_backend_starts_no_usage_refresh_no_preview_cleanup_and_no_plans(
     sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FACTORY_SANDBOX_ENV", "")
     with TestClient(server.app):
-        sweep_calls["preview_cleanup"].start.assert_not_called()
-        sweep_calls["plan_starts"].start.assert_not_called()
+        for name in SWEEPS_OFF_IN_A_PREVIEW:
+            sweep_calls[name].start.assert_not_called()
         sweep_calls["factory_sessions"].start.assert_called_once()

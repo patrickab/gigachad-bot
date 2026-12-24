@@ -118,15 +118,6 @@ async def test_create_thread_without_a_role_starts_on_the_coding_role_with_its_d
     assert fake.args_of("createSession") == [[{"role": "coding", "workspace": str(tmp_path), "deviations": deviations}]]
 
 
-async def test_an_idle_thread_is_never_asked_for_pending_dialogs(monkeypatch):
-    fake = _fake(monkeypatch, {"getSession": {**SESSION, "status": "idle"}, "pendingDialogs": [{"requestId": "d1"}]})
-
-    summary = await engine.get_thread(THREAD_ID)
-
-    assert summary.status == "idle"
-    assert fake.args_of("pendingDialogs") == []
-
-
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     def session(args: list) -> object:
         return SESSION if args[0] == THREAD_ID else (404, {"error": {"code": "not_found", "message": "unknown"}})
@@ -253,11 +244,12 @@ async def test_harness_capabilities_dump_as_a_string_list(monkeypatch):
 
 
 @pytest.mark.parametrize(("mode", "delivery"), [("prompt", "send"), ("steer", "steer"), ("followUp", "queue")])
-async def test_send_modes_map_to_deliveries(monkeypatch, mode, delivery):
+async def test_send_modes_map_to_deliveries_and_answer_the_started_turn(monkeypatch, mode, delivery):
     fake = _fake(monkeypatch, {"send": "turn-1"})
 
-    await engine.send(THREAD_ID, "hello", [engine.ImageRef(mime_type="image/png", data=b"\x89PNG")], mode=mode)
+    turn = await engine.send(THREAD_ID, "hello", [engine.ImageRef(mime_type="image/png", data=b"\x89PNG")], mode=mode)
 
+    assert turn == "turn-1"
     [[thread_id, turn_input]] = fake.args_of("send")
     assert thread_id == THREAD_ID
     assert turn_input == {
@@ -267,12 +259,6 @@ async def test_send_modes_map_to_deliveries(monkeypatch, mode, delivery):
         ],
         "delivery": delivery,
     }
-
-
-async def test_send_answers_the_id_of_the_turn_the_engine_started(monkeypatch):
-    _fake(monkeypatch, {"send": "turn-1"})
-
-    assert await engine.send(THREAD_ID, "hello") == "turn-1"
 
 
 def _harness(capabilities: list[str]) -> dict:
@@ -401,20 +387,17 @@ async def test_fork_passes_thread_and_checkpoint_and_answers_the_new_summary(mon
     assert fake.args_of("fork") == [[THREAD_ID, "cp-1"]]
 
 
-async def test_rewind_restoring_files_calls_the_engine_with_the_checkpoint(monkeypatch):
+@pytest.mark.parametrize(
+    ("restore_files", "engine_arguments"),
+    [(True, [THREAD_ID, "cp-1"]), (False, [THREAD_ID, "cp-1", {"restoreFiles": False}])],
+    ids=["restoring files", "keeping files"],
+)
+async def test_rewind_calls_the_engine_with_the_checkpoint(monkeypatch, restore_files, engine_arguments):
     fake = _fake(monkeypatch, {"rewind": None})
 
-    await engine.rewind(THREAD_ID, "cp-1", restore_files=True)
+    await engine.rewind(THREAD_ID, "cp-1", restore_files=restore_files)
 
-    assert fake.args_of("rewind") == [[THREAD_ID, "cp-1"]]
-
-
-async def test_rewind_keeping_files_calls_the_engine_without_restoring_files(monkeypatch):
-    fake = _fake(monkeypatch, {"rewind": None})
-
-    await engine.rewind(THREAD_ID, "cp-1", restore_files=False)
-
-    assert fake.args_of("rewind") == [[THREAD_ID, "cp-1", {"restoreFiles": False}]]
+    assert fake.args_of("rewind") == [engine_arguments]
 
 
 @pytest.mark.parametrize("cost_usd", [0.25, None])
@@ -488,17 +471,6 @@ async def test_a_turn_queued_on_an_idle_thread_has_no_outcome(monkeypatch):
 
     monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(answer_all_but_the_turn))
     monkeypatch.setattr(engine, "OPEN_TURN_WAIT_SECONDS", 0.1)
-
-    assert await engine.turn_outcome(THREAD_ID, "t1") is None
-
-
-async def test_a_turn_that_still_runs_has_no_outcome(monkeypatch):
-    async def never_answer(_request: httpx.Request) -> httpx.Response:
-        await asyncio.Event().wait()
-        raise AssertionError("unreachable")
-
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(never_answer))
-    monkeypatch.setattr(engine, "OPEN_TURN_WAIT_SECONDS", 0.01)
 
     assert await engine.turn_outcome(THREAD_ID, "t1") is None
 

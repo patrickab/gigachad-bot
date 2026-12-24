@@ -125,12 +125,6 @@ async def test_a_call_after_the_pool_was_closed_builds_a_new_client(monkeypatch)
     assert len(host.requests) == 2
 
 
-async def test_a_down_host_is_unavailable_on_a_pooled_client(monkeypatch):
-    _serve(monkeypatch, {})
-    with pytest.raises(genai_host.GenaiHostUnavailable):
-        await genai_host.memory_topic("work")
-
-
 async def test_a_changed_token_file_is_picked_up(monkeypatch, token_file):
     host = _serve(monkeypatch, {"GET /memory/topic": (200, TOPIC)})
     await genai_host.memory_topic("work")

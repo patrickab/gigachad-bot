@@ -35,29 +35,6 @@ describe("the .docs folder", () => {
   });
 });
 
-describe("rendered files", () => {
-  const rendered = [".docs/module-map.md", ".docs/map/ts.md", ".docs/map/ts/a.ts.md"];
-
-  test("are no paths of readTree and readTreeAt, nor is any other file of .docs", async () => {
-    const root = createRepository();
-    for (const path of [...rendered, ".docs/other.md", "src/a.ts"]) writeRepositoryFile(root, path, "x\n");
-    const commit = commitAll(root, "files");
-
-    const expectedPaths = ["src/", "src/a.ts"];
-    expect((await readTree(root)).paths).toEqual(expectedPaths);
-    expect((await readTreeAt(root, commit)).paths).toEqual(expectedPaths);
-  });
-
-  test("leave no .docs folder when nothing else is in it", async () => {
-    const root = createRepository();
-    for (const path of [...rendered, "src/a.ts"]) writeRepositoryFile(root, path, "x\n");
-    const commit = commitAll(root, "files");
-
-    expect((await readTree(root)).paths).toEqual(["src/", "src/a.ts"]);
-    expect((await readTreeAt(root, commit)).paths).toEqual(["src/", "src/a.ts"]);
-  });
-});
-
 describe("readTree", () => {
   test("lists index files and their folders root-relative, folders before their content", async () => {
     const root = createRepository();

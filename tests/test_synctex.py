@@ -175,33 +175,28 @@ def test_synctex_finds_the_clicked_word_in_a_beamer_frame(deck):
 
 
 WORDS_LINE = "\\point{Other notes}{What to see in the first state, the theme.} % the end"
+UTF8_LINE = "\\the\\year{} Café — the state"
 
 
-@pytest.mark.parametrize(("word", "offset", "occurrence", "column"), [
-    ("the", 1, 0, WORDS_LINE.index("the first") + 1),  # not in "Other"
-    ("the", 2, 1, WORDS_LINE.index("the theme") + 2),
-    ("the", 0, 7, WORDS_LINE.index("the theme")),  # past the last occurrence, not in the comment
-    ("theme", 9, 0, WORDS_LINE.index("theme.") + 4),  # an offset past the word stays on its last letter
-    ("point", 0, 0, 0),  # a command name holds no word
-    ("what", 0, 0, WORDS_LINE.index("What")),  # in another case
-    ("absent", 3, 0, 0),
+@pytest.mark.parametrize(("line", "word", "offset", "occurrence", "column"), [
+    pytest.param(WORDS_LINE, "the", 1, 0, WORDS_LINE.index("the first") + 1, id="not-inside-another-word"),
+    pytest.param(WORDS_LINE, "the", 2, 1, WORDS_LINE.index("the theme") + 2, id="second-occurrence"),
+    pytest.param(WORDS_LINE, "the", 0, 7, WORDS_LINE.index("the theme"), id="past-the-last-occurrence-not-in-the-comment"),
+    pytest.param(WORDS_LINE, "theme", 9, 0, WORDS_LINE.index("theme.") + 4, id="offset-past-the-word-stays-on-its-last-letter"),
+    pytest.param(WORDS_LINE, "point", 0, 0, 0, id="command-name-holds-no-word"),
+    pytest.param(WORDS_LINE, "what", 0, 0, WORDS_LINE.index("What"), id="another-case"),
+    pytest.param(WORDS_LINE, "absent", 3, 0, 0, id="absent"),
+    pytest.param(
+        UTF8_LINE, "the", 1, 0, len(UTF8_LINE[:UTF8_LINE.index("the state") + 1].encode()),
+        id="utf8-bytes-past-a-command-of-the-same-name",
+    ),
+    pytest.param(UTF8_LINE, "state", 0, 0, len(UTF8_LINE.encode()) - len("state"), id="utf8-bytes"),
 ])
-def test_the_clicked_character_gives_the_column_of_its_word_on_the_source_line(word, offset, occurrence, column):
-    assert synctex.word_column(WORDS_LINE, word, offset, occurrence) == column
+def test_the_clicked_character_gives_the_byte_column_of_its_word_on_the_source_line(line, word, offset, occurrence, column):
+    assert synctex.word_column(line, word, offset, occurrence) == column
 
 
-def test_the_column_counts_utf8_bytes_and_skips_a_command_of_the_same_name():
-    line = "\\the\\year{} Café — the state"
-    assert synctex.word_column(line, "the", 1) == len(line[:line.index("the state") + 1].encode())
-    assert synctex.word_column(line, "state") == len(line.encode()) - len("state")
-
-
-def test_the_clicked_word_prefers_a_line_holding_it_as_a_whole_word():
-    text = "\\begin{frame}{Other notes}\n\\theoremstyle{plain}\nWhat to see in the first state.\n\\end{frame}\n"
-    assert synctex.refine_line(text, 4, "the") == 3
-    assert synctex.refine_line(text, 4, "oth") == 1
-
-
+ONE_FRAME = "\\begin{frame}{Other notes}\n\\theoremstyle{plain}\nWhat to see in the first state.\n\\end{frame}\n"
 FRAMES = (
     "\\begin{frame}{Results}\n"
     "The plot shows growth.\n"
@@ -215,21 +210,20 @@ FRAMES = (
 )
 
 
-@pytest.mark.parametrize(("word", "line"), [
-    ("measure", 5),  # past the commented-out `\begin{frame}`
-    ("plot", 7),  # also in the frame before
-    ("then", 7),  # in another case
-    ("shows", 8),  # only in the frame before
-    ("absent", 8),
-])
-def test_the_clicked_word_picks_its_own_line_of_the_enclosing_frame(word, line):
+@pytest.mark.parametrize(("text", "synctex_line", "word", "line"), [
     # SyncTeX answers the frame's `\end{frame}` line for all of its body
-    assert synctex.refine_line(FRAMES, 8, word) == line
-
-
-def test_the_clicked_word_keeps_a_line_outside_a_frame():
-    assert synctex.refine_line(FRAMES, 9, "plot") == 9
-    assert synctex.refine_line("\\section{Intro}\nFirst words.\nMore words.\n", 3, "First") == 3
+    pytest.param(ONE_FRAME, 4, "the", 3, id="whole-word-before-part-of-a-word"),
+    pytest.param(ONE_FRAME, 4, "oth", 1, id="part-of-a-word"),
+    pytest.param(FRAMES, 8, "measure", 5, id="past-a-commented-out-frame-start"),
+    pytest.param(FRAMES, 8, "plot", 7, id="also-in-the-frame-before"),
+    pytest.param(FRAMES, 8, "then", 7, id="another-case"),
+    pytest.param(FRAMES, 8, "shows", 8, id="only-in-the-frame-before"),
+    pytest.param(FRAMES, 8, "absent", 8, id="absent"),
+    pytest.param(FRAMES, 9, "plot", 9, id="line-after-the-frames"),
+    pytest.param("\\section{Intro}\nFirst words.\nMore words.\n", 3, "First", 3, id="text-without-frames"),
+])
+def test_the_clicked_word_picks_its_own_line_of_the_enclosing_frame_only(text, synctex_line, word, line):
+    assert synctex.refine_line(text, synctex_line, word) == line
 
 
 @needs_synctex

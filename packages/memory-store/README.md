@@ -86,8 +86,7 @@ Then `import { ... } from "memory-store"`.
 - `createMemoryStore`: create a memory_store and declare directories; option `brainstorm: true` marks it (kept in `.memory_store`, sticky), `CreatedMemoryStore.brainstorm` tells
 - `listMemories`, `renderList`: the listing and its text as `ls` prints it; the listing carries `brainstorms` (the marked ones of `memoryStores`) and `logs` (`LogEntry`: `path` with `.jsonl`, `bytes`, `modified`; content never read)
 - `readMemory`: one memory's description and active facts
-- `readDocument`: one document's text exactly as stored
-- Failures: every failed read throws `MemoryStoreError` with a `code`; only `not_found` means the memory or document is absent, `memory_store_missing`, `invalid_path`, `undeclared_directory` and `corrupt` are different facts
+- Failures: every failed read throws `MemoryStoreError` with a `code`; only `not_found` means the memory is absent, `memory_store_missing`, `invalid_path`, `undeclared_directory` and `corrupt` are different facts
 - `readMemories`: rendered text of memories and documents, as `read` prints it
 - `applyMemoryOps`: apply ops, one result per op (`MemoryOp`, `MemoryOpResult`)
 - `MemoryStoreError` (`code`, `message`), `ErrorCode`, `isBusy`
@@ -228,12 +227,6 @@ A user's memory as a tree of topics, each topic an append-only log of facts, so 
 ok add work/people fact-4
 failed update work/people fact-2: conflict: ...
 ```
-
-**Pages**
-- `renderTopicPages(path?, options)`: one markdown page per topic (`<topic path>.md`), with every fact, its last change and links to the subtopics' pages
-- `syncTopicPages(dir, options)`: makes the folder `dir` hold exactly the pages of the whole tree, through `syncPages`; an unchanged store writes nothing
-- Pages render only when one of the two is called, no write renders them
-- Unknown `path` rejects with `not_found`; so does a topic moved or removed during the render, a second run converges
 
 ```ts
 import { callUserMemoryTool, editTopics, userMemoryPromptBlock } from "memory-store/user-memory";

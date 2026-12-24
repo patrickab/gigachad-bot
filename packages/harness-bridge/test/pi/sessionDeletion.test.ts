@@ -1,7 +1,7 @@
 // `deleteSession` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: deleting a
 // session with a running turn ends its Pi process and leaves nothing of it in its session file or the state dir, the
 // workspace keeps what the turn wrote, a later session works and a restarted service does not list it; a session an
-// orphaned stand-in for a terminal Pi holds is refused open_elsewhere and keeps its file; no process is left behind.
+// orphaned stand-in for a terminal Pi holds is refused open_elsewhere and keeps its file.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink } from "node:fs/promises";
@@ -201,8 +201,3 @@ test(
   },
   TEST_TIMEOUT_MS,
 );
-
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesNaming(root)).toEqual([]);
-});

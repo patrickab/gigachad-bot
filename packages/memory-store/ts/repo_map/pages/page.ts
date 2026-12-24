@@ -13,8 +13,8 @@
  *   append); a structured version stores the rendering of its parts with the where-to-change rows as text, whose first
  *   line is the summary; the parents' baselines compare that stored text, so unchanged parts render the same text and
  *   no stored version turns stale
- * - A structured overview reads with `text` rendered from its parts at the read, without the where-to-change rows:
- *   the rows are stored and read back in `parts` but shown nowhere, also for versions stored before
+ * - A structured overview reads with `text` rendered from its parts at the read, the where-to-change rows included,
+ *   also for versions stored before
  * - A structured description may be empty (stored as ""); no rendering prints an empty paragraph for it
  * - A page file carries `note` and `noteStatus` only when it has a note, so a file without stays `{ path, header }`;
  *   overview staleness never looks at notes

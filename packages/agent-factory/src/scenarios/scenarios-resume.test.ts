@@ -85,15 +85,3 @@ scenario("R1 a resting task resumes in another pi-slot while its last one is hel
   expectBranchHoldsWork(c, record.branch);
   held.releaseB();
 }, { afterTool: held.afterTool });
-
-const free = scriptWithHeldB();
-scenario("R2 a resting task resumes in its last pi-slot when free: its session file is not rewritten", free.script, async (c) => {
-  setMachine({ agentSlots: 2 }, c.dir);
-  const a = await startRestingA(c);
-  await answerA(c, a.id);
-  const after = readFileSync(a.session.file, "utf8");
-  expect(after.startsWith(a.before)).toBe(true);
-  expect(await lastSlotDir(a.session)).toBe(worktreePath(c.repo, "slot-1"));
-  const record = (await listTasks()).find((task) => task.id === a.id)!;
-  expectBranchHoldsWork(c, record.branch);
-}, { afterTool: free.afterTool });

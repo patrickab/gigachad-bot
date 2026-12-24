@@ -1,3 +1,4 @@
+// Tests of a plan's tree as drawn: rows and their figures, the timeline view, collapsing, and opening an agent's window.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -156,6 +157,7 @@ describe("PlanTree", () => {
     expect(rows[0].querySelector("[data-column='cost']")).toBeNull()
     expect(container).toHaveTextContent("$24.96")
     expect(rows[0].querySelector("[data-cell='task-count']")).toHaveTextContent(/^8\/9$/)
+    expect(rows[1].querySelector("[data-cell='task-count']")).toHaveTextContent(/^1\/2$/)
     expect(rows[0].querySelector("[data-cell='span']")).toHaveTextContent(" · ")
   })
 
@@ -228,11 +230,5 @@ describe("PlanTree", () => {
       rowWithoutFigures.querySelector("[data-cell='figures']")!.remove()
       for (const figure of figures) expect(rowWithoutFigures.textContent).not.toContain(figure)
     }
-  })
-
-  it("shows a branch's task count as plain numbers in its own column", () => {
-    renderTree(plan({ branches: [branch("s1", { summary: summary({ tasksDone: 9, tasksTotal: 9 }) })] }))
-
-    expect(screen.getByText("9/9")).toHaveClass("text-ink-muted")
   })
 })

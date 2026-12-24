@@ -1,3 +1,5 @@
+// Tests of a task's session transcript with the session read stubbed: when it is read, and when the transcript object changes.
+// - The pause on a hidden page is tested in useTaskTimeline.test.ts: both hooks poll through `usePolling`
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook } from "@testing-library/react"
 import type { LegacySessionItems } from "@/lib/client"
@@ -91,27 +93,5 @@ describe("useTaskSession", () => {
 
     await act(async () => { await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS) })
     expect(hook.result.current.error).toBe("")
-  })
-
-  it("does not poll while the page is hidden and reads once when it shows again", async () => {
-    vi.useFakeTimers()
-    api.fetchLegacySessionItems.mockImplementation(async () => read(1))
-    const setVisibility = (state: "hidden" | "visible") => {
-      Object.defineProperty(document, "visibilityState", { configurable: true, value: state })
-      Object.defineProperty(document, "hidden", { configurable: true, value: state === "hidden" })
-      document.dispatchEvent(new Event("visibilitychange"))
-    }
-    setVisibility("hidden")
-    try {
-      renderHook(() => useTaskSession("s1", "a", true))
-      await act(async () => { await vi.advanceTimersByTimeAsync(5 * TIMELINE_POLL_MS) })
-      expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(1)
-
-      setVisibility("visible")
-      await act(async () => {})
-      expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(2)
-    } finally {
-      setVisibility("visible")
-    }
   })
 })

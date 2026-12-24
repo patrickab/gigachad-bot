@@ -3,10 +3,7 @@
  * engine bridge forwards runs on it; unpinned they pass unchanged; an unknown value fails at start. Over pi-ai's faux
  * provider and a fake `Engine`: no Pi runtime, no Pi engine, no network.
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { createModels, fauxAssistantMessage, fauxProvider, type FauxProviderHandle } from "@earendil-works/pi-ai";
 import type { CompletionBridge } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
@@ -21,11 +18,6 @@ const REQUESTED = "anthropic/expensive";
 let faux: FauxProviderHandle;
 let completions: CompletionBridge;
 let modelsCalled: string[];
-const temporaryFolders: string[] = [];
-
-afterEach(() => {
-  for (const folder of temporaryFolders.splice(0)) rmSync(folder, { recursive: true, force: true });
-});
 
 beforeEach(() => {
   faux = fauxProvider({ provider: "anthropic", models: [{ id: "cheap" }, { id: "expensive" }] });
@@ -65,7 +57,7 @@ describe("gateway completions", () => {
 
 type Call = { method: string; args: unknown[] };
 
-/** A bridge over an engine recording `createSession` and `setModel`; role `worker` defaults to `REQUESTED`. */
+/** A bridge over an engine recording `createSession` and `setModel`. */
 function bridgeRecording(calls: Call[], pinnedModel: string | undefined) {
   const record = (method: string) => async (...args: unknown[]) => {
     calls.push({ method, args });
@@ -73,10 +65,7 @@ function bridgeRecording(calls: Call[], pinnedModel: string | undefined) {
   };
   const harnesses = async () => [{ id: "pi-bare", models: [{ id: PINNED, thinkingLevels: ["low", "high"] }] }];
   const engine = { harnesses, createSession: record("createSession"), setModel: record("setModel"), close: async () => undefined };
-  const rolesDirectory = mkdtempSync(join(tmpdir(), "preview-pin-roles-"));
-  temporaryFolders.push(rolesDirectory);
-  writeFileSync(join(rolesDirectory, "worker.role.md"), `---\nname: worker\ndefaults:\n  harness: pi-bare\n  model: ${REQUESTED}\n---\n`);
-  return createEngineBridge({ connect: async () => engine as unknown as Engine, pinnedModel, rolesDirectory, globalPlaceFile: null });
+  return createEngineBridge({ connect: async () => engine as unknown as Engine, pinnedModel, globalPlaceFile: null });
 }
 
 async function engineCall(bridge: ReturnType<typeof createEngineBridge>, method: string, args: unknown[]): Promise<void> {
@@ -101,32 +90,13 @@ describe("engine bridge", () => {
       { method: "setModel", args: ["session-1", { model: expected, thinking: "low" }] },
     ]);
   });
-
-  test.each([
-    { label: "pinned", pinnedModel: PINNED, expected: PINNED },
-    { label: "unpinned", pinnedModel: undefined, expected: REQUESTED },
-  ])("$label: a role thread starts on $expected", async ({ pinnedModel, expected }) => {
-    const calls: Call[] = [];
-    await engineCall(bridgeRecording(calls, pinnedModel), "createSession", [{ role: "worker", workspace: temporaryFolders[0] }]);
-    expect(calls.map(({ args }) => (args[0] as { model: string }).model)).toEqual([expected]);
-  });
-
-  test("a thinking-only change goes out with the pinned model", async () => {
-    const calls: Call[] = [];
-    await engineCall(bridgeRecording(calls, PINNED), "setModel", ["session-1", { thinking: "low" }]);
-    expect(calls).toEqual([{ method: "setModel", args: ["session-1", { model: PINNED, thinking: "low" }] }]);
-  });
 });
 
 describe("reading the pin at start", () => {
-  test.each([{ label: "unset", value: undefined }, { label: "empty", value: "" }])("$label is no pin", async ({ value }) => {
-    expect(await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, completions)).toBeUndefined();
-  });
-
-  test.each([undefined, ""])("without a pin (%p) the bridge is asked nothing", async (value) => {
+  test.each([{ label: "unset", value: undefined }, { label: "empty", value: "" }])("$label is no pin and asks the bridge nothing", async ({ value }) => {
     const asked: string[] = [];
     const serves = async (model: string) => asked.push(model) > 0;
-    await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, { serves });
+    expect(await readPreviewModel({ GIGACHAD_PREVIEW_MODEL: value }, { serves })).toBeUndefined();
     expect(asked).toEqual([]);
   });
 

@@ -475,12 +475,12 @@ def _two_files(tmp_path: Path) -> tuple[Path, Path]:
 
 
 @contextlib.asynccontextmanager
-async def _editing(first: Path, home: Path, save, on_switched=None, read_clipboard=None, on_forward_search=None):
+async def _editing(first: Path, home: Path, save, read_clipboard=None):
     """A connected session on *first* (path = its absolute path), closed afterwards."""
     session = NeovimSession.spawn(first.name, first.read_text(), rows=24, cols=80, cwd=home, disk_path=first, path=str(first))
     drain = asyncio.create_task(_drain(session))
     try:
-        connecting = session.connect(save, lambda text: None, None, on_switched, read_clipboard, on_forward_search=on_forward_search)
+        connecting = session.connect(save, lambda text: None, None, None, read_clipboard)
         await asyncio.wait_for(connecting, 15)
         yield session
     finally:
@@ -855,9 +855,11 @@ def _notebook(directory: Path) -> tuple[Path, Path]:
 
 
 @contextlib.asynccontextmanager
-async def _notebook_text(home: Path, text_name: Path, save=_store, on_run_cell=None, text=NOTEBOOK_TEXT):
+async def _notebook_text(home: Path, text_name: Path, save=_store, on_run_cell=None):
     """A connected session on the notebook text *text_name* (path = that name), closed afterwards."""
-    session = NeovimSession.spawn(text_name.name, text, rows=24, cols=80, cwd=home, path=str(text_name), notebook=text_name)
+    session = NeovimSession.spawn(
+        text_name.name, NOTEBOOK_TEXT, rows=24, cols=80, cwd=home, path=str(text_name), notebook=text_name
+    )
     drain = asyncio.create_task(_drain(session))
     try:
         await asyncio.wait_for(session.connect(save, lambda text: None, None, None, None, on_run_cell), 15)

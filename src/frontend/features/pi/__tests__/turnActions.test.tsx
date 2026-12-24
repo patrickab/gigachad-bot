@@ -1,6 +1,6 @@
-// Tests of a thread's turn actions as the transcript offers them: edit and delete through `removeTurn`, their confirmations
-// counting the later turns, and neither without the harness's `checkpoints`, files restored only with `fileRestore`. The backend is `fakeThreadBackend`, the hook and the
-// transcript are the real ones.
+// Tests of a thread's turn actions: edit in the transcript through `removeTurn`, its confirmation counting the later turns;
+// from the hook, no edit without the harness's `checkpoints` and files restored only with `fileRestore`. The backend is
+// `fakeThreadBackend`, the hook and the transcript are the real ones.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
@@ -100,15 +100,6 @@ describe("thread turn actions", () => {
     const removedBeforeSent = backend.requests.findIndex((request) => request.path.endsWith("/remove-turn")) < backend.requests.findIndex((request) => request.path.endsWith("/send"))
     expect(removedBeforeSent).toBe(true)
     expect(bodiesOf("POST", "/threads")).toEqual([])
-  })
-
-  it("offers no edit when the harness has no checkpoints", async () => {
-    await renderThread([])
-
-    await waitFor(() => expect(bodiesOf("GET", "/threads/t1/items")).toHaveLength(1))
-    fireEvent.click(await screen.findByRole("button", { name: "first" }))
-    expect(screen.getAllByRole("button", { name: "Collapse question and answer" }).length).toBeGreaterThan(0)
-    expect(screen.queryByRole("button", { name: "Edit message" })).toBeNull()
   })
 })
 

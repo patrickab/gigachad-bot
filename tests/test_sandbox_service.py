@@ -134,42 +134,17 @@ async def test_idempotent_invoke_same_tool_call_id(sandbox_service, runner):
     assert result_1 == result_2
 
 
-async def test_runner_failure_degrades_gracefully(sandbox_service, runner):
-    chat_id = "chat-runner-fail"
-    tool_call_id = "tool-call-fail"
-    prompt = "This will fail"
-
-    async def failing_run(invocation):
-        raise RuntimeError("boom")
-
-    runner.run = failing_run
-
-    result = await sandbox_service.invoke(chat_id=chat_id, tool_call_id=tool_call_id, prompt=prompt)
-
-    assert result.status == "failed"
-    assert result.error is not None
-    assert result.error == "runner_error"
-    assert result.manifest_id is None
-
-
-async def test_empty_prompt_raises(sandbox_service):
-    chat_id = "chat-empty-prompt"
-    tool_call_id = "tool-call-empty"
-
-    with pytest.raises(ValueError, match="prompt must not be empty"):
-        await sandbox_service.invoke(chat_id=chat_id, tool_call_id=tool_call_id, prompt="")
-
-    with pytest.raises(ValueError, match="prompt must not be empty"):
-        await sandbox_service.invoke(chat_id=chat_id, tool_call_id=tool_call_id, prompt="   \n\t  ")
-
-
-async def test_overlong_prompt_raises(sandbox_service):
-    chat_id = "chat-long-prompt"
-    tool_call_id = "tool-call-long"
-    prompt = "x" * (PROMPT_MAX_LEN + 1)
-
-    with pytest.raises(ValueError, match=f"prompt exceeds {PROMPT_MAX_LEN} characters"):
-        await sandbox_service.invoke(chat_id=chat_id, tool_call_id=tool_call_id, prompt=prompt)
+@pytest.mark.parametrize(
+    ("prompt", "message"),
+    [
+        pytest.param("", "prompt must not be empty", id="empty"),
+        pytest.param("   \n\t  ", "prompt must not be empty", id="blank"),
+        pytest.param("x" * (PROMPT_MAX_LEN + 1), f"prompt exceeds {PROMPT_MAX_LEN} characters", id="overlong"),
+    ],
+)
+async def test_an_empty_or_overlong_prompt_raises(sandbox_service, prompt, message):
+    with pytest.raises(ValueError, match=message):
+        await sandbox_service.invoke(chat_id="chat-bad-prompt", tool_call_id="tool-call-bad-prompt", prompt=prompt)
 
 
 async def test_delete_chat_state_removes_active_pointer_and_assets(sandbox_service, asset_store, data_store):

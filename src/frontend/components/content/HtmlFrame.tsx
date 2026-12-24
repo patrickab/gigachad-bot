@@ -1,4 +1,4 @@
-/* Shows an untrusted HTML document from an agent's tool inline in a tool row.
+/* Shows an untrusted HTML document in an isolated frame, inline or filling its place.
    - Isolation: `sandbox="allow-scripts"` only, so the document runs in an opaque origin: no same-origin access to the
      app (cookies, storage, DOM), no top navigation, no popups, no form submission
    - An injected CSP blocks fetch, XHR and WebSocket (`connect-src 'none'`) and form posts, since requests from the
@@ -11,7 +11,7 @@
    - Transparent inline: the app sets no `color-scheme`, so the frame paints no backdrop where the document sets no
      background. A filling frame is a page of its own: white like a browser tab, or its default black text would be unreadable
    - `bridge`: a script of the app that runs before the page, and what answers the messages it posts (a plugin's page calling its actions)
-   Used by the tool output renderers, the widgets, the file preview of the panel and plugin pages. */
+   Used by the widgets, the file preview of the panel and plugin pages. */
 "use client"
 
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"

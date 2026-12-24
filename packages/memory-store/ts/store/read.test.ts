@@ -1,16 +1,14 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MemoryStoreError } from "../util.ts";
-import * as store from "./index.ts";
 import {
   applyMemoryOps,
   createMemoryStore,
   listMemories,
   type MemoryListing,
   type MemoryOpResult,
-  readDocument,
   readMemories,
   readMemory,
   renderList,
@@ -145,30 +143,44 @@ test("listMemories of root, store and directories", async () => {
   expect(renderList(await listMemories("user", "", options))).toBe("(empty)\n");
 });
 
-test("renderList renders every section", () => {
-  const listing: MemoryListing = {
-    memoryStores: ["p/a", "p/b"],
-    directories: ["map", "run"],
-    memories: [
-      { path: "m", description: "D", facts: 2, updated: "2026-01-02T03:04:05Z" },
-      { path: "n", description: "", facts: 0, updated: null },
-      { path: "bad", description: "", facts: 0, updated: null, error: "corrupt" },
-    ],
-    documents: [{ path: "run/c.md", bytes: 3, modified: "2026-01-02T03:04:05Z" }],
-    brainstorms: [],
-    logs: [],
-  };
-  expect(renderList(listing)).toBe([
-    "memory_stores: p/a, p/b",
-    "directories: map, run",
+describe("renderList", () => {
+  const document = { path: "run/c.md", bytes: 3, modified: "2026-01-02T03:04:05Z" };
+  const documentLines = ["documents:", "- run/c.md · 3 bytes · modified 2026-01-02T03:04:05Z"];
+  const log = { path: "run/plan.jsonl", bytes: 7, modified: "2026-01-02T03:04:06Z" };
+  const logLines = ["logs:", "- run/plan.jsonl · 7 bytes · modified 2026-01-02T03:04:06Z"];
+  const memories = [
+    { path: "m", description: "D", facts: 2, updated: "2026-01-02T03:04:05Z" },
+    { path: "n", description: "", facts: 0, updated: null },
+    { path: "bad", description: "", facts: 0, updated: null, error: "corrupt" as const },
+  ];
+  const memoryLines = [
     "memories:",
     "- m — D · 2 facts · updated 2026-01-02T03:04:05Z",
     "- n · 0 facts · updated -",
     "- bad — corrupt",
-    "documents:",
-    "- run/c.md · 3 bytes · modified 2026-01-02T03:04:05Z",
-    "",
-  ].join("\n"));
+  ];
+  const storesAndDirectories = { memoryStores: ["p/a", "p/b"], directories: ["map", "run"] };
+
+  test.each<{ name: string; listing: Partial<MemoryListing>; lines: string[] }>([
+    {
+      name: "memory_stores, directories, memories and documents",
+      listing: { ...storesAndDirectories, memories, documents: [document] },
+      lines: ["memory_stores: p/a, p/b", "directories: map, run", ...memoryLines, ...documentLines],
+    },
+    {
+      name: "brainstorms after memory_stores, which stays unchanged",
+      listing: { ...storesAndDirectories, brainstorms: ["p/b"] },
+      lines: ["memory_stores: p/a, p/b", "brainstorms: p/b", "directories: map, run"],
+    },
+    { name: "logs after documents", listing: { documents: [document], logs: [log] }, lines: [...documentLines, ...logLines] },
+    { name: "logs alone, without (empty)", listing: { logs: [log] }, lines: logLines },
+    { name: "(empty) for an empty listing", listing: {}, lines: ["(empty)"] },
+  ])("prints $name", ({ listing, lines }) => {
+    const emptyListing: MemoryListing = {
+      memoryStores: [], directories: [], memories: [], documents: [], brainstorms: [], logs: [],
+    };
+    expect(renderList({ ...emptyListing, ...listing })).toBe(`${lines.join("\n")}\n`);
+  });
 });
 
 test("listMemories lists the logs of the listed folder", async () => {
@@ -189,22 +201,6 @@ test("listMemories lists the logs of the listed folder", async () => {
   expect((await listMemories("", "", options)).logs).toEqual([]);
 });
 
-test("renderList prints logs after documents and (empty) only without logs", () => {
-  const empty: MemoryListing = {
-    memoryStores: [], directories: [], memories: [], documents: [], brainstorms: [], logs: [],
-  };
-  const document = { path: "run/c.md", bytes: 3, modified: "2026-01-02T03:04:05Z" };
-  const log = { path: "run/plan.jsonl", bytes: 7, modified: "2026-01-02T03:04:06Z" };
-  const logLines = ["logs:", "- run/plan.jsonl · 7 bytes · modified 2026-01-02T03:04:06Z", ""];
-  expect(renderList(empty)).toBe("(empty)\n");
-  expect(renderList({ ...empty, logs: [log] })).toBe(logLines.join("\n"));
-  expect(renderList({ ...empty, documents: [document], logs: [log] })).toBe([
-    "documents:",
-    "- run/c.md · 3 bytes · modified 2026-01-02T03:04:05Z",
-    ...logLines,
-  ].join("\n"));
-});
-
 test("listMemories names the marked stores in brainstorms; a corrupt marker stays listed and unmarked", async () => {
   await createMemoryStore("proj", ["run"], options);
   await createMemoryStore("proj/b-review", [], { ...options, brainstorm: true });
@@ -222,13 +218,6 @@ test("listMemories names the marked stores in brainstorms; a corrupt marker stay
   expect([top.memoryStores, top.brainstorms]).toEqual([["proj/a-plain", "proj/b-review"], ["proj/b-review"]]);
   const run = await listMemories("proj", "run", options);
   expect([run.memoryStores, run.brainstorms]).toEqual([["proj/run/inner", "proj/run/z-review"], ["proj/run/z-review"]]);
-});
-
-test("renderList prints brainstorms after memory_stores, which stays unchanged", () => {
-  const listing: MemoryListing = {
-    memoryStores: ["p/a", "p/b"], directories: ["map"], memories: [], documents: [], brainstorms: ["p/b"], logs: [],
-  };
-  expect(renderList(listing)).toBe("memory_stores: p/a, p/b\nbrainstorms: p/b\ndirectories: map\n");
 });
 
 test("listMemories order and kinds", async () => {
@@ -299,41 +288,6 @@ test("symlinks out of the root are invalid_path", async () => {
   expect(memory).toContain("## map/x — invalid_path");
   expect(await errorCode(readMemory("q", "m", options))).toBe("invalid_path");
   expect(await errorCode(listMemories("p", "map", options))).toBe("invalid_path");
-});
-
-test("ts/store/index.ts exports exactly the store API values", () => {
-  expect(Object.keys(store).sort()).toEqual([
-    "applyMemoryOps", "createMemoryStore", "defaultRoot", "listMemories",
-    "readDocument", "readMemories", "readMemory", "renderList",
-  ]);
-});
-
-test("readDocument returns a document's text exactly as stored", async () => {
-  await createMemoryStore("p", ["map"], options);
-  await mkdir(join(root, "p", "map"), { recursive: true });
-  const text = "# Title\n\nbody\n\n\n";
-  await writeFile(join(root, "p", "top.md"), text);
-  await writeFile(join(root, "p", "map", "doc.md"), text);
-  expect(await readDocument("p", "top.md", options)).toBe(text);
-  expect(await readDocument("p", "map/doc.md", options)).toBe(text);
-});
-
-test("readDocument fails by code", async () => {
-  await createMemoryStore("p", ["map"], options);
-  await mkdir(join(root, "p", "folder.md"));
-  await mkdir(join(root, "p", "other"));
-  await writeFile(join(root, "p", "bad.md"), new Uint8Array([0xff, 0xfe]));
-  await writeFile(join(root, "p", "other", "doc.md"), "text");
-  const cases: [() => Promise<unknown>, string][] = [
-    [() => readDocument("p", "missing.md", options), "not_found"],
-    [() => readDocument("p", "folder.md", options), "not_found"],
-    [() => readDocument("p", "bad.md", options), "corrupt"],
-    [() => readDocument("p", "map/auth", options), "invalid_path"],
-    [() => readDocument("p", "../x.md", options), "invalid_path"],
-    [() => readDocument("p", "other/doc.md", options), "undeclared_directory"],
-    [() => readDocument("absent", "doc.md", options), "memory_store_missing"],
-  ];
-  for (const [call, code] of cases) expect(await errorCode(call())).toBe(code);
 });
 
 test("readMemory refuses undeclared directories; readMemories renders them as before", async () => {

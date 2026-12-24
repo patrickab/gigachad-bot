@@ -7,7 +7,7 @@
  * - repo-map's store root points at a temp directory (MEMORY_STORE_ROOT); no real scout or repomix runs
  */
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
-import { existsSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { noteStates, readNote, writeNote } from "../index.ts";
 import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory } from "../module-map/test-support.ts";
@@ -199,14 +199,6 @@ describe("populateGroups", () => {
     expect(Math.max(...runningScoutCounts)).toBeGreaterThan(1);
   }, TEST_TIMEOUT_MS);
 
-  test("packs with the repomix first on the PATH of the moment", async () => {
-    const groups = createGroups([["src/a.ts"]]);
-
-    await populate(groups);
-
-    expect(existsSync(fakeRepomixRunMarker())).toBe(true);
-  }, TEST_TIMEOUT_MS);
-
   test("a note still at its replaced version is missed, retried once, and written once it has another version", async () => {
     const groups = createGroups([["src/a.ts", "src/b.ts"]]);
     const replacedNoteVersions = new Map([
@@ -314,14 +306,9 @@ function plannedFailureOf(params: ScoutParams): FailureKind | undefined {
   return failureKinds.find((kind) => kind !== undefined);
 }
 
-function fakeRepomixRunMarker(): string {
-  return join(world, "repomix-ran");
-}
-
 function writeFakeRepomix(binDirectory: string): void {
   const script = `#!/usr/bin/env bash
 set -euo pipefail
-touch ${JSON.stringify(fakeRepomixRunMarker())}
 output=""
 while [[ $# -gt 0 ]]; do
   if [[ "$1" == "--output" ]]; then output="$2"; shift; fi

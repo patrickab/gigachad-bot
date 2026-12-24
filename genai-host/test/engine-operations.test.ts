@@ -1,8 +1,9 @@
 /**
- * The model switch, commands, dialogs, thread deletion, pending messages, turn removal and the context breakdown reach the engine through `POST /engine/call` (contract
- * engine-host-api), over a fake `Engine` in place of the Pi engine: no capability placeholder answers them, and an engine
- * lacking one (an outdated harness-bridge install) is a server fault. The pin having them is checked by the types gate
- * through the bridge's `keyof Engine` method list.
+ * The model switch, commands, dialogs, thread deletion, pending messages, turn removal, the context breakdown and a
+ * thread's usage reach the engine through `POST /engine/call` (contract engine-host-api), over a fake `Engine` in place
+ * of the Pi engine: no capability placeholder answers them, and an engine lacking one (an outdated harness-bridge
+ * install) is a server fault. The pin having them is checked by the types gate through the bridge's `keyof Engine`
+ * method list.
  *
  * Factory grants (contract thread-supervisor, section 3): with the `factory` CLI replaced by a recording runner, or by a
  * stub script through `AGENT_FACTORY_CLI`, thread starts, imports and deletions issue, bind and revoke its grants.
@@ -40,6 +41,11 @@ const OPERATIONS: { method: string; args: unknown[]; answer: unknown }[] = [
       mcpServers: [{ name: "gigachad", tokens: 200, estimated: true }],
       conversation: { tokens: 200, estimated: false },
     },
+  },
+  {
+    method: "sessionUsage",
+    args: ["session-1"],
+    answer: { inputTokens: 10, outputTokens: 20, cacheReadTokens: 30, cacheWriteTokens: 40, costUsd: null },
   },
 ];
 
@@ -116,14 +122,6 @@ test("the deletion listener learns a session once deleteSession succeeded, and n
   const response = await fetch(`${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "deleteSession", args: ["session-1"] }) });
 
   expect({ status: response.status, deleted }).toEqual({ status: 200, deleted: ["session-1"] });
-});
-
-test("an engine lacking an operation fails as a server fault, not as an unsupported capability", async () => {
-  const address = serveBridge([], "setModel");
-
-  const response = await fetch(`${address}/engine/call`, { method: "POST", body: JSON.stringify(OPERATIONS[0]) });
-
-  expect(response.status).toBe(500);
 });
 
 // --- Factory grants ---

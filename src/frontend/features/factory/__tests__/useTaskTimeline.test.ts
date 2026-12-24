@@ -1,3 +1,5 @@
+// Tests of a task's history with the timeline read stubbed: its grouping by round, and when it is read on.
+// - Holds the one test of `usePolling` pausing on a hidden page
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { FactoryTimeline, FactoryTimelineData, FactoryTimelineEntry, FactoryTimelineKind } from "@/lib/domain/factory"
@@ -66,34 +68,36 @@ describe("groupTimeline", () => {
     expect(groupTimeline([review(1), review(2)]).review).toEqual({ input: 2 * USAGE.input, output: 2 * USAGE.output, cost: 0.5 })
   })
 
-  it("puts each coder and user message in the newest round, in order", () => {
-    const timeline = groupTimeline([
-      entry("round", { round: 1, trigger: "start" }),
-      entry("coder", { text: "Looking." }),
-      entry("coder", { text: "Done." }),
-      entry("user", { text: "Also the README." }),
-      entry("round", { round: 2, trigger: "message" }),
-      entry("coder", { text: "Fixed." }),
-    ])
-
-    expect(timeline.rounds.map((round) => [round.round, round.messages.map((message) => `${message.kind}: ${message.data.text}`)])).toEqual([
-      [1, ["coder: Looking.", "coder: Done.", "user: Also the README."]],
-      [2, ["coder: Fixed."]],
-    ])
-  })
-
-  it("puts the coder's question and its answer in the round they continue", () => {
-    const timeline = groupTimeline([
-      entry("round", { round: 1, trigger: "start" }),
-      entry("question", { text: "Keep the old flag?" }),
-      entry("state", { state: "waiting_answer", round: 1, reason: "question" }),
-      entry("user", { text: "Drop it." }),
-      entry("coder", { text: "Dropped." }),
-    ])
-
-    expect(timeline.rounds.map((round) => [round.round, round.messages.map((message) => `${message.kind}: ${message.data.text}`)])).toEqual([
-      [1, ["question: Keep the old flag?", "user: Drop it.", "coder: Dropped."]],
-    ])
+  it.each([
+    {
+      name: "each coder and user message in the newest round, in order",
+      entries: [
+        entry("round", { round: 1, trigger: "start" }),
+        entry("coder", { text: "Looking." }),
+        entry("coder", { text: "Done." }),
+        entry("user", { text: "Also the README." }),
+        entry("round", { round: 2, trigger: "message" }),
+        entry("coder", { text: "Fixed." }),
+      ],
+      messagesPerRound: [
+        [1, ["coder: Looking.", "coder: Done.", "user: Also the README."]],
+        [2, ["coder: Fixed."]],
+      ],
+    },
+    {
+      name: "the coder's question and its answer in the round they continue",
+      entries: [
+        entry("round", { round: 1, trigger: "start" }),
+        entry("question", { text: "Keep the old flag?" }),
+        entry("state", { state: "waiting_answer", round: 1, reason: "question" }),
+        entry("user", { text: "Drop it." }),
+        entry("coder", { text: "Dropped." }),
+      ],
+      messagesPerRound: [[1, ["question: Keep the old flag?", "user: Drop it.", "coder: Dropped."]]],
+    },
+  ])("puts $name", ({ entries, messagesPerRound }) => {
+    const { rounds } = groupTimeline(entries)
+    expect(rounds.map((round) => [round.round, round.messages.map((message) => `${message.kind}: ${message.data.text}`)])).toEqual(messagesPerRound)
   })
 
   it("keeps a step whose round entry was not read, without a trigger", () => {

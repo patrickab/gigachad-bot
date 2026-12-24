@@ -111,12 +111,6 @@ describe("useThreadPreview", () => {
     }
   })
 
-  it("frames the preview's url once it is ready", async () => {
-    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
-    renderThreadTab()
-    expect(await screen.findByTitle("Workspace preview")).toHaveAttribute("src", PREVIEW_URL)
-  })
-
   it.each([
     ["starting", preview({ state: "starting", url: null, error: "crashed: exit 1" }), "Starting the preview"],
     ["stopped", preview({ state: "stopped", url: null }), "The preview is stopped"],

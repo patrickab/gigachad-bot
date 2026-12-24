@@ -10,13 +10,10 @@ describe("factory items", () => {
     expect(parseFactoryPath(item.path)).toEqual({ repo: "/home/me/git/gigachad", taskId: null })
   })
 
-  it("names a task by its id and its repo's path, whatever the path ends in", () => {
-    const item = factoryItem("/home/me/git/a@b/abcdef12", "0123456789abcdef0123456789abcdef")
-    expect(parseFactoryPath(item.path)).toEqual({ repo: "/home/me/git/a@b/abcdef12", taskId: "0123456789abcdef0123456789abcdef" })
-  })
-
-  it("reads a task id the core gives (a dashed UUID)", () => {
-    const item = factoryItem("/home/me/git/gigachad", "b988f8c9-ac15-4531-9d57-bcb757a15526")
-    expect(parseFactoryPath(item.path)).toEqual({ repo: "/home/me/git/gigachad", taskId: "b988f8c9-ac15-4531-9d57-bcb757a15526" })
+  it.each([
+    ["whatever the path ends in", "/home/me/git/a@b/abcdef12", "0123456789abcdef0123456789abcdef"],
+    ["with an id the core gives (a dashed UUID)", "/home/me/git/gigachad", "b988f8c9-ac15-4531-9d57-bcb757a15526"],
+  ])("names a task by its id and its repo's path, %s", (_case, repo, taskId) => {
+    expect(parseFactoryPath(factoryItem(repo, taskId).path)).toEqual({ repo, taskId })
   })
 })

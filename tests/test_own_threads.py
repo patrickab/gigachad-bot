@@ -209,21 +209,20 @@ def test_selecting_the_preview_of_an_own_thread_starts_it(client, own_threads_fi
     assert response.json()["preview"]["state"] == "starting"
 
 
-@pytest.mark.parametrize("content", [b"[", b'{"own": true}', b"[1]", b"\xff", None], ids=repr)
-def test_a_missing_or_malformed_file_refuses_every_thread(client, effects, own_threads_file, content):
+@pytest.mark.parametrize(
+    "replace_file",
+    [
+        pytest.param(lambda path: path.write_bytes(b"["), id="invalid json"),
+        pytest.param(lambda path: path.write_bytes(b'{"own": true}'), id="no list"),
+        pytest.param(lambda path: path.write_bytes(b"[1]"), id="no thread ids"),
+        pytest.param(lambda path: path.write_bytes(b"\xff"), id="not utf-8"),
+        pytest.param(lambda path: None, id="missing"),
+        pytest.param(lambda path: path.mkdir(), id="unreadable"),
+    ],
+)
+def test_a_missing_malformed_or_unreadable_file_refuses_every_thread(client, effects, own_threads_file, replace_file):
     own_threads_file.unlink()
-    if content is not None:
-        own_threads_file.write_bytes(content)
-
-    response = client.post(f"/api/threads/{OWN}/send", json={"text": "go"})
-
-    assert response.status_code == 409
-    assert effects == []
-
-
-def test_an_unreadable_file_refuses_every_thread(client, effects, own_threads_file):
-    own_threads_file.unlink()
-    own_threads_file.mkdir()
+    replace_file(own_threads_file)
 
     response = client.post(f"/api/threads/{OWN}/send", json={"text": "go"})
 

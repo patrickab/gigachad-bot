@@ -5,7 +5,7 @@
  * - The fake `repomix` goes first on PATH; the real one never runs
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { readNote, readRepository, writeNote } from "../index.ts";
@@ -75,15 +75,14 @@ async function noteFile(repositoryDir: string, path: string): Promise<void> {
   await writeNote({ repositoryDir, path, contentHash, author: { role: "coder", id: "test" }, ...note });
 }
 
-/** Puts a `repomix` first on PATH that prints `stdout`, writes `stderr` and exits with `exitCode`; answers its run marker. */
-function installFakeRepomix(stdout: string, stderr: string, exitCode: number): string {
+/** Puts a `repomix` first on PATH that prints `stdout`, writes `stderr` and exits with `exitCode`. */
+function installFakeRepomix(stdout: string, stderr: string, exitCode: number): void {
   const binDirectory = createTemporaryDirectory("repo-map-populate-measure-bin-");
   writeFileSync(join(binDirectory, "stdout.txt"), stdout);
   writeFileSync(join(binDirectory, "stderr.txt"), stderr);
   const script = [
     "#!/bin/sh",
     "cat > /dev/null",
-    `touch '${join(binDirectory, "ran")}'`,
     // write the --output file like Repomix does, so a missing --output lands in the working directory
     'while [ $# -gt 0 ]; do if [ "$1" = --output ]; then echo packed > "$2"; fi; shift; done',
     `cat '${join(binDirectory, "stdout.txt")}'`,
@@ -94,7 +93,6 @@ function installFakeRepomix(stdout: string, stderr: string, exitCode: number): s
   writeFileSync(scriptPath, `${script}\n`);
   chmodSync(scriptPath, 0o755);
   process.env.PATH = `${binDirectory}:${originalPath}`;
-  return join(binDirectory, "ran");
 }
 
 beforeEach(() => {
@@ -124,7 +122,7 @@ test("parseTokenCountTree gives no files when Repomix packed none of the paths",
   expect(parseTokenCountTree("🔢 Token Count Tree:\n────\nNo files found.\n\n🔎 Security Check:\n")).toEqual([]);
 });
 
-test("only unexplored and stale files are candidates: test files and files with a current note are not", async () => {
+test("unexplored and stale files are candidates, with rewrite also files with a current note, test files never", async () => {
   const repositoryDir = createRepository();
   writeRepositoryFile(repositoryDir, "src/unexplored.ts", "export const a = 1;\n");
   writeRepositoryFile(repositoryDir, "src/unexplored.test.ts", "export const t = 1;\n");
@@ -139,6 +137,7 @@ test("only unexplored and stale files are candidates: test files and files with 
   const snapshot = await readRepository(repositoryDir);
 
   expect(populationCandidates(snapshot.files, false)).toEqual(["src/stale.ts", "src/unexplored.ts"]);
+  expect(populationCandidates(snapshot.files, true)).toEqual(["src/current.ts", "src/stale.ts", "src/unexplored.ts"]);
 });
 
 test("a file with a header comment but no note is a candidate; a file with a current note is not", async () => {
@@ -152,33 +151,6 @@ test("a file with a header comment but no note is a candidate; a file with a cur
 
   expect(snapshot.files.find((file) => file.path === "src/headed.ts")?.status.state).toBe("current");
   expect(populationCandidates(snapshot.files, false)).toEqual(["src/headed.ts"]);
-});
-
-test("with rewrite every file of the snapshot is a candidate whatever its state", async () => {
-  const repositoryDir = createRepository();
-  writeRepositoryFile(repositoryDir, "src/unexplored.ts", "export const a = 1;\n");
-  writeRepositoryFile(repositoryDir, "src/unexplored.test.ts", "export const t = 1;\n");
-  writeRepositoryFile(repositoryDir, "src/current.ts", "export const b = 1;\n");
-  writeRepositoryFile(repositoryDir, "src/stale.ts", "export const c = 1;\n");
-  commitAll(repositoryDir);
-  await noteFile(repositoryDir, "src/current.ts");
-  await noteFile(repositoryDir, "src/stale.ts");
-  writeRepositoryFile(repositoryDir, "src/stale.ts", "export const c = 2;\n");
-  commitAll(repositoryDir);
-
-  const snapshot = await readRepository(repositoryDir);
-
-  expect(populationCandidates(snapshot.files, true)).toEqual(["src/current.ts", "src/stale.ts", "src/unexplored.ts"]);
-});
-
-test("measureTokens runs the repomix first on the PATH of the moment", async () => {
-  const runMarker = installFakeRepomix(REPOMIX_STDOUT, "", 0);
-  const repositoryDir = createRepository();
-  const workDirectory = createTemporaryDirectory("repo-map-populate-measure-work-");
-
-  await measureTokens(repositoryDir, ["DECISIONS.md", "package.json", "ts/index.ts", "ts/cli/main.ts", "ts/util.ts"], workDirectory);
-
-  expect(existsSync(runMarker)).toBe(true);
 });
 
 test("measureTokens reports the measured candidates sorted and a candidate missing from the tree as skipped", async () => {

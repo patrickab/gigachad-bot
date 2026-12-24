@@ -1,10 +1,12 @@
 // Consumer type-check fixture, checked by `bun run types` only (never run).
-// Imports from the package names `harness-bridge` and `harness-bridge/pi` alone, the way agent-factory does, and
-// proves that `connectPi` answers an Engine, that every Engine method is callable with the contract's arguments,
-// that the unions narrow exhaustively, and that ids are branded.
+// Imports from the package names `harness-bridge`, `harness-bridge/pi` and `harness-bridge/tools` alone, the way
+// agent-factory does, and proves that `connectPi` answers an Engine, that every Engine method is callable with the
+// contract's arguments, that the unions narrow exhaustively, that ids are branded, and the shapes of run hooks and tool
+// contexts that genai-host and agent-factory do not use themselves.
 import {
   EngineError,
   type AgentDefinition,
+  type Awaitable,
   type CheckpointId,
   type Engine,
   type EngineEvent,
@@ -12,6 +14,7 @@ import {
   type Capability,
   type ConflictReason,
   type ContextBreakdown,
+  type ContextFold,
   type Cursor,
   type DialogAnswer,
   type DialogRequest,
@@ -23,11 +26,14 @@ import {
   type InjectionSource,
   type InjectResult,
   type ItemOrigin,
+  type Json,
   type ModelId,
+  type NamedTokenCount,
   type Notice,
   type NoticeAction,
   type PendingMessage,
   type PiExtras,
+  type RunEndDecision,
   type RunHooks,
   type SessionId,
   type SessionSummary,
@@ -35,11 +41,14 @@ import {
   type ThinkingLevel,
   type TokenCount,
   type ToolCallRequest,
+  type ToolDecision,
   type TranscriptItem,
   type TurnId,
   type TurnResult,
+  type UsageDecision,
 } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
+import type { ThreadItemPart, Tool } from "harness-bridge/tools";
 
 function assertNever(value: never): never {
   throw new Error(`unhandled variant ${JSON.stringify(value)}`);
@@ -59,16 +68,56 @@ function describeTurnResult(result: TurnResult): string {
 }
 
 function describeToolCallRequest(call: ToolCallRequest): string {
+  const session: SessionId = call.session;
+  const turn: TurnId = call.turn;
+  const input: Json = call.input;
   const parentCallId: string | undefined = call.parentCallId;
-  return `${call.callId} ${parentCallId ?? "agent"}`;
+  const writes = call.writes === "unknown" ? "unknown targets" : call.writes.join();
+  return `${session} ${turn} ${call.callId} ${call.name} ${JSON.stringify(input)} ${writes} ${parentCallId ?? "agent"}`;
 }
 
-export const nestedCallHooks: RunHooks = {
+function describeToolDecision(decision: ToolDecision): string {
+  switch (decision.allow) {
+    case true:
+      return "allowed";
+    case false:
+      return `denied: ${decision.reason}`;
+    default:
+      return assertNever(decision);
+  }
+}
+
+function describeRunEndDecision(decision: RunEndDecision): string {
+  switch (decision.action) {
+    case "done":
+    case "stop":
+      return decision.action;
+    case "continue":
+      return `continue with ${decision.message}`;
+    default:
+      return assertNever(decision);
+  }
+}
+
+const runHooks: RunHooks = {
   beforeTool: {
-    decide: (call) => {
-      describeToolCallRequest(call);
-      return { allow: true };
+    alsoTools: ["read"],
+    decide(call): Awaitable<ToolDecision> {
+      const decision: ToolDecision =
+        call.writes === "unknown" ? { allow: false, reason: describeToolCallRequest(call) } : { allow: true };
+      describeToolDecision(decision);
+      return decision;
     },
+  },
+  onRunEnd(run): RunEndDecision {
+    describeTurnResult(run.result);
+    const decision: RunEndDecision = run.finalText === null ? { action: "stop" } : { action: "done" };
+    describeRunEndDecision(decision);
+    return decision;
+  },
+  onUsage({ run, context }): UsageDecision {
+    const isOverWindow = context.windowTokens !== null && run.outputTokens > context.windowTokens;
+    return isOverWindow ? "stop" : "continue";
   },
 };
 
@@ -92,14 +141,25 @@ function describeItem(item: TranscriptItem): string {
     case "notice":
       return describeNotice(item);
     case "context_folded":
-      return `${item.from}..${item.to} ${item.summary} ${item.freedTokens ?? "unknown"}`;
+      return describeFold(item);
     case "context_pruned":
-      return `${item.callIds.join()} ${item.summary} ${item.freedTokens ?? "unknown"}`;
+      return `${item.callIds.join()} ${item.summary} ${describeFreedTokens(item)}`;
     case "context_injected":
       return describeInjectedContext(item);
     default:
       return assertNever(item);
   }
+}
+
+function describeFreedTokens(edit: Pick<ContextFold, "freedTokens" | "freedTokensEstimated">): string {
+  const isEstimated: boolean | undefined = edit.freedTokensEstimated;
+  return `${edit.freedTokens ?? "unknown"}${isEstimated ? "~" : ""}`;
+}
+
+function describeFold(fold: ContextFold): string {
+  const ledger: string[] = fold.ledger ?? [];
+  const children: string[] = (fold.children ?? []).map(describeFold);
+  return `${fold.from}..${fold.to} ${fold.title ?? ""} ${fold.summary} ${describeFreedTokens(fold)} ${ledger.join()} ${children.join()}`;
 }
 
 function describeInjectionSource(source: InjectionSource): string {
@@ -194,6 +254,24 @@ function describeNotice(notice: Notice): string {
   return `${describeOrigin(notice.origin)} ${level} ${notice.text} ${action}`;
 }
 
+function describeThreadItem({ session, at, item }: ThreadItemPart): string {
+  return `${session} ${at} ${item.type === "status" ? describeStatusLine(item) : describeNotice(item)}`;
+}
+
+export const reportingTool: Tool = {
+  name: "run_process",
+  description: "Starts a process and reports on it.",
+  inputSchema: { type: "object" },
+  async call(_input, context) {
+    context.status("processes", "1 running");
+    context.status("processes", null);
+    context.notice({ level: "info", text: "started", action: { label: "Open", kind: "url", url: "http://x" } });
+    context.notice({ level: "error", text: "crashed", action: { label: "Retry", kind: "command", name: "retry" } });
+    await context.wake("the process ended");
+    return { text: "started" };
+  },
+};
+
 function describePendingMessage(message: PendingMessage): string {
   const delivery: "steer" | "queue" = message.delivery;
   return `${message.id} ${delivery} ${message.text} ${message.at}`;
@@ -203,16 +281,31 @@ function describeTokenCount(count: TokenCount): string {
   return `${count.tokens}${count.estimated ? "~" : ""}`;
 }
 
+function describeRows(rows: NamedTokenCount[] | undefined): string {
+  return (rows ?? []).map((row) => `${row.name} ${describeTokenCount(row)}`).join();
+}
+
+function describeConversationParts(parts: NonNullable<ContextBreakdown["conversationParts"]>): string {
+  const { user, assistant, thinking, toolCalls, toolResults, other } = parts;
+  const counts: TokenCount[] = [user, assistant, thinking, toolCalls, toolResults, ...(other ? [other] : [])];
+  return counts.map(describeTokenCount).join();
+}
+
 function describeBreakdown(breakdown: ContextBreakdown): string {
   const contextFiles = breakdown.contextFiles.map((file) => `${file.path} ${describeTokenCount(file)}`);
-  const mcpServers = breakdown.mcpServers.map((server) => `${server.name} ${describeTokenCount(server)}`);
+  const mcpServers = breakdown.mcpServers.map((server) => `${server.name} ${describeTokenCount(server)} ${describeRows(server.tools)}`);
+  const reserveTokens: number | undefined = breakdown.compactionReserveTokens;
   return [
     `${breakdown.usedTokens}/${breakdown.windowTokens}`,
     describeTokenCount(breakdown.systemPrompt),
     ...contextFiles,
     describeTokenCount(breakdown.builtinTools),
+    describeRows(breakdown.builtinTools.tools),
     ...mcpServers,
+    describeRows(breakdown.skills),
     describeTokenCount(breakdown.conversation),
+    breakdown.conversationParts ? describeConversationParts(breakdown.conversationParts) : "no parts",
+    `${reserveTokens ?? "no reserve"}`,
   ].join(" ");
 }
 
@@ -261,6 +354,10 @@ function describeError(
   return { code, capability, field, harness, conflict };
 }
 
+function isHeldByTerminal(error: unknown): boolean {
+  return error instanceof EngineError && error.code === "conflict" && error.conflict === "open_elsewhere";
+}
+
 export async function useEveryMethod(engine: Engine, workspace: string): Promise<void> {
   const piExtras: PiExtras = {
     extensions: ["/abs/ext.ts"],
@@ -296,7 +393,9 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     thinking: "high",
     workspace,
     title: "title",
+    hooks: runHooks,
   });
+  await engine.attachHooks(session.id, runHooks);
   await engine.getSession(session.id);
   const page = await engine.list({ workspace, archived: false, pinned: true, limit: 10 });
   if (page.nextCursor) await engine.list({ cursor: page.nextCursor });
@@ -343,7 +442,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   }
   await engine.fork(session.id);
 
-  const newCapabilities: Capability[] = ["modelSwitch", "commands", "dialogs", "delete"];
+  const newCapabilities: Capability[] = ["modelSwitch", "commands", "dialogs", "delete", "toolHooks"];
   const supportsNewOperations = newCapabilities.every((capability) => harness.capabilities.has(capability));
   thinkingOf(await engine.setModel(session.id, { model: model.id }));
   thinkingOf(await engine.setModel(session.id, { thinking: "off" }));
@@ -380,6 +479,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     await engine.getSession(session.id);
   } catch (error) {
     describeError(error);
+    isHeldByTerminal(error);
   }
   void [meters, matches, session.parent, supportsNewOperations, droppedTurns];
 }

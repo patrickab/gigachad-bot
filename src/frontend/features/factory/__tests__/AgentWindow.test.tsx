@@ -153,14 +153,6 @@ describe("AgentWindow", () => {
     expect(screen.queryByText("Loading…")).toBeNull()
   })
 
-  it("offers no route to the factory task page", async () => {
-    CASES[0].arrange()
-    render(<AgentWindow handle="coder:t1" onClose={vi.fn()} />)
-
-    expect(await screen.findByText(/## Brief/)).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Open task" })).toBeNull()
-  })
-
   describe("keys j k h l", () => {
     const arrangeTwoTasks = async () => {
       core.tasks = [factoryTask("t1", { repo: "/git/a", wave: "w1", title: "First" }), factoryTask("t2", { repo: "/git/a", wave: "w1", title: "Second" })]

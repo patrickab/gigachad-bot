@@ -68,15 +68,11 @@ describe("api.ts — ensureOk surfaces FastAPI detail on error", () => {
 })
 
 describe("api.ts — callFactory", () => {
-  it("fails with the core's message and code", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: { code: "refused", message: "task abc has 1 unmerged commit" } }), { status: 409 })))
+  it("fails with the core's message, code and detail of a refusal", async () => {
+    const refusal = { code: "refused", message: "task abc has 1 unmerged commit", detail: { force: true } }
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: refusal }), { status: 409 })))
 
-    await expect(api.callFactory("tasks.remove", { id: "abc" })).rejects.toMatchObject({ name: "ApiError", status: 409, code: "refused", message: "task abc has 1 unmerged commit" })
-  })
-
-  it("carries the core's detail of a refusal", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: { code: "refused", message: "task abc has 1 unmerged commit", detail: { force: true } } }), { status: 409 })))
-    await expect(api.callFactory("tasks.remove", { id: "abc" })).rejects.toMatchObject({ code: "refused", detail: { force: true } })
+    await expect(api.callFactory("tasks.remove", { id: "abc" })).rejects.toMatchObject({ name: "ApiError", status: 409, ...refusal })
   })
 })
 

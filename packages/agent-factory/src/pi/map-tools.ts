@@ -37,7 +37,6 @@ import {
   type Author,
   type MapDetail,
   type MapViewRequest,
-  type Overview,
   type WriteResult,
 } from "memory-store/repo-map";
 import { directoryOverviewState, recordMapUse, type MapUse, type NoteOutcome } from "../agents/map-use.ts";
@@ -67,11 +66,6 @@ export async function mapToolContext(cwd: string, commit: string, agent: MapAgen
 }
 
 const directoryName = (directory: string) => (directory === "" ? "the root" : directory);
-
-/** `overview` as `renderPage` shows it, without files and child directories. */
-function renderOverview(directory: string, commit: string, overview: Overview): string {
-  return renderPage({ directory, commit, overview, files: [], children: [] });
-}
 
 type MapToolResult = ReturnType<typeof toolText> & { isError?: boolean };
 type MapToolDefinition<Params> = { label: string; description: string; promptSnippet: string; parameters: Schema<Params> };
@@ -231,7 +225,7 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
   }
   if (!written.ok) {
     await recordWrite("refused");
-    return toolError(`map_write: the overview of ${directoryName(directory)} changed since version ${params.base ?? "(none)"}; nothing was written. The newer overview:\n\n${renderOverview(directory, commit, written.current)}`);
+    return toolError(`map_write: the overview of ${directoryName(directory)} changed since version ${params.base ?? "(none)"}; nothing was written. The newer overview:\n\n${renderPage({ directory, overview: written.current })}`);
   }
   const isReplace = parts !== undefined;
   await recordWrite(isReplace ? "replace" : "confirm");

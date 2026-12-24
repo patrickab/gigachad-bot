@@ -111,11 +111,20 @@ def test_a_stored_pdf_is_read_from_its_library_copy_on_disk_and_never_moved(root
     assert client.post("/api/workbench/prepare", json={"path": "PDFs/missing.pdf"}).status_code == 404
 
 
-def test_a_mounted_pdf_is_read_in_place_and_new_pdfs_are_refused(client, vault, root):
-    pdf = vault / "slides.pdf"
-    pdf.write_bytes(b"%PDF-1")
-    assert client.post("/api/workbench/prepare", json={"path": str(pdf)}).json() == {"path": str(pdf), "kind": "pdf"}
-    assert client.post("/api/workbench/create", json={"slug": "thesis", "name": "x.pdf"}).status_code == 400
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [("slides.pdf", "pdf"), ("repo/README.md", "markdown"), ("board.canvas", "canvas"), ("refs.bib", "latex")],
+    ids=["pdf", "markdown", "canvas", "supporting-latex-file"],
+)
+def test_prepare_leaves_a_mounted_file_in_place(client, vault, name, kind):
+    source = vault / name
+    source.parent.mkdir(exist_ok=True)
+    source.write_bytes(b"mine")
+
+    response = client.post("/api/workbench/prepare", json={"path": str(source)})
+
+    assert response.json() == {"path": str(source), "kind": kind}
+    assert source.read_bytes() == b"mine"
 
 
 def test_prepare_moves_a_stored_project_file_into_its_folder(client, root, docs, projects):
@@ -181,17 +190,6 @@ def test_prepare_refuses_a_taken_file_name_and_keeps_the_stored_document(client,
     assert projects.list_files("thesis") == [key]
 
 
-def test_prepare_leaves_an_absolute_file_in_place(client, root, vault):
-    source = vault / "repo" / "README.md"
-    source.parent.mkdir()
-    source.write_text("# Repo", encoding="utf-8")
-
-    response = client.post("/api/workbench/prepare", json={"path": str(source)})
-
-    assert response.json() == {"path": str(source), "kind": "markdown"}
-    assert source.read_text(encoding="utf-8") == "# Repo"
-
-
 def test_prepare_answers_the_resolved_absolute_path(client, root, vault):
     source = vault / "repo" / "README.md"
     source.parent.mkdir()
@@ -237,6 +235,7 @@ def test_create_writes_a_new_document_into_its_folder_and_lists_it(client, root,
     ("body", "status"),
     [
         ({"slug": "thesis", "name": "paper.pdf"}, 400),
+        ({"slug": "thesis", "name": "refs.bib"}, 400),
         ({"slug": "thesis", "name": "a/b.tex"}, 400),
         ({"slug": "thesis", "name": "pa\x00per.tex"}, 400),
         ({"slug": "thesis", "name": "pa\nper.md"}, 400),
@@ -248,33 +247,19 @@ def test_create_refuses_bad_names_and_unknown_projects(client, root, body, statu
     assert not (root / "latex").exists()
 
 
-def test_create_never_overwrites_an_existing_document(client, root):
-    source = root / "latex" / "thesis" / "paper" / "paper.tex"
-    source.parent.mkdir(parents=True)
-    source.write_text("mine", encoding="utf-8")
-    assert client.post("/api/workbench/create", json={"slug": "thesis", "name": "paper.tex"}).status_code == 409
-    assert source.read_text(encoding="utf-8") == "mine"
-
-
-def test_create_into_an_existing_folder_conflicts_and_writes_nothing(client, root, projects):
-    leftover = root / "latex" / "thesis" / "paper"
-    (leftover / "imgs").mkdir(parents=True)
-    (leftover / "test.tex").write_text("old", encoding="utf-8")
+@pytest.mark.parametrize(
+    "file_name", ["paper.tex", "test.tex"], ids=["existing-document-is-not-overwritten", "leftover-folder-is-not-adopted"]
+)
+def test_create_into_an_existing_folder_conflicts_and_writes_nothing(client, root, projects, file_name):
+    folder = root / "latex" / "thesis" / "paper"
+    (folder / "imgs").mkdir(parents=True)
+    (folder / file_name).write_text("mine", encoding="utf-8")
 
     assert client.post("/api/workbench/create", json={"slug": "thesis", "name": "paper.tex"}).status_code == 409
 
-    assert sorted(path.name for path in leftover.iterdir()) == ["imgs", "test.tex"]
+    assert sorted(path.name for path in folder.iterdir()) == ["imgs", file_name]
+    assert (folder / file_name).read_text(encoding="utf-8") == "mine"
     assert projects.list_files("thesis") == []
-
-
-def test_create_removes_the_file_when_listing_it_fails(client, root, projects, monkeypatch):
-    def fail(slug: str, path: str) -> None:
-        raise StorageConflictError(slug)
-
-    monkeypatch.setattr(projects, "add_file", fail)
-    with pytest.raises(StorageConflictError):
-        client.post("/api/workbench/create", json={"slug": "thesis", "name": "paper.tex"})
-    assert not (root / "latex").exists()
 
 
 def test_create_with_a_template_writes_a_presentation_folder_and_lists_the_folder(client, root, projects, template_sets):
@@ -321,13 +306,14 @@ def test_create_refuses_unknown_templates_and_templates_for_markdown(client, roo
     assert projects.list_files("thesis") == []
 
 
-def test_create_with_a_template_removes_everything_when_listing_fails(client, root, projects, template_sets, monkeypatch):
+@pytest.mark.parametrize("template", [{}, {"template": "demo"}], ids=["plain-document", "from-a-template"])
+def test_create_removes_everything_when_listing_fails(client, root, projects, template_sets, monkeypatch, template):
     def fail(slug: str, path: str) -> None:
         raise StorageConflictError(slug)
 
     monkeypatch.setattr(projects, "add_file", fail)
     with pytest.raises(StorageConflictError):
-        client.post("/api/workbench/create", json={"slug": "thesis", "name": "deck.tex", "template": "demo"})
+        client.post("/api/workbench/create", json={"slug": "thesis", "name": "deck.tex", **template})
     assert not (root / "latex").exists()
 
 
@@ -371,13 +357,6 @@ def test_a_stored_canvas_prepares_in_place(client, docs):
     assert docs.read_bytes(key)[0] == b"{}"
 
 
-def test_a_canvas_file_on_disk_prepares_in_place(client, vault):
-    board = vault / "board.canvas"
-    board.write_text("{}", encoding="utf-8")
-
-    assert client.post("/api/workbench/prepare", json={"path": str(board)}).json() == {"path": str(board), "kind": "canvas"}
-
-
 @pytest.mark.parametrize(
     ("method", "url", "request_args"),
     [
@@ -394,16 +373,6 @@ def test_logins_without_host_access_are_refused(root, vault, docs, projects, met
     assert getattr(client, method)(url, **request_args).status_code == 403
     assert docs.read_bytes(key)[0] == b"stored"
     assert not root.exists()
-
-
-def test_supporting_latex_files_prepare_in_place_but_are_not_created(client, vault):
-    bibliography = vault / "refs.bib"
-    bibliography.write_text("@book{a}", encoding="utf-8")
-
-    prepared = client.post("/api/workbench/prepare", json={"path": str(bibliography)}).json()
-
-    assert prepared == {"path": str(bibliography), "kind": "latex"}
-    assert client.post("/api/workbench/create", json={"slug": "thesis", "name": "refs.bib"}).status_code == 400
 
 
 def listed_latex(root, projects, stem, slug="thesis", name=None):

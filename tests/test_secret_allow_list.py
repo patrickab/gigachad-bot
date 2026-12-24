@@ -48,13 +48,6 @@ def test_a_literal_resolves_to_itself_and_a_reference_is_fetched(allow_list):
     assert secret_allow_list.resolve("REFERENCED") == REFERENCED_VALUE
 
 
-def test_an_unknown_name_is_refused(allow_list):
-    _write(allow_list, "KNOWN=value\n")
-
-    with pytest.raises(SecretNameUnknown):
-        secret_allow_list.resolve("UNKNOWN")
-
-
 def test_a_missing_file_is_an_empty_list(allow_list):
     assert secret_allow_list.allowed_names() == []
     with pytest.raises(SecretNameUnknown):

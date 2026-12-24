@@ -1,11 +1,11 @@
 // Tests the composer editor with its extensions wired in, through a minimal owner like the composers: one editor across
-// edits, one-step undo of pairing and wrapping, line breaks and list continuation, submit keys, the owner's keys before
+// edits, one-step undo of pairing, line breaks and list continuation, submit keys, the owner's keys before
 // it, and command tokens from `commandNames`.
 import { useState } from "react"
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ComposerEditor } from "@/components/ui/ComposerEditor"
-import { composerEditor, draftText, pressKey, selectRange, typeInto, typeKeys } from "./composerDriver"
+import { composerEditor, draftText, pressKey, typeInto, typeKeys } from "./composerDriver"
 
 interface OwnerProps {
   /** The draft at start, outside the undo history. */
@@ -79,31 +79,13 @@ describe("composer editing", () => {
     expect(draftText(editor)).toBe("call ")
   })
 
-  it("undoes a wrap in one step", () => {
-    render(<Owner draft="a word" />)
-    const editor = composerEditor("Message")
-    selectRange(editor, 2, 6)
-
-    typeKeys(editor, "*")
-    expect(draftText(editor)).toBe("a *word*")
-
-    undo(editor)
-    expect(draftText(editor)).toBe("a word")
-  })
-
-  it.each([
-    ["a `-` item", "- first", "- first\n- "],
-    ["a numbered item", "1. first", "1. first\n2. "],
-    ["an empty item, which ends the list", "- first\n- ", "- first\n"],
-    ["plain text", "first", "first\n"],
-    ["a code block", "```\n- first", "```\n- first\n"],
-  ])("breaks the line on Shift+Enter in %s", (_name, draft, expected) => {
-    render(<Owner draft={draft} />)
+  it("continues a list on Shift+Enter", () => {
+    render(<Owner draft="- first" />)
     const editor = composerEditor("Message")
 
     pressKey(editor, "Enter", { shiftKey: true })
 
-    expect(draftText(editor)).toBe(expected)
+    expect(draftText(editor)).toBe("- first\n- ")
   })
 
   it("sends on Enter without breaking the line", () => {

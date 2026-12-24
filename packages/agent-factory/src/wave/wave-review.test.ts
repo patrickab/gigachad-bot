@@ -115,19 +115,6 @@ describe("the wave runner", () => {
       expect([wave.stage, wave.reviews.length, runs(count) - failed]).toEqual(["merged", 1, 1]);
       expectLandedAsOne(repo, "init");
     }, 30_000);
-
-    test("the merge runs them again when the target moved since", async () => {
-      const count = join(caseDir, "merge-gates");
-      // The review's run commits to main: the target moved after it.
-      const repoPath = join(caseDir, "repo");
-      const moveMain = `[ $(wc -l < ${count}) -gt 1 ] || { echo d > ${repoPath}/d.txt && git -C ${repoPath} add d.txt && git -C ${repoPath} commit --quiet -m "main: add d"; }`;
-      const repo = await waveRepo(`gates:\n  - ["true"]\nmerge_gates:\n  - ["sh", "-c", ${JSON.stringify(`echo run >> ${count}; ${moveMain}`)}]\n`);
-      await approveBranch(repo);
-      await runWave(WAVE());
-      const wave = await getWave();
-      expect([wave.stage, runs(count), wave.gates.map((gate) => [gate.phase, gate.passed])]).toEqual(["merged", 2, [["review", true], ["merge", true]]]);
-      expectLandedAsOne(repo, "main: add d\ninit");
-    }, 30_000);
   });
 
   describe("failed merge_gates of an orchestrated wave go to its orchestrator once", () => {
@@ -417,17 +404,6 @@ describe("the review folder is a pi-slot", () => {
   }, 30_000);
 });
 
-describe("resuming from the log", () => {
-  test("an interrupted merging stage merges", async () => {
-    const repo = await waveRepo();
-    await approvedForMerge();
-    expect(await runWave(WAVE())).toBe(0);
-    expect((await getWave()).stage).toBe("merged");
-    expectLandedAsOne(repo, "init");
-    expect(await waveHeldSlots()).toEqual([]);
-  });
-});
-
 /** The log of a wave whose review approved it: the runner resumes at the merge. */
 async function approvedForMerge(): Promise<void> {
   await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
@@ -449,10 +425,11 @@ describe("the merge takes the review folder as it is (invariant 2)", () => {
   test("what a merge gate leaves untracked is removed: the target gets the wave's commits only", async () => {
     const repo = await waveRepo('gates: []\nmerge_gates:\n  - ["sh", "-c", "echo x > out.log"]\n');
     await approvedForMerge();
-    await runWave(WAVE());
+    expect(await runWave(WAVE())).toBe(0);
     expect([(await getWave()).stage, (await getWave()).gates.map((gate) => [gate.phase, gate.passed])]).toEqual(["merged", [["merge", true]]]);
     expectLandedAsOne(repo, "init");
     expect(git(repo, "ls-tree", "-r", "--name-only", "main")).toBe("a.txt\nb.txt\nc.txt\nfactory.yaml");
+    expect(await waveHeldSlots()).toEqual([]);
   });
 
   test("the merge removes the acceptance test files the wave's tasks name; the lasting ones land", async () => {

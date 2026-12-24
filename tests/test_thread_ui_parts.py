@@ -105,14 +105,6 @@ def test_a_part_with_nul_characters_is_stored_without_them(alice):
     assert part["content"] == {"fi\ufffdles": ["a.txt\ufffdb.txt", {"deep\ufffd": "\ufffd"}], "count": 2, "note": None}
 
 
-def test_another_users_parts_are_not_found(alice, bob):
-    _post_part("theirs", OLDER_PART)
-
-    response = _client(alice).get("/api/threads/theirs/ui-parts")
-
-    assert response.status_code == 404
-
-
 def _widget_part(call_id: str, minute: int, html: str) -> dict:
     content = {"widget": "w1", "title": "Costs", "html": html}
     at = f"2025-01-01T10:0{minute}:00Z"
@@ -137,10 +129,19 @@ def test_a_widget_answers_its_newest_version_to_genai_host_and_as_a_sandboxed_pa
     assert _client(alice).get("/api/threads/mine/widgets/nope/page").status_code == 404
 
 
-def test_another_users_widget_page_is_not_found(alice, bob):
-    _post_part("theirs", _widget_part("v1", 1, "<p>private</p>"))
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        pytest.param("GET", "/ui-parts", None, id="another-users-parts"),
+        pytest.param("GET", "/widgets/w1/page", None, id="another-users-widget-page"),
+        pytest.param("POST", "/widgets/w1/errors", {"message": "x"}, id="error-for-another-users-widget"),
+    ],
+)
+def test_another_users_parts_and_widgets_are_not_found_and_take_no_error(pool, alice, bob, method, path, body):
+    assert _post_part("theirs", _widget_part("v1", 1, "<p>private</p>")) == 204
 
-    assert _client(alice).get("/api/threads/theirs/widgets/w1/page").status_code == 404
+    assert _client(alice).request(method, f"/api/threads/theirs{path}", json=body).status_code == 404
+    assert ThreadUiParts(pool).take_pending_context("theirs") == []
 
 
 def test_parts_are_gone_with_the_thread(pool, alice, monkeypatch):
@@ -197,10 +198,3 @@ def test_a_widgets_script_error_goes_to_the_agent_once_per_version(pool, alice):
     for number in range(5):
         client.post("/api/threads/mine/widgets/w1/errors", json={"message": f"error {number}"})
     assert len(ui_parts.take_pending_context("mine")) == 3
-
-
-def test_another_users_widget_takes_no_error(pool, alice, bob):
-    _post_part("theirs", _widget_part("v1", 1, "<p>private</p>"))
-
-    assert _client(alice).post("/api/threads/theirs/widgets/w1/errors", json={"message": "x"}).status_code == 404
-    assert ThreadUiParts(pool).take_pending_context("theirs") == []

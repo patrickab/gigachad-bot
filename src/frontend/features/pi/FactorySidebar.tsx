@@ -110,7 +110,7 @@ const ROW_SWITCH_CLASSES = {
 
 type PanelTab = (typeof PANEL_TABS)[number]["value"]
 
-export type PlanGroup = "planning" | "building" | "landed"
+type PlanGroup = "planning" | "building" | "landed"
 
 /** The Plans groups in display order. */
 const PLAN_GROUPS: readonly { key: PlanGroup; title: string }[] = [
@@ -136,7 +136,7 @@ interface ListedSection { section: OverviewSection; fastLaneCards: FastLaneCard[
 type GroupOpenOverrides = Partial<Record<PlanGroup, boolean>>
 
 /** Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. */
-export function isPlanGroupOpenAtFirst(group: PlanGroup, cardCount: number): boolean {
+function isPlanGroupOpenAtFirst(group: PlanGroup, cardCount: number): boolean {
   if (group === "building") return true
   if (group === "planning") return cardCount > 0
   return false

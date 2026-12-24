@@ -1,6 +1,6 @@
 /**
- * Make a folder hold exactly a set of rendered pages (contract markdown-sync): the one page sync of the
- * user_memory plugin's topic pages and repo-map's `module-map.md` plus `map/`.
+ * Make a folder hold exactly a set of rendered pages (contract markdown-sync): the page sync of
+ * repo-map's `module-map.md` plus `map/`.
  *
  * - Owns only the paths of `owned` (default: everything under `dir`); nothing outside them is written or removed
  * - Writes a page only when its bytes differ, through `writeAtomic`, so an unchanged page keeps its file and mtime

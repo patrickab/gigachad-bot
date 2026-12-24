@@ -11,27 +11,25 @@ import { writeTask } from "./task/tasks.ts";
 useCoreFixture();
 
 describe("callAction", () => {
-  test("invalid: an unknown action, a missing or mistyped param, an ambiguous id", async () => {
-    await expectError(callAction("tasks.fly", {}), "invalid");
-    await expectError(callAction("tasks.get", {}), "invalid");
-    await expectError(callAction("tasks.timeline", { id: "x", since: "1" }), "invalid");
+  test("invalid: an ambiguous id", async () => {
     await writeTask(fakeRecord(ID_1, "/r"));
     await writeTask(fakeRecord(ID_2, "/r"));
     await expectError(callAction("tasks.get", { id: "abc" }), "invalid");
   });
 
-  test("invalid names the offending param: an unknown key, a missing required one, a wrong type; null counts as absent", async () => {
+  test("invalid names what is wrong: an unknown action, an unknown key, a missing required one, a wrong type; null counts as absent", async () => {
     const cases = [
-      { name: "tasks.get", params: { id: "x", bogus: 1 }, field: "bogus" },
-      { name: "tasks.get", params: {}, field: "id" },
-      { name: "tasks.get", params: { id: null }, field: "id" },
-      { name: "tasks.timeline", params: { id: "x", since: "1" }, field: "since" },
-      { name: "waves.add", params: { id: "x", tasks: [{ key: "k" }] }, field: "tasks.0.title" },
+      { name: "tasks.fly", params: {}, named: "tasks.fly" },
+      { name: "tasks.get", params: { id: "x", bogus: 1 }, named: "bogus" },
+      { name: "tasks.get", params: {}, named: "id" },
+      { name: "tasks.get", params: { id: null }, named: "id" },
+      { name: "tasks.timeline", params: { id: "x", since: "1" }, named: "since" },
+      { name: "waves.add", params: { id: "x", tasks: [{ key: "k" }] }, named: "tasks.0.title" },
     ];
-    for (const { name, params, field } of cases) {
+    for (const { name, params, named } of cases) {
       const error = await failure(callAction(name, params));
       expect(error.code).toBe("invalid");
-      expect(error.message).toContain(field);
+      expect(error.message).toContain(named);
     }
     expect(await callAction("tasks.list", { repo: null, tag: null })).toEqual({ tasks: [] });
   });

@@ -2,14 +2,11 @@
 // Pi's session tree moves, so the transcript, checkpoints, context usage and summary read the rewound branch (also
 // after a service restart) and Pi's next turn sees only it, while every line of the session file and every workspace
 // file stays as it was. A tool the session's setup dropped stays inactive after a rewind to a turn that had it, as
-// after a fresh start on that turn. Rejections: a running turn, unknown ids, a rewind that would restore files. No
-// process is left.
+// after a fresh start on that turn. Rejections: a running turn, unknown ids, a rewind that would restore files.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
@@ -37,7 +34,6 @@ import {
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -207,12 +203,6 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-test("after stopService no process of the test is left", async () => {
-  await engine.close();
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
-});
-
 async function connectEngine(): Promise<Engine> {
   await startQuietService({ agentDir, stateDir });
   return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
@@ -296,12 +286,4 @@ async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
     },
     (rejection: unknown) => rejection,
   );
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }

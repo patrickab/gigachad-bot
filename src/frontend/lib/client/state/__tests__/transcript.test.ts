@@ -111,7 +111,7 @@ describe("mapping engine items", () => {
 
 describe("live progress", () => {
   const call: TranscriptItem = { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: { command: "make" } }
-  const result: TranscriptItem = { ...base, id: "r", type: "tool_result", callId: "k", output: "all", isError: false }
+  const result: TranscriptItem = { ...base, id: "r", type: "tool_result", callId: "k", output: "all", isError: true }
   const event = (body: object) => ({ cursor: "c", session: THREAD, at: base.at, ...body }) as EngineEvent
   const activity = { kind: "tools" as const, callIds: ["k"], startedAt: { k: base.at }, since: base.at }
   const running = applyThreadEvents(emptyThreadState("running"), THREAD, [
@@ -126,7 +126,7 @@ describe("live progress", () => {
       itemEvent("item.added", result), event({ type: "turn.ended", turn: "turn-1", result: { status: "completed", usage: null } }),
     ])
     expect(ended.activity).toBeNull()
-    expect(ended.transcript.items[0]).toMatchObject({ result: { content: "all" } })
+    expect(ended.transcript.items[0]).toMatchObject({ itemId: "c", result: { content: "all", isError: true } })
     expect(ended.transcript.items[0]).not.toHaveProperty("liveOutput")
     expect(ended.transcript.items[0]).not.toHaveProperty("startedAt")
   })
@@ -334,17 +334,6 @@ describe("applying events", () => {
     const state = applyThreadEvents(loaded, THREAD, [itemEvent("item.added", { ...settled, text: "first again" })])
 
     expect(state.transcript.items).toMatchObject([{ text: "old" }, { text: "first again" }, { text: "second" }])
-  })
-
-  it("updates the merged tool item when its result arrives as an event", () => {
-    const state = applyThreadEvents(emptyThreadState(), THREAD, [
-      itemEvent("item.added", { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: {} }),
-      itemEvent("item.added", { ...base, id: "r", type: "tool_result", callId: "k", output: "done", isError: true }),
-      itemEvent("item.updated", { ...base, id: "r", type: "tool_result", callId: "k", output: "done", isError: true }),
-    ])
-
-    expect(state.transcript.items).toHaveLength(1)
-    expect(state.transcript.items[0]).toMatchObject({ itemId: "c", result: { content: "done", isError: true } })
   })
 
   it("holds the running turn's reply as streaming until another item follows", () => {

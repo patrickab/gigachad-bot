@@ -90,12 +90,6 @@ test("a narrow module map refuses a directory that is not a folder of the tree",
   }
 });
 
-test("without directories the module map is the whole map", async () => {
-  const root = createNestedRepository();
-  const storeRoot = createTemporaryDirectory();
-  expect(await readModuleMap(root, { root: storeRoot })).toBe(await readModuleMap(root, { root: storeRoot, directories: undefined }));
-});
-
 async function writeSummary(repositoryDir: string, storeRoot: string, path: string, summary: string): Promise<void> {
   const { contentHash } = await readNote(repositoryDir, path, { root: storeRoot });
   await writeNote({ repositoryDir, root: storeRoot, path, contentHash: contentHash!, author: WRITER, summary, description: "", consumes: [], provides: [] });

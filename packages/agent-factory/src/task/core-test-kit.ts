@@ -668,7 +668,6 @@ export async function expectError(promise: Promise<unknown>, code: FactoryError[
 export const RUN = randomBytes(2).toString("hex");
 export const ID_1 = `abc10000-${RUN}-4000-8000-000000000001`;
 export const ID_2 = `abc20000-${RUN}-4000-8000-000000000002`;
-export const ID_3 = `abc30000-${RUN}-4000-8000-000000000003`;
 
 export function fakeRecord(id: string, repo: string): TaskRecord {
   return {

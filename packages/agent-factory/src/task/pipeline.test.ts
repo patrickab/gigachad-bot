@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
 import { reviewedDrafts, runMerge, runRound, type PipelineSteps } from "./pipeline.ts";
-import type { FailedGateRun } from "./merge.ts";
+import type { FailedGateRun, MergeOutcome } from "./merge.ts";
 import type { CommandResult } from "../base/run.ts";
 import type { MergeData, Settings } from "../answers.ts";
 import { CONFLICT_TASKS, type Draft, MAX_MAP_ROUNDS, type ReviewData, type ReviewStatus, type Snapshot } from "./state.ts";
@@ -190,11 +190,12 @@ describe("runRound", () => {
   test.each(testCases)("named tests $named, changed $changed, merged $mergedCommit, in a wave $inWave: a missing one goes back to the coder unreviewed, otherwise it goes on", async ({ named, changed, mergedCommit, inWave, missing }) => {
     const steps = fakeSteps({ diff: async () => ({ base: "tree", paths: changed, patch: "diff" }), testFiles: async () => named, inWave: async () => inWave });
     const result = await runRound({ ...snapshotOf(), mergedCommit }, steps);
+    expect(steps.calls).toEqual(["lint", "test"]);
     if (!missing) {
-      expect(lastState(result.entries)).toMatchObject({ state: inWave ? "reviewing" : "merging", reason: "passed" });
+      expect(lastState(result.entries)).toEqual({ state: inWave ? "reviewing" : "merging", round: 1, reason: "passed" });
+      expect(result.continue).toBe(false);
       return;
     }
-    expect(steps.calls).toEqual(["lint", "test"]);
     expect(result.entries.at(-2)).toMatchObject({ customType: "factory-round", data: { round: 2, trigger: "tests" } });
     const feedback = (result.entries.at(-1) as { content: string }).content;
     expect([feedback.includes("src/b.test.ts"), feedback.includes("src/a.test.ts")]).toEqual([true, false]);
@@ -327,12 +328,15 @@ describe("runMerge", () => {
     expect(lastState(last)?.reason).toStartWith("conflict");
   });
 
-  test("a merge gate that fails on the rebased branch goes back to the coder as a gates round, nothing merged", async () => {
-    const run = failedRun(1, "FAILED test_new_thing", "failed");
-    const entries = await runMerge(merging({ maxRounds: 3 }, 2, 1), config, fakeSteps({ merge: async () => ({ gates: [], result: { kind: "gate_failed", run } }) }));
+  const rebasedProblems: { problem: string; result: MergeOutcome["result"]; feedback: string; round: string }[] = [
+    { problem: "a merge gate that fails", result: { kind: "gate_failed", run: failedRun(1, "FAILED test_new_thing", "failed") }, feedback: "FAILED test_new_thing", round: "gates" },
+    { problem: "stale notes", result: { kind: "stale_notes", files: ["src/a.ts"] }, feedback: "src/a.ts", round: "map" },
+  ];
+  test.each(rebasedProblems)("$problem on the rebased branch: back to the coder as a $round round, nothing merged", async ({ result, feedback, round }) => {
+    const entries = await runMerge(merging({ maxRounds: 3 }, 2, 1), config, fakeSteps({ merge: async () => ({ gates: [], result }) }));
     expect(kinds(entries)).toEqual(["factory-round", "custom_message", "factory-state"]);
-    expect((entries[1] as { content: string }).content).toContain("FAILED test_new_thing");
-    expect(lastState(entries)).toEqual({ state: "running", round: 3, reason: "gates" });
+    expect((entries[1] as { content: string }).content).toContain(feedback);
+    expect(lastState(entries)).toEqual({ state: "running", round: 3, reason: round });
   });
 
   test("a merge gate that exits 75 blocks the task as infra", async () => {
@@ -340,26 +344,9 @@ describe("runMerge", () => {
     const entries = await runMerge(merging({}, 1, 1), config, fakeSteps({ merge: async () => ({ gates: [], result: { kind: "gate_failed", run } }) }));
     expect(lastState(entries)).toEqual({ state: "blocked", round: 1, reason: "infra: genai-host/node_modules is missing" });
   });
-
-  test("stale notes on the rebased branch go back to the coder as a map round, nothing merged", async () => {
-    const entries = await runMerge(merging({ maxRounds: 3 }, 2, 1), config, fakeSteps({ merge: async () => ({ gates: [], result: { kind: "stale_notes", files: ["src/a.ts"] } }) }));
-    expect(kinds(entries)).toEqual(["factory-round", "custom_message", "factory-state"]);
-    expect((entries[1] as { content: string }).content).toContain("src/a.ts");
-    expect(lastState(entries)).toEqual({ state: "running", round: 3, reason: "map" });
-  });
-
-
 });
 
 describe("review per task", () => {
-  test("a passed round of a wave's task rests reviewing for the wave's reviewer, no merge", async () => {
-    const steps = fakeSteps({ inWave: async () => true });
-    const result = await runRound(snapshotOf(), steps);
-    expect(steps.calls).toEqual(["lint", "test"]);
-    expect(lastState(result.entries)).toEqual({ state: "reviewing", round: 1, reason: "passed" });
-    expect(result.continue).toBe(false);
-  });
-
   test("approved: the review is recorded and the task merges; minor findings start no round", () => {
     const snapshot = { ...snapshotOf(), state: "reviewing" as const };
     const result = reviewedDrafts(snapshot, reviewOf("ok", ["minor"]));

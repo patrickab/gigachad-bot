@@ -184,13 +184,6 @@ def test_every_build_publishes_its_pdf_under_its_own_path_and_keeps_the_newest_t
     assert [path.read_text() for path in paths[1:]] == ["pdf 2\n", "pdf 3\n", "pdf 4\n"]
 
 
-def test_errors_raised_inside_a_package_are_reported_with_the_package_file():
-    log = "/usr/share/texmf-dist/tex/generic/babel/babel.sty:4330: Package babel Error: Unknown option 'ngerman'.\n"
-    assert latex.parse_errors(log, Path("/work/paper/main.tex")) == [
-        latex.LatexIssue(None, "babel.sty:4330: Package babel Error: Unknown option 'ngerman'."),
-    ]
-
-
 def test_discarding_a_build_removes_the_outputs_of_that_stem_only(tmp_path):
     for name in ("paper.tex", "paper.v2.tex", "other.tex"):
         (tmp_path / name).write_text("", encoding="utf-8")

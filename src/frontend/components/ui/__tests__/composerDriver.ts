@@ -35,12 +35,6 @@ export function typeKeys(editor: HTMLElement, text: string): void {
   })
 }
 
-/** Select `from`-`to` of the draft. */
-export function selectRange(editor: HTMLElement, from: number, to: number): void {
-  const view = viewOf(editor)
-  act(() => view.dispatch({ selection: { anchor: from, head: to } }))
-}
-
 /** The draft as the editor holds it. */
 export function draftText(editor: HTMLElement): string {
   return viewOf(editor).state.doc.toString()

@@ -12,38 +12,28 @@ vi.mock("@/lib/client/setup", async (importOriginal) => ({
 }))
 
 describe("normalizeAttachment", () => {
-  it("rebases a stale persisted upload URL onto the current API origin, keeping its path", () => {
-    const stale: Attachment = {
-      name: "image.png",
-      mime: "image/png",
-      url: "http://127.0.0.1:8001/chat-histories/my-project/_uploads/chat-123/image.png",
-      active: true,
-    }
+  it.each<{ name: string; stale: Omit<Attachment, "active">; chatId: string; slug: string | null; path: string }>([
+    {
+      // Deliberately mismatched chat_id/slug: a branched or moved chat's stored
+      // path is the only reliable locator, so it must win over any (chatId,
+      // slug) reconstruction that would guess a different, nonexistent path.
+      name: "a persisted upload URL, keeping its path",
+      stale: { name: "image.png", mime: "image/png", url: "http://127.0.0.1:8001/chat-histories/my-project/_uploads/chat-123/image.png" },
+      chatId: "some-other-chat-id",
+      slug: "different-project",
+      path: "/chat-histories/my-project/_uploads/chat-123/image.png",
+    },
+    {
+      name: "a file root attachment's fileviewer URL, preserving its query",
+      stale: { name: "doc.pdf", mime: "application/pdf", url: "http://127.0.0.1:8001/api/fileviewer/raw?path=%2Fold%2Fpath.pdf", vaultPath: "/nextcloud/vault/doc.pdf" },
+      chatId: "chat-123",
+      slug: null,
+      path: "/api/fileviewer/raw?path=%2Fold%2Fpath.pdf",
+    },
+  ])("rebases onto the current API origin $name", ({ stale, chatId, slug, path }) => {
+    const fresh = normalizeAttachment({ ...stale, active: true }, chatId, slug)
 
-    // Deliberately mismatched chat_id/slug: a branched or moved chat's stored
-    // path is the only reliable locator, so it must win over any (chatId,
-    // slug) reconstruction that would guess a different, nonexistent path.
-    const fresh = normalizeAttachment(stale, "some-other-chat-id", "different-project")
-
-    expect(fresh.url).toBe(
-      "https://gigachad-backend.tail8cc40f.ts.net/chat-histories/my-project/_uploads/chat-123/image.png",
-    )
-  })
-
-  it("rebases a file root attachment's fileviewer URL, preserving its query", () => {
-    const stale: Attachment = {
-      name: "doc.pdf",
-      mime: "application/pdf",
-      url: "http://127.0.0.1:8001/api/fileviewer/raw?path=%2Fold%2Fpath.pdf",
-      active: true,
-      vaultPath: "/nextcloud/vault/doc.pdf",
-    }
-
-    const fresh = normalizeAttachment(stale, "chat-123", null)
-
-    expect(fresh.url).toBe(
-      "https://gigachad-backend.tail8cc40f.ts.net/api/fileviewer/raw?path=%2Fold%2Fpath.pdf",
-    )
+    expect(fresh.url).toBe(`https://gigachad-backend.tail8cc40f.ts.net${path}`)
   })
 
   it("falls back to (chatId, slug) reconstruction only when there is no stored URL", () => {

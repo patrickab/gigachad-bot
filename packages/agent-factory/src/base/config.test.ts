@@ -82,20 +82,15 @@ describe("parseFactoryConfig", () => {
   });
 
   test.each([
-    ["render_map defaults to true", {}, true],
-    ["render_map: false opts out", { render_map: false }, false],
+    ["render_map is on and changelog off by default", {}, { render_map: true, changelog: false }],
+    ["render_map: false opts out", { render_map: false }, { render_map: false, changelog: false }],
+    ["changelog: true turns it on", { changelog: true }, { render_map: true, changelog: true }],
   ])("%s", (_case, raw, expected) => {
-    expect(parseFactoryConfig(raw).render_map).toBe(expected);
+    expect(parseFactoryConfig(raw)).toMatchObject(expected);
   });
 
-  test("changelog is off unless factory.yaml turns it on", () => {
-    expect(parseFactoryConfig({}).changelog).toBe(false);
-    expect(parseFactoryConfig({ changelog: true }).changelog).toBe(true);
-    expect(() => parseFactoryConfig({ changelog: "yes" })).toThrow();
-  });
-
-  test("rejects a document, hooks, an argv list or protected of the wrong shape", () => {
-    for (const raw of [["not a mapping"], { hooks: [] }, { gates: [[]] }, { protected: "factory.yaml" }, { render_map: "no" }]) expect(() => parseFactoryConfig(raw)).toThrow();
+  test("rejects a document, hooks, an argv list, protected, render_map or changelog of the wrong shape", () => {
+    for (const raw of [["not a mapping"], { hooks: [] }, { gates: [[]] }, { protected: "factory.yaml" }, { render_map: "no" }, { changelog: "yes" }]) expect(() => parseFactoryConfig(raw)).toThrow();
   });
 });
 

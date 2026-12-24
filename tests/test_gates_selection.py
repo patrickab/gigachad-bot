@@ -96,7 +96,7 @@ def pytest_files(python_step: str) -> set[str]:
 def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(selected_steps) -> None:
     selected = pytest_files(selected_steps("src/lib/git_diff.py", "--affected")["python"])
 
-    reading_the_sources = {"tests/test_engine_choice.py", "tests/test_desktop_origin.py", "tests/test_jupyter.py"}
+    reading_the_sources = {"tests/test_desktop_origin.py", "tests/test_jupyter.py"}
     assert {"tests/test_git_diff.py"} | reading_the_sources <= selected
     assert "tests/test_text_merge.py" not in selected
     assert len(selected) < BROAD_SUITE_FILES

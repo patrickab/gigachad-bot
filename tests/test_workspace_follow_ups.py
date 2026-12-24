@@ -1623,23 +1623,23 @@ def test_a_conflict_the_running_agent_was_told_does_not_wake_it_again(moved_targ
     assert fake_engine.told == []
 
 
-def test_a_conflict_that_did_not_reach_the_agent_is_told_later(moved_target, pool, factory, fake_engine):
+@pytest.mark.parametrize(
+    ("failure", "later_tellings"),
+    [
+        pytest.param(engine.EngineUnreached("down"), 1, id="did-not-reach-the-agent"),
+        # A timeout does not prove the engine dropped the text
+        pytest.param(engine.EngineUnavailable("timed out"), 0, id="agent-may-have-got-it"),
+    ],
+)
+def test_a_conflict_is_told_later_only_when_it_surely_did_not_reach_the_agent(
+    moved_target, pool, factory, fake_engine, failure, later_tellings
+):
     factory.conflict = CONFLICT
-    fake_engine.failure = engine.EngineUnreached("down")
+    fake_engine.failure = failure
     _follow(pool)
     fake_engine.failure = None
     _follow(pool)
-    assert len(fake_engine.told) == 1
-
-
-def test_a_conflict_the_agent_may_have_got_is_not_told_twice(moved_target, pool, factory, fake_engine):
-    """A timeout does not prove the engine dropped the text."""
-    factory.conflict = CONFLICT
-    fake_engine.failure = engine.EngineUnavailable("timed out")
-    _follow(pool)
-    fake_engine.failure = None
-    _follow(pool)
-    assert fake_engine.told == []
+    assert len(fake_engine.told) == later_tellings
 
 
 def test_no_conflict_is_told_under_a_running_turn_a_follow_up_or_a_message_being_sent(moved_target, pool, factory, fake_engine):

@@ -49,7 +49,3 @@ class RepoMapExplorerTests(unittest.TestCase):
         for path in ("", "api/repositories"):
             response, requests = self.get(f"/api/repo-map/explorer/{path}", httpx.Response(200, json=[]), has_host_access=False)
             self.assertEqual((response.status_code, requests), (403, []))
-
-
-if __name__ == "__main__":
-    unittest.main()

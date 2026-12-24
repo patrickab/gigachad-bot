@@ -18,17 +18,9 @@ const api = vi.hoisted(() => ({
   },
 }))
 
-const sync = vi.hoisted(() => {
-  let listener: ((event: { seq: number; resource_kind: "document" | "asset" | "vault_root"; resource_key: string; version: number | null; device_id: string | null }) => void) | undefined
-  return {
-    emit(event: { seq: number; resource_kind: "document" | "asset" | "vault_root"; resource_key: string; version: number | null; device_id: string | null }) { listener?.(event) },
-    subscribeToChanges: vi.fn((next) => { listener = next; return () => { listener = undefined } }),
-  }
-})
-
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/hooks/useFollowFiles", () => ({ useFollowFiles: () => {} }))
-vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: sync.subscribeToChanges }))
+vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
 const collaboration = vi.hoisted(() => ({
   useCollaborativeCanvas: vi.fn(),
   replace: vi.fn(),
@@ -141,20 +133,14 @@ describe("DocumentEditor tool artifacts", () => {
     expect(screen.queryByTestId("rendered-plot")).not.toBeInTheDocument()
   })
 
-  it("renders markmap markdown by default", async () => {
-    const mindmap = "```markmap\n# Topic\n```"
-    api.loadFileViewerText.mockResolvedValueOnce(mindmap)
-    render(<DocumentEditor path="project/proj/document/mindmap-call-1.md" slug="proj" onClose={vi.fn()} />)
+  it.each([
+    { language: "markmap", file: "mindmap-call-1.md", text: "```markmap\n# Topic\n```", rendered: "```markmap # Topic ```" },
+    { language: "mermaid", file: "diagram-call-1.md", text: "# Mermaid diagram\n\n```mermaid\nflowchart TD\n  A --> B\n```\n", rendered: "```mermaid" },
+  ])("renders $language markdown by default", async ({ file, text, rendered }) => {
+    api.loadFileViewerText.mockResolvedValueOnce(text)
+    render(<DocumentEditor path={`project/proj/document/${file}`} slug="proj" onClose={vi.fn()} />)
 
-    expect(await screen.findByTestId("rendered-markdown")).toHaveTextContent("```markmap # Topic ```")
-    expect(screen.getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "false")
-  })
-
-  it("renders mermaid markdown by default", async () => {
-    api.loadFileViewerText.mockResolvedValueOnce("# Mermaid diagram\n\n```mermaid\nflowchart TD\n  A --> B\n```\n")
-    render(<DocumentEditor path="project/proj/document/diagram-call-1.md" slug="proj" onClose={vi.fn()} />)
-
-    expect(await screen.findByTestId("rendered-markdown")).toHaveTextContent("```mermaid")
+    expect(await screen.findByTestId("rendered-markdown")).toHaveTextContent(rendered)
     expect(screen.getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "false")
   })
 })

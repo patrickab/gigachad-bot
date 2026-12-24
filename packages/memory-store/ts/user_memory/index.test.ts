@@ -41,17 +41,6 @@ async function use(): Promise<void> {
 void use;
 `;
 
-/** The provider's page functions, checked beside the consumer file. */
-const PAGES_CONSUMER = `import { renderTopicPages, syncTopicPages, type SyncResult, type UserMemoryOptions } from "memory-store/user-memory";
-const options: UserMemoryOptions = { root: "/tmp/x" };
-async function use(): Promise<void> {
-  const pages: Map<string, string> = await renderTopicPages(undefined, options);
-  const synced: SyncResult = await syncTopicPages("/tmp/pages", options);
-  void [pages, synced.files, synced.written, synced.removed];
-}
-void use;
-`;
-
 let directory: string;
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "user-memory-entry-test-"));
@@ -66,7 +55,6 @@ test(
     await mkdir(join(directory, "node_modules"));
     await symlink(REPOSITORY, join(directory, "node_modules", "memory-store"), "dir");
     await writeFile(join(directory, "consumer.ts"), CONSUMER);
-    await writeFile(join(directory, "pages.ts"), PAGES_CONSUMER);
 
     const typeCheck = Bun.spawn(
       [
@@ -77,7 +65,6 @@ test(
         // Resolved, not under REPOSITORY/node_modules: in a workspace the packages sit at the workspace root.
         ...["--typeRoots", dirname(dirname(Bun.resolveSync("@types/bun/package.json", REPOSITORY)))],
         join(directory, "consumer.ts"),
-        join(directory, "pages.ts"),
       ],
       { cwd: directory, stdout: "pipe", stderr: "pipe" },
     );

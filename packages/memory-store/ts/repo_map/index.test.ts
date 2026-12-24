@@ -73,15 +73,6 @@ test("the entry offers every function of the contracts", () => {
   }
 });
 
-test("the entry offers both guidance texts", () => {
-  expect(entry.NOTE_WRITER_GUIDANCE.length).toBeGreaterThan(0);
-  expect(entry.NOTE_READER_GUIDANCE.length).toBeGreaterThan(0);
-});
-
-test("the entry offers the overview writer guidance", () => {
-  expect(entry.OVERVIEW_WRITER_GUIDANCE.length).toBeGreaterThan(0);
-});
-
 /** Compile-time checks of the consumer contracts; never called at run time. */
 export type MapViewTypes = [
   MapDetail, MapViewRequest, DirectoryFull, IndexDirectory, IndexFile, RepositoryIndex, DirectoryState,

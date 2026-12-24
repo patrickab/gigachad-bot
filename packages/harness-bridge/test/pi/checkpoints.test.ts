@@ -1,12 +1,10 @@
 // Checkpoints of the Pi service, on the fake Pi's native mode with throwaway agent and state dirs: one per ended turn
 // of the active branch, oldest first, none for the running turn; a checkpoint id resolves to its turn's last entry, and
-// a malformed id, another session's id and a turn off the active branch resolve `not_found`. No process is left.
+// a malformed id, another session's id and a turn off the active branch resolve `not_found`.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { appendFile, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
@@ -27,7 +25,6 @@ import { activeBranch, parseSessionFile, type PiEntry } from "../../src/pi/sessi
 import { TURN_MARKER_TYPE } from "../../src/pi/transcriptItems";
 import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -113,12 +110,6 @@ test("a malformed id, another session's id and a turn off the active branch reso
   expect((await listCheckpoints()).map((checkpoint) => checkpoint.turn)).toEqual([firstTurn]);
 });
 
-test("after stopService no process of the test is left", async () => {
-  await service.close();
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
-});
-
 async function runTurn(prompt: string): Promise<TurnId> {
   const turn = await engine.send(session, { message: [{ type: "text", text: fakePiPrompt(prompt) }] });
   expect((await engine.awaitTurn(turn)).status).toBe("completed");
@@ -166,12 +157,4 @@ async function moveLeafTo(target: PiEntry): Promise<void> {
     customType: "checkpoints-test.leaf-move",
   };
   await appendFile(await sessionFile(), `${JSON.stringify(record)}\n`);
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }

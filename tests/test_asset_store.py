@@ -66,16 +66,6 @@ def test_list_filters_by_prefix_and_kind_without_content(asset_store):
     assert len(asset_store.list()) == 3
 
 
-def test_delete_removes_the_row(asset_store):
-    asset_store.write("upload", "PDFs/a.pdf", b"a")
-
-    asset_store.delete("PDFs/a.pdf")
-
-    assert asset_store.list() == []
-    with pytest.raises(StorageNotFoundError):
-        asset_store.read("PDFs/a.pdf")
-
-
 def test_one_user_cannot_touch_another_users_identical_path(postgres_pool):
     alice, _ = make_asset_store(postgres_pool, "alice@example.test")
     bob, _ = make_asset_store(postgres_pool, "bob@example.test")

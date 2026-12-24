@@ -6,9 +6,9 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ImageId, Json, SessionId, TranscriptItem } from "harness-bridge";
+import type { Json, SessionId, TranscriptItem } from "harness-bridge";
 
-import { decodeImageId, encodeTurnId } from "../../src/pi/ids";
+import { encodeTurnId } from "../../src/pi/ids";
 import { activeBranch, parseSessionFile, type PiEntry, type PiMessage } from "../../src/pi/sessionFile";
 import {
   Conversation,
@@ -19,7 +19,6 @@ import {
   TURN_MARKER_TYPE,
   messageAt,
   readConversation,
-  transcriptPage,
 } from "../../src/pi/transcriptItems";
 
 const SESSION_START_MS = Date.parse("2026-01-01T00:00:00.000Z");
@@ -228,22 +227,6 @@ test("user text and images, assistant text, reasoning, tool call and its result 
     { type: "tool_call", callId: "call-9", name: "read", input: { path: "x" } },
     { type: "tool_result", callId: "call-9", output: "no such file", isError: true },
   ]);
-});
-
-test("an image is found by its ImageId alone", async () => {
-  const writer = new PiSessionWriter();
-  writer.user([text("see"), { type: "image", data: Buffer.from(PNG_BYTES).toString("base64"), mimeType: "image/png" }]);
-  const sessionFiles = new Map([[writer.sessionId as string, await writer.write()]]);
-  const firstRead = await read(writer);
-  const userItem = firstRead.items[0]!;
-  const imageId = (userItem.type === "user" && userItem.content[1]?.type === "image" ? userItem.content[1].image.id : "") as ImageId;
-
-  const session = decodeImageId(imageId).session;
-  const file = parseSessionFile(await Bun.file(sessionFiles.get(session)!).bytes());
-  const conversation = readConversation(file.header.id as SessionId, activeBranch(file.entries));
-
-  expect(conversation.image(imageId)).toEqual(PNG_BYTES);
-  expect(() => conversation.image(`${imageId}x` as ImageId)).toThrow();
 });
 
 test("item ids are unique and equal on a second read", async () => {
@@ -494,19 +477,4 @@ test("a turn's usage adds a tool result's usage once to its assistant messages'"
     { status: "completed", usage: { inputTokens: 228, outputTokens: 34, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.875 } },
   ]);
   expect(conversation.contextTokens()).toBe(2);
-});
-
-test("paging by limit and cursor yields every item once, in order", async () => {
-  const { writer } = turnsSession();
-  const { items } = await read(writer);
-
-  const paged: TranscriptItem[] = [];
-  let page = transcriptPage(items, { limit: 3 });
-  paged.push(...page.items);
-  while (page.nextCursor !== null) {
-    page = transcriptPage(items, { cursor: page.nextCursor, limit: 3 });
-    paged.push(...page.items);
-  }
-
-  expect(paged).toEqual([...items]);
 });

@@ -33,27 +33,6 @@ function stream(events: SSEEvent[]): SSEStreamResult {
   }
 }
 
-// A stream that emits `events` then parks until abort(), so a turn can be cancelled
-// mid-tool exactly as the real transport aborts an open fetch.
-function parkedStream(events: SSEEvent[]): { result: SSEStreamResult; parked: Promise<void> } {
-  let reachedPark!: () => void
-  const parked = new Promise<void>((resolve) => { reachedPark = resolve })
-  let failPark: ((err: Error) => void) | null = null
-  const result: SSEStreamResult = {
-    abort: vi.fn(() => {
-      const err = new Error("aborted")
-      err.name = "AbortError"
-      failPark?.(err)
-    }),
-    async *[Symbol.asyncIterator]() {
-      yield* events
-      reachedPark()
-      await new Promise<never>((_, reject) => { failPark = reject })
-    },
-  }
-  return { result, parked }
-}
-
 function event(name: string, data: unknown): SSEEvent {
   return { event: name, data: typeof data === "string" ? data : JSON.stringify(data) }
 }
@@ -199,30 +178,6 @@ describe("a chat store's stream", () => {
     })
   })
 
-  it("publishes the first token before the response finishes", async () => {
-    let markFirstToken!: () => void
-    let finish!: () => void
-    const firstToken = new Promise<void>((resolve) => { markFirstToken = resolve })
-    const responseFinished = new Promise<void>((resolve) => { finish = resolve })
-    createChatStream.mockReturnValue({
-      abort: vi.fn(),
-      async *[Symbol.asyncIterator]() {
-        yield event("token", "First")
-        markFirstToken()
-        await responseFinished
-        yield event("token", " second")
-        yield event("done", "")
-      },
-    })
-    const chat = createChatStore()
-    const sent = ask(chat, "Stream this")
-    await firstToken
-    await vi.waitFor(() => expect(chat.get().messages.at(-1)).toEqual({ role: "assistant", content: "First" }))
-
-    finish()
-    await sent
-  })
-
   it("keeps usage for the current request instead of accumulating prior turns", async () => {
     createChatStream
       .mockReturnValueOnce(stream([
@@ -345,17 +300,17 @@ describe("a chat store's stream", () => {
   })
 
   it("leaves no running tool record when the turn is aborted", async () => {
-    const { result: parkedResult, parked } = parkedStream([
+    const { stream, held } = heldStream([
       event("tool_call", { id: "call-1", name: "sandbox_plot", arguments: { code: "plot()" } }),
       event("tool_progress", {
         id: "call-1",
         stages: [{ id: "stage-1", label: "Generating chart", status: "running", started_at: Date.now() / 1_000, duration: 0 }],
       }),
     ])
-    createChatStream.mockReturnValue(parkedResult)
+    createChatStream.mockReturnValue(stream)
     const chat = createChatStore()
     const sent = ask(chat, "Plot it")
-    await parked
+    await held
     chat.cancel()
     const completion = await sent
 

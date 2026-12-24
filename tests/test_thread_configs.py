@@ -186,8 +186,11 @@ def test_a_side_question_without_checkpoint_on_a_parent_without_record_is_record
     assert configs.get(CHILD) == ThreadConfig(role="coding", deviations=parent_model)
 
 
+CONTEXT_FILE = "/state/thread-workspaces/parent.md"
+
+
 def test_the_internal_create_stores_once_then_answers_409(internal, configs, user):
-    first = {"role": "coding", "deviations": {"harness": "pi", "model": "anthropic/sonnet"}}
+    first = {"role": "coding", "deviations": {"harness": "pi", "model": "anthropic/sonnet", "contextFiles": [CONTEXT_FILE]}}
     second = {"role": "review", "deviations": {}}
 
     created = internal.post(f"/api/internal/tools/threads/{PARENT}/config", json=first, headers=AUTHORIZED)
@@ -196,9 +199,8 @@ def test_the_internal_create_stores_once_then_answers_409(internal, configs, use
 
     assert (created.status_code, refused.status_code) == (201, 409)
     assert (read.status_code, read.json()) == (200, first)
-
-
-CONTEXT_FILE = "/state/thread-workspaces/parent.md"
+    stored = Deviations(harness="pi", model="anthropic/sonnet", context_files=[CONTEXT_FILE])
+    assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=stored)
 
 
 @pytest.mark.parametrize(
@@ -221,14 +223,6 @@ def test_context_files_are_stored_as_context_files_and_read_back(postgres_pool, 
     assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=deviations)
 
 
-def test_context_files_from_genai_host_are_read_as_context_files(internal, configs, user):
-    body = {"role": "coding", "deviations": {"contextFiles": [CONTEXT_FILE]}}
-
-    assert internal.post(f"/api/internal/tools/threads/{PARENT}/config", json=body, headers=AUTHORIZED).status_code == 201
-
-    assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=Deviations(context_files=[CONTEXT_FILE]))
-
-
 def test_the_internal_read_of_an_unknown_thread_answers_404(internal, configs):
     assert internal.get("/api/internal/tools/threads/unknown/config", headers=AUTHORIZED).status_code == 404
 
@@ -247,24 +241,17 @@ def test_unknown_deviation_keys_are_refused(internal, configs, user, deviations)
     assert configs.get(PARENT) is None
 
 
-def test_the_configuration_route_answers_the_record_and_its_resolution(fake, client, configs):
+@pytest.mark.parametrize(
+    "resolution", [RESOLVED, RESOLVED_WITH_DEVIATIONS], ids=["layers-with-a-path", "thread-layer-without-a-path"]
+)
+def test_the_configuration_route_answers_the_record_and_its_resolution(fake, client, configs, resolution):
     configs.create(PARENT, ThreadConfig(role="coding", deviations=Deviations(model="anthropic/opus")))
+    fake.resolution = resolution
 
     response = client.get(f"/api/threads/{PARENT}/configuration")
 
-    assert response.json() == {"role": "coding", "deviations": {"model": "anthropic/opus"}} | RESOLVED
+    assert response.json() == {"role": "coding", "deviations": {"model": "anthropic/opus"}} | resolution
     assert fake.calls == [("resolve", ("/repo", "coding", Deviations(model="anthropic/opus")))]
-
-
-def test_the_thread_layer_of_the_deviations_passes_through_without_a_path(fake, client, configs):
-    configs.create(PARENT, ThreadConfig(role="coding", deviations=Deviations(model="anthropic/opus")))
-    fake.resolution = RESOLVED_WITH_DEVIATIONS
-
-    configuration = client.get(f"/api/threads/{PARENT}/configuration").json()
-    defaults = client.get("/api/threads/defaults", params={"cwd": "/repo"})
-
-    assert configuration == {"role": "coding", "deviations": {"model": "anthropic/opus"}} | RESOLVED_WITH_DEVIATIONS
-    assert defaults.json()["modelPlace"] == "thread"
 
 
 def test_the_configuration_of_a_thread_without_record_answers_404(fake, client, configs):
@@ -272,8 +259,13 @@ def test_the_configuration_of_a_thread_without_record_answers_404(fake, client, 
     assert fake.calls == []
 
 
-def test_the_defaults_route_answers_what_a_new_thread_resolves_to(fake, client):
+@pytest.mark.parametrize(
+    ("resolution", "model_place"), [(RESOLVED, "role"), (RESOLVED_WITH_DEVIATIONS, "thread")], ids=["role", "thread"]
+)
+def test_the_defaults_route_answers_what_a_new_thread_resolves_to(fake, client, resolution, model_place):
+    fake.resolution = resolution
+
     response = client.get("/api/threads/defaults", params={"cwd": "/repo", "role": "review"})
 
-    assert response.json() == {"harness": "pi", "model": "anthropic/opus", "thinking": None, "modelPlace": "role"}
+    assert response.json() == {"harness": "pi", "model": "anthropic/opus", "thinking": None, "modelPlace": model_place}
     assert fake.calls == [("resolve", ("/repo", "review", None))]

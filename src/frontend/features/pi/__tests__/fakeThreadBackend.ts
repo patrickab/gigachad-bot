@@ -1,12 +1,12 @@
 // A fake of the backend's agent-thread routes and the page's thread socket, for views that hold live threads (Pi tab tests).
 // Install it with `vi.stubGlobal` through `installFakeThreadBackend`; every test resets it with `resetFakeThreadBackend`.
 // - `POST /remove-turn` drops the items of the turn and every later one (by first appearance in `items`), unless a dry run
-// - Capability routes answer 409 where the thread's fields say the harness lacks them (`pending: null`, no `contextBreakdown`)
+// - `GET /context-breakdown` answers 409 for a thread without `contextBreakdown`, as for a harness that lacks it
 // - `GET /threads/defaults` answers `THREAD_DEFAULTS`; a thread posted without a model starts on it, as the backend's resolver would
 import { act } from "@testing-library/react"
 import { vi } from "vitest"
 import type {
-  ContextBreakdown, EngineEvent, Harness, PendingMessage, ThreadDefaults, ThreadServerFrame, ThreadSummary, ThreadUsage, ToolStatusLine, TranscriptItem, TurnId,
+  ContextBreakdown, EngineEvent, Harness, ThreadDefaults, ThreadServerFrame, ThreadSummary, ThreadUsage, TranscriptItem, TurnId,
 } from "@/lib/domain/threads"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -53,10 +53,6 @@ export interface FakeThread {
   summary: ThreadSummary
   items: TranscriptItem[]
   usage?: ThreadUsage
-  /** `GET /pending`; absent: none, null: 409 (the harness has neither steer nor queue). */
-  pending?: PendingMessage[] | null
-  /** `GET /tool-status` lines; absent: none. */
-  toolStatus?: ToolStatusLine[]
   /** `GET /context-breakdown`; absent: 409 (unsupported). */
   contextBreakdown?: ContextBreakdown
 }
@@ -132,8 +128,8 @@ function threadRoute(thread: FakeThread, rest: string, method: string, body: unk
   if (method === "POST" && rest === "/remove-turn") return removeTurn(thread, body as { turn: TurnId; dryRun?: boolean })
   if (method === "POST") return NO_CONTENT()
   switch (rest) {
-    case "/pending": return thread.pending === null ? UNSUPPORTED() : json(thread.pending ?? [])
-    case "/tool-status": return json({ lines: thread.toolStatus ?? [] })
+    case "/pending": return json([])
+    case "/tool-status": return json({ lines: [] })
     case "/context-breakdown": return thread.contextBreakdown ? json(thread.contextBreakdown) : UNSUPPORTED()
     case "": return json(thread.summary)
     case "/items": return json({ items: thread.items })

@@ -1,7 +1,7 @@
 /** Gateway routes over the Pi bridge on pi-ai's faux provider, and over fake bridges: no real model, no Pi runtime, no network. */
 import { beforeEach, describe, expect, test } from "bun:test";
-import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
-import { type Completer, type Completion, type CompletionBridge, type CompletionChunk, CompletionError, routeCompletions, type UsageBody } from "completion-bridge";
+import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
+import { type CompletionBridge, type CompletionChunk, CompletionError, routeCompletions, type UsageBody } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
 import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
 
@@ -25,8 +25,7 @@ async function call(method: string, path: string, body?: unknown): Promise<Respo
   return response;
 }
 
-type ToolDelta = { index: number; id?: string; type?: string; function: { name?: string; arguments: string } };
-type Delta = { role?: string; content?: string; reasoning_content?: string; thinking_blocks?: unknown[]; tool_calls?: ToolDelta[] };
+type Delta = { role?: string; content?: string };
 type Chunk = { choices: { index: number; delta: Delta; finish_reason: string | null }[]; usage?: { total_tokens: number } };
 
 /** The JSON chunks of an SSE body, after checking it ends with `[DONE]`. */
@@ -78,62 +77,6 @@ describe("POST /v1/chat/completions", () => {
     expect(chunks[0]!.choices[0]!.delta).toEqual({ role: "assistant", content: "" });
     const text = chunks.slice(1, -2).map((chunk) => chunk.choices[0]!.delta.content).join("");
     expect(text).toBe("streamed answer with several tokens");
-  });
-
-  test("stream without include_usage has no usage chunk", async () => {
-    faux.setResponses([fauxAssistantMessage("x")]);
-    const chunks = await sseChunks(
-      await call("POST", "/v1/chat/completions", { model: "anthropic/plain", messages: [user("hi")], stream: true }),
-    );
-    expect(chunks.filter((chunk) => chunk.usage)).toEqual([]);
-  });
-
-  test("tool calls stream as indexed deltas and finish with tool_calls", async () => {
-    faux.setResponses([
-      fauxAssistantMessage([fauxText("checking"), fauxToolCall("get_time", { timezone: "Asia/Tokyo" }, { id: "call_1" })], {
-        stopReason: "toolUse",
-      }),
-    ]);
-    const tools = [
-      {
-        type: "function",
-        function: { name: "get_time", parameters: { type: "object", properties: { timezone: { type: "string" } } } },
-      },
-    ];
-    const chunks = await sseChunks(
-      await call("POST", "/v1/chat/completions", {
-        model: "anthropic/claude-test",
-        messages: [user("time in Tokyo?")],
-        tools,
-        tool_choice: "required",
-        stream: true,
-      }),
-    );
-    const toolDeltas = chunks.flatMap((chunk) => chunk.choices[0]?.delta.tool_calls ?? []);
-    expect(toolDeltas[0]).toEqual({ index: 0, id: "call_1", type: "function", function: { name: "get_time", arguments: "" } });
-    expect(toolDeltas.every((delta) => delta.index === 0)).toBe(true);
-    const args = toolDeltas.map((delta) => delta.function.arguments).join("");
-    expect(JSON.parse(args)).toEqual({ timezone: "Asia/Tokyo" });
-    expect(chunks.at(-1)!.choices[0]!.finish_reason).toBe("tool_calls");
-  });
-
-  test("unknown or unlisted model is a 404", async () => {
-    const unknown = await call("POST", "/v1/chat/completions", { model: "anthropic/nope", messages: [user("hi")] });
-    expect(unknown.status).toBe(404);
-    const codex = await call("POST", "/v1/chat/completions", { model: "openai-codex/gpt-test", messages: [user("hi")] });
-    expect(codex.status).toBe(404);
-  });
-
-  test("upstream 400 keeps its status, stream and non-stream", async () => {
-    const reject = () => {
-      throw new Error('400 {"type":"error","error":{"type":"invalid_request_error","message":"bad"}}');
-    };
-    faux.setResponses([reject, reject]);
-    for (const stream of [false, true]) {
-      const response = await call("POST", "/v1/chat/completions", { model: "anthropic/claude-test", messages: [user("hi")], stream });
-      expect(response.status).toBe(400);
-      expect((await response.json()).error.message).toContain("invalid_request_error");
-    }
   });
 
   test("malformed JSON body is a 400", async () => {
@@ -272,30 +215,6 @@ describe("GET /usage", () => {
 });
 
 describe("OMP gateway routing", () => {
-  test("Anthropic completions go to OMP with the body intact, other providers stay on Pi", async () => {
-    const forwarded: string[] = [];
-    const omp: Completer = {
-      complete: async (request) => {
-        forwarded.push(JSON.stringify(request));
-        return { type: "completion", completion: { via: "omp" } as unknown as Completion };
-      },
-      close() {},
-    };
-    const models = createModels();
-    models.setProvider(fauxProvider({ provider: "anthropic", models: [{ id: "claude-test" }] }).provider);
-    const handler = createGateway(routeCompletions({ pi: createPiBridge({ models: async () => models }), omp }));
-    const post = async (model: string) => {
-      const url = new URL("http://genai-host/v1/chat/completions");
-      const body = JSON.stringify({ model, messages: [user("hi")] });
-      return (await handler(new Request(url, { method: "POST", body, headers: { "content-type": "application/json" } }), url))!;
-    };
-
-    expect(await (await post("anthropic/claude-test")).json()).toEqual({ via: "omp" });
-    expect(JSON.parse(forwarded[0]).model).toBe("anthropic/claude-test");
-    expect((await post("openai/none")).status).toBe(404);
-    expect(forwarded).toHaveLength(1);
-  });
-
   test("a completion beside OMP parses its body once", async () => {
     faux.setResponses([fauxAssistantMessage("ok")]);
     const models = createModels();

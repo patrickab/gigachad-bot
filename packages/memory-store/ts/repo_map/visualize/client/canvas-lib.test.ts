@@ -186,19 +186,6 @@ test("neighbourhood terminates on an import cycle and marks a node reached both 
   });
 });
 
-test("a neighbourhood of 1 hop is every node's direct imports and importers", () => {
-  const layout = buildLayout(treeGraph());
-  for (const [origin, node] of layout.nodes.entries()) {
-    if (node.kind !== "file") continue;
-    const imported = layout.imports.filter((edge) => edge.source === origin).map((edge) => edge.target);
-    const importers = layout.imports.filter((edge) => edge.target === origin).map((edge) => edge.source);
-    const direction = (other: number): string =>
-      imported.includes(other) && importers.includes(other) ? "both" : imported.includes(other) ? "imports" : "importedBy";
-    const expected = Object.fromEntries([...imported, ...importers].map((other) => [layout.nodes[other]!.id, `${direction(other)} 1`]));
-    expect(reachedById(layout, node.id, 1)).toEqual(expected);
-  }
-});
-
 test("neighbourhood edges lead from the origin along shortest paths, nearest first", () => {
   const layout = buildLayout(treeGraph());
   const adjacency = importAdjacency(layout.nodes.length, layout.imports);

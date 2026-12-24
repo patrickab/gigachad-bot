@@ -68,13 +68,15 @@ def models_json(agent_dir: Path) -> dict[str, Any]:
     return json.loads((agent_dir / "models.json").read_text())
 
 
-def test_lists_chat_models_without_embedding_models(serve, scratch_pi_agent_dir: Path) -> None:
-    serve(FakeOllama({"qwen3:0.6b": QWEN, "nomic-embed-text:latest": EMBEDDING, "llava:7b": LLAVA}))
-    assert ollama_models.sync_pi_provider() == ["qwen3:0.6b", "llava:7b"]
-
-
-def test_ollama_down_lists_nothing_and_writes_nothing(serve, scratch_pi_agent_dir: Path) -> None:
-    serve(_ollama_down)
+@pytest.mark.parametrize(
+    "ollama",
+    [
+        pytest.param(_ollama_down, id="ollama down"),
+        pytest.param(FakeOllama({"nomic-embed-text:latest": EMBEDDING}), id="no chat models and no provider"),
+    ],
+)
+def test_nothing_to_serve_lists_nothing_and_writes_nothing(serve, scratch_pi_agent_dir: Path, ollama) -> None:
+    serve(ollama)
     assert ollama_models.sync_pi_provider() == []
     assert not (scratch_pi_agent_dir / "models.json").exists()
 
@@ -137,12 +139,6 @@ def test_a_new_pull_and_a_removal_follow_the_installed_models(serve, scratch_pi_
     ollama.installed.clear()
     assert ollama_models.sync_pi_provider() == []
     assert models_json(scratch_pi_agent_dir)["providers"]["ollama"]["models"] == []
-
-
-def test_no_chat_models_and_no_provider_writes_nothing(serve, scratch_pi_agent_dir: Path) -> None:
-    serve(FakeOllama({"nomic-embed-text:latest": EMBEDDING}))
-    assert ollama_models.sync_pi_provider() == []
-    assert not (scratch_pi_agent_dir / "models.json").exists()
 
 
 def test_user_keys_on_the_provider_survive(serve, scratch_pi_agent_dir: Path) -> None:

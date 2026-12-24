@@ -3,7 +3,6 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
-import { CAPTURED_INSIGHTS_ALL, CAPTURED_INSIGHTS_WAVE } from "./insightsCaptured"
 import { CAPTURED_MAP_AGENT_VIEW } from "./mapAgentViewCaptured"
 import { CAPTURED_RELEASE_STATUS } from "./releaseStatusCaptured"
 import { CAPTURED_TASKS_LIST } from "./tasksListCaptured"
@@ -11,23 +10,6 @@ import { CAPTURED_TASKS_LIST } from "./tasksListCaptured"
 const LIST = ANSWER_SAMPLES["waves.list"]
 const BRAINSTORM = ANSWER_SAMPLES["brainstorm.get"]
 const PLAN = ANSWER_SAMPLES["plans.get"]
-
-/** The flat tree before the plan panel: `rows` instead of `now`, `plans` and `history`. */
-const FLAT_TREE_LIST = {
-  ...LIST,
-  tree: { header: { time: 1000, count: { done: 0, total: 1, of: "waves" }, cost: 1.25, active: 1, tasks: 0, costPerTask: null, timePerTask: null }, rows: LIST.tree.now },
-}
-/** Release c6c443b: the header's per-task numbers flat (`costPerTask`, no `perTask`), the agents table without window and totals. */
-const C6C443B_WAVE_KEYS_ADDED_LATER = ["branch", "target", "minors", "notes", "updates", "time", "timeouts"]
-const C6C443B_LIST = {
-  ...LIST,
-  waves: LIST.waves.map((wave) => Object.fromEntries(Object.entries(wave).filter(([key]) => !C6C443B_WAVE_KEYS_ADDED_LATER.includes(key)))),
-  tree: {
-    now: LIST.tree.now, plans: LIST.tree.plans, history: LIST.tree.history,
-    header: { active: 1, cost: 1.25, costPerTask: null, timePerTask: null, allInCostPerTask: null, planTimePerTask: null, averagedPlans: 0 },
-  },
-  agents: { rows: LIST.agents.rows, foot: [{ type: "coder", count: 1, cost: 0.5, time: 1000 }] },
-}
 
 const withUnknownKeys = {
   ...LIST,
@@ -103,8 +85,6 @@ const FAILED_PROMOTION = {
 }
 const releaseWithPromotion = { ...CAPTURED_RELEASE_STATUS, lastPromotion: FAILED_PROMOTION }
 const releaseWithoutLog = { ...CAPTURED_RELEASE_STATUS, lastPromotion: { ...FAILED_PROMOTION, log: undefined } }
-/** The stand-in shape the Analytics tab was first built against. */
-const insightsOfStandIn = { version: 1, scope: { kind: "all", waves: 1 }, at: INSIGHTS.at, totals: {}, perTask: {}, roles: [] }
 
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
@@ -113,8 +93,6 @@ const CASES: Case[] = [
   ["the plans.get sample", "plans.get", PLAN, null],
   ["an answer of version 1", "plans.get", { ...PLAN, version: 1 }, null],
   ["unknown keys at the root and in a row", "waves.list", withUnknownKeys, null],
-  ["the flat tree", "waves.list", FLAT_TREE_LIST, "tree.now is missing"],
-  ["release c6c443b's list", "waves.list", C6C443B_LIST, "waves[0].branch is missing"],
   ["a newer answer", "plans.get", { ...PLAN, version: 2 }, "the frontend is older than the factory"],
   ["a newer nested brainstorm", "waves.list", { ...LIST, brainstorm: { ...BRAINSTORM, version: 2 } }, "brainstorm answer version 2"],
   ["a fractional version", "brainstorm.get", { ...BRAINSTORM, version: 1.5 }, "version 1.5 is not a positive integer"],
@@ -143,13 +121,10 @@ const CASES: Case[] = [
   ["a work state and action this frontend does not know", "brainstorm.get", workOfNewerFactory, null],
   ["a work link's fulfilled as text", "brainstorm.get", workWithFulfilledText, "work.nodes[0].after[0].fulfilled is string"],
   ["the insights sample", "insights", INSIGHTS, null],
-  ["the captured insights of all waves", "insights", CAPTURED_INSIGHTS_ALL, null],
-  ["the captured insights of one wave", "insights", CAPTURED_INSIGHTS_WAVE, null],
   ["insights with unknown keys", "insights", insightsExtraKeys, null],
   ["a newer insights answer", "insights", { ...INSIGHTS, version: 2 }, "the frontend is older than the factory"],
-  ["an insights role's cost a string", "insights", insightsCostString, "roles.coder.cost is string"],
+  ["an insights role's cost a string", "insights", insightsCostString, "insights: roles.coder.cost is string"],
   ["a waiting share a string", "insights", insightsShareString, "waiting.coder.share is string"],
-  ["the stand-in shape", "insights", insightsOfStandIn, "insights: waves is missing"],
   ["the captured release status", "release.status", CAPTURED_RELEASE_STATUS, null],
   ["a release status with its last promotion", "release.status", releaseWithPromotion, null],
   ["a promotion without its log", "release.status", releaseWithoutLog, "lastPromotion.log is missing"],

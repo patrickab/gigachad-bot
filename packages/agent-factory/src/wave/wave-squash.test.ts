@@ -52,28 +52,23 @@ async function expectLanded(repo: string, from: string, subjects: string[], land
 }
 
 describe("a wave lands as one commit", () => {
-  test("a rerun after the move, the branch still there: no second commit, the branch deleted, one merge event", async () => {
-    const repo = await waveRepo();
-    const init = git(repo, "rev-parse", "main");
-    expect(await runWave(WAVE())).toBe(0);
-    const landed = git(repo, "rev-parse", "main");
-    await forgetLanding();
-    git(repo, "branch", BRANCH, REF());
-    expect(await runWave(WAVE())).toBe(0);
-    expect(git(repo, "rev-parse", "main")).toBe(landed);
-    await expectLanded(repo, init, ["feat: add b", "feat: add c"]);
-  });
-
-  test("a rerun after the branch was deleted: the landing is recognised from git, one merge event", async () => {
-    const repo = await waveRepo();
-    const init = git(repo, "rev-parse", "main");
-    expect(await runWave(WAVE())).toBe(0);
-    const landed = git(repo, "rev-parse", "main");
-    await forgetLanding();
-    expect(await runWave(WAVE())).toBe(0);
-    expect(git(repo, "rev-parse", "main")).toBe(landed);
-    await expectLanded(repo, init, ["feat: add b", "feat: add c"]);
-  });
+  const reruns: [name: string, isBranchLeft: boolean][] = [
+    ["a rerun after the move, the branch still there: no second commit, the branch deleted, one merge event", true],
+    ["a rerun after the branch was deleted: the landing is recognised from git, one merge event", false],
+  ];
+  for (const [name, isBranchLeft] of reruns) {
+    test(name, async () => {
+      const repo = await waveRepo();
+      const init = git(repo, "rev-parse", "main");
+      expect(await runWave(WAVE())).toBe(0);
+      const landed = git(repo, "rev-parse", "main");
+      await forgetLanding();
+      if (isBranchLeft) git(repo, "branch", BRANCH, REF());
+      expect(await runWave(WAVE())).toBe(0);
+      expect(git(repo, "rev-parse", "main")).toBe(landed);
+      await expectLanded(repo, init, ["feat: add b", "feat: add c"]);
+    });
+  }
 
   test("the target moved between the merge gates and the move: rebased again, then one commit on the new tip", async () => {
     // The gate commits to main on its first three runs: the review's and the merge's first two.
@@ -85,6 +80,7 @@ describe("a wave lands as one commit", () => {
     const runs = readFileSync(count, "utf8").split("\n").filter(Boolean).length;
     // The review's run, then the merge's three: two found the target moved after them.
     expect(runs).toBe(4);
+    expect((await getWave()).gates.map((gate) => [gate.phase, gate.passed])).toEqual([["review", true], ["merge", true]]);
     expect(git(repo, "log", "--format=%s", "main")).toBe("feat: Wave one\nmain: m3\nmain: m2\nmain: m1\ninit");
     await expectLanded(repo, git(repo, "rev-parse", "main^"), ["feat: add b", "feat: add c"], { files: 2, config: false });
   }, 30_000);

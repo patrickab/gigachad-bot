@@ -1,3 +1,4 @@
+// Tests of the new-task dialog with the factory calls stubbed: when Start is offered, and exactly what it sends.
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor } from "@testing-library/react"
 import type { FactoryResolvedSettings, FactoryTaskStart } from "@/lib/domain/factory"
@@ -76,7 +77,10 @@ describe("NewTaskDialog", () => {
     expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "Fix the header", request: "Make it sticky\n\nImages (open them with the read tool):\n- /stored/shot.png" })
   })
 
-  it("offers only the big model and sends it when it differs from the repo's", async () => {
+  it.each([
+    ["sends the big model picked when it differs from the repo's", "anthropic/claude-opus-5-5", { big: "anthropic/claude-opus-5-5" }],
+    ["sends no models when the big model picked is the repo's", "anthropic/claude-sonnet-5-5", undefined],
+  ])("offers only the big model and %s", async (_case, pickedModel, sentModels) => {
     core.getSettings.mockResolvedValue({ ...SETTINGS, models: { ...SETTINGS.models, big: "anthropic/claude-sonnet-5-5" } })
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
@@ -85,24 +89,11 @@ describe("NewTaskDialog", () => {
     fill(view)
     fireEvent.click(view.getByLabelText("Model of big"))
     expect(view.getByRole("option", { name: "Repo default (anthropic/claude-sonnet-5-5)" })).toBeTruthy()
-    fireEvent.click(await view.findByRole("option", { name: "anthropic/claude-opus-5-5" }))
+    fireEvent.click(await view.findByRole("option", { name: pickedModel }))
     fireEvent.click(view.getByRole("button", { name: "Start" }))
 
     await waitFor(() => expect(core.startTask).toHaveBeenCalled())
-    expect(core.startTask.mock.calls[0][0].overrides?.models).toEqual({ big: "anthropic/claude-opus-5-5" })
-  })
-
-  it("sends no models when the big model picked is the repo's", async () => {
-    core.getSettings.mockResolvedValue({ ...SETTINGS, models: { ...SETTINGS.models, big: "anthropic/claude-sonnet-5-5" } })
-    const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
-    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
-    fill(view)
-    fireEvent.click(view.getByLabelText("Model of big"))
-    fireEvent.click(await view.findByRole("option", { name: "anthropic/claude-sonnet-5-5" }))
-    fireEvent.click(view.getByRole("button", { name: "Start" }))
-
-    await waitFor(() => expect(core.startTask).toHaveBeenCalled())
-    expect(core.startTask.mock.calls[0][0].overrides?.models).toBeUndefined()
+    expect(core.startTask.mock.calls[0][0].overrides?.models).toEqual(sentModels)
   })
 
   it("offers exactly the factory models list", async () => {
@@ -123,15 +114,6 @@ describe("NewTaskDialog", () => {
     fill(view)
     expect(view.getByRole("button", { name: "Start" })).toBeDisabled()
     expect(core.startTask).not.toHaveBeenCalled()
-  })
-
-  it("offers no workflow, sandbox or backlog control", async () => {
-    const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
-    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
-
-    expect(view.queryByLabelText("Workflow")).toBeNull()
-    expect(view.queryByLabelText("Sandbox")).toBeNull()
-    expect(view.getAllByRole("button").map((button) => button.textContent)).not.toContain("Save to backlog")
   })
 
   it("does not start a task before the title, the request and the repo's settings are there", async () => {
@@ -161,16 +143,5 @@ describe("NewTaskDialog", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(core.startTask).toHaveBeenCalledTimes(1)
-  })
-
-  it("offers no branch and starts a task without a branch override", async () => {
-    const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
-    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
-    expect(view.queryByLabelText("Branch")).toBeNull()
-    fill(view)
-    fireEvent.click(view.getByRole("button", { name: "Start" }))
-
-    await waitFor(() => expect(core.startTask).toHaveBeenCalled())
-    expect(core.startTask.mock.calls[0][0].overrides ?? {}).not.toHaveProperty("branch")
   })
 })

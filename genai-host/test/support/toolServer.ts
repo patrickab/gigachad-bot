@@ -3,10 +3,10 @@
 // `ToolDeps` (src/tools/deps.ts). Tool tests drive their tools only through it.
 // - The MCP client is hand-written (no SDK import) after the kit contract's "What a client can rely on": one POST
 //   to `/mcp` per message, stateless, answers read as `application/json` or a `message` event of `text/event-stream`
-// - The fake engine implements only `send` (recorded; the kit's wake of a bound session); any other method throws
+// - The fake engine implements only `send` (the kit's wake of a bound session); any other method throws
 // - `close()` must run after every test (e.g. in `afterEach`): it stops the server and aborts running calls
 import type { Engine, InjectedContext, Json, SessionId, TurnId } from "harness-bridge";
-import { createToolServer, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
+import { createToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
 import type { PublishedUiPart, SecretStore, ToolDeps, PluginStore, WidgetStore, WorkspaceActions } from "../../src/tools/deps";
 
 const SERVER_NAME = "gigachad";
@@ -16,16 +16,11 @@ const CLIENT_INFO = { name: "genai-host-tool-test", version: "0.0.0" };
 export const TEST_SESSION = "tool-test-session" as SessionId;
 export const TEST_ROLE = "worker";
 
-export type SendCall = { session: SessionId; input: Parameters<Engine["send"]>[1] };
 export type ListedTool = { name: string; description?: string; inputSchema?: Json };
 export type CalledToolResult = { text: string; isError: boolean };
 
 export type TestToolServer = {
   server: ToolServer;
-  /** Every `engine.send` the kit made: a wake of the bound session is one steer send. */
-  sendCalls: SendCall[];
-  /** Every part the kit handed to `onUiOnly` (results carrying `uiOnly`). */
-  uiOnlyParts: UiOnlyPart[];
   /** `tools/list` with the session's token. */
   listTools(): Promise<ListedTool[]>;
   /** `tools/call`; a JSON-RPC error answers as a failed result holding its message. */
@@ -39,13 +34,10 @@ export async function startToolServer(options: {
   session?: SessionId;
   role?: string;
 }): Promise<TestToolServer> {
-  const sendCalls: SendCall[] = [];
-  const uiOnlyParts: UiOnlyPart[] = [];
   const server = await createToolServer({
     name: SERVER_NAME,
-    engine: recordingEngine(sendCalls),
+    engine: sendingEngine(),
     tools: options.tools,
-    onUiOnly: (part) => uiOnlyParts.push(part),
   });
   const grant = server.issue({ role: options.role ?? TEST_ROLE, tools: options.tools.map((tool) => tool.name) });
   await grant.bind(options.session ?? TEST_SESSION);
@@ -59,8 +51,6 @@ export async function startToolServer(options: {
   }
   return {
     server,
-    sendCalls,
-    uiOnlyParts,
     listTools: () => listTools(endpoint),
     callTool: (name, args = {}) => callTool(endpoint, name, args),
     close: () => server.close(),
@@ -145,12 +135,9 @@ function notFaked(part: string): never {
   throw new Error(`fakeToolDeps: ${part} is not faked by this test`);
 }
 
-/** An `Engine` whose `send` is recorded; the kit calls nothing else. */
-function recordingEngine(sendCalls: SendCall[]): Engine {
-  const send: Engine["send"] = async (session, input) => {
-    sendCalls.push({ session, input });
-    return `turn-${sendCalls.length}` as TurnId;
-  };
+/** An `Engine` whose `send` answers a turn id; the kit calls nothing else. */
+function sendingEngine(): Engine {
+  const send: Engine["send"] = async () => "turn-1" as TurnId;
   return new Proxy({ send } as Engine, {
     get(target, property) {
       if (property in target) return target[property as keyof Engine];

@@ -7,8 +7,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { CACHE_DIRECTORY, cacheEntryPath, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD, openExtractionCache } from "./cache.ts";
-import { extract } from "./extract.ts";
+import { CACHE_DIRECTORY, cacheEntryPath, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD } from "./cache.ts";
 import { analyseFiles } from "./index.ts";
 import { MIN_FILES_FOR_WORKERS } from "./pool.ts";
 import { unitFor } from "./languages/index.ts";
@@ -58,17 +57,11 @@ function numberedInputs(count: number, prefix: string): AnalysisInput[] {
   return Array.from({ length: count }, (_, index) => ({ path: `src/${prefix}${index}.ts`, content: `// ${prefix} ${index}\n${CONTENT}` }));
 }
 
-test("an entry put is answered at once by a fresh cache of the same store", async () => {
-  const store = temporaryStore();
-  const extraction = await extract(CONTENT, UNIT);
-  const writingCache = openExtractionCache(store);
-  writingCache.put(writingCache.get(CONTENT, UNIT).key, extraction);
-  expect(openExtractionCache(store).get(CONTENT, UNIT).extraction).toEqual(extraction);
-});
-
 test("a second call answers from the cache", async () => {
   const store = temporaryStore();
-  expect(definitionNames(await analyse(store))).toEqual(["run"]);
+  const parsed = await analyse(store);
+  expect(definitionNames(parsed)).toEqual(["run"]);
+  expect(await analyse(store)).toEqual(parsed);
   markEntry(store);
   expect(definitionNames(await analyse(store))).toEqual(["fromCache"]);
 });
@@ -195,20 +188,6 @@ test("a read never drops its own entries when their shard is over its bound", as
   for (const input of inputs) markEntry(store, input.content);
   const analyses = await analyseAll(store, inputs);
   expect(inputs.every((input) => definitionNames(analyses.get(input.path)!)[0] === "fromCache")).toBe(true);
-});
-
-test("a read that fills one shard beyond its bound keeps every entry it used", async () => {
-  const store = temporaryStore();
-  const inputs = inputsOfOneShard(store, MAX_ENTRIES_PER_SHARD + 8);
-  await analyseAll(store, inputs.slice(0, 1));
-  const unusedFile = join(dirname(entryPath(store, inputs[0]!.content)), "unused.json");
-  writeFileSync(unusedFile, readFileSync(entryPath(store, inputs[0]!.content), "utf8"));
-  utimesSync(unusedFile, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2020, 0, 1)));
-  rmSync(entryPath(store, inputs[0]!.content));
-
-  await analyseAll(store, inputs);
-
-  expect(inputs.filter((input) => !existsSync(entryPath(store, input.content)))).toEqual([]);
 });
 
 test("reads keep each other's entries beyond the former bound, and a full shard drops the least recently used", async () => {

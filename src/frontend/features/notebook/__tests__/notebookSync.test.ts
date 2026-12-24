@@ -152,18 +152,20 @@ describe("diff policy", () => {
   describe("source", () => {
     const incoming = notebook([code("a", "a = 2"), code("b", "b = 1"), markdown("c", "# c")], base.metadata)
 
-    it("takes the file's text when only the file changed it", () => {
-      expect(sourcesOf(merged(base, base, incoming))).toEqual(["a = 2", "b = 1", "# c"])
-    })
-
-    it("takes the file's text when both changed it", () => {
-      const local = notebook([code("a", "a = 99"), code("b", "b = 1"), markdown("c", "# c")], base.metadata)
-      expect(sourcesOf(merged(base, local, incoming))[0]).toBe("a = 2")
-    })
-
-    it("keeps the editor's text when only the editor changed it", () => {
-      const local = notebook([code("a", "a = 1"), code("b", "b = 5"), markdown("c", "# c")], base.metadata)
-      expect(sourcesOf(merged(base, local, incoming))).toEqual(["a = 2", "b = 5", "# c"])
+    it.each([
+      { rule: "takes the file's text when only the file changed it", local: base, sources: ["a = 2", "b = 1", "# c"] },
+      {
+        rule: "takes the file's text when both changed it",
+        local: notebook([code("a", "a = 99"), code("b", "b = 1"), markdown("c", "# c")], base.metadata),
+        sources: ["a = 2", "b = 1", "# c"],
+      },
+      {
+        rule: "keeps the editor's text when only the editor changed it",
+        local: notebook([code("a", "a = 1"), code("b", "b = 5"), markdown("c", "# c")], base.metadata),
+        sources: ["a = 2", "b = 5", "# c"],
+      },
+    ])("$rule", ({ local, sources }) => {
+      expect(sourcesOf(merged(base, local, incoming))).toEqual(sources)
     })
 
     it("touches only the text that differs", () => {
@@ -187,31 +189,31 @@ describe("diff policy", () => {
   })
 
   describe("outputs and execution count", () => {
-    const withOutput = (text: string, count: number | null) => notebook([code("a", "a = 1", { outputs: [stream(text)], execution_count: count }), code("b", "b = 1"), markdown("c", "# c")], base.metadata)
+    const withOutput = (text: string, count: number | null, source = "a = 1") => notebook([code("a", source, { outputs: [stream(text)], execution_count: count }), code("b", "b = 1"), markdown("c", "# c")], base.metadata)
 
-    it("takes the file's outputs and count when only the file changed them", () => {
-      const result = merged(base, base, withOutput("hi\n", 4))
-      expect(result.cells[0].outputs).toEqual([stream("hi\n")])
-      expect(result.cells[0].execution_count).toBe(4)
-    })
-
-    it("takes the file's when both changed them", () => {
-      const result = merged(base, withOutput("local\n", 9), withOutput("file\n", 4))
-      expect(result.cells[0].outputs).toEqual([stream("file\n")])
-      expect(result.cells[0].execution_count).toBe(4)
-    })
-
-    it("keeps the editor's when only the editor changed them", () => {
-      const result = merged(withOutput("old\n", 1), withOutput("running\n", 2), notebook([code("a", "a = 3", { outputs: [stream("old\n")], execution_count: 1 }), code("b", "b = 1"), markdown("c", "# c")], base.metadata))
-      expect(result.cells[0].outputs).toEqual([stream("running\n")])
-      expect(result.cells[0].execution_count).toBe(2)
-      expect(result.cells[0].source).toBe("a = 3")
-    })
-
-    it("clears outputs the file cleared", () => {
-      const result = merged(withOutput("old\n", 1), withOutput("old\n", 1), base)
-      expect(result.cells[0].outputs).toEqual([])
-      expect(result.cells[0].execution_count).toBeNull()
+    it.each([
+      {
+        rule: "takes the file's outputs and count when only the file changed them",
+        start: base, local: base, file: withOutput("hi\n", 4),
+        expected: code("a", "a = 1", { outputs: [stream("hi\n")], execution_count: 4 }),
+      },
+      {
+        rule: "takes the file's when both changed them",
+        start: base, local: withOutput("local\n", 9), file: withOutput("file\n", 4),
+        expected: code("a", "a = 1", { outputs: [stream("file\n")], execution_count: 4 }),
+      },
+      {
+        rule: "keeps the editor's when only the editor changed them, and still takes the file's text",
+        start: withOutput("old\n", 1), local: withOutput("running\n", 2), file: withOutput("old\n", 1, "a = 3"),
+        expected: code("a", "a = 3", { outputs: [stream("running\n")], execution_count: 2 }),
+      },
+      {
+        rule: "clears outputs the file cleared",
+        start: withOutput("old\n", 1), local: withOutput("old\n", 1), file: base,
+        expected: code("a", "a = 1", { outputs: [], execution_count: null }),
+      },
+    ])("$rule", ({ start, local, file, expected }) => {
+      expect(merged(start, local, file).cells[0]).toEqual(expected)
     })
   })
 
@@ -266,9 +268,19 @@ describe("diff policy", () => {
       expect(result.cells[1]).toEqual(code("n", "new"))
     })
 
-    it("inserts a cell the file added at the start and the end", () => {
-      const incoming = notebook([code("s", "start"), ...base.cells, code("e", "end")], base.metadata)
-      expect(idsOf(merged(base, base, incoming))).toEqual(["s", "a", "b", "c", "e"])
+    const [a, b, c] = base.cells
+    const mine = code("mine", "mine")
+
+    it.each([
+      { rule: "inserts a cell the file added at the start and the end", local: [a, b, c], file: [code("s", "start"), a, b, c, code("e", "end")], ids: ["s", "a", "b", "c", "e"] },
+      { rule: "keeps a cell only the editor added, where it is", local: [a, mine, b, c], file: [code("n", "new"), a, b, c], ids: ["n", "a", "mine", "b", "c"] },
+      { rule: "moves the last cell to the start the way the file moved it", local: [a, b, c], file: [c, a, b], ids: ["c", "a", "b"] },
+      { rule: "reverses the cells the way the file reversed them", local: [a, b, c], file: [c, b, a], ids: ["c", "b", "a"] },
+      { rule: "lets the file's order win when both moved cells", local: [b, a, c], file: [c, a, b], ids: ["c", "a", "b"] },
+      { rule: "keeps the editor's order when only the editor moved cells", local: [b, a, c], file: [a, b, c, code("n", "n")], ids: ["b", "a", "c", "n"] },
+      { rule: "keeps the editor's cells added next to a move by the file", local: [a, mine, b, c], file: [c, a, b], ids: ["c", "a", "mine", "b"] },
+    ])("$rule", ({ local, file, ids }) => {
+      expect(idsOf(merged(base, notebook(local, base.metadata), notebook(file, base.metadata)))).toEqual(ids)
     })
 
     it("deletes a cell the file deleted, edited here or not", () => {
@@ -276,12 +288,6 @@ describe("diff policy", () => {
       expect(idsOf(merged(base, base, incoming))).toEqual(["a", "c"])
       const local = notebook([base.cells[0], code("b", "b = edited"), base.cells[2]], base.metadata)
       expect(idsOf(merged(base, local, incoming))).toEqual(["a", "c"])
-    })
-
-    it("keeps a cell only the editor added, where it is", () => {
-      const local = notebook([base.cells[0], code("mine", "mine"), base.cells[1], base.cells[2]], base.metadata)
-      const incoming = notebook([code("n", "new"), ...base.cells], base.metadata)
-      expect(idsOf(merged(base, local, incoming))).toEqual(["n", "a", "mine", "b", "c"])
     })
 
     it("keeps a cell only the editor deleted deleted, unless the file changed it", () => {
@@ -292,31 +298,6 @@ describe("diff policy", () => {
       const result = merged(base, local, touched)
       expect(idsOf(result)).toEqual(["a", "b", "c"])
       expect(result.cells[1].source).toBe("b = file")
-    })
-
-    it("moves cells the way the file moved them", () => {
-      const incoming = notebook([base.cells[2], base.cells[0], base.cells[1]], base.metadata)
-      expect(idsOf(merged(base, base, incoming))).toEqual(["c", "a", "b"])
-      const reversed = notebook([base.cells[2], base.cells[1], base.cells[0]], base.metadata)
-      expect(idsOf(merged(base, base, reversed))).toEqual(["c", "b", "a"])
-    })
-
-    it("lets the file's order win when both moved cells", () => {
-      const local = notebook([base.cells[1], base.cells[0], base.cells[2]], base.metadata)
-      const incoming = notebook([base.cells[2], base.cells[0], base.cells[1]], base.metadata)
-      expect(idsOf(merged(base, local, incoming))).toEqual(["c", "a", "b"])
-    })
-
-    it("keeps the editor's order when only the editor moved cells", () => {
-      const local = notebook([base.cells[1], base.cells[0], base.cells[2]], base.metadata)
-      const incoming = notebook([base.cells[0], base.cells[1], base.cells[2], code("n", "n")], base.metadata)
-      expect(idsOf(merged(base, local, incoming))).toEqual(["b", "a", "c", "n"])
-    })
-
-    it("keeps the editor's cells added next to a move by the file", () => {
-      const local = notebook([base.cells[0], code("mine", "mine"), base.cells[1], base.cells[2]], base.metadata)
-      const incoming = notebook([base.cells[2], base.cells[0], base.cells[1]], base.metadata)
-      expect(idsOf(merged(base, local, incoming))).toEqual(["c", "a", "mine", "b"])
     })
 
     it("applies moves, inserts and edits of one change together", () => {

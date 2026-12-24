@@ -312,38 +312,6 @@ def test_embedded_canvas_images_come_from_storage(client, tmp_path, monkeypatch)
     assert client.get(f"/api/fileviewer/raw?path={key}", headers=alice).content == pasted
 
 
-def test_library_pdf_serves_from_storage_after_its_files_are_gone(client, tmp_path, monkeypatch):
-    """A mounted PDF added to a project is synced into the PDF library (``PDFs/<name>``).
-    ``/raw`` must serve that key from the assets table, the fallback a chat uses once the
-    mounted file is gone, even with the Nextcloud mirror deleted too.
-    """
-    import lib.attachment_materialize as attachment_materialize
-    import lib.document_library as lib_docs
-
-    mirror, mount = tmp_path / "mirror", tmp_path / "mount"
-    mount.mkdir()
-    monkeypatch.setattr(lib_docs, "DOCUMENTS", mirror)
-    monkeypatch.setattr(attachment_materialize, "DOCUMENTS", mirror)
-    monkeypatch.setattr(attachment_materialize.extract_queue, "enqueue", lambda pdf: None)
-
-    alice = headers("alice@example.test", str(uuid4()), host=True)
-    slug = f"pdf-{uuid4().hex[:8]}"
-    assert client.post("/api/projects", json={"name": slug}, headers=alice).status_code == 200
-    assert client.post("/api/fileroots/roots", json={"path": str(mount)}, headers=alice).status_code == 200
-
-    pdf_bytes = b"%PDF-1.7 fake pdf body"
-    (mount / "exercise.pdf").write_bytes(pdf_bytes)
-    added = client.post("/api/fileroots/add-to-project", json={"slug": slug, "paths": [str(mount / "exercise.pdf")]}, headers=alice)
-    assert added.status_code == 200
-
-    (mount / "exercise.pdf").unlink()
-    (mirror / "PDFs" / "exercise.pdf").unlink()
-
-    served = client.get("/api/fileviewer/raw?path=PDFs/exercise.pdf", headers=alice)
-    assert served.status_code == 200
-    assert served.content == pdf_bytes
-
-
 def test_pdf_annotations_follow_content_not_path(client, tmp_path):
     """Copies of a PDF share one annotation canvas, reopening keeps its ink, other bytes get their own."""
     alice = headers("alice@example.test", str(uuid4()), host=True)
@@ -378,7 +346,10 @@ def _upload_project_pdf(client, alice, slug: str, content: bytes) -> str:
 
 
 def _library_pdf(client, alice, tmp_path, monkeypatch, content: bytes) -> str:
-    """Sync a mounted PDF into the asset library (``PDFs/paper.pdf``) and return that key."""
+    """Sync a mounted PDF into the asset library (``PDFs/paper.pdf``) and return that key.
+
+    The mounted file and its copy in the Nextcloud mirror are deleted, so only the assets table can serve it.
+    """
     import lib.attachment_materialize as attachment_materialize
     import lib.document_library as lib_docs
 
@@ -394,6 +365,7 @@ def _library_pdf(client, alice, tmp_path, monkeypatch, content: bytes) -> str:
     added = client.post("/api/fileroots/add-to-project", json={"slug": slug, "paths": [str(mount / "paper.pdf")]}, headers=alice)
     assert added.status_code == 200
     (mount / "paper.pdf").unlink()
+    (mirror / "PDFs" / "paper.pdf").unlink()
     return "PDFs/paper.pdf"
 
 

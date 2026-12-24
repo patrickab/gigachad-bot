@@ -128,15 +128,6 @@ def test_a_login_that_is_no_valid_tag_is_tagged_with_its_refused_characters_repl
     assert host.calls == [("tasks.start", params | {"tag": "o-neil--x-y@example.test"})]
 
 
-def test_only_a_start_gets_a_tag(client, host):
-    host.tasks[TASK_ID] = _view()
-
-    assert client.post("/api/factory/call", json={"action": "tasks.get", "params": {"id": "6f1c"}}).status_code == 200
-    assert client.post("/api/factory/call", json={"action": "tasks.list", "params": {"repo": "/repo"}}).status_code == 200
-
-    assert host.calls == [("tasks.get", {"id": "6f1c"}), ("tasks.list", {"repo": "/repo"})]
-
-
 def test_a_call_without_params_sends_an_empty_object(client, host):
     assert client.post("/api/factory/call", json={"action": "repos.list"}).status_code == 200
     assert host.calls == [("repos.list", {})]

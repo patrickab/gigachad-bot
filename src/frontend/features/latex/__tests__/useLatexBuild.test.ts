@@ -1,3 +1,4 @@
+// A LaTeX build belongs to its root: another root starts clean and a late answer of the old one is dropped.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { fileViewerRawUrl } from "@/lib/client"
@@ -8,18 +9,7 @@ const api = vi.hoisted(() => ({
   buildLatex: vi.fn<(path: string) => Promise<LatexBuild>>(),
 }))
 vi.mock("@/lib/client/api", () => api)
-const follow = vi.hoisted(() => ({
-  files: null as readonly string[] | null,
-  folders: null as readonly string[] | null,
-  changed: null as ((path: string) => void) | null,
-}))
-vi.mock("@/hooks/useFollowFiles", () => ({
-  useFollowFiles: (files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []) => {
-    follow.files = files
-    follow.folders = folders
-    follow.changed = onChange
-  },
-}))
+vi.mock("@/hooks/useFollowFiles", () => ({ useFollowFiles: () => {} }))
 
 import { useLatexBuild } from "@/hooks/useLatexBuild"
 
@@ -31,9 +21,6 @@ const options = { folder: FOLDER }
 
 afterEach(() => {
   vi.clearAllMocks()
-  follow.files = null
-  follow.folders = null
-  follow.changed = null
 })
 
 describe("useLatexBuild", () => {

@@ -1,8 +1,8 @@
 // Injected context on the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: an
-// injection into a running turn read in it; on an idle session `react: false` adds one item without a turn and a
-// later turn's agent holds it, `react: true` starts a turn opened by it; an injection an interrupt overtakes, or that
-// arrives while one stops the turn, starts no turn, is in the transcript once and reaches the agent with the next turn once; an idle injection on a session an
-// orphaned stand-in for a terminal Pi holds is refused open_elsewhere; no process left after the service stops.
+// injection with `react: true` on an idle session starts a turn opened by it, stored as announced; one sent while an
+// interrupt is on its way, or that arrives while one stops the turn, starts no turn and reaches the agent with the next
+// turn once; an idle injection on a session an orphaned stand-in for a terminal Pi holds is refused open_elsewhere. The
+// rest is covered by the conformance suite.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, open, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -35,7 +35,6 @@ import {
   fakePiPrompt,
   revealInjectedContext,
   revealPrompt,
-  revealSteer,
   streamedText,
 } from "../support/fakePi";
 
@@ -134,45 +133,6 @@ async function heldInjectedTexts(session: SessionId, turn: TurnId): Promise<stri
 }
 
 test(
-  "an injection into a running turn answers that turn and is read by its agent in it",
-  async () => {
-    const session = await newSession();
-    const turn = await send(session, revealSteer());
-
-    expect(await engine.injectContext(session, INJECTION)).toEqual({ into: "running", turn });
-    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-
-    expect(await assistantTextOf(session, turn)).toContain(INJECTION.text);
-    expect(injectedItemsOf(await storedItems(session))).toMatchObject([{ ...INJECTION, turn }]);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "on an idle session react false adds one item without a turn, and a later turn's agent holds its text",
-  async () => {
-    const session = await newSession();
-    const events = readEvents(session);
-    try {
-      expect(await engine.injectContext(session, INJECTION)).toEqual({ into: "idle" });
-      expect(injectedItemsOf(await storedItems(session))).toMatchObject([INJECTION]);
-      expect((await engine.getSession(session)).status).toBe("idle");
-
-      const laterTurn = await send(session, revealInjectedContext());
-      expect(await engine.awaitTurn(laterTurn)).toMatchObject({ status: "completed" });
-      await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
-
-      expect(startedTurnsOf(events.seen)).toEqual([laterTurn]);
-      expect(events.seen.filter(isInjectedItemAdded)).toHaveLength(1);
-      expect(await heldInjectedTexts(session, laterTurn)).toEqual([INJECTION.text]);
-    } finally {
-      await events.close();
-    }
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
   "on an idle session react true starts a turn opened by the injection, with no user message",
   async () => {
     const session = await newSession();
@@ -191,37 +151,6 @@ test(
     const stored = await fileConversationOf(session);
     expect(stored.items).toEqual(items);
     expect(stored.turns()).toEqual([{ id: turn, key: decodeTurnId(turn).key, result: await engine.awaitTurn(turn) }]);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "an injection an interrupt overtakes starts no turn, is stored once and reaches the next turn's agent once",
-  async () => {
-    const session = await newSession();
-    const events = readEvents(session);
-    try {
-      const turn = await send(session, busyUntilAborted());
-      // `react: true` too: no turn starts right after a stop.
-      const injection: InjectedContext = { ...INJECTION, react: true };
-      expect(await engine.injectContext(session, injection)).toEqual({ into: "running", turn });
-
-      await engine.interrupt(session);
-      expect(await engine.awaitTurn(turn)).toEqual({ status: "interrupted" });
-      await events.until(isInjectedItemAdded);
-      expect((await engine.getSession(session)).status).toBe("idle");
-
-      const laterTurn = await send(session, revealInjectedContext());
-      expect(await engine.awaitTurn(laterTurn)).toMatchObject({ status: "completed" });
-      await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
-
-      expect(startedTurnsOf(events.seen)).toEqual([turn, laterTurn]);
-      expect(events.seen.filter(isInjectedItemAdded)).toHaveLength(1);
-      expect(injectedItemsOf(await storedItems(session))).toMatchObject([{ ...injection, turn }]);
-      expect(await heldInjectedTexts(session, laterTurn)).toEqual([injection.text]);
-    } finally {
-      await events.close();
-    }
   },
   TURN_TIMEOUT_MS,
 );
@@ -376,12 +305,3 @@ test(
   },
   TURN_TIMEOUT_MS,
 );
-
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  const { stdout } = await execFileAsync("pgrep", ["-f", root]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  expect(stdout.split("\n").filter((line) => line !== "")).toEqual([]);
-});

@@ -571,20 +571,8 @@ describe("a wave's task named by wave and key", () => {
     }
   }, 30_000);
 
-  test("tasks.message reaches the task", async () => {
-    const { wave, record, end } = await writtenWaveTask(2);
-    const startRunner = stubTaskRunners();
-    try {
-      const view = (await callAction("tasks.message", { wave, key: "a", text: "please fix it" })) as TaskView;
-      expect(view.id).toBe(record.id);
-      expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nplease fix it"]]);
-    } finally {
-      await end();
-    }
-  }, 30_000);
-
   test("tasks.cancel cancels the running task", async () => {
-    const { wave, record, end } = await writtenWaveTask(3, "running");
+    const { wave, record, end } = await writtenWaveTask(2, "running");
     const taskRunner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
     const startRunner = stubTaskRunners();
     try {
