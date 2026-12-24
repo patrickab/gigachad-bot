@@ -31,7 +31,7 @@ change log + SSE                    |-- /v1 completion gateway
 | Pi engine | One per machine, shared by both | Same | `gigachad-bot-pi-engine.service`; runs the agent threads |
 | Preview gate | `127.0.0.1:30185` | Same, behind Tailscale Serve | `src/backend/preview_gate.py`; the only browser path to previews |
 
-- `run.sh` starts all of them. Only the backend or the frontend ending ends the run.
+- `run.sh` starts all of them. Only the backend ending ends the run: the frontend and genai-host are started again.
 - `run-backend.sh` starts LikeC4, the Jupyter service and the plugin service before the workers. LikeC4 failing its health check fails the launch.
 - **Never block the event loop**: store, file and git IO blocks, so its handler is a plain `def` or uses `asyncio.to_thread`. One blocking `async def` stalls every request and stream of the worker (`tests/test_route_concurrency.py`).
 - **Several workers run in production**: state in process memory is per worker. What all must see goes through PostgreSQL (rows, `NOTIFY`, advisory locks), a file lock or a single process of its own.

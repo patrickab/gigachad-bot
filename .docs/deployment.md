@@ -86,7 +86,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - Default groups (`dev`, `sandbox-plot`) come with every `uv sync` and `uv run`; production's `--no-dev` drops only `dev`, so `polars` stays.
 - `pyproject.toml` requires uv 0.13+ (`required-version`): an older uv refuses rather than rewriting `uv.lock`.
 - Development npm installs (`src/backend/install_deps.py`) run `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`). Production runs `npm ci` on every start.
-- `run.sh` installs the frontend once and exports `GIGACHAD_FRONTEND_DEPS_INSTALLED=1`, so `run-frontend.sh` skips it. A running install restarts the backend's reloader.
+- `run.sh` restarts only the frontend when it crashes or its dependencies changed (a commit to the npm inputs, or a replaced `node_modules`), and each start installs them: Next breaks when its packages change underneath it.
 - Keep the seven-day release cooldown (`exclude-newer`, `.npmrc`'s `min-release-age`) and disabled npm install scripts (`ignore-scripts`). Review required scripts before running them explicitly.
 - Cooldown and automated lock resolution do not replace security review. Review Dependabot diffs for all three locks.
 

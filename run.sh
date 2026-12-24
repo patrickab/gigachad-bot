@@ -5,9 +5,10 @@
 # - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
 # - genai-host is started again by this run whenever it ends, also after a landing changed its sources
 #   (GENAI_HOST_FOLLOW_COMMITS); production's has its own systemd unit
-# - Only the backend or the frontend ending ends the run; cleanup then stops this run's own cgroup, so factory
+# - The frontend too, also after its dependencies changed (FRONTEND_FOLLOW_DEPS): each start installs what changed
+# - Only the backend ending ends the run; cleanup then stops this run's own cgroup, so factory
 #   runners (own systemd scopes) and the engines' systemd units survive a restart of the stack
-# - Frees ports an earlier killed run left behind, syncs Python and frontend deps once before any service starts
+# - Frees ports an earlier killed run left behind, syncs Python deps once before any service starts
 # - Activates the repository's git hooks (.githooks) in the shared git config
 # - Works with deploy/lib.sh (helpers) and the run-*.sh launchers
 set -euo pipefail
@@ -30,7 +31,7 @@ if [[ -z "${POSTGRES_PASSWORD_DEV:-}" ]]; then
 fi
 backend_pid=''
 frontend_pid=''
-# Optional services, kept separate because only the backend and frontend end the run.
+# Optional services, kept separate from the two the app needs.
 service_pids=()
 cleaned_up=false
 
@@ -60,7 +61,7 @@ cleanup() {
 }
 
 # Runs `command` again 5 s after each failure, until it exits 0 (e.g. it reuses an instance already on its port);
-# at once after status 75, with which run-genai-host.sh asks for a restart.
+# at once after status 75, with which run-genai-host.sh and run-frontend.sh ask for a restart.
 # For a service in the background: TERM is passed on to the running command and ends the loop.
 restart_on_failure() {
     local child='' status
@@ -96,12 +97,6 @@ git -C "$root_dir" config core.hooksPath .githooks
 sync_python_deps
 export GIGACHAD_DEPS_SYNCED=1
 
-# `npm ci` rewrites src/frontend/node_modules: finish it before the backend's reloader starts
-# watching. An unchanged install is kept, so this is instant on most starts.
-printf 'Installing frontend deps\n'
-install_frontend_deps
-export GIGACHAD_FRONTEND_DEPS_INSTALLED=1
-
 # The Pi engine's service, the engine every thread runs on. It holds running threads, so the systemd unit owns it when
 # installed (started there, its start returns once the service is up, a running one is left alone, never stopped by
 # this run's cleanup). Without the unit, this run starts and owns it. Started before genai-host, whose connectPi would
@@ -133,7 +128,7 @@ fi
 "$root_dir/run-backend.sh" "$@" &
 backend_pid=$!
 
-"$root_dir/run-frontend.sh" &
+FRONTEND_FOLLOW_DEPS=1 restart_on_failure "$root_dir/run-frontend.sh" &
 frontend_pid=$!
 
-wait -n "$backend_pid" "$frontend_pid"
+wait "$backend_pid"
