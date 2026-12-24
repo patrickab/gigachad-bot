@@ -21,4 +21,5 @@ It makes the memory usable from any shell. Each call parses its arguments, makes
 ## Imports from
 
 - [`packages/memory-store/ts/`](../ts.md)
+- [`packages/memory-store/ts/exploration/`](exploration.md)
 - [`packages/memory-store/ts/store/`](store.md)

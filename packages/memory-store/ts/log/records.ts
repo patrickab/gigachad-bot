@@ -9,6 +9,8 @@
  * `appendWith` lands a batch of add, edit, remove, purge and event changes all or nothing, each checked against the
  * items as the earlier ones leave them. A purge, alone or in a batch, erases the item: the file is replaced in one
  * atomic write without any line of it but one id-only purge line, which keeps seqs and ids unique.
+ * A record's `validate` holds rules across fields and items: every add and edit passes it under the lock, a batch's
+ * change by change, and its throw writes nothing. Reading never calls it, so lines older than a rule stay readable.
  * Reading is strict: every non-blank line ending in a newline must be an action (a JSON object with seq number, at and
  * by strings and a known op; id, based_on_seq, data and reason typed when present), else the read throws `corrupt`
  * naming the file and its 1-based line number; blank committed lines are skipped. Only the unterminated last line is
@@ -110,10 +112,26 @@ export type RecordType<F extends Fields = Fields> = {
   fields: F;
   /** Throws `invalid` on a missing, unknown or wrong value. */
   check(data: Record<string, unknown>): Values<F>;
+  /** Throws MemoryStoreError to refuse a write; runs under the log's lock, after the per-field checks. */
+  validate?(write: RecordWrite<F>): void;
 };
 type AnyRecord = RecordType<Fields>;
 
-export function record<F extends Fields>(name: string, definition: { describe: string; fields: F }): RecordType<F> {
+/** An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. */
+export type RecordWrite<F extends Fields = Fields> = {
+  /** The item's id; on add the id it will get. */
+  id: string;
+  /** All field values as the write would leave them. */
+  values: Values<F>;
+  /** On add the data with defaults filled in, on edit only the fields the edit sets. */
+  changes: Partial<Values<F>>;
+  /** Live items before this write; in a batch as the earlier changes leave them. */
+  items: Item<F>[];
+};
+
+type RecordDefinition<F extends Fields> = Pick<RecordType<F>, "describe" | "fields" | "validate">;
+
+export function record<F extends Fields>(name: string, definition: RecordDefinition<F>): RecordType<F> {
   const fields = Object.fromEntries(Object.entries(definition.fields).map(([fieldName, value]) => [fieldName, { ...value, name: fieldName }])) as F;
   return {
     name,
@@ -127,6 +145,7 @@ export function record<F extends Fields>(name: string, definition: { describe: s
       }
       return data as Values<F>;
     },
+    validate: definition.validate,
   };
 }
 
@@ -151,17 +170,28 @@ export type Fold<S> = {
 export type Folded<S> = { seq: number; state: S };
 export type SchemaOp = "add" | "edit" | "remove" | "purge" | "list";
 
+/** The fields each op may write; an op not named writes the `editable` fields. */
+type Writable = { add?: Field[]; edit?: Field[] };
+
 export type Schema = {
   fields: Field[];
   ops: SchemaOp[];
+  writable?: Writable;
   render(items: Item[]): string;
   diff(actions: Action[]): string;
 };
 
 type SchemaOptions = {
+  /** What is shown and, for one-line kinds, filters a list. */
   fields: Field[];
   ops?: SchemaOp[];
+  writable?: Writable;
 };
+
+function writableFields(shown: Schema, op: SchemaOp): Field[] {
+  const named = op === "add" || op === "edit" ? shown.writable?.[op] : undefined;
+  return named ?? shown.fields.filter((visible) => visible.editable);
+}
 
 /** A schema as a Log holds it: bound to its record, and answering the compact index a tool's list gives. */
 type BoundSchema = Schema & {
@@ -177,6 +207,9 @@ const INDEX_KINDS: readonly FieldKind[] = ["line", "number", "choice", "boolean"
 export function schema(options: SchemaOptions): BoundSchema {
   let owner: AnyRecord | undefined;
   const visible = options.fields;
+  const writable = [...(options.writable?.add ?? []), ...(options.writable?.edit ?? [])];
+  const hidden = writable.find((named) => !visible.includes(named));
+  if (hidden) throw new MemoryStoreError("invalid", `writable field ${hidden.name} is not one of the schema's fields`);
   const indexFields = visible.filter((shown) => INDEX_KINDS.includes(shown.kind));
   const show = (shown: Field, value: unknown): string => {
     if (shown.kind === "json") return JSON.stringify(value);
@@ -220,6 +253,7 @@ export function schema(options: SchemaOptions): BoundSchema {
   return {
     fields: visible,
     ops: options.ops ?? ["add", "edit", "remove", "list"],
+    writable: options.writable,
     bind(record) {
       owner = record;
     },
@@ -283,7 +317,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     for (const [schemaName, bound] of Object.entries(schemas)) {
       const isOwnField = (shown: Field): boolean => owner.fields[shown.name] === shown;
       if (!bound.fields.every(isOwnField)) throw new MemoryStoreError("invalid", `schema ${schemaName} names a field that is not of ${owner.name}`);
-      const unaddable = bound.ops.includes("add") ? Object.values(owner.fields).find((defined) => isRefusedWhenMissing(defined) && !(defined.editable && bound.fields.includes(defined))) : undefined;
+      const unaddable = bound.ops.includes("add") ? Object.values(owner.fields).find((defined) => isRefusedWhenMissing(defined) && !writableFields(bound, "add").includes(defined)) : undefined;
       if (unaddable) throw new MemoryStoreError("invalid", `schema ${schemaName} offers add but cannot expose required field ${unaddable.name}`);
       bound.bind(owner);
     }
@@ -299,7 +333,11 @@ export class Log<F extends Fields = Fields, S = unknown> {
   async add(data: Partial<Values<F>>, by: string, reason?: string): Promise<Item<F>> {
     const filled = this.withDefaults(data as Record<string, unknown>);
     this.record.check(filled);
-    const action = await this.append((seq, nextId) => ({ op: "add", id: `${this.record.name}-${nextId}`, data: filled, seq, by, reason }));
+    const action = await this.append((seq, actions) => {
+      const id = `${this.record.name}-${nextIdNumber(actions)}`;
+      this.validateWrite(liveItems(actions), id, filled);
+      return { op: "add", id, data: filled, seq, by, reason };
+    });
     return (await this.get(action.id as string)) as Item<F>;
   }
 
@@ -308,9 +346,11 @@ export class Log<F extends Fields = Fields, S = unknown> {
     checkKnown(this.record.fields, changes as Record<string, unknown>);
     await this.locked(async () => {
       const actions = await this.readActions();
-      const item = replay(actions).find((live) => live.id === id);
+      const live = liveItems(actions);
+      const item = live.get(id);
       if (!item) throw new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
       if (item.seq > based_on_seq) throw new StaleEdit(id, actions.filter((action) => action.id === id && action.seq > based_on_seq));
+      this.validateWrite(live, id, changes as Record<string, unknown>);
       await this.appendLocked(actions, [{ op: "edit", id, based_on_seq, data: changes as Record<string, unknown>, seq: lastSeq(actions) + 1, by, reason }]);
     });
     return (await this.get(id)) as Item<F>;
@@ -408,9 +448,9 @@ export class Log<F extends Fields = Fields, S = unknown> {
     if (!shown.ops.includes(op)) throw new MemoryStoreError("invalid", `schema ${schemaName} does not offer ${op}`);
     const { id, based_on_seq, reason, ...fields } = params as { id: string; based_on_seq: number; reason: unknown } & Record<string, unknown>;
     if (reason !== undefined && typeof reason !== "string") throw new MemoryStoreError("invalid", `reason must be a string, got ${typeof reason}`);
-    const allowed = shown.fields.filter((visible) => visible.editable).map((visible) => visible.name);
+    const allowed = writableFields(shown, op).map((writable) => writable.name);
     const refused = Object.keys(fields).find((name) => !allowed.includes(name));
-    if (refused) throw new MemoryStoreError("invalid", `field ${refused} is not editable in schema ${schemaName}`);
+    if (refused) throw new MemoryStoreError("invalid", `field ${refused} is not ${shown.writable ? `writable by ${op}` : "editable"} in schema ${schemaName}`);
     switch (op) {
       case "add": return this.add(fields as Partial<Values<F>>, by, reason);
       case "edit":
@@ -480,14 +520,22 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return filled;
   }
 
+  /** Runs the record's `validate` on a write that sets `changes` on item `id`, before it is applied to `live`. */
+  private validateWrite(live: Map<string, Item>, id: string, changes: Record<string, unknown>): void {
+    if (!this.record.validate) return;
+    const written: Record<string, unknown> = { ...live.get(id), ...changes };
+    const values = Object.fromEntries(Object.keys(this.record.fields).map((fieldName) => [fieldName, written[fieldName]]));
+    this.record.validate({ id, values: values as Values<F>, changes: { ...changes } as Partial<Values<F>>, items: [...live.values()] as Item<F>[] });
+  }
+
   private async readActions(): Promise<Action[]> {
     return parseActions(this.file, await ifMissing(readText(this.file, "utf8"), ""));
   }
 
-  private async append(build: (seq: number, nextId: number) => Omit<Action, "at">): Promise<Action> {
+  private async append(build: (seq: number, actions: Action[]) => Omit<Action, "at">): Promise<Action> {
     return this.locked(async () => {
       const actions = await this.readActions();
-      const [action] = await this.appendLocked(actions, [build(lastSeq(actions) + 1, nextIdNumber(actions))]);
+      const [action] = await this.appendLocked(actions, [build(lastSeq(actions) + 1, actions)]);
       return action as Action;
     });
   }
@@ -543,39 +591,45 @@ export class Log<F extends Fields = Fields, S = unknown> {
 
   /** The actions `changes` stand for after `actions`, checked in order against the items as the earlier changes leave them. */
   private draftChanges(actions: Action[], changes: Change<F>[], by: string): Omit<Action, "at">[] {
-    const liveIds = new Set(replay(actions).map((item) => item.id));
+    const live = liveItems(actions);
+    const at = new Date().toISOString();
     const addedIds = new Set(actions.filter((action) => action.op === "add").map((action) => action.id as string));
     const notFound = (id: string): MemoryStoreError => new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
     let seq = lastSeq(actions);
     let nextId = nextIdNumber(actions);
-    return changes.map((change): Omit<Action, "at"> => {
-      seq += 1;
+    const draftChange = (change: Change<F>): Omit<Action, "at"> => {
       switch (change.op) {
         case "add": {
           const filled = this.withDefaults(change.data as Record<string, unknown>);
           this.record.check(filled);
           const id = `${this.record.name}-${nextId++}`;
-          liveIds.add(id);
+          this.validateWrite(live, id, filled);
           addedIds.add(id);
           return { op: "add", id, data: filled, seq, by, reason: change.reason };
         }
         case "edit": {
-          if (!liveIds.has(change.id)) throw notFound(change.id);
+          if (!live.has(change.id)) throw notFound(change.id);
           const data = change.data as Record<string, unknown>;
           if (Object.keys(data).length === 0) throw new MemoryStoreError("invalid", `edit of ${change.id} changes no field`);
           checkKnown(this.record.fields, data);
+          this.validateWrite(live, change.id, data);
           return { op: "edit", id: change.id, data, seq, by, reason: change.reason };
         }
         case "remove":
-          if (!liveIds.delete(change.id)) throw notFound(change.id);
+          if (!live.has(change.id)) throw notFound(change.id);
           return { op: "remove", id: change.id, seq, by, reason: change.reason };
         case "purge":
           if (!addedIds.delete(change.id)) throw notFound(change.id);
-          liveIds.delete(change.id);
           return { op: "purge", id: change.id, seq, by, reason: change.reason };
         case "event":
           return { op: "event", data: change.data, seq, by };
       }
+    };
+    return changes.map((change) => {
+      seq += 1;
+      const draft = draftChange(change);
+      applyAction(live, { ...draft, at });
+      return draft;
     });
   }
 
@@ -670,16 +724,24 @@ function isAction(value: Record<string, unknown>): value is Action {
 
 /** The live items after applying `actions` in order. */
 function replay(actions: Action[]): Item[] {
+  return [...liveItems(actions).values()];
+}
+
+/** The live items after applying `actions` in order, by id. */
+function liveItems(actions: Action[]): Map<string, Item> {
   const items = new Map<string, Item>();
-  for (const action of actions) {
-    const stamp = { seq: action.seq, at: action.at, by: action.by };
-    const id = action.id as string;
-    const existing = items.get(id);
-    if (action.op === "add") items.set(id, { ...action.data, id, ...stamp } as Item);
-    if (action.op === "edit" && existing) items.set(id, { ...existing, ...action.data, ...stamp });
-    if (action.op === "remove" || action.op === "purge") items.delete(id);
-  }
-  return [...items.values()];
+  for (const action of actions) applyAction(items, action);
+  return items;
+}
+
+/** Changes `items` by one action. */
+function applyAction(items: Map<string, Item>, action: Action): void {
+  const stamp = { seq: action.seq, at: action.at, by: action.by };
+  const id = action.id as string;
+  const existing = items.get(id);
+  if (action.op === "add") items.set(id, { ...action.data, id, ...stamp } as Item);
+  if (action.op === "edit" && existing) items.set(id, { ...existing, ...action.data, ...stamp });
+  if (action.op === "remove" || action.op === "purge") items.delete(id);
 }
 
 export class Role {
@@ -695,13 +757,18 @@ export class Role {
   tool(name: string): RecordTool {
     const byRecord = new Map(this.table.map(([log, schemaName]) => [log.record.name, { log, shown: log.schema(schemaName), schemaName }]));
     const ops = [...new Set([...byRecord.values()].flatMap(({ shown }) => shown.ops))];
-    const describeField = (shown: Field): string => {
-      const mark = shown.editable ? " (editable)" : "";
+    const writeMark = (shown: Field, by: Schema): string => {
+      if (!by.writable) return shown.editable ? " (editable)" : "";
+      const writingOps = (["add", "edit"] as const).filter((op) => by.ops.includes(op) && writableFields(by, op).includes(shown));
+      return writingOps.length > 0 ? ` (${writingOps.join(", ")})` : "";
+    };
+    const describeField = (shown: Field, by: Schema): string => {
+      const mark = writeMark(shown, by);
       return `  - ${shown.name}${mark}${shown.describe ? `: ${shown.describe}` : ""}`;
     };
     const recordLines = [...byRecord.entries()].flatMap(([recordName, { log, shown }]) => [
       `- ${recordName}: ${log.record.describe} Ops: ${shown.ops.join(", ")}.`,
-      ...shown.fields.map(describeField),
+      ...shown.fields.map((visible) => describeField(visible, shown)),
     ]);
     const description = [
       `Act on a record: pass record and op; id, based_on_seq and data as the op needs.`,

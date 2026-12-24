@@ -36,6 +36,8 @@ State:
 Facts:
 - Every process whose TMPDIR is the run's folder is killed when the run ends: a daemon that must outlive it needs another TMPDIR
 - The clean environment drops FACTORY_SLOTS, PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here sizes the test queue by the default rule and uses the factory home below ~/.pi/agent
+- Bun suites get a limit of 60 s per test here instead of bun's 5 s; a setDefaultTimeout in a preload or test file and a test's own limit win over it, so agent-factory keeps the limit of its preload
+- A plain `bun test` in a package has bun's 5 s limit and can fail on a loaded machine where this script passes
 - A suite runs on at most 10 workers, fewer on small machines, unless a test slot's FACTORY_TEST_JOBS says otherwise
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop

@@ -552,6 +552,11 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │       │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │       │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
+│       │   ├── exploration/                      Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report.
+│       │   │   ├── cli.ts                        The command line of the exploration plugin, reached as `memory-store exploration ...` through `ts/cli/main.ts`.
+│       │   │   ├── index.ts                      Library entry of the exploration plugin, published as `memory-store/exploration`: many agents record and judge findings…
+│       │   │   ├── records.ts                    The records of the exploration plugin: an exploration is one run with a goal and a yardstick, a finding one entry in…
+│       │   │   └── report.ts                     The report of an exploration: its confirmed findings as Markdown by rank and area, its rejected ones as one line each.…
 │       │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
 │       │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
 │       │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.

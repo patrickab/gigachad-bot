@@ -29,6 +29,7 @@ In the core, `store/` keeps memories as files that are changed in place, while `
 | -------------------------------------- | --- |
 | [`changelog/`](ts/changelog.md)        | Changelog library: records what each merge into a repository changed, as a log and as a markdown file. |
 | [`cli/`](ts/cli.md)                    | The `memory-store` command line tool, with which agents create, list, read and change their file-based memory. |
+| [`exploration/`](ts/exploration.md)    | Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report. |
 | [`log/`](ts/log.md)                    | Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state. |
 | [`render/`](ts/render.md)              | Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync. |
 | [`repo_map/`](ts/repo_map.md)          | The repository map: describes what each file and directory of a repository is for, as a library, command and viewer. |
