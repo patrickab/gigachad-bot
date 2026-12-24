@@ -490,3 +490,18 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
 
     assert saved == [str(user_mount), str(repository)]
     assert [(project["name"], project["linked_root"]) for project in projects.list_projects()] == [("repo_map", str(repository))]
+
+
+def test_an_interrupted_pdf_replacement_leaves_no_old_text(monkeypatch):
+    assets = MemoryAssetStore()
+    sync_library_pdf(assets, "paper.pdf", b"%PDF v1")
+    assets.write("mineru_markdown", library_markdown("paper"), b"text of v1")
+
+    def interrupted(*_args: object) -> None:
+        raise ConnectionError
+
+    monkeypatch.setattr("lib.attachment_materialize.store_library_pdf", interrupted)
+    with pytest.raises(ConnectionError):
+        sync_library_pdf(assets, "paper.pdf", b"%PDF v2")
+
+    assert library_markdown("paper") not in assets.assets

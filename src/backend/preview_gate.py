@@ -6,6 +6,8 @@
   `/preview-api/<port>/...` reaches its backend with the prefix stripped
 - A preview runs the task agent's code as the host user: only the local dev login and Tailnet logins granted
   `HOST_CAPABILITY` pass, everyone else gets 403
+- The login comes from the network, not a cookie, so any page the user opens carries it: only the gate's own pages may
+  send requests or open sockets, other sites (the app's preview tab included) may only navigate here
 - An origin of its own, so preview code never shares one with the real backend API
 - The upstream sees its own loopback `Host` and `Origin` (Next's dev server and the backend's WebSocket routes refuse
   others) and no Tailnet identity headers. Streams both ways, WebSockets included (hot reload, terminals)
@@ -16,6 +18,7 @@ Run: `uvicorn backend.preview_gate:app --app-dir src --host 127.0.0.1 --port 301
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import re
+from urllib.parse import urlsplit
 
 import httpx
 from starlette.applications import Starlette
@@ -39,6 +42,7 @@ _WEBSOCKET_HANDSHAKE_HEADERS = frozenset(
     {"sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions", "sec-websocket-protocol"}
 )
 _POLICY_VIOLATION = 1008
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 _UPSTREAM_ERROR = 1011
 
 # Tests swap in an `httpx.MockTransport`, None is the real network.
@@ -47,8 +51,28 @@ _transport: httpx.AsyncBaseTransport | None = None
 
 def is_allowed(connection: HTTPConnection) -> bool:
     """Whether the request comes from the local dev login or a Tailnet login holding the host capability."""
-    login = connection.headers.get(LOGIN_HEADER) or development_login()
+    login = connection.headers.get(LOGIN_HEADER)
+    if not login:
+        # The dev login needs no proof, so a foreign name resolving to loopback (DNS rebinding) must not get it.
+        if urlsplit(f"//{connection.headers.get('host', '')}").hostname not in _LOOPBACK_HOSTS:
+            return False
+        login = development_login()
     return bool(login) and has_host_access(login, connection.headers.get(CAPABILITIES_HEADER))
+
+
+def is_same_origin(connection: HTTPConnection) -> bool:
+    """Whether the `Origin` a browser sent is the gate's own, the address the request itself went to."""
+    host = connection.headers.get("host", "").lower()
+    return bool(host) and urlsplit(connection.headers.get("origin", "")).netloc.lower() == host
+
+
+def is_trusted_request(request: Request) -> bool:
+    """Whether no other site sent *request*, except as a plain navigation (a link, the app's preview frame)."""
+    if "origin" in request.headers:
+        return is_same_origin(request)
+    if request.headers.get("sec-fetch-site", "none") in {"same-origin", "none"}:
+        return True
+    return request.method in {"GET", "HEAD"} and request.headers.get("sec-fetch-mode") == "navigate"
 
 
 def upstream_target(connection: HTTPConnection) -> tuple[str, str] | None:
@@ -79,6 +103,8 @@ def _upstream_headers(connection: HTTPConnection, authority: str, dropped: froze
 async def proxy(request: Request) -> Response:
     if not is_allowed(request):
         return PlainTextResponse(f"{host_denied('Factory previews')}\n", status_code=403)
+    if not is_trusted_request(request):
+        return PlainTextResponse("Cross-site request refused\n", status_code=403)
     target = upstream_target(request)
     if target is None:
         return PlainTextResponse("No preview at this path\n", status_code=404)
@@ -96,7 +122,8 @@ async def proxy(request: Request) -> Response:
 
 async def proxy_websocket(websocket: WebSocket) -> None:
     target = upstream_target(websocket)
-    if not is_allowed(websocket) or target is None:
+    # CORS does not cover sockets, and a preview's terminal is code execution on this host.
+    if not is_allowed(websocket) or not is_same_origin(websocket) or target is None:
         await websocket.close(code=_POLICY_VIOLATION)
         return
     authority, path = target

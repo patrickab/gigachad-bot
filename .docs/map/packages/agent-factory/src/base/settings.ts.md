@@ -103,22 +103,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×30 | ×38 |  | `packages/agent-factory/src/base/settings.ts:246-248` |
-| [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:325-336` |
-| [`loadSettings`](#interface-loadSettings) | function | ×10 | ×10 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/settings.ts:317-319` |
-| [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:340-346` |
-| [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/settings.ts:264-266` |
+| [`factoryHome`](#interface-factoryHome) | function | ×30 | ×38 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:250-253` |
+| [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:330-341` |
+| [`loadSettings`](#interface-loadSettings) | function | ×10 | ×10 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/settings.ts:322-324` |
+| [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:345-351` |
+| [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/settings.ts:269-271` |
 | [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks. | `packages/agent-factory/src/base/settings.ts:30` |
 | [`agentConfig`](#interface-agentConfig) | function | ×3 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:146-152` |
-| [`registeredRepos`](#interface-registeredRepos) | function | ×3 | ×6 | The registered repositories, sorted. | `packages/agent-factory/src/base/settings.ts:283-288` |
+| [`registeredRepos`](#interface-registeredRepos) | function | ×3 | ×6 | The registered repositories, sorted. | `packages/agent-factory/src/base/settings.ts:288-293` |
 | [`settingsSchema`](#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:78-80` |
 | [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×5 |  | `packages/agent-factory/src/base/settings.ts:141-143` |
 | [`factoryExtensions`](#interface-factoryExtensions) | function | ×2 | ×2 | Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one… | `packages/agent-factory/src/base/settings.ts:233-235` |
-| [`linkedCommit`](#interface-linkedCommit) | function | ×2 | ×6 | The commit the link `name` (`current`, `previous`) points at, null without one. | `packages/agent-factory/src/base/settings.ts:259-261` |
-| [`registerRepo`](#interface-registerRepo) | function | ×2 | ×2 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/settings.ts:278-280` |
-| [`releasesDir`](#interface-releasesDir) | function | ×2 | ×14 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/settings.ts:251-253` |
-| [`roleModel`](#interface-roleModel) | function | ×2 | ×3 | The model `role` runs on: the model of its `roleTier`. | `packages/agent-factory/src/base/settings.ts:349-351` |
-| [`taskCoderTier`](#interface-taskCoderTier) | function | ×2 | ×2 | DECISION GATE: Coder tier of a `tasks.start` task: factory, the supervisor's tier when its role's TASK_TIERS has it,… | `packages/agent-factory/src/base/settings.ts:360-365` |
+| [`linkedCommit`](#interface-linkedCommit) | function | ×2 | ×6 | The commit the link `name` (`current`, `previous`) points at, null without one. | `packages/agent-factory/src/base/settings.ts:264-266` |
+| [`registerRepo`](#interface-registerRepo) | function | ×2 | ×2 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/settings.ts:283-285` |
+| [`releasesDir`](#interface-releasesDir) | function | ×2 | ×14 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/settings.ts:256-258` |
+| [`roleModel`](#interface-roleModel) | function | ×2 | ×3 | The model `role` runs on: the model of its `roleTier`. | `packages/agent-factory/src/base/settings.ts:354-356` |
+| [`taskCoderTier`](#interface-taskCoderTier) | function | ×2 | ×2 | DECISION GATE: Coder tier of a `tasks.start` task: factory, the supervisor's tier when its role's TASK_TIERS has it,… | `packages/agent-factory/src/base/settings.ts:365-370` |
 | [`threadHarness`](#interface-threadHarness) | function | ×2 | ×2 | The harness a thread of an agent on `tier` runs on: the configured one, else pi-bare. | `packages/agent-factory/src/base/settings.ts:155-157` |
 | [`EngineConfig`](#interface-EngineConfig) | type | ×1 | ×2 | `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). | `packages/agent-factory/src/base/settings.ts:129` |
 | [`MODEL_ID_PATTERN`](#interface-MODEL_ID_PATTERN) | constant | ×1 | ×1 | A `provider/model` id, as a schema pattern; `models.ts` checks the models list with the same pattern. | `packages/agent-factory/src/base/settings.ts:36` |
@@ -126,12 +126,12 @@ Facts:
 | [`ResolvedSettings`](#interface-ResolvedSettings) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/settings.ts:71` |
 | [`TASK_TIERS`](#interface-TASK_TIERS) | constant | ×1 | ×1 | The tiers a `tasks.start` task may name, by its role. | `packages/agent-factory/src/base/settings.ts:32` |
 | [`checkSettings`](#interface-checkSettings) | function | ×1 | ×1 | `raw` as repo settings, nothing being `{}`; an unknown key or a value outside its schema is `invalid`, named after… | `packages/agent-factory/src/base/settings.ts:85-89` |
-| [`coderModels`](#interface-coderModels) | function | ×1 | ×2 | The coder models of a wave's `specs`, by task; a task's tier the coder has not is refused. | `packages/agent-factory/src/base/settings.ts:355-357` |
-| [`committedSettings`](#interface-committedSettings) | function | ×1 | ×1 | The `settings` section of `factory.yaml` at the tip of `repo`'s default branch; `{}` without a default branch, the file… | `packages/agent-factory/src/base/settings.ts:299-314` |
-| [`linkTarget`](#interface-linkTarget) | constant | ×1 | ×3 | What the link `name` (`current`, `previous`) points at, relative to the releases folder: `&lt;commit>` or… | `packages/agent-factory/src/base/settings.ts:256` |
+| [`coderModels`](#interface-coderModels) | function | ×1 | ×2 | The coder models of a wave's `specs`, by task; a task's tier the coder has not is refused. | `packages/agent-factory/src/base/settings.ts:360-362` |
+| [`committedSettings`](#interface-committedSettings) | function | ×1 | ×1 | The `settings` section of `factory.yaml` at the tip of `repo`'s default branch; `{}` without a default branch, the file… | `packages/agent-factory/src/base/settings.ts:304-319` |
+| [`linkTarget`](#interface-linkTarget) | constant | ×1 | ×3 | What the link `name` (`current`, `previous`) points at, relative to the releases folder: `&lt;commit>` or… | `packages/agent-factory/src/base/settings.ts:261` |
 | [`loadDefaults`](#interface-loadDefaults) | function | ×1 | ×1 | The factory's default tiers and roles: every tier and role named. | `packages/agent-factory/src/base/settings.ts:94-104` |
 | [`AgentConfig`](#interface-AgentConfig) | interface | ×0 | ×0 | - `extensions`: pi `-e` sources after the factory entry: "npm:&lt;package>", "builtin:&lt;name>" or a path | `packages/agent-factory/src/base/settings.ts:118-126` |
-| [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/settings.ts:293` |
+| [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/settings.ts:298` |
 | [`DEFAULTS_PATH`](#interface-DEFAULTS_PATH) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/settings.ts:91` |
 | [`MAX_ROUNDS_LIMIT`](#interface-MAX_ROUNDS_LIMIT) | constant | ×0 | ×0 | DECISION GATE: Rounds limit: user settings `maxRounds` (default 2, at most MAX_ROUNDS_LIMIT) | `packages/agent-factory/src/base/settings.ts:28` |
 | [`SETTINGS`](#interface-SETTINGS) | constant | ×0 | ×0 | Every setting, once: its schema, its default (none: resolved elsewhere), the scopes that take it. | `packages/agent-factory/src/base/settings.ts:42-68` |
@@ -139,15 +139,18 @@ Facts:
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:246-248` · function · ×30 files · ×38 uses
+**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:250-253` · function · ×30 files · ×38 uses
 
 ```ts
 export function factoryHome(): string
 ```
 
+The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of
+its own whose `factory` links to the user's, and below that long path a slot host's socket exceeds the unix limit.
+
 <a id="interface-resolveSettings"></a>
 
-**`resolveSettings`** · `packages/agent-factory/src/base/settings.ts:325-336` · function · ×12 files · ×14 uses
+**`resolveSettings`** · `packages/agent-factory/src/base/settings.ts:330-341` · function · ×12 files · ×14 uses
 
 ```ts
 export function resolveSettings(layers: readonly StoredSettings[]): ResolvedSettings
@@ -158,7 +161,7 @@ merge per name over `defaults.yaml`.
 
 <a id="interface-loadSettings"></a>
 
-**`loadSettings`** · `packages/agent-factory/src/base/settings.ts:317-319` · function · ×10 files · ×10 uses
+**`loadSettings`** · `packages/agent-factory/src/base/settings.ts:322-324` · function · ×10 files · ×10 uses
 
 ```ts
 export async function loadSettings(repo: string): Promise<StoredSettings>
@@ -168,7 +171,7 @@ export async function loadSettings(repo: string): Promise<StoredSettings>
 
 <a id="interface-roleTier"></a>
 
-**`roleTier`** · `packages/agent-factory/src/base/settings.ts:340-346` · function · ×7 files · ×7 uses
+**`roleTier`** · `packages/agent-factory/src/base/settings.ts:345-351` · function · ×7 files · ×7 uses
 
 ```ts
 export function roleTier(settings: ModelSettings, role: ModelRole, tier?: Tier): Tier
@@ -178,7 +181,7 @@ The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused
 
 <a id="interface-repoDirName"></a>
 
-**`repoDirName`** · `packages/agent-factory/src/base/settings.ts:264-266` · function · ×5 files · ×5 uses
+**`repoDirName`** · `packages/agent-factory/src/base/settings.ts:269-271` · function · ×5 files · ×5 uses
 
 ```ts
 export function repoDirName(repo: string): string
@@ -208,7 +211,7 @@ The shipped `agents` with each key the machine file sets replaced; `~/` expanded
 
 <a id="interface-registeredRepos"></a>
 
-**`registeredRepos`** · `packages/agent-factory/src/base/settings.ts:283-288` · function · ×3 files · ×6 uses
+**`registeredRepos`** · `packages/agent-factory/src/base/settings.ts:288-293` · function · ×3 files · ×6 uses
 
 ```ts
 export async function registeredRepos(): Promise<string[]>
@@ -246,7 +249,7 @@ Pi's `-e` sources of every factory pi in load order: the factory entry, then the
 
 <a id="interface-linkedCommit"></a>
 
-**`linkedCommit`** · `packages/agent-factory/src/base/settings.ts:259-261` · function · ×2 files · ×6 uses
+**`linkedCommit`** · `packages/agent-factory/src/base/settings.ts:264-266` · function · ×2 files · ×6 uses
 
 ```ts
 export async function linkedCommit(name: string): Promise<string | null>
@@ -256,7 +259,7 @@ The commit the link `name` (`current`, `previous`) points at, null without one.
 
 <a id="interface-registerRepo"></a>
 
-**`registerRepo`** · `packages/agent-factory/src/base/settings.ts:278-280` · function · ×2 files · ×2 uses
+**`registerRepo`** · `packages/agent-factory/src/base/settings.ts:283-285` · function · ×2 files · ×2 uses
 
 ```ts
 export async function registerRepo(repo: string): Promise<void>
@@ -266,7 +269,7 @@ Registers `repo` (a primary checkout): its registration file, empty.
 
 <a id="interface-releasesDir"></a>
 
-**`releasesDir`** · `packages/agent-factory/src/base/settings.ts:251-253` · function · ×2 files · ×14 uses
+**`releasesDir`** · `packages/agent-factory/src/base/settings.ts:256-258` · function · ×2 files · ×14 uses
 
 ```ts
 export function releasesDir(): string
@@ -276,7 +279,7 @@ The factory's releases (`src/release.ts`): its link `current` names the commit e
 
 <a id="interface-roleModel"></a>
 
-**`roleModel`** · `packages/agent-factory/src/base/settings.ts:349-351` · function · ×2 files · ×3 uses
+**`roleModel`** · `packages/agent-factory/src/base/settings.ts:354-356` · function · ×2 files · ×3 uses
 
 ```ts
 export function roleModel(settings: ModelSettings, role: ModelRole, tier?: Tier): string
@@ -286,7 +289,7 @@ The model `role` runs on: the model of its `roleTier`.
 
 <a id="interface-taskCoderTier"></a>
 
-**`taskCoderTier`** · `packages/agent-factory/src/base/settings.ts:360-365` · function · ×2 files · ×2 uses
+**`taskCoderTier`** · `packages/agent-factory/src/base/settings.ts:365-370` · function · ×2 files · ×2 uses
 
 ```ts
 export function taskCoderTier(settings: ModelSettings, role: TaskRole, tier?: Tier): Tier
@@ -362,7 +365,7 @@ export function checkSettings(raw: unknown, name = "settings"): StoredSettings
 
 <a id="interface-coderModels"></a>
 
-**`coderModels`** · `packages/agent-factory/src/base/settings.ts:355-357` · function · ×1 files · ×2 uses
+**`coderModels`** · `packages/agent-factory/src/base/settings.ts:360-362` · function · ×1 files · ×2 uses
 
 ```ts
 export function coderModels(settings: ModelSettings, specs: readonly { key: string; model?: Tier }[]): Record<string, string>
@@ -372,7 +375,7 @@ The coder models of a wave's `specs`, by task; a task's tier the coder has not i
 
 <a id="interface-committedSettings"></a>
 
-**`committedSettings`** · `packages/agent-factory/src/base/settings.ts:299-314` · function · ×1 files · ×1 uses
+**`committedSettings`** · `packages/agent-factory/src/base/settings.ts:304-319` · function · ×1 files · ×1 uses
 
 ```ts
 export async function committedSettings(repo: string): Promise<CommittedSettings>
@@ -383,7 +386,7 @@ file or the section. Throws `invalid` naming the key when the committed file is 
 
 <a id="interface-linkTarget"></a>
 
-**`linkTarget`** · `packages/agent-factory/src/base/settings.ts:256` · constant · ×1 files · ×3 uses
+**`linkTarget`** · `packages/agent-factory/src/base/settings.ts:261` · constant · ×1 files · ×3 uses
 
 ```ts
 export const linkTarget
@@ -420,7 +423,7 @@ export interface AgentConfig
 
 <a id="interface-CommittedSettings"></a>
 
-**`CommittedSettings`** · `packages/agent-factory/src/base/settings.ts:293` · type · ×0 files · ×0 uses
+**`CommittedSettings`** · `packages/agent-factory/src/base/settings.ts:298` · type · ×0 files · ×0 uses
 
 ```ts
 export type CommittedSettings

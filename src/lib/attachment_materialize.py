@@ -50,11 +50,34 @@ def _library_pdf_sha256(assets: AssetStore, name: str) -> str | None:
     return None if stored is None else stored.sha256
 
 
+def is_library_pdf(assets: AssetStore, name: str, content: bytes) -> bool:
+    """Whether the library's extraction of *name* belongs to *content*: its PDF is the same file, or was never stored."""
+    return _library_pdf_sha256(assets, name) in {None, hashlib.sha256(content).hexdigest()}
+
+
 def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> None:
-    """Make the library copy of the PDF *name* equal *content*, dropping its cached extraction when it changed, so the next `materialize` re-extracts."""
-    if _library_pdf_sha256(assets, name) == hashlib.sha256(content).hexdigest():
-        return
+    """`replace_library_pdf`, skipped when the library copy already equals *content*."""
+    if _library_pdf_sha256(assets, name) != hashlib.sha256(content).hexdigest():
+        replace_library_pdf(assets, name, content)
+
+
+def replace_library_pdf(assets: AssetStore, name: str, content: bytes) -> None:
+    """Store and mirror the PDF *name*, dropping its cached extraction when *content* changed.
+
+    - The next `materialize` then extracts it again
+    - The extraction goes first: an interruption costs a new extraction, never leaves old text beside the new PDF
+    - And once more afterwards: a parse of the old PDF may have stored its text until the new one was in place
+    """
+    changed = _library_pdf_sha256(assets, name) != hashlib.sha256(content).hexdigest()
+    if changed:
+        _drop_extraction(assets, name)
     store_library_pdf(assets, name, content)
+    if changed:
+        _drop_extraction(assets, name)
+
+
+def _drop_extraction(assets: AssetStore, name: str) -> None:
+    """Delete the cached markdown and images of the library PDF *name*."""
     images = assets.list(f"{library_images_prefix(pdf_stem(name))}/")
     for key in (library_markdown(pdf_stem(name)), *(image.logical_path for image in images)):
         assets.delete(key)
@@ -95,9 +118,11 @@ def restore_library_image(assets: AssetStore, logical_path: str) -> Asset | None
 def _store_extraction(
     assets: AssetStore, name: str, content: bytes, on_markdown: OnMarkdown | None, stem: str, md_path: Path, images_dir: Path
 ) -> None:
-    """Persist a background parse of *content*, unless the library copy of the PDF *name* changed meanwhile, then hand its markdown to *on_markdown*."""
-    stored = _library_pdf_sha256(assets, name)
-    if stored is not None and stored != hashlib.sha256(content).hexdigest():
+    """Persist a background parse of *content* and hand its markdown to *on_markdown*.
+
+    Dropped when the library copy of the PDF *name* changed meanwhile.
+    """
+    if not is_library_pdf(assets, name, content):
         log.info("Discarding extraction of %s: the PDF changed meanwhile", name)
         return
     store_library_output(assets, stem, md_path, images_dir)
@@ -113,7 +138,9 @@ def cached_markdown(assets: AssetStore, name: str) -> str | None:
         return None
 
 
-def materialize(name: str, content: bytes, assets: AssetStore, *, enqueue_on_miss: bool = True, on_markdown: OnMarkdown | None = None) -> str | None:
+def materialize(
+    name: str, content: bytes, assets: AssetStore, *, enqueue_on_miss: bool = True, on_markdown: OnMarkdown | None = None
+) -> str | None:
     """This user's cached MinerU markdown for the PDF *name*, or None on a cache miss.
 
     - A miss queues background extraction unless *enqueue_on_miss* is False (for callers that parse synchronously)

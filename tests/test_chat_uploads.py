@@ -1,4 +1,11 @@
+import asyncio
+from pathlib import Path
+
+import pytest
+
+from lib import attachments
 from lib.attachments import ChatUploads
+from lib.storage_namespace import library_markdown
 from tests.fakes import MemoryAssetStore
 
 
@@ -18,3 +25,86 @@ def test_overwritten_image_and_deduplicated_text_keep_their_names() -> None:
 
     assert uploads.store("plan.jpg", b"px", "image/jpeg", overwrite=True).name == "plan.jpg"
     assert [uploads.store("notes.txt", b"a", "text/plain", overwrite=False).name for _ in range(2)] == ["notes.txt", "notes (1).txt"]
+
+
+def test_a_replaced_pdf_loses_the_text_of_the_old_one() -> None:
+    assets = MemoryAssetStore()
+    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
+    uploads.store("paper.pdf", b"old", "application/pdf", overwrite=False)
+    assets.write("mineru_markdown", library_markdown("paper"), b"old text")
+    assert asyncio.run(uploads.parse(["paper.pdf"]))[0].parsedMd == "old text"
+
+    ChatUploads(assets, "chat-2").store("paper.pdf", b"old", "application/pdf", overwrite=False)  # type: ignore[arg-type]
+    assert assets.stat(library_markdown("paper")) is not None
+
+    uploads.store("paper.pdf", b"new", "application/pdf", overwrite=True)
+    assert not [asset for asset in assets.list() if asset.content == b"old text"]
+
+
+def test_a_users_markdown_survives_uploading_a_pdf_of_the_same_stem() -> None:
+    assets = MemoryAssetStore()
+    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
+    uploads.store("paper.md", b"my notes", "text/markdown", overwrite=False)
+
+    uploads.store("paper.pdf", b"pdf", "application/pdf", overwrite=False)
+
+    assert [asset for asset in assets.list() if asset.content == b"my notes"]
+
+
+def test_a_parse_never_leaves_its_text_to_another_pdf_of_the_same_name(monkeypatch) -> None:
+    assets = MemoryAssetStore()
+    old, new = ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")  # type: ignore[arg-type]
+    during_parse = [lambda: new.store("paper.pdf", b"NEW", "application/pdf", overwrite=False)]
+
+    async def parse_pdf(pdf: Path, output_dir: Path) -> tuple[Path, Path]:
+        while during_parse:
+            during_parse.pop()()
+        output_dir.mkdir(parents=True, exist_ok=True)
+        markdown = output_dir / "paper.md"
+        markdown.write_bytes(b"text of " + pdf.read_bytes())
+        return markdown, output_dir / "images"
+
+    monkeypatch.setattr(attachments, "parse_pdf", parse_pdf)
+    old.store("paper.pdf", b"OLD", "application/pdf", overwrite=False)
+
+    def text(uploads: ChatUploads) -> str | None:
+        return asyncio.run(uploads.parse(["paper.pdf"]))[0].parsedMd
+
+    # The second upload arrives while the first is parsed, then the first is sent again with the second's text cached.
+    assert [text(old), text(new), text(old)] == ["text of OLD", "text of NEW", "text of OLD"]
+
+
+def test_text_of_the_old_pdf_stored_while_it_is_replaced_does_not_stay(monkeypatch) -> None:
+    assets = MemoryAssetStore()
+    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
+    uploads.store("paper.pdf", b"old", "application/pdf", overwrite=False)
+    write = assets.write
+
+    def write_after_a_late_parse(kind: str, logical_path: str, content: bytes, **options):
+        if kind == "pdf":
+            write("mineru_markdown", library_markdown("paper"), b"old text")
+        return write(kind, logical_path, content, **options)
+
+    monkeypatch.setattr(assets, "write", write_after_a_late_parse)
+    uploads.store("paper.pdf", b"new", "application/pdf", overwrite=True)
+
+    assert assets.stat(library_markdown("paper")) is None
+
+
+def test_a_failed_replacement_leaves_no_text_of_the_old_pdf(monkeypatch) -> None:
+    assets = MemoryAssetStore()
+    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
+    uploads.store("paper.pdf", b"old", "application/pdf", overwrite=False)
+    assets.write("mineru_markdown", library_markdown("paper"), b"old text")
+    asyncio.run(uploads.parse(["paper.pdf"]))
+
+    def fail(*_: object) -> None:
+        raise OSError("library unavailable")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(attachments, "replace_library_pdf", fail)
+        with pytest.raises(OSError, match="library unavailable"):
+            uploads.store("paper.pdf", b"new", "application/pdf", overwrite=True)
+    uploads.store("paper.pdf", b"new", "application/pdf", overwrite=True)
+
+    assert not [asset for asset in assets.list() if asset.content == b"old text"]

@@ -1,4 +1,4 @@
-Generated from 27160813 on 2026-12-23 with /repomix.
+Refreshed from fac155f2 on 2026-12-24 with /repomix.
 
 # System overview
 
@@ -20,18 +20,19 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Canvas | An infinite drawing surface with ink, notes, pages, images and document windows |
 | Architecture workspace | A project's LikeC4 model, edited as diagrams or as `.c4` source |
 | Workbench | One file or LaTeX project as Neovim, rendered view and agent chat side by side |
-| Factory task, wave | A task is a coding run the factory drives through checks, review and merge. A wave is a set of tasks merged as a whole |
+| Factory task, wave | A task is a coding run the factory drives through checks and merge. A wave is a set of tasks reviewed and merged as a whole |
 | Decision | A question an agent asks you, or a choice it made for you that you can overrule |
 | Memory | Durable facts about you in a topic tree that coding threads read and extend |
 | Share link | A secret address that gives its holder one stored resource |
-| Host access | The permission to run code on the machine. Threads, factory, workbench, notebooks, Neovim and the shell need it |
+| Plugin | A page with actions of its own for one project, used by you and by the project's agents |
+| Host access | The permission to run code on the machine. Threads, factory, plugins, workbench, notebooks, Neovim and the shell need it |
 
 ## Running it
 
-- Needs Linux with Bash, Python 3.12 or 3.13, `uv`, and Docker with Compose. `./run.sh` installs the rest and starts everything; the first run is large because of the local PDF parser.
+- Needs Linux with Bash, Python 3.12 or 3.13, `uv`, `bun`, Pi, and Docker with Compose. `./run.sh` installs the packages and starts everything. The local PDF parser downloads its models, about 2 GB.
 - Missing database credentials: setup asks before it creates a database. For an existing one, restore its password instead.
-- Provider logins and keys come from Pi. Other secrets go into `~/.secrets`, options into `~/.config/gigachad-bot/env`.
-- Without Pi, chats have no models either: every model call goes through genai-host.
+- Provider logins and keys come from Pi, for Anthropic chats from OMP when it is installed. Other secrets go into `~/.secrets`, options into `~/.config/gigachad-bot/env`.
+- Without Pi, chats have no models either: every chat model is reached through genai-host.
 - Production is a separate setup: [deployment](deployment.md).
 
 | Client | For |
@@ -46,8 +47,8 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Branch from any message and merge a branch back. Editing a question removes the later turns and asks again.
 - Attach uploads, mounted files, documents, drawings and diagrams, and switch attachments off without deleting them.
 - Tools are enabled per chat: web search, deep research, diagrams, mind maps, plots and a sandboxed workspace agent. An unavailable service says so and is never replaced silently.
-- Renaming a project or file updates every reference, and open tabs follow on all devices. A name in use is refused.
-- Deleting something also deletes what was derived from it, once nothing else uses it. There is a short undo; mounted files are never deleted.
+- Renaming a project or file updates every reference. Open tabs follow a file rename on all devices, a project rename only on the device that made it. A name in use is refused.
+- Deleting something also deletes what was derived from it, once nothing else uses it. There is a short undo. Mounted files and text extracted from PDFs are never deleted.
 - Dictate into a composer: the host transcribes the recording.
 
 ### What an attachment sends later
@@ -57,15 +58,16 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Mounted file or document | Its current text |
 | Missing file | Its last known text, read-only |
 | Referenced PDF | Its extracted text; right after a change possibly still the old one |
-| Pasted image, drawing, canvas or diagram | The snapshot; attach again for changes |
+| Pasted image, drawing or canvas picture | Nothing: it goes only with its own message, unless you switch it on again |
+| Architecture | The snapshot as text; attach again for changes |
 
 ## Coding threads
 
 1. Open a Pi tab, or choose a folder in an empty chat, and write the task.
-2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree nobody else edits, started from the branch picked in the composer.
+2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree started from the branch picked in the composer. New commits of that branch are merged into it while you work.
 3. Watch the run: tool calls, subagents, the agent's browser, its factory waves.
 4. Look at the diff and the live preview, which reloads as the agent edits.
-5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. **Merge now** skips review and tests.
+5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. A message before that delays the merge, and an objection stops it. **Merge now** skips review and tests.
 6. Keep writing in the same thread after the merge: it goes on in a fresh workspace.
 
 - While the agent runs you can steer it, hold a follow-up until the turn ends, or interrupt.
@@ -84,10 +86,10 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 1. Open a repository's factory board. Without a `factory.yaml` it offers a draft to save.
 2. Create a task, or let a supervisor thread brainstorm, plan and start a wave.
 3. Follow the board: working, merging, finished, and what waits for you.
-4. Comment on lines of the diff to start another round, or approve, answer, retry, cancel.
+4. Comment on lines of the diff to start another round, or answer its question, retry, cancel or delete it.
 5. Start a preview of the task's code when the repository defines one.
 
-- Decisions of all agents arrive in one inbox. "Decided for you" lists what they chose on your behalf, with the option to overrule.
+- The factory panel's Decide list holds what needs you: open questions of a plan, plans to approve, decisions agents ask for. "Decided for you" lists what they chose on your behalf, with the option to overrule.
 - The factory panel beside a thread shows its waves, plan, documents and analytics.
 - Deleting a merged task reverts its commit. A conflicting revert refuses the delete.
 - The checks and review rules come from the target branch, so a coder cannot change them for its own task.
@@ -98,24 +100,24 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - Text, PDFs, images, notebooks, canvases and diagrams open in a fitting view. All views follow changes on disk live.
 - PDFs can be annotated. Annotations belong to the content: copies share them, a changed file starts fresh.
 - Ask about a PDF or a selected passage in a side chat.
-- An uploaded PDF is converted to Markdown in the background. Two PDFs with the same name replace each other in the library.
+- A PDF attached from a mount or added to a project is converted to Markdown in the background, one uploaded into a chat when you send. Two PDFs with the same name replace each other in the library.
 - Notebooks run on a kernel of a nearby `.venv` or the app's own Python.
 - Review a repository's changes as a diff and leave notes for an agent. Notes stay with their code when lines move.
-- Create, switch and remove worktrees per mount. The main checkout is never switched.
+- Create, switch and remove worktrees per mount. The main checkout is never switched, but a new worktree first updates its base branch.
 
 ## Workbench
 
-- Markdown and LaTeX files open as Neovim, rendered view and agent chat. Without host access or Neovim they open in the regular editor.
+- Markdown and LaTeX files open as Neovim, rendered view and agent chat. That needs host access, Neovim and the "Neovim editor" setting, which is off by default; otherwise they open in the regular editor.
 - A project document moves to disk the first time, so the agent can edit it. Mounted files stay where they are.
 - Edits by an agent or another device merge into your unsaved text. On the same lines the incoming text wins without notice: save before an agent edits lines you are changing.
 - LaTeX rebuilds on every change and keeps the last good PDF when a build fails. Double-click the PDF to jump to the source.
-- A LaTeX project is a folder with one root document, and it has one chat.
+- A LaTeX project is a folder. Each root document in it builds on its own, and all its files share their chats.
 - Presentations start from a template set. Add slides from its primitives, then present with a presenter and an audience window.
 
 ## Canvas and architecture
 
 - Draw, write, and place pages, images, PDFs, documents and diagrams on a canvas. Saved canvases synchronize live between devices.
-- Capture a region for a chat, or export page frames as a PDF. Exports leave out the contents of live windows.
+- Capture a region for a chat. Captures show PDF pages but leave out the contents of other live windows.
 - Share a canvas by link: holders edit it with you until you revoke it.
 - Edit a project's architecture in the diagram or in its `.c4` sources. Invalid edits are refused with file and line.
 - Removing an element from a view keeps it in the model; deleting it from the model removes it everywhere.
@@ -131,4 +133,4 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - A reference is not a backup: when the file is gone, only its last text remains.
 - Unsaved text in Neovim is lost when the tab closes or the connection drops.
 - Mounting a folder makes everything in it readable, secrets included.
-- Services fail independently and visibly: no failure is shown as an empty success.
+- A failed service is shown as failed, never as an empty result. The backend and its diagram, notebook and plugin services stop and restart together.
