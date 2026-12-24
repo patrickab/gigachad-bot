@@ -1,13 +1,13 @@
 # `src/frontend/features/chat/useChatPicker.ts`
 
-Loads the chat picker's data: all saved chats of the login and search hits in their content.
+Loads the chat picker's data: the login's listed chats and search hits in their content.
 
 Consumes:
 - The backend's chat listing and full-text chat search
 
 Provides:
-- The list of all chats, read once per mount
-- Up to 20 content hits for a query, read once typing pauses
+- The chats the backend lists (files and folders whose name starts with `_` are left out), read once per mount
+- Up to 20 chats whose content holds a query, each with its matches, read once typing pauses
 
 Invariants:
 - Queries are cut to 200 characters, the longest the backend searches for

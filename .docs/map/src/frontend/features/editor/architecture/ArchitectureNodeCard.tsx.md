@@ -4,7 +4,7 @@ One element card of the architecture diagram: hand-drawn box with editable title
 
 Consumes:
 - Its node's data, which carries the change and remove callbacks of the surface
-- The stylesheet rule that keeps card content inert until the card is selected, so a first click selects it
+- The stylesheet rule that keeps card content inert to the pointer until the card is selected or holds focus, so a first click selects it; the keyboard still reaches the content
 
 Provides:
 - Title, bullet, kind and size edits as patches; a resize reports its position relative to the parent node
@@ -17,7 +17,7 @@ Invariants:
 Facts:
 - A card that frames others hides its bullets, since its body is where the children sit; they stay editable as text
 - The kind cannot be changed on an untitled draft
-- Resizes are snapped by edges, not by size, so both the position and the far edge land on the grid
+- Resizes are snapped by edges, not by size, so both the position and the far edge land on the grid, which for a nested card starts at its parent's corner
 - The bullet area is focusable so a click in it keeps focus inside the card instead of committing the text
 
 ## Directory

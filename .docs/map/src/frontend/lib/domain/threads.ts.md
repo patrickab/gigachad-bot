@@ -83,12 +83,12 @@ Facts:
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:170` |
 | [`OutgoingImage`](#interface-OutgoingImage) | type | ×7 | ×10 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:359` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×7 | ×7 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:237` |
-| [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×8 |  | `src/frontend/lib/domain/threads.ts:24` |
+| [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×6 |  | `src/frontend/lib/domain/threads.ts:24` |
 | [`Harness`](#interface-Harness) | type | ×6 | ×8 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:63` |
 | [`ThreadImage`](#interface-ThreadImage) | interface | ×6 | ×9 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:251-254` |
 | [`NestedToolCall`](#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:267-275` |
 | [`PendingMessage`](#interface-PendingMessage) | type | ×5 | ×7 | A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet. | `src/frontend/lib/domain/threads.ts:167` |
-| [`ThreadId`](#interface-ThreadId) | type | ×5 | ×48 |  | `src/frontend/lib/domain/threads.ts:22` |
+| [`ThreadId`](#interface-ThreadId) | type | ×5 | ×47 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`UiPart`](#interface-UiPart) | type | ×5 | ×15 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:332` |
 | [`Checkpoint`](#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:190` |
 | [`OpenSecretRequest`](#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:392` |
@@ -240,7 +240,7 @@ A waiting message taken off the queue, to change and send again.
 
 <a id="interface-CheckpointId"></a>
 
-**`CheckpointId`** · `src/frontend/lib/domain/threads.ts:24` · type · ×6 files · ×8 uses
+**`CheckpointId`** · `src/frontend/lib/domain/threads.ts:24` · type · ×6 files · ×6 uses
 
 ```ts
 export type CheckpointId
@@ -288,7 +288,7 @@ A message sent as `steer` or `queue` (a follow-up) that the harness has not read
 
 <a id="interface-ThreadId"></a>
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×5 files · ×48 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×5 files · ×47 uses
 
 ```ts
 export type ThreadId

@@ -1,3 +1,4 @@
+// The sidebar's usage section with the app shell's poll: which quota window leads a row, and refreshing by hand.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
@@ -19,8 +20,8 @@ const reports: ProviderUsageReport[] = [
   { provider: "ollama", account: null, no_limits: true, windows: [] },
 ]
 
-/** The app shell's poll beside `sidebars` usage sections, one per tab. */
-const renderApp = (sidebars = 1) => render(<><ProviderUsagePoll />{Array.from({ length: sidebars }, (_, index) => <ProviderUsage key={index} />)}</>)
+/** The app shell's poll beside the sidebar's usage section. */
+const renderApp = () => render(<><ProviderUsagePoll /><ProviderUsage /></>)
 
 beforeEach(() => {
   const stored = new Map<string, string>()

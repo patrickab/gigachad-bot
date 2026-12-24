@@ -2,7 +2,7 @@
 
 Attaching images to a factory request or message: picking, pasting, listing and sending them
 
-The factory takes text only, so images are stored on the host and their paths appended to the text for the coder to open. Used by the new-task dialog and the message box to a running task.
+The factory takes text only, so images are stored on the host and their paths appended to the text for the coder to open. Used by the new-task dialog and the message box to a task, running or resting.
 
 Consumes:
 - The backend's factory image upload, which answers with the stored path

@@ -21,7 +21,7 @@ State:
 - Query, hovered row, mounts and the unfolded state of unused folders live in the component only; mounts are read again on every opening
 
 Facts:
-- Any listed folder can be picked, also one Pi cannot start in (a mount outside ~/git); the caller must refuse it
+- Any listed folder can be picked: neither the picker nor the chat tab that takes the choice checks whether a thread can start there; a refused start shows as an error in the new thread's tab
 - A session in a worktree counts as use of the checkout the worktree belongs to
 - Folders without a session hide behind a chevron row, but a search covers them too
 - Row ages are measured from the last time the mount read settled, not from a running clock

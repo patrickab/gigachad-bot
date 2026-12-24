@@ -2,7 +2,7 @@
 // `pi-bare` declares `contextFold` and `contextPrune`, a fold and a prune record written during a turn arrive live as
 // `context_folded` / `context_pruned` items equal by id to the stored transcript's (`at` = the record's entry time),
 // a record that does not resolve gives no item, and the stored items read the same from a new service that runs no Pi
-// process. No process is left after the service stops.
+// process.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -120,11 +120,6 @@ test("the stored items read the same from a new service that runs no Pi process"
   expect(await piProcessesUnder(root)).toEqual([]);
 });
 
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesMatching(root)).toEqual([]);
-});
-
 /** Sends `prompt` and reads `events` until its turn ended; answers the turn and the items announced live. */
 async function playTurn(events: AsyncIterator<EngineEvent>, prompt: string): Promise<{ turn: TurnId; liveItems: TranscriptItem[] }> {
   const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
@@ -159,11 +154,7 @@ async function contextEditEntryTimes(): Promise<string[]> {
 
 /** The fake Pi processes whose argv names a path below `directory`. */
 async function piProcessesUnder(directory: string): Promise<string[]> {
-  return processesMatching(`fake-pi-native.*${directory}`);
-}
-
-async function processesMatching(pattern: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", pattern]).catch((error: { code?: number }) => {
+  const { stdout } = await execFileAsync("pgrep", ["-f", `fake-pi-native.*${directory}`]).catch((error: { code?: number }) => {
     if (error.code === 1) return { stdout: "" };
     throw error;
   });

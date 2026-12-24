@@ -3,7 +3,7 @@
 // - In the bare `ThreadTranscript` a settled turn still follows every change that concerns it
 // - Text is counted where it renders (`LaTeXMarkdown`)
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { Profiler, type ComponentProps } from "react"
+import type { ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Harness, TranscriptItem } from "@/lib/domain/threads"
 import { liveThread, type ThreadItem, type Transcript } from "@/lib/client"
@@ -11,12 +11,10 @@ import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
 import { ThreadTranscript } from "../ThreadTranscript"
-import { assistantItem, backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { assistantItem, backend, type FakeSocket, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
-const { renders, durations, stable } = vi.hoisted(() => ({
+const { renders, stable } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
-  /** Summed `actualDuration` per `<Profiler>` id, while `durations.measuring` */
-  durations: { measuring: false, ms: new Map<string, number>() },
   // Stable identities, like the real providers'
   stable: {
     enabledTools: { enabledTools: [], toggleTool: () => {} },
@@ -25,9 +23,6 @@ const { renders, durations, stable } = vi.hoisted(() => ({
   },
 }))
 const count = vi.hoisted(() => (key: string) => { renders.set(key, (renders.get(key) ?? 0) + 1) })
-const profile = vi.hoisted(() => (id: string, _phase: string, actualDuration: number) => {
-  if (durations.measuring) durations.ms.set(id, (durations.ms.get(id) ?? 0) + actualDuration)
-})
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => {
     count(content)
@@ -50,26 +45,14 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
 }))
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {}, useRevealPanelTab: () => () => {} }))
 
-// The top bar and the composer, counted and profiled around the real components. Pi's top bar renders into the bar's slots through portals
-vi.mock("../PiTopBar", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../PiTopBar")>()
-  const { Profiler } = await import("react")
-  return { ...actual, PiTopBar: (props: ComponentProps<typeof actual.PiTopBar>) => <Profiler id="bar" onRender={profile}><actual.PiTopBar {...props} /></Profiler> }
-})
+// The top bar's model dropdown and the composer, counted around the real components
 vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/settings/ModelDropdown")>()
   return { ...actual, ModelDropdown: (props: ComponentProps<typeof actual.ModelDropdown>) => { count("ModelDropdown"); return <actual.ModelDropdown {...props} /> } }
 })
 vi.mock("../PiComposer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../PiComposer")>()
-  const { Profiler } = await import("react")
-  return {
-    ...actual,
-    PiComposer: (props: ComponentProps<typeof actual.PiComposer>) => {
-      count("PiComposer")
-      return <Profiler id="composer" onRender={profile}><actual.PiComposer {...props} /></Profiler>
-    },
-  }
+  return { ...actual, PiComposer: (props: ComponentProps<typeof actual.PiComposer>) => { count("PiComposer"); return <actual.PiComposer {...props} /> } }
 })
 
 beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
@@ -116,9 +99,7 @@ async function streamingTab(threadId: string) {
   const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")), brainstorm: null }
   const tabWhile = (isActive: boolean) => (
     <TabContext.Provider value={{ ...tabValue, isActive }}>
-      <Profiler id="tab" onRender={profile}>
-        <PiTab view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={modelProps} slots={slots} />
-      </Profiler>
+      <PiTab view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={modelProps} slots={slots} />
     </TabContext.Provider>
   )
   const { rerender } = render(tabWhile(true))
@@ -135,20 +116,49 @@ function toolOutputOf(threadId: string, callId: string): string | undefined {
   return call?.kind === "toolCall" ? call.result?.content : undefined
 }
 
-/** Renders of the top bar's model dropdown and of the composer while `step` runs `STREAMED_FRAMES` times (one socket frame each), logged with their share of render time. */
-async function barAndComposerRenders(label: string, step: () => Promise<void>) {
+/** Sends the next frame of a stream and waits until it arrived. */
+type StreamStep = () => Promise<void>
+
+/** Text deltas that grow the live turn's answer. */
+function deltaStream(thread: FakeSocket, threadId: string): StreamStep {
+  let answer = ""
+  return async () => {
+    answer += "b"
+    thread.emit(threadId, { type: "item.updated", item: assistantItem("a-live", "t-live", answer) })
+    await waitFor(() => expect(renders.get(answer)).toBeGreaterThan(0))
+  }
+}
+
+/** Outputs of a tool call, which it starts in the live turn. */
+function toolOutputStream(thread: FakeSocket, threadId: string): StreamStep {
+  thread.emit(threadId, { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
+  let line = 0
+  return async () => {
+    const output = `line ${++line}`
+    thread.emit(threadId, { type: "item.updated", item: { id: "bash-1:result", turn: "t-live", at: "", type: "tool_result", callId: "bash-1", output, isError: false } })
+    await waitFor(() => expect(toolOutputOf(threadId, "bash-1")).toBe(output))
+    await act(async () => {})
+  }
+}
+
+/** `toolOutputStream` with the tool call opened, each step waiting until its output shows. */
+async function shownToolOutputStream(thread: FakeSocket, threadId: string): Promise<StreamStep> {
+  const sendOutput = toolOutputStream(thread, threadId)
+  fireEvent.click(await screen.findByRole("button", { name: /Shell.*make/ }))
+  return async () => {
+    await sendOutput()
+    await waitFor(() => expect(document.querySelector(".pi-tool-call-output")?.textContent).toBe(toolOutputOf(threadId, "bash-1")))
+  }
+}
+
+/** Renders of the top bar's model dropdown and of the composer while `step` runs `STREAMED_FRAMES` times (one socket frame each). */
+async function barAndComposerRenders(step: StreamStep) {
   await step()
   await step()
   const watched = ["ModelDropdown", "PiComposer"] as const
   const before = Object.fromEntries(watched.map((key) => [key, renders.get(key) ?? 0]))
-  durations.ms.clear()
-  durations.measuring = true
   for (let index = 0; index < STREAMED_FRAMES; index++) await step()
-  durations.measuring = false
-  const counts = Object.fromEntries(watched.map((key) => [key, (renders.get(key) ?? 0) - before[key]]))
-  const { bar = 0, composer = 0, tab: total = 0 } = Object.fromEntries(durations.ms)
-  console.info(`pi, ${STREAMED_FRAMES} ${label} frames: ${JSON.stringify(counts)}; bar ${(100 * bar / total).toFixed(1)}%, composer ${(100 * composer / total).toFixed(1)}% of ${total.toFixed(0)} ms`)
-  return counts
+  return Object.fromEntries(watched.map((key) => [key, (renders.get(key) ?? 0) - before[key]]))
 }
 
 /** Renders so far of the settled turns' texts, by text. */
@@ -168,16 +178,14 @@ describe("a Pi tab while its answer streams", () => {
     document.body.replaceChildren()
   })
 
-  it("renders neither the top bar nor the composer per delta frame (measure)", async () => {
-    const { thread } = await streamingTab("t-delta")
-    let answer = ""
-    const counts = await barAndComposerRenders("delta", async () => {
-      answer += "b"
-      thread.emit("t-delta", { type: "item.updated", item: assistantItem("a-live", "t-live", answer) })
-      await waitFor(() => expect(renders.get(answer)).toBeGreaterThan(0))
-    })
-    // The view reads its chrome through selectors: a text frame renders the transcript only
-    expect(counts).toEqual({ ModelDropdown: 0, PiComposer: 0 })
+  it.each([
+    { frame: "delta", startStream: deltaStream },
+    { frame: "tool-output", startStream: toolOutputStream },
+  ])("renders neither the top bar nor the composer per $frame frame", async ({ frame, startStream }) => {
+    const threadId = `t-chrome-${frame}`
+    const { thread } = await streamingTab(threadId)
+    // The view reads its chrome through selectors: a streamed frame renders the transcript only
+    expect(await barAndComposerRenders(startStream(thread, threadId))).toEqual({ ModelDropdown: 0, PiComposer: 0 })
   })
 
   it("renders no turn per delta in a hidden tab, and the current transcript once shown", async () => {
@@ -201,43 +209,16 @@ describe("a Pi tab while its answer streams", () => {
     expect(renders.get(answer)).toBeGreaterThan(0)
   })
 
-  it("renders neither the top bar nor the composer per tool-output frame (measure)", async () => {
-    const { thread } = await streamingTab("t-tool")
-    thread.emit("t-tool", { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
-    let line = 0
-    const counts = await barAndComposerRenders("tool-output", async () => {
-      const output = `line ${++line}`
-      thread.emit("t-tool", { type: "item.updated", item: { id: "bash-1:result", turn: "t-live", at: "", type: "tool_result", callId: "bash-1", output, isError: false } })
-      await waitFor(() => expect(toolOutputOf("t-tool", "bash-1")).toBe(output))
-      await act(async () => {})
-    })
-    expect(counts).toEqual({ ModelDropdown: 0, PiComposer: 0 })
-  })
-
-  it("renders no settled turn per delta frame, open or collapsed", async () => {
-    const { thread } = await streamingTab("t-settled-delta")
+  it.each([
+    { frame: "delta", startStream: deltaStream },
+    { frame: "tool-output", startStream: shownToolOutputStream },
+  ])("renders no settled turn per $frame frame, open or collapsed", async ({ frame, startStream }) => {
+    const threadId = `t-settled-${frame}`
+    const { thread } = await streamingTab(threadId)
     fireEvent.click(screen.getByRole("button", { name: "Prompt 2" }))
+    const step = await startStream(thread, threadId)
     const before = settledTurnRenders()
-    let answer = ""
-    for (let frame = 0; frame < STREAMED_FRAMES; frame++) {
-      answer += "b"
-      thread.emit("t-settled-delta", { type: "item.updated", item: assistantItem("a-live", "t-live", answer) })
-      await waitFor(() => expect(renders.get(answer)).toBeGreaterThan(0))
-    }
-    expect(settledTurnRenders()).toEqual(before)
-  })
-
-  it("renders no settled turn per tool-output frame, open or collapsed", async () => {
-    const { thread } = await streamingTab("t-settled-tool")
-    fireEvent.click(screen.getByRole("button", { name: "Prompt 2" }))
-    thread.emit("t-settled-tool", { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
-    fireEvent.click(await screen.findByRole("button", { name: /Shell.*make/ }))
-    const before = settledTurnRenders()
-    for (let frame = 0; frame < STREAMED_FRAMES; frame++) {
-      const output = `output ${frame}`
-      thread.emit("t-settled-tool", { type: "item.updated", item: { id: "bash-1:result", turn: "t-live", at: "", type: "tool_result", callId: "bash-1", output, isError: false } })
-      await waitFor(() => expect(document.querySelector(".pi-tool-call-output")?.textContent).toBe(output))
-    }
+    for (let index = 0; index < STREAMED_FRAMES; index++) await step()
     expect(settledTurnRenders()).toEqual(before)
   })
 })

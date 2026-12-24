@@ -334,6 +334,5 @@ test("factoryTree shows a session's brainstorm as one closed first row of its re
   const shownNames = new Set(rows.map((row) => row.name));
   const liveIds = Object.values(brainstorm.logs).flatMap((brainstormLog) => brainstormLog.items.map((brainstormItem) => brainstormItem.id));
   expect(liveIds.filter((id) => !shownNames.has(id))).toEqual([]);
-  expect(rows.some((row) => (row.kind as string) === "brainstorm-group")).toBe(false);
   expect(treeRows(factoryTree(empty, NOW)).some((row) => row.kind === "brainstorm")).toBe(false);
 });

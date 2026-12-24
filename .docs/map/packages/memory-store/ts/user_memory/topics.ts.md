@@ -37,7 +37,6 @@ Facts:
 - [`packages/memory-store/ts/user_memory/edit.ts`](edit.ts.md)
 - [`packages/memory-store/ts/user_memory/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/user_memory/lines.ts`](lines.ts.md)
-- [`packages/memory-store/ts/user_memory/pages.ts`](pages.ts.md)
 - [`packages/memory-store/ts/user_memory/prompt.ts`](prompt.ts.md)
 - [`packages/memory-store/ts/user_memory/tools.ts`](tools.ts.md)
 
@@ -45,16 +44,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserMemoryOptions`](#interface-UserMemoryOptions) | type | ×5 | ×6 | The memory-store root; same meaning and default as `StoreOptions`. | `packages/memory-store/ts/user_memory/topics.ts:27` |
-| [`readTopic`](#interface-readTopic) | function | ×4 | ×5 |  | `packages/memory-store/ts/user_memory/topics.ts:199-204` |
-| [`topicTree`](#interface-topicTree) | function | ×4 | ×5 | The children of `path` (the top level without it), all levels below. | `packages/memory-store/ts/user_memory/topics.ts:190-197` |
+| [`UserMemoryOptions`](#interface-UserMemoryOptions) | type | ×4 | ×3 | The memory-store root; same meaning and default as `StoreOptions`. | `packages/memory-store/ts/user_memory/topics.ts:27` |
 | [`EditResult`](#interface-EditResult) | type | ×3 | ×4 |  | `packages/memory-store/ts/user_memory/topics.ts:45` |
-| [`Topic`](#interface-Topic) | type | ×3 | ×2 | `facts` in the order they were added. | `packages/memory-store/ts/user_memory/topics.ts:33` |
 | [`TopicEdit`](#interface-TopicEdit) | type | ×3 | ×2 |  | `packages/memory-store/ts/user_memory/topics.ts:35-42` |
-| [`TopicFact`](#interface-TopicFact) | type | ×3 | ×2 | `at`, `by` and `why` of the fact's last change. | `packages/memory-store/ts/user_memory/topics.ts:31` |
-| [`TopicNode`](#interface-TopicNode) | type | ×3 | ×8 |  | `packages/memory-store/ts/user_memory/topics.ts:29` |
 | [`UserMemoryError`](#interface-UserMemoryError) | class | ×3 | ×31 |  | `packages/memory-store/ts/user_memory/topics.ts:47-54` |
+| [`readTopic`](#interface-readTopic) | function | ×3 | ×3 |  | `packages/memory-store/ts/user_memory/topics.ts:199-204` |
+| [`topicTree`](#interface-topicTree) | function | ×3 | ×3 | The children of `path` (the top level without it), all levels below. | `packages/memory-store/ts/user_memory/topics.ts:190-197` |
 | [`INBOX`](#interface-INBOX) | constant | ×2 | ×3 | The top-level topic `memory_remember` files a fact under when it names none. | `packages/memory-store/ts/user_memory/topics.ts:59` |
+| [`Topic`](#interface-Topic) | type | ×2 | ×1 | `facts` in the order they were added. | `packages/memory-store/ts/user_memory/topics.ts:33` |
+| [`TopicFact`](#interface-TopicFact) | type | ×2 | ×1 | `at`, `by` and `why` of the fact's last change. | `packages/memory-store/ts/user_memory/topics.ts:31` |
+| [`TopicNode`](#interface-TopicNode) | type | ×2 | ×3 |  | `packages/memory-store/ts/user_memory/topics.ts:29` |
 | [`UserMemoryErrorCode`](#interface-UserMemoryErrorCode) | type | ×2 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:44` |
 | [`INBOX_DESCRIPTOR`](#interface-INBOX_DESCRIPTOR) | constant | ×1 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:60` |
 | [`TopicState`](#interface-TopicState) | type | ×1 | ×4 | A topic's log reduced: what the reads answer, plus what the edits check against. | `packages/memory-store/ts/user_memory/topics.ts:70-82` |
@@ -72,31 +71,13 @@ Facts:
 
 <a id="interface-UserMemoryOptions"></a>
 
-**`UserMemoryOptions`** · `packages/memory-store/ts/user_memory/topics.ts:27` · type · ×5 files · ×6 uses
+**`UserMemoryOptions`** · `packages/memory-store/ts/user_memory/topics.ts:27` · type · ×4 files · ×3 uses
 
 ```ts
 export type UserMemoryOptions
 ```
 
 The memory-store root; same meaning and default as `StoreOptions`.
-
-<a id="interface-readTopic"></a>
-
-**`readTopic`** · `packages/memory-store/ts/user_memory/topics.ts:199-204` · function · ×4 files · ×5 uses
-
-```ts
-export async function readTopic(path: string, options: UserMemoryOptions): Promise<Topic>
-```
-
-<a id="interface-topicTree"></a>
-
-**`topicTree`** · `packages/memory-store/ts/user_memory/topics.ts:190-197` · function · ×4 files · ×5 uses
-
-```ts
-export async function topicTree(path: string | undefined, options: UserMemoryOptions): Promise<TopicNode[]>
-```
-
-The children of `path` (the top level without it), all levels below.
 
 <a id="interface-EditResult"></a>
 
@@ -106,40 +87,12 @@ The children of `path` (the top level without it), all levels below.
 export type EditResult
 ```
 
-<a id="interface-Topic"></a>
-
-**`Topic`** · `packages/memory-store/ts/user_memory/topics.ts:33` · type · ×3 files · ×2 uses
-
-```ts
-export type Topic
-```
-
-`facts` in the order they were added.
-
 <a id="interface-TopicEdit"></a>
 
 **`TopicEdit`** · `packages/memory-store/ts/user_memory/topics.ts:35-42` · type · ×3 files · ×2 uses
 
 ```ts
 export type TopicEdit
-```
-
-<a id="interface-TopicFact"></a>
-
-**`TopicFact`** · `packages/memory-store/ts/user_memory/topics.ts:31` · type · ×3 files · ×2 uses
-
-```ts
-export type TopicFact
-```
-
-`at`, `by` and `why` of the fact's last change.
-
-<a id="interface-TopicNode"></a>
-
-**`TopicNode`** · `packages/memory-store/ts/user_memory/topics.ts:29` · type · ×3 files · ×8 uses
-
-```ts
-export type TopicNode
 ```
 
 <a id="interface-UserMemoryError"></a>
@@ -150,6 +103,24 @@ export type TopicNode
 export class UserMemoryError extends Error
 ```
 
+<a id="interface-readTopic"></a>
+
+**`readTopic`** · `packages/memory-store/ts/user_memory/topics.ts:199-204` · function · ×3 files · ×3 uses
+
+```ts
+export async function readTopic(path: string, options: UserMemoryOptions): Promise<Topic>
+```
+
+<a id="interface-topicTree"></a>
+
+**`topicTree`** · `packages/memory-store/ts/user_memory/topics.ts:190-197` · function · ×3 files · ×3 uses
+
+```ts
+export async function topicTree(path: string | undefined, options: UserMemoryOptions): Promise<TopicNode[]>
+```
+
+The children of `path` (the top level without it), all levels below.
+
 <a id="interface-INBOX"></a>
 
 **`INBOX`** · `packages/memory-store/ts/user_memory/topics.ts:59` · constant · ×2 files · ×3 uses
@@ -159,6 +130,34 @@ export const INBOX
 ```
 
 The top-level topic `memory_remember` files a fact under when it names none.
+
+<a id="interface-Topic"></a>
+
+**`Topic`** · `packages/memory-store/ts/user_memory/topics.ts:33` · type · ×2 files · ×1 uses
+
+```ts
+export type Topic
+```
+
+`facts` in the order they were added.
+
+<a id="interface-TopicFact"></a>
+
+**`TopicFact`** · `packages/memory-store/ts/user_memory/topics.ts:31` · type · ×2 files · ×1 uses
+
+```ts
+export type TopicFact
+```
+
+`at`, `by` and `why` of the fact's last change.
+
+<a id="interface-TopicNode"></a>
+
+**`TopicNode`** · `packages/memory-store/ts/user_memory/topics.ts:29` · type · ×2 files · ×3 uses
+
+```ts
+export type TopicNode
+```
 
 <a id="interface-UserMemoryErrorCode"></a>
 

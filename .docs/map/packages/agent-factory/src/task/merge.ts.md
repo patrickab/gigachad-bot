@@ -15,6 +15,7 @@ Consumes:
 Provides:
 - A merge outcome that never throws: merged, failed, conflict, gate failed, dirty, stale notes or conflict markers
 - A guarded branch move under the merge lock, also used for syncing plan branches
+- The one rule by which a wave's review and every merge bring the target into a branch
 - Saving a dead or stopped task's uncommitted work on its branch before its folder is reused, but for protected paths; with a git operation such as a rebase in progress it saves nothing and only the reason is logged
 - Notice of the irreversible step right before it, so a resume can tell whether it happened
 - One merge fact per landed task, with changed lines per file
@@ -25,7 +26,7 @@ Invariants:
 - Where merge gates apply, the landed tree is the gated one, but for rendered map pages and the changelog, which no gate judges; a workspace told to skip its gates lands ungated
 - The target moves to a commit id, never to the merged branch by name: that branch may hold newer commits no gate ran on
 - A commit that arrives on the merged branch during its merge is gated in a further attempt or stays on that branch; nothing resets it away
-- A wave's or plan's branch with merge commits of its own, or one whose commits must be kept, is never rebased here unless it sits on a stack commit: the target is merged in; a task's or workspace's merge commits are squashed away first, and its one commit is rebased
+- A wave's or plan's branch with merge commits of its own, or one whose commits must be kept, is never rebased here, also not off a stack commit: the target is merged in; a task's or workspace's merge commits are squashed away first, and its one commit is rebased
 - No git step leaves a checkout half merged: uncommitted changes that do not apply back are restored on the earlier commit and the step fails
 - A cancel ends waits but never cuts the branch move itself
 
@@ -34,6 +35,7 @@ State:
 - Locks `factory-merge.lock` (a move) and `factory-after-merge.lock` (an after-merge hook); queues and locks lie under the git common dir, shared by all worktrees
 
 Facts:
+- A stacked branch with merge commits still holds its predecessors' changes as they were when it started, such as acceptance tests removed at their landing: bringing the target in takes out what the target lacks of them, as one more merge commit even when the branch holds the target already
 - A merge holds its target's queue through gates, move and after-merge hooks: the next merge into that target waits for the hooks, a merge into another target does not
 - The error text of a move the checkout's uncommitted changes refused is the end of the script's whole output with each NUL of its file list turned into a space, since clients store the text where NUL is refused; the script's own output keeps the NULs
 - A merge that skips the queue can move the target under a queued one, which then brings it in again

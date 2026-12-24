@@ -10,7 +10,7 @@ Provides:
 
 Facts:
 - Zooming out doubles the dot spacing in steps and fades the dots in between, so the density never jumps
-- The pattern covers two grid cells, because every second dot belongs to the finer, fading level
+- The pattern covers two grid cells in each direction, because three of its four dots belong to the finer, fading level
 
 ## Directory
 

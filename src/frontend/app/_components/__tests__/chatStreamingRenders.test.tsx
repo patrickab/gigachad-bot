@@ -219,49 +219,32 @@ describe("a tab's chat while a reply streams", () => {
     renders.clear()
   })
 
-  it("re-renders neither an open nor a collapsed settled pair", async () => {
+  it("re-renders neither an open nor a collapsed settled pair for a send from start to end", async () => {
     let tabChat!: ReturnType<typeof useTabChat>
     render(<TabContext.Provider value={tab}><ChatOfTab onTabChat={(current) => { tabChat = current }} /></TabContext.Provider>)
     fireEvent.click(await screen.findByRole("button", { name: "Question 0" }))
     expect(screen.getByRole("separator")).toBeTruthy()
 
-    act(() => { void tabChat.turns.handleSend("Question 3", []) })
-    await waitFor(() => expect(stream.current).not.toBeNull())
-    act(() => stream.current!.push({ event: "token", data: "A" }))
-    await waitFor(() => expect(renders.get("A")).toBeGreaterThan(0))
-    expect(tabChat.chat.get().isStreaming).toBe(true)
-
     // Question 0 open with its attachment, Question 1 collapsed to its answer's head
     const watched = ["Question 0", "attachments:notes.md", "Answer 0", "Answer 1"]
-    const before = watched.map((key) => renders.get(key) ?? 0)
+    const watchedRenders = () => watched.map((key) => renders.get(key) ?? 0)
+    const before = watchedRenders()
     expect(before.every((count) => count > 0)).toBe(true)
 
-    let answer = "A"
-    for (const token of ["n", "s", "w", "e", "r"]) {
+    act(() => { void tabChat.turns.handleSend("Question 3", []) })
+    await waitFor(() => expect(stream.current).not.toBeNull())
+    let answer = ""
+    for (const token of "Answer") {
       answer += token
       act(() => stream.current!.push({ event: "token", data: token }))
       await waitFor(() => expect(renders.get(answer)).toBeGreaterThan(0))
     }
-    expect(watched.map((key) => renders.get(key) ?? 0)).toEqual(before)
+    expect(tabChat.chat.get().isStreaming).toBe(true)
+    expect(watchedRenders()).toEqual(before)
 
     act(() => stream.current!.push({ event: "done", data: "" }))
     await waitFor(() => expect(tabChat.chat.get().isStreaming).toBe(false))
-  })
-
-  it("re-renders no settled pair for a send from start to end", async () => {
-    let tabChat!: ReturnType<typeof useTabChat>
-    render(<TabContext.Provider value={tab}><ChatOfTab onTabChat={(current) => { tabChat = current }} /></TabContext.Provider>)
-    fireEvent.click(await screen.findByRole("button", { name: "Question 0" }))
-    const watched = ["Question 0", "attachments:notes.md", "Answer 0", "Answer 1"]
-    const before = watched.map((key) => renders.get(key) ?? 0)
-    expect(before.every((count) => count > 0)).toBe(true)
-
-    act(() => { void tabChat.turns.handleSend("Question 3", []) })
-    await waitFor(() => expect(stream.current).not.toBeNull())
-    act(() => stream.current!.push({ event: "token", data: "Reply" }))
-    act(() => stream.current!.push({ event: "done", data: "" }))
-    await waitFor(() => expect(tabChat.chat.get().isStreaming).toBe(false))
-    expect(watched.map((key) => renders.get(key) ?? 0)).toEqual(before)
+    expect(watchedRenders()).toEqual(before)
   })
 
   it("renders streamed text only while the tab is in front or previewed, and the end always", async () => {

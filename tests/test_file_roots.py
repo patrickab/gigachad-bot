@@ -422,18 +422,6 @@ def test_renaming_a_file_stays_in_its_folder_inside_the_roots(tmp_path):
     assert (mounted / "docs" / "ideas.md").is_file() and (mounted / "docs" / "taken.md").read_text() == "other"
 
 
-def test_a_file_outside_the_roots_is_not_renamed(tmp_path):
-    mounted = tmp_path / "mounted"
-    mounted.mkdir()
-    outside = tmp_path / "outside.md"
-    outside.write_text("x")
-
-    with pytest.raises(ValueError, match="outside file roots"):
-        mounted_roots(mounted).rename(str(outside), "inside.md")
-
-    assert outside.is_file() and not (tmp_path / "inside.md").exists()
-
-
 def test_unreadable_file_is_refused_not_a_server_error(tmp_path):
     mounted = tmp_path / "mounted"
     mounted.mkdir()

@@ -42,7 +42,7 @@ const PANES: readonly { value: TaskPane; label: string }[] = [
 ]
 
 /** The commands the header offers: those of the task `actions` the core accepts now. */
-export function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTaskCommand, boolean> {
+function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTaskCommand, boolean> {
   return { retry: actions.includes("tasks.retry"), cancel: actions.includes("tasks.cancel") }
 }
 

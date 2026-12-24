@@ -2,7 +2,7 @@
 
 Shows an agent's calls to the agent factory in the transcript, and supplies the collapsible row other tools reuse
 
-Agents start and steer background coding work through one `factory` tool. This file turns such a call into a readable line (what was asked, of which wave or task) with parameters and result behind it, instead of raw JSON. A settled result that carries a structured card is drawn as that card.
+Agents start and steer background coding work through one `factory` tool. This file turns such a call into a readable line (what was asked, of which wave or task) with parameters and result behind it, instead of raw JSON. A settled result that carries a structured card is drawn as that card; the thread transcript hands on only a result's text and diff, so there the row shows.
 
 Consumes:
 - The tool call's `action` string plus free parameters, and the run's text blocks and `details.card`
@@ -10,7 +10,7 @@ Consumes:
 - The styles and result view of the default conversation tool rows
 
 Provides:
-- The transcript rendering of every `factory` tool call
+- The transcript rendering of `factory` tool calls, except those it leaves to the next renderer
 - A collapsed activity row and result disclosure that match the default tool row, reused by the memory tool
 
 Invariants:

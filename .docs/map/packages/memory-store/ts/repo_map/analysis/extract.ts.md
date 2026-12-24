@@ -12,11 +12,13 @@ Provides:
 - A JSON-serialisable result that depends on the text and the language unit alone, so it can be cached and sent between threads
 
 Invariants:
-- No language name appears here: a language difference belongs in its unit
+- No language name decides anything here: a language difference belongs in its unit
 - The syntax tree is freed before the function returns, also when it throws
 - A change in what a result holds needs a bump of CORE_EXTRACTION_VERSION in the parse cache
 
 Facts:
+- A file with errors is parsed once more when its unit offers a readable stand-in text, and that tree counts only when it has no errors
+- The Rust grammar ends a `///` comment behind its line break, so a comment's last row is not simply its end row; ignoring that loses the documentation above definitions
 - A query pattern lacking a required capture throws, so a broken unit query surfaces as an error on the calling thread; on a parse worker the pool turns the error into an empty `failed` result
 - A file with syntax errors is still read and marked `errors`; in this file only a missing tree gives an empty `failed` result, while the worker pool also gives one for a crash or a thrown error
 - A definition that neither its language unit marks as offered nor a local export list names is dropped, so it never reaches the map

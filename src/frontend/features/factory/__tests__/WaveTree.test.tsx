@@ -129,9 +129,10 @@ describe("WaveContainers", () => {
     expect(screen.getByRole("list", { name: "Outcome" })).toHaveTextContent("timed out")
   })
 
-  it("shows the merged commit range short", () => {
+  it("shows the merged commit range short in the outcome", () => {
     renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" } })])
-    expect(screen.getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
+    const outcome = screen.getByRole("list", { name: "Outcome" })
+    expect(within(outcome).getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
   })
 
   it("shows a failed gate run with its log, and no passed one", () => {
@@ -165,13 +166,6 @@ describe("WaveContainers", () => {
     renderTree([factoryWave("a", { tag: "w1", origin: null, reviews: [review({ sessionId: null })] })])
     expect(screen.queryByRole("button", { name: "Open supervisor session" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Open reviewer session" })).toBeNull()
-  })
-
-  it("lists the merged range of a merged wave and no remote row", () => {
-    renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" } })])
-    const outcome = screen.getByRole("list", { name: "Outcome" })
-    expect(within(outcome).getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
-    expect(outcome).not.toHaveTextContent("remote")
   })
 })
 

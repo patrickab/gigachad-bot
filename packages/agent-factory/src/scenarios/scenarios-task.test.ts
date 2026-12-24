@@ -25,22 +25,26 @@ scenario(
 const GATE_NEEDS_C = 'gates:\n  - [sh, -c, "test -f c.txt || { echo NEED-C; exit 1; }"]\n';
 
 scenario(
-  "S2 a failing gate goes back to the coder; out of rounds the task blocks, a retry gets a fresh budget",
+  "S2 a red merge gate goes back to the coder; out of rounds the task blocks, the target unmoved; a retry gets a fresh budget and lands only the green change",
   (() => {
     let n = 0;
     return ({ role }) => (role === "coder" ? [write(++n < 3 ? "b.txt" : "c.txt", `${n}\n`)] : undefined);
   })(),
   async (c) => {
+    const before = c.git("rev-parse", "main");
     const task = await c.act("tasks.start", { title: "feat: add c", request: "add c.txt", overrides: { maxRounds: 2 } });
     await c.wait({ ids: [task.id] });
     const blocked = await c.act("tasks.get", { id: task.id });
     expect([blocked.state, blocked.reason]).toEqual(["blocked", "max_rounds: gates"]);
+    expect(c.git("rev-parse", "main")).toBe(before);
     expect(c.calls[1].prompt).toContain("NEED-C");
     await c.until(() => c.notices.length > 0);
     expect(events(c.notices)).toEqual([`task:${task.id}:blocked`]);
     await c.act("tasks.retry", { id: task.id });
     await c.wait({ ids: [task.id] });
-    expect((await c.act("tasks.get", { id: task.id })).state).toBe("done");
+    const done = await c.act("tasks.get", { id: task.id });
+    expect([done.state, done.round]).toEqual(["done", 3]);
+    expect(c.git("rev-parse", "main~1")).toBe(before);
     expect(c.git("show", "main:c.txt")).toBe("3");
   },
   { factory: GATE_NEEDS_C },
@@ -112,25 +116,6 @@ scenario(
     expect([gatedTrees.length, gatedTrees.at(-1)]).toEqual([2, "a.txt b.txt c.txt"]);
   },
   { factory: GATE_NOTES_TREE },
-);
-
-scenario(
-  "S17 a fast-lane task whose merge gate is red goes back to its coder; the target gets only the green change",
-  (() => {
-    let n = 0;
-    return ({ role }) => (role === "coder" ? [write(++n < 2 ? "b.txt" : "c.txt", `${n}\n`)] : undefined);
-  })(),
-  async (c) => {
-    const before = c.git("rev-parse", "main");
-    const task = await c.act("tasks.start", { title: "feat: add c", request: "add c.txt" });
-    await c.wait({ ids: [task.id] });
-    const done = await c.act("tasks.get", { id: task.id });
-    expect([done.state, done.round]).toEqual(["done", 2]);
-    expect(c.calls[1].prompt).toContain("NEED-C");
-    expect(c.git("rev-parse", "main~1")).toBe(before);
-    expect(c.git("show", "main:c.txt")).toBe("2");
-  },
-  { factory: GATE_NEEDS_C },
 );
 
 /** Changes `a.txt` on the target; the coder's first model call runs it, after the sync its run started with. */

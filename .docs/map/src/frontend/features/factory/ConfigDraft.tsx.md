@@ -2,7 +2,7 @@
 
 Editor for the generated factory.yaml of a repository that does not have one yet
 
-The board shows this in place of its columns while a repository lacks `factory.yaml`, the file that configures the factory for it. The user reviews the generated draft and saves it, after which tasks can be started.
+The board shows this in place of its columns while a repository lacks `factory.yaml`, the file that configures the factory for it. The user reviews the generated draft and saves it, after which the board offers to start tasks; the factory refuses a start until the file is committed on the target branch.
 
 Consumes:
 - Generated draft text from the board's `config.get` answer

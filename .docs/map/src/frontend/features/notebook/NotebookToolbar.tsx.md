@@ -13,8 +13,8 @@ Invariants:
 - The notebook id must equal the id the notebook component was mounted with, the store is looked up by it
 
 Facts:
-- It renders into the top bar's `center` slot, not where it is placed in the tree
-- Run buttons are enabled only while the kernel is idle, so a second run cannot be queued from here
+- It renders into the top bar's `center` slot, not where it is placed in the tree, and shows nothing where that slot is out of reach: a notebook in the file panel has no toolbar
+- Run buttons are enabled only while the kernel is idle, so no second run can be queued from here once the kernel reports busy
 - An environment without ipykernel is still offered, marked as needing the install
 
 ## Directory

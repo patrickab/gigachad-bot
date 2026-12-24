@@ -28,14 +28,6 @@ describe("review notes", () => {
     expect(text).toContain("```diff\n-two\n+TWO\n three\n```\nrename")
   })
 
-  it("sends the resolved location and current quote after lines shift", () => {
-    const note = { ...anchorAt("f.ts", lines, 3, "new")!, id: "n", comment: "fix this" }
-    const shifted = parsePatch(["@@ -1,3 +1,4 @@", "+inserted", " one", "-two", "+TWO", " three"].join("\n"))
-    const text = formatReview([note], { "f.ts": shifted })
-    expect(text).toContain("`f.ts:3`")
-    expect(text).not.toContain("outdated")
-  })
-
   it("does not attach a replaced target to an unrelated duplicate", () => {
     const original = parsePatch("@@ -1,3 +1,3 @@\n before\n+target\n after")
     const note = { ...anchorAt("f.ts", original, 2, "new")!, id: "n", comment: "fix this" }

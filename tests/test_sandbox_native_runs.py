@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from agent_sandbox import AgentSandboxError, SandboxInvocation, SandboxRun, WorkspaceArchive
-import pytest
 
 from tests.fakes import memory_sandbox_service, native_manifest, tar_archive
 
@@ -13,7 +12,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-@pytest.mark.asyncio
 async def test_native_runner_failures_stay_model_safe() -> None:
     class FailingRunner:
         async def run(self, invocation: SandboxInvocation) -> SandboxRun:
@@ -25,9 +23,9 @@ async def test_native_runner_failures_stay_model_safe() -> None:
     assert result.status == "failed"
     assert result.error == "runner_error"
     assert "runtime detail" not in result.summary
+    assert result.manifest_id is None
 
 
-@pytest.mark.asyncio
 async def test_invalid_native_capture_is_released_after_failure(tmp_path: Path) -> None:
     capture_path = tmp_path / "invalid.tar"
     capture_path.write_bytes(tar_archive(b"capture"))

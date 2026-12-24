@@ -27,7 +27,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 
 | Name                                                                   | Description |
 | ---------------------------------------------------------------------- | --- |
-| [`ArchiveSelector.tsx`](navigation/ArchiveSelector.tsx.md)             | Sidebar header popover that lists all projects and directories and restores archived ones. |
+| [`ArchiveSelector.tsx`](navigation/ArchiveSelector.tsx.md)             | Sidebar header popover that lists projects and directories and restores archived ones. |
 | [`BranchContext.tsx`](navigation/BranchContext.tsx.md)                 | Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them. |
 | [`ChatBranchPreview.tsx`](navigation/ChatBranchPreview.tsx.md)         | Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch. |
 | [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link. |

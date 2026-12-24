@@ -138,7 +138,7 @@ A note describes one file of the module map in the store, beside its source; the
   - Optional `invariants`, `state` and `facts`: stored as `[]` when omitted
   - Optional `entry`: one line, at most 120 characters, what a reader enters the system through at this file (e.g. `Backend app`); most files have none
 - `entry` belongs to the text: a write without it stores a text without entry, a confirm keeps it, a carried note carries it; `FileNote.entry` is absent (no key) when the text in force has none
-- `renderNote` and `renderPage` show the entry line (`Entry: ...`), so a writer reading a note back sees the whole text it replaces
+- `renderNote` shows the entry line (`Entry: ...`), so a writer reading a note back sees the whole text it replaces
 - Only files of the module tree take a note; test files and what `.repomapignore` excludes take none and are no import targets
 - Versions: each write or confirm adds one version with its author (role, id) and time; nothing is edited or removed
   - A version id is opaque: compare for equality only
@@ -859,7 +859,7 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
 - An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
 - A read creates nothing in the store but the checkout record and the parse cache (see Where things are stored)
-- `renderPage`: a noted file shows its path with the state marker (for check, the changed imports), then the note's parts where the header comment stood; a file without note renders as its header comment
+- `renderPage` shows a page's title and overview, not its files and children
 
 ```ts
 import { repoStoreName, readPage, writeOverview, renderPage } from "memory-store/repo-map";

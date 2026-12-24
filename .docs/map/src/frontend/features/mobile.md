@@ -31,7 +31,7 @@ The pages under `/m` show these screens. They use the same backend data, thread 
 | [`thread/`](mobile/thread.md)                        | An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice. |
 | [`workbench/`](mobile/workbench.md)                  | Workbench documents on the phone: a list by project, and a read-only page per document with its agent chat. |
 | [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone's message field with Send and Stop, shared by agent threads and chats. |
-| [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of every phone page: header with back link, title and connection state, scrolling body, bottom navigation. |
+| [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation. |
 | [`PhoneOffer.tsx`](mobile/PhoneOffer.tsx.md)         | Banner on the desktop start page that offers the phone layout on phone-sized touch screens. |
 | [`routes.ts`](mobile/routes.ts.md)                   | The addresses of the phone UI's pages and the query parameters they carry. |
 

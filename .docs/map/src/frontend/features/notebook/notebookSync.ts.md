@@ -2,14 +2,14 @@
 
 Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor.
 
-Agents, Neovim or git can change a notebook file while it is open. This pure logic does a three-way merge between the last stored notebook, the editor's and the incoming one, and writes files in Jupyter's own format so that saving causes no noise in diffs. The file hook and the Neovim text conversion are built on it.
+Agents, Neovim or git can change a notebook file while it is open. This pure logic does a three-way merge between the last stored notebook, the editor's and the incoming one, and produces file text in Jupyter's own format, so that saving a notebook Jupyter wrote causes little noise in diffs. The file hook and the Neovim text conversion are built on it.
 
 Consumes:
 - nbformat JSON, where multi-line text is a string or a list of lines
 - A structural description of the `@jupyter/ydoc` 4.x shared notebook, which the real model must satisfy
 
 Provides:
-- A byte-for-byte round trip of an unedited notebook when the stored original is passed to the serializer
+- A byte-for-byte round trip of an unedited notebook in Jupyter's layout (1-space indent, trailing newline) when the stored original is passed to the serializer, except for numbers JavaScript prints differently, such as `1.0` or integers beyond 2^53
 - A comparison form that is equal for the same data whatever the key order or line lists
 - Merge policy per cell field and metadata key: an edit only the editor made stays, else the file's value wins
 - Changes applied to the model outside the user's undo stack
@@ -23,7 +23,7 @@ Invariants:
 Facts:
 - Cells match by id only if all three notebooks have unique ids, else by position, where an inserted cell shifts the matching
 - A cell the file deleted is deleted even if the editor changed it
-- A cell whose type or attachments the file changed is replaced whole, since a model cannot change those in place
+- A cell whose type or attachments the file changed is replaced whole, since the merge has no operation that changes those in place
 - The `trusted` and `editable` cell metadata and output `transient` come from the UI or library and are kept out of the file, `editable` unless the stored cell had it
 - Only the Yjs document's `update` event sees every change: the notebook's own `changed` signal misses cell sources, outputs and execution counts
 

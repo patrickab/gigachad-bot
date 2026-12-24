@@ -1,11 +1,11 @@
 # `src/frontend/features/factory/ChangelogView.tsx`
 
-Shows a repository's changelog: what each merge into its default branch changed, newest first.
+Shows a repository's changelog: what each factory merge into its default branch changed, newest first.
 
-The agent factory records what every merge changed. This view shows that record as one markdown document in a tab, opened from a mounted repository in the sidebar.
+The agent factory records what each merge it makes changed. This view shows that record as one markdown document in a tab, opened from a mounted repository in the sidebar.
 
 Consumes:
-- The factory action `repos.changelog`, which answers the whole changelog as markdown for any directory of the repository's checkout
+- The factory action `repos.changelog`, which answers the newest 200 merges of the changelog as markdown for any directory of the repository's checkout
 
 Provides:
 - The rendered changelog, a note while no merge is recorded, and a retry after a failed read

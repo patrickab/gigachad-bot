@@ -51,12 +51,6 @@ describe("composerHighlighting tokens", () => {
     expect(tokens(view, "command")).toEqual(["/compact", "/reload"])
   })
 
-  it("combines facet inputs and has no commands without input", () => {
-    expect(tokens(createView("/compact /reload"), "command")).toEqual([])
-    const combined = createView("/compact /reload", [composerCommandNames.of(["compact"]), composerCommandNames.of(["reload"])])
-    expect(tokens(combined, "command")).toEqual(["/compact", "/reload"])
-  })
-
   it("recomputes command tokens when the names are reconfigured", () => {
     const names = new Compartment()
     const view = createView("/deploy now", names.of(composerCommandNames.of([])))

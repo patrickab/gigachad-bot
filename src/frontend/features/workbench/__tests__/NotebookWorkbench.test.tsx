@@ -6,14 +6,7 @@ import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovi
 import { FakeNotebook } from "@/features/notebook/__tests__/fakeNotebook"
 import type { NotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { NOTEBOOK_TEXT_DELAY_MS } from "@/features/notebook/notebookTextStore"
-import type { OpenedWorkbenchChat } from "@/lib/client"
-import { openedChat } from "./chatFixtures"
 
-const api = vi.hoisted(() => ({
-  openWorkbenchChat: vi.fn<(request: { path: string; sessionId?: string }) => Promise<OpenedWorkbenchChat>>(),
-  markWorkbenchChatInformed: vi.fn(),
-  ApiError: class extends Error { status = 0 },
-}))
 interface NeovimOptions { askKeymap?: boolean; on?: NeovimEventHandlers }
 const neovim = vi.hoisted(() => ({
   enabled: true,
@@ -24,7 +17,6 @@ const neovim = vi.hoisted(() => ({
   send: vi.fn<(command: NeovimCommand) => boolean>(() => true),
 }))
 const notebook = vi.hoisted(() => ({ model: null as FakeNotebook | null, persist: vi.fn(async () => true), run: vi.fn() }))
-vi.mock("@/lib/client/api", () => api)
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ enabled: neovim.enabled }) }))
 // Neovim notes the sessions it is asked for, the notebook binds `notebook.model` into the store once mounted
 vi.mock("@/features/editor/NeovimEditor", () => ({
@@ -50,13 +42,12 @@ vi.mock("@/features/notebook/NotebookDocument", () => ({
     <FakeNotebookEditor key={editor.generation} path={editor.path} textStore={textStore} />
   ),
 }))
-// vi.mock is hoisted above the static imports, so the factory loads the stand-in itself
-vi.mock("../DocumentChat", async () => ({ DocumentChat: (await import("./chatFixtures")).FakeDocumentChat }))
+// The chat drawer stays closed, so the chat itself is only imported
+vi.mock("../DocumentChat", () => ({ DocumentChat: () => null }))
 
 import { NotebookWorkbench } from "../NotebookWorkbench"
 
 const PATH = "/home/me/project/notebooks/analysis.ipynb"
-const MOUNT = "/home/me/project"
 
 /** A notebook of one code cell `source`, its buffer extension declared as `extension`. */
 const notebookOf = (source: string, extension?: string) => new FakeNotebook({
@@ -67,7 +58,6 @@ const notebookOf = (source: string, extension?: string) => new FakeNotebook({
 })
 
 beforeEach(() => {
-  api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "s1", cwd: MOUNT, kind: "notebook" }))
   neovim.enabled = true
   notebook.model = null
 })
@@ -79,14 +69,14 @@ afterEach(() => {
   neovim.documents = []
 })
 
-const workbenchOf = (drawerOpen: boolean, onDrawerOpenChange = vi.fn(), path = PATH) => (
+const workbenchOf = (path = PATH) => (
   <NotebookWorkbench
     path={path}
     tabId="tab"
     chatSessionId={undefined}
     onChatSessionChange={vi.fn()}
-    drawerOpen={drawerOpen}
-    onDrawerOpenChange={onDrawerOpenChange}
+    drawerOpen={false}
+    onDrawerOpenChange={vi.fn()}
     modelProps={{} as never}
   />
 )
@@ -95,7 +85,7 @@ describe("NotebookWorkbench Neovim", () => {
   it("opens the notebook's text beside it once the model is bound, saves and runs cells through the store", async () => {
     const model = notebookOf("x = 1")
     notebook.model = model
-    render(workbenchOf(false))
+    render(workbenchOf())
     await screen.findByText("neovim")
     expect(neovim.documents.filter((document) => document !== null).at(-1)).toEqual({ key: "tab:0", path: `${PATH}.py`, filename: "analysis.ipynb.py", content: "# %%\nx = 1\n", notebook: true })
     expect(neovim.options.askKeymap).toBe(true)
@@ -110,7 +100,7 @@ describe("NotebookWorkbench Neovim", () => {
   it("leaves the notebook alone after :q and starts a fresh session on its current text, edits made while closed included", async () => {
     const model = notebookOf("x = 1")
     notebook.model = model
-    render(workbenchOf(false))
+    render(workbenchOf())
     await screen.findByText("neovim")
     act(() => neovim.quit?.())
     expect(neovim.documents.at(-1)).toBeNull()
@@ -131,12 +121,12 @@ describe("NotebookWorkbench Neovim", () => {
 
   it("never opens a session for another notebook with the previous notebook's text", async () => {
     notebook.model = notebookOf("old = 1")
-    const { rerender } = render(workbenchOf(false))
+    const { rerender } = render(workbenchOf())
     await screen.findByText("neovim")
 
     const other = "/home/me/project/notebooks/other.ipynb"
     notebook.model = notebookOf("new = 1", ".jl")
-    rerender(workbenchOf(false, undefined, other))
+    rerender(workbenchOf(other))
     const opened = neovim.documents.filter((document) => document?.key === "tab:1")
     expect(opened.length).toBeGreaterThan(0)
     expect(opened.every((document) => document?.path === `${other}.jl` && document.content === "# %%\nnew = 1\n")).toBe(true)

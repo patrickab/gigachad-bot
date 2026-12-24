@@ -5,7 +5,7 @@
 // - The file is `--session <path>` (a missing or empty one is new), else Pi's default under `--agent-dir` /
 //   `PI_CODING_AGENT_DIR` / `~/.pi/agent`; written lazily at the first user or assistant message, then one line per
 //   entry with Pi's key order; `--no-session` writes nothing. A start on a session without messages restores
-//   neither model nor level from the file and records `model_change` and `thinking_level_change`, as Pi does. `appendNativePiExchange` appends an exchange as a terminal Pi would
+//   neither model nor level from the file and records `model_change` and `thinking_level_change`, as Pi does
 // - Every finished message is an entry (`message`, or `custom_message` for a custom one), appended after the
 //   extensions' `message_end` handlers ran and its `message_end` was emitted; the conversation is the active branch,
 //   `revealConversation` answers its user / assistant texts before the run
@@ -95,7 +95,7 @@
 //   when they equal it, so a launch without tools records nothing. `navigateTree` restores the moved branch's
 //   recorded loadout (unregistered names ignored), unless it records none. Extensions get `getActiveTools` /
 //   `setActiveTools`; `revealActiveTools` answers the active tools as the run starts. Not modelled: tools of
-//   extensions, a tool's changed definition, `switch_session` restoring tools
+//   extensions, a tool's changed definition
 // - `codemodeToolCall({ calls, usage?, continuesAfterFailure?, code? })` plays one codemode call as Pi 1.11 does; the
 //   fake runs no JavaScript, `calls` script what the script calls (`CodemodeNestedCall`: a tool step's fields plus
 //   an optional `usage`). `codemode` is registered only with `--extension builtin:codemode` (also for
@@ -625,46 +625,6 @@ function dialogAnswerText(response: PiRecord): string {
   if (typeof response.value === "string") return response.value;
   if (typeof response.confirmed === "boolean") return String(response.confirmed);
   return CANCELLED_DIALOG_ANSWER;
-}
-
-/**
- * Writes a native Pi session file into `directory`: the header for `cwd` and one finished exchange.
- * Resolves its absolute path.
- */
-export async function writeNativePiSession(directory: string, cwd: string): Promise<string> {
-  const sessionId = crypto.randomUUID();
-  const timestamp = new Date().toISOString();
-  const path = join(resolve(directory), `${timestamp.replace(/[:.]/g, "-")}_${sessionId}.jsonl`);
-  const header = { type: "session", version: 3, id: sessionId, timestamp, cwd };
-  const question = piMessageEntry("user", "What is in this workspace?", null);
-  const answer = piMessageEntry("assistant", "Nothing yet.", question.id);
-  await writeFile(path, [header, question, answer].map((entry) => `${JSON.stringify(entry)}\n`).join(""));
-  return path;
-}
-
-function piMessageEntry(role: "user" | "assistant", text: string, parentId: string | null) {
-  const id = crypto.randomUUID().slice(0, 8);
-  const message = { role, content: [{ type: "text", text }] };
-  return { type: "message", id, parentId, timestamp: new Date().toISOString(), message };
-}
-
-/** One finished exchange of a Pi session: a user message, then the assistant's answer. */
-export type PiExchange = { user: string; assistant: string };
-
-/**
- * Appends `exchange` to the session file at `path` as Pi writes it: two `message` entries, the user's chained to the
- * file's last entry. As when the session is continued outside the engine.
- */
-export async function appendNativePiExchange(path: string, exchange: PiExchange): Promise<void> {
-  appendExchange(path, exchange);
-}
-
-function appendExchange(path: string, exchange: PiExchange): void {
-  const lastLine = readFileSync(path, "utf8").trimEnd().split("\n").at(-1) ?? "";
-  const lastEntryId = (JSON.parse(lastLine) as { id?: string }).id ?? null;
-  const question = piMessageEntry("user", exchange.user, lastEntryId);
-  const reply = piMessageEntry("assistant", exchange.assistant, question.id);
-  appendFileSync(path, `${JSON.stringify(question)}\n${JSON.stringify(reply)}\n`);
 }
 
 type PiMessageContent = string | { type: string; text?: string }[];
@@ -1624,7 +1584,7 @@ class MessageQueues {
 /** What a native turn needs of its process beyond the shared setup. */
 type NativeTurnHost = {
   queues: MessageQueues;
-  /** The messages the turn starts with: its prompt or custom message, then the ones held for the next turn. */
+  /** The messages the turn starts with: a declaration of changed tools, if any, then its prompt or custom message. */
   firstMessages: PiRecord[];
   /** The number of messages on the active branch: the conversation the next assistant message answers. */
   conversationLength(): number;
@@ -1788,7 +1748,7 @@ type CommandContext = ExtensionContext & {
 type ExtensionHandler = (event: PiRecord, context: ExtensionContext) => unknown;
 type ExtensionCommand = { description?: string; handler: (args: string, context: CommandContext) => unknown };
 type CustomMessageInput = { customType: string; content?: unknown; display?: boolean; details?: unknown };
-type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: QueueBehavior | "nextTurn" };
+type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: QueueBehavior };
 /** Pi's extension API; the subset the fake offers. */
 type ExtensionApi = {
   on(event: string, handler: ExtensionHandler): void;
@@ -1837,7 +1797,7 @@ function narrowLaterPiPackageImports(): void {
 
 /** The fake Pi: its RPC commands, its runs and its extension host. */
 class NativeFakePi {
-  private session: NativeSession;
+  private readonly session: NativeSession;
   private run: NativeRun | null = null;
   private model: PiModel;
   private thinkingLevel: string;
@@ -1849,8 +1809,6 @@ class NativeFakePi {
   private readonly commands = new Map<string, ExtensionCommand>();
   private readonly turnStartTimes: number[] = [];
   private readonly madeFolds: PiFold[] = [];
-  /** `sendMessage` with `deliverAs: "nextTurn"`: in memory only, read after the next run's first message. */
-  private readonly nextTurnMessages: PiRecord[] = [];
   /** `sendMessage` with `triggerTurn: false` during a run: appended once the run ends. */
   private readonly pendingCustomMessages: PiRecord[] = [];
   /** Resolves once the `agent_settled` being emitted is out; `null` when none is. */
@@ -1912,16 +1870,11 @@ class NativeFakePi {
         if (entries === undefined) return reply.refuse(`Entry not found: ${request.since}`);
         return reply.answer({ entries, leafId: this.session.leafId });
       }
-      case "get_messages":
-        return reply.answer({ messages: this.session.messages() });
       case "get_session_stats": {
         const lastAnswer = this.session.messages().findLast((message) => message.role === "assistant");
         const tokens = (lastAnswer?.usage as typeof FAKE_PI_MESSAGE_USAGE | undefined)?.totalTokens ?? 0;
         return reply.answer({ contextUsage: { tokens, contextWindow: FAKE_CONTEXT_WINDOW_TOKENS } });
       }
-      case "switch_session":
-        this.session = NativeSession.load(resolve(String(request.sessionPath)), !this.argv.includes("--no-session"));
-        return reply.answer({ cancelled: false });
       case "clear_queue":
         return reply.answer(this.queues.clear());
       case "steer":
@@ -2097,7 +2050,7 @@ class NativeFakePi {
     const toolDeclarations = toolChanges === undefined ? [] : [toolChanges];
     const host: NativeTurnHost = {
       queues: this.queues,
-      firstMessages: [...toolDeclarations, firstMessage, ...this.nextTurnMessages.splice(0)],
+      firstMessages: [...toolDeclarations, firstMessage],
       conversationLength: () => this.session.messages().filter((message) => message.role !== "system").length,
       finishMessage: (message) => this.finishMessage(message),
       beginRun: () => this.runHandlers("agent_start", { type: "agent_start" }),
@@ -2162,7 +2115,6 @@ class NativeFakePi {
     const { customType, content, display, details } = input;
     const message = { role: "custom", customType, content: content ?? [], display, details, timestamp: Date.now() };
     const isStreaming = this.run !== null;
-    if (options.deliverAs === "nextTurn") return void this.nextTurnMessages.push(message);
     if (isStreaming && options.triggerTurn !== false) {
       const behavior = options.deliverAs === "followUp" ? "followUp" : "steer";
       return this.queues.queue(behavior, { message, isUserInput: false });

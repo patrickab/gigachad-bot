@@ -1,6 +1,6 @@
 # `src/frontend/features/notebook/useNotebookKernel.ts`
 
-Starts or reuses the kernel of an open notebook and lets the user switch to another environment.
+Has the backend start or reuse the kernel of an open notebook and lets the user switch to another environment.
 
 A kernel is the process that runs a notebook's cells, the backend keeps one per notebook path. The notebook editor uses this hook to get its id and the list of environments for the kernel picker.
 

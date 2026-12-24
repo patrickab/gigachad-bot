@@ -23,7 +23,7 @@ Facts:
 - An image opened from a LaTeX workbench goes to a new tab, so the Neovim session and unsaved buffers survive
 - Older saved tabs are still read: `appMode` is translated to the current shape, and tabs of unknown kinds are dropped
 - Agent tabs saved without a thread id are matched by their legacy session id
-- Plugins are matched by name and project, files by path alone
+- Plugins are matched by name and project, files by item kind and path
 
 ## Directory
 

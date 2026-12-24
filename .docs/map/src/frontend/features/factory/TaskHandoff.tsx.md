@@ -2,7 +2,7 @@
 
 Pane with a coder's closing message on its task and the list of files it changed
 
-What a user reads first about a finished piece of work: what the agent says it did, then the changed files, each leading to the diff.
+What a user can read about a task once no runner holds it: what the agent said last, then the changed files, each leading to the diff.
 
 Consumes:
 - The task's timeline entries and its parsed diff files

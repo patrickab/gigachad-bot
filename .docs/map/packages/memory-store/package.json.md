@@ -12,7 +12,7 @@ Provides:
 
 Facts:
 - Commands and entries point at TypeScript sources, so there is no build step and Bun must run them
-- `web-tree-sitter` and `tree-sitter-wasms` are pinned to exact versions
+- `web-tree-sitter` and `@vscode/tree-sitter-wasm` are pinned to exact versions
 
 ## Directory
 

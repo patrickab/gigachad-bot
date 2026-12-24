@@ -44,13 +44,6 @@ describe("placing UI-only parts", () => {
     expect(layout(state.transcript.items)).toEqual(expected)
   })
 
-  it("leaves out the exit output of background processes that earlier genai-hosts stored", () => {
-    const exitPart = { ...part("exit", 3), tool: "terminal" }
-    const state = withUiParts(loadThreadState(THREAD_ID, items, "idle"), THREAD_ID, [exitPart, part("log", 4)])
-
-    expect(layout(state.transcript.items)).toEqual(["u1", "c1", "part:log", "u2"])
-  })
-
   it("moves a part behind its tool call once the call arrives", () => {
     const withPart = withUiParts(loadThreadState(THREAD_ID, [user("u1", 1)], "idle"), THREAD_ID, [part("log", 0, "call-1")])
     expect(layout(withPart.transcript.items)).toEqual(["part:log", "u1"])

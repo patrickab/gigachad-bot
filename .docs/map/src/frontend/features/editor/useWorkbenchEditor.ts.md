@@ -11,8 +11,8 @@ Consumes:
 
 Provides:
 - Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits
-- Jumping to a line in any file, also before its buffer or the session is ready
-- Refused commands and files that did not open reach the owner as a notice
+- Jumping to a line in any file: for a file not shown yet the jump waits for its buffer and the session, in the shown file one the session cannot take is refused with a notice
+- Refused commands of the owner and files that did not open reach the owner as a notice; a refused push of a disk change does not
 - With Neovim off it still follows the disk, for a rendered view
 
 Invariants:
@@ -28,7 +28,7 @@ Facts:
 - The synced text is not the buffer's text: unsaved edits are only in Neovim
 - A file that cannot open puts the owner back on the file shown before
 - Opening retries on a timer until the session takes the command
-- A restart keeps the first and the shown file and drops the other buffers with their unsaved edits
+- A restart opens the first and the shown file again and drops the other buffers; the unsaved edits of all of them are lost
 - A failed read of a changed file is ignored: the write that completes it reports again
 
 ## Directory

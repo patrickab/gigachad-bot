@@ -1,6 +1,6 @@
 /**
- * The threads store in a temp directory: aliases keep their Pi session, frozen threads read back whole, and each half
- * fails `unavailable` on its own without affecting the other.
+ * The threads store in a temp directory: frozen threads read back whole, and each half fails `unavailable` on its own
+ * without affecting the other.
  */
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -55,16 +55,6 @@ const transcript: TranscriptItem[] = [
   { id: "item-1", turn: "turn-1" as TurnId, at: summary.createdAt, type: "user", content: [{ type: "image", image: { id: image, mimeType: "image/png" } }] },
   { id: "item-2", turn: "turn-1" as TurnId, at: summary.updatedAt, type: "assistant", text: "Hello" },
 ];
-
-test("an alias keeps its Pi session on a second record and takes the new title", async () => {
-  const store = openThreadsStore(temporaryDirectory());
-
-  const isFirstNew = await store.recordMovedThread("old", { piSession: "pi-a" as SessionId, title: "First" });
-  const isSecondNew = await store.recordMovedThread("old", { piSession: "pi-b" as SessionId, title: "Renamed" });
-
-  expect([isFirstNew, isSecondNew]).toEqual([true, false]);
-  expect(await store.movedThreads()).toEqual({ old: { piSession: "pi-a" as SessionId, title: "Renamed" } });
-});
 
 test("a frozen thread written and indexed reads back with its transcript and image", async () => {
   const directory = temporaryDirectory();

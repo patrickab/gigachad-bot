@@ -16,7 +16,7 @@ Invariants:
 - Existing canvases are offered only on the outermost canvas
 
 Facts:
-- Images, PDFs, canvases and architecture need a project; without one the menu explains how to get an architecture
+- Images, PDFs, existing canvases and architecture need a project; without one the menu explains how to get an architecture
 - A deleted document's row hides at once, but file and windows go only when the undo window has passed
 - Blur commits a rename, so Escape sets a cancel flag before it blurs the input
 - Placing something closes the menu, renaming and deleting keep it open

@@ -11,7 +11,7 @@ Provides:
 - Edits and removal of the chip, reported to the message box
 
 Facts:
-- Escape in the text field stops there, so it does not close anything around it
+- Escape in the text field stops there, except that an active Escape layer (such as a turn focused by keyboard) takes the key before the field does
 
 ## Directory
 

@@ -2,7 +2,7 @@
 
 Loads the annotatable PDF viewer on demand, in the browser only
 
-Keeps the PDF rendering libraries out of the bundle of every page that can show a PDF.
+Keeps the PDF rendering libraries out of the bundles of the workspace's document tab and the canvas's PDF windows.
 
 Provides:
 - The annotatable PDF viewer as a separately loaded component without server rendering

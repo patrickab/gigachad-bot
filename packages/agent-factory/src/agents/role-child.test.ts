@@ -127,9 +127,12 @@ describe("role children in reading folders, with the host's fake pi", () => {
     expect((await lookReadingFolders()).slots.map((entry) => entry.owner)).toEqual([null]);
   });
 
-  test(
-    "a branch moved during a run is no edit of the role child",
-    async () => {
+  test.each([
+    { name: "a branch moved during a run is no edit of the role child", edited: [] },
+    { name: "the put-back of an edited folder leaves a branch merged during the run at the merged commit", edited: ["edited.txt"] },
+  ])(
+    "$name",
+    async ({ edited }) => {
       git(repo, "branch", "B");
       const gate = join(caseDir, "gate");
       process.env.FAKE_PI_GATE = gate;
@@ -138,33 +141,12 @@ describe("role children in reading folders, with the host's fake pi", () => {
         const running = runRoleChild("reviewer", roleLaunch(slot));
         await until(() => noted("rpc").some((command) => (command as { type: string }).type === "prompt"));
         git(repo, "update-ref", "refs/heads/B", merged);
+        for (const file of edited) writeFileSync(join(slot.dir, file), "edit");
         writeFileSync(gate, "");
         return await running;
       });
       expect(git(repo, "rev-parse", "B")).toBe(merged);
-      expect(run).toMatchObject({ end: { kind: "settled" }, edited: [] });
-    },
-    HOST_TEST_TIMEOUT_MS,
-  );
-
-  test(
-    "the put-back of an edited folder leaves a branch merged during the run at the merged commit",
-    async () => {
-      git(repo, "branch", "B");
-      const gate = join(caseDir, "gate");
-      process.env.FAKE_PI_GATE = gate;
-      const start = head();
-      const merged = git(repo, "commit-tree", `${start}^{tree}`, "-p", start, "-m", "merged");
-      const run = await withRoleSlot({ ...slotRequest(), commit: git(repo, "rev-parse", "B") }, async (slot) => {
-        const running = runRoleChild("reviewer", roleLaunch(slot));
-        await until(() => noted("rpc").some((command) => (command as { type: string }).type === "prompt"));
-        git(repo, "update-ref", "refs/heads/B", merged);
-        writeFileSync(join(slot.dir, "edited.txt"), "edit");
-        writeFileSync(gate, "");
-        return await running;
-      });
-      expect(run?.edited).toContain("edited.txt");
-      expect(git(repo, "rev-parse", "B")).toBe(merged);
+      expect(run).toMatchObject({ end: { kind: "settled" }, edited });
     },
     HOST_TEST_TIMEOUT_MS,
   );

@@ -2,7 +2,7 @@
 
 The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar.
 
-It joins the parts a notebook needs: the file hook loads and saves the content, the kernel hook starts the Python (or other) process that runs cells, and the third-party notebook component renders and edits. It also hands the live notebook model to the text store, through which Neovim edits the same notebook.
+It joins the parts a notebook needs: the file hook loads and saves the content, the kernel hook has the backend start or reuse the Python (or other) process that runs cells, and the third-party notebook component renders and edits. It also hands the live notebook model to the text store, through which Neovim edits the same notebook in the workbench.
 
 Consumes:
 - The notebook component and global store of `@datalayer/jupyter-react`, where this notebook is registered under the tab id
@@ -23,8 +23,8 @@ State:
 Facts:
 - The service manager is disposed in a zero-delay timeout, so React's development remount does not kill a manager still in use
 - The library's own save command needs a Jupyter contents API the app does not expose, hence the captured shortcut
-- Restart falls back to starting a new kernel of the same spec when the kernel is dead or unknown to the server, which also happens after a backend restart
-- A chosen kernel is recorded as `kernelspec` metadata in the notebook and reaches the disk with the next save
+- Restart falls back to starting a new kernel of the same spec when the kernel is dead or its restart request fails, for example because the server lost it, which also happens after a backend restart
+- A chosen kernel is recorded as `kernelspec` metadata in the notebook once it started and reaches the disk with the next save
 
 ## Directory
 

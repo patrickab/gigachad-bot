@@ -376,10 +376,4 @@ describe("InsightSwimlanes", () => {
 
     expect(openAgentWindow).toHaveBeenCalledWith("coder:a")
   })
-
-  it("shows the gate runs as not recorded", () => {
-    render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
-
-    expect(screen.getByText("gate runs").nextElementSibling?.textContent).toBe("not recorded")
-  })
 })

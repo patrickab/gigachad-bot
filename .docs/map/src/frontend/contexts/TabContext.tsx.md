@@ -2,7 +2,7 @@
 
 Defines what a workspace tab is and can show, and hands the current tab to the components inside it.
 
-A tab always holds a chat and can hold one item over it, such as a canvas, document, agent thread, factory board or plugin page. Every surface reads its tab here, and code that opens something builds the item with the helpers of this file. The app's chrome (sidebar, pickers) gets the tab in front through a context of its own.
+A tab always holds a chat and can hold one item over it, such as a canvas, document, agent thread, factory board or plugin page. Surfaces read their tab here, and helpers of this file build the items for agent threads, files and new canvases; other items are built by the code that opens them. The app's chrome (sidebar, pickers) gets the tab in front through a context of its own.
 
 Consumes:
 - Tab values and actions supplied by the tab manager
@@ -12,7 +12,7 @@ Provides:
 - The model of a tab and its items, with the mapping from item kind to surface
 - Builders for agent thread, file and new canvas items
 - The enclosing tab, or in the chrome the tab in front
-- The one rule for whether a tab is on screen (in front or previewed by the tab picker), which polling and streamed rendering pause on; a view outside a tab always counts as shown
+- The rule for whether a tab is on screen (in front or previewed by the tab picker), which streamed rendering and the folder diff's polling pause on, while factory polling pauses unless the tab is in front; a view outside a tab always counts as shown
 - A way to mark a tab as worked in, which orders the tab picker
 
 Invariants:
@@ -20,9 +20,9 @@ Invariants:
 - Tabs stay mounted in the background, so key listeners must check that their tab is active
 
 Facts:
-- The meaning of an item's `path` depends on its kind: a `plugin` item holds its plugin's name and the project in `projectSlug`, a `factory` item `<repo>` or `<repo>/<task id>`, a `diff` or `changelog` item a mounted directory
+- The meaning of an item's `path` depends on its kind: a `plugin` item holds its plugin's name and the project in `projectSlug`, a `factory` item `<repo>` or `<task id>@<repo>`, a `diff` or `changelog` item a mounted directory
 - A hidden item is still held: the chat merely covers it
-- An agent item with a session id instead of a thread is a legacy form that its surface imports and rewrites
+- An agent item with a session id instead of a thread is a legacy form: its surface rewrites it to the session's thread, or shows a read-only transcript when no thread is listed for the session
 - A renamed workbench file keeps its original path as `sessionKey`, so its editor session goes on
 
 ## Directory

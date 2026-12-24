@@ -70,6 +70,7 @@ describe("list continuation", () => {
     ["plain|", "plain\n|"],
     ["- one|two", "- one\n|two"],
     ["```\n- code|\n```", "```\n- code\n|\n```"],
+    ["```\n- code|", "```\n- code\n|"],
   ])("Shift+Enter in %j gives %j", (before, after) => {
     const editor = editorWith(before)
     pressShiftEnter(editor)

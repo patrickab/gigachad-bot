@@ -42,7 +42,6 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/status.ts`](status.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/versions.ts`](versions.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/write.ts`](write.ts.md)
-- [`packages/memory-store/ts/repo_map/pages/render.ts`](../pages/render.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](../render/pages.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 - [`packages/memory-store/ts/repo_map/views/render.ts`](../views/render.ts.md)
@@ -59,8 +58,8 @@ Facts:
 | [`DirectoryView`](#interface-DirectoryView) | interface | ×7 | ×10 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
 | [`FileEntry`](#interface-FileEntry) | interface | ×7 | ×15 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
 | [`FileNote`](#interface-FileNote) | interface | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
-| [`FileStatus`](#interface-FileStatus) | type | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
 | [`ContentHash`](#interface-ContentHash) | type | ×6 | ×18 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
+| [`FileStatus`](#interface-FileStatus) | type | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
 | [`NoteRead`](#interface-NoteRead) | interface | ×6 | ×11 | One file read whole. | `packages/memory-store/ts/repo_map/notes/types.ts:84-87` |
 | [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×6 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:155-163` |
 | [`InterfaceKind`](#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `packages/memory-store/ts/repo_map/notes/types.ts:118` |
@@ -125,14 +124,6 @@ A file of the map with its note, state and imports.
 export interface FileNote
 ```
 
-<a id="interface-FileStatus"></a>
-
-**`FileStatus`** · `packages/memory-store/ts/repo_map/notes/types.ts:12-19` · type · ×7 files · ×8 uses
-
-```ts
-export type FileStatus
-```
-
 <a id="interface-ContentHash"></a>
 
 **`ContentHash`** · `packages/memory-store/ts/repo_map/notes/types.ts:25` · type · ×6 files · ×18 uses
@@ -142,6 +133,14 @@ export type ContentHash
 ```
 
 sha256 hex of a file's bytes; opaque: pass back what a read gave.
+
+<a id="interface-FileStatus"></a>
+
+**`FileStatus`** · `packages/memory-store/ts/repo_map/notes/types.ts:12-19` · type · ×6 files · ×7 uses
+
+```ts
+export type FileStatus
+```
 
 <a id="interface-NoteRead"></a>
 

@@ -50,22 +50,12 @@ function fileView(detail: "summary" | "description"): FileMapView {
   return detail === "summary" ? view : { ...view, description: "Starts the server." };
 }
 
-test("the index holds one line per directory and file, marking unexplored with ? and stale with !", () => {
-  const lines = renderRepositoryIndex(index).trimEnd().split("\n");
-  expect(lines).toHaveLength(5);
-  expect(lines[0]).toContain("The root.");
-  expect(lines.find((line) => line.includes("README.md"))).toContain("Readme.");
-  expect(lines.find((line) => line.includes("app/"))).toContain("! The app.");
-  expect(lines.find((line) => line.includes("main.ts"))).toContain("?");
-  expect(lines.find((line) => line.includes("lib/"))).toContain("?");
-});
-
 test("an index without files holds one line per directory", () => {
   const directoriesOnly = { directories: index.directories.map(({ files: _files, ...directory }) => directory) };
   expect(renderRepositoryIndex(directoriesOnly).trimEnd().split("\n")).toHaveLength(3);
 });
 
-test("the index renders as nested bullets under the root title, a bare name where marker and summary are empty", () => {
+test("the index renders as nested bullets under the root title, unexplored marked ? and stale !, a bare name where marker and summary are empty", () => {
   const nestedIndex: RepositoryIndex = {
     directories: [
       { path: "", state: "current", summary: "The root.", files: [{ path: "README.md", status: { state: "current" }, summary: "Readme." }] },
@@ -84,6 +74,7 @@ test("the index renders as nested bullets under the root title, a bare name wher
           { path: "app/core/cli.ts", status: { state: "current" }, summary: null, entry: "Command line" },
         ],
       },
+      { path: "lib", state: "unexplored", summary: null, files: [] },
     ],
   };
   expect(renderRepositoryIndex(nestedIndex)).toBe(
@@ -95,6 +86,7 @@ test("the index renders as nested bullets under the root title, a bare name wher
       "    - core/",
       "      - util.ts",
       "      - cli.ts (entry: Command line)",
+      "  - lib/ — ?",
       "",
     ].join("\n"),
   );

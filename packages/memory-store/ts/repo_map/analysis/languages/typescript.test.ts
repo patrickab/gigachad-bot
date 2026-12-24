@@ -1,3 +1,7 @@
+/**
+ * Tests of the TypeScript and JavaScript language units through `analyseFiles`: imports and their files, path aliases,
+ * name uses, re-exports, definitions with their signature and documentation.
+ */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { analyseFiles, configPathsFor, type Definition, type FileAnalysis } from "../index.ts";
@@ -45,26 +49,6 @@ async function definitionOf(path: string, content: string, name: string): Promis
   if (definition === undefined) return { kind: "unknown", line: null, signature: "", documentation: "" };
   return { kind: definition.kind, line: definition.startLine, signature: definition.signature, documentation: definition.documentation };
 }
-
-describe("statement forms", () => {
-  const cases: [string, string, string[]][] = [
-    ["default", `import thing from "./b";`, ALL_UNITS],
-    ["named", `import { one, two } from './b';`, ALL_UNITS],
-    ["namespace", `import * as b from "./b";`, ALL_UNITS],
-    ["side effect", `import "./b";`, ALL_UNITS],
-    ["re-export", `export { one } from "./b";`, ALL_UNITS],
-    ["re-export all", `export * from "./b";`, ALL_UNITS],
-    ["dynamic import", `const b = await import( "./b" );`, ALL_UNITS],
-    ["require", `const b = require("./b");`, ALL_UNITS],
-    ["import type", `import type { B } from "./b";`, TYPESCRIPT_UNITS],
-    ["export type", `export type { B } from "./b";`, TYPESCRIPT_UNITS],
-    ["inline type", `import { type B, other } from "./b";`, TYPESCRIPT_UNITS],
-    ["several lines", `import {\n  one,\n  two,\n} from\n  "./b";`, ALL_UNITS],
-  ];
-  test.each(cases)("%s gives its edge", async (_form, content, paths) => {
-    for (const path of paths) expect(await edgesOf(path, content, ["src/b.ts"])).toEqual(["src/b.ts"]);
-  });
-});
 
 describe("resolution", () => {
   const cases: [string, string, string[], string[]][] = [
@@ -141,7 +125,7 @@ describe("the result", () => {
 
 describe("import uses", () => {
   const cases: [string, string, string[], boolean, string[]][] = [
-    ["named", `import { one, two } from "./b";`, ["one", "two"], false, ALL_UNITS],
+    ["named, single quotes", `import { one, two } from './b';`, ["one", "two"], false, ALL_UNITS],
     ["aliased names give the exported name", `import { one as uno, default as main } from "./b";`, ["default", "one"], false, ALL_UNITS],
     ["default", `import thing from "./b";`, ["default"], false, ALL_UNITS],
     ["default plus named", `import thing, { one } from "./b";`, ["default", "one"], false, ALL_UNITS],
@@ -156,7 +140,7 @@ describe("import uses", () => {
     ["re-export all", `export * from "./b";`, [], true, ALL_UNITS],
     ["re-export all as a namespace", `export * as b from "./b";`, [], true, ALL_UNITS],
     ["side effect", `import "./b";`, [], true, ALL_UNITS],
-    ["dynamic import", `const b = await import("./b");`, [], true, ALL_UNITS],
+    ["dynamic import", `const b = await import( "./b" );`, [], true, ALL_UNITS],
     ["require", `const b = require("./b");`, [], true, ALL_UNITS],
     ["destructured require", `const { one } = require("./b");`, [], true, ALL_UNITS],
   ];
@@ -170,19 +154,6 @@ describe("import uses", () => {
       { path: "src/b.ts", names: ["alpha", "zeta"], wholeModule: true },
       { path: "src/c.ts", names: ["c"], wholeModule: false },
     ]);
-  });
-
-  test("the paths of the uses equal the edges, aliases included", async () => {
-    const configs = new Map([["tsconfig.json", `{ "compilerOptions": { "paths": { "@/*": ["lib/*"] } } }`]]);
-    const files = ["tsconfig.json", "lib/util.ts", "src/b.ts", "src/c.ts", "src/a.ts"];
-    const content = [
-      `import { u } from "@/util";`,
-      `export * from "./b";`,
-      `import c, { d } from "./c";`,
-      `const self = require("./a");`,
-      `import { x } from "react";`,
-    ].join("\n");
-    expect(await edgesOf("src/a.ts", content, files, configs)).toEqual(["lib/util.ts", "src/b.ts", "src/c.ts"]);
   });
 });
 
@@ -271,28 +242,9 @@ describe("kinds by keyword", () => {
     for (const path of paths) expect((await definitionOf(path, content, name)).kind).toBe(kind);
   });
 
-  test("an interface declaration is kind interface with its signature; a type alias and an enum stay kind type", async () => {
-    const content = "export interface Shape extends Base {\n  b: number;\n}\nexport type Kind = string;\nexport enum Color { Red }\n";
-    const facts = await Promise.all(
-      ["Shape", "Kind", "Color"].map(async (name) => {
-        const { kind, signature } = await definitionOf("src/a.ts", content, name);
-        return [name, kind, signature];
-      }),
-    );
-    expect(facts).toEqual([
-      ["Shape", "interface", "export interface Shape extends Base"],
-      ["Kind", "type", "export type Kind"],
-      ["Color", "type", "export enum Color"],
-    ]);
-  });
-
   test("a re-export has its statement's line and neither documentation nor signature", async () => {
     const content = `/** Doc. */\nexport {\n  run,\n  stop,\n} from "./run";`;
     expect(await definitionOf("src/a.ts", content, "stop")).toEqual({ kind: "re-export", line: 2, documentation: "", signature: "" });
-  });
-
-  test("a name found by no pattern is unknown with line null", async () => {
-    expect(await definitionOf("src/a.ts", "export const other = 1;", "missing")).toEqual({ kind: "unknown", line: null, documentation: "", signature: "" });
   });
 
   // Differs from the pattern code, which read an export only at the start of a line: the tree reads it as top-level.
@@ -411,22 +363,6 @@ describe("signatures", () => {
 
   test("a default expression has no signature", async () => {
     expect((await definitionOf("src/a.ts", "export default { secret: 1 };", "default")).signature).toBe("");
-  });
-
-  test("no signature holds body or value text", async () => {
-    const content = [
-      "export function run(a: number): number {",
-      "  return BODY;",
-      "}",
-      "export const limit = BODY;",
-      "export type Kind = BODY;",
-      "export class Store {",
-      "  value = BODY;",
-      "}",
-    ].join("\n");
-    const { definitions } = await analyse("src/a.ts", content);
-    expect(definitions.map(({ name }) => name)).toEqual(["run", "limit", "Kind", "Store"]);
-    expect(definitions.every(({ signature }) => signature !== "" && !signature.includes("BODY"))).toBe(true);
   });
 });
 

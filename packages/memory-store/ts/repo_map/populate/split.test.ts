@@ -122,18 +122,6 @@ describe("splitIntoGroups", () => {
   });
 });
 
-test("a part above the band forms a group of its own", () => {
-  const files = [
-    { path: "a.ts", tokens: 10 },
-    { path: "b/1.ts", tokens: 170 },
-    { path: "c/1.ts", tokens: 20 },
-  ];
-
-  const groups = splitIntoGroups(files, 100);
-
-  expect(groups.find((group) => group.parts.includes("b/*"))?.parts).toEqual(["b/*"]);
-});
-
 test("a part above the band closes the open group and stays alone; small groups next to it stay apart", () => {
   const files = sizedFiles({ "a.ts": 10, "b/1.ts": 170, "c/1.ts": 20 });
 

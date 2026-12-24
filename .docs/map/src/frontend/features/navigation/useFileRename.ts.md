@@ -11,7 +11,7 @@ Provides:
 - A call with the project scope after a rename that changed the path, so its list can be read again
 
 Facts:
-- An empty scope means a mounted file outside any project
+- An empty scope means a file shown inside a folder on disk: a mounted folder or a project's LaTeX folder
 
 ## Directory
 

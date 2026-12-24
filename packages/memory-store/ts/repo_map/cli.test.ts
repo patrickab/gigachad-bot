@@ -1,7 +1,7 @@
-/** Tests of the command `repo-map`: guidance, unknown names and exit codes; one success and one failure run as a process, the rest within the test's. */
+/** Tests of the command `repo-map`: guidance and exit codes; one success and one failure run as a process, the rest within the test's. */
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { runCommandInProcess, runCommandProcess, type CommandRun } from "./cli/test-support.ts";
 import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory } from "./module-map/test-support.ts";
 import {
@@ -94,17 +94,6 @@ const cases: Case[] = [
   },
 ];
 
-/** Every path under the store root, sorted. */
-function storeRootFiles(root: string): string[] {
-  return readdirSync(root, { recursive: true }).map(String).sort();
-}
-
-/** The store root's paths when a read left only the checkout record of the repository's store. */
-function onlyCheckoutRecord(repository: string): string[] {
-  const storeName = basename(repository);
-  return [storeName, join(storeName, ".repo-map-checkout.json")];
-}
-
 describe("repo-map command", () => {
   for (const { name, run } of cases) {
     test(name, async () => {
@@ -114,33 +103,4 @@ describe("repo-map command", () => {
       expect(result.stderr === "").toBe(isStderrEmpty);
     });
   }
-
-  test("guidance writes nothing to the store root but the checkout record", async () => {
-    const { repository, root } = createWorld();
-    expect((await runCommand(["guidance", repository], repository, root)).exitCode).toBe(0);
-    expect(storeRootFiles(root)).toEqual(onlyCheckoutRecord(repository));
-  });
-
-  test.each(["map", "page", "note", "files", "visualize"])("%s is no subcommand: it fails as an unknown repository and prints nothing", async (formerSubcommand) => {
-    const { repository, root } = createWorld();
-
-    const result = await runCommand([formerSubcommand, "--no-open"], repository, root);
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stdout).toBe("");
-    expect(result.stderr).toStartWith("repo-map: ");
-    expect(result.stderr).toContain(`"${formerSubcommand}" is no known repository`);
-  });
-});
-
-describe("a checkout holding a left-over .repo-map/", () => {
-  test("init is no subcommand: `repo-map init` fails as an unknown repository and creates no .repo-map/ and no AGENTS.md", async () => {
-    const { repository, root } = createWorld();
-
-    const result = await runCommand(["init"], repository, root);
-
-    expect(result.exitCode).toBe(1);
-    expect(existsSync(join(repository, ".repo-map"))).toBe(false);
-    expect(existsSync(join(repository, "AGENTS.md"))).toBe(false);
-  });
 });

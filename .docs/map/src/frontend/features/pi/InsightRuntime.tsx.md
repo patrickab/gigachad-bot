@@ -2,7 +2,7 @@
 
 Analytics views of where the factory's running time went and how many agents worked in parallel
 
-Part of the factory's Analytics tab. It splits the wall time of a wave (a batch of tasks agents work on), or of all waves, into parts such as agents running, gates (automatic checks) and waiting, and shows the effective parallelism beside it.
+Part of the factory's Analytics tab. It splits the wall time of a wave (a batch of tasks agents work on), or of all waves whose run facts were recorded, into parts such as agents running, gates (automatic checks) and waiting, and shows the effective parallelism beside it.
 
 Consumes:
 - The runtime total and parallelism parts of the factory's insights answer

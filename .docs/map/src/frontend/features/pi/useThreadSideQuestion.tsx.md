@@ -2,7 +2,7 @@
 
 Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched.
 
-A user can ask something on the side while an agent works. Each question forks the thread at its latest checkpoint and is answered there; follow-ups go to the same fork, and a panel tab shows the answers.
+A user can ask something on the side while an agent works. Each question forks the thread at its latest checkpoint, or gets a new thread in the same folder while there is no checkpoint, and is answered there; follow-ups go to the same fork, and a panel tab shows the answers.
 
 Consumes:
 - The backend's side-question forks, which no thread list shows

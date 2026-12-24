@@ -7,7 +7,7 @@ Consumes:
 - The rule deciding which documents open in the workbench, shared with the desktop
 
 Provides:
-- The files inside a promoted LaTeX project folder as entries of their own, by their paths on disk
+- The workbench files inside a promoted LaTeX project folder as entries of their own, by their paths on disk; other files there, such as images, are left out
 
 Facts:
 - Loose notes are left out because the backend refuses to prepare them for the workbench

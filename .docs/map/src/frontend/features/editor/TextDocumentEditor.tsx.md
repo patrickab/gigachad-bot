@@ -13,18 +13,18 @@ Provides:
 - Saves an absolute path in place on disk, any other path as a document of the project, unless the caller overrides the write
 - Changes on disk are merged into Neovim's unsaved edits
 - A saved architecture source updates the model every window of the project shows
-- After a save or a change on disk the preview shows the new text; the previous rendered copy stays until the new one arrives
+- After a save, or a change on disk while the browser editor has no unsaved edits, the preview shows the new text; the previous rendered copy stays until the new one arrives
 
 Invariants:
-- Text of another path must never show or save: content counts only once the loaded path equals the shown path
+- Text of another path must never show or save. The view and the Neovim session check that the loaded path equals the shown path; the save shortcut checks only that some text is loaded
 - While Neovim runs it holds the text, so changes from elsewhere must also be sent to its buffer
-- Neovim stays mounted while previewing, else switching views loses unsaved edits
-- The rendered copy is requested only while the preview shows a .md or .markdown file with wiki links or images: the backend's search for links can take over a minute
+- The Neovim session belongs to the editor's hook, not to the terminal view: switching to the preview keeps unsaved edits, unmounting this editor loses them
+- The rendered copy is requested only while the preview shows a .md or .markdown file with wiki links or images: for a linked name not found beside the file the backend walks whole mounted folders
 
 Facts:
 - The rendered copy is made from the file on disk, so unsaved edits are missing in a preview that shows it
 - The rendered copy is read again per save or followed change, not per edited text: a save leaves the edited text unchanged yet outdates the copy
-- Every text that is not LaTeX or architecture source is displayed as Markdown, shell scripts and JSON included, but only real Markdown files get links resolved
+- The preview renders every text but a plot as Markdown, LaTeX, architecture source, shell scripts and JSON included, but only real Markdown files get links resolved
 - The preview is editable only without wiki links or images, because otherwise the shown text is not the source
 - With Neovim on, an edit in the preview is saved to disk at once
 - A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone

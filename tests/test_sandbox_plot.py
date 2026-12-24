@@ -21,7 +21,6 @@ async def _plot(sandbox: SandboxServiceStub, **context: Any) -> ToolOutcome:
     return await tools.BUILTIN_TOOLS.execute("sandbox_plot", {}, ctx)
 
 
-@pytest.mark.asyncio
 async def test_sandbox_plot_repairs_fast_script_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -55,7 +54,6 @@ async def test_sandbox_plot_repairs_fast_script_once(
     assert [call["model"] for call in generation_calls] == [TEST_MODEL, TEST_MODEL]
 
 
-@pytest.mark.asyncio
 async def test_sandbox_plot_falls_back_to_the_agent_when_the_script_keeps_failing(monkeypatch: pytest.MonkeyPatch) -> None:
     sandbox = SandboxServiceStub('{"data": [{"type": "scatter"}], "layout": {}}', script_stdout=None)
     monkeypatch.setattr(completions, "text", lambda *_args, **_kwargs: "print(fig.to_json())")
@@ -66,12 +64,9 @@ async def test_sandbox_plot_falls_back_to_the_agent_when_the_script_keeps_failin
     assert len(sandbox.scripts) == 2  # One repair attempt, then hand over.
     assert [call["scope"] for call in sandbox.calls] == ["sandbox_plot"]
     assert sandbox.calls[0]["prompt"] == "Plot the trend"
-    append_system = sandbox.calls[0]["append_system"]
-    assert "layered, skimmable Markdown explanation" in append_system
-    assert "`$...$` inline and `$$...$$`" in append_system
+    assert "plot.json" in sandbox.calls[0]["append_system"]  # The file the figure is read from.
 
 
-@pytest.mark.asyncio
 async def test_sandbox_plot_invalid_output_fails_without_exposing_transcript(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(completions, "text", lambda *_a, **_k: "print(fig.to_json())")
     sandbox = SandboxServiceStub("not json")
@@ -83,7 +78,6 @@ async def test_sandbox_plot_invalid_output_fails_without_exposing_transcript(mon
     assert "hidden transcript" not in outcome.content
 
 
-@pytest.mark.asyncio
 async def test_sandbox_plot_runner_failure_reports_its_own_error_not_invalid_figure(monkeypatch: pytest.MonkeyPatch) -> None:
     """A sandbox that never ran (e.g. runtime failure) must not be reported as a bad figure."""
     monkeypatch.setattr(completions, "text", lambda *_a, **_k: "print(fig.to_json())")

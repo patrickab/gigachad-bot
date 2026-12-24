@@ -20,7 +20,7 @@ Invariants:
 - The model holds no current time: a running span has no end and the view draws it to now
 
 Facts:
-- One unknown cost or token figure makes the whole sum unknown (null), not a partial sum
+- One agent with unknown cost or tokens makes that whole sum unknown (null), not a partial sum; an unknown cache read or write figure does so only for the sum of that cache kind
 - An agent's status comes from its time span alone, a task's or wave's from its state
 - A branch takes the status of its latest-started wave, unless its specification has landed
 - Facts missing in older factory answers (span, cache tokens, commit) become null instead of failing

@@ -21,7 +21,7 @@ State:
 - The running removal with its open question, in memory
 
 Facts:
-- Removal asks in steps: force when there are uncommitted changes, then whether to delete the branch, then force when it has unmerged commits
+- Removal asks in steps: force when there are uncommitted changes, then, for a worktree on a branch, whether to delete the branch, then force when it has unmerged commits
 - A stored worktree that no longer exists falls back to the clone in the folder, but its path is still in the paths for the tree request
 - Only the clone, the default branch's checkout, the shown one and separately mounted worktrees are listed, since agent worktrees would bury them
 - When no listed worktree has the default branch checked out, an extra row asks the backend for that checkout and selects the path it returns

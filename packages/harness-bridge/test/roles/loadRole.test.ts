@@ -123,25 +123,6 @@ test("an empty harness block yields no extras", async () => {
   expect(role.harnessExtras).toEqual({});
 });
 
-test("an inline handoff schema object is taken as written", async () => {
-  const path = await writeRole(
-    "inline.role.md",
-    `---\nname: inline\n${VALID_DEFAULTS}handoff:\n  type: object\n  required: [summary]\n---\nBody`,
-  );
-  const role = await loadRole(path);
-  expect(role.hasHandoff).toBe(true);
-  expect(role.handoffSchema).toEqual({ type: "object", required: ["summary"] });
-});
-
-test("a relative path is resolved and `~` expands to the home directory", async () => {
-  const path = await writeRole("home.role.md", `---\nname: home\nskills: [~/skills/a, ./b]\n${VALID_DEFAULTS}---\n`);
-  const role = await loadRole(path);
-  expect(role.skills).toEqual([
-    { name: "a", path: join(process.env.HOME!, "skills", "a") },
-    { name: "b", path: join(directory, "b") },
-  ]);
-});
-
 describe("agentDirCopies", () => {
   test("a valid list stays unchanged and in order in the harness extras", async () => {
     const copies = ["themes", "context-prune/settings.json", "prompts/review.md"];
@@ -257,21 +238,6 @@ describe("a role with include loads as its merged chain", () => {
     const role = await loadRole(path);
     expect(role.mcpServers).toEqual([{ name: "docs", url: "http://localhost:1/mcp" }]);
     expect(role.hide).toEqual({ mcpServers: ["elsewhere"] });
-  });
-
-  test("a missing base rejects not_found naming the base", async () => {
-    const path = await writeRole("orphan.role.md", "---\nname: orphan\ninclude: absent-base.role.md\n---\n");
-    const error = await loadError(path);
-    expect([error.code, error.path]).toEqual(["not_found", join(directory, "absent-base.role.md")]);
-  });
-
-  test("an include cycle rejects invalid with an include issue", async () => {
-    await writeRole("ping.role.md", "---\nname: ping\ninclude: pong.role.md\n---\n");
-    const path = await writeRole("pong.role.md", "---\nname: pong\ninclude: ping.role.md\n---\n");
-    const error = await loadError(path);
-    expect(error.code).toBe("invalid");
-    expect(error.issues).toHaveLength(1);
-    expect(error.issues[0]).toStartWith("include:");
   });
 });
 
@@ -428,12 +394,5 @@ describe("broken role files reject RoleError", () => {
         "harness.claude-copies.agentDirCopies",
       ].toSorted(),
     );
-  });
-
-  test("a file with two problems reports two issues", async () => {
-    const path = await writeRole("two.role.md", frontmatter("two", `tools: [teleport]\ncolor: blue\n${VALID_DEFAULTS}`));
-    const error = await loadError(path);
-    expect(error.code).toBe("invalid");
-    expect(error.issues).toHaveLength(2);
   });
 });

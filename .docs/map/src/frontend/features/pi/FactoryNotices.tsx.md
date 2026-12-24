@@ -2,7 +2,7 @@
 
 Shows the agent factory's notices in a session's transcript, as a factory event card or as plain text.
 
-The factory sends a notice into the session that declared a task or wave when something happens to it. Without this renderer the user would see the text meant for the agent.
+The factory sends a notice into the session its work belongs to when something happens to it, for example the one that started a task or declared a wave. It sends the message as not displayed, so without this renderer the transcript would show nothing of it.
 
 Consumes:
 - The `factory-notice` custom message; its details can carry a card and a key

@@ -13,7 +13,7 @@ Provides:
 Facts:
 - The first user entry is skipped as a message because it is the request already shown as the brief
 - Of several coder messages in a row only the last one counts, as the one that ended the turn
-- Failed gates and rejecting reviews are listed as messages to the coder; a failed gate shows its last 15 lines
+- Failed gates and reviews without an approval, also those that ended without a verdict, are listed as messages to the coder; a failed gate shows its last 15 lines
 
 ## Directory
 

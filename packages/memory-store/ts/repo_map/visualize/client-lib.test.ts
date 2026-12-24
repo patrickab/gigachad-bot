@@ -1,8 +1,7 @@
-/** Tests of the viewer page's shared pure logic: the state colours, the fragment codec, the title and the start page. */
+/** Tests of the viewer page's shared pure logic: the fragment codec, the title and the start page. */
 import { expect, test } from "bun:test";
 import type { KnownRepository } from "../index.ts";
 import {
-  STATE_COLORS,
   documentTitle,
   escapeHtml,
   fragmentOf,
@@ -10,14 +9,9 @@ import {
   parseFragment,
   repositoryEntryHtml,
   repositoryFragment,
-  repositoryOfFragment,
   summarizeGraph,
 } from "./client-lib.ts";
 import { baseGraph, directoryNode, fileNode, withNodes } from "./client/test-fixtures.ts";
-
-test("STATE_COLORS gives the four states four distinct colours", () => {
-  expect(new Set(Object.values(STATE_COLORS)).size).toBe(4);
-});
 
 test("summarizeGraph counts file nodes per state and takes the overview line from the root directory node", () => {
   const graph = withNodes([
@@ -40,21 +34,8 @@ test("summarizeGraph gives no overview line when the root directory has no overv
 
 const AWKWARD_NAMES = ["plain", "with space", "a/b", "hash#name", "100%", "..", "ünïcode"];
 
-test.each(AWKWARD_NAMES)("repositoryOfFragment reverses repositoryFragment for %p", (name) => {
-  expect(repositoryOfFragment(repositoryFragment(name))).toBe(name);
-});
-
-test.each([
-  ["no fragment, no repository to open", "", null, null],
-  ["no fragment, the static copy's repository", "", "repo", "repo"],
-  ["#/ is the start page", "#/", "repo", null],
-  ["a fragment without the prefix is the start page", "#other", "repo", null],
-  ["a fragment that does not decode stays as written", "#/%E0", null, "%E0"],
-] as const)("repositoryOfFragment: %s", (_case, fragment, openRepository, shown) => {
-  expect(repositoryOfFragment(fragment, openRepository)).toBe(shown);
-});
-
 const AWKWARD_NODE_IDS = [
+  null,
   "a.ts",
   "ts/visualize/client.ts",
   "ts/visualize/",
@@ -74,15 +55,18 @@ test.each(AWKWARD_NAMES.flatMap((repository) => AWKWARD_NODE_IDS.map((selectedId
 );
 
 test.each([
-  ["#/<name> is the repository without selection", "#/repo", { repository: "repo", selectedId: null }],
-  ["a trailing slash is the repository without selection", "#/repo/", { repository: "repo", selectedId: null }],
-  ["#/ is the start view", "#/", { repository: null, selectedId: null }],
-  ["no fragment is the start view", "", { repository: null, selectedId: null }],
-  ["a file", "#/repo/ts/a.ts", { repository: "repo", selectedId: "ts/a.ts" }],
-  ["a directory", "#/repo/ts/", { repository: "repo", selectedId: "ts/" }],
-  ["the root", "#/repo//", { repository: "repo", selectedId: "/" }],
-] as const)("parseFragment: %s", (_case, fragment, target) => {
-  expect(parseFragment(fragment)).toEqual(target);
+  ["#/<name> is the repository without selection", "#/repo", null, { repository: "repo", selectedId: null }],
+  ["a trailing slash is the repository without selection", "#/repo/", null, { repository: "repo", selectedId: null }],
+  ["#/ is the start view, also in the static copy", "#/", "repo", { repository: null, selectedId: null }],
+  ["no fragment is the start view", "", null, { repository: null, selectedId: null }],
+  ["no fragment is the static copy's repository", "", "repo", { repository: "repo", selectedId: null }],
+  ["a fragment without the prefix is the start view", "#other", "repo", { repository: null, selectedId: null }],
+  ["a fragment that does not decode stays as written", "#/%E0", null, { repository: "%E0", selectedId: null }],
+  ["a file", "#/repo/ts/a.ts", null, { repository: "repo", selectedId: "ts/a.ts" }],
+  ["a directory", "#/repo/ts/", null, { repository: "repo", selectedId: "ts/" }],
+  ["the root", "#/repo//", null, { repository: "repo", selectedId: "/" }],
+] as const)("parseFragment: %s", (_case, fragment, openRepository, target) => {
+  expect(parseFragment(fragment, openRepository)).toEqual(target);
 });
 
 test("fragmentOf writes the repository without selection as #/<name> and the start view as #/", () => {

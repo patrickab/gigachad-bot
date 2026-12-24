@@ -40,7 +40,7 @@ test("agentActions(\"supervisor\") all have a view and hold every action the fac
 test("offeredActions(\"supervisor\") leaves out the repair actions, which stay callable", async () => {
   const offered = offeredActions("supervisor");
   expect(offered.filter((name) => ACTIONS[name].repair === true)).toEqual([]);
-  expect(offered).toEqual(expect.arrayContaining(["waves.list", "waves.get", "waves.start", "plans.get", "plans.report", "contracts.apply"]));
+  expect(offered).toEqual(expect.arrayContaining(["waves.list", "waves.get", "waves.start", "plans.get", "plans.report", "contracts.apply", "waves.table", "insights"]));
   expect(offered).not.toContain("plans.finish");
   const call = callFactoryTool({ action: "plans.finish", plan: "/no/such/plan" }, "supervisor", {});
   await expect(call).rejects.toMatchObject({ code: "not_found" });
@@ -55,13 +55,6 @@ const OFFERED_BY_ROLE: Record<string, ActionName[]> = {
   architect: [],
   committer: [],
 };
-
-test("insights is offered to exactly the roles offered waves.table: orchestrator, reviewer and supervisor", () => {
-  const roles: ToolRole[] = [...AGENT_ROLES, "supervisor"];
-  const offeredInsights = roles.filter((role) => offeredActions(role).includes("insights"));
-  expect(offeredInsights).toEqual(roles.filter((role) => offeredActions(role).includes("waves.table")));
-  expect(offeredInsights.sort()).toEqual(["orchestrator", "reviewer", "supervisor"]);
-});
 
 test.each([...AGENT_ROLES])("offeredActions(%s) is the role's declared list", (role) => {
   expect(offeredActions(role)).toEqual(OFFERED_BY_ROLE[role]!);

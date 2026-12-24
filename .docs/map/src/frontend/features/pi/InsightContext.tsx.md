@@ -18,7 +18,7 @@ Invariants:
 Facts:
 - The "other" segment has a key no tool can have, so a tool named `other` keeps its own segment
 - The first three tools are taken in the answer's order, not sorted here
-- A role's tool-input total always reads "not recorded", because the answer gives none
+- A role's tool-input total always reads "not recorded": the answer gives the tokens per tool, and the view does not add them up
 - The overhead figures cover orchestrators, architects and scouts, and draw even when no role has context figures
 
 ## Directory

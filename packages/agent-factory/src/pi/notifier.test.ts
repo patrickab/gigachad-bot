@@ -57,7 +57,7 @@ afterEach(() => {
 const ID = (n: number) => `00000000-0000-4000-8000-${caseDigits(caseSerial() * 10 + n)}`;
 
 /** A task of `origin` whose session holds the state `state`, `fields` over the record's. Answers the session file's path. */
-async function taskOf(n: number, origin: string | null, state: string, fields: Partial<TaskRecord> = {}): Promise<{ record: TaskRecord; file: string }> {
+async function taskOf(n: number, origin: string | null, state: string, fields: Partial<TaskRecord> = {}): Promise<string> {
   const sessionDir = join(process.env.PI_CODING_AGENT_DIR!, "factory", "sessions", "repo");
   const record: TaskRecord = {
     id: ID(n),
@@ -78,7 +78,7 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
   const file = join(sessionDir, `2026-01-01T00-00-00-000Z_${record.sessionId}.jsonl`);
   writeFileSync(file, `${JSON.stringify(TASK_ENTRY)}\n${JSON.stringify({ type: "custom", customType: "factory-state", data: { state, round: 1, reason: "gates_failed" }, timestamp: "2026-01-01T00:01:00.000Z" })}\n`);
   await writeTask(record);
-  return { record, file };
+  return file;
 }
 
 /** The extension in a session `sessionId`; `branch` = the session's entries. */
@@ -253,7 +253,7 @@ describe("the extension delivers notices", () => {
   });
 
   test("when a record changes", async () => {
-    const { file } = await taskOf(1, "sess-A", "done");
+    const file = await taskOf(1, "sess-A", "done");
     const a = notifierOf("sess-A");
     await a.look();
     expect(a.sent).toEqual([]);
@@ -313,7 +313,7 @@ describe("a notice that needs an answer", () => {
   test("is sent once per key: not on a timer, not after a restart; a new state of its task is sent once", async () => {
     let now = Date.parse("2026-02-01T00:00:00.000Z");
     setSystemTime(now);
-    const { file } = await taskOf(1, "sess-A", "waiting_answer");
+    const file = await taskOf(1, "sess-A", "waiting_answer");
     const a = notifierOf("sess-A");
     await a.look();
     for (const hours of [1, 3, 24]) {
@@ -352,7 +352,7 @@ describe("peer notes: what other sessions' work did on the repository", () => {
     [
       "a task merged into the target",
       async () => {
-        const { file } = await taskOf(5, "sess-A", "done");
+        const file = await taskOf(5, "sess-A", "done");
         appendFileSync(file, `${JSON.stringify({ type: "custom", customType: "factory-merge", data: { ok: true, commit: "c".repeat(40), error: null, depsSynced: false, files: 1, config: false } })}\n`);
       },
     ],

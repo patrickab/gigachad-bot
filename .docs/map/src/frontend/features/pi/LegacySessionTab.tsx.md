@@ -2,10 +2,10 @@
 
 Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript
 
-Conversations with agents are stored as threads, but saved tabs and the factory board can still name a session of Pi, the coding agent. This is the one place that reads such an id, so the rest of the app deals with threads only.
+Conversations with agents are stored as threads, but saved tabs and the factory board can still name a session of Pi, the coding agent. Tabs are resolved from such an id here; the factory's task and agent views read session transcripts by id on their own.
 
 Consumes:
-- The backend's lookup of the thread belonging to a session id
+- The list of the user's threads, searched in the browser for the one with that session id or imported from that session's file
 - The stored items of a session that is no listed thread
 
 Provides:

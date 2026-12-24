@@ -2,7 +2,7 @@
 
 Shares whether the sidebar is open and how wide it is, remembered on this device.
 
-Besides the sidebar itself, background reads such as usage polling and git status use the open state to pause while nothing shows them.
+Besides the sidebar itself, the usage polling uses the open state to pause while nothing shows its numbers.
 
 Consumes:
 - The device settings for the collapsed flag and the width

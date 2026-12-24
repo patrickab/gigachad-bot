@@ -20,7 +20,7 @@ State:
 Facts:
 - The component does not sort: the order is the session list's own
 - A session waiting for the user stays regardless of its age
-- Archiving the session in the front tab drops that tab back to the start page
+- Archiving the session in the front tab drops that tab back to its chat: the start page, or the saved chat the session was opened over
 
 ## Directory
 

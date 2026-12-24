@@ -13,7 +13,7 @@ Provides:
 - The rule for when a paste is too large for the draft
 
 Invariants:
-- Every write goes through the module's setter, which updates cache, storage and listeners together
+- Every write goes through the module's setter, which updates cache, storage and listeners together, except that a message box without a key deletes its cached chips directly on unmount
 - A conversation's chips keep the same array until they change, which React's store subscription needs
 
 State:

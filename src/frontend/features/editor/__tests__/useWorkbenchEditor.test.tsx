@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { NeovimDocument } from "@/features/editor/NeovimEditor"
-import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovimProtocol"
+import type { NeovimCommand } from "@/features/editor/neovimProtocol"
 import { announceFileMove, type ChangeEvent } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
@@ -30,7 +30,6 @@ vi.mock("@/hooks/useFollowFiles", () => ({
 interface Session {
   document: NeovimDocument | null
   save: (text: string, path: string) => Promise<string>
-  options: { on: Required<Pick<NeovimEventHandlers, "selection" | "switched" | "open_failed">> }
 }
 const editor = vi.hoisted(() => ({
   session: null as Session | null,
@@ -39,12 +38,11 @@ const editor = vi.hoisted(() => ({
     setContent: vi.fn<(text: string, path?: string) => boolean>(() => true),
     openFile: vi.fn<(path: string, line?: number, column?: number) => boolean>(() => true),
     renameFile: vi.fn<(from: string, to: string) => boolean>(() => true),
-    insertLines: vi.fn<(text: string) => boolean>(() => true),
   },
 }))
 vi.mock("@/features/editor/NeovimEditor", () => ({
-  useNeovimTerminal: (document: Session["document"], save: Session["save"], _onQuit: () => void, options: Session["options"]) => {
-    editor.session = { document, save, options }
+  useNeovimTerminal: (document: Session["document"], save: Session["save"]) => {
+    editor.session = { document, save }
     // Each command goes to its own fake, so a test names the command it expects
     const { ops } = editor
     const send = (command: NeovimCommand) => {
@@ -52,7 +50,6 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
         case "set_content": return ops.setContent(command.content, command.path)
         case "open_file": return command.line === undefined ? ops.openFile(command.path) : ops.openFile(command.path, command.line, command.column)
         case "renamed": return ops.renameFile(command.from, command.path)
-        case "insert_lines": return ops.insertLines(command.text)
         default: return false
       }
     }

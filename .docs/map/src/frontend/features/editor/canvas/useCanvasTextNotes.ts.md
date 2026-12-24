@@ -11,7 +11,7 @@ Provides:
 
 Invariants:
 - Typing inside any editable element nested in the canvas must not start a note
-- A note's gesture stays open until blur, so its creation and the text typed into it undo together
+- A note's gesture stays open until blur or the next pointer release in the window, so its creation and the text typed until then undo together; text typed after such a release in the same edit gets no undo step
 
 State:
 - The edited note, the note to focus and the last pointer point live in the editor, not in the document

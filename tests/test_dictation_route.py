@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from backend.routes import dictation
 from backend.routes.dictation import dictation_text, router
 from tests.support.routes import route_client
@@ -17,18 +19,21 @@ def _client(tmp_path: Path, monkeypatch, script: str):
     return route_client(router)
 
 
-def test_the_transcript_follows_the_progress_lines():
-    assert dictation_text(VOXTYPE_OUTPUT) == "Hello there."
-
-
-def test_segments_of_a_long_recording_join_into_one_paragraph():
-    assert dictation_text("Processing...\n\nFirst part.\n Second part.\n") == "First part. Second part."
-
-
-def test_silence_markers_give_no_text():
-    assert dictation_text("Processing...\n\n[BLANK_AUDIO]\n") == ""
-    assert dictation_text("Processing...\n\n.\n") == ""
-    assert dictation_text("Processing...\n\n*sad music*\n") == ""
+@pytest.mark.parametrize(
+    ("output", "text"),
+    [
+        pytest.param(VOXTYPE_OUTPUT, "Hello there.", id="transcript after the progress lines"),
+        pytest.param(
+            "Processing...\n\nFirst part.\n Second part.\n", "First part. Second part.",
+            id="segments of a long recording join into one paragraph",
+        ),
+        pytest.param("Processing...\n\n[BLANK_AUDIO]\n", "", id="silence as blank audio"),
+        pytest.param("Processing...\n\n.\n", "", id="silence as a lone period"),
+        pytest.param("Processing...\n\n*sad music*\n", "", id="silence as a sound description"),
+    ],
+)
+def test_the_dictated_text_is_read_from_voxtypes_output(output, text):
+    assert dictation_text(output) == text
 
 
 def test_the_recording_reaches_voxtype_and_its_transcript_answers(tmp_path, monkeypatch):

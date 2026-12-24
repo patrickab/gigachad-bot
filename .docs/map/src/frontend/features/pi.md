@@ -40,7 +40,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 | [`BrowserPanel.tsx`](pi/BrowserPanel.tsx.md)                         | File panel tab showing the agent's live browser, where the user can take control and send mouse and keyboard input. |
 | [`BtwPanel.tsx`](pi/BtwPanel.tsx.md)                                 | File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed. |
 | [`ContextUsagePopover.tsx`](pi/ContextUsagePopover.tsx.md)           | Popover on the top bar's context readout that breaks down what fills a thread's context window. |
-| [`DecideInbox.tsx`](pi/DecideInbox.tsx.md)                           | Inbox in the factory panel of everything that waits on the owner; each row expands to the control that answers it. |
+| [`DecideInbox.tsx`](pi/DecideInbox.tsx.md)                           | Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan. |
 | [`DecidedForYou.tsx`](pi/DecidedForYou.tsx.md)                       | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction. |
 | [`FactoryCard.tsx`](pi/FactoryCard.tsx.md)                           | Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan. |
 | [`FactoryDocs.tsx`](pi/FactoryDocs.tsx.md)                           | Docs tab of the factory panel: which parts of the repository map an agent role loads, or the map's own explorer page. |
@@ -83,7 +83,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 | [`WaveAnalytics.tsx`](pi/WaveAnalytics.tsx.md)                       | Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one |
 | [`agentWindow.ts`](pi/agentWindow.ts.md)                             | Lets any view open a factory agent's floating window by the agent's handle, through a React context |
 | [`brainstormDocument.ts`](pi/brainstormDocument.ts.md)               | Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists |
-| [`brainstormOverview.ts`](pi/brainstormOverview.ts.md)               | Turns a repository's brainstorm records into the idea and plan cards of the Brainstorm tab, sorted into status sections |
+| [`brainstormOverview.ts`](pi/brainstormOverview.ts.md)               | Turns a repository's brainstorm records into the idea and plan cards of the Plans tab, sorted into status sections |
 | [`btw.ts`](pi/btw.ts.md)                                             | Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread |
 | [`composerInput.ts`](pi/composerInput.ts.md)                         | Decides what a message typed to a Pi agent means and suggests `/` commands and `@` files while typing |
 | [`contextUsage.ts`](pi/contextUsage.ts.md)                           | Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar |

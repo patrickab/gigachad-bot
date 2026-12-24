@@ -2,7 +2,7 @@
 
 Review notes on diff lines: anchoring, finding the line again after changes, storage and review text
 
-A diff keeps changing while a person reviews it, so a note remembers its line's text and neighbours instead of trusting the line number. This file finds the line again, formats all notes into the message an agent receives, and keeps pending notes in the browser.
+A diff keeps changing while a person reviews it, so a note remembers its line's text and neighbours instead of trusting the line number. This file finds the line again, formats all notes into the folder diff's review text, and keeps pending notes in the browser.
 
 Consumes:
 - Parsed patch lines with old and new line numbers
@@ -10,10 +10,9 @@ Consumes:
 Provides:
 - Relocation of a note by its line text and the surrounding lines of the same side
 - A review text with the current location and quoted diff per note, marking those it cannot place as outdated
-- Removal of the pending notes of a deleted worktree
 
 Invariants:
-- An ambiguous or context-free match yields no location: a note is shown as outdated rather than on a wrong line
+- An ambiguous match yields no location, nor does one without a matching neighbour when the note recorded neighbours: the note is then shown as outdated; one matching neighbour is enough, so a note can land on a similar line
 - Quotes stay within one hunk and keep their diff prefixes, which relocation relies on to tell the sides apart
 
 State:

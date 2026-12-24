@@ -2,7 +2,7 @@
 
 Defines the graph the architecture editor edits and translates it to and from the LikeC4 model.
 
-The diagram works on plain boxes and connections, while the project's architecture is LikeC4 source that only the server changes. This file turns a parsed view into a graph, makes the boxes fit their labels, and turns the difference between two graphs into operations for the server's C4 service.
+The diagram works on plain boxes and connections, while the project's architecture is LikeC4 source that the editor changes through the server. This file turns a parsed view into a graph, makes the boxes fit their labels, and turns the difference between two graphs into operations for the server's C4 service.
 
 Consumes:
 - Views and the operation vocabulary shared with the C4 service

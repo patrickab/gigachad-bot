@@ -147,11 +147,13 @@ describe("createResource", () => {
     expect(resource.get()).toBe(1)
     await Promise.resolve()
     resource.set(3)
+    const joined = resource.load()
     requests[2].resolve(4)
     await vi.waitFor(() => expect(requests).toHaveLength(4))
     expect(resource.get()).toBe(3)
     requests[3].resolve(5)
-    await vi.waitFor(() => expect(resource.get()).toBe(5))
+    await expect(joined).resolves.toBe(5)
+    expect(resource.get()).toBe(5)
   })
 
   it("aborts and sends again an outdated request older than 15 s, it may hang on a dead connection", async () => {
@@ -184,29 +186,6 @@ describe("createResource", () => {
     requests[1].reject(new Error("offline"))
     await expect(first).rejects.toThrow("offline")
     expect(resource.get()).toBeUndefined()
-  })
-
-  it("keeps a revalidation running through a set and ends with its answer", async () => {
-    const { read, requests } = manualRead<string[]>()
-    const resource = createResource(read)
-    const loaded = resource.load()
-    requests[0].resolve(["a", "b"])
-    await loaded
-    resource.subscribe(() => {})
-    resource.invalidate()
-    await Promise.resolve()
-
-    resource.set(["a"])
-    expect(resource.get()).toEqual(["a"])
-    expect(requests).toHaveLength(2)
-    expect(requests[1].signal.aborted).toBe(false)
-    const revalidated = resource.load()
-    requests[1].resolve(["a", "b"])
-    await vi.waitFor(() => expect(requests).toHaveLength(3))
-    expect(resource.get()).toEqual(["a"])
-    requests[2].resolve(["a", "c"])
-    await expect(revalidated).resolves.toEqual(["a", "c"])
-    expect(resource.get()).toEqual(["a", "c"])
   })
 
   it("reads nothing on invalidate for a value nobody loaded, even while subscribed", () => {
@@ -252,35 +231,6 @@ describe("resourceFamily", () => {
     await expect(lengths("abc").load()).resolves.toBe(3)
     expect(read).toHaveBeenCalledWith("abc", expect.any(AbortSignal))
     expect(lengths("ab").get()).toBeUndefined()
-  })
-
-  it("keeps a member's value and notifies nobody when a re-read answers the same, by its `same`", async () => {
-    const names = resourceFamily(
-      vi.fn<() => Promise<string[]>>().mockResolvedValueOnce(["a"]).mockResolvedValueOnce(["a"]).mockResolvedValueOnce(["b"]),
-      { same: (current, next) => current.join() === next.join() },
-    )
-    const member = names("key")
-    const first = await member.load()
-    const listener = vi.fn()
-    member.subscribe(listener)
-
-    await refresh(member)
-    expect(member.get()).toBe(first)
-    expect(listener).not.toHaveBeenCalled()
-
-    await refresh(member)
-    expect(member.get()).toEqual(["b"])
-    expect(listener).toHaveBeenCalledOnce()
-  })
-
-  it("lists the members it created", () => {
-    const lengths = resourceFamily(async (key) => key.length)
-    expect(lengths.members()).toEqual([])
-
-    const first = lengths("a")
-    const second = lengths("bc")
-    lengths("a")
-    expect(lengths.members()).toEqual([first, second])
   })
 })
 

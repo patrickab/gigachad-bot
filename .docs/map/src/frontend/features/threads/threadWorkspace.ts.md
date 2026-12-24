@@ -7,14 +7,14 @@ Consumes:
 - Whether the page is visible and whether the enclosing app tab is in front
 
 Provides:
-- One read and one poll per thread, however many components show it
+- One poll per thread, however many components show it; each mount also reads, joining a read that is already running
 - A read at once when the page or the tab comes back into view
 
 Invariants:
 - A change to the workspace answers the whole new state, and the caller must store it in the shared resource so that every reader sees it at once
 
 Facts:
-- Every app tab stays mounted, so without the tab check each open thread would be polled
+- An app tab stays mounted once it was opened, so without the tab check each such thread with a workspace would be polled
 - Outside a tab, as in the phone UI, only page visibility pauses the poll
 - Mounting reads once even in a tab that is not in front
 

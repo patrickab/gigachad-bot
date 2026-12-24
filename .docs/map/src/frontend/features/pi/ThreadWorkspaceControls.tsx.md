@@ -13,7 +13,7 @@ Consumes:
 
 Provides:
 - The session's place as visible text beside the icon, nothing until the summary is read
-- The workspace's status in one label, with a red icon when the owner must act
+- The workspace's status in one label, with a red icon on a conflict, a failed merge or a failed full run
 - What the next message does while merging, merged, parked, or reading beside an open worktree
 - The names of the sessions a scheduled merge or the next try after a fix waits for, in the details only
 - Only the actions the factory accepts in the current state: review while open, merge while open or in conflict

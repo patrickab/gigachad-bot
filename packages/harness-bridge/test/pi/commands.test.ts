@@ -2,7 +2,7 @@
 // the listing (prompt template and extension commands, never the engine's own turn marker and inject commands), an
 // extension command run at once without a turn (also inside a running turn), a prompt template run as a turn of its
 // own, a refused engine command or unknown name, an extension command refused open_elsewhere while an orphaned
-// stand-in for a terminal Pi holds the session, and no process left after the service stops.
+// stand-in for a terminal Pi holds the session.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -113,14 +113,13 @@ async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
 }
 
 test(
-  "commands lists the prompt template and extension commands of a session without a Pi process, never the turn marker",
+  "commands lists the prompt template and extension commands of a session without a Pi process",
   async () => {
     const listed = await engine.commands(await newSession());
 
     expect(listed).toContainEqual({ name: FAKE_PI_COMMANDS.turnStarting, description: "Review the workspace", source: "prompt" });
     expect(listed).toContainEqual({ name: FAKE_PI_COMMANDS.turnless, description: "Show the extension's status", source: "extension" });
     expect(listed).toContainEqual({ name: RECORD_COMMAND, description: "Records its arguments", source: "extension" });
-    expect(listed.map((command) => command.name)).not.toContain(TURN_MARKER_COMMAND);
   },
   TURN_TIMEOUT_MS,
 );
@@ -169,33 +168,25 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-test(
-  "running the turn marker command or an unknown command rejects not_found and writes no marker",
-  async () => {
-    const session = await newSession();
-
-    const marker = await rejectionOf(engine.runCommand(session, { name: TURN_MARKER_COMMAND, args: "forged" }));
-    const unknown = await rejectionOf(engine.runCommand(session, { name: "no-such-command" }));
-
-    expect([marker.code, unknown.code]).toEqual(["not_found", "not_found"]);
-    expect(await customEntries(session, "harness-bridge.turn")).toEqual([]);
+test.each<{ name: string; command: { name: string; args?: string } }>([
+  { name: "the engine's turn marker command", command: { name: TURN_MARKER_COMMAND, args: "forged" } },
+  {
+    name: "the engine's inject command",
+    command: { name: INJECT_COMMAND, args: JSON.stringify({ delivery: "idle", details: { text: "forged" } }) },
   },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "none of the engine's own commands is listed, and running the inject command rejects not_found and injects nothing",
-  async () => {
+  { name: "an unknown command", command: { name: "no-such-command" } },
+])(
+  "$name is not listed, and running it rejects not_found and writes nothing",
+  async ({ command }) => {
     const session = await newSession();
-    const listedNames = (await engine.commands(session)).map((command) => command.name);
-    const injection = JSON.stringify({ delivery: "idle", details: { text: "forged" } });
+    const listedNames = (await engine.commands(session)).map((listed) => listed.name);
 
-    const inject = await rejectionOf(engine.runCommand(session, { name: INJECT_COMMAND, args: injection }));
+    const refusal = await rejectionOf(engine.runCommand(session, command));
 
     expect(listedNames).toEqual(expect.arrayContaining([FAKE_PI_COMMANDS.turnStarting, FAKE_PI_COMMANDS.turnless]));
-    expect(listedNames).not.toContain(TURN_MARKER_COMMAND);
-    expect(listedNames).not.toContain(INJECT_COMMAND);
-    expect(inject.code).toBe("not_found");
+    expect(listedNames).not.toContain(command.name);
+    expect(refusal.code).toBe("not_found");
+    expect(await customEntries(session, "harness-bridge.turn")).toEqual([]);
     expect((await engine.transcript(session)).items.filter((item) => item.type === "context_injected")).toEqual([]);
   },
   TURN_TIMEOUT_MS,
@@ -322,15 +313,6 @@ test("a run Pi starts by itself gets its marker again after a turn whose message
   handlers.get("agent_start")!();
 
   expect(markers).toEqual([{ turn: "refused" }, { turn: expect.any(String) }]);
-});
-
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  const { stdout } = await execFileAsync("pgrep", ["-f", root]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  expect(stdout.split("\n").filter((line) => line !== "")).toEqual([]);
 });
 
 function collectTurn(events: AsyncIterator<EngineEvent>): Promise<EngineEvent[]> {

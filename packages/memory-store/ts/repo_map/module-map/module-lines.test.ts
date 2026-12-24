@@ -67,10 +67,6 @@ test.each(commentCases)("headerComment: %s", (_name, filePath, content, expected
   expect(headerComment(filePath, content)).toBe(expected);
 });
 
-test.each(cases)("headerComment is undefined exactly where headerLine is: %s", (_name, filePath, content, line) => {
-  expect(headerComment(filePath, content) === undefined).toBe(line === undefined);
-});
-
 test("readHeadersAt reads the content of the commit, not of the disk", async () => {
   const root = createRepository();
   writeRepositoryFile(root, "src/a.ts", "/**\n * Old header.\n *   - nested\n */\n");

@@ -11,7 +11,6 @@ from lib.tool_context import ToolContext, ToolOptions
 from tests.fakes import collect_tool_turn, text_chunk, tool_chunk, usage_chunk
 
 
-@pytest.mark.asyncio
 async def test_tool_free_turn_streams_tokens_only(monkeypatch: pytest.MonkeyPatch) -> None:
     """With tools offered but unused, the turn is an ordinary streamed answer."""
     monkeypatch.setattr(
@@ -24,7 +23,6 @@ async def test_tool_free_turn_streams_tokens_only(monkeypatch: pytest.MonkeyPatc
     assert await collect_tool_turn() == [("token", "no "), ("token", "tools"), ("usage", usage)]
 
 
-@pytest.mark.asyncio
 async def test_tool_call_keeps_ui_detail_out_of_the_answer_round(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep model content and browser-only metadata on separate projections."""
     rounds = [
@@ -77,18 +75,35 @@ def _thinking_chunk(reasoning: str, *blocks: dict[str, Any]) -> SimpleNamespace:
     return SimpleNamespace(choices=[SimpleNamespace(delta=delta)], usage=None)
 
 
-@pytest.mark.asyncio
-async def test_signed_thinking_goes_back_with_the_tool_result(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fragments join into signed blocks on the assistant tool turn, unsigned leftovers are dropped."""
+SIGNED_THINKING_CHUNKS = [
+    _thinking_chunk("Let me ", {"type": "thinking", "thinking": "Let me "}),
+    _thinking_chunk("search.", {"type": "thinking", "thinking": "search."}),
+    _thinking_chunk("", {"type": "thinking", "thinking": "", "signature": "sig-1"}),
+    _thinking_chunk("", {"type": "redacted_thinking", "data": "opaque"}),
+    _thinking_chunk("unsigned", {"type": "thinking", "thinking": "unsigned"}),
+]
+SIGNED_BLOCKS = [
+    {"type": "thinking", "thinking": "Let me search.", "signature": "sig-1"},
+    {"type": "redacted_thinking", "data": "opaque"},
+]
+
+
+@pytest.mark.parametrize(
+    ("thinking_chunks", "streamed_text", "sent_back"),
+    [
+        # Fragments join into signed blocks, unsigned leftovers are dropped
+        pytest.param(SIGNED_THINKING_CHUNKS, "Let me ", {"thinking_blocks": SIGNED_BLOCKS}, id="signed"),
+        pytest.param([], "Answer", {}, id="no-thinking-sends-no-blocks"),
+    ],
+)
+async def test_signed_thinking_goes_back_with_the_tool_result(
+    monkeypatch: pytest.MonkeyPatch,
+    thinking_chunks: list[SimpleNamespace],
+    streamed_text: str,
+    sent_back: dict[str, Any],
+) -> None:
     rounds = [
-        iter([
-            _thinking_chunk("Let me ", {"type": "thinking", "thinking": "Let me "}),
-            _thinking_chunk("search.", {"type": "thinking", "thinking": "search."}),
-            _thinking_chunk("", {"type": "thinking", "thinking": "", "signature": "sig-1"}),
-            _thinking_chunk("", {"type": "redacted_thinking", "data": "opaque"}),
-            _thinking_chunk("unsigned", {"type": "thinking", "thinking": "unsigned"}),
-            tool_chunk(0, "call_a", "web_search", '{"query": "x"}'),
-        ]),
+        iter([*thinking_chunks, tool_chunk(0, "call_a", "web_search", '{"query": "x"}')]),
         iter([text_chunk("Answer")]),
     ]
     sent: list[list[dict[str, Any]]] = []
@@ -105,36 +120,12 @@ async def test_signed_thinking_goes_back_with_the_tool_result(monkeypatch: pytes
 
     events = await collect_tool_turn()
 
-    assert ("token", "Let me ") in events
+    assert ("token", streamed_text) in events
     assistant = sent[1][2]
     assert assistant["role"] == "assistant"
-    assert assistant["thinking_blocks"] == [
-        {"type": "thinking", "thinking": "Let me search.", "signature": "sig-1"},
-        {"type": "redacted_thinking", "data": "opaque"},
-    ]
+    assert {name: value for name, value in assistant.items() if name == "thinking_blocks"} == sent_back
 
 
-@pytest.mark.asyncio
-async def test_a_tool_turn_without_thinking_sends_no_thinking_blocks(monkeypatch: pytest.MonkeyPatch) -> None:
-    rounds = [iter([tool_chunk(0, "call_a", "web_search", '{"query": "x"}')]), iter([text_chunk("Answer")])]
-    sent: list[list[dict[str, Any]]] = []
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_kwargs: Any) -> Any:
-        sent.append(list(messages))
-        return rounds.pop(0)
-
-    async def fake_execute(*_: Any, **__: Any) -> toolcalling.ToolOutcome:
-        return toolcalling.ToolOutcome(content="evidence")
-
-    monkeypatch.setattr(completions, "stream", fake_stream)
-    monkeypatch.setattr(tools.BUILTIN_TOOLS, "execute", fake_execute)
-
-    await collect_tool_turn()
-
-    assert "thinking_blocks" not in sent[1][2]
-
-
-@pytest.mark.asyncio
 async def test_mindmap_tool_result_does_not_trigger_an_assistant_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     """The rendered tool card is the complete mind map response."""
     rounds = [iter([tool_chunk(0, "call_mindmap", "mindmap", "{}")])]
@@ -151,7 +142,6 @@ async def test_mindmap_tool_result_does_not_trigger_an_assistant_answer(monkeypa
     assert rounds == []
 
 
-@pytest.mark.asyncio
 async def test_exactly_one_tool_call_per_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     """A model that keeps calling tools gets exactly one, then a round with no tools offered."""
     offered: list[Any] = []
@@ -173,7 +163,6 @@ async def test_exactly_one_tool_call_per_turn(monkeypatch: pytest.MonkeyPatch) -
     assert [name for name, _ in events].count("tool_call") == 1
 
 
-@pytest.mark.asyncio
 async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.MonkeyPatch) -> None:
     """Models without native tool calling (Ollama gemma) emit the call as content.
 
@@ -197,7 +186,6 @@ async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.
     assert events[0][1]["arguments"] == {"query": "cheesecake"}
 
 
-@pytest.mark.asyncio
 async def test_held_json_that_is_not_a_tool_call_is_still_shown(monkeypatch: pytest.MonkeyPatch) -> None:
     """Buffering JSON-looking text must not swallow an answer that genuinely is JSON."""
     monkeypatch.setattr(completions, "stream", lambda *_, **__: iter([text_chunk('{"shape": "answer"}')]))
@@ -205,7 +193,6 @@ async def test_held_json_that_is_not_a_tool_call_is_still_shown(monkeypatch: pyt
     assert await collect_tool_turn() == [("token", '{"shape": "answer"}')]
 
 
-@pytest.mark.asyncio
 async def test_unknown_tool_names_are_never_offered(monkeypatch: pytest.MonkeyPatch) -> None:
     """The browser cannot widen the tool surface by naming something that is not registered."""
     offered: list[Any] = []
@@ -221,7 +208,6 @@ async def test_unknown_tool_names_are_never_offered(monkeypatch: pytest.MonkeyPa
     assert [spec["function"]["name"] for spec in offered[0]] == ["deep_research"]
 
 
-@pytest.mark.asyncio
 async def test_failed_tool_degrades_the_turn_instead_of_the_stream() -> None:
     """Argument validation and unknown names are contained by the dispatcher, not each tool."""
     ctx = ToolContext(model=TEST_MODEL, opts=ToolOptions())
@@ -240,7 +226,6 @@ async def test_failed_tool_degrades_the_turn_instead_of_the_stream() -> None:
     assert (outcome.error, outcome.summary) == ("brave is down", "Failed")
 
 
-@pytest.mark.asyncio
 async def test_a_tool_the_turn_did_not_enable_is_refused_without_running(monkeypatch: pytest.MonkeyPatch) -> None:
     """Registration is not authorisation: a model naming an off tool must not execute it."""
     ran: list[str] = []
@@ -279,7 +264,6 @@ async def test_a_tool_the_turn_did_not_enable_is_refused_without_running(monkeyp
     assert events[-1] == ("token", "cannot do that")
 
 
-@pytest.mark.asyncio
 async def test_arguments_outside_the_declared_schema_are_refused() -> None:
     """Declared shapes are enforced by the dispatcher, so malformed calls degrade the turn."""
     ctx = ToolContext(model=TEST_MODEL, opts=ToolOptions())

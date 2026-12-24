@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
 import { waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
-import { caseDir, expectError, fakeRecord, makeRepo, prompts, RUN, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, expectError, fakeRecord, makeRepo, prompts, registeredRepo, RUN, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { read } from "../base/store.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { readTask, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -29,12 +29,6 @@ beforeEach(() => {
     docs: { "run/contract/core.md": "core rules", "run/contract/one.md": "one document" },
   });
 });
-
-async function registeredRepo(): Promise<string> {
-  const repo = makeRepo();
-  await callAction("repos.add", {}, { cwd: repo });
-  return repo;
-}
 
 describe("reading a contract", () => {
   const cases = [

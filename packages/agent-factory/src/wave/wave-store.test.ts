@@ -1,6 +1,6 @@
 /** The log, index and file tests of the wave store (`wave-store.ts`), over a temp factory home and store root. */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
@@ -114,13 +114,12 @@ for (let i = 0; i < ${appendsPerProcess}; i++) await appendWaveEvents(${JSON.str
     expect([keysInLogOrder, wave.fold.tasks.map((task) => task.key)]).toEqual([expectedKeys, expectedKeys]);
   });
 
-  test("a wave read back after its kept fold was removed folds the same state; no fold.json is written", async () => {
+  test("a wave read back after its kept fold was removed folds the same state", async () => {
     await createWave(declaration(ONE));
     await appendWaveEvents(ONE, [{ kind: "tasks", tasks: [spec("a")] }, { kind: "stage", stage: "reviewing", reason: null }]);
     const before = await readWave(ONE);
     rmSync(join(waveDir(ONE), "wave.fold"));
     expect(await readWave(ONE)).toEqual(before);
-    expect(existsSync(join(waveDir(ONE), "fold.json"))).toBe(false);
   });
 
 });

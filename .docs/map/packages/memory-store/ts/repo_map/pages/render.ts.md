@@ -21,8 +21,6 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/repo_map/notes/render.ts`](../notes/render.ts.md)
-- [`packages/memory-store/ts/repo_map/notes/types.ts`](../notes/types.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 
 ## Imported by
@@ -33,14 +31,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderPage`](#interface-renderPage) | function | ×1 | ×0 | The page as markdown: title, overview, files with headers, child directories; empty sections left out. | `packages/memory-store/ts/repo_map/pages/render.ts:61-67` |
+| [`renderPage`](#interface-renderPage) | function | ×1 | ×0 | The page's title and overview as markdown. | `packages/memory-store/ts/repo_map/pages/render.ts:31-34` |
 
 <a id="interface-renderPage"></a>
 
-**`renderPage`** · `packages/memory-store/ts/repo_map/pages/render.ts:61-67` · function · ×1 files · ×0 uses
+**`renderPage`** · `packages/memory-store/ts/repo_map/pages/render.ts:31-34` · function · ×1 files · ×0 uses
 
 ```ts
-export function renderPage(page: Page): string
+export function renderPage({ directory, overview }: Pick<Page, "directory" | "overview">): string
 ```
 
-The page as markdown: title, overview, files with headers, child directories; empty sections left out.
+The page's title and overview as markdown.

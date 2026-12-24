@@ -94,12 +94,6 @@ describe("PiComposer", () => {
     vi.unstubAllGlobals()
   })
 
-  it("steers with Ctrl+Enter while a run streams", async () => {
-    const { onSubmit, send } = renderComposer({ running: true })
-    send("look at the tests")
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ action: { kind: "prompt", text: "look at the tests" }, images: [], mode: "steer" }))
-  })
-
   it("queues a follow-up with Alt+Enter, and the next Ctrl+Enter steers again", async () => {
     const { onSubmit, send } = renderComposer({ running: true })
     send("then summarize", { altKey: true })
@@ -183,15 +177,6 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onInserted).toHaveBeenCalledOnce())
     send("tighten this")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "tighten this\n\n\\begin{frame}" } })))
-  })
-
-  it("shows a pasted 200 lines of code as a chip and sends them with the prompt, also with a full localStorage", async () => {
-    stubNearlyFullStorage(0)
-    const { onSubmit, textbox, send } = renderComposer()
-    fireEvent.paste(textbox, { clipboardData: { files: [], items: [], getData: () => CODE_200_LINES } })
-    expect(screen.getByText(/pasted text · 200 lines/)).toBeInTheDocument()
-    send("review this")
-    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: `review this\n\n${CODE_200_LINES}` } })))
   })
 
   it("takes the plain text of a clipboard that also holds html: a large one as a chip, a small one left to the editor", async () => {

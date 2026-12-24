@@ -5,7 +5,7 @@ Parses a branch's diff from the backend into files for the diff view, and writes
 The backend answers a factory task's or thread workspace's changes as one unified diff plus a list of files with line counts. This turns that answer into the per-file shape the diff components share with the folder diff.
 
 Consumes:
-- The backend's branch diff taken without renames, so that one path names exactly one section
+- The backend's branch diff taken without renames, so that both sides of a section name one path
 
 Provides:
 - Files in the backend's order; an unchanged file is the same object as before, so its rendered lines are not rebuilt
@@ -15,9 +15,9 @@ Invariants:
 - Reuse of the previous object requires equal section text and equal line counts
 
 Facts:
-- A listed file without a section, because the diff was cut before it, gets status modified, an empty stamp and no lines
+- A listed file without a section, because the diff was cut before it or git wrote its non-ASCII path quoted and escaped, gets status modified, an empty stamp and no lines
 - Binary files name no sides, so their path is taken as one half of the `diff --git` line, which holds only while both halves are the same path
-- The branch review keeps the line a note was written on even when the diff moved, and it leaves out a note's selected text; the folder diff's review format does neither
+- The branch review keeps the line a note was written on even when the diff moved, and it leaves out a note's selected text; the folder diff's review format gives the current line where it finds it, and includes the selected text
 - The quote's fence is made longer than any backtick run in the line, so the quoted code cannot close it
 
 ## Directory

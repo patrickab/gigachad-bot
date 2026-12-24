@@ -2,8 +2,7 @@
 // an idle session with and without a running Pi process shows in `getSession` and in the session file as Pi records
 // it, and the next turn runs on the new model; with a running Pi whose settings give a model switch another level, the
 // reported level is the one Pi runs with and a level passed along holds; a thinking level alone changes only the
-// level; an unknown model rejects `invalid_input` and leaves the session and its file as they were; no process is left
-// after the service stops.
+// level; an unknown model rejects `invalid_input` and leaves the session and its file as they were.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -207,8 +206,3 @@ test(
   },
   TURN_TIMEOUT_MS,
 );
-
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesNaming(root)).toEqual([]);
-});

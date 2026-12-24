@@ -12,13 +12,13 @@ Provides:
 - In the page: `gigachad.call(action, input)` answers a promise, `gigachad.onChange(listener)` runs when the plugin's data changed
 
 Invariants:
-- Only these messages connect the page to the app, and only to actions of its own plugin
+- The bridge lets the page call only actions of its own plugin; beside it the frame posts the page's height and script errors to the app
 - The page's script accepts messages from its parent window only
 - `gigachad.call` and `gigachad.onChange` are what written plugin pages rely on
 
 Facts:
 - Change events that occur before the frame reported ready are dropped
-- The page shares no code with the React plugin API: a change to one needs its counterpart in the other
+- The page's `gigachad` object is written apart from the React module of that name, though both run actions through the plugin's host: what is added to one is missing in the other until added there too
 
 ## Directory
 

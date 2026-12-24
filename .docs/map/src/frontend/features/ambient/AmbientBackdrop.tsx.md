@@ -2,7 +2,7 @@
 
 Draws the animated night ocean behind the whole app, or a plain grain when animation is turned off.
 
-One fixed canvas under everything, visible wherever the shell paints no surface of its own. The scene follows the composer of an empty conversation and stays where that left it. The sea itself comes from the `deepfocus-ambient` library; this file supplies colors and position, decides when the sea stands still, and recovers from lost graphics contexts.
+One fixed canvas under everything, visible wherever the shell paints no surface of its own. The scene follows the composer of an empty conversation, and without one on screen glides to the active tab's main area. The sea itself comes from the `deepfocus-ambient` library; this file supplies colors and position, decides when the sea stands still, and recovers from lost graphics contexts.
 
 Consumes:
 - The user's animated background setting and the theme's ink and paper colors
@@ -14,7 +14,7 @@ Provides:
 - The app's backdrop, also registered as the shared ambient canvas
 
 Invariants:
-- Nothing is drawn until the setting is known, so a user who turned it off never sees it start
+- Nothing is drawn until a value of the setting is known, cached in this browser or from the server; a user who turned it off on another device can still see it start
 - The color effect runs before the ocean effect, so the first frame has the theme's colors
 - The ocean stands still while the document has no focus; focus inside an embedded frame counts as focus, so `blur` events cannot replace the per-frame check
 - Only reduced motion makes the scene jump to a moved anchor; a sea paused for lack of focus still glides there

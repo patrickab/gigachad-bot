@@ -6,8 +6,8 @@ Sessions often run in worktrees (extra checkouts of a repository), so their fold
 
 Consumes:
 - The shared list of session rows and their live statuses
-- The checkouts under `~/git` from `/api/pi/repos`
-- The backend's worktree layout `<git home>/worktrees/<repository>/<branch>`, reproduced here from the checkout's path
+- The folders a session may start in, from `/api/pi/repos`: those directly under `~/git` and `~/dev`, Git checkouts elsewhere under the home folder and folders added to the stored list, without `~/git/worktrees`
+- The worktree layout `<parent folder of the checkout>/worktrees/<repository>/<branch>`; the backend creates its worktrees under `~/git/worktrees`, which is that place only for a checkout directly under `~/git`
 
 Provides:
 - A Sessions folder per directory, with forks nested under their parent and an action to start a session
@@ -24,7 +24,7 @@ State:
 Facts:
 - Worktrees named `slot-<n>` or `read-<n>` are the factory's reusable ones; their name says nothing about a session and is not shown
 - Deleting a session also removes its composer draft, which would otherwise stay in `localStorage`
-- Sessions outside every known checkout are left out of the unmounted groups because they cannot be reopened
+- Sessions outside every known checkout are left out of the unmounted groups; the session picker still lists and opens them
 
 ## Directory
 

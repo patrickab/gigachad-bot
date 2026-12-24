@@ -198,13 +198,9 @@ def imports():
 
 @pytest.fixture
 def pi_sessions(monkeypatch):
-    """The Pi session file lookup: Pi session id -> (session file, archived)."""
-    sessions: dict[str, tuple[Path, bool]] = {}
-
-    def find_session_file(session_id, roots):
-        return sessions[session_id][0] if session_id in sessions else None
-
-    monkeypatch.setattr(pi_session_files, "find_session_file", find_session_file)
+    """The Pi session file lookup: Pi session id -> session file."""
+    sessions: dict[str, Path] = {}
+    monkeypatch.setattr(pi_session_files, "find_session_file", lambda session_id, roots: sessions.get(session_id))
     return sessions
 
 
@@ -315,26 +311,22 @@ def test_an_active_thread_lost_or_not_owned_is_replaced_but_a_named_one_answers_
     assert opened["link"] == {"session_id": "t1", "session_ids": ["t1"], "moved": []}
 
 
-@pytest.mark.parametrize("body", [{}, {"new": True}, {"thread_id": "t1"}], ids=["active", "new", "named"])
-def test_engine_down_answers_503_without_touching_the_link(client, fake, owners, root, docs, body):
+@pytest.mark.parametrize(
+    ("active", "body"),
+    [("t1", {}), ("t1", {"new": True}), ("t1", {"thread_id": "t1"}), ("foreign", {})],
+    ids=["active", "new", "named", "active-thread-not-owned"],
+)
+def test_engine_down_answers_503_without_touching_the_link(client, fake, owners, root, docs, active, body):
     file = _markdown(root)
-    _seeded(docs, {str(file): {"active": "t1", "sessions": ["t1"]}})
+    link = {str(file): {"active": active, "sessions": [active]}}
+    _seeded(docs, link)
     owners.register("t1")
     fake.down = True
 
     answered = client.post("/api/workbench/chat", json={"path": str(file), **body})
 
     assert answered.status_code == 503
-    assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "t1", "sessions": ["t1"]}}
-
-
-def test_engine_down_while_replacing_a_foreign_active_thread_keeps_the_link(client, fake, root, docs):
-    file = _markdown(root)
-    _seeded(docs, {str(file): {"active": "foreign", "sessions": ["foreign"]}})
-    fake.down = True
-
-    assert client.post("/api/workbench/chat", json={"path": str(file)}).status_code == 503
-    assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "foreign", "sessions": ["foreign"]}}
+    assert _stored(docs, WORKBENCH_CHATS) == link
 
 
 def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(client, fake, root, imports):
@@ -452,7 +444,7 @@ def test_a_linked_pi_session_with_a_recorded_import_opens_as_its_imported_thread
 ):
     file = _markdown(root)
     session_file = tmp_path / "sessions" / "old.jsonl"
-    pi_sessions["pi-old"] = (session_file, False)
+    pi_sessions["pi-old"] = session_file
     imports.records[session_file] = ImportedThread("imported-old", "pi", session_file, True, None)
     owners.register("imported-old")
     fake.add("imported-old")
@@ -474,7 +466,7 @@ def test_a_linked_pi_session_without_a_recorded_import_is_not_listed_and_replace
     client, fake, owners, imports, pi_sessions, root, docs, tmp_path
 ):
     file = _markdown(root)
-    pi_sessions["pi-unrecorded"] = (tmp_path / "sessions" / "unrecorded.jsonl", False)
+    pi_sessions["pi-unrecorded"] = tmp_path / "sessions" / "unrecorded.jsonl"
     _seeded(docs, {str(file): {"active": "pi-unrecorded", "sessions": ["pi-unrecorded"]}})
 
     listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()

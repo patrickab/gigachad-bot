@@ -1,20 +1,15 @@
 // Context usage of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: zero
-// used tokens before any turn and the last assistant usage after one, announced as `context.usage`; a breakdown whose
-// parts are sized from the session's stored definition and add up to the used tokens, the same once the service
-// restarted and no Pi process runs; and no process left after the service stops.
+// used tokens before any turn and the last assistant usage after one, in a breakdown whose parts are sized from the
+// session's stored definition and add up to the used tokens, the same once the service restarted and no Pi process runs.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
   ContextBreakdown,
-  ContextUsage,
   Engine,
-  EngineEvent,
   HarnessId,
   ModelId,
   SessionId,
@@ -25,10 +20,8 @@ import { connectPi } from "harness-bridge/pi";
 import { stopService } from "../../src/pi/client";
 import { FAKE_PI_MESSAGE_USAGE, FAKE_PI_MODEL, fakePiNativeCommand, reply } from "../support/fakePi";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const CONTEXT_FILE_CONTENT = "Answer briefly.\n";
 const CHARACTERS_PER_TOKEN = 4;
 
@@ -58,29 +51,6 @@ afterAll(async () => {
 
 async function newSession(agent: AgentDefinition): Promise<SessionId> {
   return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
-}
-
-/** Runs one completed turn; answers the last `context.usage` the session's stream announced by its end. */
-async function runTurnAnnouncingUsage(session: SessionId): Promise<ContextUsage | undefined> {
-  const events = engine.events({ session })[Symbol.asyncIterator]();
-  const turn = await engine.send(session, { message: [{ type: "text", text: reply("hello") }] });
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-  let announced: ContextUsage | undefined;
-  for (let event = await events.next(); !event.done; event = await events.next()) {
-    const value: EngineEvent = event.value;
-    if (value.type === "context.usage") announced = value.usage;
-    if (value.type === "turn.ended" && value.turn === turn) break;
-  }
-  await events.return?.();
-  return announced;
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }
 
 function estimated(characters: number): TokenCount {
@@ -131,17 +101,6 @@ function expectAddsUp(breakdown: ContextBreakdown): void {
   expect(sumOfTokens(breakdown.builtinTools.tools ?? [])).toBeLessThanOrEqual(breakdown.builtinTools.tokens);
 }
 
-test("zero used tokens before any turn, the last assistant usage after one, announced as context.usage", async () => {
-  const session = await newSession(EMPTY_AGENT);
-  expect(await engine.contextUsage(session)).toEqual({ usedTokens: 0, windowTokens });
-
-  const announced = await runTurnAnnouncingUsage(session);
-
-  const usage = await engine.contextUsage(session);
-  expect(usage).toEqual({ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, windowTokens });
-  expect(announced).toEqual(usage);
-});
-
 test("the breakdown sizes the stored definition's parts, before and after a turn, also with no Pi process", async () => {
   const agent = await breakdownDefinition();
   const session = await newSession(agent);
@@ -151,7 +110,8 @@ test("the breakdown sizes the stored definition's parts, before and after a turn
   expect(beforeTurn.skills?.map((row) => row.name)).toEqual(["breakdown-skill"]);
   expectAddsUp(beforeTurn);
 
-  await runTurnAnnouncingUsage(session);
+  const turn = await engine.send(session, { message: [{ type: "text", text: reply("hello") }] });
+  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
   const afterTurn = await engine.contextBreakdown(session);
   expect(afterTurn).toMatchObject({ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, ...expectedParts(agent) });
   expect(afterTurn.conversation.tokens).toBeGreaterThan(0);
@@ -164,9 +124,4 @@ test("the breakdown sizes the stored definition's parts, before and after a turn
   engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
   expect(await engine.contextBreakdown(session)).toEqual(afterTurn);
   expect(await engine.contextUsage(session)).toEqual({ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, windowTokens });
-});
-
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
 });

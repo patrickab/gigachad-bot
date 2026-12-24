@@ -372,16 +372,6 @@ def test_renaming_a_note_moves_it_and_the_links_to_it(alice):
     assert alice.docs.read_bytes("note/links.md")[0] == b"[idea](note/plan.md)"
 
 
-class _NoArchitecture:
-    def source_paths(self) -> list[str]:
-        return []
-
-
-class _NoRoots:
-    def relocate(self, path: str) -> None:
-        return None
-
-
 def test_move_onto_an_existing_name_is_a_conflict(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
     for request in (

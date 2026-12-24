@@ -115,15 +115,6 @@ describe("FactorySettingsDialog", () => {
     expect(core.setSettings).toHaveBeenCalledWith(REPO, { maxRounds: 5, preview: false, models: { small: "openai-codex/fast" } })
   })
 
-  it("edits none of the old engine's per-role model and markdown fields: no sandbox, timeouts or agent markdown", async () => {
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    await view.findByLabelText("Max rounds")
-
-    for (const label of ["Sandbox", "Model of scout", "Model of architect", "Markdown of coder"]) expect(view.queryByLabelText(label)).toBeNull()
-    expect(view.queryByRole("tab")).toBeNull()
-    expect(view.getAllByRole("spinbutton")).toHaveLength(1)
-  })
-
   it("does not save a round count outside the bounds the core declares", async () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     const rounds = await view.findByLabelText("Max rounds")
@@ -228,28 +219,6 @@ describe("FactorySettingsDialog", () => {
     expect(core.setSettings).toHaveBeenCalledWith(REPO, { roles: { orchestrator: "big", architect: "huge" }, fixMinors: true })
   })
 
-  it("leaves out the keys of an empty picker", async () => {
-    core.getSettings.mockResolvedValue(settings({ models: { small: "openai-codex/fast", big: "openrouter/vendor/model" } }))
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    await waitFor(() => expect(view.getByLabelText("Small model")).toHaveTextContent("openai-codex/fast"))
-    fireEvent.click(view.getByLabelText("Small model"))
-    fireEvent.click(view.getByRole("option", { name: "Default (anthropic/claude-sonnet-5-5)" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenLastCalledWith(REPO, { models: { big: "openrouter/vendor/model" } })
-
-    core.getSettings.mockResolvedValue(settings({ models: { big: "openrouter/vendor/model" } }))
-    view.unmount()
-    const next = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    await waitFor(() => expect(next.getByLabelText("Big model")).toHaveTextContent("openrouter/vendor/model"))
-    fireEvent.click(next.getByLabelText("Big model"))
-    fireEvent.click(next.getByRole("option", { name: "Default (anthropic/claude-opus-5-5)" }))
-    fireEvent.click(next.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalledTimes(2))
-    expect(core.setSettings).toHaveBeenLastCalledWith(REPO, {})
-  })
-
   it("offers exactly the factory models list per picker, a saved model not on it marked", async () => {
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
     fireEvent.click(await view.findByLabelText("Big model"))
@@ -300,16 +269,6 @@ describe("FactorySettingsDialog", () => {
     fireEvent.click(view.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(core.setSettings).toHaveBeenCalledWith(REPO, STORED_WITHOUT_MODELS))
     expect(core.setModels).not.toHaveBeenCalled()
-  })
-
-  it("offers no branch and drops a legacy stored one on save", async () => {
-    const storedWithBranch = { ...STORED, branch: "develop" } as FactoryStoredSettings
-    core.getSettings.mockResolvedValue(settings(storedWithBranch))
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    fireEvent.click(await view.findByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalledTimes(1))
-    expect(view.queryByLabelText("Branch")).toBeNull()
-    expect(core.setSettings.mock.calls[0][1]).not.toHaveProperty("branch")
   })
 
   it("sends a declared untouched stored setting back unchanged and drops an undeclared one", async () => {

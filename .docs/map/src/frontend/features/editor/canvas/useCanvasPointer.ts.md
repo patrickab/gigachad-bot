@@ -12,7 +12,7 @@ Provides:
 - Whether the pointer is a pen, used to hide the cursor
 
 Invariants:
-- Elements that must keep the selection have to stop their press from bubbling: a press arriving here clears it
+- Elements that must keep the selection have to stop their press from bubbling: a press arriving here clears it, except a touch or one made while the lasso or screenshot tool is on
 
 Facts:
 - Touch is ignored here; two-finger gestures belong to the camera

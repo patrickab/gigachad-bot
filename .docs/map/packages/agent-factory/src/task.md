@@ -139,7 +139,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`SessionSummary`](task/task-views.ts.md#interface-SessionSummary) | interface | ×2 | ×2 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:133-152` |
 | [`StructuredBody`](task/task-shape.ts.md#interface-StructuredBody) | type | ×2 | ×2 | A task as fields, as stored: every list present. | `packages/agent-factory/src/task/task-shape.ts:23-27` |
 | [`TASK_BODY_PROPERTIES`](task/task-shape.ts.md#interface-TASK_BODY_PROPERTIES) | constant | ×2 | ×2 | pi-schema properties of a task's body, shared by every action and tool that writes a task. | `packages/agent-factory/src/task/task-shape.ts:121-140` |
-| [`TASK_ENTRY`](task/core-test-kit.ts.md#interface-TASK_ENTRY) | constant | ×2 | ×3 |  | `packages/agent-factory/src/task/core-test-kit.ts:694` |
+| [`TASK_ENTRY`](task/core-test-kit.ts.md#interface-TASK_ENTRY) | constant | ×2 | ×3 |  | `packages/agent-factory/src/task/core-test-kit.ts:693` |
 | [`TASK_WAVE_ENV`](task/launch.ts.md#interface-TASK_WAVE_ENV) | constant | ×2 | ×2 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:34` |
 | [`TaskActionName`](task/task-views.ts.md#interface-TaskActionName) | type | ×2 | ×1 |  | `packages/agent-factory/src/task/task-views.ts:115` |
 | [`TaskLook`](task/task-views.ts.md#interface-TaskLook) | type | ×2 | ×9 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:313` |
@@ -234,7 +234,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`dueTelling`](task/output-limits.ts.md#interface-dueTelling) | function | ×1 | ×1 | The telling due now under the task's settings, null when none; a limit absent or 0 never fires. | `packages/agent-factory/src/task/output-limits.ts:74-82` |
 | [`endRound`](task/ops.ts.md#interface-endRound) | function | ×1 | ×1 | The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output… | `packages/agent-factory/src/task/ops.ts:323-348` |
 | [`endedLandHooksOf`](task/land-hook.ts.md#interface-endedLandHooksOf) | function | ×1 | ×1 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:166-177` |
-| [`fakeRecord`](task/core-test-kit.ts.md#interface-fakeRecord) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:673-688` |
+| [`fakeRecord`](task/core-test-kit.ts.md#interface-fakeRecord) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:672-687` |
 | [`finishMerge`](task/ops.ts.md#interface-finishMerge) | function | ×1 | ×1 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:388-408` |
 | [`followUpMessages`](task/state.ts.md#interface-followUpMessages) | function | ×1 | ×1 | The user's messages to the task of a session branch after its request, in order: the user `message` entries after the… | `packages/agent-factory/src/task/state.ts:341-360` |
 | [`gatesSection`](task/reviewer.ts.md#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:292-297` |
@@ -289,7 +289,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`worktreeSection`](task/ops.ts.md#interface-worktreeSection) | function | ×1 | ×1 | The task's worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:110-113` |
 | [`writeCommitMessage`](task/commit-writer.ts.md#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:50-73` |
 | [`writeFakePi`](task/core-test-kit.ts.md#interface-writeFakePi) | function | ×1 | ×1 | Writes the fake `pi` into `bin` (put it first on PATH). | `packages/agent-factory/src/task/core-test-kit.ts:358-362` |
-| [`writeSession`](task/core-test-kit.ts.md#interface-writeSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:696-701` |
+| [`writeSession`](task/core-test-kit.ts.md#interface-writeSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:695-700` |
 
 **`TaskView`** · `packages/agent-factory/src/task/task-views.ts:29-105` · interface · ×16 files · ×49 uses
 
@@ -675,7 +675,7 @@ export const TASK_BODY_PROPERTIES
 
 pi-schema properties of a task's body, shared by every action and tool that writes a task.
 
-**`TASK_ENTRY`** · `packages/agent-factory/src/task/core-test-kit.ts:694` · constant · ×2 files · ×3 uses
+**`TASK_ENTRY`** · `packages/agent-factory/src/task/core-test-kit.ts:693` · constant · ×2 files · ×3 uses
 
 ```ts
 export const TASK_ENTRY
@@ -1407,7 +1407,7 @@ export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]>
 
 The ended hooks `origin` declared.
 
-**`fakeRecord`** · `packages/agent-factory/src/task/core-test-kit.ts:673-688` · function · ×1 files · ×1 uses
+**`fakeRecord`** · `packages/agent-factory/src/task/core-test-kit.ts:672-687` · function · ×1 files · ×1 uses
 
 ```ts
 export function fakeRecord(id: string, repo: string): TaskRecord
@@ -1851,7 +1851,7 @@ export function writeFakePi(bin: string): void
 
 Writes the fake `pi` into `bin` (put it first on PATH).
 
-**`writeSession`** · `packages/agent-factory/src/task/core-test-kit.ts:696-701` · function · ×1 files · ×1 uses
+**`writeSession`** · `packages/agent-factory/src/task/core-test-kit.ts:695-700` · function · ×1 files · ×1 uses
 
 ```ts
 export function writeSession(record: TaskRecord, entries: object[]): string

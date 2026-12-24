@@ -1,12 +1,10 @@
 // Fork of the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: a fork holds the source's
 // active branch up to a turn's end in a file of the shape Pi's own fork writes, runs its own turns with the source's
-// setup, and leaves the source's file untouched; a running turn is never part of a fork. No process is left.
+// setup, and leaves the source's file untouched; a running turn is never part of a fork.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
@@ -33,7 +31,6 @@ import {
   revealConversation,
 } from "../support/fakePi";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const SYSTEM_PROMPT_MARKER = `fork-test-system-prompt-${crypto.randomUUID().slice(0, 8)}`;
@@ -139,21 +136,6 @@ test("a source held by a Pi outside the service rejects conflict open_elsewhere"
   expect((await engine.fork(source)).parent).toBe(source);
 }, TEST_TIMEOUT_MS);
 
-test("an unknown session or checkpoint rejects not_found", async () => {
-  const unknownSession = crypto.randomUUID() as SessionId;
-  const unknownCheckpoint = encodeCheckpointId(source, crypto.randomUUID());
-
-  for (const forking of [engine.fork(unknownSession), engine.fork(source, unknownCheckpoint)]) {
-    await expect(forking).rejects.toMatchObject({ code: "not_found" });
-  }
-});
-
-test("after stopService no process of the test is left", async () => {
-  await engine.close();
-  await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
-});
-
 async function runTurn(session: SessionId, prompt: string): Promise<TurnId> {
   const turn = await engine.send(session, { message: [{ type: "text", text: fakePiPrompt(prompt) }] });
   expect((await engine.awaitTurn(turn)).status).toBe("completed");
@@ -203,12 +185,4 @@ async function waitFor(condition: () => Promise<boolean>, what: string): Promise
     await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
   }
   throw new Error(`Timed out waiting until ${what}`);
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }

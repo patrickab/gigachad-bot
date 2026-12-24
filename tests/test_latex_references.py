@@ -30,7 +30,12 @@ def text(folder, name="main.tex") -> str:
     ("before", "old", "new", "after"),
     [
         (r"\includegraphics{imgs/a.png}", "imgs/a.png", "imgs/b.png", r"\includegraphics{imgs/b.png}"),
-        (r"\includegraphics[width=\linewidth]{imgs/a.png}", "imgs/a.png", "imgs/b.png", r"\includegraphics[width=\linewidth]{imgs/b.png}"),
+        (
+            r"\includegraphics[width=\linewidth]{imgs/a.png}",
+            "imgs/a.png",
+            "imgs/b.png",
+            r"\includegraphics[width=\linewidth]{imgs/b.png}",
+        ),
         (r"\includegraphics*[width=3cm] {imgs/a.png}", "imgs/a.png", "imgs/b.png", r"\includegraphics*[width=3cm] {imgs/b.png}"),
         (r"\input{ch/one.tex}", "ch/one.tex", "ch/two.tex", r"\input{ch/two.tex}"),
         (r"\input{ch/one}", "ch/one.tex", "ch/two.tex", r"\input{ch/two}"),
@@ -158,21 +163,25 @@ def test_only_exact_matches_change(tmp_path, reference):
     assert text(folder) == reference
 
 
-def test_an_extension_less_graphic_that_another_format_shadows_stays(tmp_path):
-    reference = r"\includegraphics{imgs/a}"
-    folder = project(tmp_path, {"main.tex": reference, "imgs/a.pdf": b"%PDF"})
+@pytest.mark.parametrize(
+    ("neighbour", "rewritten", "after"),
+    [
+        pytest.param("imgs/a.pdf", [], r"\includegraphics{imgs/a}", id="stays when another format shadows the renamed file"),
+        pytest.param("imgs/a.jpg", ["main.tex"], r"\includegraphics{imgs/b}", id="follows when only a lower format exists"),
+        pytest.param(
+            "imgs/b.pdf",
+            ["main.tex"],
+            r"\includegraphics{imgs/b.png}",
+            id="named in full when another format would shadow the new file",
+        ),
+    ],
+)
+def test_an_extension_less_graphic_beside_the_same_name_in_another_format(tmp_path, neighbour, rewritten, after):
+    folder = project(tmp_path, {"main.tex": r"\includegraphics{imgs/a}", neighbour: b"image"})
 
-    assert rename(folder, "imgs/a.png", "imgs/b.png") == []
+    assert rename(folder, "imgs/a.png", "imgs/b.png") == rewritten
 
-    assert text(folder) == reference
-
-
-def test_an_extension_less_graphic_follows_when_only_a_lower_format_exists(tmp_path):
-    folder = project(tmp_path, {"main.tex": r"\includegraphics{imgs/a}", "imgs/a.jpg": b"jpg"})
-
-    rename(folder, "imgs/a.png", "imgs/b.png")
-
-    assert text(folder) == r"\includegraphics{imgs/b}"
+    assert text(folder) == after
 
 
 @pytest.mark.parametrize(
@@ -231,7 +240,8 @@ def test_build_output_git_and_dependency_folders_are_not_touched(tmp_path):
 
     assert rename(folder, "ch/one.tex", "ch/two.tex") == ["main.tex"]
 
-    assert [text(folder, name) for name in (".latex-build/main.tex", ".git/hooks/x.tex", "node_modules/pkg/x.tex", "main.aux")] == [content] * 4
+    untouched = (".latex-build/main.tex", ".git/hooks/x.tex", "node_modules/pkg/x.tex", "main.aux")
+    assert [text(folder, name) for name in untouched] == [content] * 4
 
 
 def test_a_file_that_is_not_utf8_is_skipped_and_the_others_still_follow(tmp_path):
@@ -244,14 +254,6 @@ def test_a_file_that_is_not_utf8_is_skipped_and_the_others_still_follow(tmp_path
     assert text(folder) == r"\input{ch/two}"
 
 
-def test_an_extension_less_graphic_names_the_new_file_in_full_when_another_format_would_shadow_it(tmp_path):
-    folder = project(tmp_path, {"main.tex": r"\includegraphics{imgs/a}", "imgs/b.pdf": b"%PDF"})
-
-    rename(folder, "imgs/a.png", "imgs/b.png")
-
-    assert text(folder) == r"\includegraphics{imgs/b.png}"
-
-
 @pytest.mark.parametrize("old", ["notes.md", "script.py", "imgs/a.svg", "ch"])
 def test_a_renamed_file_no_command_can_point_at_rewrites_nothing(tmp_path, old):
     content = f"\\input{{{Path(old).stem}}}\n"
@@ -260,12 +262,3 @@ def test_a_renamed_file_no_command_can_point_at_rewrites_nothing(tmp_path, old):
     assert rename(folder, old, "renamed.txt") == []
 
     assert text(folder) == content
-
-
-def test_dot_folders_are_not_searched(tmp_path):
-    content = r"\input{ch/one}"
-    folder = project(tmp_path, {"main.tex": content, ".venv/lib/x.tex": content, ".hidden/x.tex": content})
-
-    assert rename(folder, "ch/one.tex", "ch/two.tex") == ["main.tex"]
-
-    assert [text(folder, name) for name in (".venv/lib/x.tex", ".hidden/x.tex")] == [content] * 2

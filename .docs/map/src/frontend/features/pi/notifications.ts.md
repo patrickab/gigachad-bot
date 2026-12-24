@@ -2,11 +2,11 @@
 
 Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer
 
-The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and opens the thread's tab.
+The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and brings the thread's tab to the front if one is open; a thread without a tab is not opened.
 
 Consumes:
 - The observed list of the user's threads with their status
-- The tab state: which thread is in front, a tab's title and how to open one
+- The tab state: which thread is in front, a tab's title and how to bring an open tab to the front
 - The browser's Notification API and its permission
 
 Provides:

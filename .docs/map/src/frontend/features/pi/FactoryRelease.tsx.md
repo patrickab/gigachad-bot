@@ -15,7 +15,7 @@ Invariants:
 - The button promotes only when the status allows it; otherwise its tooltip gives the reason
 - A refused promotion, a failed one with its log path, and an unreadable status are all shown
 - A promotion's outcome shows only if this panel started it or saw it running
-- The status is read on show and after factory changes, at most every 30 seconds; it is polled every 3 seconds only while a promotion runs or the held status predates one started here
+- The status is read at once on show when a factory change may have been missed or the last read failed, and after factory changes seen while shown, at least 30 seconds after the last such read; it is polled every 3 seconds only while a promotion runs or the held status predates one started here
 
 State:
 - The start time of the watched promotion, in component state; the status itself is held by the shared factory read
@@ -24,7 +24,7 @@ Facts:
 - The row's own size cannot tell whether it is visible: a collapsed file panel keeps its content mounted at full width
 - A click on the button starts no status read of its own: the polling it switches on begins with one, and the button stays blocked until that answer
 - After a successful promotion open Pi sessions still need /reload to use the new release
-- The button uses aria-disabled instead of disabled and guards its click handler, so removing that guard would let a blocked promotion through
+- The button uses aria-disabled instead of disabled and guards its click handler; without that guard a blocked promotion would be sent, and the factory would refuse it
 
 ## Directory
 

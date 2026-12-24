@@ -1,4 +1,4 @@
-// A thread's checkpoints against a fake backend: a rewind re-reads items and checkpoints, `turn.ended` re-reads checkpoints,
+// A thread's checkpoints against a fake backend: `turn.ended` re-reads checkpoints,
 // `removeTurn` re-reads the thread before it resolves and changes nothing in a dry run.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -61,21 +61,11 @@ function summary(threadId: string): ThreadSummary {
   }
 }
 
-/** The backend's persisted thread state, and the routes it was asked for. */
+/** The backend's persisted thread state. */
 const persisted = new Map<string, { items: TranscriptItem[]; checkpoints: Checkpoint[] }>()
-const requests: string[] = []
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(body === null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
-}
-
-/** Keep the transcript up to the checkpoint's turn, as the engine's rewind does. */
-function rewind(threadId: string, checkpointId: string) {
-  const thread = persisted.get(threadId)!
-  const kept = thread.checkpoints.findIndex((candidate) => candidate.id === checkpointId)
-  const keptTurns = new Set(thread.checkpoints.slice(0, kept + 1).map((candidate) => candidate.turn))
-  thread.items = thread.items.filter((item) => keptTurns.has(item.turn))
-  thread.checkpoints = thread.checkpoints.slice(0, kept + 1)
 }
 
 /** Drop `turn` and the later ones, unless a dry run; answers the dropped turns. */
@@ -92,7 +82,6 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   const [, threadId, rest = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
   const thread = threadId ? persisted.get(threadId) : undefined
   if (!thread) throw new Error(`Unexpected request ${path}`)
-  requests.push(`${init?.method ?? "GET"} ${rest || "/"}`)
   switch (rest) {
     case "":
       return jsonResponse(summary(threadId))
@@ -104,9 +93,6 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       return jsonResponse([])
     case "/tool-status":
       return jsonResponse({ lines: [] })
-    case "/rewind":
-      rewind(threadId, JSON.parse(String(init?.body)).checkpointId)
-      return new Response(null, { status: 204 })
     case "/remove-turn":
       return jsonResponse({ droppedTurns: removeTurn(threadId, JSON.parse(String(init?.body))) })
     case "/ui-parts":
@@ -143,27 +129,9 @@ beforeAll(() => {
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount())
   persisted.clear()
-  requests.length = 0
 })
 
 describe("a live thread's checkpoints", () => {
-  it("re-reads items and checkpoints after a rewind, so the dropped turns leave the transcript", async () => {
-    persisted.set("rw", {
-      items: [user("u1", "t1"), assistant("a1", "t1"), user("u2", "t2"), assistant("a2", "t2")],
-      checkpoints: [checkpoint("t1"), checkpoint("t2")],
-    })
-    const view = mountThread("rw")
-    await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([
-      ["u1", "cp-t1"], ["a1", "cp-t1"], ["u2", "cp-t2"], ["a2", "cp-t2"],
-    ]))
-    requests.length = 0
-
-    await act(() => view.current.actions.rewind("cp-t1", false))
-
-    expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"], ["a1", "cp-t1"]])
-    expect(requests).toEqual(expect.arrayContaining(["POST /rewind", "GET /items", "GET /checkpoints"]))
-  })
-
   it("gives the new turn's items their checkpointId once turn.ended arrives", async () => {
     persisted.set("te", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
     const view = mountThread("te")

@@ -127,7 +127,6 @@ esac
 """,
     )
     fake_command(binaries, "systemd-run", f'echo "$*" >>{log}/systemd-run\n')
-    fake_command(binaries, "pgrep", "echo 0\nexit 1\n")
     fake_command(binaries, "pi", "echo 1\n")
     fake_command(
         binaries,
@@ -248,6 +247,7 @@ def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
     lines = report_lines(done)
     assert has_line(lines, "ran backend")
     assert has_line(lines, "skipped genai-host: unchanged")
+    assert has_line(lines, "skipped factory release")
 
 
 def test_landed_genai_host_change_requests_the_deferred_restart(deployment: Deployment):
@@ -325,9 +325,7 @@ def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
     assert git(deployment.gigachad_origin, "rev-parse", "master") == origin_master
 
 
-def test_restart_job_restarts_genai_host_without_waiting_for_agents(deployment: Deployment):
-    """Live factory runners no longer hold the restart back: threads run in the Pi engine."""
-    fake_command(deployment.root / "bin", "pgrep", "echo 2\n")
+def test_restart_job_restarts_genai_host_and_reports_it(deployment: Deployment):
     report_file = deployment.root / "report.log"
 
     done = deployment.run("restart-genai-host", str(report_file))
@@ -487,26 +485,6 @@ def test_missing_pi_engine_unit_fails_the_run(
     assert done.returncode == (1 if is_failure_expected else 0), done.stderr
 
 
-def test_deploy_without_the_retired_engine_restarts_genai_host_cleanly(deployment: Deployment):
-    """No retired engine unit and no thread move script: the Pi engine is the only engine a deploy reports."""
-    uninstall_unit(deployment, "gigachad-bot-t3-engine.service")
-    commit(deployment.landed, "genai-host/src/server.ts", "serve again\n")
-    git(deployment.landed, "push", "-q", "origin", "master")
-
-    full = deployment.run()
-    report_file = full.stdout.splitlines()[0].removeprefix("report: ")
-    job = deployment.run("restart-genai-host", report_file)
-
-    assert full.returncode == 0, full.stderr
-    assert job.returncode == 0, job.stderr
-    assert "--user restart gigachad-bot-genai-host.service" in deployment.calls("systemctl")
-    assert deployment.calls("bun") == []
-    lines = Path(report_file).read_text().splitlines()
-    assert has_line(lines, "ran genai-host")
-    assert not has_line(lines, "failed")
-    assert [line for line in lines if "engine" in line and " pi engine:" not in line] == []
-
-
 def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deployment):
     (deployment.main / "uv.lock").write_text("old\n")
     commit(deployment.landed, "uv.lock", "new\n")
@@ -540,7 +518,6 @@ def upstream(deployment: Deployment, name: str, branch: str = "master") -> tuple
 
 
 def test_landed_agent_factory_change_promotes_the_factory_release(deployment: Deployment):
-    fake_command(deployment.root / "bin", "bun", f'echo "$PWD $*" >>{deployment.root}/log/bun\n')
     landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 2\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
@@ -548,15 +525,6 @@ def test_landed_agent_factory_change_promotes_the_factory_release(deployment: De
     assert done.returncode == 0, done.stderr
     assert f"{deployment.landed} packages/agent-factory/src/release.ts promote . {landed_commit}" in deployment.calls("bun")
     assert has_line(report_lines(done), "ran factory release")
-
-
-def test_landed_change_outside_the_factory_leaves_its_release(deployment: Deployment):
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 9\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
-
-    assert done.returncode == 0, done.stderr
-    assert has_line(report_lines(done), "skipped factory release")
 
 
 def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployment):

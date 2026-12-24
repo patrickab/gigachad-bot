@@ -19,7 +19,7 @@ Provides:
 Invariants:
 - A model that a session reaches through the app's own gateway has the same catalog name as the direct one, and the session's own provider wins when both exist
 - Selecting a model the session does not offer does nothing
-- Nothing is shown for figures not yet reported
+- Nothing is shown for figures not yet reported, except context use reported without a token count or share, which shows as `?`
 
 State:
 - The models a user keeps per single-provider harness, in the per-user `harness_models` setting
@@ -27,9 +27,9 @@ State:
 Facts:
 - A comment says the kept models live in the browser; the code stores them in the per-user setting
 - A harness counts as single-provider when all its models name it as their provider; it then gets one tab and its own Manage models
-- With nothing kept yet, a single-provider harness offers all its models, so its list never opens empty
+- With nothing kept yet, a single-provider harness offers all its models; once the user has dropped every one, its list is empty
 - The model dropdown stays available without models while a harness choice exists, so a person can still switch away
-- Cost in brackets is that of subagents and factory agents: left out below half a cent, shown as the unknown mark when null, and absent in docked threads
+- Cost in brackets is that of subagents and factory agents: left out below half a cent or when null, and absent in docked threads
 - Active agents open as a list only with an agent window host; otherwise only the count shows
 - The repository label is a button only when the repository has a docs folder
 

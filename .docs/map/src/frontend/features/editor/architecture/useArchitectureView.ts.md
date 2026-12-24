@@ -2,19 +2,19 @@
 
 Loads a project's architecture for one window and saves its edits to the server, one at a time in order.
 
-Every window of a project shows the same shared workspace (all its `.c4` files, parsed). This hook picks the view a file opens in, shows an edit immediately, and replaces it with the server's answer.
+Every window of a project shows the same shared workspace (all its `.c4` files, parsed). This hook looks up the view the server names for a file, shows an edited graph immediately, and replaces it with the server's answer.
 
 Consumes:
-- The shared architecture resource per project, and the change stream that reports edits from other devices
+- The shared architecture resource per project, and the change stream that reports edits from other devices to an architecture stored in the database; edits of one kept on disk (`docs/architecture` of the linked folder) do not reach it
 - The server's validation of each write against the model as it is then; a refusal carries the reason
 
 Provides:
 - The graph to draw: the server's view, local drafts and any edit still in flight, sized to fit its labels
-- A write queue that callers outside the diagram use too, so all writes of a project stay ordered
+- A write queue that the window's file tree and text editor use too, so the writes of a project's architecture windows stay ordered; a source saved elsewhere, such as in the document editor, bypasses it
 - One error line for the window: a refused edit, or else a failed load
 
 Invariants:
-- Writes of a project run one after another, across all its windows
+- Writes sent through this hook run one after another per project, across all its architecture windows on the page
 - The optimistic graph is cleared only when this window's queue is empty, so an earlier answer never wipes a later edit
 - An edit is compared with the fitted graph the user saw, so the automatic fitting itself is not saved as a change
 

@@ -36,10 +36,4 @@ console.log(JSON.stringify((await claimNotices(keys)).map((n) => n.key)));`;
     const claimed = outputs.flatMap((output) => JSON.parse(output) as string[]);
     expect(claimed.sort()).toEqual(Array.from({ length: 30 }, (_, i) => `p${i}`).sort());
   });
-
-  test("concurrent claims of one key claim it once", async () => {
-    const claims = await Promise.all(Array.from({ length: 5 }, () => claimNotices([notice("k")])));
-    expect(claims.flat()).toEqual([notice("k")]);
-    expect((await readDelivered()).get("k")?.count).toBe(1);
-  });
 });

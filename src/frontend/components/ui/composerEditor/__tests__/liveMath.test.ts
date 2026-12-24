@@ -1,4 +1,4 @@
-// liveMath(): which `$`/`$$` spans render as KaTeX, source shown under the cursor or a selection, document untouched.
+// liveMath(): which `$`/`$$` spans render as KaTeX, source shown under the cursor or a selection.
 import { afterEach, describe, expect, it } from "vitest"
 import { markdown } from "@codemirror/lang-markdown"
 import { EditorSelection, EditorState } from "@codemirror/state"
@@ -29,6 +29,7 @@ describe("liveMath", () => {
   it.each([
     ["inline math", "see $x^2$ here", ["x^2"]],
     ["display math across lines", "$$\na+b\n$$\n", ["\na+b\n"]],
+    ["inline and display math in one line", "a $x$ and $$y$$ b", ["x", "y"]],
     ["whitespace after the opening $", "costs $ 5 and $x$", ["x"]],
     ["digit after the closing $", "costs $5 and $10 now", []],
     ["whitespace before the closing $", "$a $ b", []],
@@ -55,12 +56,5 @@ describe("liveMath", () => {
   it("shows the source while a selection touches the math", () => {
     const editorView = editor("a $x$ b", EditorSelection.single(0, 3))
     expect(renderedTex(editorView)).toEqual([])
-  })
-
-  it("leaves the document text unchanged when rendering", () => {
-    const doc = "a $x$ and $$y$$ b"
-    const editorView = editor(doc)
-    expect(renderedTex(editorView)).toEqual(["x", "y"])
-    expect(editorView.state.doc.toString()).toBe(doc)
   })
 })

@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/tools/ProcessDetails.tsx`
 
-The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts.
+The folded "Process details" line that hides an agent turn's reasoning and non-read tool calls behind their counts.
 
 The agent thread transcript uses it to keep the answer in view while the steps that led to it stay one click away. A collapsed turn shows the counts alone, without a toggle.
 

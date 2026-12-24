@@ -34,7 +34,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`StoreSeed`](#interface-StoreSeed) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:10` |
 | [`writeStore`](#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
-| [`readStore`](#interface-readStore) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/store-test-kit.ts:50-69` |
+| [`readStore`](#interface-readStore) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/store-test-kit.ts:50-68` |
 
 <a id="interface-StoreSeed"></a>
 
@@ -54,7 +54,7 @@ export function writeStore(root: string, store: string, data: StoreSeed): void
 
 <a id="interface-readStore"></a>
 
-**`readStore`** · `packages/agent-factory/src/base/store-test-kit.ts:50-69` · function · ×0 files · ×0 uses
+**`readStore`** · `packages/agent-factory/src/base/store-test-kit.ts:50-68` · function · ×0 files · ×0 uses
 
 ```ts
 export function readStore(root: string, store: string): StoreSeed

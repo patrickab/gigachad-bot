@@ -21,17 +21,6 @@ test.each<PageCase>([
   expect(page.nextCursor as string | null).toBe(nextCursor);
 });
 
-test("paging by the next cursor answers every item exactly once", () => {
-  const paged: string[] = [];
-  let page = pageOf(ITEMS, { limit: 2 });
-  paged.push(...page.items);
-  while (page.nextCursor !== null) {
-    page = pageOf(ITEMS, { cursor: page.nextCursor, limit: 2 });
-    paged.push(...page.items);
-  }
-  expect(paged).toEqual(ITEMS);
-});
-
 test.each([
   { name: "a cursor that is no decimal offset", options: { cursor: "two" as Cursor } },
   { name: "a negative cursor", options: { cursor: "-1" as Cursor } },

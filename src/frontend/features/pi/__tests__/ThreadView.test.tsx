@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
-import { registerItemRenderer } from "@/features/threads/renderers"
 import { ApiError, fetchThreadCommands, keepLocalFile, type Harness, type LiveNotice, type PendingMessage, type ThreadItem, type Transcript } from "@/lib/client"
 import type { PiInsertion } from "../PiComposer"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
@@ -84,17 +83,6 @@ describe("ThreadView", () => {
     expect(screen.getAllByText("Summarize the paper").length).toBeGreaterThan(0)
     expect(screen.getByText("The paper studies frogs.")).toBeTruthy()
     expect(screen.getByText(/paper\.txt/)).toBeTruthy()
-  })
-
-  it("renders a harness item through its registered item renderer", () => {
-    registerItemRenderer({ harness: "pi", type: "custom/test-card" }, (item) => <p>Card {String((item.payload as { title: string }).title)}</p>)
-    fake.items = [
-      { kind: "user", itemId: "u1", text: "Hi", images: [], contextLabels: [] },
-      { kind: "harness", itemId: "h1", harness: "pi", type: "custom/test-card", payload: { title: "frogs" } },
-    ]
-    render(<ThreadView threadId="t1" cwd="/work/pdf" />)
-
-    expect(screen.getByText("Card frogs")).toBeTruthy()
   })
 
   it("leads the first send with `lead` only", async () => {

@@ -14,7 +14,7 @@ Invariants:
 
 Facts:
 - Pi's context lines carry the old line number only; the new one is derived from the additions and removals so far
-- A single line that does not fit the format makes the whole display diff parse as null
+- A single non-empty line that does not fit the format makes the whole display diff parse as null; empty lines are skipped
 
 ## Directory
 

@@ -1,7 +1,7 @@
 /** The waves namespace (`actions-waves.ts`), `tasks.wait` over waves and what the wave's runner asks, over the fixture of `core-test-kit.ts`. */
 import { afterEach, describe, expect, mock, spyOn } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { stubTaskRunners } from "./actions-test-kit.ts";
@@ -14,7 +14,6 @@ import { seedOrchestratorRecord, writeJsonl } from "../wave/wave-test-kit.ts";
 import { sessionWave } from "../pi/task-session.ts";
 import { failingProof, proofsDir, proofView } from "../wave/gates-prove.ts";
 import { landHooksDir } from "../task/land-hook.ts";
-import { writeStore } from "../base/store-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -265,17 +264,7 @@ describe("waves", () => {
       await endOrchestratedWave(wave.id);
     }
   }, 60_000);
-  test("plans.report lists the waves of the plan with their tasks", async () => {
-    stubWaveRunners();
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
-    const repo = await registeredRepo();
-    const { plan } = await approvedPlanStore(repo);
-    const wave = await startWave(repo, [spec("a")], { plan: plan.plan });
-    const report = (await callAction("plans.report", { plan: plan.plan }, { cwd: repo })) as { waves: { tag: string; tasks: unknown[]; feedback: number; cost: number; rejections: unknown[]; timeouts: number }[] };
-    expect(report.waves.map((reported) => reported.tag)).toEqual([wave.tag]);
-    expect(report.waves[0]).toMatchObject({ feedback: 0, cost: null, rejections: [], timeouts: 0 });
-  });
+
   test("plans.report adds each wave's orchestrator session to its cost and their sum as the orchestrator's", async () => {
     stubWaveRunners();
     mkdirSync(join(caseDir, "stores"));
@@ -300,6 +289,7 @@ describe("waves", () => {
     const report = (await callAction("plans.report", { plan: plan.plan }, { cwd: repo })) as { cost: number; orchestrator: { cost: number }; waves: { tag: string; cost: number }[] };
     const costOf = (tag: string) => report.waves.find((wave) => wave.tag === tag)?.cost;
     expect([costOf(first.tag), costOf(second.tag), report.orchestrator.cost, report.cost]).toEqual([1.5, 0.25, 1.75, 1.75]);
+    for (const wave of report.waves) expect(wave).toMatchObject({ feedback: 0, rejections: [], timeouts: 0 });
   });
 
   test("plans.finish lands the central branch on the repository's branch, rebased onto a moved target", async () => {
@@ -409,14 +399,11 @@ describe("waves", () => {
   });
 
   test("plans.finish runs its after_land hook on the landed tip", async () => {
-    const storesRoot = join(caseDir, "stores");
-    mkdirSync(storesRoot);
-    Object.assign(process.env, { MEMORY_STORE_ROOT: storesRoot });
+    mkdirSync(join(caseDir, "stores"));
+    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     writeFileSync(join(repo, "factory.yaml"), "hooks:\n  after_land:\n    - [\"true\"]\n");
     git(repo, "commit", "-qam", "feat: land hook");
-    const fact = `factory.yaml holds the hook (factory.yaml:1)\n(explored at ${git(repo, "rev-parse", "HEAD")})`;
-    writeStore(storesRoot, basename(repo), { memories: { "map/area/subject": [fact] }, docs: {}, descriptions: { "map/area/subject": "The subject" } });
     const plan = await landablePlanStore(repo);
     writeFileSync(join(plan.worktree, "planned.txt"), "planned\n");
     git(plan.worktree, "add", "planned.txt");

@@ -1,8 +1,8 @@
 # `src/frontend/features/editor/canvas/useCanvasHistory.ts`
 
-Undo and redo for one canvas, built so that undoing never reverts other people's edits.
+Undo and redo for one canvas, built so that undoing spares the edits other people make after the undone step.
 
-Each local gesture (a stroke, a drag, a text edit) becomes one entry holding the document before and after it. Undo replays only the difference between the two on the live document, so changes made remotely in the meantime stay. All local document writes of the editor pass through here.
+Each local gesture (a stroke, a drag, a text edit) becomes one entry holding the document before and after it. Undo replays only the difference between the two on the live document, so changes made remotely after the gesture stay; those that arrive while a gesture is open can become part of its difference and be undone with it. All local document writes of the editor pass through here.
 
 Consumes:
 - The domain's diff and restore functions for canvas documents

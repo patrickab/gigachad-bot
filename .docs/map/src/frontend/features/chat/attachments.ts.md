@@ -17,7 +17,7 @@ Provides:
 
 Invariants:
 - A message's `hiddenContent` is rebuilt with every change to its attachments, else the model reads stale text
-- Extracted or edited text (`parsedMd`) wins over `content`
+- Extracted text (`parsedMd`, which an edit of it replaces) wins over `content`; an attachment without it is edited in `content`
 - A missing reference is never saved: writing it would recreate the deleted file
 
 Facts:
@@ -25,7 +25,7 @@ Facts:
 - Chat id and project do not locate an upload reliably: uploads stay under the project that was active when sent
 - Images are referenced by name and switched off once sent; text attachments stay active
 - A 404 marks a reference missing, any other read failure leaves it as is for the next send
-- A PDF without text is parsed at send unless its extraction was declined
+- An uploaded PDF without text is parsed at send unless its extraction was declined; a referenced PDF is not
 
 ## Directory
 

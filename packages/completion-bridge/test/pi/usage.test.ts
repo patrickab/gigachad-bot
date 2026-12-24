@@ -51,13 +51,6 @@ describe("payload mappings", () => {
     ]);
   });
 
-  test("maps Mistral's budget: the Vibe windows keep their names, the API budget is one api window", () => {
-    expect(mapMistralUsage(budget)).toEqual([
-      { window: "month", usedPercent: 5.04, resetsAt: "2027-01-01T00:00:00.000Z" },
-      { window: "api", usedPercent: 100, resetsAt: "2027-01-01T00:00:00.000Z" },
-    ]);
-  });
-
   test("maps a Vibe budget without windows from its top-level percentage, a missing budget is no limit", () => {
     expect(mapMistralUsage({ vibe_budget: { usage_percentage: 3.5, reset_at: "2026-12-24T09:00:00Z" } })).toEqual([
       { window: "month", usedPercent: 3.5, resetsAt: "2026-12-24T09:00:00.000Z" },

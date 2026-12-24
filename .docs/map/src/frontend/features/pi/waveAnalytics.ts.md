@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - Figures are shown as the factory gave them: nothing is summed or derived here
-- null means unknown and shows the unknown mark; undefined means the agent never called the tool and shows an empty cell
+- In the token and cost columns null means unknown and shows the unknown mark, undefined means the agent never called the tool and shows an empty cell; a row without a tier shows an empty cell too
 
 Facts:
 - Tool columns depend on the rows, so a sort can name a column that is gone: the answer's order is kept then

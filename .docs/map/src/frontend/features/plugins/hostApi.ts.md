@@ -15,13 +15,13 @@ Provides:
 
 Invariants:
 - The exports of `gigachad` are a contract with every written plugin: add, never rename
-- A change during a read leads to exactly one read after it, so a burst of changes costs at most one more
+- Changes during a read lead to one read after it, if the action is still shown; a burst that outlasts that read costs another one
 
 State:
 - Action results are held per open page in its host and are gone when the page is loaded again
 
 Facts:
-- The code runs with the app's full rights, by the user's choice: only HTML pages are sandboxed
+- The code runs with the app's full rights and no setting changes that: only HTML pages are sandboxed
 - The last result stays available while it is read again and when that fails
 - Results are shared by the JSON text of the input, so the same fields in another order are read separately
 - An action nobody shows is not refreshed

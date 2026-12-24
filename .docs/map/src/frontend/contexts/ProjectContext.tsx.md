@@ -8,7 +8,7 @@ Consumes:
 - The shared project list resource and the project and document endpoints of the API client
 
 Provides:
-- Project mutations that resolve only after the shared list was read again
+- Project mutations that resolve only after the shared list was read again or that read failed, which keeps the old list
 - The display name a project gives a file, for any component
 - Document rename that announces the moved file and every file rewritten to follow it
 

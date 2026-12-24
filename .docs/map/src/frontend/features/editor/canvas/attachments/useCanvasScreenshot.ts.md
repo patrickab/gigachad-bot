@@ -13,7 +13,7 @@ Invariants:
 - Only the latest capture is delivered; an earlier one that finishes late is dropped
 
 Facts:
-- The image is drawn from the document, not from the screen: nested canvases, plots, notes and architecture windows do not appear, only PDF pages do
+- The image is drawn from the document, not from the screen: text notes appear as source text, but of the attachment windows only PDF pages do, not nested canvases, plots, Markdown documents or architecture
 - Drags smaller than 4 canvas units count as accidents and capture nothing
 - Rendering and clipboard errors are silent; the chat still gets the image when the clipboard refuses
 

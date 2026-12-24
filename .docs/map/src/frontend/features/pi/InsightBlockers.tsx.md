@@ -20,7 +20,7 @@ State:
 - Whether the failed-calls table shows all tools or only the first five
 
 Facts:
-- A waiting share can exceed 1 because overlapping sessions are counted; the bar is capped at full width while the figure shows the real share
+- A waiting share can exceed 1 because overlapping waits, such as parallel scout calls, are each counted in full; the bar is capped at full width while the figure shows the real share
 - An unknown error kind shows its raw name
 - The error count is the number of listed rows, which relies on the answer holding every event in scope
 - Agent names are plain text instead of buttons when there is no window opener

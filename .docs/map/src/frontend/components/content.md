@@ -53,7 +53,6 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../features/chat/messages.md)
 - [`src/frontend/features/chat/preview/`](../features/chat/preview.md)
-- [`src/frontend/features/conversation/tools/`](../features/conversation/tools.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](../features/editor/canvas/attachments.md)
@@ -77,9 +76,9 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×19 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 | [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
-| [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×5 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
+| [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×3 | ×3 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`MissingFile`](content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
 | [`useLoadFailure`](content/MissingFile.tsx.md#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
 | [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:177-235` |
@@ -136,12 +135,6 @@ export function FileImage({ src, name, missingClassName, alt = name, ...props }:
 
 An `<img>` that shows `MissingFile` once its source fails to load.
 
-**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×4 files · ×5 uses
-
-```tsx
-export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)
-```
-
 **`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×4 files · ×4 uses
 
 ```tsx
@@ -158,6 +151,12 @@ server bundle.
 
 ```ts
 export type PdfDocument
+```
+
+**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×3 files · ×3 uses
+
+```tsx
+export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)
 ```
 
 **`MissingFile`** · `src/frontend/components/content/MissingFile.tsx:16-27` · function · ×3 files · ×3 uses

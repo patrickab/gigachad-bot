@@ -2,7 +2,7 @@
 
 The card in which a user answers or declines an agent's request for a secret such as a password or token.
 
-Shown beside the message composer while an agent thread waits for a secret. The user enters either the value or a reference to a password manager entry, which the backend resolves.
+Shown beside the desktop's message composer while an agent thread waits for a secret; the phone draws a card of its own. The user enters either the value or a reference to a password manager entry, which the backend resolves.
 
 Consumes:
 - One open secret request, and callbacks that answer or decline it and reject with the reason when refused

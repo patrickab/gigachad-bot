@@ -1,8 +1,8 @@
 # `src/frontend/features/editor/DocumentPicker.tsx`
 
-Search window to attach a document, listing the current project's documents or all documents.
+Search window to attach a document, listing the current project's documents or those of all projects.
 
-Feeds the shared file finder with stored documents instead of files on disk, shown under their document names. From the list of all documents a row can also be added to the current project.
+Feeds the shared file finder with the documents projects list, stored ones and files on disk alike, instead of the files of the mounted folders, shown under their document names. From the list of all documents a row can also be added to the current project.
 
 Consumes:
 - Both document lists from the caller; it loads nothing itself

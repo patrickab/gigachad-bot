@@ -1,3 +1,4 @@
+// The LaTeX workbench around a faked editor and PDF pane: root choice, builds, SyncTeX both ways, slides, download, presenting.
 import type { ComponentProps } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -29,18 +30,17 @@ const workbench = vi.hoisted(() => ({
   send: vi.fn<WorkbenchEditorActions["send"]>(() => true),
   reveal: vi.fn<WorkbenchEditorActions["reveal"]>(),
   focus: vi.fn(),
-  neovim: true,
 }))
-// The workbench shows its pane, its status with the notice and, with Neovim, its `center` controls
+// The workbench shows its pane, its status with the notice and its `center` controls
 vi.mock("@/features/workbench/Workbench", () => ({
   Workbench: (props: WorkbenchProps) => {
     workbench.props = props
-    const editor: WorkbenchEditorActions | null = workbench.neovim ? { reveal: workbench.reveal, send: workbench.send, focus: workbench.focus } : null
+    const editor: WorkbenchEditorActions = { reveal: workbench.reveal, send: workbench.send, focus: workbench.focus }
     return <div data-testid="workbench">
       {props.renderPane({ layout: { width: 600, top: 56, bottom: 12, height: 500 }, text: null, loadError: null, editor })}
       {props.status}
       {props.notices?.notice && <span role="alert">{props.notices.notice}</span>}
-      {editor && props.center?.(editor)}
+      {props.center?.(editor)}
     </div>
   },
 }))
@@ -68,17 +68,15 @@ const CHAPTER = `${FOLDER}/chapters/intro.tex`
 const built = { ok: true, pdf_path: `${FOLDER}/.latex-build/main.pdf`, duration_ms: 100, errors: [], log_tail: "" } as unknown as LatexBuild
 
 /** The workbench of the file at `path`, the parts of its props the tests do not read left out. */
-const workbenchOf = (path: string, texFolder?: string, onTexFolder: (folder: string) => void = vi.fn()) =>
-  <LatexWorkbench {...{ path, texFolder, onTexFolder } as unknown as WorkbenchOwnProps} />
+const workbenchOf = (path: string) => <LatexWorkbench {...{ path, onTexFolder: vi.fn() } as unknown as WorkbenchOwnProps} />
 
-const primitive = (group: string, groupLabel: string, name: string, label: string, preview: number | null = 7, summary = `${label} slide`): LatexPrimitive =>
-  ({ id: `${group}/${name}`, group, group_label: groupLabel, label, description: `${summary}, in full`, summary, text: `\\begin{frame}{${label}}\n\\end{frame}\n`, preview })
+const primitive = (name: string, label: string, summary: string): LatexPrimitive =>
+  ({ id: `text/${name}`, group: "text", group_label: "Text", label, description: `${summary}, in full`, summary, text: `\\begin{frame}{${label}}\n\\end{frame}\n`, preview: 7 })
 const PRESENTATION: LatexTemplates = {
   theme: "presentation",
   primitives: [
-    primitive("text", "Text", "title", "Title"),
-    primitive("text", "Text", "bullets", "Bullets", 7, "Cause and effect points"),
-    primitive("numbers", "Key figures", "big-number", "Big number", null, "One big number carries the slide"),
+    primitive("title", "Title", "Title slide"),
+    primitive("bullets", "Bullets", "Cause and effect points"),
   ],
 }
 
@@ -91,9 +89,7 @@ async function openSlideList() {
   api.buildLatex.mockResolvedValue(built)
   api.loadLatexTemplates.mockResolvedValueOnce(PRESENTATION)
   render(workbenchOf(ROOT))
-  const trigger = await screen.findByRole("button", { name: "Add slide" })
-  fireEvent.click(trigger)
-  return trigger
+  fireEvent.click(await screen.findByRole("button", { name: "Add slide" }))
 }
 
 afterEach(() => {
@@ -103,7 +99,6 @@ afterEach(() => {
   pdf.doubleClick = null
   pdf.reveal = undefined
   pdf.slideGap = undefined
-  workbench.neovim = true
 })
 
 describe("LatexWorkbench", () => {

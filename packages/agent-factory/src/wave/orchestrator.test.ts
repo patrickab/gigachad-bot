@@ -13,7 +13,6 @@ import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { lockFile, lockHeld } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
-import { callAction } from "../core.ts";
 import type { State, ThinkingLevel, Tier } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";

@@ -153,11 +153,6 @@ test("factoryHome of a launched session's agent dir is the folder its link names
   expect(factoryHome()).toBe(await realpath(home));
 });
 
-test("the shipped defaults.yaml names no extension, tool or fragment file", () => {
-  expect(agentConfig()).toEqual({ extensions: [], readingTools: [], hiddenTools: [], prompts: {}, fastPrompts: {} });
-  expect(factoryExtensions()).toHaveLength(1);
-});
-
 test("a key of the machine file replaces the shipped value whole; the others stay", async () => {
   await writeAgentsFile("readingTools: [symbol_search]\nprompts:\n  coder: [/rules/core.md, ~/rules/quality.md]\n");
   expect(agentConfig()).toEqual({

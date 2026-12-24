@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - The stream's abort handle is set before the first wait; it is what refuses a second send
-- It reads the file only once, so a caller must remount it to show another chat
+- A caller must remount it to show another chat: a changed history file is read, but the old chat stays, and can be sent to, until the answer comes
 
 State:
 - Messages, title, project and usage in component state; the history file is the lasting copy
@@ -22,7 +22,7 @@ State:
 Facts:
 - Sends carry text only, no images
 - Each save writes the messages read at mount plus this device's turns, so turns the desktop added meanwhile are not merged in
-- A history without a chat id gets one from crypto.randomUUID, which another file of the frontend avoids because it exists only in secure contexts
+- A history without a chat id gets one from crypto.randomUUID, which the root layout supplies where an insecure context lacks it
 
 ## Directory
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 import json
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -23,6 +22,7 @@ from tests.support.routes import route_client
 from tests.support.thread_imports import record_import
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from uuid import UUID
 
     from psycopg_pool import ConnectionPool
@@ -32,7 +32,6 @@ pytestmark = pytest.mark.usefixtures("clean_database", "owner_login")
 OWNER_LOGIN = "owner@example.test"
 LONG_AGO = "2026-01-01T10:00:00.000Z"
 LATER = "2026-01-02T10:00:00.000Z"
-SOURCES = Path(__file__).resolve().parents[1] / "src"
 
 
 @pytest.fixture
@@ -311,11 +310,3 @@ def test_search_leaves_out_the_same_import_originals_as_the_list(postgres_pool, 
     client.get("/api/threads/search", params={"q": "hi"})
 
     assert sorted(fake.searched_thread_ids) == ["continued-copy", "continued-original", "synced-copy"]
-
-
-@pytest.mark.usefixtures("fake")
-def test_nothing_in_the_backend_reads_the_engine_setting() -> None:
-    backend_sources = [SOURCES / "config.py", *(SOURCES / "backend").rglob("*.py"), *(SOURCES / "lib").rglob("*.py")]
-    readers = [path for path in backend_sources if "GIGACHAD_ENGINE" in path.read_text(errors="replace")]
-
-    assert readers == []

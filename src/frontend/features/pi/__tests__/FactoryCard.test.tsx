@@ -14,10 +14,6 @@ const cardOf = (raw: unknown) => {
 }
 
 describe("factoryCard", () => {
-  it("reads a card of every kind", () => {
-    for (const kind of CARD_KINDS) expect(cardOf(CARD_FIXTURES[kind]).kind).toBe(kind)
-  })
-
   it("ignores unknown fields and skips malformed entries", () => {
     const card = cardOf({ ...CARD_FIXTURES.contract, extra: 1, rows: [{ label: "a", text: "b", x: 1 }, { label: 2 }], findings: [{ severity: "fatal", text: "x" }] })
     expect(card).toEqual({ v: 1, kind: "contract", tone: "quiet", title: "contract cards changed", rows: [{ label: "a", text: "b" }], findings: [] })

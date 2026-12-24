@@ -10,14 +10,14 @@ Provides:
 - The innermost element under a point, which decides where a drawn or dropped node belongs
 
 Invariants:
-- Nesting depth and subtrees are read from element ids, which are dotted full names
+- The search for the enclosing box reads nesting depth and subtrees from element ids, which are dotted full names; the end of a drag follows the nodes' parent links instead
 - Children of a dragged node are shifted along, because the graph stores absolute positions
 
 Facts:
 - Only a single dragged node that frames nothing changes parent on drop; groups and frames only move
 - Drawing may nest into any element, dropping only into one that already frames others
 - Frames are skipped when duplicating, since a copy would not contain their children
-- Copies are titled drafts, so each becomes a new element in the model
+- Copies are drafts that keep the source's title, so the copy of a titled card becomes a new element in the model and the copy of an untitled draft stays a draft
 
 ## Directory
 

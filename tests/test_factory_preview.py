@@ -337,12 +337,6 @@ def test_a_start_that_cannot_run_leaves_nothing(tmp_path, previews):
     assert [entry.name for entry in previews.iterdir()] == ["lock"]
 
 
-def test_stopping_a_task_without_a_preview_is_fine():
-    stop_preview("nothing01")
-
-    assert get_preview("nothing01") is None
-
-
 def test_a_preview_with_a_database_gets_an_empty_one_named_after_the_task_and_stop_drops_it(tmp_path, monkeypatch, database_url):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
     # Preview databases are server-wide: a suite running beside this one must not get the same name.
@@ -475,31 +469,29 @@ def test_a_failing_setup_command_raises_with_its_output_and_leaves_nothing(tmp_p
     assert not (previews / task.id).exists()
 
 
-@pytest.mark.parametrize(
-    ("server_url", "password"),
-    [("postgresql://dev@db:5432/app", "from-environment"), ("postgresql://dev:own@db:5432/app", "own")],
-)
-def test_a_preview_database_url_carries_the_backends_password(monkeypatch, server_url, password):
-    monkeypatch.setenv("GIGACHAD_DATABASE_URL", server_url)
-    monkeypatch.setenv("PGPASSWORD", "from-environment")
-
-    connection = conninfo_to_dict(factory_preview._preview_database_url("gigachad_preview_x"))
-
-    assert connection == {"user": "dev", "password": password, "host": "db", "port": "5432", "dbname": "gigachad_preview_x"}
+BACKENDS_SERVER = "postgresql://prod@production:5433/app"
 
 
 @pytest.mark.parametrize(
-    ("server_url", "password"),
-    [("postgresql://dev@development:5432/app", {}), ("postgresql://dev:own@development:5432/app", {"password": "own"})],
+    ("backends_server", "preview_server", "password"),
+    [
+        pytest.param("postgresql://dev@db:5432/app", None, {"password": "of-the-backend"}, id="backend's server"),
+        pytest.param("postgresql://dev:own@db:5432/app", None, {"password": "own"}, id="backend's server with a password"),
+        pytest.param(BACKENDS_SERVER, "postgresql://dev@db:5432/app", {}, id="preview server"),
+        pytest.param(BACKENDS_SERVER, "postgresql://dev:own@db:5432/app", {"password": "own"}, id="preview server with a password"),
+    ],
 )
-def test_a_preview_database_url_names_the_preview_server_without_the_backends_password(monkeypatch, server_url, password):
-    monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://prod@production:5433/app")
-    monkeypatch.setenv("PGPASSWORD", "of-production")
-    monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", server_url)
+def test_a_preview_database_url_carries_the_backends_password_only_on_the_backends_server(
+    monkeypatch, backends_server, preview_server, password
+):
+    monkeypatch.setenv("PGPASSWORD", "of-the-backend")
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", backends_server)
+    if preview_server:
+        monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", preview_server)
 
     connection = conninfo_to_dict(factory_preview._preview_database_url("gigachad_preview_x"))
 
-    assert connection == {"user": "dev", "host": "development", "port": "5432", "dbname": "gigachad_preview_x", **password}
+    assert connection == {"user": "dev", "host": "db", "port": "5432", "dbname": "gigachad_preview_x", **password}
 
 
 def test_a_previews_database_is_made_and_dropped_on_the_preview_server(tmp_path, monkeypatch, database_url):

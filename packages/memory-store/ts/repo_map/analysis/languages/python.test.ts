@@ -1,6 +1,7 @@
+/** Tests of the Python language unit through `analyseFiles`: imports and their files, name uses, re-exports, definitions. */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { analyseFiles, configPathsFor, type Definition, type FileAnalysis } from "../index.ts";
+import { analyseFiles, type Definition, type FileAnalysis } from "../index.ts";
 
 const NO_CONFIGS = new Map<string, string>();
 
@@ -64,10 +65,6 @@ describe("statement forms", () => {
 
   test("relative with several dots from a nested file", async () => {
     expect(await edgesOf("pkg/sub/c.py", "from .. import b\nfrom ...top import x", files)).toEqual(["pkg/b.py", "top.py"]);
-  });
-
-  test("no config file", () => {
-    expect(configPathsFor("a.py", new Set(["a.py", "tsconfig.json"]))).toEqual([]);
   });
 });
 
@@ -155,13 +152,6 @@ describe("definitions", () => {
     const analysis = await analyse("pkg/a.py", fixture("definitions.py"));
     expect(definitionIn(analysis, name)).toEqual(expected);
     expect(analysis.definitions.find((definition) => definition.name === name)?.endLine ?? null).toBe(endLine);
-  });
-
-  test("no signature holds body or value text", async () => {
-    const content = ["def run(a: int = 1) -> int:", "    return BODY", "LIMIT: int = BODY", "class Store:", "    value = BODY"].join("\n");
-    const analysis = await analyse("pkg/a.py", content);
-    const signatures = ["run", "LIMIT", "Store"].map((name) => definitionIn(analysis, name).signature);
-    expect(signatures.every((signature) => signature !== "" && !signature.includes("BODY"))).toBe(true);
   });
 });
 

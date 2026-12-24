@@ -7,8 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
 import { caseDir, commitSettings, fakeRecord, git, ID_1, ID_2, makeRepo, until, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { scoutTier, sendScout, waitForScout } from "./scouts.ts";
-import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutView, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
+import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutTier, scoutView, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 import type { AgentLaunch, Tier } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { readPage } from "memory-store/repo-map";
@@ -277,18 +276,6 @@ describe("shared scouts of a repository", () => {
     } finally {
       for (const lease of leases) await lease.release();
     }
-  });
-
-  test("sendScout and waitForScout run a scout for a caller inside the factory", async () => {
-    useIdleScouts();
-    const repo = makeRepo();
-    const caller = { kind: "plan" as const, id: PLAN };
-    const sent = await sendScout({ caller, plan: PLAN, repo, waveOverrides: null, dir: repo, concern: "a", questions: [], writes: ["src"] });
-    const waited = waitForScout(sent.dir);
-    await reportScout(sent.dir, "RESULT");
-    const { scout, timedOut } = await waited;
-    expect(timedOut).toBe(false);
-    expect(scout).toMatchObject({ state: "done", caller, plan: PLAN, writes: ["src"], mapStore: MAP_STORE });
   });
 });
 

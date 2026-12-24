@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/DecideInbox.tsx`
 
-Inbox in the factory panel of everything that waits on the owner; each row expands to the control that answers it.
+Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan.
 
 Agents ask the owner questions in different ways: an open brainstorm question, a plan awaiting approval, or a structured ask with options and a recommendation. This list gathers them, so the owner answers in one place instead of searching the cards.
 
@@ -21,8 +21,8 @@ State:
 - Each row holds its last error; an expanded ask holds the draft of the owner's own answer
 
 Facts:
-- An ask answer can be stored yet fail to reach the session: that shows as an error and does not call the answered callback, so the message stays until the next read drops the row
-- The list does not reload brainstorm items after an answer; they refresh through the factory's notices
+- An ask answer can be stored yet fail to reach the asker: delivery `failed` shows as an error and does not call the answered callback, so the message stays until the next read drops the row; delivery `pending`, which an ask of a plain session gets, counts as answered
+- The list itself does not reload brainstorm items after an answer: the action that records it reads the brainstorm again once it settles, and factory notices refresh it too
 
 ## Directory
 

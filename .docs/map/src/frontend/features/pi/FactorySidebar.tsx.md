@@ -2,7 +2,7 @@
 
 The factory panel beside a session: tabs for its plans, wave analytics and the docs its agents load.
 
-This is where the owner follows and steers the agent factory from a session. The Plans tab shows the plans as a graph or, together with ideas and fast-lane tasks (single tasks outside a plan), as a list grouped into Planning, Building and Landed; above them what needs a decision, below them what was decided for the owner. Opening a plan or idea replaces both with its document until the owner goes back.
+This is where the owner follows and steers the agent factory from a session. The Plans tab shows the plans as a graph or, together with ideas and fast-lane tasks (single tasks outside a plan), as a list grouped into Planning, Building and Landed; above them what needs a decision, below them what was decided for the owner. Opening a plan or idea shows its document in place of the graph or list and the decisions above it, until the owner goes back or its card is gone; what was decided for the owner stays below.
 
 Consumes:
 - The session's brainstorm reference and waves, from the caller
@@ -24,7 +24,7 @@ Invariants:
 - The release status is read in every view of the panel, but only while the panel is the shown tab of an open file panel
 - The open document is keyed by its id only, so a re-read keeps its tab, scroll and drafts
 - A new overview section must be assigned to a group, else it does not compile
-- The Local scope narrows the list and the graph only; documents and references reach every card in both scopes
+- The Local scope narrows the list, the graph and the Decide section; documents and references reach every card in both scopes
 
 State:
 - Open tab: per-user setting `factory_panel_tab`; Local or Global scope and Tree or Graph view: device settings
@@ -40,7 +40,7 @@ Facts:
 - Records and fast-lane tasks without an owner show only in Global scope
 - A failed read of the structured asks empties them silently; the rest of the inbox stays
 - Refusals of vanished cards are dropped during render, not in an effect, so none paints for a card already gone
-- Scroll restoring and revealing a decision run in layout effects without dependencies, driven by pending refs: they must run after the render that shows the target
+- Restoring the scroll position on the way to a document and back, and revealing a decision, run in layout effects without dependencies, driven by pending refs: they must run after the render that shows the target; the position of each panel tab is restored by an effect on the open tab
 
 ## Directory
 
@@ -91,8 +91,6 @@ Facts:
 | [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way… | `src/frontend/features/pi/FactorySidebar.tsx:367-586` |
 | [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:93` |
 | [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:190-260` |
-| [`PlanGroup`](#interface-PlanGroup) | type | ×0 | ×0 |  | `src/frontend/features/pi/FactorySidebar.tsx:113` |
-| [`isPlanGroupOpenAtFirst`](#interface-isPlanGroupOpenAtFirst) | function | ×0 | ×0 | Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. | `src/frontend/features/pi/FactorySidebar.tsx:139-143` |
 | [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:172-179` |
 
 <a id="interface-FactoryBrainstorm"></a>
@@ -148,24 +146,6 @@ The session's factory as the first tab of the tab's file panel; a new non-null `
 
 - Plans: the brainstorm; Analytics: the session's waves; Docs: the agents' view of the brainstorm repo's map; each says so
   when it has nothing to show
-
-<a id="interface-PlanGroup"></a>
-
-**`PlanGroup`** · `src/frontend/features/pi/FactorySidebar.tsx:113` · type · ×0 files · ×0 uses
-
-```tsx
-export type PlanGroup
-```
-
-<a id="interface-isPlanGroupOpenAtFirst"></a>
-
-**`isPlanGroupOpenAtFirst`** · `src/frontend/features/pi/FactorySidebar.tsx:139-143` · function · ×0 files · ×0 uses
-
-```tsx
-export function isPlanGroupOpenAtFirst(group: PlanGroup, cardCount: number): boolean
-```
-
-Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never.
 
 <a id="interface-listedCards"></a>
 

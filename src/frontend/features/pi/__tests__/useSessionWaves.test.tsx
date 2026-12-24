@@ -81,17 +81,13 @@ function stubWritableStorage(entries: Record<string, string> = {}): Record<strin
   return entries
 }
 
-const answerOf = (action: string, list: FactoryWaveList) => (action === "waves.list" ? list : action === "decisions.list" ? { decisions: [] } : { tasks: [] })
-
 describe("useSessionWaves", () => {
-  it("keeps the whole waves.list answer of its session and never asks sessions.cost", async () => {
-    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? LIST : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
+  it("keeps the whole waves.list answer of its session", async () => {
+    api.callFactory.mockResolvedValue(LIST)
     const result = renderHook()
     await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
-    const listCalls = api.callFactory.mock.calls.filter(([action]) => action === "waves.list")
-    expect(listCalls).toEqual([["waves.list", { origin: "me", brief: true }]])
+    expect(api.callFactory.mock.calls).toEqual([["waves.list", { origin: "me", brief: true }]])
     expect(result.current).toMatchObject({ waves: LIST.waves, agents: LIST.agents, orchestrators: LIST.orchestrators, plans: LIST.plans })
-    expect(api.callFactory.mock.calls.some(([action]) => action === "sessions.cost")).toBe(false)
   })
 
   it.each([
@@ -132,7 +128,7 @@ describe("several hooks of one session", () => {
 describe("useSessionWaves store", () => {
   it("stores an answer of the grouped tree and shows it early on the next mount", async () => {
     const stored = stubWritableStorage()
-    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? LIST : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
+    api.callFactory.mockResolvedValue(LIST)
     renderHook()
     await waitFor(() => expect(stored[STORE_KEY]).toBeDefined())
     cleanup()
@@ -143,14 +139,14 @@ describe("useSessionWaves store", () => {
   it("removes the stored entry when every group, the waves and the brainstorm are empty", async () => {
     const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify(LIST) })
     const empty: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, now: [] } }
-    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? empty : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
+    api.callFactory.mockResolvedValue(empty)
     renderHook()
     await waitFor(() => expect(stored[STORE_KEY]).toBeUndefined())
   })
 
   it("keeps the answers of the newest sessions only, dropping older and leftover entries", async () => {
     const stored = stubWritableStorage({ "gigachad:session-waves:leftover": JSON.stringify(LIST), "gigachad:draft:pi:s0": "kept" })
-    api.callFactory.mockImplementation(async (action: string) => answerOf(action, LIST))
+    api.callFactory.mockResolvedValue(LIST)
     const sessionIds = Array.from({ length: MAX_STORED_SESSIONS + 1 }, (_, index) => `s${index}`)
     for (const sessionId of sessionIds) {
       renderHook(sessionId)
@@ -166,7 +162,7 @@ describe("useSessionWaves store", () => {
     const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify(LIST) })
     const longRow = { ...LIST.tree.now[0], description: "x".repeat(MAX_STORED_ANSWER_CHARS) }
     const huge: FactoryWaveList = { ...LIST, tree: { ...LIST.tree, now: [longRow] } }
-    api.callFactory.mockImplementation(async (action: string) => answerOf(action, huge))
+    api.callFactory.mockResolvedValue(huge)
     const result = renderHook()
     await waitFor(() => expect(result.current?.tree).toEqual(huge.tree))
     expect(stored[STORE_KEY]).toBeUndefined()
@@ -182,7 +178,7 @@ describe("useSessionWaves brainstorm", () => {
     ["without a brainstorm", LIST, null],
   ])("exposes the brainstorm of an answer %s", async (_name, answer, brainstormRef) => {
     const stored = stubWritableStorage()
-    api.callFactory.mockImplementation(async (action: string) => (action === "waves.list" ? answer : action === "decisions.list" ? { decisions: [] } : { tasks: [] }))
+    api.callFactory.mockResolvedValue(answer)
     const result = renderHook()
     await waitFor(() => expect(result.current?.tree).toEqual(answer.tree))
     expect(result.current?.brainstorm).toEqual(brainstormRef)
@@ -191,12 +187,9 @@ describe("useSessionWaves brainstorm", () => {
 })
 
 describe("useSessionWaves failed reads", () => {
-  const answerWith = (waveList: unknown) => async (action: string) => {
-    if (action === "waves.list") {
-      if (waveList instanceof Error) throw waveList
-      return waveList
-    }
-    return action === "decisions.list" ? { decisions: [] } : { tasks: [] }
+  const answerWith = (waveList: unknown) => async () => {
+    if (waveList instanceof Error) throw waveList
+    return waveList
   }
 
   it.each([
@@ -215,7 +208,7 @@ describe("useSessionWaves failed reads", () => {
     stubWritableStorage()
     vi.spyOn(console, "error").mockImplementation(() => {})
     let waveList: unknown = LIST
-    api.callFactory.mockImplementation((action: string) => answerWith(waveList)(action))
+    api.callFactory.mockImplementation(async () => waveList)
     const result = renderHook()
     await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
 
@@ -231,14 +224,6 @@ describe("useSessionWaves failed reads", () => {
     api.callFactory.mockImplementation(() => new Promise(() => {}))
     expect(renderHook().current).toMatchObject({ waves: [], tree: null })
     expect(stored[STORE_KEY]).toBeUndefined()
-  })
-
-  it("clears the error after a good read", async () => {
-    stubStorage(null)
-    api.callFactory.mockImplementation(answerWith(LIST))
-    const result = renderHook()
-    await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
-    expect(result.current?.error).toBeNull()
   })
 })
 

@@ -111,14 +111,6 @@ function isTurnEnded(event: EngineEvent): boolean {
   return event.type === "turn.ended";
 }
 
-test("pi-bare is listed with the fake's models", async () => {
-  const [harness, ...others] = await engine.harnesses();
-  expect(others).toEqual([]);
-  expect(harness!.id).toBe(PI_BARE);
-  expect(harness!.capabilities).toBeInstanceOf(Set);
-  expect(harness!.models.map((model) => model.id)).toContain(MODEL);
-});
-
 test("the session file of a git worktree lies in its main checkout's folder and names the worktree as its cwd", async () => {
   const worktree = join(root, "worktrees", "slot-1");
   await mkdir(worktree, { recursive: true });

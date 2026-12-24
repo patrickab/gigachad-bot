@@ -17,7 +17,7 @@ Provides:
 - The thread's live notices above the composer, whose action runs a harness command or opens a link
 
 Invariants:
-- The view reads single fields of the live state, and of the items only whether there are any and whether one is a prompt; only the transcript child renders them, so a streamed delta re-renders neither header nor composer
+- The view renders from single fields of the live state, and of the items only from whether there are any and whether one is a prompt; besides, an effect watches the items for files Pi asks to open. Only the transcript child renders them, so a streamed delta re-renders neither header nor composer
 - While the thread runs in a tab that is not shown, the transcript child keeps the transcript it had; the run's end and showing the tab bring the current one
 - A lead text goes out with one prompt only, even if its owner has not cleared it yet; commands never carry it
 - The first message is submitted once per mounted view, only after the thread is loaded, and reported to the owner before it settles, so a view mounted again does not send it twice
@@ -29,8 +29,8 @@ State:
 Facts:
 - A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
-- The engine queues steers and follow-ups itself; the view holds a message when the engine is outdated or an earlier held one is still waiting, and only when the owner supports follow-ups
-- Interrupting puts messages the agent had not read back into the composer, with their images; follow-ups held in the browser come back as text only
+- The engine queues steers and follow-ups itself; the view holds a message when the engine refuses it as outdated or while an earlier held one waits after a failed send, and only when the owner supports follow-ups
+- Interrupting puts messages the agent had not read back into the composer, with their images unless taking one off the queue failed, which leaves its text; follow-ups held in the browser come back as text only
 - A message returned to the composer is inserted before an insertion from the owner
 - A failed edit gives its text back only when the draft is empty
 - A started thread shows its harness but offers no other: the engine refuses to move a thread between harnesses

@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 
-export type StoreSeed = { memories: Record<string, string[]>; docs: Record<string, string>; dirs?: string[]; descriptions?: Record<string, string>; updated?: Record<string, string> };
+export type StoreSeed = { memories: Record<string, string[]>; docs: Record<string, string>; dirs?: string[]; updated?: Record<string, string> };
 
 const MARKER = ".memory_store";
 const SEEDED_TIME = "2000-01-01T00:00:00Z";
@@ -33,7 +33,7 @@ export function writeStore(root: string, store: string, data: StoreSeed): void {
   for (const [path, texts] of Object.entries(data.memories)) {
     const time = data.updated?.[path] ?? SEEDED_TIME;
     const facts: StoredFact[] = texts.map((text, index) => ({ id: `f${texts.length - 1 - index}`, text, created: time, updated: time, retired: null, superseded_by: null }));
-    writeFile(join(folder, `${path}.json`), JSON.stringify({ description: data.descriptions?.[path] ?? "", facts }, null, 2) + "\n");
+    writeFile(join(folder, `${path}.json`), JSON.stringify({ description: "", facts }, null, 2) + "\n");
   }
   for (const [path, text] of Object.entries(data.docs)) writeFile(join(folder, path), text);
 }
@@ -50,19 +50,18 @@ function storeFiles(folder: string): string[] {
 export function readStore(root: string, store: string): StoreSeed {
   const folder = join(root, store);
   if (!existsSync(join(folder, MARKER))) return { memories: {}, docs: {} };
-  const seed: Required<StoreSeed> = { memories: {}, docs: {}, dirs: declaredDirs(folder), descriptions: {}, updated: {} };
+  const seed: Required<StoreSeed> = { memories: {}, docs: {}, dirs: declaredDirs(folder), updated: {} };
   for (const file of storeFiles(folder)) {
     const path = relative(folder, file).split(sep).join("/");
     if (path.endsWith(".md")) seed.docs[path] = readFileSync(file, "utf8");
     if (!path.endsWith(".json")) continue;
     const memoryPath = path.slice(0, -".json".length);
-    const memory = JSON.parse(readFileSync(file, "utf8")) as { description?: string; facts?: StoredFact[] };
+    const memory = JSON.parse(readFileSync(file, "utf8")) as { facts?: StoredFact[] };
     // A run/ file of the factory may be JSON too; only a memory has facts.
     if (!Array.isArray(memory.facts)) continue;
     const active = memory.facts.filter((fact) => !fact.retired);
     if (active.length === 0) continue;
     seed.memories[memoryPath] = active.map((fact) => fact.text);
-    seed.descriptions[memoryPath] = memory.description ?? "";
     seed.updated[memoryPath] = active.map((fact) => fact.updated ?? "").sort().at(-1) as string;
   }
   return seed;

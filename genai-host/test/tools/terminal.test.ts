@@ -47,11 +47,6 @@ async function processesWithEnvironment(text: string): Promise<string[]> {
 }
 
 describe("terminal", () => {
-  test("is listed by the server", async () => {
-    const harness = await startTerminal();
-    expect((await harness.server.listTools()).map((tool) => tool.name)).toEqual(["terminal"]);
-  });
-
   test("start, logs, send, keys, list and stop run a process in the session's workspace", async () => {
     const harness = await startTerminal();
     const started = await callTerminal(harness, { op: "start", name: "repl", command: 'pwd; while read line; do echo "got $line"; done' });

@@ -2,7 +2,7 @@
 
 Shows a Markdown note or a Plotly plot read-only inside a canvas window.
 
-These documents are typically artifacts generated in a chat, such as Mermaid diagrams, mind maps and plots, rendered by the same components as elsewhere in the app.
+These documents are any Markdown note or plot the canvas's add menu lists, among them artifacts generated in a chat, such as Mermaid diagrams, mind maps and plots, rendered by the same components as elsewhere in the app.
 
 Consumes:
 - The file's text through the file viewer

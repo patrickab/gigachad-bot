@@ -177,14 +177,6 @@ export function fetchThreadCheckpoints(threadId: ThreadId, signal?: AbortSignal)
   return dataOf(apiClient.GET("/api/threads/{thread_id}/checkpoints", { params: { path: { thread_id: threadId } }, signal }))
 }
 
-/**
- * Drop every turn after the checkpoint's turn, with `restoreFiles` the workspace changes too. Answers once done;
- * the engine emits no item removal, so the caller re-reads the items.
- */
-export function rewindThread(threadId: ThreadId, checkpointId: CheckpointId, restoreFiles: boolean): Promise<void> {
-  return postVoid(threadPath(threadId, "/rewind"), { checkpointId, restoreFiles })
-}
-
 export interface RemoveTurnOptions {
   /** Only answer which turns would go; changes nothing. */
   dryRun?: boolean

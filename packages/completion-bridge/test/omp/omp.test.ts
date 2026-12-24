@@ -137,25 +137,16 @@ function ompHome(addresses = UNUSED_ADDRESSES): OmpHome {
   return home;
 }
 
-test("a complete installation gives a bridge", () => {
-  expect(createOmpBridge(ompHome())).toBeDefined();
-});
-
-test("no bridge without the omp executable", () => {
+test.each([
+  { installation: "a complete installation", removed: undefined, switches: {}, hasBridge: true },
+  { installation: "no omp executable", removed: join("bin", "omp"), switches: {}, hasBridge: false },
+  { installation: "no credential store", removed: join("agent", "agent.db"), switches: {}, hasBridge: false },
+  { installation: "the gateway switched off", removed: undefined, switches: { GENAI_HOST_OMP_GATEWAY: "0" }, hasBridge: false },
+])("$installation: bridge $hasBridge", ({ removed, switches, hasBridge }) => {
   const home = ompHome();
-  rmSync(join(home.directory, "bin", "omp"));
-  expect(createOmpBridge(home)).toBeUndefined();
-});
-
-test("no bridge without the credential store", () => {
-  const home = ompHome();
-  rmSync(join(home.directory, "agent", "agent.db"));
-  expect(createOmpBridge(home)).toBeUndefined();
-});
-
-test("no bridge when switched off", () => {
-  const { addresses, environment } = ompHome();
-  expect(createOmpBridge({ addresses, environment: { ...environment, GENAI_HOST_OMP_GATEWAY: "0" } })).toBeUndefined();
+  if (removed) rmSync(join(home.directory, removed));
+  const bridge = createOmpBridge({ addresses: home.addresses, environment: { ...home.environment, ...switches } });
+  expect(bridge !== undefined).toBe(hasBridge);
 });
 
 // Starting, reusing and stopping the services

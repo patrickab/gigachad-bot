@@ -2,10 +2,10 @@
 
 Takes a built wave through its final checks and review and lands it on the target branch as one commit
 
-When all tasks of a wave (a group of coding tasks sharing one branch) are done, its runner process comes here. The branch is rebased onto its target, a reviewer judges the change as a whole where that adds something, the full test suite runs on the approved commit, and the target then moves forward to a single commit. A conflict or rejection sends the wave back to building with a repair task; other failures block it.
+When all tasks of a wave (a group of coding tasks sharing one branch) are done, its runner process comes here. The target is brought into the branch by the merge step's own rule (a rebase, or a merge where the branch has merge commits), a reviewer judges the change as a whole where that adds something, the full test suite runs on the approved commit, and the target then moves forward to a single commit. A conflict or rejection sends the wave back to building with a repair task; other failures block it.
 
 Consumes:
-- The wave's review folder, held for the rebase, released while the reviewer runs, taken again for the suite and the merge
+- The wave's review folder, held while the target is brought in, released while the reviewer runs, taken again for the suite and the merge
 - The gates and review preview settings of the repository's factory configuration
 - The plan's steps, handed down by the runner entry: a closing task for minor findings, and recording a merged wave's points
 
@@ -19,7 +19,7 @@ Invariants:
 - Gates and reviewer see only committed content: a dirty worktree blocks the wave, before the review and after the gates
 - No agent runs in the review folder: the final reviewer gets a folder of its own at the same commit
 - Nothing between the reviewer's start and the suite reads the review folder's path: another holder can have the folder by then
-- The suite runs only while the branch's tip is the reviewed commit; otherwise the step repeats from the rebase
+- The suite runs only while the branch's tip is the reviewed commit; otherwise the step repeats from its start
 - A landing that already happened is recognised from git and finished instead of made again, as long as the target's tip is still that landing
 - The merge skips its gates on the exact commit they passed on after the review; where the repository's merge_gates equal its gates, also while base and tree are those the merge began with or last passed on
 - A landed merge is recorded even while the runner stops

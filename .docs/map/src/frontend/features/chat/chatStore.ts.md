@@ -10,11 +10,11 @@ Consumes:
 Provides:
 - Messages, streaming flag and usage that views subscribe to
 - Synchronous updates: a read or send right after sees them
-- One streamed reply at a time, which can be cancelled
+- A streamed reply that can be cancelled; keeping it to one at a time is up to the caller, a send does not refuse a second one
 
 Invariants:
 - The empty answer must be the last message when a send starts, otherwise nothing is sent
-- A stream writes only while its answer is still the chat's last message, so a reset or another loaded chat is never overwritten
+- A stream writes its answer only while that answer is still the chat's last message, so a reset or another loaded chat keeps its messages; its usage is written in any case
 
 State:
 - Messages, usage and streaming flag in memory per store; saving is done elsewhere

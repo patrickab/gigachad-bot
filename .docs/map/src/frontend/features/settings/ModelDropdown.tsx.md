@@ -2,7 +2,7 @@
 
 The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models.
 
-Every chat and agent thread chooses its model here. The same popover switches to the "Manage models" view, and for an agent thread it can also offer a choice of harness (the agent program that runs the thread).
+On the desktop, chats and agent threads choose their model here; the phone has pickers of its own. The same popover switches to the "Manage models" view, and for an agent thread it can also offer a choice of harness (the agent program that runs the thread).
 
 Consumes:
 - The full model catalog, including the list of models the gateway does not offer and the user's saved provider tab order

@@ -2,7 +2,7 @@
 
 The tab that shows a plugin's page, keeps the plugin running while open and reloads it when its files change.
 
-Plugins are small apps inside a project, often being written while they are shown. The tab loads the page from the backend, runs a React page in the app or an HTML page in a sandboxed frame, and contains whatever goes wrong in it.
+Plugins are small apps inside a project, often being written while they are shown. The tab loads the page from the backend, runs a React page in the app or an HTML page in a sandboxed frame, and shows errors from loading a page or rendering a React page in its place.
 
 Consumes:
 - The plugin's page from the backend: HTML, or compiled React code
@@ -10,11 +10,11 @@ Consumes:
 
 Provides:
 - Live reload for plugin authors, and a refresh of the shown data on a change
-- The error text with a retry when the page does not load, an error boundary when it breaks while rendering
+- The error text with a retry when the page does not load, an error boundary when a React page breaks while rendering
 
 Invariants:
 - A failed reload replaces the old page with the error: the author must see that the edit is broken
-- Each load gets a new host and a new key, so no state of the old page survives a reload
+- Each load gets a new host and a new key, so component state and action results of the old page do not survive a reload
 
 Facts:
 - Errors the page's code throws while being loaded are shown the same way as a failed request

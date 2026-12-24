@@ -1,14 +1,13 @@
-// Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: onRunEnd
-// once per run end with its result and final text and its continue honoured, onUsage once per turn's usage update,
-// never an empty context once the open message reported usage, attachHooks taking over on a second connection, hooks
-// that throw, and hooks that survive their service being replaced, also many times without an event in between and with
-// a run ending before the hook is back. The
-// `stop` of both hooks is the conformance kit's (`src/conformance/runHooks.ts`). No process is left after the
-// services stop.
+// Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a failed
+// run's end without a final text, onUsage once per turn's usage update, never an empty context once the open message
+// reported usage, attachHooks taking over on a second connection, hooks that throw, and hooks that survive their
+// service being replaced, also many times without an event in between and with a run ending before the hook is back.
+// onRunEnd once per run end with its result, `continue`, and the `stop` of both hooks are the conformance kit's
+// (`src/conformance/runHooks.ts`). No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -37,13 +36,11 @@ import { servicePaths } from "../../src/pi/service/paths";
 import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageReport } from "../../src/pi/service/runUsage";
 import {
   askDialog,
-  busyUntilAborted,
   FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
   failingTurn,
   reply,
-  reportUsage,
   streamedText,
   streamedUsage,
   writeFileToolCall,
@@ -131,44 +128,28 @@ class Recording<Entry> {
   }
 }
 
-/** Records every run end and answers the `index`th with `decisions[index]`, later ones `done`. */
-function recordingRunEnds(decisions: RunEndDecision[] = []) {
+/** Records every run end and answers `done`. */
+function recordingRunEnds() {
   const runEnds = new Recording<RunEnd>();
   const onRunEnd = (runEnd: RunEnd): RunEndDecision => {
-    const decision = decisions[runEnds.entries.length] ?? { action: "done" };
     runEnds.add(runEnd);
-    return decision;
+    return { action: "done" };
   };
   return { runEnds, onRunEnd };
 }
 
 test(
-  "onRunEnd is called once per ended run with its result and final text, and continue runs the message",
+  "onRunEnd gets no final text for a failed run",
   async () => {
     const engine = await connect(sharedDirectories);
-    const continuation: RunEndDecision = { action: "continue", message: fakePiPrompt(reply("continued")) };
-    const { runEnds, onRunEnd } = recordingRunEnds([{ action: "done" }, { action: "done" }, continuation]);
+    const { runEnds, onRunEnd } = recordingRunEnds();
     const session = await newSession(engine, { onRunEnd });
 
-    const answered = await send(engine, session, fakePiPrompt(reply("first answer")));
-    const answeredResult = await engine.awaitTurn(answered);
-    const silent = await send(engine, session, fakePiPrompt(reply("")));
-    const silentResult = await engine.awaitTurn(silent);
-    const failed = await send(engine, session, fakePiPrompt(failingTurn("the model broke")));
-    const failedResult = await engine.awaitTurn(failed);
+    const turn = await send(engine, session, fakePiPrompt(failingTurn("the model broke")));
+    const result = await engine.awaitTurn(turn);
 
-    const ends = await runEnds.untilCount(4);
-    expect(ends.slice(0, 3)).toEqual([
-      { session, turn: answered, result: answeredResult, finalText: "first answer" },
-      { session, turn: silent, result: silentResult, finalText: null },
-      { session, turn: failed, result: failedResult, finalText: null },
-    ]);
-    expect(failedResult).toMatchObject({ status: "failed", reason: "error" });
-    const continued = ends[3]!;
-    expect(continued).toMatchObject({ session, finalText: "continued", result: { status: "completed" } });
-    expect(await engine.awaitTurn(continued.turn)).toEqual(continued.result);
-    await Bun.sleep(NO_FURTHER_CALL_MS);
-    expect(runEnds.entries).toHaveLength(4);
+    expect(result).toMatchObject({ status: "failed", reason: "error" });
+    expect(await runEnds.untilCount(1)).toEqual([{ session, turn, result, finalText: null }]);
   },
   TURN_TIMEOUT_MS,
 );
@@ -355,11 +336,14 @@ test.each<["onRunEnd" | "beforeTool"]>([["onRunEnd"], ["beforeTool"]])(
     const session = await newSession(engine, hooks[hookName]);
 
     await loseServices(engine, session, directories.stateDir);
-    const turn = await send(engine, session, writeFileToolCall(join(directories.stateDir, "written.txt"), "text"));
+    const writtenFile = join(directories.stateDir, "written.txt");
+    const turn = await send(engine, session, writeFileToolCall(writtenFile, "text"));
 
     await calls.untilCount(1);
     expect((await engine.awaitTurn(turn)).status).toBe("completed");
     expect(calls.entries).toEqual([hookName]);
+    // With `onRunEnd` alone the session has no gate: its write lands without anyone deciding it.
+    expect(await readFile(writtenFile, "utf8")).toBe("text");
   },
   TURN_TIMEOUT_MS,
 );

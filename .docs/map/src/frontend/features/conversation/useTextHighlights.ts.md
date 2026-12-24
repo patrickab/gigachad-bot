@@ -22,7 +22,7 @@ State:
 
 Facts:
 - Text in buttons, navigation and KaTeX output is skipped, because the stored text does not hold it
-- Matching runs per text node, so a phrase split by formatting is not found and later hits of that text shift; a jump then lands near the hit
+- Matching runs per text node, so a phrase split by formatting is not found and later hits of that text shift; a jump then lands near the hit, or gets no range when fewer hits are rendered than the caller counted
 - Without the browser API nothing is painted, but finding and scrolling to a hit still work
 - Scrolling is instant because a smooth scroll would race the loading of an earlier page of turns
 

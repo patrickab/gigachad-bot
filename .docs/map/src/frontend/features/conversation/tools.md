@@ -28,11 +28,10 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | --------------------------------------------------- | --- |
 | [`CodemodeTool.tsx`](tools/CodemodeTool.tsx.md)     | Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript. |
 | [`DiffView.tsx`](tools/DiffView.tsx.md)             | Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise. |
-| [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts. |
+| [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | The folded "Process details" line that hides an agent turn's reasoning and non-read tool calls behind their counts. |
 | [`RowFigures.tsx`](tools/RowFigures.tsx.md)         | The figures at the end of a tool row, the same two columns in every kind of row: the result's size, the run time. |
 | [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | The default row for one tool call in a conversation: status and preview, expandable to its input and output. |
-| [`format.ts`](tools/format.ts.md)                   | Turns a tool call's name and arguments into the category, preview, command and duration texts its row shows. |
-| [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Shows tool output that is HTML in a sandboxed frame instead of as text; the app does not load it at present. |
+| [`format.ts`](tools/format.ts.md)                   | Turns a tool call's name, arguments and run time into the category, preview, command and duration texts its row shows. |
 | [`patch.ts`](tools/patch.ts.md)                     | Parses diff text from tool results into paired left and right lines for the side-by-side diff view. |
 | [`renderers.ts`](tools/renderers.ts.md)             | The registry through which a feature gives a tool its own display in chat and agent transcripts. |
 | [`terminalText.ts`](tools/terminalText.ts.md)       | Coloured terminal text of a tool's output, as data: the lines and, per line, its spans. |
@@ -41,7 +40,6 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 
 ## Imports from
 
-- [`src/frontend/components/content/`](../../components/content.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
@@ -61,8 +59,8 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×5 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
 | [`formatDuration`](tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
 | [`ToolCall`](tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
-| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
-| [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
+| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
+| [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
 | [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:194-308` |
@@ -95,7 +93,7 @@ export interface ToolCall
 
 `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them.
 
-**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:26-28` · function · ×3 files · ×2 uses
+**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:23-25` · function · ×3 files · ×2 uses
 
 ```ts
 export function registerToolRenderer(toolName: string, render: ToolRenderer): void
@@ -103,7 +101,7 @@ export function registerToolRenderer(toolName: string, render: ToolRenderer): vo
 
 Render `toolName`'s calls with `render`, in place of an earlier registration of that name.
 
-**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:31-34` · function · ×3 files · ×2 uses
+**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:28-31` · function · ×3 files · ×2 uses
 
 ```ts
 export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallback: () => ReactNode): ReactNode

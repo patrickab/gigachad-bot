@@ -2,7 +2,7 @@
 
 Draws a factory plan's card as a tree of branches, tasks and agents with their status, token use and timeline bars.
 
-Shows how far a plan of the agent factory (background coding agents) has come and which agent did what, when and at what token use. It only draws: the tree's structure, states and sums arrive ready-made, and clicking an agent opens that agent's floating window.
+Shows how far a plan of the agent factory (background coding agents) has come and which agent did what, when and at what token use. The tree's structure, states and sums arrive ready-made; here cache read and write are added up to the cached figure and running times are measured to now. Clicking an agent opens that agent's floating window.
 
 Consumes:
 - The plan tree model (contract plan-tree-model) with statuses, time spans and token sums already computed
@@ -13,12 +13,12 @@ Consumes:
 Provides:
 - The plan card's body, with slots for the caller's own title row and for content waiting on the owner
 - The figures/timeline switch, which the caller places in its title row
-- A title that shows a conventional commit prefix as a small tag and its full text on hover when truncated
+- A title that shows a conventional commit's scope, else its type, as a small tag and the text after the prefix, whole on hover when truncated
 
 Invariants:
 - All rows share one three-column grid with fixed outer columns; the now line and the crosshair are placed by those widths, so a row with its own columns misaligns them
 - Every cell names its grid column, because auto-placement would put it into another cell's column
-- The time axis ends at now while the plan runs, else at the end of the plan's span
+- The time axis ends at now while the plan runs or its span is still open, else at the end of the plan's span
 
 State:
 - Which plan and branches are open is kept in the component and lost on unmount; without a user's choice, done ones are closed and all others open

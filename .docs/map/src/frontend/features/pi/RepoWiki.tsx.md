@@ -6,7 +6,7 @@ Lets the user read a repository's documentation next to the agent thread working
 
 Consumes:
 - The shared tree of mounted files, in which the repository's .docs folder is looked up
-- The list of repositories, to resolve a repository name or path to its folder
+- The list of repositories, to resolve a repository name to its folder; an absolute path is taken as the folder itself
 
 Provides:
 - The .docs folder of a repository, or null while the tree loads, when it is not mounted or when it has none

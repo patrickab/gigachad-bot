@@ -6,7 +6,7 @@ Consumes:
 - The live transcript of the thread: finished items, the one being streamed and the run status
 
 Provides:
-- Follows new content while the reader is at the bottom and holds still when scrolled up
+- Follows new content while the reader is at the bottom and does not scroll when scrolled up; past the shown count each new item still drops the oldest shown one
 - Showing earlier items keeps the reader's place
 
 Invariants:

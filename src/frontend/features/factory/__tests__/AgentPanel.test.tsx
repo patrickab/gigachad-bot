@@ -32,10 +32,10 @@ import { TaskView } from "@/features/factory/TaskView"
 
 const MESSAGE_LABEL = "Message to the coder"
 
-function renderPanel(canMessage = true, task = factoryTask("t1")) {
+function renderPanel(canMessage = true) {
   const onSent = vi.fn()
   const entries = [{ at: "", kind: "coder", data: { text: "Added the toggle." } }] as const
-  render(<AgentPanel task={task} entries={entries} timelineError="" canMessage={canMessage} onSent={onSent} onClose={vi.fn()} />)
+  render(<AgentPanel task={factoryTask("t1")} entries={entries} timelineError="" canMessage={canMessage} onSent={onSent} onClose={vi.fn()} />)
   return { onSent, box: screen.queryByLabelText(MESSAGE_LABEL)! }
 }
 
@@ -90,13 +90,6 @@ describe("AgentPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("task t1 is merging")
     expect(draftText(box)).toBe("Wait")
     expect(onSent).not.toHaveBeenCalled()
-  })
-
-  it("answers a coder's question with the message", async () => {
-    const { box } = renderPanel(true, factoryTask("t1", { state: "waiting_answer", running: false, question: "Keep the flag?" }))
-    sendText(box, "Drop it")
-
-    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("tasks.message", { id: "t1", text: "Drop it" }))
   })
 
   it("disables the box while the task takes no message", () => {

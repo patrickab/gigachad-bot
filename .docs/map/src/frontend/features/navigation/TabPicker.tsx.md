@@ -2,14 +2,14 @@
 
 The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs.
 
-It lists every open tab, most recently active first, with a live preview of the highlighted one and a filter by project. A tab running a coding agent (Pi) is titled and placed by its agent thread and shows an unread mark.
+It lists every open tab, most recently active first, with a live preview of the highlighted one unless it is the tab in front, and a filter by project. A tab running a coding agent (Pi) is titled and placed by its agent thread and shows an unread mark.
 
 Consumes:
 - The tab strip context from the tab manager: tabs, activity times, loading state, selection and previews
 - Agent thread rows and known repositories, for the title, checkout and last update of agent tabs
 
 Provides:
-- Switching, opening and closing tabs without leaving the picker
+- Opening tabs with Alt+T and closing tabs without leaving the picker; switching to a tab or its plus button closes it
 
 Invariants:
 - The order is frozen when the picker opens, so closing or opening tabs never reorders the list

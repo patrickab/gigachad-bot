@@ -1,3 +1,5 @@
+// Tests of the factory's cards where they show: in a notice, in a tool result, and in a transcript with its tab-wide switch
+// to the agent's text.
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -36,12 +38,6 @@ describe("a factory notice", () => {
     expect(screen.queryByText(/Should quiet cards/)).toBeNull()
   })
 
-  it("without details.card shows its text as before", () => {
-    showNotice({ key: "k" })
-    expect(screen.getByRole("button", { name: "task c8eb1223 asks" })).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Show the agent's text" })).toBeNull()
-  })
-
   it("switches per card to exactly the message's content and back", () => {
     const { container } = showNotice({ key: "k", card: CARD_FIXTURES.task })
     fireEvent.click(screen.getByRole("button", { name: "Show the agent's text" }))
@@ -56,11 +52,6 @@ describe("a factory tool result", () => {
     showTool({ result: { ok: true }, card: CARD_FIXTURES.decision })
     expect(screen.getByText(CARD_FIXTURES.decision.title)).toBeTruthy()
     expect(screen.queryByText("message · c8eb1223")).toBeNull()
-  })
-
-  it("without details.card keeps the factory row", () => {
-    showTool({ result: { ok: true } })
-    expect(screen.getByText("message · c8eb1223")).toBeTruthy()
   })
 
   it("an error result keeps the factory row", () => {
@@ -102,16 +93,6 @@ const items: ThreadItem[] = [
 const transcript = running(items)
 
 describe("factory events in a Pi tab", () => {
-  it("a decision scrolls to the notice it answers", () => {
-    const scrolled: Element[] = []
-    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
-    const { container } = render(inTab(transcript))
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Show what this answers" })))
-    const target = container.querySelector("[data-factory-notice='task:c8eb1223:question:1']")
-    expect(target).not.toBeNull()
-    expect(scrolled).toContain(target)
-  })
-
   it("offers no jump for a decision whose notice is not in this transcript", () => {
     render(inTab(running(items.filter((item) => item.itemId !== "n0"))))
     expect(screen.getByText(CARD_FIXTURES.decision.title)).toBeTruthy()

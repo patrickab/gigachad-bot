@@ -172,22 +172,25 @@ test("the orchestrator's own question names waves.message and stops needing an a
   expect(first.card.rows).toContainEqual({ label: "next", text: "waves.message" });
 });
 
-test("a question passed on stops needing an answer once its task is done or its wave final", () => {
-  const passedOn = { kind: "note", by: "orchestrator", taskId: TASK_ID, text: "Q" };
-  const events = [{ kind: "tasks" }, { kind: "stage" }, passedOn];
-  const needsAnswer = (tasks: TaskView[], over: Partial<WaveView>) => pendingNotices(tasks, [wave(over, events)]).filter((notice) => notice.key.includes(":note:")).map((notice) => notice.needsAnswer);
-  expect(needsAnswer([task({ state: "waiting_answer", wave: WAVE_ID })], {})).toEqual([true]);
-  expect(needsAnswer([task({ state: "done", wave: WAVE_ID })], {})).toEqual([false]);
-  expect(needsAnswer([], {})).toEqual([false]);
-  expect(needsAnswer([task({ state: "waiting_answer", wave: WAVE_ID })], { stage: "merged" })).toEqual([false]);
-});
+const passedOnQuestion = { kind: "note", by: "orchestrator", taskId: TASK_ID, text: "Q" };
+const orchestratorQuestion = { ...passedOnQuestion, taskId: null };
+const failedLanding = { kind: "note", by: "plan_failed", taskId: null, text: "x" };
+const askingTask = task({ state: "waiting_answer", wave: WAVE_ID });
+const mergedPlanWave: Partial<WaveView> = { stage: "merged", plan: "r/p" };
 
-test("a failed landing needs no answer once its plan landed", () => {
-  const failed = { kind: "note", by: "plan_failed", taskId: null, text: "x" };
-  const events = [{ kind: "tasks" }, { kind: "stage" }, failed];
-  const needsAnswer = (landedPlans: string[]) => pendingNotices([], [wave({ stage: "merged", plan: "r/p" }, events)], { landedPlans }).filter((notice) => notice.key.includes(":note:")).map((notice) => notice.needsAnswer);
-  expect(needsAnswer([])).toEqual([true]);
-  expect(needsAnswer(["r/p"])).toEqual([false]);
+test.each<{ name: string; note: { kind: string }; tasks?: TaskView[]; over?: Partial<WaveView>; landedPlans?: string[]; needsAnswer: boolean }>([
+  { name: "a question passed on, its task waiting", note: passedOnQuestion, tasks: [askingTask], needsAnswer: true },
+  { name: "a question passed on, its task done", note: passedOnQuestion, tasks: [task({ state: "done", wave: WAVE_ID })], needsAnswer: false },
+  { name: "a question passed on, its task gone", note: passedOnQuestion, needsAnswer: false },
+  { name: "a question passed on, its wave merged", note: passedOnQuestion, tasks: [askingTask], over: { stage: "merged" }, needsAnswer: false },
+  { name: "an orchestrator's own question, its wave merged", note: orchestratorQuestion, over: { stage: "merged" }, needsAnswer: false },
+  { name: "a failed landing, its plan not landed", note: failedLanding, over: mergedPlanWave, needsAnswer: true },
+  { name: "a failed landing, its plan landed since", note: failedLanding, over: mergedPlanWave, landedPlans: ["r/p"], needsAnswer: false },
+])("a note needs an answer only while what it asks is open: $name", ({ note, tasks = [], over = {}, landedPlans = [], needsAnswer }) => {
+  const notices = pendingNotices(tasks, [wave(over, [{ kind: "tasks" }, { kind: "stage" }, note])], { landedPlans });
+  const waveNotices = notices.filter((notice) => notice.key.startsWith("wave:"));
+  expect(waveNotices.filter((notice) => notice.key.includes(":note:")).map((notice) => notice.needsAnswer)).toEqual([needsAnswer]);
+  expect(waveNotices.some((notice) => notice.needsAnswer)).toBe(needsAnswer);
 });
 
 test("a note on a plan waiting behind a landed one tells the agent which plan waits and why, and needs an answer", () => {
@@ -200,12 +203,6 @@ test("a note on a plan waiting behind a landed one tells the agent which plan wa
   expect(told.brief).toContain(refusal);
   expect(told.brief).not.toContain("did not land");
   expect(told.needsAnswer).toBe(true);
-});
-
-test("an unanswered orchestrator question of a merged wave needs no answer", () => {
-  const ask = { kind: "note", by: "orchestrator", taskId: null, text: "Q" };
-  const notices = pendingNotices([], [wave({ stage: "merged" }, [{ kind: "tasks" }, { kind: "stage" }, ask])]);
-  expect(notices.some((notice) => notice.needsAnswer === true)).toBe(false);
 });
 
 test("an untold message to an orchestrated wave whose tasks are merged is one notice that wakes the supervisor; elsewhere none", () => {

@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - The composer controls and the Diff panel, both empty without a workspace
-- Review comments sent as steering while a turn runs, else as a new prompt
+- Review comments sent as steering while the thread's status is `running`, else as a new prompt, also while a turn waits for the answer to a dialog
 
 Invariants:
 - The Diff tab shows nothing once the workspace has landed or was released

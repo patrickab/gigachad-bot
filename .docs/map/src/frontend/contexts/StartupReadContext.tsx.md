@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - The `load` function must be stable: a new identity restarts the read
-- A read starts only after the change feed holds its head, so every later change arrives as an event
+- A read starts once the change feed holds its head, so every later change arrives as an event; it also starts when the feed's first connection failed or took over five seconds, or without EventSource
 
 State:
 - Failures by reader id in the provider; attempt, timers and auto-retry flag inside each reader's effect

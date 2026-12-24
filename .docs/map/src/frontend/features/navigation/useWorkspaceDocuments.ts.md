@@ -2,7 +2,7 @@
 
 Lists each project's files and the loose notes for the sidebar, and creates, moves, uploads and deletes them.
 
-Files are either stored in the project or lie on disk in its workbench folder, where LaTeX and Markdown are edited. This hook hides that difference from the sidebar's rows and opens new files in the right editor.
+Files are stored in the project or lie on disk, either in its workbench folder, where LaTeX and Markdown are edited, or in a mounted folder they were added from. This hook hides that difference from the sidebar's rows and opens new files in the right editor.
 
 Consumes:
 - Shared document, notes and LaTeX template set resources, kept current elsewhere
@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - File creation: LaTeX on disk (a plain file, or a folder with `main.tex` from a template set), Markdown and unknown kinds stored in the project
-- Moves of canvases, stored files and chats into another project or a mounted folder
+- Moves of canvases, stored files and chats into another project, and of stored files into a folder on disk
 - Opening a project's architecture, which creates its first source file when it has none
 - Delete with undo, including attached documents such as a PDF's extracted text
 
@@ -27,7 +27,7 @@ Facts:
 - Every path the backend reports as removed is announced, so tabs showing it close
 - Moving a file calls the canvas-deleted callback for its old path too, since that path no longer exists
 - Any dragged path that is no canvas, stored file or architecture source is treated as a chat
-- Without the workbench there is no file type choice and new files are Markdown
+- Without the workbench there is no file type choice and new files are Markdown unless the typed name has its own extension
 
 ## Directory
 

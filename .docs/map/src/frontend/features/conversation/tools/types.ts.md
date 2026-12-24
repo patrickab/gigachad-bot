@@ -12,7 +12,7 @@ Provides:
 
 Facts:
 - A result holds the latest partial output while the tool runs and the final one only after it ends
-- A result image is either a reference by the sha256 of its bytes or inline base64, the latter when genai-host could not store it
+- The type allows an image in a result, by the sha256 of its bytes or as inline base64, but the chat and the agent thread transcript fill a result with text blocks alone
 
 ## Directory
 

@@ -9,7 +9,7 @@ Provides:
 - Hands the pressed canvas point to the paste action, so the image lands where the user pressed and not in the view's center
 
 Invariants:
-- Mounted only while open: its outside-press and Escape listeners are active for as long as it exists
+- Mounted only while open: its outside-press listener is active for as long as it exists, its Escape listener only while its tab is the active one
 
 Facts:
 - The paste entry is disabled without a project, because pasted images are stored as project files

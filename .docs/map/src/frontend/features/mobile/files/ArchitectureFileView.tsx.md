@@ -9,7 +9,7 @@ Consumes:
 - An architecture file path, which names both the workspace and the source to show
 
 Provides:
-- Shows the view the source opens in on the desktop, with the same fallback for an unlisted or empty source
+- Shows the view the source opens in on the desktop, with the same fallback for an empty source; an unlisted one falls back too, where the desktop says the file no longer exists
 
 State:
 - The camera in component state; fitted once per view, later resizes keep what the user chose

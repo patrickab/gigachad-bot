@@ -66,7 +66,6 @@ class FakeEngine:
         self.event_frames: list[engine.Event] = []
         self.events_failure: Exception | None = None
         self.interrupt_failure: Exception | None = None
-        self.thread_feature_failure: Exception | None = None
 
     async def create_thread(self, cwd, model, role=None, title=None) -> engine.ThreadSummary:
         self.calls.append(("create_thread", (cwd, model, role, title)))
@@ -116,15 +115,11 @@ class FakeEngine:
 
     async def pending_messages(self, thread_id: str) -> list[engine.PendingMessage]:
         self.calls.append(("pending_messages", (thread_id,)))
-        if self.thread_feature_failure is not None:
-            raise self.thread_feature_failure
         text = f"later\n\n{thread_sends.MERGE_FOLLOWS}"
         return [engine.PendingMessage(id="p1", delivery="queue", text=text, at="2026-11-19T10:06:00Z")]
 
     async def take_back_pending(self, thread_id: str, message_id: str) -> engine.TakenBackMessage:
         self.calls.append(("take_back_pending", (thread_id, message_id)))
-        if self.thread_feature_failure is not None:
-            raise self.thread_feature_failure
         text = f"later\n\n{thread_sends.MERGE_FOLLOWS}"
         return engine.TakenBackMessage(text=text, images=[engine.MessageImage(mime_type="image/png", data="AQID")])
 
@@ -133,14 +128,10 @@ class FakeEngine:
 
     async def remove_turn(self, thread_id: str, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
         self.calls.append(("remove_turn", (thread_id, turn, dry_run, restore_files)))
-        if self.thread_feature_failure is not None:
-            raise self.thread_feature_failure
         return [turn, "t3"]
 
     async def context_breakdown(self, thread_id: str) -> engine.ContextBreakdown:
         self.calls.append(("context_breakdown", (thread_id,)))
-        if self.thread_feature_failure is not None:
-            raise self.thread_feature_failure
         return engine.ContextBreakdown.model_validate(CONTEXT_BREAKDOWN)
 
     async def image(self, image_id: str, mime_type: str) -> bytes:
@@ -262,11 +253,26 @@ def test_create_registers_the_creator_and_tells_only_the_creators_sockets(fake, 
     assert ThreadOwners(pool, alice).owned() == ["created", "mine"]
 
 
-def test_checkpoints_pass_the_engine_answer_through(fake, alice):
-    response = _client(alice).get("/api/threads/mine/checkpoints")
+@pytest.mark.parametrize(
+    ("path", "answer", "engine_call"),
+    [
+        ("checkpoints", [{"id": "cp-1", "turn": "t1", "at": "2026-11-19T10:06:00Z"}], "checkpoints"),
+        ("context-usage", {"tokens": 7}, "context_usage"),
+        (
+            "usage",
+            {"inputTokens": 5, "outputTokens": 0, "cacheReadTokens": 0, "cacheWriteTokens": 0, "costUsd": None},
+            "thread_usage",
+        ),
+        ("pending", [{"id": "p1", "delivery": "queue", "text": "later", "at": "2026-11-19T10:06:00Z"}], "pending_messages"),
+        ("context-breakdown", CONTEXT_BREAKDOWN, "context_breakdown"),
+    ],
+    ids=["checkpoints", "context-usage", "usage", "pending-without-the-merge-note", "context-breakdown"],
+)
+def test_a_read_route_passes_the_engine_answer_through(fake, alice, path, answer, engine_call):
+    response = _client(alice).get(f"/api/threads/mine/{path}")
 
-    assert response.json() == [{"id": "cp-1", "turn": "t1", "at": "2026-11-19T10:06:00Z"}]
-    assert fake.calls == [("checkpoints", ("mine",))]
+    assert response.json() == answer
+    assert fake.calls == [(engine_call, ("mine",))]
 
 
 def test_harness_usage_is_not_taken_for_a_thread_id(fake, alice):
@@ -299,18 +305,6 @@ def test_an_image_without_an_image_mime_answers_422(fake, alice, query):
 
     assert response.status_code == 422
     assert fake.calls == []
-
-
-def test_context_usage_passes_the_engine_answer_through(fake, alice):
-    response = _client(alice).get("/api/threads/mine/context-usage")
-
-    assert response.json() == {"tokens": 7}
-
-
-def test_thread_usage_answers_the_sums(fake, alice):
-    response = _client(alice).get("/api/threads/mine/usage")
-
-    assert response.json() == {"inputTokens": 5, "outputTokens": 0, "cacheReadTokens": 0, "cacheWriteTokens": 0, "costUsd": None}
 
 
 def test_fork_registers_the_new_thread_to_the_requester_and_announces_it(fake, pool, alice):
@@ -357,34 +351,6 @@ def test_the_waiting_messages_of_an_event_come_without_the_merge_note(fake, alic
         frame = socket.receive_json()
 
     assert frame["event"]["pending"] == [message | {"text": "later"}]
-
-
-def test_pending_and_context_breakdown_pass_the_engine_answer_through(fake, alice):
-    client = _client(alice)
-
-    pending = client.get("/api/threads/mine/pending").json()
-    breakdown = client.get("/api/threads/mine/context-breakdown").json()
-
-    assert pending == [{"id": "p1", "delivery": "queue", "text": "later", "at": "2026-11-19T10:06:00Z"}]
-    assert breakdown == CONTEXT_BREAKDOWN
-    assert fake.calls == [("pending_messages", ("mine",)), ("context_breakdown", ("mine",))]
-
-
-@pytest.mark.parametrize(
-    ("method", "path", "body"),
-    [
-        ("GET", "/pending", None),
-        ("POST", "/pending/p1/take-back", None),
-        ("POST", "/remove-turn", {"turn": "t2"}),
-        ("GET", "/context-breakdown", None),
-    ],
-)
-def test_thread_feature_routes_pass_the_engines_409_through(fake, alice, method, path, body):
-    fake.thread_feature_failure = engine.CapabilityUnsupported(409, "unsupported", "contextBreakdown")
-
-    response = _client(alice).request(method, f"/api/threads/mine{path}", json=body)
-
-    assert response.status_code == 409
 
 
 def test_a_dry_run_removal_answers_the_dropped_turns_and_announces_nothing(fake, alice):

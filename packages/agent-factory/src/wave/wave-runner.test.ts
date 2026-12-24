@@ -201,20 +201,14 @@ describe("the wave's view", () => {
     }
   };
 
-  test("(waves.get) of a building wave whose runner's lock is held: a recorded verdict is no silent reviewer", async () => {
-    expect((await reviewerLook(true)).silentSince).toBeNull();
-  });
-
-  test("(waves.get) of a building wave whose runner's lock is held: an awaited verdict is", async () => {
-    expect((await reviewerLook(false)).silentSince).not.toBeNull();
-  });
-
-  test("a reviewer is active from its launch, before it has written, and names its session", async () => {
-    const awaited = await reviewerLook(false);
-    expect([awaited.isReviewerActive, awaited.reviewerSessionIds]).toEqual([true, ["reviewer"]]);
-  });
-
-  test("a reviewer whose verdict is recorded is no longer active", async () => {
-    expect((await reviewerLook(true)).isReviewerActive).toBe(false);
-  });
+  const reviewerCases: [name: string, isVerdictRecorded: boolean][] = [
+    ["whose verdict is recorded is neither silent nor active", true],
+    ["whose verdict is awaited is silent, and active from its launch, before it has written", false],
+  ];
+  for (const [name, isVerdictRecorded] of reviewerCases) {
+    test(`of a building wave whose runner's lock is held: a reviewer ${name}; it names its session`, async () => {
+      const { silentSince, isReviewerActive, reviewerSessionIds } = await reviewerLook(isVerdictRecorded);
+      expect([silentSince === null, isReviewerActive, reviewerSessionIds]).toEqual([isVerdictRecorded, !isVerdictRecorded, ["reviewer"]]);
+    });
+  }
 });

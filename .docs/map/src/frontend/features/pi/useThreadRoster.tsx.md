@@ -2,7 +2,7 @@
 
 Shows the subagents an agent thread started and fetches the details of the one the user inspects.
 
-The roster lists a thread's child agents. Depending on how a child was started, its details come from the child's own thread or from a command sent to the subagent extension, whose reply arrives as an item of the parent thread.
+The roster lists a thread's child agents. Depending on how a child was started, its details come from the child's own thread or from a command sent to the subagent extension, whose reply is looked for among the items of the parent thread; the Pi engine makes no item of such a reply.
 
 Consumes:
 - The thread's live transcript for the rows and for inspect replies

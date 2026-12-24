@@ -2,7 +2,7 @@
 
 Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item.
 
-A tab's content mounts once the tab is first in front or previewed and then stays mounted, so chats and editors keep running in the background, while the app's chrome (sidebar and top bar) is rendered once for the tab in front. The app shell drives it through an imperative handle, and the tab picker through a shared tab strip context.
+A tab's content mounts once the tab is first in front or previewed and then stays mounted, so chats and editors keep running in the background, while the app's chrome (sidebar and pickers) is rendered once for the tab in front. The app shell drives it through an imperative handle, and the tab picker through a shared tab strip context.
 
 Consumes:
 - The pure tab rules in the sibling tab logic module for where items go, removals, moves and labels
@@ -18,8 +18,8 @@ Provides:
 Invariants:
 - The front tab id always names an open tab: tabs and front tab are set in one batch, and a missing one throws
 - At least one tab is always open; closing the last leaves a fresh chat
-- Content shown once, in front or in a preview, stays mounted until its tab closes
-- Each tab's action set must stay stable for its lifetime: consumers use the actions as effect dependencies, and fresh closures make two label writers overwrite each other endlessly
+- Content shown once, in front or in a preview, stays mounted until its tab closes or shows another chat
+- Each tab's action set must stay stable while the tab shows the same chat: consumers use the actions as effect dependencies, and fresh closures make two label writers overwrite each other endlessly
 
 State:
 - Open tabs and the front tab in sessionStorage under `gigachad:tabs`, so they survive a reload of the browser tab

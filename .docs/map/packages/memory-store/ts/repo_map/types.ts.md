@@ -66,15 +66,15 @@ Facts:
 | [`Overview`](#interface-Overview) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:58-73` |
 | [`Author`](#interface-Author) | interface | ×5 | ×8 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:13-16` |
 | [`StaleReason`](#interface-StaleReason) | type | ×5 | ×9 | Why an overview is stale; `path` is repository-relative. | `packages/memory-store/ts/repo_map/types.ts:22-24` |
-| [`PageFile`](#interface-PageFile) | interface | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/types.ts:75-83` |
 | [`OverviewParts`](#interface-OverviewParts) | interface | ×3 | ×10 | The parts of a directory overview. | `packages/memory-store/ts/repo_map/types.ts:35-44` |
 | [`Page`](#interface-Page) | interface | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/types.ts:91-101` |
+| [`PageFile`](#interface-PageFile) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/types.ts:75-83` |
 | [`ChangeRow`](#interface-ChangeRow) | interface | ×2 | ×3 | One row of where-to-change: a kind of change and the paths that own it; stored and read back in the parts, shown… | `packages/memory-store/ts/repo_map/types.ts:27-32` |
 | [`OverviewPartsWrite`](#interface-OverviewPartsWrite) | interface | ×2 | ×1 | The parts of a structured overview write; validated, then stored trimmed and normalised. | `packages/memory-store/ts/repo_map/types.ts:47-56` |
 | [`OverviewVersion`](#interface-OverviewVersion) | type | ×2 | ×2 | Opaque version id of an overview; compare only for equality, never parse. | `packages/memory-store/ts/repo_map/types.ts:19` |
 | [`OverviewWrite`](#interface-OverviewWrite) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/types.ts:109-121` |
-| [`PageChild`](#interface-PageChild) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/types.ts:85-89` |
 | [`WriteResult`](#interface-WriteResult) | type | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/types.ts:123-127` |
+| [`PageChild`](#interface-PageChild) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/types.ts:85-89` |
 
 <a id="interface-DirectoryPath"></a>
 
@@ -132,14 +132,6 @@ export type StaleReason
 
 Why an overview is stale; `path` is repository-relative.
 
-<a id="interface-PageFile"></a>
-
-**`PageFile`** · `packages/memory-store/ts/repo_map/types.ts:75-83` · interface · ×4 files · ×4 uses
-
-```ts
-export interface PageFile
-```
-
 <a id="interface-OverviewParts"></a>
 
 **`OverviewParts`** · `packages/memory-store/ts/repo_map/types.ts:35-44` · interface · ×3 files · ×10 uses
@@ -156,6 +148,14 @@ The parts of a directory overview.
 
 ```ts
 export interface Page
+```
+
+<a id="interface-PageFile"></a>
+
+**`PageFile`** · `packages/memory-store/ts/repo_map/types.ts:75-83` · interface · ×3 files · ×3 uses
+
+```ts
+export interface PageFile
 ```
 
 <a id="interface-ChangeRow"></a>
@@ -196,18 +196,18 @@ Opaque version id of an overview; compare only for equality, never parse.
 export interface OverviewWrite extends StoreOptions
 ```
 
-<a id="interface-PageChild"></a>
-
-**`PageChild`** · `packages/memory-store/ts/repo_map/types.ts:85-89` · interface · ×2 files · ×1 uses
-
-```ts
-export interface PageChild
-```
-
 <a id="interface-WriteResult"></a>
 
 **`WriteResult`** · `packages/memory-store/ts/repo_map/types.ts:123-127` · type · ×2 files · ×1 uses
 
 ```ts
 export type WriteResult
+```
+
+<a id="interface-PageChild"></a>
+
+**`PageChild`** · `packages/memory-store/ts/repo_map/types.ts:85-89` · interface · ×1 files · ×0 uses
+
+```ts
+export interface PageChild
 ```

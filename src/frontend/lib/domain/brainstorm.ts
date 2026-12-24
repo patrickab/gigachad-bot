@@ -1,5 +1,5 @@
 // The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is gigachad-bot's own:
-// the per-record fields, what a card edits, the plan store name and the diff notice.
+// the per-record fields, what a card edits and the diff notice.
 // - The answer, its logs, graph and record names are the factory release's (`agent-factory/answers`, the
 //   committed copy in `lib/factory-answers`, contract factory-answer-types); import graph types from there. Type imports only: the bundle
 //   carries nothing of the release
@@ -90,12 +90,6 @@ const DIFF_RECORD_ORDER: Record<BrainstormRecordName, true> = {
   idea: true, question: true, decision: true, plan: true, specification: true, point: true, feedback: true,
 }
 export const DIFF_RECORDS = Object.keys(DIFF_RECORD_ORDER) as BrainstormRecordName[]
-
-/** The plan store `plans.get` knows a brainstorm plan by: `<repo dir>/<plan_name>`, repo dir the last segment of `ref.repo`. */
-export function planStore(ref: BrainstormRef, planName: string): string {
-  const repoDirectory = ref.repo.replace(/\/+$/, "").split("/").pop()
-  return `${repoDirectory}/${planName}`
-}
 
 /** A text field of a card; `isLines`: a string[] field edited one line per entry. */
 export interface EditableText<R extends BrainstormRecordName> { field: keyof BrainstormFields[R]; label: string; isLines: boolean }

@@ -23,7 +23,7 @@ Facts:
 - Adding the same file (same URL) again replaces the draft's copy, which keeps its name
 - Removing a running upload does not abort it: its result is dropped on arrival
 - Declining extraction means the model gets no text of the PDF; accepting extracts it at send
-- A reference is re-read before its preview opens, so Neovim never edits a stale copy
+- A reference is re-read before its preview opens, so Neovim starts from the current file; when that read fails, the preview opens with the copy the draft holds
 
 ## Directory
 

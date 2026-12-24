@@ -2,7 +2,7 @@
 
 Defines the JSON messages between the browser and a Neovim session on the backend.
 
-The browser's side of the contract with the backend's Neovim route: what the app may ask, what the session hook sends to run the terminal and what a session reports back.
+The browser's side of the contract with the backend's Neovim route: what the app may ask, what the session hook sends to run the terminal and which events a session reports to the app. The messages the session hook handles itself (save, clipboard read, yank, leave, exit) have no type here.
 
 Consumes:
 - The frame format documented in `src/backend/routes/neovim.py`

@@ -6,7 +6,7 @@ Other parts of the app open canvases through these browser-only, lazily loaded w
 
 Provides:
 - Lazy versions of the canvas workspace, the database canvas editor, the file canvas editor and the shared canvas
-- A context that receives every canvas screenshot as PNG, for example to attach it to the canvas's chat
+- A context that receives a finished canvas screenshot as PNG unless a newer capture has started, for example to attach it to the canvas's chat
 
 Invariants:
 - This file must not import canvas code statically, only through dynamic imports

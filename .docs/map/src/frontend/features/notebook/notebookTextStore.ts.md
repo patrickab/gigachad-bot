@@ -2,7 +2,7 @@
 
 Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in.
 
-One store exists per Neovim session. The notebook editor binds its live model while loaded, and the Neovim side follows text changes, saves edited text and asks to run a cell. The notebook model stays the single source of truth, the text is only a projection of it.
+Each host of a notebook editor creates its own store, also where no Neovim runs, as in the file panel; the workbench makes a new one when another notebook opens in its tab. The notebook editor binds its live model while loaded, and the Neovim side follows text changes, saves edited text and asks to run a cell. The notebook model stays the single source of truth, the text is only a projection of it.
 
 Consumes:
 - The live notebook model with its save and run callbacks, bound by the notebook editor
@@ -14,7 +14,7 @@ Provides:
 - A save that applies the text, persists the notebook and resolves with the text as stored
 
 Invariants:
-- A save is refused when the model changed since the text was handed out, applying it would silently revert that change
+- A save is refused when the notebook's text changed since it was handed out, applying it would silently revert that change
 - The state object keeps its identity until it changes, as `useSyncExternalStore` needs
 - The recorded text is updated before persisting, so Neovim's own save is not pushed back to it
 

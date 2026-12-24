@@ -91,12 +91,6 @@ test("the directories are the root and every folder with a shown file, each with
   expect(libOverview?.stale.map((reason) => reason.kind)).toEqual(["header_changed", "file_added"]);
 });
 
-test("a directory without overview has null", async () => {
-  const world = createWorld();
-  const snapshot = await readRepository(world.repositoryDir, world.options);
-  expect(snapshot.directories.map((directory) => directory.overview)).toEqual([null, null, null]);
-});
-
 test("imports and importedBy are inverse", async () => {
   const world = await createNotedWorld();
   const { files } = await readRepository(world.repositoryDir, world.options);

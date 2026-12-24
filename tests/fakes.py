@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 import hashlib
 import io
-import json
 from pathlib import Path
 import tarfile
 from types import SimpleNamespace
@@ -184,13 +183,6 @@ class FakeSandboxRunner:
 
     def __init__(self) -> None:
         self.calls: list[SandboxInvocation] = []
-        self.scripts: list[str] = []
-
-    async def run_script(self, script: str, *, profile: str, interpreter: str, timeout: float) -> str:
-        """Echo a minimal Plotly figure so plot flows work without Docker."""
-        del profile, interpreter, timeout
-        self.scripts.append(script)
-        return json.dumps({"data": [{"type": "scatter", "x": [1, 2], "y": [1, 2]}], "layout": {}})
 
     async def run(self, invocation: SandboxInvocation) -> SandboxRun:
         self.calls.append(invocation)

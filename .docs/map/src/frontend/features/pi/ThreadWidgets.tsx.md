@@ -2,7 +2,7 @@
 
 Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel.
 
-An agent can show a small HTML page it wrote or a file of its working directory. Each appears as a row in the conversation that opens a tab beside it, and a newer widget version updates the open tab. A script error in an open widget is reported to the backend, which hands it to the agent with the next message.
+An agent can show a small HTML page it wrote or a file of its working directory. Each appears as a row in the conversation that opens a tab beside it, and a newer widget version updates the open tab. A script error in an open widget is reported to the backend, which hands it to the agent with the next message, up to three different errors per widget version.
 
 Consumes:
 - UI-only thread parts for widgets, shown files and widget errors
@@ -23,8 +23,8 @@ State:
 Facts:
 - A part opens by itself only when its timestamp is later than the mount and the user is looking at the thread; an already loaded thread alone does not tell old parts from new
 - Outside the wrapper the rows still show, but cannot open anything
-- A failed error report is dropped silently: only the agent's hint is lost
-- The file preview loads with the first file shown, which keeps Neovim and the notebook sync out of the start page's bundle
+- A failed error report is dropped silently: the agent gets no hint and the transcript no error row
+- The file preview loads when the first shown file is opened, which keeps Neovim and the notebook sync out of the start page's bundle
 
 ## Directory
 

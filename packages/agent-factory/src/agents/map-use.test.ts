@@ -33,10 +33,6 @@ test("uses are read back in order with their fields", async () => {
   expect(entries.every((entry) => entry.at !== "")).toBe(true);
 });
 
-test("nothing is read without a log", async () => {
-  expect(await readMapUse("plan")).toEqual([]);
-});
-
 test("nothing is recorded without a plan or its store folder", async () => {
   await recordMapUse(null, uses);
   await recordMapUse("missing", uses);

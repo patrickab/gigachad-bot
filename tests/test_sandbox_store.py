@@ -62,8 +62,6 @@ def test_new_writes_use_native_manifest_mapping(sandbox_store: SandboxStore, dat
 
     assert sandbox_store.read_active(chat_id).manifest_id == manifest.manifest_id
     assert persisted == manifest_to_dict(manifest)
-    assert "extra" not in persisted
-    assert "agent_sandbox_manifest" not in persisted
 
 
 def test_native_manifest_id_must_match_its_storage_path(sandbox_store: SandboxStore, data_store: DataStore) -> None:

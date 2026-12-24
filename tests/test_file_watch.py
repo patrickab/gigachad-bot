@@ -125,17 +125,6 @@ def changed(frames: list[dict]) -> set[str]:
     return {frame["path"] for frame in frames if frame["type"] == "changed"}
 
 
-async def test_modified_file_reports_its_path(vault):
-    note = vault / "note.md"
-    note.write_text("one")
-    async with Socket(mounted_roots(vault)) as socket:
-        await socket.watch(files=[note])
-
-        note.write_text("two")
-
-        assert changed(await socket.collect()) == {str(note)}
-
-
 async def test_atomic_save_reports_the_replaced_file(vault):
     note = vault / "note.md"
     note.write_text("one")

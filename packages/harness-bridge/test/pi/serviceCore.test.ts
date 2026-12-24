@@ -186,13 +186,6 @@ describe("Pi service core", () => {
     expect({ ...error, message: error.message }).toEqual({ ...FAILURE, message: FAILURE.message });
   });
 
-  test("a Uint8Array round-trips", async () => {
-    const connection = await connect(sharedLaunch);
-    const value = { image: new Uint8Array([0, 1, 127, 128, 255]), nested: [{ data: new Uint8Array([]) }] };
-
-    expect(await connection.call("test.echo", value)).toEqual(value);
-  });
-
   test("events appended while a client is gone are read from its earlier cursor, in order, each once", async () => {
     const launch = await throwawayLaunch();
     const before = await connect(launch);

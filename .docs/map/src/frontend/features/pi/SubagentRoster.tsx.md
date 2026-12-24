@@ -6,7 +6,7 @@ Lets the user follow the child agents a thread started without searching the tra
 
 Consumes:
 - The current subagent rows, collected from the thread by the caller
-- An inspect call that reads a background child's task, messages and output
+- An inspect call that reads the task and messages of a background child or of a child with a thread of its own, for a background child also its output
 
 Provides:
 - The roster list, which renders nothing without children
@@ -22,7 +22,7 @@ Facts:
 - The roster state is adjusted during render, not in an effect
 - A child that vanishes from its sources while active counts as finished
 - An open row's output is read when opened and again only when the child's status changes; it does not stream
-- Rows without an inspect target show only what their tool call reported
+- Rows the caller does not accept for inspection show only the task and output they carry; by default those are the rows without an inspect target, the Pi tab also accepts children with a thread of their own
 
 ## Directory
 

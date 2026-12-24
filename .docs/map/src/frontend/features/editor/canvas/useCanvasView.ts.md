@@ -16,7 +16,7 @@ State:
 
 Facts:
 - Closing a canvas returns to the scratch canvas of the tab's project
-- An architecture path with an empty file part opens the project's first system
+- An architecture path with an empty file part opens the project's first system, or its first entry with a view when it has no system
 
 ## Directory
 

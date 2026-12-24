@@ -1,4 +1,5 @@
-// What only the Pi adapter does, over pi-ai's faux provider: signed thinking, the provider filter, the Vibe quota payload.
+// What only the Pi adapter does, over pi-ai's faux provider: signed thinking, tool call deltas, a refusal's text, the
+// provider filter, the Vibe quota payload.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   type AssistantMessage,
@@ -7,6 +8,7 @@ import {
   fauxAssistantMessage,
   fauxProvider,
   fauxText,
+  fauxToolCall,
   type Models,
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
@@ -77,6 +79,25 @@ test("signed thinking_blocks go out (stream and non-stream) and come back in", a
   });
   const assistant = seen?.messages.find((entry) => entry.role === "assistant") as AssistantMessage | undefined;
   expect(assistant?.content[0]).toMatchObject({ type: "thinking", thinking: "let me think", thinkingSignature: "sig-1" });
+});
+
+test("a tool call after text streams at tool index 0, its first delta naming the call", async () => {
+  const toolCall = fauxToolCall("get_time", { timezone: "Asia/Tokyo" }, { id: "call_1" });
+  faux.setResponses([fauxAssistantMessage([fauxText("checking"), toolCall], { stopReason: "toolUse" })]);
+  const chunks = await streamedChunks({ model: "anthropic/claude-test", messages: [user("time in Tokyo?")] });
+  const toolDeltas = chunks.flatMap((chunk) => chunk.choices[0]?.delta.tool_calls ?? []);
+  expect(toolDeltas[0]).toEqual({ index: 0, id: "call_1", type: "function", function: { name: "get_time", arguments: "" } });
+  expect(new Set(toolDeltas.map((delta) => delta.index))).toEqual(new Set([0]));
+});
+
+test.each([false, true])("a refusal carries the provider's own text (stream %p)", async (stream) => {
+  const refusal = '400 {"type":"error","error":{"type":"invalid_request_error","message":"bad"}}';
+  const refuse = () => {
+    throw new Error(refusal);
+  };
+  faux.setResponses([refuse]);
+  const request = { model: "anthropic/claude-test", messages: [user("hi")], stream };
+  await expect(bridge.complete(request, new AbortController().signal)).rejects.toMatchObject({ status: 400, message: refusal });
 });
 
 describe("the provider filter", () => {

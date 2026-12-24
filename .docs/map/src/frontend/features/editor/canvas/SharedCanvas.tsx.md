@@ -8,7 +8,7 @@ Consumes:
 - The share link's secret, which addresses the canvas instead of its path
 
 Provides:
-- A live, editable view of the owner's canvas
+- A live, editable view of the owner's canvas, provided an undo-delete provider surrounds it; the share page mounts none, so the editor's add menu throws there
 
 Facts:
 - No project is passed on, so everything that needs one is missing: project images and PDFs, architecture windows and image paste

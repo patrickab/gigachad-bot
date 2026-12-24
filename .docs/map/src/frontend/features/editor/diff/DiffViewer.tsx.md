@@ -2,7 +2,7 @@
 
 Folder diff view of a git checkout: changed files, line notes, sending the review, editing a file in Neovim
 
-Lets a person read a checkout's uncommitted changes live, write notes on lines and hand them over as one review. The review goes to the receiver the caller names, such as an agent waiting for input, or to the clipboard when there is none.
+Lets a person read a checkout's uncommitted changes live, write notes on lines and hand them over as one review. The review goes to the receiver the caller names, or to the clipboard when there is none, as in the workspace's diff tab, which names none.
 
 Consumes:
 - The working-tree changes and patches of `root`, polled while the view is shown
@@ -20,7 +20,7 @@ State:
 - A revision counter, raised when Neovim closes, restarts the change polling at once
 
 Facts:
-- While Neovim is open or opening, file selection and scroll tracking are blocked; the diff is hidden rather than unmounted, so its scroll container stays in place
+- While Neovim is open or opening, file selection and scroll tracking are blocked; once it is open, the diff is hidden rather than unmounted, so its scroll container stays in place
 - The active file while editing is cut from the absolute path by the length of `root`, so edited paths must be `<root>/<file>`
 
 ## Directory

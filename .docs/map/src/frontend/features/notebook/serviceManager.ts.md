@@ -2,7 +2,7 @@
 
 Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets.
 
-The notebook component talks to a Jupyter server through this connection. The backend stands in between under the same API, so the browser never sees the server's real token.
+The notebook component talks to a Jupyter server through this connection. The backend stands in between under the same API, limited to kernels, kernelspecs, sessions, events and status calls, so the browser never sees the server's real token.
 
 Consumes:
 - The backend's `/jupyter/server/` proxy over HTTP and WebSocket
@@ -12,11 +12,10 @@ Provides:
 - A new service manager per call, which the caller must dispose because it keeps polling the proxy
 
 Invariants:
-- Every request carries the device headers
+- Every HTTP request carries the device headers, the WebSockets do not
 
 Facts:
-- The token `proxied` is a dummy: the library insists on one and the proxy replaces it
-- `window.fetch` cannot be passed directly, the library calls it detached
+- The token `proxied` is a dummy: the proxy drops it and sends the server's own token instead
 - It sits outside the client data layer by design, because the library owns its kernel sockets
 
 ## Directory

@@ -11,11 +11,9 @@ import { lookWave } from "../wave/wave-views.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
 import { EMPTY_TABLE } from "./view-fixtures.ts";
 import { writeMapReport } from "../agents/map-use.ts";
-import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
-import type { AgentCaller } from "../agents/agent-runs.ts";
 import { writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
-import { seedOrchestratorRecord, writeScoutSession } from "../wave/wave-test-kit.ts";
+import { endedScout, seedOrchestratorRecord, sessionCall } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -199,53 +197,6 @@ describe("waves", () => {
     expect(listing.tree.header.cost).toBe(1.5);
   });
 
-  test("waves.list {origin}: the header and the agents totals cover the session's whole history whatever the listing window, the rows keep it; time per task is the mean over the ended plans' done tasks", async () => {
-    const repo = await registeredRepo();
-    const origin = `session-totals-${caseSerial()}`;
-    const store = `team/plan-${caseSerial()}`;
-    const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
-    const scout = async (caller: AgentCaller, cost: number) => {
-      const scoutId = crypto.randomUUID();
-      const dir = scoutDir(caller, scoutId);
-      await writeScoutDeclaration(dir, { id: scoutId, caller, repo, cwd: repo, concern: "c", questions: [], mapStore: "map", plan: null, writes: ["map/a/b"], length: "normal", commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: longAgo });
-      await writeScoutSession(dir, caller, { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost });
-      await recordScoutState(dir, "done");
-    };
-    const [old, open] = [waveId(9, 1), waveId(9, 2)];
-    await createWave({ id: old, repo, tag: "h/old", plan: store, title: "feat: old", request: "r", branch: "main-h-old", target: "main", base: "abc", origin, createdAt: longAgo, overrides: {} });
-    const minutesAfterEntry = (minutes: number) => new Date(Date.parse(TASK_ENTRY.timestamp) + minutes * 60_000).toISOString();
-    const doneAfter = (minutes: number) => ({ type: "custom", customType: "factory-state", timestamp: minutesAfterEntry(minutes), data: { state: "done", round: 1, reason: "" } });
-    const coder = { ...fakeRecord(taskId(1), repo), wave: old, origin, createdAt: longAgo };
-    await writeTask(coder);
-    writeSession(coder, [
-      TASK_ENTRY,
-      { type: "message", timestamp: TASK_ENTRY.timestamp, message: { role: "assistant", content: [{ type: "text", text: "work" }], usage: { input: 10, output: 1, cost: { total: 0.5 } } } },
-      doneAfter(2),
-    ]);
-    await appendWaveEvent(old, { kind: "tasks", tasks: [{ key: "t", title: coder.title, request: "r", after: [], id: coder.id }] });
-    await appendWaveEvent(old, { kind: "task", key: "t", taskId: coder.id, sessionId: coder.sessionId });
-    await scout({ kind: "wave", id: old }, 0.1);
-    await scout({ kind: "plan", id: store }, 0.2);
-    await appendWaveEvent(old, { at: longAgo, kind: "stage", stage: "merged", reason: null });
-    await createWave({ id: open, repo, tag: "h/open", plan: null, title: "feat: open", request: "r", branch: "main-h-open", target: "main", base: "abc", origin, createdAt: new Date().toISOString(), overrides: {} });
-    const standalone = { ...fakeRecord(taskId(2), repo), origin };
-    await writeTask(standalone);
-    writeSession(standalone, [TASK_ENTRY, doneAfter(4)]);
-
-    const list = async (params: object) => (await callAction("waves.list", { origin, ...params }, { cwd: repo })) as Listing;
-    const windowed = await list({});
-    const all = await list({ all: true });
-    expect(windowed.waves.map((wave) => wave.id)).toEqual([open]);
-    expect(windowed.tree.header).toEqual(all.tree.header);
-    const totalsCount = windowed.agents.totals.reduce((sum, entry) => sum + entry.count, 0);
-    const totalsCost = windowed.agents.totals.reduce((sum, entry) => sum + entry.cost!, 0);
-    expect(windowed.agents.totals).toEqual(all.agents.totals);
-    expect([totalsCount, all.agents.rows.length]).toEqual([4, 4]);
-    expect(totalsCost).toBeCloseTo(windowed.tree.header.cost!, 9);
-    expect(windowed.agents.rows.filter((row) => row.wave === old)).toEqual([]);
-    expect(windowed.tree.header.perTask).toMatchObject({ plans: 1, tasks: 1, time: 2 * 60_000 });
-  });
-
   test("waves.list {origin}: an ended wave outside the window reads the same from its kept record, computed without one, as looked; one that cannot be computed is unknown", async () => {
     const repo = await registeredRepo();
     const origin = `session-kept-${caseSerial()}`;
@@ -264,6 +215,8 @@ describe("waves", () => {
     await appendWaveEvent(old, { kind: "task", key: "t", taskId: coder.id, sessionId: coder.sessionId });
     await appendWaveEvent(old, { at: longAgo, kind: "stage", stage: "merged", reason: null });
     await appendWaveEvent(broken, { at: longAgo, kind: "stage", stage: "cancelled", reason: null });
+    // The plan has no wave inside the window: its own agents count in the totals all the same.
+    await endedScout({ kind: "plan", id: store }, repo, store, longAgo, [sessionCall(longAgo, 0.25)]);
 
     const list = async (params: object) => (await callAction("waves.list", { origin, ...params }, { cwd: repo })) as Listing;
     const oldRow = (listing: Listing) => {
@@ -277,7 +230,7 @@ describe("waves", () => {
     const looked = await list({ all: true });
     expect(numbers(kept)).toEqual(numbers(computed));
     expect(numbers(kept).old).toEqual(numbers(looked).old);
-    expect(kept.tree.header.cost).toBe(0.75);
+    expect(kept.tree.header.cost).toBe(1);
     expect(kept.agents.totals).toEqual(looked.agents.totals);
 
     // An orchestrator session that cannot be read: the wave without kept record cannot be computed.

@@ -18,7 +18,7 @@ Invariants:
 
 State:
 - Archived task ids are kept per repository in stored JSON under `gigachad:factory-archived:<repo>`; the factory knows nothing of them
-- The column gap is one stored device setting, written only when a drag is released
+- The column gap is one stored device setting; a drag writes it when released, the arrow, Home and End keys write it with each press
 
 Facts:
 - Deleting asks first; a refusal that carries `force` leads to a second question that drops unmerged work, any other refusal shows as an error

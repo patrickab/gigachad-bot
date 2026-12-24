@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/tools/format.ts`
 
-Turns a tool call's name and arguments into the category, preview, command and duration texts its row shows.
+Turns a tool call's name, arguments and run time into the category, preview, command and duration texts its row shows.
 
 Consumes:
 - Tool naming conventions of Pi and omp (the agent engines) and their argument names: command, path, file_path, pattern, query
@@ -11,11 +11,11 @@ Provides:
 - The web address behind a read of an http(s) URL, without read selectors such as :raw or :10-20
 
 Invariants:
-- Arguments are untrusted model output that is still incomplete while streaming: every reader checks types and falls back to an empty text or null
+- Arguments are untrusted model output that is still incomplete while streaming: every reader checks types and falls back to an empty text, null or, for the command line, the tool's name
 
 Facts:
 - The category checks run in order: web_search counts as search, not web, because any name containing "search" matches first
-- Row previews are cut at 120 characters, and without a known argument name the first argument is shown
+- Row previews are cut at 120 characters, except a todo call's summary, and without a known argument name the first argument is shown
 - ls belongs to the read category but gets no file path, so its preview is not a link
 
 ## Directory

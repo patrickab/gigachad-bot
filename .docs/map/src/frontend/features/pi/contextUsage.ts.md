@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - The parts in display order, empty ones included; the view drops them
 - The bar's segments and the point where auto-compaction starts
-- Short token count and share formatting, also used outside the popover
+- Short token count formatting, also used outside the popover, and share formatting for the popover
 
 Invariants:
 - A part made of several counts is estimated when any of them is

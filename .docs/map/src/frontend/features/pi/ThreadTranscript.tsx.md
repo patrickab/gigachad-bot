@@ -2,7 +2,7 @@
 
 Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 
-The one rendering of a thread's items, used for live threads and for the factory's read-only session files; a harness is the agent program that runs a thread. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded, pruned or injected. The features that draw single item types plug in through registries.
+The desktop app's rendering of a thread's items (the phone UI has its own), used for live threads, the session picker's previews and read-only session files such as the factory's; a harness is the agent program that runs a thread. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded, pruned or injected. The features that draw single item types plug in through registries.
 
 Consumes:
 - The harness-neutral transcript: items, the item being streamed and the thread's status
@@ -31,7 +31,7 @@ Facts:
 - Thread items carry no message id: which reasoning belongs to a pruned call is inferred from the order of the items
 - A read call is never folded into the process details
 - An unregistered harness item shows nothing, except a Pi custom message not marked as hidden, which shows its text
-- A fold the user closes again stays closed: folds open for a revealed turn only when the reveal moves to another turn
+- A fold the user closes again stays closed under a search: its reveal opens folds only when it moves to another turn; a jump to a pruned call or a factory notice opens the folds over its turn each time
 - Answer and prompt text sit in a wrapper element that the chat-ui turn styles match on to place the turn's actions
 - Editing a prompt that loaded a skill sends the skill block again before the new text
 

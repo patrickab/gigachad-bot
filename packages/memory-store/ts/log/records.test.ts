@@ -25,7 +25,6 @@ afterEach(() => rm(dir, { recursive: true, force: true }));
 
 const newLog = (): Log<typeof idea.fields> => new Log(idea, file, { user: schema({ fields: [idea.fields.title, idea.fields.owner, idea.fields.body, idea.fields.size], ops: ["add", "edit", "remove", "purge", "list"] }) });
 const lines = async (): Promise<Action[]> => (await readFile(file, "utf8")).trim().split("\n").map((entry) => JSON.parse(entry) as Action);
-const cachePath = (): string => join(dir, "ideas.state.json");
 
 test("a fresh Log replays add, edit and remove from the .jsonl", async () => {
   const log = newLog();
@@ -75,37 +74,6 @@ test("remove keeps the item's lines, purge leaves no data of the item", async ()
   expect(Number(next.id.split("-")[1])).toBeGreaterThan(Number(purged.id.split("-")[1]));
 });
 
-test("a leftover .state.json is ignored and none is written", async () => {
-  const log = newLog();
-  const item = await log.add({ title: "a", size: 1 }, "user");
-  await writeFile(cachePath(), JSON.stringify({ seq: 1, items: [{ ...item, title: "altered" }] }));
-  await newLog().add({ title: "b", size: 1 }, "user");
-  expect((await log.state()).map((entry) => entry.title)).toEqual(["a", "b"]);
-  await rm(cachePath());
-  await log.state();
-  expect(await Bun.file(cachePath()).exists()).toBe(false);
-});
-
-test("a torn last line is skipped and the next add starts a new line", async () => {
-  const log = newLog();
-  await log.add({ title: "a", size: 1 }, "user");
-  await appendFile(file, '{"seq":2,"at":"x","by":"u","op":"add","id":"idea-2","data":{"tit');
-  expect((await log.state()).map((item) => item.title)).toEqual(["a"]);
-  const added = await log.add({ title: "b", size: 1 }, "user");
-  const complete = (await readFile(file, "utf8")).split("\n").filter((entry) => entry.endsWith("}"));
-  expect(complete.map((entry) => JSON.parse(entry).id)).toEqual(["idea-1", added.id]);
-  expect((await log.state()).map((item) => item.title)).toEqual(["a", "b"]);
-});
-
-test("a malformed committed line fails the read with the file and its line number", async () => {
-  const log = newLog();
-  await log.add({ title: "a", size: 1 }, "user");
-  await appendFile(file, "{broken\n");
-  const corrupt = { code: "corrupt", message: expect.stringContaining(`${file} line 2`) };
-  await expect(log.query(() => true)).rejects.toMatchObject(corrupt);
-  await expect(log.add({ title: "c", size: 1 }, "user")).rejects.toMatchObject(corrupt);
-});
-
 const validAction = { seq: 1, at: "t", by: "u", op: "add", id: "idea-1", data: { title: "a", size: 1 } };
 const withoutKey = (key: keyof typeof validAction): string => JSON.stringify(Object.fromEntries(Object.entries(validAction).filter(([name]) => name !== key)));
 const withValue = (key: string, value: unknown): string => JSON.stringify({ ...validAction, [key]: value });
@@ -135,11 +103,14 @@ const everyRead = (log: Log<typeof idea.fields>): [string, () => Promise<unknown
 ];
 
 test.each(linesThatAreNoAction)("%s on a committed line fails every read with the file and its line number", async (_, noAction) => {
-  const fileText = `${JSON.stringify(validAction)}\n\n${noAction}\n${withValue("seq", 2)}\n`;
-  await writeFile(file, fileText);
+  const endingInNoAction = `${JSON.stringify(validAction)}\n\n${noAction}\n`;
+  const continuedAfterIt = `${endingInNoAction}${withValue("seq", 2)}\n`;
   const corrupt = { code: "corrupt", message: expect.stringContaining(`${file} line 3`) };
-  for (const [, read] of everyRead(newLog())) await expect(read()).rejects.toMatchObject(corrupt);
-  expect(await readFile(file, "utf8")).toBe(fileText);
+  for (const fileText of [endingInNoAction, continuedAfterIt]) {
+    await writeFile(file, fileText);
+    for (const [, read] of everyRead(newLog())) await expect(read()).rejects.toMatchObject(corrupt);
+    expect(await readFile(file, "utf8")).toBe(fileText);
+  }
 });
 
 test("every action shape reads and blank committed lines are skipped", async () => {
@@ -180,6 +151,7 @@ test("a torn last line is truncated by the next add, not kept inside the log", a
   expect((await log.query(() => true)).map((item) => item.title)).toEqual(["a"]);
   await log.add({ title: "b", size: 1 }, "user");
   expect((await lines()).map((action) => action.id)).toEqual(["idea-1", "idea-2"]);
+  expect((await log.state()).map((item) => item.title)).toEqual(["a", "b"]);
 });
 
 test("concurrent adds get distinct seqs and ids", async () => {
@@ -724,15 +696,6 @@ test("add and edit through the tool answer one line with the seq after the write
   const log = taskLog();
   expect(await log.perform("user", "add", { title: "c" }, "user")).toMatchObject({ id: "task-3", title: "c", seq: 6 });
   expect(await log.perform("user", "edit", { id: "task-3", based_on_seq: 6, body: "y" }, "user")).toMatchObject({ id: "task-3", body: "y", seq: 7 });
-});
-
-test("the generated tool describes list's id and filter forms and its id and data parameters", () => {
-  const tool = new Role("user", [[taskLog(), "user"]]).tool("tasks");
-  const listLine = tool.description.split("\n").find((entry) => entry.startsWith("- list:")) ?? "";
-  expect(listLine).toContain("index");
-  expect(listLine).toContain("id");
-  expect(listLine).toContain("data");
-  for (const parameter of ["id", "data"]) expect((tool.parameters.properties[parameter] as { description?: string }).description).toContain("list");
 });
 
 const verdictFields = { title: line(), status: choice(["open", "closed"], { initial: "open" }), why: text() };

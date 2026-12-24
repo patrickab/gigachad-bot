@@ -2,7 +2,7 @@
 
 Shows the end of an agent's background shell session as one line in the transcript, and hides successful ones.
 
-The pi-interactive-shell extension writes a notice into the thread whenever a background session ends. It is meant for the agent, so the user sees only the ones worth knowing: a failure with its exit code and duration.
+The pi-interactive-shell extension writes a notice into the thread whenever a background session ends. It is meant for the agent, so a session that ended with exit code 0 is left out: the user sees a failure with its exit code and duration, and a session without a reported exit code as finished.
 
 Consumes:
 - The interactive-shell-transfer custom message and its details (session, exit code, duration), read leniently

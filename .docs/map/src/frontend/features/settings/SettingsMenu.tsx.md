@@ -12,10 +12,10 @@ Provides:
 - The ways into the prompt editor and the Pi package gallery
 
 Invariants:
-- Rows that depend on the backend appear only once it has answered; server address and dev mode appear only in the desktop app
+- The Neovim and host-access rows appear only once the backend has reported them; server address and dev mode appear only in the desktop app
 
 Facts:
-- Deep Research options show only while that tool is on; the domain filter and system instructions there are used by no other tool
+- Deep Research options show only while that tool is on; the domain filter and system instructions among them are read by the web search tool, not by Deep Research
 - Once started, the redeploy button stays disabled for as long as the component lives
 - The entrance animation comes from the popover, framer-motion animates only the exit
 

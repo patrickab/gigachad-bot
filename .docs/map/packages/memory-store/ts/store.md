@@ -62,9 +62,9 @@ A batch of edits first has its store checked, then runs under the one lock of th
 | [`defaultRoot`](store/paths.ts.md#interface-defaultRoot) | function | ×1 | ×2 |  | `packages/memory-store/ts/store/paths.ts:37-40` |
 | [`listMemories`](store/read.ts.md#interface-listMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:12` |
 | [`listMemories`](store/read.ts.md#interface-listMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:102-141` |
-| [`readMemories`](store/read.ts.md#interface-readMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:14` |
-| [`readMemories`](store/read.ts.md#interface-readMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:229-239` |
-| [`renderList`](store/read.ts.md#interface-renderList) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:16` |
+| [`readMemories`](store/read.ts.md#interface-readMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:13` |
+| [`readMemories`](store/read.ts.md#interface-readMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:220-230` |
+| [`renderList`](store/read.ts.md#interface-renderList) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:15` |
 | [`renderList`](store/read.ts.md#interface-renderList) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:143-170` |
 
 **`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×5 files · ×5 uses
@@ -177,11 +177,11 @@ Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface
 export async function listMemories(memoryStore = "", path = "", options: StoreOptions = {}): Promise<MemoryListing>
 ```
 
-**`readMemories`** · `packages/memory-store/ts/store/index.ts:14` · re-export · ×1 files · ×1 uses
+**`readMemories`** · `packages/memory-store/ts/store/index.ts:13` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-readMemories)
 
-**`readMemories`** · `packages/memory-store/ts/store/read.ts:229-239` · function · ×1 files · ×1 uses
+**`readMemories`** · `packages/memory-store/ts/store/read.ts:220-230` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readMemories(
@@ -191,7 +191,7 @@ export async function readMemories(
 ): Promise<string>
 ```
 
-**`renderList`** · `packages/memory-store/ts/store/index.ts:16` · re-export · ×1 files · ×1 uses
+**`renderList`** · `packages/memory-store/ts/store/index.ts:15` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-renderList)
 

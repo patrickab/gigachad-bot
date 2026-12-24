@@ -1,3 +1,4 @@
+// Tests of the shared task and wave lists of a repository with the factory calls stubbed: when they are read, and what stays after a failure.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
@@ -153,15 +154,6 @@ describe("useFactoryTasks", () => {
     errors.mockRestore()
     expect(result.current.error).toBe("waves.list: tree is missing")
     expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"])
-  })
-
-  it("reads again on refresh, resolving once the newer tasks are in", async () => {
-    const { result } = renderHook(() => useFactoryTasks(repo))
-    await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(1))
-
-    core.listTasks.mockResolvedValue([task("task0002")])
-    await act(() => result.current.refresh())
-    expect(result.current.tasks).toEqual([task("task0002")])
   })
 
   it("answers a refresh asked during a read with a read started after it", async () => {

@@ -1,9 +1,6 @@
 /**
- * The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, its display name,
- * and the rendering of a tool's text output by kind (e.g. `text/html`, registered by htmlOutput.tsx).
+ * The tool rows' extension points, shared by the Pi transcript and the chat: native React UI for a tool, and its display name.
  *
- * - An output renderer decides per output whether its kind applies and returns `next()` when it does not; the kinds
- *   chain in registration order, ending in the caller's fallback; a later registration of a kind replaces the earlier one
  * - A tool renderer replaces the default tool row, wraps it (`next()`), or passes per call by returning `next()`
  * - Registrations are side effects of importing the registering module; a feature registers its own tools, the app shell loads the ones another feature's rows need
  *
@@ -31,21 +28,4 @@ export function registerToolRenderer(toolName: string, render: ToolRenderer): vo
 export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallback: () => ReactNode): ReactNode {
   const render = toolRenderers.get(call.name)
   return render ? render(call, run, fallback) : fallback()
-}
-
-export type OutputRenderer = (content: string, next: () => ReactNode) => ReactNode
-
-const outputRenderers = new Map<string, OutputRenderer>()
-
-/** Render tool output of `kind` with `render`, in place of an earlier registration of that kind. */
-export function registerOutputRenderer(kind: string, render: OutputRenderer): void {
-  outputRenderers.set(kind, render)
-}
-
-/** A tool's text output through the output renderers, each passing on by `next()`; `fallback()` when none renders it. */
-export function renderToolOutput(content: string, fallback: () => ReactNode): ReactNode {
-  const renderers = [...outputRenderers.values()]
-  const renderFrom = (index: number): ReactNode =>
-    index < renderers.length ? renderers[index](content, () => renderFrom(index + 1)) : fallback()
-  return renderFrom(0)
 }

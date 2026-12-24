@@ -13,7 +13,7 @@ Provides:
 - The lettered options found in a question's text, and a short age label
 
 Invariants:
-- Coder questions, blocked or interrupted tasks and orchestrator asks belong to the supervisor and never appear here
+- Coder questions, blocked or interrupted tasks and orchestrator questions to the supervisor are not collected; a structured ask is listed whoever asked it, also a wave or a task
 - A question held by both an idea and its plan is one item naming both
 
 Facts:

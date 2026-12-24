@@ -2,10 +2,10 @@
  * Renders file notes as compact markdown for agents (tool answers, contexts) and people (the CLI).
  *
  * - Consumes the NoteRead, FileNote and FileStatus of ts/notes/types.ts; pure, no I/O
- * - Provides `renderNote` (one file read whole), `noteLines` (the note's text alone, for a directory page)
- *   and `stateMarker` (the one home of the state markers the module map and the page share)
+ * - Provides `renderNote` (one file read whole), `noteLines` (the note's text alone, for a file's rendered page
+ *   and the check pass) and `stateMarker` (the one home of the state markers the module map and the views share)
  * - `noteLines` shows the entry line when the note has one, so a writer reading a note back sees the whole text it replaces
- * - `noteLines` holds nothing of the file's state, so a page can indent it under its own state line
+ * - `noteLines` holds nothing of the file's state, so each user shows the state its own way
  * - A carried note (`carriedFrom`) names the earlier path it is stored under in `renderNote`
  */
 

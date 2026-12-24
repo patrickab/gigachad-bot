@@ -11,7 +11,7 @@ Provides:
 Facts:
 - Every mount reads the usage from the backend again
 - Using this keeps the thread's live connection open while mounted; that hold is what makes ended turns join the sums
-- It does not subscribe to the live state, so streamed events cause no render
+- It does not subscribe to the live state, so streamed text causes no render; an ended turn does, through the sums
 
 ## Directory
 

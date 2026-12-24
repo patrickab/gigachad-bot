@@ -2,7 +2,7 @@
 
 Decides how a factory task's state is worded, coloured and placed on the board
 
-One place that turns the factory's recorded state into what every factory screen shows, so board, task screen and timeline agree.
+One place that turns the factory's recorded state into what the factory tab's screens show, so board, task screen and timeline agree. The Pi tab's task cards word the state themselves.
 
 Consumes:
 - The factory's task record: its state, whether it was interrupted and whether a runner holds it
@@ -17,7 +17,7 @@ Invariants:
 Facts:
 - Which commands a task accepts is not decided here: that comes from the factory with the task
 - Old tasks can still store a state the factory has dropped, hence the unknown state in Working
-- On the board a dot pulses only while a runner holds the task, even in an active state
+- On the board a task's dot pulses only while a runner holds the task, even in an active state
 
 ## Directory
 

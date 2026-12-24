@@ -2,7 +2,7 @@
 
 Popover on the top bar's context readout that breaks down what fills a thread's context window.
 
-It shows the window as a bar with free space and the reserve kept for auto-compaction, then the prompt and conversation parts with their token counts. Prompt parts unfold to single skills, context files and tools.
+When the window's size is known, it shows the window as a bar with free space and, if the breakdown names one, the reserve kept for auto-compaction, then the prompt and conversation parts with their token counts. Prompt parts unfold to single skills, context files and tools.
 
 Consumes:
 - A context breakdown and its derived parts and bar segments from the context usage model
@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - What shows depends only on the fields the breakdown carries, never on which harness ran the thread
-- A count the harness estimated is marked with `~`, and with "about" for screen readers
+- An estimated count of a part, a tool group or a single row is marked with `~`; the screen reader label with "about" exists on parts that unfold, and the totals beside Prompt and Conversation carry no mark
 - Parts without tokens are not listed
 
 State:
@@ -22,7 +22,7 @@ State:
 Facts:
 - The second bar shows the used part alone at full width, because in a large window the used share is only a sliver
 - Percentages of parts are of the parts' sum, while the headline percentage is used tokens of the window
-- Tools unfold by origin (built-in or MCP server) only when the breakdown gives tool groups
+- Tools unfold by origin (built-in or MCP server) only when the breakdown lists an MCP server
 
 ## Directory
 

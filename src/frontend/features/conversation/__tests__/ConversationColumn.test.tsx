@@ -1,6 +1,4 @@
 /** ConversationColumn: windowing, keyboard focus, the clip under the top bar and column resizing, on jsdom without layout. */
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/TopBarFit"
@@ -111,12 +109,6 @@ describe("ConversationColumn edges", () => {
     expect(scroller.style.clipPath).toBe(clipPath)
     expect(scroller.style.marginTop).toBe("")
     expect(scroller.style.paddingTop).toBe("")
-  })
-
-  it("rounds the clip's top corners with the token of the cards' own corners", () => {
-    const turnCss = readFileSync(join(import.meta.dirname, "..", "..", "..", "packages", "chat-ui", "src", "turn.css"), "utf8")
-    const cardRule = turnCss.match(/\n\.gc-turn \{[^}]*\}/)?.[0] ?? ""
-    expect(cardRule).toContain("border-radius: var(--gc-turn-radius);")
   })
 
   it("resizes the column from strips on the open card's own edges, inside the clip", () => {

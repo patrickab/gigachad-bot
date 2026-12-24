@@ -17,7 +17,7 @@ State:
 Facts:
 - Opening another prompt discards unsaved edits without asking
 - A new prompt is stored under a slug of its name, and neither this window nor the backend checks for an existing one: a name with the same slug overwrites that prompt
-- Reordering previews while dragging and is saved once on drop; a failed order save is not reported
+- Reordering previews while dragging and is saved once when the drag ends, also when it was cancelled; a failed order save is not reported
 - A deleted prompt is only hidden until the undo period ends
 - Inserting a block appends it at the end of the text, not at the cursor
 

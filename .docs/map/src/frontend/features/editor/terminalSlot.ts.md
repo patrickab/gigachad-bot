@@ -9,7 +9,7 @@ Consumes:
 - The app theme's name, whose change triggers a repaint
 
 Provides:
-- Key presses stop at the slot, so app shortcuts never steal them
+- Key presses stop at the slot, so app shortcuts listening behind it do not get them; shortcuts in the window's capture phase run before it and must skip terminals themselves, which the desktop app's zoom keys do not
 - The socket close code of a session the account may not open
 - Opening the terminal once its host has a size
 

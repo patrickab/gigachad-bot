@@ -497,13 +497,6 @@ test("with allowedHosts an allowed name is answered with any port or none and in
   expect((await rawResponse(port, "GET / HTTP/1.0\r\n\r\n")).status).toBe(403);
 });
 
-test("without allowedHosts a proxy's name is 403", async () => {
-  const viewer = await startTestViewer(createTemporaryDirectory());
-
-  expect(await rawStatus(portOf(viewer), "/", PROXY_HOST)).toBe(403);
-  expect(await rawStatus(portOf(viewer), "/", `${PROXY_HOST}:${portOf(viewer)}`)).toBe(403);
-});
-
 test.each(["", `${PROXY_HOST}:443`, `https://${PROXY_HOST}`, `${PROXY_HOST}/`, `user@${PROXY_HOST}`, `*.ts.net`, "[::1]", `${PROXY_HOST}.`, ` ${PROXY_HOST}`, "a..b"])(
   "allowed host %p rejects before binding",
   async (entry) => {

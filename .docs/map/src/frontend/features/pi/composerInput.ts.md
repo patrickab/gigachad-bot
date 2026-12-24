@@ -14,14 +14,14 @@ Provides:
 - The completion function of the composer and the command names the draft highlights
 
 Invariants:
-- Chips never become part of a shell command: they are cut off the sent text before `!` is checked
+- Chips are cut off the sent text before `!` is checked, but only where the text ends with them: with a pasted video its mention follows the chips, and they stay in the shell command
 - A skill the session itself offers wins over the library's skill of the same name
 - `compact` is suggested only with a session, because it acts on one
 
 Facts:
 - `!!` runs a command but keeps its output out of the model's context
 - `/compact` is matched on the full sent text, so staged chips end up in its instructions
-- `reload` is highlighted as a command although the menu does not offer it
+- With a session, `reload` is highlighted as a command although the menu does not offer it
 - `/` suggestions appear only while the draft is a single word; file suggestions are capped at 50
 
 ## Directory

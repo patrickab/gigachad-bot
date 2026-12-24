@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { cleanUpTestWorld, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { resolveStore, type ResolvedStore } from "../store.ts";
+import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
+import type { ResolvedStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { appendNote, latestNotes, noteVersions, type NoteAppend, type NoteContent } from "./versions.ts";
 
@@ -158,28 +158,7 @@ describe("confirmations without text", () => {
   });
 });
 
-/** Every path of the checkout outside `.git/`, sorted. */
-function checkoutEntries(repositoryDir: string): string[] {
-  const entries = readdirSync(repositoryDir, { recursive: true }).map(String);
-  return entries.filter((entry) => !entry.startsWith(".git/") && entry !== ".git").sort();
-}
-
 describe("the store an append creates", () => {
-  test("an append for a checkout holding a left-over .repo-map/ goes to the store under the root and writes nothing into the checkout", async () => {
-    const repositoryDir = createRepository();
-    writeRepositoryFile(repositoryDir, ".repo-map/.gitignore", "*\n!*.jsonl\n");
-    const checkoutBefore = checkoutEntries(repositoryDir);
-    const store = await resolveStore(repositoryDir, { root: createTemporaryDirectory() });
-
-    const appended = await appendNote(store, noteAppend("src/a.ts", "a"));
-
-    expect(readdirSync(store.directory)).toContain(".memory_store");
-    expect(existsSync(noteLogFile(store, "src/a.ts"))).toBe(true);
-    expect(checkoutEntries(repositoryDir)).toEqual(checkoutBefore);
-    expect(readFileSync(join(repositoryDir, ".repo-map", ".gitignore"), "utf8")).toBe("*\n!*.jsonl\n");
-    expect(await noteVersions(store, "src/a.ts")).toEqual([appended]);
-  });
-
   test("an append into a store outside the repository creates the memory-store store", async () => {
     const store = temporaryStore();
     await appendNote(store, noteAppend("src/a.ts", "a"));

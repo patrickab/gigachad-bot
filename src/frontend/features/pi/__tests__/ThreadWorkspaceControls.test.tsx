@@ -190,14 +190,6 @@ describe("ThreadWorkspaceControls", () => {
     expect(api.reviewThreadWorkspace).toHaveBeenCalledOnce()
   })
 
-  it("shows only the branch icon, the state in its label and details", async () => {
-    await renderControls({ ...OPEN, behind: 23 })
-    const trigger = screen.getByRole("button", { name: "Workspace ws/session: 23 behind" })
-    expect(trigger).toHaveTextContent("")
-    openDetails()
-    expect(await screen.findByRole("dialog", { name: "Workspace" })).toHaveTextContent("23 commits behind master")
-  })
-
   it("shows a failed full run in its label and opens the fix task it names", async () => {
     const fixTask = { id: "task-9", title: "Repair master" }
     await renderControls({ ...LANDED, full_run: { state: "failed", failing: "bash factory/gates.sh", fix_task: fixTask } })

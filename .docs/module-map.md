@@ -734,7 +734,6 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   ├── edit.ts                       Applies every change to the user's memory topics: adding, changing, moving, removing and purging facts and topics.
 │       │   │   ├── index.ts                      Library entry of the user memory: the reads, edits, agent tools and prompt block other packages may import.
 │       │   │   ├── lines.ts                      Formats what agents see of the user memory: the topic tree, a topic's facts and the result line of each edit.
-│       │   │   ├── pages.ts                      Renders the user memory as markdown pages for a person to read, one page per topic, and syncs them to a folder.
 │       │   │   ├── prompt.ts                     Holds the rules telling agents when and how to remember, and builds the memory part of a thread's prompt.
 │       │   │   ├── tools.ts                      Defines the four tools through which agents list, read, save and edit the user memory, and runs their calls.
 │       │   │   └── topics.ts                     Defines what a user memory topic is, where it lies on disk and how it is read from its log.
@@ -1005,7 +1004,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── chat/                             The chat with a language model: conversation view, message box, attachments, tools, saving and finding saved chats.
 │   │   │   │   ├── ChatContainer.tsx             The chat view: the conversation's question and answer pairs, the floating composer and attachment previews.
 │   │   │   │   ├── ChatPair.tsx                  Draws one question and answer of a chat, open as a full card or collapsed as a short preview.
-│   │   │   │   ├── ChatPicker.tsx                The Alt+C picker: finds any saved chat by title or content, with a preview, and opens it in the active tab.
+│   │   │   │   ├── ChatPicker.tsx                The Alt+C picker: finds saved chats by title or content, with a preview, and opens them in the active tab.
 │   │   │   │   ├── ChatPreview.tsx               Shows the last turns of a saved chat read-only, as the preview inside the chat picker.
 │   │   │   │   ├── ComposerDock.tsx              Positions the floating message composer: at the bottom of a conversation, or lifted under a greeting when it is empty.
 │   │   │   │   ├── ContextUsage.tsx              Shows in the top bar how much of the model's context window the chat's last turn used.
@@ -1015,7 +1014,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── chatStore.ts                  Holds one tab's chat messages and usage, and streams the model's reply into them.
 │   │   │   │   ├── composer/                     The message box of every conversation: draft text, attachments, drawings, staged text, suggestions and sending.
 │   │   │   │   │   ├── AttachmentChip.tsx        The small pill above the message box that stands for one attachment, with preview, remove and on/off.
-│   │   │   │   │   ├── ChatInput.tsx             The message box of every conversation: text, attachments, staged text chips, suggestions and sending.
+│   │   │   │   │   ├── ChatInput.tsx             The message box of desktop chats and agent threads: text, attachments, staged text chips, suggestions and sending.
 │   │   │   │   │   ├── CompletionMenu.tsx        The menu above the message box: suggestions while typing, or a choice the typed text filters.
 │   │   │   │   │   ├── ComposerControls.tsx      The message box's two menus: "+" for attaching things and the switches for the chat's tools.
 │   │   │   │   │   ├── DrawingAttach.tsx         Lets the user draw something for a message, attached as an image or turned into text by OCR first.
@@ -1024,7 +1023,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── TextChip.tsx              The pill above the message box for a staged piece of text, which can be peeked at, edited and removed.
 │   │   │   │   │   ├── ToolMenuItem.tsx          Rows and section headings of the message box's tool menu, each row a switch.
 │   │   │   │   │   ├── composerChips.ts          Stores labeled pieces of text staged for a conversation's next message, such as a selection or large paste.
-│   │   │   │   │   ├── useComposerDraft.ts       Keeps each conversation's unsent message text, so it survives closing the tab or reloading.
+│   │   │   │   │   ├── useComposerDraft.ts       Keeps each conversation's unsent text over a reload, and a saved chat's or agent session's over closing its tab.
 │   │   │   │   │   └── useDraftAttachments.ts    Manages the attachments of a message not yet sent: uploading, removing, previewing and editing them.
 │   │   │   │   ├── messages/                     Draws the messages of a conversation: questions, answers with their reasoning, attachments and code results.
 │   │   │   │   │   ├── ChatMessage.tsx           Draws one chat message: a question with its attachments, or an answer with its foldable reasoning.
@@ -1041,8 +1040,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── tools.ts                      The table of tools a chat can offer the model, with their labels, icons and which are on by default.
 │   │   │   │   ├── useAttachmentLabel.ts         Decides the name shown for a chat attachment, preferring the display name its project gave the file.
 │   │   │   │   ├── useChatConfig.ts              Gives every tab the available models and system prompts, and saves changes to the model setup.
-│   │   │   │   ├── useChatPersistence.ts         Saves a tab's chat to its history file: save-as, quick save and autosave after each turn.
-│   │   │   │   ├── useChatPicker.ts              Loads the chat picker's data: all saved chats of the login and search hits in their content.
+│   │   │   │   ├── useChatPersistence.ts         Saves a tab's chat to its history file: save-as, quick save and autosave after each completed turn.
+│   │   │   │   ├── useChatPicker.ts              Loads the chat picker's data: the login's listed chats and search hits in their content.
 │   │   │   │   ├── useChatTurns.ts               Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
 │   │   │   │   ├── useFilePicker.ts              Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one.
 │   │   │   │   └── useProjectDocuments.ts        Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message.
@@ -1055,11 +1054,10 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── tools/                        Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays.
 │   │   │   │   │   ├── CodemodeTool.tsx          Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript.
 │   │   │   │   │   ├── DiffView.tsx              Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise.
-│   │   │   │   │   ├── ProcessDetails.tsx        The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts.
+│   │   │   │   │   ├── ProcessDetails.tsx        The folded "Process details" line that hides an agent turn's reasoning and non-read tool calls behind their counts.
 │   │   │   │   │   ├── RowFigures.tsx            The figures at the end of a tool row, the same two columns in every kind of row: the result's size, the run time.
 │   │   │   │   │   ├── ToolCallRow.tsx           The default row for one tool call in a conversation: status and preview, expandable to its input and output.
-│   │   │   │   │   ├── format.ts                 Turns a tool call's name and arguments into the category, preview, command and duration texts its row shows.
-│   │   │   │   │   ├── htmlOutput.tsx            Shows tool output that is HTML in a sandboxed frame instead of as text; the app does not load it at present.
+│   │   │   │   │   ├── format.ts                 Turns a tool call's name, arguments and run time into the category, preview, command and duration texts its row shows.
 │   │   │   │   │   ├── patch.ts                  Parses diff text from tool results into paired left and right lines for the side-by-side diff view.
 │   │   │   │   │   ├── renderers.ts              The registry through which a feature gives a tool its own display in chat and agent transcripts.
 │   │   │   │   │   ├── terminalText.ts           Coloured terminal text of a tool's output, as data: the lines and, per line, its spans.
@@ -1070,7 +1068,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── AssistedConsoleEditor.tsx     Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines.
 │   │   │   │   ├── ConsoleEditor.tsx             Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers.
 │   │   │   │   ├── DocumentEditor.tsx            Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text.
-│   │   │   │   ├── DocumentPicker.tsx            Search window to attach a document, listing the current project's documents or all documents.
+│   │   │   │   ├── DocumentPicker.tsx            Search window to attach a document, listing the current project's documents or those of all projects.
 │   │   │   │   ├── EditorShell.tsx               Frame of a document editor: an overlay that fills the pane, with a paper or transparent background.
 │   │   │   │   ├── EditorSidebar.tsx             AI help while editing: a chat sidebar that rewrites the whole document and a panel that rewrites a selection.
 │   │   │   │   ├── EditorViewSwitch.tsx          The two switches between a document's text and its rendered view, for ordinary notes and for tool artifacts.
@@ -1140,12 +1138,12 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   │   ├── useCanvasDrag.ts      Moves and resizes frames, windows and text notes on the canvas by dragging, one undo step per drag.
 │   │   │   │   │   │   ├── useCanvasSelection.ts  Selects ink strokes with a lasso and moves, scales, copies, deletes or hands them to another canvas.
 │   │   │   │   │   │   └── useRubberBand.ts      Switches the canvas between drawing, lasso selection and screenshot, and tracks the shape being dragged.
-│   │   │   │   │   ├── useCanvasHistory.ts       Undo and redo for one canvas, built so that undoing never reverts other people's edits.
+│   │   │   │   │   ├── useCanvasHistory.ts       Undo and redo for one canvas, built so that undoing spares the edits other people make after the undone step.
 │   │   │   │   │   ├── useCanvasPointer.ts       Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools.
 │   │   │   │   │   ├── useCanvasTextNotes.ts     Creates and edits the canvas's text notes: typing on the bare canvas starts one at the pointer.
 │   │   │   │   │   ├── useCanvasView.ts          Tracks what a tab's canvas mode shows: a canvas, the scratch canvas or a project's architecture diagram.
 │   │   │   │   │   └── useCollaborativeCanvas.ts  Keeps one canvas in sync with the server, so several clients can edit it at the same time.
-│   │   │   │   ├── clipboardPaste.ts             Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files beside them.
+│   │   │   │   ├── clipboardPaste.ts             Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files near them.
 │   │   │   │   ├── diff/                         Code review views: show changed files as a diff, take comments on lines and send them as one review.
 │   │   │   │   │   ├── BranchDiff.tsx            Read-only diff view of a branch (factory task or thread workspace) with a file tree and line comments
 │   │   │   │   │   ├── DiffViewer.tsx            Folder diff view of a git checkout: changed files, line notes, sending the review, editing a file in Neovim
@@ -1177,7 +1175,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── factory/                          Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
 │   │   │   │   ├── AgentWindow.tsx               Floating window that shows one factory agent: its overview, and on request its session transcripts
-│   │   │   │   ├── ChangelogView.tsx             Shows a repository's changelog: what each merge into its default branch changed, newest first.
+│   │   │   │   ├── ChangelogView.tsx             Shows a repository's changelog: what each factory merge into its default branch changed, newest first.
 │   │   │   │   ├── ConfigDraft.tsx               Editor for the generated factory.yaml of a repository that does not have one yet
 │   │   │   │   ├── FactoryBoard.tsx              Board of a repository's factory tasks and waves in the columns Working, Merging and Finished
 │   │   │   │   ├── FactorySettingsDialog.tsx     Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role
@@ -1201,7 +1199,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── usage.ts                      Formats token counts and spend of factory tasks and waves for display
 │   │   │   │   ├── useFactoryRepos.ts            Finds the factory's registered repository for a folder, registering the folder first when needed
 │   │   │   │   ├── useFactoryTasks.ts            Live lists of the factory's tasks and waves per repository, and of task starts still on their way
-│   │   │   │   ├── useTaskDiff.ts                Loads the files a factory task has changed on its branch, ready for the diff view
+│   │   │   │   ├── useTaskDiff.ts                Loads the files a factory task has changed, uncommitted work included, ready for the diff view
 │   │   │   │   ├── useTaskSession.ts             Loads a factory agent's session as a read-only transcript and keeps it current while the agent works
 │   │   │   │   ├── useTaskTimeline.ts            Loads a factory task's history piece by piece as it grows, and groups it into rounds
 │   │   │   │   └── waveTree.ts                   Decides which board column a factory wave belongs to and nests waves by track and milestone
@@ -1210,7 +1208,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── DownloadPdfButton.tsx         Button in the LaTeX workbench that saves the built PDF under the document's own name.
 │   │   │   │   ├── LatexBuildStatus.tsx          Top bar indicator of the LaTeX build: building, built or failed, with the TeX errors and log tail on click.
 │   │   │   │   ├── LatexPdfPane.tsx              PDF side of the LaTeX workbench: shows the built document and swaps in new builds without losing the reader's place.
-│   │   │   │   ├── LatexRootPicker.tsx           List shown in place of the PDF when a LaTeX file has no known root document, to choose which file builds.
+│   │   │   │   ├── LatexRootPicker.tsx           List shown in place of the PDF when a LaTeX file has candidates but no known root document, to choose which file builds.
 │   │   │   │   ├── LatexWorkbench.tsx            The desktop LaTeX workbench: Neovim over a project's files beside its live-built PDF, with a chat about the project.
 │   │   │   │   ├── LazyLatexWorkbench.ts         Loads the LaTeX workbench on demand so its code stays out of the start page's bundle.
 │   │   │   │   ├── present/                      Presents a built LaTeX slide deck: full-screen audience window and presenter view with notes and timer.
@@ -1238,7 +1236,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   └── useMemoryLibrary.ts           State of the Memory window: reads topics and facts and writes the user's hand edits back in order.
 │   │   │   ├── mobile/                           The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays.
 │   │   │   │   ├── MobileComposer.tsx            The phone's message field with Send and Stop, shared by agent threads and chats.
-│   │   │   │   ├── MobileScreen.tsx              The frame of every phone page: header with back link, title and connection state, scrolling body, bottom navigation.
+│   │   │   │   ├── MobileScreen.tsx              The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation.
 │   │   │   │   ├── PhoneOffer.tsx                Banner on the desktop start page that offers the phone layout on phone-sized touch screens.
 │   │   │   │   ├── canvas/                       Drawing canvases on the phone: a list of all canvases and a read-only viewer with pan and zoom.
 │   │   │   │   │   ├── CanvasList.tsx            The phone's list of canvases, the global ones first and then each project's.
@@ -1271,7 +1269,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │       ├── DocumentScreen.tsx        The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat.
 │   │   │   │       └── WorkbenchList.tsx         The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
 │   │   │   ├── navigation/                       The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display.
-│   │   │   │   ├── ArchiveSelector.tsx           Sidebar header popover that lists all projects and directories and restores archived ones.
+│   │   │   │   ├── ArchiveSelector.tsx           Sidebar header popover that lists projects and directories and restores archived ones.
 │   │   │   │   ├── BranchContext.tsx             Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them.
 │   │   │   │   ├── ChatBranchPreview.tsx         Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch.
 │   │   │   │   ├── FileMountPicker.tsx           Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link.
@@ -1311,9 +1309,9 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── emptyStylesheetLoader.cjs  Turbopack loader that empties the Jupyter packages' stylesheets the notebook editor does not use.
 │   │   │   │   │   ├── stylesheetLoader.cjs      Turbopack loader that turns a Jupyter stylesheet imported as text into a normal stylesheet of the page.
 │   │   │   │   │   └── svgMarkupLoader.cjs       Turbopack loader that gives the Jupyter packages' scripts their svg icons as markup text.
-│   │   │   │   ├── useKernelShutdown.ts          Stops a notebook's kernel once its last tab closes, for the whole app.
+│   │   │   │   ├── useKernelShutdown.ts          Has the backend stop a notebook's kernel once its last tab in the app window closes.
 │   │   │   │   ├── useNotebookFile.ts            Loads a notebook file, saves the editor's changes to it and merges in changes others write to disk.
-│   │   │   │   ├── useNotebookKernel.ts          Starts or reuses the kernel of an open notebook and lets the user switch to another environment.
+│   │   │   │   ├── useNotebookKernel.ts          Has the backend start or reuse the kernel of an open notebook and lets the user switch to another environment.
 │   │   │   │   └── webpackGlobals.ts             Declares a webpack global that the notebook library assigns, so it also loads under Turbopack.
 │   │   │   ├── pi/                               The coding-agent tab: shows and steers an agent's conversation, with panels for factory work, browser and preview.
 │   │   │   │   ├── AgentLine.tsx                 One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
@@ -1323,7 +1321,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── BrowserPanel.tsx              File panel tab showing the agent's live browser, where the user can take control and send mouse and keyboard input.
 │   │   │   │   ├── BtwPanel.tsx                  File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed.
 │   │   │   │   ├── ContextUsagePopover.tsx       Popover on the top bar's context readout that breaks down what fills a thread's context window.
-│   │   │   │   ├── DecideInbox.tsx               Inbox in the factory panel of everything that waits on the owner; each row expands to the control that answers it.
+│   │   │   │   ├── DecideInbox.tsx               Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan.
 │   │   │   │   ├── DecidedForYou.tsx             List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
 │   │   │   │   ├── FactoryCard.tsx               Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan.
 │   │   │   │   ├── FactoryDocs.tsx               Docs tab of the factory panel: which parts of the repository map an agent role loads, or the map's own explorer page.
@@ -1366,7 +1364,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── WaveAnalytics.tsx             Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
 │   │   │   │   ├── agentWindow.ts                Lets any view open a factory agent's floating window by the agent's handle, through a React context
 │   │   │   │   ├── brainstormDocument.ts         Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
-│   │   │   │   ├── brainstormOverview.ts         Turns a repository's brainstorm records into the idea and plan cards of the Brainstorm tab, sorted into status sections
+│   │   │   │   ├── brainstormOverview.ts         Turns a repository's brainstorm records into the idea and plan cards of the Plans tab, sorted into status sections
 │   │   │   │   ├── btw.ts                        Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread
 │   │   │   │   ├── composerInput.ts              Decides what a message typed to a Pi agent means and suggests `/` commands and `@` files while typing
 │   │   │   │   ├── contextUsage.ts               Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
@@ -1412,7 +1410,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   └── waveAnalytics.ts              Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
 │   │   │   ├── plugins/                          Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app.
 │   │   │   │   ├── HtmlPage.tsx                  Shows a plugin's HTML page in a sandboxed frame and lets it call that plugin's actions.
-│   │   │   │   ├── LazyPlugin.ts                 Loads the plugin tab only when one is first opened, so no plugin code is in the start page's bundle.
+│   │   │   │   ├── LazyPlugin.ts                 Loads the plugin tab only when one is first opened, so its code is not in the start page's bundle.
 │   │   │   │   ├── PluginTab.tsx                 The tab that shows a plugin's page, keeps the plugin running while open and reloads it when its files change.
 │   │   │   │   └── hostApi.ts                    Defines what a plugin's React page can import from the app, and runs the page's compiled code.
 │   │   │   ├── projects/                         A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
@@ -1439,7 +1437,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
 │   │   │   │   ├── skillText.ts                  Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
-│   │   │   │   ├── threadLists.ts                Gives components the catalogue of available agent engines and their models.
+│   │   │   │   ├── threadLists.ts                Gives components the catalogue of agent engines and their models.
 │   │   │   │   ├── threadSessions.ts             Gives components the live session lists and works out each session's status dot, including unread and cache state.
 │   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, kept current while the thread is shown.
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view.

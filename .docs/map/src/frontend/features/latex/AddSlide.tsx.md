@@ -2,7 +2,7 @@
 
 Picker in the LaTeX workbench's top bar for adding a ready-made slide to a presentation, with a rendered preview.
 
-Shown only for LaTeX roots that are presentations. The user filters the theme's slide primitives (ready-made frame snippets) by group, sees the highlighted one rendered, and the picked snippet's text goes to the workbench, which inserts it through Neovim.
+Shown only for LaTeX roots that are presentations. The user searches the theme's slide primitives (ready-made frame snippets), which are listed by group, sees the highlighted one rendered, and the picked snippet's text goes to the workbench, which inserts it through Neovim.
 
 Consumes:
 - Slide primitives and theme of the presentation, as the backend's template set lists them

@@ -8,7 +8,7 @@ Consumes:
 - The extracted Markdown from the backend, asked for every 5 seconds until it is there or its extraction failed
 - Page elements marked `.pdf-page[data-page-number]` in the wrapped viewer, to know the page of a selection
 - The model the caller chose
-- The top bar's `pdf` slot, which shows on hover only unless something in it carries `data-pdf-notice`
+- The top bar's `pdf` slot, which shows on hover or keyboard focus, and stays visible while an ink tool is selected or something in it carries `data-pdf-notice`
 
 Provides:
 - A chat in the file panel, which the owner can replace with its own, such as the PDF's agent chat
@@ -23,7 +23,7 @@ State:
 - Chat history and extracted text live as long as the component; nothing is stored here
 
 Facts:
-- Mounting it starts the extraction, whether or not the assistant is used: the attach call queues it on a cache miss
+- Mounting it starts the extraction, whether or not the assistant is used: the attach call queues it on a cache miss, unless it failed within the last 10 minutes
 - Every poll of a mounted PDF makes the backend read and hash the whole file, also while the page is hidden
 - A failed extraction, an extraction without text and a failed attach request each end the polling; only a remount asks again
 - Only a failed extraction is announced in the top bar; the other errors show in the built-in chat and the question card

@@ -16,7 +16,7 @@ Provides:
 Invariants:
 - A new kind needs an entry here, a surface in the tab context's `SURFACE_OF` and a body in WorkspaceSurface
 - Imports no components, so the tab logic and its tests stay free of UI
-- A label comes from the item alone, never from its mounted surface: a restored tab has none until it is first shown
+- A label comes from the item, its tab's title and the project's display name, never from its mounted surface: a restored tab has none until it is first shown
 
 Facts:
 - Pi agent items and plugins do not hold a file, yet reopening one still switches to its tab: the tab logic matches them separately

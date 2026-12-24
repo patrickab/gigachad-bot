@@ -18,7 +18,7 @@ Provides:
 Invariants:
 - Panel slot, toggle, panels and the panel's hooks need the provider above them, else they throw
 - Collapsing only hides: the slot stays mounted, so Neovim keeps running
-- A text file joins the shown file's session only when Neovim is on and both are text; any other open starts a new view
+- A text file joins the shown file's session only when Neovim is on and both are text; opening another file otherwise starts a new view, opening the shown file again keeps its view
 
 State:
 - Owner, pinned tabs, shown tab, shown file and collapse state live in the provider, one per tab

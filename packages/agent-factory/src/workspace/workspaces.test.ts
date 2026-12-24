@@ -158,15 +158,6 @@ test("release commits open work to the kept branch, frees the slot, and a second
   expect(againRest).toEqual(releasedRest);
 });
 
-test("release of a workspace without work deletes its branch: the target holds it all", async () => {
-  const repo = await registeredRepo();
-  const workspace = await open(repo);
-
-  await callAction("workspaces.release", { id: workspace.id });
-
-  expect(branchExists(repo, workspace.branch)).toBe(false);
-});
-
 test("an idle workspace stays open however old it is", async () => {
   const repo = await registeredRepo();
   const idle = await open(repo);

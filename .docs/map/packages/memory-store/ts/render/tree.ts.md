@@ -35,13 +35,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TreeNode`](#interface-TreeNode) | interface | ×5 | ×5 |  | `packages/memory-store/ts/render/tree.ts:12-19` |
-| [`renderTree`](#interface-renderTree) | function | ×5 | ×4 | One line per shown node, in the order of `nodes`; "" when no node is shown. | `packages/memory-store/ts/render/tree.ts:88-95` |
+| [`TreeNode`](#interface-TreeNode) | interface | ×4 | ×4 |  | `packages/memory-store/ts/render/tree.ts:12-19` |
+| [`renderTree`](#interface-renderTree) | function | ×4 | ×3 | One line per shown node, in the order of `nodes`; "" when no node is shown. | `packages/memory-store/ts/render/tree.ts:88-95` |
 | [`TreeRenderOptions`](#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:21-26` |
 
 <a id="interface-TreeNode"></a>
 
-**`TreeNode`** · `packages/memory-store/ts/render/tree.ts:12-19` · interface · ×5 files · ×5 uses
+**`TreeNode`** · `packages/memory-store/ts/render/tree.ts:12-19` · interface · ×4 files · ×4 uses
 
 ```ts
 export interface TreeNode
@@ -49,7 +49,7 @@ export interface TreeNode
 
 <a id="interface-renderTree"></a>
 
-**`renderTree`** · `packages/memory-store/ts/render/tree.ts:88-95` · function · ×5 files · ×4 uses
+**`renderTree`** · `packages/memory-store/ts/render/tree.ts:88-95` · function · ×4 files · ×3 uses
 
 ```ts
 export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOptions = {}): string

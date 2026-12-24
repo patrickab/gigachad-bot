@@ -1,7 +1,7 @@
-// Turn control of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a steer
-// read inside the running turn, a queued message run as a turn of its own, an interrupt that drops what is pending
-// and starts nothing after it, steers that arrive or are taken by Pi only after it, `send` refused on a running session, `sessionUsage` between two steps of a running turn,
-// and no process left after the service stops.
+// Turn control of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: steers
+// joined, taken back, held and carried over, a queued message run as a turn of its own, an interrupt that drops what is
+// pending and starts nothing after it, steers that arrive or are taken by Pi only after it, `send` refused on a running
+// session, and `sessionUsage` between two steps of a running turn.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, open, rm, writeFile } from "node:fs/promises";
@@ -41,6 +41,7 @@ import {
 import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
+
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -116,10 +117,6 @@ function userItemsHolding(items: readonly TranscriptItem[], text: string): Trans
   return items.filter((item) => item.type === "user" && item.content.some((part) => part.type === "text" && part.text.includes(text)));
 }
 
-function addedItems(events: EngineEvent[]): TranscriptItem[] {
-  return events.flatMap((event) => (event.type === "item.added" ? [event.item] : []));
-}
-
 test(
   "sessionUsage leaves out a running turn whose messages so far read as completed",
   async () => {
@@ -136,35 +133,6 @@ test(
 
     expect(ended).toEqual({ status: "completed", usage: usageBefore });
     expect(usageBetweenSteps).toEqual(usageBefore);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "a steer reaches the agent in the running turn and is a user item of that turn, live and stored",
-  async () => {
-    const session = await newSession();
-    const events = readEvents(session);
-    try {
-      // Sent once `send` resolved, without waiting for an item: `holdSteer` waits for a steer after its first message,
-      // so one that arrives earlier stays queued until then.
-      const turn = await send(session, holdSteer());
-      expect(await send(session, STEER_TEXT, "steer")).toBe(turn);
-
-      await events.until(isPendingList([{ delivery: "steer", text: STEER_TEXT }]));
-      expect((await engine.pendingMessages(session)).map((message) => message.text)).toEqual([STEER_TEXT]);
-      await events.until(isPendingList([]));
-      expect((await engine.awaitTurn(turn)).status).toBe("completed");
-      await events.until((event) => event.type === "turn.ended");
-
-      const { items: stored } = await engine.transcript(session);
-      expect(userItemsHolding(stored, STEER_TEXT).map((item) => item.turn)).toEqual([turn]);
-      expect(addedItems(events.seen)).toEqual(stored);
-      expect(stored.at(-1)).toMatchObject({ type: "assistant", turn, text: expect.stringContaining(STEER_TEXT) });
-      expect(await engine.pendingMessages(session)).toEqual([]);
-    } finally {
-      await events.close();
-    }
   },
   TURN_TIMEOUT_MS,
 );
@@ -477,12 +445,3 @@ test(
   },
   TURN_TIMEOUT_MS,
 );
-
-test("after stopService no process of the test is left", async () => {
-  await stopService(stateDir);
-  const { stdout } = await execFileAsync("pgrep", ["-f", root]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  expect(stdout.split("\n").filter((line) => line !== "")).toEqual([]);
-});

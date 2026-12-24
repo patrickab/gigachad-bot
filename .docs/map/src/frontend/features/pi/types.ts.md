@@ -12,9 +12,9 @@ Invariants:
 - The shapes are a subset of what Pi sends: unknown fields must be tolerated
 
 Facts:
-- A custom message's `details` is the sending extension's data for its renderer and is never sent to the model
+- A custom message's `details` is the sending extension's data for its renderer
 - A skill's command name carries the prefix `skill:`
-- An extension dialog blocks Pi until it is answered
+- An extension dialog stays open until it is answered or cancelled, its timeout passes, or the turn that asked it or its Pi process ends
 
 ## Directory
 

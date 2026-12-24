@@ -217,22 +217,23 @@ describe("waves.update", () => {
 });
 
 describe("handOver", () => {
-  test("a handover to a pending task of the wave is appended to its request", async () => {
-    const { id, ids } = await writtenWave(5, [spec("from"), spec("to")], ["from"]);
-    await handOver(id, ids.get("from") as string, "to", "keep the old name");
-    const { request } = ((await readWave(id)).fold.tasks.find((task) => task.key === "to") ?? {}) as { request?: string };
-    expect(request).toStartWith("do to\n\n");
-    expect(request).toContain("keep the old name");
-  });
-
-  test("a handover to a pending structured task is appended to its change", async () => {
-    const { id, ids } = await writtenWave(8, [spec("from"), structured("to")], ["from"]);
-    const testsBefore = (await readWave(id)).fold.tasks.find((task) => task.key === "to") as { tests?: unknown };
-    await handOver(id, ids.get("from") as string, "to", "keep the old name");
-    expect(await renderingOf(id, "to")).toContain("keep the old name");
-    const after = (await readWave(id)).fold.tasks.find((task) => task.key === "to") as { tests?: unknown };
-    expect(after.tests).toEqual(testsBefore.tests);
-  });
+  const pendingTasks = [
+    { name: "request of a pending task", task: spec("to"), field: "request", body: "do to" },
+    { name: "change of a pending structured task", task: structured("to"), field: "change", body: "CHANGE-to" },
+  ];
+  for (const [index, { name, task, field, body }] of pendingTasks.entries()) {
+    test(`a handover is appended to the ${name}; its tests stay`, async () => {
+      const { id, ids } = await writtenWave(5 + index, [spec("from"), task], ["from"]);
+      const storedTask = async () => (await readWave(id)).fold.tasks.find((each) => each.key === "to") as Record<string, unknown>;
+      const { tests } = await storedTask();
+      await handOver(id, ids.get("from") as string, "to", "keep the old name");
+      const after = await storedTask();
+      expect(after[field]).toStartWith(`${body}\n\n`);
+      expect(after[field]).toContain("keep the old name");
+      expect(await renderingOf(id, "to")).toContain("keep the old name");
+      expect(after.tests).toEqual(tests);
+    });
+  }
 });
 
 describe("waves.update with a goal", () => {

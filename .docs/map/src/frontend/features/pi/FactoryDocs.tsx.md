@@ -6,7 +6,7 @@ Factory agents start with parts of the repository's map in their context. This t
 
 Consumes:
 - The factory's answer for one role's view of the map, read per repository
-- The repo map explorer page served by the backend, addressed by the last segment of the repository's path
+- The page of the host's separate repo map explorer service, passed on by the backend and addressed by the last segment of the repository's path
 
 Provides:
 - The tab's content for one repository, with a link that opens the explorer in a new browser tab

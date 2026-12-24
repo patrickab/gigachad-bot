@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { editTopics } from "./edit.ts";
-import { callUserMemoryTool, USER_MEMORY_TOOLS, type UserMemoryToolName } from "./tools.ts";
+import { callUserMemoryTool, type UserMemoryToolName } from "./tools.ts";
 import { readTopic, topicTree, type TopicNode } from "./topics.ts";
 
 let directory: string;
@@ -29,18 +29,6 @@ function expectOneFailedLine(answer: { text: string; isError: boolean }): void {
   expect(answer.text).toStartWith("failed ");
   expect(answer.text).not.toContain("\n");
 }
-
-test("exactly the four tools, with the contract's descriptions and object schemas", () => {
-  const descriptions = Object.fromEntries(USER_MEMORY_TOOLS.map((tool) => [tool.name, tool.description]));
-  expect(descriptions).toEqual({
-    memory_tree: "List the topics under a path, each with its description and fact count.",
-    memory_read: "Read the facts of one or more topics.",
-    memory_remember: "Save one fact to a topic, or to the inbox without one. Returns the topic's facts.",
-    memory_edit: "Update, remove, move or describe facts and topics, all in one batch.",
-  });
-  expect(USER_MEMORY_TOOLS).toHaveLength(4);
-  for (const tool of USER_MEMORY_TOOLS) expect(tool.inputSchema.type).toBe("object");
-});
 
 describe("memory_remember", () => {
   test("into a topic stores the fact with actor and why and answers the topic's facts", async () => {

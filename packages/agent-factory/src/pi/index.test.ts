@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";
 import { BRAINSTORM_DIFF } from "./brainstorm-session.ts";
 import { brainstormSession, brainstormStore, markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
@@ -17,7 +17,6 @@ import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "./tool.ts";
 import { CODER_REQUEST_LINE } from "../agents/prompts.ts";
 import { until } from "../task/core-test-kit.ts";
-import { modelsCommand } from "../base/models.ts";
 import type { Settings } from "../answers.ts";
 import type { Draft, TaskAgents } from "../task/state.ts";
 import { restoreEnv, TASK_AGENTS } from "../task/core-test-kit.ts";
@@ -32,9 +31,6 @@ beforeAll(() => {
 afterAll(() => noticeLooks.mockRestore());
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
 process.env.GIT_CONFIG_SYSTEM = "/dev/null";
-
-// Pi's command context must fit what modelsCommand takes (compile-time check for index.ts).
-const _piContextFits: (ctx: ExtensionCommandContext) => Promise<void> = (ctx) => modelsCommand("", ctx);
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-index-test-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -84,7 +80,7 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
   const sent: { message: any; options: any }[] = [];
   const notes: string[] = [];
   const statuses: [string, string | undefined][] = [];
-  const flags = { idle: true, pending: false, aborts: 0 };
+  const flags = { idle: true, aborts: 0 };
   const toolDefs = new Map<string, { name: string; execute: (...args: unknown[]) => Promise<any>; exposure?: string }>();
   const pi = {
     registerMessageRenderer: () => undefined,
@@ -106,7 +102,7 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
     abort: () => {
       flags.aborts += 1;
     },
-    hasPendingMessages: () => flags.pending,
+    hasPendingMessages: () => false,
     ui: {
       setStatus: (key: string, text: string | undefined) => statuses.push([key, text]),
       notify: (text: string, level: string) => notes.push(`${level}: ${text}`),
@@ -227,35 +223,23 @@ describe("the factory tool's visibility", () => {
   });
   afterEach(() => restoreEnv(savedToolEnv));
 
-  test("a supervisor session hides the tool until the user asks for the factory", async () => {
+  /** A skill call as a sender that expands it itself sends it. */
+  const expandedSkill = (name: string) => `<skill name="${name}" location="/lib/${name}/SKILL.md">\nReferences are relative to /lib/${name}.\n\nText\n</skill>\n\ngo on`;
+
+  test.each([
+    ["/skill:factory, not a question about waves", "how are my waves doing?", "/skill:factory"],
+    ["/skill:brainstorm, not another skill", "/skill:grilling", "/skill:brainstorm"],
+    ["an expanded factory skill, not another expanded one", expandedSkill("grilling"), expandedSkill("factory")],
+    ["an expanded brainstorm skill, not another expanded one", expandedSkill("grilling"), expandedSkill("brainstorm")],
+  ])("a supervisor session hides the tool until the user asks for the factory: %s", async (_case, otherInput, factoryRequest) => {
     const pi = session(repo);
     expect(pi.toolExposure("factory")).toBe("hidden");
     expect(pi.toolExposure("map_read")).toBe("hidden");
-    await pi.emit("input", { text: "how are my waves doing?" });
+    await pi.emit("input", { text: otherInput });
     expect(pi.toolExposure("factory")).toBe("hidden");
-    await pi.emit("input", { text: "/skill:factory" });
+    await pi.emit("input", { text: factoryRequest });
     expect(pi.toolExposure("factory")).toBe("direct");
     expect(pi.toolExposure("map_read")).toBe("direct");
-  });
-
-  test("/skill:brainstorm asks for the factory too; other skills do not", async () => {
-    const pi = session(repo);
-    await pi.emit("input", { text: "/skill:grilling" });
-    expect(pi.toolExposure("factory")).toBe("hidden");
-    await pi.emit("input", { text: "/skill:brainstorm" });
-    expect(pi.toolExposure("factory")).toBe("direct");
-  });
-
-  test("a skill call the sender already expanded asks for the factory like the typed one", async () => {
-    const block = (name: string) => `<skill name="${name}" location="/lib/${name}/SKILL.md">\nReferences are relative to /lib/${name}.\n\nText\n</skill>\n\ngo on`;
-    for (const name of ["factory", "brainstorm"]) {
-      const pi = session(repo);
-      await pi.emit("input", { text: block("grilling") });
-      expect(pi.toolExposure("factory")).toBe("hidden");
-      await pi.emit("input", { text: block(name) });
-      expect(pi.toolExposure("factory")).toBe("direct");
-      expect(pi.toolExposure("map_read")).toBe("direct");
-    }
   });
 
   test("a factory pi declares the tool from the start", () => {
@@ -263,14 +247,7 @@ describe("the factory tool's visibility", () => {
     expect(session(repo).toolExposure("factory")).toBe("direct");
   });
 
-  test("a session that becomes a task declares the supervisor's `map_read` again", async () => {
-    const byStart = session(addTaskWorktree());
-    expect(byStart.toolExposure("map_read")).toBe("hidden");
-    await byStart.start();
-    expect(byStart.toolExposure("map_read")).toBe("direct");
-  });
-
-  test("a session holding a task declares the tool from its session start; a start gives it", async () => {
+  test("a session holding a task declares the tool from its session start; a start gives it and the supervisor's `map_read`", async () => {
     const fromBranch = session(repo, [{ customType: "factory-task", data: {} }]);
     expect(fromBranch.toolExposure("factory")).toBe("hidden");
     await fromBranch.emit("session_start");
@@ -278,8 +255,10 @@ describe("the factory tool's visibility", () => {
 
     const byStart = session(addTaskWorktree());
     expect(byStart.toolExposure("factory")).toBe("hidden");
+    expect(byStart.toolExposure("map_read")).toBe("hidden");
     await byStart.start();
     expect(byStart.toolExposure("factory")).toBe("direct");
+    expect(byStart.toolExposure("map_read")).toBe("direct");
   });
 });
 

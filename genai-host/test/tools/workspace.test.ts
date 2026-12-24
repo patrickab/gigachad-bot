@@ -36,18 +36,14 @@ test("review_fix_merge passes brief, work left and changelog entry on for the ca
   expect(calls).toEqual([[TEST_SESSION, request], [TEST_SESSION, { ...request, newWorktree: true }]]);
 });
 
-test("hold_merge holds the merge of the calling thread", async () => {
-  const held: unknown[] = [];
-  const { callTool } = await start({ holdMerge: async (session) => void held.push(session) });
-  expect((await callTool("hold_merge")).text).toStartWith("The merge is on hold");
-  expect(held).toEqual([TEST_SESSION]);
-});
-
-test("resume_merge lifts the hold of the calling thread", async () => {
-  const resumed: unknown[] = [];
-  const { callTool } = await start({ resumeMerge: async (session) => void resumed.push(session) });
-  expect((await callTool("resume_merge")).text).toStartWith("The merge is no longer on hold");
-  expect(resumed).toEqual([TEST_SESSION]);
+test.each([
+  { tool: "hold_merge", action: "holdMerge", answer: "The merge is on hold" },
+  { tool: "resume_merge", action: "resumeMerge", answer: "The merge is no longer on hold" },
+])("$tool reaches $action for the calling thread", async ({ tool, action, answer }) => {
+  const sessions: unknown[] = [];
+  const { callTool } = await start({ [action]: async (session: unknown) => void sessions.push(session) });
+  expect((await callTool(tool)).text).toStartWith(answer);
+  expect(sessions).toEqual([TEST_SESSION]);
 });
 
 test("merge_now answers a refusal of the backend as an error", async () => {

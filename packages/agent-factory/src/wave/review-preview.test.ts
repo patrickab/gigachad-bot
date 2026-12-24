@@ -5,7 +5,7 @@ import type { ReviewPreview } from "../base/config.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import { isUiCheckDue, recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewDeps, type WavePreviewRequest } from "./review-preview.ts";
+import { recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewDeps, type WavePreviewRequest } from "./review-preview.ts";
 
 useCoreFixture();
 const server = Bun.serve({ port: 0, fetch: () => new Response("preview") });
@@ -71,18 +71,6 @@ function request({ repo, commit, declaration }: PreviewRepo, changed: string[]):
 
 const log = () => undefined;
 const readLog = ({ logs }: PreviewRepo, name: string) => readFileSync(join(logs, name), "utf8").trim().split("\n");
-
-describe("isUiCheckDue", () => {
-  const declaration = { start: ["true"], stop: ["true"], user_visible: ["src/frontend/**"], ready_timeout_s: 60 };
-  const cases: [string, ReviewPreview | undefined, string[], boolean][] = [
-    ["a changed path matches user_visible", declaration, ["src/backend/api.ts", "src/frontend/list.tsx"], true],
-    ["no changed path matches", declaration, ["src/backend/api.ts"], false],
-    ["no review_preview declared", undefined, ["src/frontend/list.tsx"], false],
-  ];
-  for (const [name, given, changed, isDue] of cases) {
-    test(name, () => expect(isUiCheckDue(given, changed)).toBe(isDue));
-  }
-});
 
 describe("withWavePreview", () => {
   test("a change outside the user-visible globs runs no preview and leases no pi-slot", async () => {

@@ -54,11 +54,6 @@ async function startWebTools(): Promise<TestToolServer> {
   return toolServer;
 }
 
-test("lists web_search and web_fetch", async () => {
-  const server = await startWebTools();
-  expect((await server.listTools()).map((tool) => tool.name).sort()).toEqual(["web_fetch", "web_search"]);
-});
-
 test("a search returns the provider's results as text", async () => {
   await writeConfig({ exaApiKey: "exa-secret-key", searchRouting: { providers: ["exa"], fallbackOn: ["transient"] } });
   stubNetwork(() => Response.json({

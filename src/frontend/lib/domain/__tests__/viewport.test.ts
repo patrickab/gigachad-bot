@@ -7,23 +7,15 @@ const viewport: ViewportSize = { width: 800, height: 600 }
 
 
 describe("InfiniteViewport", () => {
-  it("keeps the viewport center fixed for a center-anchored nested zoom", () => {
+  it.each([
+    ["the viewport center", "viewport-center", { x: viewport.width / 2, y: viewport.height / 2 }],
+    ["the world point under the cursor", "cursor", { x: 120, y: 440 }],
+  ] as const)("keeps %s fixed for a zoom anchored at the %s", (_name, anchor, point) => {
     const camera: InfiniteViewportCamera = { scale: 0.5, centerX: 240, centerY: -80 }
-    const before = screenToWorld({ x: viewport.width / 2, y: viewport.height / 2 }, camera, viewport)
-    const next = zoomCamera(camera, 1.5, viewport, "viewport-center")
+    const before = screenToWorld(point, camera, viewport)
+    const next = zoomCamera(camera, 1.5, viewport, anchor, point)
 
-    const after = screenToWorld({ x: viewport.width / 2, y: viewport.height / 2 }, next, viewport)
-    expect(after.x).toBeCloseTo(before.x)
-    expect(after.y).toBeCloseTo(before.y)
-  })
-
-  it("keeps the world point under the cursor fixed for root zoom", () => {
-    const camera: InfiniteViewportCamera = { scale: 0.5, centerX: 240, centerY: -80 }
-    const cursor = { x: 120, y: 440 }
-    const before = screenToWorld(cursor, camera, viewport)
-    const next = zoomCamera(camera, 1.5, viewport, "cursor", cursor)
-
-    const after = screenToWorld(cursor, next, viewport)
+    const after = screenToWorld(point, next, viewport)
     expect(after.x).toBeCloseTo(before.x)
     expect(after.y).toBeCloseTo(before.y)
   })

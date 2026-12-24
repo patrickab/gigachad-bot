@@ -8,7 +8,7 @@ Consumes:
 - `details.card` of a factory notice or `factory` tool result, card contract version 1
 
 Provides:
-- A typed card, or null when there is none of version 1
+- A typed card, or null when there is none of version 1, its kind is not listed here (the factory's `brainstorm` is not) or it has no title
 - A card's rows split into contract changes and remaining rows
 - The wave whose orchestrator a card asks to be answered
 - The keys of all notices in a transcript that carry a card

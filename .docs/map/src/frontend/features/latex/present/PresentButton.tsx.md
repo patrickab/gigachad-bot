@@ -9,7 +9,7 @@ Provides:
 - A fresh sync channel per presentation, so two talks do not move each other's slides
 
 Facts:
-- The channel name avoids crypto.randomUUID because that exists only in secure contexts
+- The channel name comes from Math.random, although the root layout supplies crypto.randomUUID where an insecure context lacks it
 - A blocked popup shows only as a red button
 
 ## Directory
