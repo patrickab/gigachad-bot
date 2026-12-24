@@ -7,6 +7,7 @@
  *   A released one stays on disk, so a second release answers the same
  * - Every release but the one after a landing first commits the worktree's open work onto the branch (a snapshot
  *   commit: also mid rebase nothing is lost), then unpins the slot; the branch goes only when the target holds it all
+ * - No release while an agent's turn runs in the worktree (`requireNoTurn` of `workspace-turns.ts`): it fails as `busy`
  * - A released record keeps `landed` when it landed; `listWorkspaces` leaves out both, they hold no worktree
  * - `commitMessage` is what the user agreed to for the landing (`workspace-land.ts` commits it); it never changes while
  *   the workspace lands
@@ -30,6 +31,7 @@ import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
+import { requireNoTurn } from "./workspace-turns.ts";
 
 export type FullRun = NonNullable<WorkspaceView["fullRun"]>;
 
@@ -112,6 +114,11 @@ export async function listWorkspaces(filter: { repo?: string; owner?: string } =
     !isEnded(record) && (filter.repo === undefined || record.repo === filter.repo) && (filter.owner === undefined || record.owner === filter.owner);
   const records = (await readAllRecords()).filter(isListed);
   return records.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** The workspaces whose folder is not freed: the listed ones and a landed one until its release. */
+export async function listFolderHolders(): Promise<WorkspaceRecord[]> {
+  return (await readAllRecords()).filter((record) => record.path !== null);
 }
 
 /** `act` on the record `id` (exact), read under its lock that is held until `act` ends; `save` writes a changed record. */
@@ -276,13 +283,15 @@ async function continuedBranch(earlier: WorkspaceRecord | null, fresh: { branch:
 
 /**
  * Frees the workspace's slot; its open work committed onto its branch first unless it landed. The branch stays while
- * it holds commits its target lacks. Idempotent; refused while it lands. Under the record's lock: no land starts meanwhile.
+ * it holds commits its target lacks. Idempotent; refused while it lands, `busy` while an agent's turn runs in it.
+ * Under the record's lock: no land and no turn starts meanwhile.
  */
 export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
   const { id: exactId } = await findWorkspace(id);
   return withWorkspace(exactId, async (record, save) => {
     if (record.state === "landing") throw new FactoryError("refused", `workspace ${short(record.id)} is landing: release it once the land ended (tasks.wait)`);
     if (record.path === null) return record;
+    await requireNoTurn(record.id);
     if (record.state !== "landed") await commitOpenWork(record.repo, record.path, record.branch);
     await unpinSlot(slotOwner(record.id));
     const releasedTip = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}`]);

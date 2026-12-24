@@ -67,6 +67,7 @@ class FakeFactory:
         self.fresh_folder = worktree.parent / "fresh"
         self.open_refusal: FactoryCallError | None = None
         self.is_workspace_known = True
+        self.release_refusals: list[FactoryCallError] = []  # one per call, before it succeeds
         self.conflict: dict[str, Any] | None = None
         self.view: dict[str, Any] = {
             "id": WORKSPACE_ID,
@@ -114,6 +115,8 @@ class FakeFactory:
         elif action == "workspaces.sync":
             return {"merged": 1, "base": "abd", "conflict": self.conflict, "reinstalled": []}
         elif action == "workspaces.release":
+            if self.release_refusals:
+                raise self.release_refusals.pop(0)
             self.end("released")
         elif action == "workspaces.land":
             self.view["state"] = "landing"
@@ -131,6 +134,8 @@ class FakeEngine:
         self.injected: list[str] = []
         self.inject_failure: Exception | None = None
         self.status: engine.ThreadStatus = "idle"
+        self.running_threads: set[str] = set()  # besides all of them with `status`
+        self.interrupted: list[str] = []
         self.worktree = True
         self.create_failure: Exception | None = None
         self.move_failure: Exception | None = None
@@ -151,7 +156,12 @@ class FakeEngine:
         return _summary(thread_id, str(cwd))
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
-        return _summary(thread_id, self.cwd_by_thread[thread_id], self.status)
+        status = "running" if thread_id in self.running_threads else self.status
+        return _summary(thread_id, self.cwd_by_thread[thread_id], status)
+
+    async def interrupt(self, thread_id: str) -> None:
+        self.interrupted.append(thread_id)
+        self.running_threads.remove(thread_id)
 
     async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
         fork_id = f"{thread_id}-fork"
@@ -248,6 +258,7 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "resolve",
         "create_thread",
         "get_thread",
+        "interrupt",
         "fork",
         "require_move",
         "list_sessions",
@@ -982,6 +993,45 @@ def test_archive_and_delete_of_the_starting_thread_release_its_workspace(client,
     assert response.status_code == 204
     assert "workspaces.release" in factory.actions()
     assert preview.forgotten == [WORKSPACE_ID]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])
+def test_archive_and_delete_are_refused_while_a_fork_works_in_the_workspace(
+    client, folders, fake_engine, factory, method, path, body
+):
+    thread_id = _start(client, folders)
+    fork_id = client.post(f"/api/threads/{thread_id}/fork", json={"checkpointId": "cp-1"}).json()["threadId"]
+    fake_engine.running_threads = {thread_id, fork_id}
+
+    refused = client.request(method, f"/api/threads/{thread_id}{path}", json=body)
+    released_while_working = "workspaces.release" in factory.actions()
+    interrupted_while_working = list(fake_engine.interrupted)
+    fake_engine.running_threads = set()
+
+    assert (refused.status_code, released_while_working, interrupted_while_working) == (409, False, [])
+    assert "an untitled session" in refused.json()["detail"]
+    assert client.request(method, f"/api/threads/{thread_id}{path}", json=body).status_code == 204
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])
+def test_archive_and_delete_interrupt_the_starting_threads_turn_before_the_release(
+    client, folders, fake_engine, factory, monkeypatch, method, path, body
+):
+    thread_id = _start(client, folders)
+    fake_engine.running_threads = {thread_id}
+    factory.release_refusals = [FactoryCallError("busy", "the turn's lock is still held")]
+    releases_at_interrupt = []
+
+    async def interrupt(interrupted_id: str) -> None:
+        releases_at_interrupt.append(factory.actions().count("workspaces.release"))
+        await fake_engine.interrupt(interrupted_id)
+
+    monkeypatch.setattr(engine, "interrupt", interrupt)
+    response = client.request(method, f"/api/threads/{thread_id}{path}", json=body)
+
+    assert response.status_code == 204, response.text
+    assert (fake_engine.interrupted, releases_at_interrupt) == ([thread_id], [0])
+    assert factory.view["state"] == "released"
 
 
 @pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])

@@ -1,15 +1,18 @@
 /**
- * The hooks of a session in a workspace, called in Pi's order against a throwaway repo: the turn lock and what the
- * end of a step hands the agent.
+ * The hooks of a session in a workspace, called in Pi's order against a throwaway repo: the turn lock, how it and a
+ * landing or release keep each other out, and what the end of a step hands the agent.
  */
-import { expect, test } from "bun:test";
-import { existsSync, writeFileSync } from "node:fs";
+import { expect, mock, test } from "bun:test";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { syncDependents } from "../workspace/sync-dependents.ts";
+import { landWorkspace } from "../workspace/workspace-land.ts";
+import { isTurnRunning } from "../workspace/workspace-turns.ts";
+import { findWorkspace, updateWorkspace } from "../workspace/workspaces.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
 useCoreFixture();
@@ -17,10 +20,11 @@ useCoreFixture();
 const contextIn = (cwd: string) => ({ cwd, sessionManager: { getSessionId: () => "session" } }) as unknown as ExtensionContext;
 const stepEnd = { type: "turn_end", outcome: "completed", entries: [], toolResults: [] } as unknown as TurnEndEvent;
 
-async function openWorkspace(): Promise<{ repo: string; path: string }> {
+async function openWorkspace(): Promise<{ repo: string; id: string; path: string }> {
   const repo = makeRepo();
   await registerRepo(repo);
-  return { repo, path: (await callAction("workspaces.open", { repo, title: "work" })).path! };
+  const { id, path } = await callAction("workspaces.open", { repo, title: "work" });
+  return { repo, id, path: path! };
 }
 
 function commitTo(repo: string, file: string, text: string): void {
@@ -60,6 +64,55 @@ test("a conflict at the last step carries the run on", async () => {
   await session.rest();
 
   expect(result).toMatchObject({ continue: true, entries: [{ type: "custom_message", display: true }] });
+});
+
+test.each(["workspaces.land", "workspaces.release"] as const)("%s is busy and changes nothing while a turn runs, and works once it rests", async (action) => {
+  const { id, path } = await openWorkspace();
+  await callAction("workspaces.commitMessage", { id, message: "edit a" });
+  const session = createWorkspaceSession();
+  await session.agentStart(contextIn(path));
+  writeFileSync(join(path, "a.txt"), "uncommitted\n");
+  const tip = git(path, "rev-parse", "HEAD");
+
+  await expect(callAction(action, { id })).rejects.toMatchObject({ code: "busy" });
+
+  expect(await findWorkspace(id)).toMatchObject({ state: "open", path });
+  expect(readFileSync(join(path, "a.txt"), "utf8")).toBe("uncommitted\n");
+  expect(git(path, "rev-parse", "HEAD")).toBe(tip);
+
+  await session.rest();
+  await callAction(action, { id });
+  await until(async () => (await findWorkspace(id)).path === null, 60_000);
+  expect((await findWorkspace(id)).state).toBe(action === "workspaces.land" ? "landed" : "released");
+}, 90_000);
+
+test.each(["landing", "landed"] as const)("a run that starts in a %s workspace whose folder is not freed is ended and holds no turn lock", async (state) => {
+  const { id, path } = await openWorkspace();
+  await updateWorkspace(id, (record) => ({ ...record, state }));
+  const abort = mock();
+
+  await createWorkspaceSession().agentStart({ ...contextIn(path), abort });
+
+  expect(abort).toHaveBeenCalledTimes(1);
+  expect(await isTurnRunning(id, null)).toBe(false);
+});
+
+test("after a landing that failed a run starts normally", async () => {
+  const { id, path } = await openWorkspace();
+  const abort = mock();
+  const ctx = { ...contextIn(path), abort };
+  const session = createWorkspaceSession();
+  await updateWorkspace(id, (record) => ({ ...record, state: "landing" }));
+  await session.agentStart(ctx);
+  await landWorkspace(id, process.env);
+  expect((await findWorkspace(id)).lastLand).toMatchObject({ ok: false, reason: "empty" });
+  abort.mockClear();
+
+  await session.agentStart(ctx);
+
+  expect(abort).not.toHaveBeenCalled();
+  expect(await isTurnRunning(id, null)).toBe(true);
+  await session.rest();
 });
 
 test("a session outside every workspace has no turn to hold", async () => {

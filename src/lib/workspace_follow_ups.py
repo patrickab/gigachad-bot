@@ -3,9 +3,11 @@
 - Review (`review`): watch it, then hand its result to the thread's agent with what to do next
   - Changes requested: fix and review again or, after `MAX_REVIEWS`, leave the decision to the user
   - Approved: fix what is left. The merge follows once that turn completed, unless the agent held it for the user (`hold_merge`)
-- Merge (`fix`): a scheduled one lands once its turn completed and the thread is idle. Watch the landing; one that
-  failed on gates or a conflict goes to the agent with its detail unchanged, and the landing starts again once that turn
-  completed and the thread is idle, at most `MAX_FIX_ATTEMPTS` times
+- Merge (`fix`): a pending one lands once the turn it waits for, if any, completed and every session bound to the worktree
+  is idle (contract central-worktree-rule). Watch the landing; one that failed on gates or a conflict goes to the agent
+  with its detail unchanged, and the landing starts again under the same conditions, at most `MAX_FIX_ATTEMPTS` times
+  - Until then it stays pending, also while the engine does not answer or the factory answers `busy`
+  - Only the asking thread's own turn calls it off by its end; how another session's turn ends does not matter
   - After a conflict the target is merged into the worktree first, so the agent finds the markers
   - After the last attempt, or a fix turn that did not complete, the user is told what still fails
   - Every other failure ends it: the workspace's `last_land` shows it, and a notice when the agent was to be woken after it
@@ -63,7 +65,7 @@ from lib import engine, factory_cli, thread_workspaces
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.factory_preview import PreviewError
 from lib.git import git_ok, git_text
-from lib.thread_workspaces import MAX_REVIEWS, WorkspaceEnded
+from lib.thread_workspaces import FACTORY_BUSY, MAX_REVIEWS, WorkspaceEnded
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed
 
 if TYPE_CHECKING:
@@ -89,7 +91,6 @@ PARK_AFTER = timedelta(hours=1)
 # One per round while nothing is opened: the factory reports a landing before it frees the landed workspace's slot.
 MAX_WAKE_TRIES = 15
 MOVE_FAILURE_TRIES = 5  # each such try opened a real worktree, so only three of them
-_FACTORY_BUSY = "busy"
 CONFLICT_ONLY = (
     "The user did not write: this is only about the conflict. Keep what both sides intended, run the checks for the files you "
     "resolved, commit, then end your turn with one short line. Start no other work, and leave open questions to the user open. "
@@ -316,9 +317,12 @@ async def _is_idle(thread_id: str) -> bool:
 
 
 async def _turn_outcome(thread_id: str, follow_up: PendingFollowUp) -> engine.TurnOutcome | None:
-    """How the turn the follow-up waits for ended; None while it may still end, also while the engine is down."""
+    """How the turn the follow-up waits for ended; None while it may still end, also while the engine is down.
+
+    One that waits for no turn goes on as after a completed one.
+    """
     if follow_up.turn is None:
-        raise ValueError(f"The follow-up of thread {thread_id} waits for no turn")
+        return engine.TurnOutcome(status="completed")
     try:
         return await engine.turn_outcome(thread_id, follow_up.turn)
     except engine.EngineUnavailable:
@@ -419,7 +423,7 @@ async def _advance_planned_turn(pool: ConnectionPool, thread_id: str, follow_up:
 
 def _tries_used_by(exc: Exception) -> int:
     """How many of the `MAX_WAKE_TRIES` the failure uses up: all when trying again cannot help."""
-    if isinstance(exc, _NotInRepositoryYet) or getattr(exc, "code", None) == _FACTORY_BUSY:
+    if isinstance(exc, _NotInRepositoryYet) or getattr(exc, "code", None) == FACTORY_BUSY:
         return 1
     # genai-host restarting under the move, for one: the workspace opened for it was released, and the next try opens another.
     return MOVE_FAILURE_TRIES if isinstance(exc, engine.EngineUnavailable) else MAX_WAKE_TRIES
@@ -490,7 +494,7 @@ async def _merge_target_in(
 async def _act_on_turn_end(
     pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp, outcome: engine.TurnOutcome
 ) -> None:
-    """Land once the turn that fixed or scheduled the merge completed and the thread is idle; any other end calls it off."""
+    """Land once the turn that fixed or scheduled the merge completed and no session works; any other end calls it off."""
     if outcome.status != "completed" and follow_up.is_scheduled_merge:
         await thread_workspaces.tell(pool, thread_id, f"The merge was called off: the agent's turn ended {outcome.status}.")
         await thread_workspaces.end_follow_up(pool, thread_id)
@@ -499,18 +503,18 @@ async def _act_on_turn_end(
         why = f"The agent's fix of the failed merge ended {outcome.status}, so the merge is not tried again."
         await _give_up_fix(pool, thread_id, why)
         return
-    if await _is_idle(thread_id):
+    # Asked without the folder's lock first: a merge that waits long neither holds messages back nor reads the workspace.
+    if await thread_workspaces.are_sessions_idle(pool, thread_id):
         await _start_landing(pool, thread_id, follow_up)
 
 
 async def _start_landing(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
-    """Start the landing unless a message had it wait for another turn since; the user is told when the factory refuses it."""
-    if not await thread_workspaces.move_follow_up(pool, thread_id, "waiting", "starting", waited_for=follow_up.turn):
-        return
+    """Start the landing unless it has to wait on (`try_landing`); the user is told when the factory refuses it."""
     try:
         workspace = await thread_workspaces.workspace_of(pool, thread_id)
+        # Reading an ended workspace already ended its follow-up.
         if workspace is not None and not workspace.is_ended:
-            await thread_workspaces.start_landing(pool, thread_id)
+            await thread_workspaces.try_landing(pool, thread_id, follow_up)
     except _FACTORY_FAILURES as exc:
         await thread_workspaces.tell(pool, thread_id, f"The merge did not start: {exc}")
         await thread_workspaces.end_follow_up(pool, thread_id)

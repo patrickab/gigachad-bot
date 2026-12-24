@@ -19,6 +19,9 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A long-lived worktree an outside agent edits itself (below) |
+| **central branch** | Forks from a target, collects work, is kept up with the target and merges back: a plan, a wave and a workspace each have one |
+| **central worktree** | The folder where a central branch is checked out; a workspace's `path`, shared by all sessions working in it |
+| **task worktree** | One coder's own copy; it merges into the central branch |
 | **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
 ## Invariants every step keeps
@@ -27,6 +30,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed or an agent asks
+- A central worktree is never merged or deleted while an agent works in it. Plans and waves keep this by design: each of their agents works in a pi-slot of its own, at a detached commit or on a task branch, never in the folder of the plan's or wave's branch
 - Interrupted work is retried once, then goes to the supervisor
 
 ## Lifecycles
@@ -74,6 +78,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinne
 - `open {repo, title, owner?, target?}`: `owner` an opaque handle; `target` (of `targets {repo}`) the default branch, else landings stay local: no push, `after_land`, fix task
 - Synced as above by the Pi extension; `targetMoved`: others moved a branch. `sync`: the host's call at a turn boundary. Markers set state `conflict`. A changed lockfile reinstalls
 - `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
+- `land` and `release` answer `busy` and change nothing while a session's turn runs in the worktree, the caller's own included. From `landing` until the folder is freed the Pi extension ends every run that starts there; after a failed landing turns begin again
 - Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
 - `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
 - `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended

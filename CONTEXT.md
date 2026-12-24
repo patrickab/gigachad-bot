@@ -25,3 +25,17 @@ _Avoid_: chat (as the umbrella term)
 A session with a Pi coding agent.
 _Avoid_: OMP session, omp tab
 
+### Branches and worktrees
+
+**Central branch**:
+A branch that forks from a target branch, collects work, is kept up with the target and merges back into it. A plan, a wave and a code session with its own workspace each have one.
+_Avoid_: feature branch, session branch
+
+**Central worktree**:
+The folder where a central branch is checked out. A code session shares its central worktree with its forks and side questions; it is never merged or deleted while an agent works in it.
+_Avoid_: main checkout (the repository's own folder)
+
+**Task worktree**:
+One coder's own copy of the repository for one factory task. It merges into the central branch.
+_Avoid_: central worktree
+

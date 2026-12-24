@@ -236,7 +236,7 @@ async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> St
 
 @router.post("/threads/{thread_id}/workspace/merge", status_code=204)
 async def post_workspace_merge(thread_id: str, body: WorkspaceMergeBody | None = None) -> None:
-    """Merge the workspace without review and gates once the agent's running turn ended."""
+    """Merge the workspace without review and gates once the agent's running turn ended and every session bound to it is idle."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.merge_now(get_postgres_pool(), thread_id)
         await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog if body else "")

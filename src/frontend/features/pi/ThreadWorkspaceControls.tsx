@@ -7,6 +7,8 @@
 //   runs, while a follow-up is pending or once the workspace ended (`landed`, `released`)
 // - A pending follow-up (`follow_up`, contract workspace-follow-ups: the backend goes on by itself) is named in the label and the
 //   details, the fix of a failed merge with its attempt
+// - The details list the sessions a pending merge waits for (`waits_for`, contract central-worktree-rule); an empty list does not mean
+//   that none works, as the engine may not have answered
 // - The review is started by the thread's agent (its tool `review_fix_merge`), so the popover closes and the chat shows what follows; the backend
 //   hands the findings to the agent
 // - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
@@ -32,6 +34,8 @@ import { useAgentWindow } from "./agentWindow"
 
 type WorkspaceAction = "review" | "merge"
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>
+type FollowUp = NonNullable<ThreadWorkspace["follow_up"]>
+type WorkingSession = FollowUp["waits_for"][number]
 
 const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
   review: reviewThreadWorkspace,
@@ -163,7 +167,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
       align="center"
       panelClassName="w-max max-w-[min(90vw,24rem)] max-h-[min(70vh,32rem)] overflow-y-auto p-3"
     >
-      <WorkspaceDetails workspace={workspace} refusal={shownRefusal} onRename={rename} />
+      <WorkspaceDetails threadId={threadId} workspace={workspace} refusal={shownRefusal} onRename={rename} />
       {workspace.full_run && <FullRunDetails fullRun={workspace.full_run} onFixTaskOpened={popover.close} />}
       {(!isEnded || offeredActions(workspace).length > 0) && <div className="mt-3 flex items-center gap-1 border-t border-divider pt-2">
         {!isEnded && <button type="button" onClick={showDiff} className={ACTION_BUTTON_CLASS}>Diff</button>}
@@ -177,8 +181,15 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
   )
 }
 
-/** Everything the owner may need: branch and target, how far behind, the conflict, the review, the last landing, a refusal. */
-function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadWorkspace; refusal: Refusal | null; onRename: (branch: string) => void }) {
+interface WorkspaceDetailsProps {
+  threadId: string
+  workspace: ThreadWorkspace
+  refusal: Refusal | null
+  onRename: (branch: string) => void
+}
+
+/** Everything the owner may need: branch and target, how far behind, the conflict, what a pending merge waits for, the review, the last landing, a refusal. */
+function WorkspaceDetails({ threadId, workspace, refusal, onRename }: WorkspaceDetailsProps) {
   const { conflict, review, follow_up: followUp, last_land: lastLanding } = workspace
   const isEnded = workspace.state === "landed" || workspace.state === "released"
   const isRenamable = workspace.state === "open" || workspace.state === "conflict"
@@ -197,8 +208,7 @@ function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadW
           {conflict.files.map((file) => <li key={file} className="break-all">{file}</li>)}
         </ul>
       </div>}
-      {followUp?.kind === "merge" && <p>The merge starts once the agent&apos;s turn ends; a message to the agent delays it until it answered, and it holds the merge if you object.</p>}
-      {followUp?.kind === "fix" && <p>The agent is fixing the failed merge (attempt {followUp.attempt} of {MAX_FIX_ATTEMPTS}); the merge is tried again by itself.</p>}
+      {followUp && <FollowUpDetails followUp={followUp} threadId={threadId} />}
       {review?.state === "running" && <p>Review running…</p>}
       {review?.state === "done" && <div>
         <p className="text-ink">Review: {review.verdict === "approve" ? "approved" : "changes requested"}</p>
@@ -214,6 +224,33 @@ function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadW
       </div>}
     </div>
   )
+}
+
+/** What the backend does next by itself, and the sessions it waits for as far as they are known. */
+function FollowUpDetails({ followUp, threadId }: { followUp: FollowUp; threadId: string }) {
+  const isWaitingForSessions = followUp.waits_for.length > 0
+  const sessions = isWaitingForSessions && <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink">
+    {followUp.waits_for.map((session) => <li key={session.thread_id} className="break-words">{workingSessionName(session, threadId)}</li>)}
+  </ul>
+  if (followUp.kind === "fix") return (
+    <div>
+      <p>The agent is fixing the failed merge (attempt {followUp.attempt} of {MAX_FIX_ATTEMPTS}); the merge is tried again by itself{isWaitingForSessions ? " once these sessions are idle:" : "."}</p>
+      {sessions}
+    </div>
+  )
+  if (!isWaitingForSessions) return <p>The merge starts once the agent&apos;s turn ends; a message to the agent delays it until it answered, and it holds the merge if you object.</p>
+  return (
+    <div>
+      <p>The merge waits and starts by itself once these sessions are idle:</p>
+      {sessions}
+      <p className="mt-1">A message to the agent delays it until it answered, and it holds the merge if you object.</p>
+    </div>
+  )
+}
+
+function workingSessionName(session: WorkingSession, shownThreadId: string): string {
+  const name = session.thread_id === shownThreadId ? "This session" : session.title || "Untitled session"
+  return session.is_side_question ? `${name} (side question)` : name
 }
 
 /** The full gates on the merged commit: their state, what failed and the task that repairs it. */

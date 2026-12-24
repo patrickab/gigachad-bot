@@ -538,10 +538,12 @@ thread-workspaces).
   - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
     - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
     - A conflict still stops it. The full run after the merge is the only check
-  - **No merge starts under a running turn**, because a landing deletes the folder the agent works in. A message by the user
-    before it starts delays it until the agent answered. The agent holds it (`hold_merge`) when the user objects or asks for
+  - **No merge starts while a session works in the worktree**, Merge now included: it waits, names the sessions it waits for
+    (the thread, its forks and side questions) and starts by itself once all are idle
+    ([why and how](architecture.md#workspaces)). The agent holds it (`hold_merge`) when the user objects or asks for
     a change, also while the review runs or a failed merge is fixed. `resume_merge` lifts a hold while the review runs. Stopping the answer calls
-    off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge
+    off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge. How the turn of a
+    fork or side question ends calls nothing off
     - While the merge starts or runs a message is refused: send it again once the merge ended
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told
@@ -564,8 +566,8 @@ thread-workspaces).
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
   - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
     `btw`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
-- **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for, or parking, which
-  keeps its work on its branch
+- **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for (refused while
+  a fork or side question works in it), or parking, which keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the
   workspace forks from it and merges back into it, also for every later message
   - Offered are local branches with a `factory.yaml`, without those running tasks and workspaces hold

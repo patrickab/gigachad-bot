@@ -67,7 +67,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree started from the branch picked in the composer. New commits of that branch are merged into it while you work.
 3. Watch the run: tool calls, subagents, the agent's browser, its factory waves.
 4. Look at the diff and the live preview, which reloads as the agent edits.
-5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. A message before that delays the merge, and an objection stops it. **Merge now** skips review and tests.
+5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. An objection before that stops the merge. **Merge now** skips review and tests. Either merge waits while the thread, a fork or a side question still works in the worktree, names the sessions it waits for, and then starts by itself.
 6. Keep writing in the same thread after the merge: it goes on in a fresh workspace.
 
 - While the agent runs you can steer it, hold a follow-up until the turn ends, or interrupt.

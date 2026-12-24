@@ -2376,7 +2376,8 @@ export interface paths {
          * Delete Thread
          * @description Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete.
          *
-         *     - Deleting the thread a workspace was opened for releases it first; a refused release fails the delete
+         *     - Deleting the thread a workspace was opened for ends its turn and releases the workspace first; a refused release, as
+         *       while a fork or side question works in it (409), fails the delete
          */
         delete: operations["delete_thread_api_threads__thread_id__delete"];
         options?: never;
@@ -2571,7 +2572,8 @@ export interface paths {
          * Post Archive
          * @description A read-only import keeps its archived state in its record, every other thread in the engine.
          *
-         *     - Archiving the thread a workspace was opened for releases it first; a refused release fails the archive
+         *     - Archiving the thread a workspace was opened for ends its turn and releases the workspace first; a refused release,
+         *       as while a fork or side question works in it (409), fails the archive
          */
         post: operations["post_archive_api_threads__thread_id__archive_post"];
         delete?: never;
@@ -2606,7 +2608,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Command */
+        /**
+         * Post Command
+         * @description Run the harness command; 409 in an ended workspace and while its merge starts or runs, as the command can start a turn.
+         */
         post: operations["post_command_api_threads__thread_id__command_post"];
         delete?: never;
         options?: never;
@@ -3148,7 +3153,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Merge
-         * @description Merge the workspace without review and gates once the agent's running turn ended.
+         * @description Merge the workspace without review and gates once the agent's running turn ended and every session bound to it is idle.
          */
         post: operations["post_workspace_merge_api_internal_tools_threads__thread_id__workspace_merge_post"];
         delete?: never;
@@ -4463,7 +4468,11 @@ export interface components {
         };
         /**
          * FollowUp
-         * @description What the backend does next by itself: `merge` once the agent's turn ended, or `fix` a failed landing (`attempt` 1 or 2).
+         * @description What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing.
+         *
+         *     - `attempt`: 1 or 2 for a fix
+         *     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
+         *       `with_working_sessions` for the UI only
          */
         FollowUp: {
             /**
@@ -4473,6 +4482,8 @@ export interface components {
             kind: "merge" | "fix";
             /** Attempt */
             attempt: number | null;
+            /** Waits For */
+            waits_for: components["schemas"]["WorkingSession"][];
         };
         /** ForkBody */
         ForkBody: {
@@ -6318,6 +6329,18 @@ export interface components {
             title: string;
             /** Html */
             html: string;
+        };
+        /**
+         * WorkingSession
+         * @description A session bound to the workspace that runs a turn, or waits in one for an answer.
+         */
+        WorkingSession: {
+            /** Thread Id */
+            thread_id: string;
+            /** Title */
+            title: string | null;
+            /** Is Side Question */
+            is_side_question: boolean;
         };
         /**
          * WorkspaceConflict

@@ -40,7 +40,7 @@ import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-st
 import { commitSubjects } from "../wave/wave-fixes.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
-import { lastEndedWave, planSpecifications, primaryRepo, syncCentral, syncConflictText, syncMoveError, tipOf, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
+import { lastEndedWave, manualTargetMergeText, planSpecifications, primaryRepo, syncCentral, syncConflictText, syncMoveError, tipOf, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { appendOwnerNotes } from "./owner-notes.ts";
 
@@ -68,7 +68,7 @@ export interface LandingCaller {
 /**
  * Lands the central branch into the plan's target branch with the waves' landing (`mergeTask`): its tip proven green
  * first (`baseProof`). A central branch holding the target fast-forwards it; one behind gets the target merged in, which
- * the merge gates then run on. Then removes the waves' review worktrees.
+ * the merge gates then run on.
  */
 export async function finishPlan(plan: string, caller: LandingCaller): Promise<PlanLanding> {
   // Waves of one plan ending together each call plans.finish from their own runner: one landing at a time, across processes.
@@ -251,7 +251,7 @@ async function worktreeChangesFix(plan: PlanState, slot: FixSlot, resetMove: Com
   await git(runCommand, plan.worktree, ["reset", "-q", "--hard"]);
   const resynced = await syncCentral(plan);
   const isSynced = resynced.conflicts.length === 0 && resynced.resetMove === null;
-  if (!isSynced) throw new FactoryError("failed", `plans.finish: ${plan.branch} did not sync with ${plan.target} after its worktree's changes were kept under ${ref}; merge ${plan.target} into ${plan.branch} by hand`);
+  if (!isSynced) throw new FactoryError("failed", `plans.finish: ${plan.branch} did not sync with ${plan.target} after its worktree's changes were kept under ${ref}; ${manualTargetMergeText(plan)}`);
   return worktreeConflictFix(plan, resynced.tip, kept, ref, files);
 }
 

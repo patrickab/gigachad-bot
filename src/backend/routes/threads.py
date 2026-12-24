@@ -22,8 +22,9 @@
 - Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
   that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); send, `!` and
-  commands answer 409 in an ended workspace; forks and side questions are bound to the parent's workspace; archive and
-  delete of the opener release it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads
+  commands answer 409 in an ended workspace, send and commands also while its merge starts or runs; forks and side
+  questions are bound to the parent's workspace; archive and delete of the opener release it, 409 naming the other
+  sessions that work in it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads
   without a workspace make no factory call
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
@@ -133,7 +134,7 @@ from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, StatusLine, ToolNotice
 from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceEnded, WorkspaceTargets
+from lib.thread_workspaces import OpenedWorkspace, SessionsAtWork, ThreadWorkspace, WorkspaceEnded, WorkspaceTargets
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -975,16 +976,22 @@ async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChan
     announce(thread_id)
 
 
+async def _release_opened_workspace(pool: ConnectionPool, thread_id: str) -> None:
+    with http_errors(((SessionsAtWork, WorkspaceEnded), 409, None)):
+        await factory_result(thread_workspaces.release_opened(pool, thread_id))
+
+
 @http_router.post("/{thread_id}/archive", status_code=204, dependencies=[changes_thread])
 async def post_archive(
     thread_id: OwnedThread, body: ArchiveBody, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
     """A read-only import keeps its archived state in its record, every other thread in the engine.
 
-    - Archiving the thread a workspace was opened for releases it first; a refused release fails the archive
+    - Archiving the thread a workspace was opened for ends its turn and releases the workspace first; a refused release,
+      as while a fork or side question works in it (409), fails the archive
     """
     if body.archived:
-        await factory_result(thread_workspaces.release_opened(pool, thread_id))
+        await _release_opened_workspace(pool, thread_id)
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
         await asyncio.to_thread(imports.set_archived, thread_id, body.archived)
@@ -999,9 +1006,10 @@ async def delete_thread(
 ) -> None:
     """Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete.
 
-    - Deleting the thread a workspace was opened for releases it first; a refused release fails the delete
+    - Deleting the thread a workspace was opened for ends its turn and releases the workspace first; a refused release, as
+      while a fork or side question works in it (409), fails the delete
     """
-    await factory_result(thread_workspaces.release_opened(pool, thread_id))
+    await _release_opened_workspace(pool, thread_id)
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
         await engine.delete_thread(thread_id)
@@ -1016,8 +1024,9 @@ async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]:
 
 @http_router.post("/{thread_id}/command", status_code=204, dependencies=[changes_thread])
 async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -> None:
-    await _running_workspace(pool, thread_id)
-    await engine.command(thread_id, body.name, body.args)
+    """Run the harness command; 409 in an ended workspace and while its merge starts or runs, as the command can start a turn."""
+    with http_errors((WorkspaceEnded, 409, None)):
+        await factory_result(thread_sends.run_command(pool, thread_id, body.name, body.args))
 
 
 @http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204, dependencies=[changes_thread])

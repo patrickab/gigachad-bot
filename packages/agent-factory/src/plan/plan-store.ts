@@ -198,9 +198,24 @@ export async function syncCentral(forked: ForkedBranch, sourceCommit?: string): 
   }
 }
 
-/** Why a sync's conflict stops its caller, and the merge by hand that resolves it. */
+/** Why a sync's conflict stops its caller, and the merge that resolves it. */
 export function syncConflictText(plan: PlanState, conflicts: readonly string[]): string {
-  return `merging ${plan.target} into the central branch ${plan.branch} conflicts on ${conflicts.join(", ")}; merge ${plan.target} into ${plan.branch} by hand in the plan's worktree ${plan.worktree}`;
+  return `merging ${plan.target} into the central branch ${plan.branch} conflicts on ${conflicts.join(", ")}; ${manualTargetMergeText(plan)}`;
+}
+
+/**
+ * How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or
+ * sync that runs meanwhile resets the plan's worktree and loses edits made there.
+ */
+export function manualTargetMergeText({ repo, branch, target, worktree }: PlanState): string {
+  return [
+    `merge ${target} into ${branch} in a temporary worktree, never by editing in the plan's worktree ${worktree}:`,
+    `\`git -C ${repo} worktree add --detach <temporary folder> ${branch}\`,`,
+    `there \`git merge ${target}\`, resolve the conflicts and commit,`,
+    `then \`git -C ${worktree} merge --ff-only <the merge commit>\``,
+    `(refused when ${branch} moved meanwhile: \`git merge ${branch}\` in the temporary worktree and try again),`,
+    `then \`git -C ${repo} worktree remove <temporary folder>\``,
+  ].join(" ");
 }
 
 /** The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. */

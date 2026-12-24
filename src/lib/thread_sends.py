@@ -1,6 +1,6 @@
-"""A user's message to an agent thread with everything gigachad does before its turn.
+"""A user's message or harness command to an agent thread with everything gigachad does before its turn.
 
-- Used by `POST /api/threads/{id}/send` (`backend.routes.threads`). What the backend itself has to say to an agent is no
+- Used by `POST /api/threads/{id}/send` and `/command` (`backend.routes.threads`). What the backend itself has to say to an agent is no
   user message: `engine.inject`
 - A thread in a factory workspace (`lib.thread_workspaces`): a landed one is replaced by a fresh one, and a note of
   that leads the text until one send with it succeeded; a released one goes on in a new one on its branch the same way,
@@ -8,9 +8,11 @@
   is synced with its target when the message starts a turn, and a conflict not told yet leads the text
   - No sync while the thread runs: a merge would change the folder under the running turn
   - A merge that is to follow by itself waits for the message's turn, and a note of how to hold it leads the text
-  - The folder's lock keeps the workspace from being parked under the send, which is refused when it does not get the lock
-  - While a merge starts or runs the send is refused (`MergeUnderway`)
+  - The folder's lock (`thread_workspaces.folder_for_turn`) keeps the workspace from being parked or merged under the send,
+    which is refused when it does not get the lock
+  - While a merge starts or runs the send is refused (`MergeUnderway`), asked again once it has the lock
   - After a landing it takes the place of the turn that would wake the agent for its planned work or report
+- A harness command can start a turn, so it runs under the same lock and refusals; an ended workspace refuses it
 - The output of every `!` run since the last send (`lib.thread_shell`) goes before the text, once
 - A text opening with `/skill:<name>` of the user's skill library gets the skill itself, before everything else: the
   transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
@@ -55,13 +57,22 @@ async def send(
     # Before anything is changed: a library that cannot be read refuses the send.
     skill_block, text = await _expanded_skill(text)
     while (workspace := await _workspace_for_message(pool, thread_id)) is not None:
-        async with thread_workspaces.awaited_folder_lock(pool, workspace.id) as is_locked:
-            if not is_locked:
-                raise thread_workspaces.WorkspaceEnded("This session's folder is in use. Send again in a moment.")
-            # Parked between the read and the lock: the message goes on in the workspace that follows.
-            if await thread_workspaces.is_bound_to_open(pool, thread_id, workspace.id):
+        try:
+            async with thread_workspaces.folder_for_turn(pool, thread_id, workspace.id):
                 return await _send_in_folder(pool, thread_id, text, images, mode, workspace, skill_block=skill_block)
+        except thread_workspaces.WorkspaceParked:  # since the read: the message goes on in the workspace that follows
+            continue
     return await _send_in_folder(pool, thread_id, text, images, mode, None, skill_block=skill_block)
+
+
+async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
+    """Run harness command *name*; `WorkspaceEnded` in an ended workspace, `MergeUnderway` while its merge starts or runs."""
+    workspace = await thread_workspaces.running_workspace_of(pool, thread_id)
+    if workspace is None:
+        await engine.command(thread_id, name, args)
+        return
+    async with thread_workspaces.folder_for_turn(pool, thread_id, workspace.id):
+        await engine.command(thread_id, name, args)
 
 
 async def _workspace_for_message(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
