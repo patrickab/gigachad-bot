@@ -1,11 +1,12 @@
 # `packages/agent-factory/src/views/brainstorm-answer.ts`
 
-Builds the brainstorm answer: its records plus a graph linking them to the plans, waves, tasks and agents they led to.
+Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks.
 
-A brainstorm is the log of ideas, questions, decisions, plans and specifications behind the work. This gathers everything the factory did for it and hands it to the graph builder, so a surface can show what each record became and when. It serves both the brainstorm action and the wave listing of a session.
+A brainstorm is the log of ideas, questions, decisions, plans and specifications behind the work. This gathers everything the factory did for it once and hands it to two pure builders: the relation graph shows what each record became and when, the work graph what every plan, wave and task waits for. It serves both the brainstorm action and the wave listing of a session.
 
 Consumes:
 - The brainstorm's logs: plan records claim plan stores, and those stores decide which waves belong
+- Each plan's status and standing, decided in `plan/plan-standing.ts`
 - Wave looks, task records and plan looks for state, time spans and each agent's last recorded fact
 - Git, for the titles of merged commits
 
@@ -14,8 +15,8 @@ Provides:
 
 Invariants:
 - Every wave of a claimed plan store is included, whatever its age or stage
-- A standalone task joins only when it is of the brainstorm's repository, belongs to no wave and names records it comes from
-- A plan is `landed` only when all its stores landed; `cancelled` when each store has waves, all cancelled, and none landed; `planned` without a store
+- The waves of the plan stores are listed once per answer and shared by the status, the standings and both graphs
+- A standalone task joins only the relation graph, and only when it is of the brainstorm's repository, belongs to no wave and names records it comes from
 
 Facts:
 - Ended waves are looked at afresh too, so the session files of their orchestrators, scouts and reviewers are parsed again on each answer: its cost grows with all work ever done for the brainstorm

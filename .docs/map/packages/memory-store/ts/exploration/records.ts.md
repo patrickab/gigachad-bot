@@ -19,17 +19,17 @@ The records of the exploration plugin: an exploration is one run with a goal and
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Exploration`](#interface-Exploration) | type | ×2 | ×3 |  | `packages/memory-store/ts/exploration/records.ts:93` |
-| [`Finding`](#interface-Finding) | type | ×2 | ×7 |  | `packages/memory-store/ts/exploration/records.ts:94` |
-| [`RANKS`](#interface-RANKS) | constant | ×2 | ×1 | From the highest impact to the lowest, the order of the report. | `packages/memory-store/ts/exploration/records.ts:16` |
+| [`Exploration`](#interface-Exploration) | type | ×2 | ×3 |  | `packages/memory-store/ts/exploration/records.ts:106` |
+| [`Finding`](#interface-Finding) | type | ×2 | ×18 |  | `packages/memory-store/ts/exploration/records.ts:107` |
+| [`RANKS`](#interface-RANKS) | constant | ×2 | ×3 | From the highest impact to the lowest, the order of the report. | `packages/memory-store/ts/exploration/records.ts:16` |
 | [`STATUSES`](#interface-STATUSES) | constant | ×2 | ×1 |  | `packages/memory-store/ts/exploration/records.ts:17` |
-| [`EXPLORATION_RECORD`](#interface-EXPLORATION_RECORD) | constant | ×1 | ×5 |  | `packages/memory-store/ts/exploration/records.ts:81-85` |
+| [`EXPLORATION_RECORD`](#interface-EXPLORATION_RECORD) | constant | ×1 | ×5 |  | `packages/memory-store/ts/exploration/records.ts:94-98` |
 | [`FINDING_KINDS`](#interface-FINDING_KINDS) | constant | ×1 | ×0 |  | `packages/memory-store/ts/exploration/records.ts:14` |
-| [`FINDING_RECORD`](#interface-FINDING_RECORD) | constant | ×1 | ×4 |  | `packages/memory-store/ts/exploration/records.ts:87-91` |
+| [`FINDING_RECORD`](#interface-FINDING_RECORD) | constant | ×1 | ×6 |  | `packages/memory-store/ts/exploration/records.ts:100-104` |
 
 <a id="interface-Exploration"></a>
 
-**`Exploration`** · `packages/memory-store/ts/exploration/records.ts:93` · type · ×2 files · ×3 uses
+**`Exploration`** · `packages/memory-store/ts/exploration/records.ts:106` · type · ×2 files · ×3 uses
 
 ```ts
 export type Exploration
@@ -37,7 +37,7 @@ export type Exploration
 
 <a id="interface-Finding"></a>
 
-**`Finding`** · `packages/memory-store/ts/exploration/records.ts:94` · type · ×2 files · ×7 uses
+**`Finding`** · `packages/memory-store/ts/exploration/records.ts:107` · type · ×2 files · ×18 uses
 
 ```ts
 export type Finding
@@ -45,7 +45,7 @@ export type Finding
 
 <a id="interface-RANKS"></a>
 
-**`RANKS`** · `packages/memory-store/ts/exploration/records.ts:16` · constant · ×2 files · ×1 uses
+**`RANKS`** · `packages/memory-store/ts/exploration/records.ts:16` · constant · ×2 files · ×3 uses
 
 ```ts
 export const RANKS
@@ -63,7 +63,7 @@ export const STATUSES
 
 <a id="interface-EXPLORATION_RECORD"></a>
 
-**`EXPLORATION_RECORD`** · `packages/memory-store/ts/exploration/records.ts:81-85` · constant · ×1 files · ×5 uses
+**`EXPLORATION_RECORD`** · `packages/memory-store/ts/exploration/records.ts:94-98` · constant · ×1 files · ×5 uses
 
 ```ts
 export const EXPLORATION_RECORD
@@ -79,7 +79,7 @@ export const FINDING_KINDS
 
 <a id="interface-FINDING_RECORD"></a>
 
-**`FINDING_RECORD`** · `packages/memory-store/ts/exploration/records.ts:87-91` · constant · ×1 files · ×4 uses
+**`FINDING_RECORD`** · `packages/memory-store/ts/exploration/records.ts:100-104` · constant · ×1 files · ×6 uses
 
 ```ts
 export const FINDING_RECORD

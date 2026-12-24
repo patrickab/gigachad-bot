@@ -34,6 +34,10 @@ Facts:
 
 ## Imported by
 
+- [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](../checks/check-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](../explore/judge-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](../explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/fan-out.ts`](fan-out.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](overview-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/populate.ts`](populate.ts.md)
@@ -42,8 +46,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isInScope`](#interface-isInScope) | function | ×2 | ×4 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/populate/measure.ts:37-39` |
-| [`measureTokens`](#interface-measureTokens) | function | ×1 | ×1 | Runs Repomix over exactly `candidatePaths`; a candidate absent from the tree is `skipped`. | `packages/memory-store/ts/repo_map/populate/measure.ts:81-101` |
+| [`isInScope`](#interface-isInScope) | function | ×6 | ×9 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/populate/measure.ts:37-39` |
+| [`measureTokens`](#interface-measureTokens) | function | ×2 | ×2 | Runs Repomix over exactly `candidatePaths`; a candidate absent from the tree is `skipped`. | `packages/memory-store/ts/repo_map/populate/measure.ts:81-101` |
 | [`needsNote`](#interface-needsNote) | function | ×1 | ×1 | Whether `file` lacks a note or its note is stale. | `packages/memory-store/ts/repo_map/populate/measure.ts:32-34` |
 | [`populationCandidates`](#interface-populationCandidates) | function | ×1 | ×1 | Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted. | `packages/memory-store/ts/repo_map/populate/measure.ts:42-45` |
 | [`MAX_FILE_TOKENS`](#interface-MAX_FILE_TOKENS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/measure.ts:29` |
@@ -51,7 +55,7 @@ Facts:
 
 <a id="interface-isInScope"></a>
 
-**`isInScope`** · `packages/memory-store/ts/repo_map/populate/measure.ts:37-39` · function · ×2 files · ×4 uses
+**`isInScope`** · `packages/memory-store/ts/repo_map/populate/measure.ts:37-39` · function · ×6 files · ×9 uses
 
 ```ts
 export function isInScope(path: string, scope: readonly string[]): boolean
@@ -61,7 +65,7 @@ Whether `path` is one of `scope` or lies below one; an empty scope holds everyth
 
 <a id="interface-measureTokens"></a>
 
-**`measureTokens`** · `packages/memory-store/ts/repo_map/populate/measure.ts:81-101` · function · ×1 files · ×1 uses
+**`measureTokens`** · `packages/memory-store/ts/repo_map/populate/measure.ts:81-101` · function · ×2 files · ×2 uses
 
 ```ts
 export async function measureTokens(

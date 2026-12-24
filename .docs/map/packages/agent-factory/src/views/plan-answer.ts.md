@@ -1,22 +1,27 @@
 # `packages/agent-factory/src/views/plan-answer.ts`
 
-Builds the answer to "show me this plan": its stage, waves, tasks and what each specification cost.
+Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost.
 
 A plan is a set of waves that lands on the target branch together. This computes its current state from the waves' own logs, and shares the wording of the stage and the specification rules with the plan report and the brainstorm answer so they agree.
 
 Consumes:
 - The plan's recorded state and its brainstorm specifications
+- The plan's standing (waiting, running, stuck and why) as the plan domain judges it; no second rule here
 - The waves' folded logs; a final wave's kept run record is used for its cost instead of a fresh look
+- The registered repositories, whose brainstorms are searched for a plan without a store
 
 Provides:
 - The answer of `plans.get`
 - One wording of a plan's stage (open, landed, landing failed) for the answer, the report and the run's report file
-- A `not_found` error that shows the expected plan store form
+- One wording of a plan's standing for the cards of `plans.get` and `waves.list`
+- A `not_found` error, also for `plans.report`: what an approved plan that has not started waits for, else the expected plan store form
 
 Invariants:
 - A wave serves only specifications the plan still has: an id removed from the brainstorm is dropped
 
 Facts:
+- The stage is this store's alone, the standing covers the plan's stores in every repository, so the two can differ
+- A plan without a store is found by its name alone, so one name approved in two brainstorms is reported for both
 - A wave's cost counts whole in every specification it serves, so specification costs need not add up to the plan's total
 - Runs whose numbers are not known are listed in `unknown` instead of being counted silently
 

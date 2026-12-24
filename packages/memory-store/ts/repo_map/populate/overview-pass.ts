@@ -2,16 +2,16 @@
  * The overviews pass: writes directory overviews through scouts, depth by depth from the deepest directory up to the root.
  *
  * - Consumes ./overview-views.ts (candidates, view texts, sizes, groups), `runScoutJobs` of ./scout-rounds.ts
- *   (factory calls, check, one retry), `splitIntoParts` of ./pack.ts and repo-map's `readDirectories` (overview state)
+ *   (factory calls, check, one retry), `writeParts` of ./pack.ts and repo-map's `readDirectories` (overview state)
  * - Provides `writeOverviews` (the pass) and `predictOverviewGroups` (its estimate for --dry-run), used by populate
  * - Invariants:
- *   - A depth starts only after every scout of the depth below returned; its candidates and view texts are read then,
+ *   - A depth starts only after every scout of the depth below ended or ran over the engine's time limit; its candidates and view texts are read then,
  *     so a parent made stale by a child written below is a candidate and its view shows the child's new overview
  *   - A scout may write exactly its group's directories (`writes`, the root sent as ".")
  *   - A group's parts go to `<workDirectory>/overviews-<group index>`, its retry's to `-retry`, read anew there
  *   - Under rewrite a directory counts as written only when its overview has another version than before the pass
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { readDirectories } from "../index.ts";
 import type { DirectoryView } from "../index.ts";
@@ -25,7 +25,7 @@ import {
   type OverviewGroup,
 } from "./overview-views.ts";
 import { isInScope } from "./measure.ts";
-import { splitIntoParts } from "./pack.ts";
+import { writeParts } from "./pack.ts";
 import { runScoutJobs, type ScoutPass } from "./scout-rounds.ts";
 import type { ScoutRun } from "./types.ts";
 
@@ -136,16 +136,8 @@ async function writeViewParts(repositoryDir: string, directories: readonly strin
   const viewTexts = await readDirectoryViewTexts(repositoryDir, directories);
   const sortedDirectories = [...directories].sort();
   const joinedViews = sortedDirectories.map((directory) => viewTextOf(viewTexts, directory)).join("\n");
-  const parts = splitIntoParts(joinedViews);
-
   await mkdir(deliveryDirectory, { recursive: true });
-  const partPaths = parts.map((_, partIndex) => join(deliveryDirectory, partFileName(partIndex + 1)));
-  await Promise.all(parts.map((part, partIndex) => writeFile(partPaths[partIndex], part)));
-  return partPaths;
-}
-
-function partFileName(partNumber: number): string {
-  return `part-${String(partNumber).padStart(3, "0")}.txt`;
+  return writeParts(deliveryDirectory, "part", joinedViews);
 }
 
 /**

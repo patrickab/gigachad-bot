@@ -40,7 +40,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`role-child.ts`](agents/role-child.ts.md)                 | Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) and returns how each run ended. |
 | [`scout-runner.ts`](agents/scout-runner.ts.md)             | Background process that carries out one scout: waits its turn, runs the agent and saves its report. |
 | [`scouts.ts`](agents/scouts.ts.md)                         | Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map. |
-| [`session-figures.ts`](agents/session-figures.ts.md)       | Counts what an agent's session used and did: tokens, turns, tool calls, failures and time spent waiting on others. |
+| [`session-figures.ts`](agents/session-figures.ts.md)       | Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went. |
 | [`thread-transcript.ts`](agents/thread-transcript.ts.md)   | Presents an agent engine thread as if it were a Pi session, so all readers handle both the same way. |
 | [`tool-server-runner.ts`](agents/tool-server-runner.ts.md) | Background process, one per machine, that serves the factory's tools to agent threads and to supervisor threads. |
 | [`tool-server.ts`](agents/tool-server.ts.md)               | Client of the machine-wide tool server: starts it when needed and grants or revokes a thread's access to factory tools. |

@@ -50,7 +50,7 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | [`task-session.ts`](pi/task-session.ts.md)             | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
 | [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line |
 | [`tool.ts`](pi/tool.ts.md)                             | The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process |
-| [`workspace-session.ts`](pi/workspace-session.ts.md)   | Keeps the worktree of a Pi session working in a factory workspace up to date with the branch it lands on |
+| [`workspace-session.ts`](pi/workspace-session.ts.md)   | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
 
 ## Entry points
 

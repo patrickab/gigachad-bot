@@ -145,8 +145,17 @@ What agents find when they search a repository for problems, each finding judged
 - **exploration**: one run with a goal and a yardstick; **finding**: one entry in it; **report**: the Markdown rendered from it
 - An exploration is a memory_store, by convention `<repository>/explorations/<name>`: `exploration.jsonl` holds the goal and yardstick, `findings.jsonl` the findings
 - `startExploration` creates it and refuses one that exists; `explorationTool` gives an agent the tool of its role; `renderReport` answers the report
+- For a caller that loads findings and verdicts itself, without an agent's tool:
+  - `findingProposal` checks one proposed finding from unknown data
+  - `addFindings` adds proposals in one write, all or none, and skips those the exploration already holds (same title, kind, file and line)
+  - `readFindings` answers all findings in the order added
+  - `settleFindings` applies each verdict on its own and answers the refused ones with the reason; a finding already settled stays as it is
 - Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its rank and which finding it duplicates
 - The report shows confirmed findings in full, by rank and area, and rejected ones in one line each; proposed and duplicate ones only count
+- `boundary` on a finding of kind `structure` names the folders between which a line is to be drawn, at least two, in any order
+- Two groups of confirmed findings stand after the ranks instead of under them:
+  - Those with a `boundary` under `## Decoupling`, one heading per set of folders, the highest rank first and each with its rank, so that work can be planned per boundary
+  - Those of kind `map error` under `## Map errors`, so the ranks hold only findings about the code
 - Fields, their options and the rules a write must keep are in `ts/exploration/records.ts`
 
 ```

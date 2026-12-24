@@ -2,21 +2,26 @@
 
 Starts and stops the factory's background processes so that they survive their caller.
 
-A runner must keep going when the service or terminal that started it restarts. Where possible it is placed in a systemd user scope of its own; otherwise it is started as a plain detached process.
+A runner must keep going when the service or terminal that started it restarts. Where possible it is placed in a systemd user scope of its own, in the slice that holds all runners and agents; otherwise it is started as a plain detached process. It also makes the factory as a whole yield a busy CPU to the user's own programs.
 
 Consumes:
-- `systemd-run` on PATH and a reachable user manager, both optional
+- `systemd-run` and `systemctl` on PATH and a reachable user manager, all optional
 - `/proc` for the command line of a started process
+- The slice names and the CPU weight reading of `control-group.ts`
 
 Provides:
 - A pid that is the runner's own, not that of a wrapper
 - Stopping by SIGTERM, then SIGKILL after 10 seconds, with an error after 10 more
+- The low CPU weight of `factory.slice`, for whoever places a unit in one of the factory's slices
+- Placement of standing runners (up without work of their own) in a slice inside the agents' slice, by which the machine sampler knows them
 
 Invariants:
-- Nothing but Node built-ins is imported, because a task's runner loads this file
+- Only Node built-ins and `control-group.ts`, which keeps to them too, are imported, because a task's runner loads this file
 - A runner leads its own process group
+- Setting the CPU weight never fails or delays a start, and starts no process where the weight holds
 
 Facts:
+- A scope's own CPU weight only ranks it among the units of its slice: the priority against the user's programs comes from `factory.slice` alone
 - A scope that fails before running the command is replaced by the plain spawn, so a lock never goes to a dead pid
 - A scope still starting after 250 ms counts as working: falling back then would run the command twice
 - A spawn returns only once the child shows its own command line, because Bun reports the start while it can still show the parent's

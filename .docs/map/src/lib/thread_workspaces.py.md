@@ -2,7 +2,7 @@
 
 Ties agent threads to their own git worktree and guides it through sync, review, merge and end.
 
-A workspace is a git worktree with its own branch, opened by the agent factory so that a thread's changes stay apart until they land on a target branch. This module records which thread works in which workspace, asks the factory to review, land, rename or release it, and tells user and agent what happened. When a workspace ended, by landing or by being released, the thread's next message gets a fresh one. What the backend still has to do by itself after a review or merge request (the follow-up) is stored here, while `lib.workspace_follow_ups` decides and runs its steps.
+A workspace is a git worktree with its own branch, opened by the agent factory so that a thread's changes stay apart until they land on a target branch. This module records which thread works in which workspace, asks the factory to review, land, rename or release it, and tells user and agent what happened. While the merge runs and after it, the thread reads the repository's main checkout read-only; it gets a fresh workspace after a release with the next message, after a landing once its agent asks for one. What the backend still has to do by itself after a review or merge request (the follow-up) is stored here, while `lib.workspace_follow_ups` decides and runs its steps.
 
 Consumes:
 - The factory's workspace methods and its camelCase workspace view, only through `lib.factory_cli.factory_call`
@@ -13,18 +13,20 @@ Consumes:
 
 Provides:
 - The thread's workspace as the factory reports it now, with the follow-up the UI shows
-- The workspace the next turn may run in, or a refusal: `WorkspaceEnded`, `MergeUnderway`
+- The place a turn runs in, the session already moved there and kept there while the turn starts, or a refusal (`WorkspaceEnded`)
 - Each conflict and new worktree reported as untold until the agent got it
 - Pausing, resuming and holding a merge that is to follow by itself, so a user's message can still stop it, and lifting the hold while the review runs
 - Parking: releasing a workspace nobody uses so that its slot serves other work
-- A stored turn that wakes the agent after a landing, for the work it planned or for its report
+- A stored turn that wakes the agent after a landing, for the work it planned or for its report, and a reading agent's stored request for a worktree
 - The agent's changelog entry and the thread's id handed to the factory, which words the landing from them
 - Locks on follow-ups, folders and the move to another folder, freed when their process dies
 
 Invariants:
 - Only this module writes `thread_workspaces`
 - Apart from parking, only the opener's thread releases a bound workspace; forks and side questions share it with a row of their own
-- No merge starts under a running turn, and no message starts a turn while a merge starts or runs: landing deletes the folder
+- No merge starts under a turn running in the worktree, and no turn starts there while a merge starts or runs: landing deletes the folder. Reading turns run beside it
+- A session is moved only by the holder of its continuation lock, which a starting turn holds until it started
+- Locks are taken in the order continuation, folder; a holder of the folder's lock only tries the other, never waits
 - The caller of parking holds the folder's lock, and a review click starts its turn under the same lock, so no turn starts in a folder being parked
 - A follow-up step moves by a conditional UPDATE that exactly one caller wins
 - Every paused merge must be resumed by the caller that paused it
@@ -35,13 +37,17 @@ Invariants:
 - What an answer was made of is read before the factory is asked, so a change during the call makes the next read ask again
 
 State:
-- Table `thread_workspaces`: binding, told conflict, follow-up, review count and whether a new worktree is still untold
+- Table `thread_workspaces`: binding, told conflict, follow-up, worktree request, review count and whether a new worktree is still untold
 - `thread-workspaces/<workspace id>.md` in the state directory, outside the worktree: tells the agents their branch, target, preview and how to store a commit message
 - Per process and pool: the held locks, all on one pooled connection
 - Per process: the factory's last answer per workspace, the least recently used dropped beyond a fixed number
 
 Facts:
-- Reading a workspace has side effects: the first read that sees it ended posts the notice and forgets its preview, and any such read moves an idle thread back to the repository folder
+- Reading a workspace has side effects: the first read that sees it ended posts the notice and forgets its preview, and any such read moves an idle thread to the repository folder, read-only
+- Whether a session reads is known to the engine only; nothing here stores it
+- Reading sessions count neither as working nor as a reason for a landing or release to wait
+- The locks are not re-entrant: a read of an ended workspace under the continuation lock skips its own move
+- A message in a worktree takes a pending worktree request along; a reading one leaves it pending
 - A read that sees the workspace landed turns its merge follow-up into the turn that wakes the agent, but only when the merge came from a review: a merge by click or by the agent's merge tool stores no notes and wakes nobody
 - The agent's review request chooses where it is woken after the merge: in a fresh worktree to go on, else in the main checkout to report
 - Empty notes and no notes differ: with empty ones the agent is still woken, without any it is not

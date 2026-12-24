@@ -20,20 +20,27 @@ Library entry of the exploration plugin, published as `memory-store/exploration`
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ExplorationRole`](#interface-ExplorationRole) | type | ×1 | ×1 | A finder adds and lists findings; a judge also settles them. | `packages/memory-store/ts/exploration/index.ts:21` |
-| [`ExplorationStart`](#interface-ExplorationStart) | type | ×1 | ×1 |  | `packages/memory-store/ts/exploration/index.ts:22` |
-| [`explorationTool`](#interface-explorationTool) | function | ×1 | ×1 | The tool `exploration` through which an agent of `role` works on a started exploration. | `packages/memory-store/ts/exploration/index.ts:78-81` |
-| [`renderReport`](#interface-renderReport) | function | ×1 | ×1 | The report of a started exploration as Markdown. | `packages/memory-store/ts/exploration/index.ts:84-87` |
-| [`startExploration`](#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already. | `packages/memory-store/ts/exploration/index.ts:64-75` |
-| [`Exploration`](records.ts.md#interface-Exploration) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:18` |
-| [`FINDING_KINDS`](records.ts.md#interface-FINDING_KINDS) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:18` |
-| [`Finding`](records.ts.md#interface-Finding) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:18` |
-| [`RANKS`](records.ts.md#interface-RANKS) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:18` |
-| [`STATUSES`](records.ts.md#interface-STATUSES) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:18` |
+| [`ExplorationRole`](#interface-ExplorationRole) | type | ×1 | ×1 | A finder adds and lists findings; a judge also settles them. | `packages/memory-store/ts/exploration/index.ts:23` |
+| [`ExplorationStart`](#interface-ExplorationStart) | type | ×1 | ×1 |  | `packages/memory-store/ts/exploration/index.ts:24` |
+| [`explorationTool`](#interface-explorationTool) | function | ×1 | ×1 | The tool `exploration` through which an agent of `role` works on a started exploration. | `packages/memory-store/ts/exploration/index.ts:109-112` |
+| [`renderReport`](#interface-renderReport) | function | ×1 | ×1 | The report of a started exploration as Markdown. | `packages/memory-store/ts/exploration/index.ts:199-202` |
+| [`startExploration`](#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already. | `packages/memory-store/ts/exploration/index.ts:95-106` |
+| [`Exploration`](records.ts.md#interface-Exploration) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:20` |
+| [`FINDING_KINDS`](records.ts.md#interface-FINDING_KINDS) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:20` |
+| [`Finding`](records.ts.md#interface-Finding) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:20` |
+| [`FindingProposal`](#interface-FindingProposal) | type | ×0 | ×0 | What a finder says about a finding; its verdict comes from a judge. | `packages/memory-store/ts/exploration/index.ts:26-29` |
+| [`FindingVerdict`](#interface-FindingVerdict) | interface | ×0 | ×0 |  | `packages/memory-store/ts/exploration/index.ts:30-36` |
+| [`RANKS`](records.ts.md#interface-RANKS) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:20` |
+| [`RefusedVerdict`](#interface-RefusedVerdict) | interface | ×0 | ×0 |  | `packages/memory-store/ts/exploration/index.ts:37-40` |
+| [`STATUSES`](records.ts.md#interface-STATUSES) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:20` |
+| [`addFindings`](#interface-addFindings) | function | ×0 | ×0 | Adds `proposals` in one append, all or nothing, and answers those added. One whose title, kind, file and line a held… | `packages/memory-store/ts/exploration/index.ts:137-157` |
+| [`findingProposal`](#interface-findingProposal) | function | ×0 | ×0 | `data` as a proposal, a missing `boundary` as []; throws `invalid` naming the field that breaks a rule of the record. | `packages/memory-store/ts/exploration/index.ts:115-125` |
+| [`readFindings`](#interface-readFindings) | function | ×0 | ×0 | Every finding of a started exploration, in the order added. | `packages/memory-store/ts/exploration/index.ts:128-131` |
+| [`settleFindings`](#interface-settleFindings) | function | ×0 | ×0 | Applies each verdict on its own, in order, and answers the refused ones. One on a finding that has a verdict already… | `packages/memory-store/ts/exploration/index.ts:168-186` |
 
 <a id="interface-ExplorationRole"></a>
 
-**`ExplorationRole`** · `packages/memory-store/ts/exploration/index.ts:21` · type · ×1 files · ×1 uses
+**`ExplorationRole`** · `packages/memory-store/ts/exploration/index.ts:23` · type · ×1 files · ×1 uses
 
 ```ts
 export type ExplorationRole
@@ -43,7 +50,7 @@ A finder adds and lists findings; a judge also settles them.
 
 <a id="interface-ExplorationStart"></a>
 
-**`ExplorationStart`** · `packages/memory-store/ts/exploration/index.ts:22` · type · ×1 files · ×1 uses
+**`ExplorationStart`** · `packages/memory-store/ts/exploration/index.ts:24` · type · ×1 files · ×1 uses
 
 ```ts
 export type ExplorationStart
@@ -51,7 +58,7 @@ export type ExplorationStart
 
 <a id="interface-explorationTool"></a>
 
-**`explorationTool`** · `packages/memory-store/ts/exploration/index.ts:78-81` · function · ×1 files · ×1 uses
+**`explorationTool`** · `packages/memory-store/ts/exploration/index.ts:109-112` · function · ×1 files · ×1 uses
 
 ```ts
 export async function explorationTool(exploration: string, role: ExplorationRole, options: StoreOptions = {}): Promise<RecordTool>
@@ -61,7 +68,7 @@ The tool `exploration` through which an agent of `role` works on a started explo
 
 <a id="interface-renderReport"></a>
 
-**`renderReport`** · `packages/memory-store/ts/exploration/index.ts:84-87` · function · ×1 files · ×1 uses
+**`renderReport`** · `packages/memory-store/ts/exploration/index.ts:199-202` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renderReport(exploration: string, options: StoreOptions = {}): Promise<string>
@@ -71,7 +78,7 @@ The report of a started exploration as Markdown.
 
 <a id="interface-startExploration"></a>
 
-**`startExploration`** · `packages/memory-store/ts/exploration/index.ts:64-75` · function · ×1 files · ×1 uses
+**`startExploration`** · `packages/memory-store/ts/exploration/index.ts:95-106` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startExploration(exploration: string, start: ExplorationStart, options: StoreOptions = {}): Promise<void>
@@ -81,30 +88,108 @@ Starts the exploration at the memory_store path `exploration`; throws `refused` 
 
 <a id="interface-Exploration"></a>
 
-**`Exploration`** · `packages/memory-store/ts/exploration/index.ts:18` · re-export · ×0 files · ×0 uses
+**`Exploration`** · `packages/memory-store/ts/exploration/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-Exploration)
 
 <a id="interface-FINDING_KINDS"></a>
 
-**`FINDING_KINDS`** · `packages/memory-store/ts/exploration/index.ts:18` · re-export · ×0 files · ×0 uses
+**`FINDING_KINDS`** · `packages/memory-store/ts/exploration/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-FINDING_KINDS)
 
 <a id="interface-Finding"></a>
 
-**`Finding`** · `packages/memory-store/ts/exploration/index.ts:18` · re-export · ×0 files · ×0 uses
+**`Finding`** · `packages/memory-store/ts/exploration/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-Finding)
 
+<a id="interface-FindingProposal"></a>
+
+**`FindingProposal`** · `packages/memory-store/ts/exploration/index.ts:26-29` · type · ×0 files · ×0 uses
+
+```ts
+export type FindingProposal
+```
+
+What a finder says about a finding; its verdict comes from a judge.
+
+<a id="interface-FindingVerdict"></a>
+
+**`FindingVerdict`** · `packages/memory-store/ts/exploration/index.ts:30-36` · interface · ×0 files · ×0 uses
+
+```ts
+export interface FindingVerdict
+```
+
 <a id="interface-RANKS"></a>
 
-**`RANKS`** · `packages/memory-store/ts/exploration/index.ts:18` · re-export · ×0 files · ×0 uses
+**`RANKS`** · `packages/memory-store/ts/exploration/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-RANKS)
 
+<a id="interface-RefusedVerdict"></a>
+
+**`RefusedVerdict`** · `packages/memory-store/ts/exploration/index.ts:37-40` · interface · ×0 files · ×0 uses
+
+```ts
+export interface RefusedVerdict
+```
+
 <a id="interface-STATUSES"></a>
 
-**`STATUSES`** · `packages/memory-store/ts/exploration/index.ts:18` · re-export · ×0 files · ×0 uses
+**`STATUSES`** · `packages/memory-store/ts/exploration/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-STATUSES)
+
+<a id="interface-addFindings"></a>
+
+**`addFindings`** · `packages/memory-store/ts/exploration/index.ts:137-157` · function · ×0 files · ×0 uses
+
+```ts
+export async function addFindings(
+  exploration: string,
+  proposals: readonly FindingProposal[],
+  by: string,
+  options: StoreOptions = {},
+): Promise<Finding[]>
+```
+
+Adds `proposals` in one append, all or nothing, and answers those added.
+One whose title, kind, file and line a held finding has already is skipped, so a report can be loaded twice.
+
+<a id="interface-findingProposal"></a>
+
+**`findingProposal`** · `packages/memory-store/ts/exploration/index.ts:115-125` · function · ×0 files · ×0 uses
+
+```ts
+export function findingProposal(data: unknown): FindingProposal
+```
+
+`data` as a proposal, a missing `boundary` as []; throws `invalid` naming the field that breaks a rule of the record.
+
+<a id="interface-readFindings"></a>
+
+**`readFindings`** · `packages/memory-store/ts/exploration/index.ts:128-131` · function · ×0 files · ×0 uses
+
+```ts
+export async function readFindings(exploration: string, options: StoreOptions = {}): Promise<Finding[]>
+```
+
+Every finding of a started exploration, in the order added.
+
+<a id="interface-settleFindings"></a>
+
+**`settleFindings`** · `packages/memory-store/ts/exploration/index.ts:168-186` · function · ×0 files · ×0 uses
+
+```ts
+export async function settleFindings(
+  exploration: string,
+  verdicts: readonly FindingVerdict[],
+  by: string,
+  options: StoreOptions = {},
+): Promise<RefusedVerdict[]>
+```
+
+Applies each verdict on its own, in order, and answers the refused ones.
+One on a finding that has a verdict already changes nothing and is no refusal, so a report can be loaded twice.

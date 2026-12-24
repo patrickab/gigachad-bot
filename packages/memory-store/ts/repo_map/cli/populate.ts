@@ -1,24 +1,33 @@
 /**
- * `repo-map populate <name or path>`: fills the map through factory scouts, a note per file, then the directory overviews.
+ * `repo-map populate <name or path>`: fills the map through factory scouts, has other scouts check it against the source and,
+ * with `--explore`, search the code for findings.
  *
  * - Parses the arguments, runs populate of ../populate/populate.ts, maps the outcome to the exit code
- * - `--only notes|overviews` runs one pass, `--overview-target` sets the overviews pass's token target, `--rewrite`
- *   reaches both passes
- * - `--path` (repeatable) limits both passes to files and directories of the repository
+ * - `--only <pass>` runs one pass; `--target` and `--overview-target` size the groups of notes and of overviews, written or
+ *   checked; `--rewrite` writes both anew and is refused with an `--only` that writes no page
+ * - `--explore <name>` starts or continues the exploration of that name: the workflow, decoupling and judge passes need it,
+ *   `--only notes|overviews` refuse it
+ * - `--path` (repeatable) limits every pass to files and directories, each with everything below; `--page` (repeatable, `.` is
+ *   the root) limits `--only check` to exactly these pages and excludes `--path`
  * - Loaded only by ../cli.ts through dynamic import()
- * - Exit codes: 0 complete (files Repomix skipped do not fail a run); 1 a file or directory missed after its retry or
- *   a failure underway; 2 usage and preflight errors
+ * - Exit codes: 0 complete (files Repomix skipped and pages no scout can check do not fail a run); 1 a file or directory
+ *   missed, a page left unchecked, or a workflow, folder or finding left over after its retry, or a failure underway;
+ *   2 usage and preflight errors
  */
 import { parseArgs } from "node:util";
-import { populate, PreflightError, type PopulateOptions } from "../populate/populate.ts";
+import { EXPLORING_PASSES, populate, PreflightError, type PopulateOptions } from "../populate/populate.ts";
 import { DEFAULT_OVERVIEW_TARGET_TOKENS } from "../populate/overview-views.ts";
 import { DEFAULT_TARGET_TOKENS } from "../populate/split.ts";
 import type { PassName } from "../populate/types.ts";
 
 const USAGE =
   "usage: repo-map populate <name or path> [--path <path>]... [--target <tokens>] [--overview-target <tokens>]" +
-  " [--rewrite] [--only notes|overviews] [--dry-run]";
-const PASS_NAMES: readonly PassName[] = ["notes", "overviews"];
+  " [--rewrite] [--explore <name>] [--only notes|overviews|check|workflows|decoupling|judge]" +
+  " [--page <file or directory>]... [--dry-run]";
+const WRITING_PASSES: readonly PassName[] = ["notes", "overviews"];
+const PASS_NAMES: readonly PassName[] = [...WRITING_PASSES, "check", ...EXPLORING_PASSES];
+const ROOT_PAGE = ".";
+const ROOT_DIRECTORY = "";
 const EXIT_COMPLETE = 0;
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
@@ -30,24 +39,49 @@ function parseCommandLine(argv: readonly string[]): PopulateOptions {
     args: [...argv],
     options: {
       path: { type: "string", multiple: true, default: [] },
+      page: { type: "string", multiple: true, default: [] },
       target: { type: "string" },
       "overview-target": { type: "string" },
       only: { type: "string" },
+      explore: { type: "string" },
       rewrite: { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false },
     },
     allowPositionals: true,
   });
   if (positionals.length !== 1) throw new UsageError(`expected one repository, got ${positionals.length}`);
+  const only = parseOnly(values.only);
+  const isCheckOnly = only === "check";
+  const isWritingOnly = only !== null && WRITING_PASSES.includes(only);
+  const isExploringOnly = only !== null && EXPLORING_PASSES.includes(only);
+  const isWritingNothing = only !== null && !isWritingOnly;
+  if (values.rewrite && isWritingNothing) throw new UsageError(`--rewrite cannot be combined with --only ${only}, which writes no page anew`);
+  if (isWritingOnly && values.explore !== undefined) throw new UsageError(`--explore cannot be combined with --only ${only}, which records no findings`);
+  if (isExploringOnly && values.explore === undefined) throw new UsageError(`--only ${only} needs --explore <name>`);
+  if (values.page.length > 0 && !isCheckOnly) throw new UsageError("--page needs --only check");
+  if (values.page.length > 0 && values.path.length > 0) throw new UsageError("--page cannot be combined with --path");
   return {
     repository: positionals[0],
     targetTokens: parseTargetTokens("--target", values.target, DEFAULT_TARGET_TOKENS),
     overviewTargetTokens: parseTargetTokens("--overview-target", values["overview-target"], DEFAULT_OVERVIEW_TARGET_TOKENS),
-    scope: values.path.map((path) => path.replace(/^\.\//, "").replace(/\/+$/, "")),
+    scope: values.path.map(normalizePath),
+    pages: values.page.map(parsePage),
     isRewrite: values.rewrite,
     isDryRun: values["dry-run"],
-    only: parseOnly(values.only),
+    only,
+    explorationName: values.explore ?? null,
   };
+}
+
+/** Without a leading `./` and trailing slashes, as the map names a path. */
+function normalizePath(path: string): string {
+  return path.replace(/\/+$/, "").replace(/^\.\//, "");
+}
+
+function parsePage(page: string): string {
+  const path = normalizePath(page);
+  if (path === "") throw new UsageError(`--page must name a file or directory of the map (${ROOT_PAGE} for the root), got ${JSON.stringify(page)}`);
+  return path === ROOT_PAGE ? ROOT_DIRECTORY : path;
 }
 
 function parseTargetTokens(flag: string, target: string | undefined, defaultTokens: number): number {

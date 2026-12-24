@@ -11,12 +11,16 @@ Provides:
 
 Invariants:
 - A test must call the cleanup itself: nothing removes the directories automatically
+- Every test gets its own copy of a repository, so changing one never reaches another test
 
 State:
 - The list of created directories, in module memory
+- The content of each distinct starting repository, in module memory: git builds it once per process, later ones are written from memory
 
 Facts:
 - Its name matches no test file pattern, so it appears in the map although only tests use it
+- Copies of the same starting repository share their commit sha
+- The repositories hold no git hooks directory
 
 ## Directory
 

@@ -7,25 +7,33 @@ The brainstorm is where a user and the supervising agent work out what to build 
 Consumes:
 - memory-store's log primitive for storage, field checks and role schemas
 - The repository's primary checkout path: the store is named from its last path part
+- The rules for a plan's written links to other plans
 
 Provides:
 - The record fields and what the user and supervisor roles may do with them; their help texts come from the field descriptions
 - Links that name live records at the time they are written
 - The owning sessions of each record, on which the refusal of another session's edits rests
 - Refusals of a wrong value format that name the field and show one valid call
+- One lock per brainstorm across processes that keeps a plan's start apart from writes of plan links and approvals
 
 Invariants:
-- `from` is the only link between records; nothing derived from it is stored
+- `from` is the only link of origin between records; nothing derived from it is stored
 - No role schema shows or writes `sessions`
 - `factory_plans` is written by the approval only
+- The links of a plan that names a store never change again, nor is its approval withdrawn
+- Plan links are checked under the log's own lock against the items the write is applied to, so two writes at once cannot close a loop
 
 State:
 - One JSONL log per record kind in `<memory store root>/<repo dir>/brainstorm/run/`
+- The lock file `plan-records.lock` beside the logs
 - One mark per session in `<factory home>/brainstorm-sessions/`, overwritten when the session opens another brainstorm
 - Opened brainstorms are cached in the process per repository and origin
 
 Facts:
+- The plan records lock is not reentrant and waits without limit: a holder that adds a plan or writes `after` or `approved` hangs
+- A stale edit is refused as such before the plan links are judged
 - Links are checked on write only: purging a record leaves dangling ids in others
+- A plan record older than the field `after` has none; read links through `planLinksOf`
 - A record without `sessions` has no owner until a session's edit adopts it
 - A record written without a session inherits the sessions of the records it links to
 - Each record needs its own `from` field object, because defining a record names the field object it is given

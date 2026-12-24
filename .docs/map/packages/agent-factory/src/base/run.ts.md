@@ -11,10 +11,12 @@ Provides:
 - A result for every command, also one that was killed or could not start; running a command never rejects
 - A runner whose running commands can all be cancelled at once, with a cleanup path that a cancel neither stops nor prevents
 - One place to record timeouts that end a step
+- A caller may name what to spawn in place of the command (`spawnAs`), which measured commands use to enter a control group
 
 Invariants:
 - The runners' private variables and a sandbox's variables are never passed on
 - Exit code null means killed by a signal or not started: callers check it together with `killed`
+- `spawnAs` is called only when a process is really started, and what it names must exec the command, else signals miss it
 
 State:
 - Per process: where timeouts are recorded, by default nowhere

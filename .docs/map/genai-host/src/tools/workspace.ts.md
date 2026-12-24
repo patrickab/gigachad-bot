@@ -1,23 +1,26 @@
 # `genai-host/src/tools/workspace.ts`
 
-The agent tools that have a thread's finished work reviewed and merged, merged at once, or its coming merge held.
+The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
 
-They do for the agent what the buttons in the workspace menu do for the user. The backend owns the limits and carries on after the call: a review's result comes back to the agent by itself, and a merge starts once the agent's turn has ended. Because a merge can thus follow by itself, the agent can also stop it when the user objects.
+Review and merge do for the agent what the buttons in the workspace menu do for the user. The backend owns the limits and carries on after the call: a review's result comes back to the agent by itself, and a merge or a requested worktree follows once the agent's turn has ended. During and after a merge a thread only reads the repository's main checkout; from there the agent asks for a worktree when the user's task needs changed files.
 
 Consumes:
-- The backend's review, merge and hold of the workspace the thread works in
+- The backend's review, merge, hold and worktree request of the workspace the thread works in
 
 Provides:
 - Starting a review whose approval leads to the merge, and a direct merge without review and gates
 - The agent's plan for the work left after a reviewed merge, with which the backend wakes it once merged
-- Holding a merge that has not started; nothing merges then until it is asked for again
+- Holding a merge that has not started, and lifting that hold while the review runs
+- A request for a worktree, in which the backend wakes the agent with the task it passed
 - The agent's changelog entry of its work, handed over with a review or a direct merge
 
 Invariants:
-- The descriptions of the review and the direct merge open with the rule to act only on the user's explicit request, since a merge may deploy
+- The descriptions of the review, the direct merge and lifting a hold open with the rule to act only on the user's explicit request, since a merge may deploy
+- The worktree request's description says the opposite: the user's task is reason enough, no further word is needed
 
 Facts:
-- That rule is only text for the model: the code does not check that the user asked
+- Both rules are only text for the model: the code does not check what the user asked
+- The tools are offered whether or not the thread is reading: the backend refuses a worktree request of one that is not
 - Holding a merge does not stop a review under way, only the merge after it
 - The input schema requires a changelog entry and the plan for afterwards, but a call without them still goes through as empty
 - The merge waits for the end of the turn because it deletes the folder the agent works in

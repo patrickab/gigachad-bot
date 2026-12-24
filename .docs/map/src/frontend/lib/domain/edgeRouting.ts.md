@@ -10,11 +10,12 @@ Consumes:
 
 Provides:
 - Right-angled routes for all connections of a diagram in one synchronous call
+- A choice of style per call: ends on any card side, or strictly from a right side to a left side, with its own clearances
 - Fallback geometry that needs no library
 - The basic point and rectangle types that other viewport and canvas code builds on
 
 Invariants:
-- All connections of a diagram must be routed in one call: libavoid can only nudge apart lines that share a router
+- Connections that can come near each other must be routed in one call: libavoid can only nudge apart lines that share a router
 - Every plain libavoid value created must be registered for deletion; the router frees its own shapes, pins and connectors
 - A bend is measured from the midpoint of the card centres along the normal of source to target, so swapping the ends flips its sign
 
@@ -22,6 +23,7 @@ State:
 - The loaded library and its load promise, module-wide for the page
 
 Facts:
+- In the rightward style all ends on a side share one pin and nudging spreads them; one pin per end made the search many times slower
 - A failed load is remembered and never retried: it logs once and resolves false
 - A null result means the library is not loaded; a connection missing from the result could not be routed, e.g. one card lies inside the other
 - Frames that hold other cards are no obstacles: lines cross their border freely and attach at a given point, else the top centre
