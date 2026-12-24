@@ -5,7 +5,7 @@
 // orphaned stand-in for a terminal Pi holds is refused open_elsewhere; no process left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -230,13 +230,19 @@ test(
     const session = await newSession();
     const events = readEvents(session);
     try {
-      const turn = await send(session, busyUntilAborted());
+      const settledRelease = join(root, "settled-release");
+      const turn = await send(session, busyUntilAborted({ settledHeldBy: settledRelease }));
       await events.until((event) => event.type === "turn.started" && event.turn === turn);
       const injection: InjectedContext = { ...INJECTION, react: true };
 
       const interrupted = engine.interrupt(session);
-      const result = await engine.injectContext(session, injection);
+      const injected = engine.injectContext(session, injection);
+      // Answered only after the injection arrived. The interrupted turn cannot end before that, also when a busy
+      // machine pauses this process between the two requests: an injection after its end rightly starts a turn.
+      await engine.getSession(session);
+      await writeFile(settledRelease, "");
       await interrupted;
+      const result = await injected;
       expect(["running", "idle"]).toContain(result.into);
       expect(await engine.awaitTurn(turn)).toEqual({ status: "interrupted" });
       await events.until(isInjectedItemAdded);

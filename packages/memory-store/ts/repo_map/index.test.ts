@@ -60,7 +60,7 @@ export type ContractTypes = [
 ];
 
 const CONTRACT_FUNCTIONS = [
-  "readNote", "noteStates", "readNoteVersions", "writeNote", "confirmNotes",
+  "readNote", "noteStates", "readNoteVersions", "writeNote", "writeNotes", "confirmNotes",
   "renderNote", "readRepository", "resolveStore", "readPage", "writeOverview", "readModuleMap",
   "readWriterInstructions", "readWriterGuidance", "listRepositories",
   "readRepositoryIndex", "readMapViews", "renderRepositoryIndex", "renderMapViews", "renderMap", "isRenderedPath",

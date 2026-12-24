@@ -54,7 +54,7 @@ const headerCwd = (text: string): string => JSON.parse(text.split("\n", 1)[0]).c
 
 async function startRestingA(c: Case): Promise<{ id: string; session: { dir: string; id: string; file: string }; before: string }> {
   const task = await c.act("tasks.start", { title: "feat: add a files", request: "TASK-A" });
-  await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+  await c.wait({ ids: [task.id] });
   expect((await c.act("tasks.get", { id: task.id })).state).toBe("waiting_answer");
   const session = await sessionOf(task.id);
   const before = readFileSync(session.file, "utf8");
@@ -65,7 +65,7 @@ async function startRestingA(c: Case): Promise<{ id: string; session: { dir: str
 
 async function answerA(c: Case, id: string): Promise<void> {
   await c.act("tasks.message", { id, text: "ANSWER-A" });
-  await c.act("tasks.wait", { ids: [id], timeoutMs: 30_000 });
+  await c.wait({ ids: [id] });
   expect((await c.act("tasks.get", { id })).question).toBe("second?");
 }
 

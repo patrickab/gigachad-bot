@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } f
 import { join } from "node:path";
 import { caseDir, noted, restoreEnv, scratch, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { procStart } from "../base/lock.ts";
-import { hostPaths, startAgent, type Assignment, type HostFile, type HostLease } from "./pi-slot-host.ts";
+import { hostPaths, startAgent, type AgentRun, type Assignment, type HostFile, type HostLease } from "./pi-slot-host.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import { factoryHome } from "../base/settings.ts";
 import { FactoryError } from "../base/util.ts";
@@ -86,9 +86,14 @@ test(
   HOST_TEST_TIMEOUT_MS,
 );
 
-test(
-  "frees the host within 2 s of its holder's death",
-  async () => {
+/** How a holder rests on its run when it is killed. */
+const holderRests: [name: string, rest: string][] = [
+  ["", "await new Promise(() => {});"],
+  [", whose unread events reset the connection", "Bun.sleepSync(60_000);"],
+];
+test.each(holderRests)(
+  "frees the host within 2 s of its holder's death%s",
+  async (_name, rest) => {
     const lease = leaseOf();
     const gate = join(caseDir, "gate");
     process.env.FAKE_PI_GATE = gate;
@@ -97,20 +102,27 @@ test(
       script,
       `import { startAgent } from ${JSON.stringify(join(import.meta.dir, "pi-slot-host.ts"))};
 await startAgent({ slot: ${JSON.stringify(lease.slot)}, release: async () => {} }, ${JSON.stringify(assignmentOf())});
-await new Promise(() => {});
+${rest}
 `,
     );
     const holder = Bun.spawn(["bun", script], { env: process.env, stdout: "inherit", stderr: "inherit" });
-    await until(() => rpcOf("prompt").length === 1);
+    await until(() => noted("prompt").length === 1);
     holder.kill("SIGKILL");
     await holder.exited;
     writeFileSync(gate, "");
     const killedAt = Date.now();
-    let run = await startAgent(lease, assignmentOf()).catch((error) => error);
-    while (run instanceof FactoryError && run.code === "busy" && Date.now() - killedAt < 2_000) run = await startAgent(lease, assignmentOf()).catch((error) => error);
-    expect(Date.now() - killedAt).toBeLessThan(2_000);
+    // Only an attempt begun in the 2 s may find the host busy: how long the next start takes is not the host's to free.
+    let run: AgentRun | undefined;
+    while (run === undefined) {
+      const mayBeBusy = Date.now() - killedAt < 2_000;
+      run = await startAgent(lease, assignmentOf()).catch((error: unknown) => {
+        if (mayBeBusy && error instanceof FactoryError && error.code === "busy") return undefined;
+        throw error;
+      });
+    }
     expect((await run.idle()).kind).toBe("settled");
     await run.close();
+    expect(noted("pid")).toHaveLength(1);
   },
   HOST_TEST_TIMEOUT_MS,
 );

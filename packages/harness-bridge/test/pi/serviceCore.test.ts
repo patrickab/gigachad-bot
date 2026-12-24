@@ -277,6 +277,19 @@ describe("Pi service core", () => {
     expect(other.service.pid).toBe(connection.service.pid);
   });
 
+  test("an iteration its consumer left is done, though later events had already arrived", async () => {
+    const connection = await connect(await throwawayLaunch());
+    const left = iterate(connection, { session: sessionA });
+    const witness = iterate(connection, { session: sessionA });
+    await append(connection, turnStarted(sessionA, "1"), turnStarted(sessionA, "2"));
+    await take(left, 1);
+    await take(witness, 2);
+
+    await left.return?.();
+
+    expect(await left.next()).toEqual({ done: true, value: undefined });
+  });
+
   test("a newer client replaces an older idle service", async () => {
     const launch = await throwawayLaunch();
     const older = await connect({ ...launch, protocolVersion: PROTOCOL_VERSION - 1 });

@@ -13,6 +13,8 @@
 //   A service serving another agent dir is refused `invalid_input`
 // - `events` without a cursor subscribes at the call, not at the first `next()`: "from now" is the call's now. Such a
 //   subscription stays open on the service until it is iterated and ended or the connection closes
+// - An iteration its consumer left (`return`) is done at once: events that arrived before are dropped, while one that
+//   ends otherwise still yields them first
 // - A frame that is no JSON closes the connection, as a lost connection does
 // - Failures arrive as the service's `EngineError`, rebuilt whole; a lost connection rejects its calls and open
 //   iterations `unavailable`, while `close` ends the iterations as done
@@ -262,7 +264,7 @@ export class ServiceConnection {
       next: () => queue.next(),
       return: async () => {
         if (this.openIterations.delete(id)) this.sendOrFail({ kind: "unsubscribe", id }, id);
-        queue.finish();
+        queue.discard();
         return { done: true, value: undefined };
       },
     };
@@ -313,7 +315,7 @@ type PendingCall = { resolve(output: unknown): void; reject(error: EngineError):
 
 /** The events of one iteration, buffered until the consumer asks for them. */
 class EventQueue {
-  private readonly buffered: EngineEvent[] = [];
+  private buffered: EngineEvent[] = [];
   private waiting: PendingCall | null = null;
   private end: { error?: EngineError } | null = null;
 
@@ -335,6 +337,12 @@ class EventQueue {
     if (error === undefined) this.waiting.resolve({ done: true, value: undefined });
     else this.waiting.reject(error);
     this.waiting = null;
+  }
+
+  /** Ends the iteration at once, as its consumer left it: what is still buffered is never read. */
+  discard(): void {
+    this.buffered = [];
+    this.finish();
   }
 
   next(): Promise<IteratorResult<EngineEvent>> {

@@ -1,10 +1,12 @@
 // Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: onRunEnd
 // once per run end with its result and final text and its continue / stop honoured, onUsage once per turn's usage
 // update and its stop, never an empty context once the open message reported usage, attachHooks taking over on a
-// second connection, hooks that throw, and a follower that survives its service being replaced. No process is left
+// second connection, hooks that throw, and hooks that survive their service being replaced, also many times without an
+// event in between. No process is left
 // after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,6 +32,7 @@ import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
+import { servicePaths } from "../../src/pi/service/paths";
 import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageReport } from "../../src/pi/service/runUsage";
 import {
   askDialog,
@@ -42,6 +45,7 @@ import {
   reportUsage,
   streamedText,
   streamedUsage,
+  writeFileToolCall,
 } from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
@@ -51,6 +55,9 @@ const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], sk
 const TURN_TIMEOUT_MS = 30_000;
 /** How long a test watches for a hook call that must not come. */
 const NO_FURTHER_CALL_MS = 1_000;
+/** More losses in a row than the failed attempts after which a hook gives up. */
+const SERVICE_LOSSES = 7;
+const SOCKET_POLL_MS = 10;
 const GROUP_MODULE = join(import.meta.dir, "operationGroupModule.ts");
 
 const root = await mkdtemp(join(tmpdir(), "pi-run-hooks-"));
@@ -326,6 +333,8 @@ test(
     const session = await newSession(engine, { onRunEnd });
     const before = await send(engine, session, fakePiPrompt(reply("before")));
     await runEnds.untilCount(1);
+    // The hook hears of the run's end before the session is free; only `awaitTurn` answers once the service is idle.
+    await engine.awaitTurn(before);
 
     const newerLaunch = { ...directories, piCommand: fakePiNativeCommand(), extraModules: [GROUP_MODULE] };
     const newer = new PiEngine(await connectService(newerLaunch));
@@ -336,6 +345,39 @@ test(
       [before, "before"],
       [after, "after"],
     ]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** Stops the service again and again, each time once the session's hook alone started and reached the next one. */
+async function loseServices(engine: Engine, session: SessionId, stateDir: string): Promise<void> {
+  const { socket } = servicePaths(stateDir);
+  for (let loss = 0; loss < SERVICE_LOSSES; loss++) {
+    while (!existsSync(socket)) await Bun.sleep(SOCKET_POLL_MS);
+    // Answered after the hook's own call, which was sent first on this connection.
+    await engine.getSession(session);
+    await stopService(stateDir);
+  }
+}
+
+test.each<["onRunEnd" | "beforeTool"]>([["onRunEnd"], ["beforeTool"]])(
+  "%s keeps following its session when its service is lost many times without an event in between",
+  async (hookName) => {
+    const directories = await newDirectories();
+    const engine = await connect(directories);
+    const calls = new Recording<string>();
+    const hooks: Record<typeof hookName, RunHooks> = {
+      onRunEnd: { onRunEnd: () => (calls.add("onRunEnd"), { action: "done" }) },
+      beforeTool: { beforeTool: { decide: () => (calls.add("beforeTool"), { allow: true }) } },
+    };
+    const session = await newSession(engine, hooks[hookName]);
+
+    await loseServices(engine, session, directories.stateDir);
+    const turn = await send(engine, session, writeFileToolCall(join(directories.stateDir, "written.txt"), "text"));
+
+    await calls.untilCount(1);
+    expect((await engine.awaitTurn(turn)).status).toBe("completed");
+    expect(calls.entries).toEqual([hookName]);
   },
   TURN_TIMEOUT_MS,
 );

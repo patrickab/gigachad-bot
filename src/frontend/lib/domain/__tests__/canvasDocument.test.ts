@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest"
-import { diffEntities, historyChanges, emptyCanvasDoc } from "@/lib/domain/canvasDocument"
+import { diffEntities, historyChanges, emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
 
 const item = (id: string, value = 0) => ({ id, value })
+
+describe("parseCanvasDoc", () => {
+  it.each([
+    ["current", { frames: [] }],
+    ["legacy", { pages: [], imageEmbeds: [], pdfEmbeds: [] }],
+  ])("keeps unknown top-level fields of a %s canvas through a save, without the legacy collections", (_shape, collections) => {
+    const stored = JSON.stringify({ version: 1, ...collections, background: { grid: "dots" } })
+    const saved = JSON.parse(serializeCanvasDoc(parseCanvasDoc(stored)))
+    expect(saved).toEqual({ ...emptyCanvasDoc(), background: { grid: "dots" } })
+  })
+})
 
 describe("diffEntities", () => {
   it("emits upserts and new entities in `after` order, then deletions in `before` order", () => {
