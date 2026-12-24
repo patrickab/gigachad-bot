@@ -18,7 +18,7 @@ import { planLook } from "../plan/plan-views.ts";
 import { taskLastFacts, taskLook, taskSpan, type TaskView } from "../task/task-views.ts";
 import { tasksById } from "../task/tasks.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { lookWave, taskWave, type ListingReads } from "../wave/wave-views.ts";
+import { lookWave, taskWave } from "../wave/wave-views.ts";
 import { taskAgents } from "./tree-input.ts";
 
 /** The plan stores of each brainstorm plan name (`planNamesByStore`); a name without a store has none. */
@@ -63,16 +63,14 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   const planNames = [...new Set(planItems.map((item) => String(item.plan_name)))];
   const storesOf = factoryStoresByPlanName(look, planNames);
   const specificationsOf = (planName: string) => look.logs.specification.items.filter((item) => item.plan_name === planName);
-  // Every wave of every store, whatever its age or stage; looked at in parallel over one read of the task records.
+  // Every wave of every store, whatever its age or stage; looked at in parallel.
   const allStores = [...storesOf.values()].flat();
   const wavesOfStore = new Map(await Promise.all(allStores.map(async (store) => [store, await listWaves({ plan: store })] as const)));
   const planWaveFiles = [...storesOf].flatMap(([planName, stores]) => stores.flatMap((store) => wavesOfStore.get(store)!.map((file) => ({ planName, file }))));
   const waveFiles = planWaveFiles.sort((a, b) => a.file.declaration.createdAt.localeCompare(b.file.declaration.createdAt));
   const openWaves = await listWaves();
-  const records = await tasksById();
-  const read: ListingReads = { records };
   const waveLooks = await Promise.all(waveFiles.map(async ({ planName, file }) => {
-    const { view, agents: waveRuns, taskLooks, lastFacts, began, ended } = await lookWave(file.declaration.id, openWaves, read);
+    const { view, agents: waveRuns, taskLooks, lastFacts, began, ended } = await lookWave(file.declaration.id, openWaves);
     // A run of the wave hangs under its task, else under the wave.
     const waveAgents: GraphAgentInput[] = waveRuns.map((run) => ({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: run.task ?? view.id }));
     // Not started, or started with its record gone: no launch is known.
@@ -84,7 +82,7 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   }));
   const agents = waveLooks.flatMap((waveLook) => waveLook.agents);
   const plans: GraphPlanInput[] = await Promise.all([...storesOf].map(async ([planName, stores]) => ({ planName, status: await planStatusOf(stores, wavesOfStore) })));
-  const standalone = [...records.values()].filter((record) => record.repo === look.repo && record.wave === null && (record.from?.length ?? 0) > 0);
+  const standalone = [...(await tasksById()).values()].filter((record) => record.repo === look.repo && record.wave === null && (record.from?.length ?? 0) > 0);
   const standaloneLooks = await Promise.all(standalone.map(async (record) => ({ record, look: await taskLook(record, await taskWave(record)) })));
   const startedViews = [...waveLooks.flatMap(({ taskEntries }) => taskEntries.flatMap(({ started }) => started ?? [])), ...standaloneLooks.map(({ look }) => look.view)];
   const commits = await mergedCommitTitles(startedViews);

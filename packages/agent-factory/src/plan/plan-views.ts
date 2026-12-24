@@ -4,7 +4,7 @@
  */
 import { readScouts, scoutLastFacts, sessionSummary, summarize } from "../task/task-views.ts";
 import type { AgentRow, ArchitectTurnView, ArchitectView, PlanView, Usage } from "../answers.ts";
-import { architectJob } from "./architect.ts";
+import { architectJob, readArchitectLog } from "./architect.ts";
 import { agentSessionIds, readAgentRecords } from "../agents/agent-runs.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { addUsage, NO_USAGE } from "../base/util.ts";
@@ -85,17 +85,17 @@ function architectAgentRow(store: string, architect: ArchitectView, sessionIds: 
   return agentRow(`architect:${store}`, caller, { ...architect, sessionIds });
 }
 
-/** Every plan with an architect turn. */
-export async function planViews(): Promise<PlanView[]> {
-  return (await Promise.all((await architectJob.ids()).map(planView))).filter((view) => view !== null);
+/** Those of `plans` whose architect's latest turn is of the Pi session `origin`. */
+export function architectNoticePlans(plans: readonly PlanView[], origin: string): PlanView[] {
+  return plans.filter((view) => view.architect?.turns.at(-1)?.origin === origin);
 }
 
-/** The plans whose architect's latest turn is of the Pi session `origin`. */
-export async function architectNoticePlans(origin: string): Promise<PlanView[]> {
-  return (await planViews()).filter((view) => view.architect?.turns.at(-1)?.origin === origin);
-}
-
-/** The plans whose architect had a turn of the Pi session `origin`. */
+/** The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are read. */
 export async function sessionPlanViews(origin: string): Promise<PlanView[]> {
-  return (await planViews()).filter((view) => view.architect?.turns.some((turn) => turn.origin === origin) === true);
+  const viewOfSession = async (store: string): Promise<PlanView | null> => {
+    const hasSessionTurn = (await readArchitectLog(store)).some((event) => event.kind === "turn" && event.origin === origin);
+    return hasSessionTurn ? planView(store) : null;
+  };
+  const views = await Promise.all((await architectJob.ids()).map(viewOfSession));
+  return views.filter((view) => view !== null);
 }

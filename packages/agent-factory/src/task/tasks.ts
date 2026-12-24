@@ -9,7 +9,7 @@ import { userInfo } from "node:os";
 import { join } from "node:path";
 import { lockFile } from "../base/lock.ts";
 import { factoryHome } from "../base/settings.ts";
-import { errorText, ifMissing, writeAtomic } from "../base/util.ts";
+import { byId, errorText, ifMissing, nonEmpty, writeAtomic } from "../base/util.ts";
 
 export interface TaskRecord {
   id: string;
@@ -109,20 +109,39 @@ export async function readTask(id: string): Promise<TaskRecord> {
   }
 }
 
-/** Every task, oldest first; only those of `repo` when given. Files that are no valid task record are skipped. */
+/** The ids the task files are named by, whether or not they hold a valid record. */
+async function storedTaskIds(): Promise<string[]> {
+  const names = await ifMissing(readdir(tasksDir()), []);
+  return names.filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -".json".length));
+}
+
+/** The records of the tasks `ids`, oldest first, reading no other; a missing or invalid one is left out. */
+async function readTasks(ids: readonly string[]): Promise<TaskRecord[]> {
+  const records = await Promise.all(ids.map((id) => readTask(id).catch(() => undefined)));
+  return records.filter((record) => record !== undefined).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. */
 export async function listTasks(repo?: string): Promise<TaskRecord[]> {
-  const records: TaskRecord[] = [];
-  for (const name of await ifMissing(readdir(tasksDir()), [])) {
-    if (!name.endsWith(".json")) continue;
-    const record = await readTask(name.slice(0, -".json".length)).catch(() => undefined);
-    if (record !== undefined && (repo === undefined || record.repo === repo)) records.push(record);
-  }
-  return records.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const records = await readTasks(await storedTaskIds());
+  return repo === undefined ? records : records.filter((record) => record.repo === repo);
 }
 
 /** Every task record by its id. */
 export async function tasksById(): Promise<Map<string, TaskRecord>> {
   return new Map((await listTasks()).map((record) => [record.id, record]));
+}
+
+/** The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. */
+export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>> {
+  return new Map((await readTasks(ids)).map((record) => [record.id, record]));
+}
+
+/** The record of the task whose id is `id` or starts with it, reading only the records that match; errors as `byId`. */
+export async function taskByIdOrPrefix(id: string): Promise<TaskRecord> {
+  const wanted = nonEmpty(id)?.trim() ?? "";
+  const matchingIds = TASK_ID.test(wanted) ? [wanted] : (await storedTaskIds()).filter((stored) => stored.startsWith(wanted));
+  return byId(await readTasks(matchingIds), (task) => task.id, wanted, "task");
 }
 
 /** The record of the task whose Pi session is `sessionId`. */

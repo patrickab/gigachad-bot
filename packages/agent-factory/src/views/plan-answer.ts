@@ -6,7 +6,7 @@ import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStag
 import { cost, sumKnown, unknownRuns } from "../agents/metrics.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
-import { lookWave, waveTaskViews } from "../wave/wave-views.ts";
+import { lookWave } from "../wave/wave-views.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { planSpecifications, wavesOfPlan } from "../plan/plan-store.ts";
 
@@ -54,9 +54,8 @@ export async function planAnswer(store: string): Promise<PlanAnswer> {
       // A final wave's numbers are its kept record's.
       const runs = fold.kept?.runs ?? look.runs;
       unknown.push(...unknownRuns(runs));
-      const { views } = await waveTaskViews(fold);
       const declaredFiles = new Map(fold.tasks.map((task) => [task.key, task.files ?? []]));
-      const tasks = view.tasks.map(({ key, title, state }) => ({ key, title, state, commit: views.get(key)?.merged ?? null, files: declaredFiles.get(key) ?? [] }));
+      const tasks = view.tasks.map(({ key, title, state, merged }) => ({ key, title, state, commit: merged, files: declaredFiles.get(key) ?? [] }));
       return { id: declaration.id, tag: declaration.tag, title: declaration.title, stage: view.stage, specifications: servedSpecifications(declaration.specifications, specifications), cost: cost(runs), tasks };
     }),
   );

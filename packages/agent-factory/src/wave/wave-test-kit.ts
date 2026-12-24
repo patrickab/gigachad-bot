@@ -34,7 +34,7 @@ type Overrides = Parameters<typeof createWave>[0]["overrides"];
 /** Sets up the test file's fixture and registers its hooks; answers the file's `test`. */
 export function useWaveFixture(): ReturnType<typeof caseTests> {
   const savedEnv = { ...process.env };
-  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-wave-test-")));
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "wave-")));
   writeFakePi(join(scratch, "bin"));
   afterEach(async () => {
     // Every runner a test started, before the home goes: wave runners first, they would start tasks.
