@@ -1,3 +1,11 @@
+// The right side panel of an app tab, shared by everything that shows beside the main surface: an opened file, a chat, pinned tabs.
+// - `FilePanelProvider` holds the state, `FilePanelSlot` is the panel, `FilePanel` and `PinnedPanel` render into it through
+//   portals; all of them and the hooks throw without the provider
+// - One `FilePanel` owns the panel at a time: a new one closes the previous one through its `onClose`
+// - Collapsing or switching tabs only hides: the content stays mounted (Neovim keeps running) and goes on loading unless it asks
+//   `usePanelTabShown`, which knows nothing of a hidden app tab or page
+// - The slot must directly follow the tab's main surface: the panel measures its previous sibling for the width the two share
+// Works with ./RootFileView (the opened file) and `components/ui/SidePanel`.
 "use client"
 
 import { createContext, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -85,6 +93,12 @@ export function useOpenFile(): (path: string, line?: number) => void {
 /** Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. */
 export function useRevealPanelTab(): (id: string) => void {
   return useFilePanelContext().revealTab
+}
+
+/** Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads. */
+export function usePanelTabShown(id: string): boolean {
+  const { shownTab, collapsed } = useFilePanelContext()
+  return shownTab === id && !collapsed
 }
 
 /** Image and PDF show as such, every other file as text. */

@@ -239,9 +239,12 @@ Deeper behavior from here on.
       when memory runs out. Next to an app in use, another starts only while memory and CPU allow
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
-    (without `releases`, following symlinks only into the factory folder and the memory store) and the memory stores'
-    brainstorm logs, sent as `factory_changed` at most once per 500 ms; the board, the task view and the Pi tab's
+    (without `releases` and `cache`, following symlinks only into the factory folder and the memory store) and the memory
+    stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
+    per 10 s. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
+    Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
+    shared read per action and params, none while no view of it is visible.
     A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in

@@ -1,7 +1,8 @@
 // Tests of the Factory sidebar's release indicator (FactoryRelease): the tint and button only while behind, the button
-// disabled with its reason while work runs, one promotion per click, and the outcome shown.
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+// disabled with its reason while work runs, one promotion per click, the outcome shown, and when the status is read.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { resetResources } from "@/lib/client"
 import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
 import type { FactoryReleaseStatus } from "@/lib/domain/factory"
 
@@ -12,7 +13,15 @@ const api = vi.hoisted(() => {
   return { callFactory: vi.fn(), ApiError }
 })
 
+const changes = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
+
 vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/factoryChanges", () => ({
+  observeFactoryChanges: (listener: () => unknown) => {
+    changes.listeners.add(listener)
+    return () => { changes.listeners.delete(listener) }
+  },
+}))
 
 import { FactoryReleaseRow } from "../FactoryRelease"
 
@@ -35,12 +44,17 @@ function serveRelease(statuses: FactoryReleaseStatus[], promote: () => Promise<u
   })
 }
 
+const statusReads = () => api.callFactory.mock.calls.filter(([action]) => action === "release.status").length
+const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+const notify = () => act(async () => { changes.listeners.forEach((listener) => { void listener() }) })
+
 const promoteCalls = () => api.callFactory.mock.calls.filter(([action]) => action === "release.promote")
-const renderRow = () => render(<FactoryReleaseRow><div role="tablist" aria-label="Factory views" /></FactoryReleaseRow>)
+const renderRow = (isShown = true) => render(<FactoryReleaseRow isShown={isShown}><div role="tablist" aria-label="Factory views" /></FactoryReleaseRow>)
 const findPromoteButton = () => screen.findByRole("button", { name: "Promote the factory release" })
 
 afterEach(() => {
   cleanup()
+  resetResources()
   api.callFactory.mockReset()
 })
 
@@ -101,5 +115,83 @@ describe("FactoryReleaseRow", () => {
     renderRow()
     fireEvent.click(await findPromoteButton())
     expect(await screen.findByRole("alert")).toHaveTextContent("a promotion runs")
+  })
+})
+
+describe("FactoryReleaseRow's reads", () => {
+  const promoting = { ...IDLE_BEHIND, promoting: true, canPromote: false, lastPromotion: PROMOTION }
+  const promoted = { ...UP_TO_DATE, lastPromotion: { ...PROMOTION, state: "ok" as const, endedAt: "2026-12-15T21:05:00.000Z" } }
+
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it("reads the status once without a notice, however long the row is mounted", async () => {
+    serveRelease([IDLE_BEHIND])
+    renderRow()
+    await advance(10 * 60_000)
+    expect(statusReads()).toBe(1)
+  })
+
+  it("reads after notices at most every 30 s", async () => {
+    serveRelease([IDLE_BEHIND])
+    renderRow()
+    await advance(0)
+    await notify()
+    expect(statusReads()).toBe(2)
+    await notify()
+    await advance(29_000)
+    expect(statusReads()).toBe(2)
+    await advance(1_000)
+    expect(statusReads()).toBe(3)
+  })
+
+  it("reads nothing while the row is hidden", async () => {
+    serveRelease([promoting])
+    renderRow(false)
+    await notify()
+    await advance(60_000)
+    expect(statusReads()).toBe(0)
+  })
+
+  it("polls a running promotion until it ends, then shows its outcome and stops", async () => {
+    let status: FactoryReleaseStatus = promoting
+    api.callFactory.mockImplementation(async () => status)
+    renderRow()
+    await advance(0)
+    const readsAtStart = statusReads()
+    await advance(6_000)
+    expect(statusReads()).toBe(readsAtStart + 2)
+
+    status = promoted
+    await advance(3_000)
+    expect(screen.getByRole("status")).toHaveTextContent("The new release is active")
+    const readsAtEnd = statusReads()
+    await advance(10 * 60_000)
+    expect(statusReads()).toBe(readsAtEnd)
+  })
+
+  it("polls on when the read after the promotion's start fails, without an earlier promotion's outcome", async () => {
+    const earlier = { ...PROMOTION, state: "failed" as const, startedAt: "2026-12-14T21:00:00.000Z", error: "scenarios failed" }
+    let isUnreadable = false
+    let status: FactoryReleaseStatus = { ...IDLE_BEHIND, lastPromotion: earlier }
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "release.promote") {
+        isUnreadable = true
+        return PROMOTION
+      }
+      if (isUnreadable) throw new Error("the host is busy")
+      return status
+    })
+    renderRow()
+    await advance(0)
+    fireEvent.click(screen.getByRole("button", { name: "Promote the factory release" }))
+    await advance(0)
+    expect(screen.getByText("Release status unavailable: the host is busy")).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).toBeNull()
+
+    isUnreadable = false
+    status = promoted
+    await advance(3_000)
+    expect(screen.getByRole("status")).toHaveTextContent("The new release is active")
   })
 })

@@ -1,17 +1,17 @@
-// The data of a factory session's panel (a Pi session or an agent thread, by its id as the factory's origin). Consumes the core's `waves.list {origin, brief}`,
+// The data of a factory session's panel (a Pi session or an agent thread, by its id as the factory's origin). Consumes the core's `waves.list {origin, brief}` through `useFactoryRead`,
 // provides `useSessionWaves`: the session's waves, tree (header and `now`/`plans`/`history` groups), agents, orchestrators
 // and plans as the factory answered them.
-// - Every `waves.list` answer, read or stored, passes `parseFactoryAnswer` (contract factory-answer-parser): a read that fails
-//   it is the panel's `error`, a stored one (e.g. the old flat tree shape) is dropped and its entry removed, never shown
+// - Every hook of one session shares one read, one answer and one failure (contract factory-read-client)
+// - A stored answer passes `parseFactoryAnswer` (contract factory-answer-parser) again: one an older build wrote in another
+//   shape is dropped and its entry removed, never shown
 // - The stored answers are a cache bounded in count and size: one answer can reach megabytes, and an unbounded cache
 //   filled `localStorage` until drafts and other state could no longer be stored
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { callFactory, observeFactoryChanges } from "@/lib/client"
+import { useCallback, useEffect, useMemo } from "react"
+import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { readStorage, removeStorageUnder, writeStorage } from "@/lib/storage"
 import { type FactoryAgentRow, type FactoryTree, type FactoryWaveList } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import { describeError } from "@/lib/utils"
 
 /** The coder model of a task by task id, without its provider. */
 export type TaskModels = Record<string, string>
@@ -94,63 +94,46 @@ function storeWaveList(sessionId: string, answer: FactoryWaveList): void {
   if (isStorable) writeStorage(storeKey(sessionId), serialized)
 }
 
+/** The answers stored already: every hook of a session gets the same one. */
+const storedAnswers = new WeakSet<FactoryWaveList>()
+
+function storeWaveListOnce(sessionId: string, answer: FactoryWaveList): void {
+  if (storedAnswers.has(answer)) return
+  storedAnswers.add(answer)
+  storeWaveList(sessionId, answer)
+}
+
+/** `error` naming the failed action, as the parser's problem line already does. */
+const namedReadError = (error: string): string => (error.startsWith("waves.list: ") ? error : `waves.list failed: ${error}`)
+
 const NO_LIST = { waves: [], orchestrators: [], plans: [], tree: null, agents: null, brainstormRef: null }
 
 /**
  * The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and plans.
  *
  * - A null `sessionId` reads nothing and answers no list (`tree` null), e.g. a thread without an original Pi session
- * - Read on mount, and again on the backend's factory change notice and on a reopened notice socket
+ * - Kept current while the app tab is in front and the page is visible, also with the panel closed: the top bar shows it too
  * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
- * - A failed read, or one the parser rejects, keeps the last answer and is reported in `error` and with `console.error`
+ * - A failed read, or one the parser rejects, keeps the last answer and is reported in `error`
  * - `models`: the coder model of each task by task id, from the launches of the answer's coder agents (`agents.rows`)
  */
 export function useSessionWaves(sessionId: string | null): SessionFactory {
-  const [answered, setAnswered] = useState<{ sessionId: string; list: FactoryWaveList } | null>(null)
-  const [error, setError] = useState<{ sessionId: string; message: string } | null>(null)
-  const readRef = useRef<() => void>(() => {})
-  const refresh = useCallback(() => readRef.current(), [])
+  const { answer, error, refresh: readAgain } = useFactoryRead("waves.list", sessionId === null ? null : { origin: sessionId, brief: true })
+  const refresh = useCallback(() => { void readAgain() }, [readAgain])
   useEffect(() => {
-    if (sessionId === null) return
-    let cancelled = false
-    let latest = 0
-    const read = () => {
-      const call = ++latest
-      const current = () => !cancelled && call === latest
-      return callFactory<unknown>("waves.list", { origin: sessionId, brief: true }).then(
-        (value) => {
-          if (!current()) return
-          const parsed = parseFactoryAnswer("waves.list", value)
-          if (!parsed.ok) {
-            console.error(parsed.problem, value)
-            setError({ sessionId, message: parsed.problem })
-            return
-          }
-          const answer = parsed.answer
-          setError(null)
-          setAnswered({ sessionId, list: answer })
-          storeWaveList(sessionId, answer)
-        },
-        (cause: unknown) => {
-          if (!current()) return
-          console.error("waves.list failed", cause)
-          setError({ sessionId, message: `waves.list failed: ${describeError(cause)}` })
-        },
-      )
-    }
-    readRef.current = () => { void read() }
-    void read()
-    const stop = observeFactoryChanges(read)
-    return () => {
-      cancelled = true
-      stop()
-    }
-  }, [sessionId])
+    if (sessionId !== null && answer !== undefined) storeWaveListOnce(sessionId, answer)
+  }, [sessionId, answer])
+  const list = useMemo(
+    () => answer ?? (sessionId === null ? null : storedWaveList(sessionId)) ?? NO_LIST,
+    [answer, sessionId],
+  )
   return useMemo(() => {
-    const storedList = sessionId === null ? null : storedWaveList(sessionId)
-    const list = answered?.sessionId === sessionId ? answered.list : storedList
-    const { waves, orchestrators, plans, tree, agents, brainstormRef } = list ?? NO_LIST
+    const { waves, orchestrators, plans, tree, agents, brainstormRef } = list
     const models = taskModels(agents?.rows ?? [])
-    return { waves, orchestrators, plans, tree, agents, models, brainstorm: brainstormRef, error: error?.sessionId === sessionId ? error.message : null, refresh }
-  }, [answered, sessionId, error, refresh])
+    return {
+      waves, orchestrators, plans, tree, agents, models, brainstorm: brainstormRef,
+      error: error === null ? null : namedReadError(error),
+      refresh,
+    }
+  }, [list, error, refresh])
 }

@@ -1,9 +1,12 @@
 // Tests of a thread's workspace Diff tab (useThreadWorkspace) with the API, the file panel and the review session faked:
 // Diff and Reload read the diff again, review comments go as `steer` while the thread runs and as `prompt` otherwise,
-// and the tab hides once the workspace ended. Also the poll's pace (`watchThreadWorkspace`): fast while a follow-up is pending.
+// and the tab hides once the workspace ended. Also the poll (`watchThreadWorkspace`): fast while a follow-up is pending, and
+// none for a thread in an app tab behind another one, which is read at once when its tab comes to the front.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 
@@ -38,6 +41,18 @@ function Harness({ threadId }: { threadId: string }) {
   return <>{controls}{panel}</>
 }
 
+function WorkspaceTitle({ threadId }: { threadId: string }) {
+  return <>{useThreadWorkspaceState(threadId).state?.workspace?.title}</>
+}
+
+function TabbedWorkspaceTitle({ isActive }: { isActive: boolean }) {
+  return (
+    <TabContext.Provider value={{ tab: { id: "tab-1" }, isActive } as TabContextValue}>
+      <WorkspaceTitle threadId="tabbed" />
+    </TabContext.Provider>
+  )
+}
+
 let threadCount = 0
 
 /** Render a fresh thread whose workspace reads as `workspace`, and open its Diff tab. */
@@ -55,6 +70,7 @@ async function openDiffTab(workspace: ThreadWorkspace) {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.clearAllMocks()
   fakes.running = false
   fakes.target = undefined
@@ -91,10 +107,28 @@ describe("useThreadWorkspace", () => {
     api.readThreadWorkspace.mockResolvedValue({ workspace: pending, preview: null })
     threadWorkspaceResource("polled").set({ workspace: pending, preview: null })
     const unwatch = watchThreadWorkspace("polled")
+    await vi.advanceTimersByTimeAsync(0)
+    api.readThreadWorkspace.mockClear() // the read a starting watch begins with
     await vi.advanceTimersByTimeAsync(2_000)
     unwatch()
-    vi.useRealTimers()
     expect(api.readThreadWorkspace).toHaveBeenCalled()
+  })
+
+  it("reads a thread behind another tab only once its tab comes to the front", async () => {
+    vi.useFakeTimers()
+    api.readThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })
+    const { rerender } = render(<TabbedWorkspaceTitle isActive />)
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(2) // on mount and by the poll
+
+    rerender(<TabbedWorkspaceTitle isActive={false} />)
+    api.readThreadWorkspace.mockClear()
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(api.readThreadWorkspace).not.toHaveBeenCalled()
+
+    rerender(<TabbedWorkspaceTitle isActive />)
+    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(1)
+    await act(() => vi.advanceTimersByTimeAsync(0))
   })
 
   it("hides the tab once the workspace ended", async () => {

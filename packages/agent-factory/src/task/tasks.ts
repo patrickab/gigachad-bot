@@ -127,11 +127,6 @@ export async function listTasks(repo?: string): Promise<TaskRecord[]> {
   return repo === undefined ? records : records.filter((record) => record.repo === repo);
 }
 
-/** Every task record by its id. */
-export async function tasksById(): Promise<Map<string, TaskRecord>> {
-  return new Map((await listTasks()).map((record) => [record.id, record]));
-}
-
 /** The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. */
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>> {
   return new Map((await readTasks(ids)).map((record) => [record.id, record]));

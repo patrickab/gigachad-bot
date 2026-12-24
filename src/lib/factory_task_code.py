@@ -1,8 +1,8 @@
 """A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
 
-- Consumes the core's `TaskView` (`repo`, `worktree`, `branch`, `merged`) and the timeline's target branch, as
-  `FactoryTaskRef`, and `git` in the repo's checkout. The factory reuses worktree folders, so a folder is read only
-  while `git worktree list` still shows it on the task's branch
+- Consumes the core's `TaskView` (`repo`, `branch`, `settings.branch`, `merged`) as `FactoryTaskRef`, and `git` in the
+  repo's checkout. The factory reuses worktree folders, so the only folder ever read is the one `git worktree list`
+  shows on the task's branch now
 - Provides `task_head` (the commit or tree of the task's code now), `task_diff` (`TaskDiff` against where it branched)
   and `export_task_code` (the head's files as plain files in a new folder). `TaskCodeUnavailable` when the code is gone
   or the task has no target yet
@@ -29,11 +29,10 @@ SHORT_ID_LENGTH = 8
 
 @dataclass(frozen=True)
 class FactoryTaskRef:
-    """What locates a task's code: its core view and the target branch of its timeline."""
+    """What locates a task's code. `target` is the branch it merges into, None until the task started."""
 
     id: str
     repo: str
-    worktree: str
     branch: str
     target: str | None
     merged: str | None
@@ -63,10 +62,10 @@ def _has_ref(repo: Path, ref: str) -> bool:
     return run_git(repo, "rev-parse", "--verify", "--quiet", ref, check=False).returncode == 0
 
 
-def _holds_task(task: FactoryTaskRef) -> bool:
-    """Whether the recorded worktree folder still has the task's branch checked out."""
-    folder = Path(task.worktree).resolve()
-    return any(Path(entry.path) == folder and entry.branch == task.branch for entry in list_worktrees(Path(task.repo)))
+def _task_worktree(task: FactoryTaskRef) -> Path | None:
+    """The worktree of the repo that has the task's branch checked out."""
+    worktrees = list_worktrees(Path(task.repo))
+    return next((Path(worktree.path) for worktree in worktrees if worktree.branch == task.branch), None)
 
 
 def _nested_repositories(folder: Path) -> list[str]:
@@ -92,8 +91,9 @@ def task_head(task: FactoryTaskRef) -> str:
     """Commit or tree id of the task's code now."""
     if task.merged:
         return task.merged
-    if _holds_task(task):
-        return _snapshot_tree(Path(task.worktree))
+    worktree = _task_worktree(task)
+    if worktree is not None:
+        return _snapshot_tree(worktree)
     branch_ref = f"refs/heads/{task.branch}"
     if _has_ref(Path(task.repo), branch_ref):
         return git_text(Path(task.repo), "rev-parse", branch_ref).strip()
@@ -115,13 +115,11 @@ def _base_and_head(task: FactoryTaskRef) -> tuple[str, str]:
         return git_text(repo, "rev-parse", f"{task.merged}^").strip(), task.merged
     target_ref = _target_ref(task)
     head = task_head(task)
-    branch_tip = head
-    if _holds_task(task):
-        branch_tip = f"refs/heads/{task.branch}"
-        # A worktree can stand on a branch without a commit (unborn) or whose ref was deleted under it
-        if not _has_ref(repo, branch_tip):
-            raise TaskCodeUnavailable(f"Branch {task.branch} of task {task.id[:SHORT_ID_LENGTH]} has no commit")
-    return git_text(repo, "merge-base", branch_tip, target_ref).strip(), head
+    branch_ref = f"refs/heads/{task.branch}"
+    # A worktree can stand on a branch without a commit (unborn) or whose ref was deleted under it
+    if not _has_ref(repo, branch_ref):
+        raise TaskCodeUnavailable(f"Branch {task.branch} of task {task.id[:SHORT_ID_LENGTH]} has no commit")
+    return git_text(repo, "merge-base", branch_ref, target_ref).strip(), head
 
 
 def _file_counts(repo: Path, base: str, head: str) -> list[FileCounts]:

@@ -226,6 +226,11 @@ export function retryWhenStale(read: () => void, signal: AbortSignal): void {
   signal.addEventListener("abort", () => staleRetries.delete(once), { once: true })
 }
 
+/** Run `forget` with every `resetResources`, for state kept beside a resource. */
+export function onResourcesReset(forget: () => void): void {
+  resets.add(forget)
+}
+
 /** Forget every resource's value and read in progress without notifying, so one test's values never reach the next. */
 export function resetResources(): void {
   staleRetries.clear()

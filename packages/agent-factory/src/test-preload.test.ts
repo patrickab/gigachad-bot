@@ -3,7 +3,7 @@
  * (`test-preload.ts`) in a temp dir of its own; its watcher cleans up after that run while this one goes on.
  */
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { until } from "./task/core-test-kit.ts";
@@ -32,8 +32,8 @@ test.each([
   { ending: "is killed", isKilled: true },
 ])("a run that $ending leaves no folder and no process", async ({ isKilled }) => {
   const caseDir = mkdtempSync(join(tmpdir(), "c-"));
-  // A short name: the preload leaves a temp dir with a long path (`MAX_TEMP_DIR_BYTES`).
-  const childTempDir = mkdtempSync(join(tmpdir(), "t"));
+  // Directly in `/tmp`, whatever `TMPDIR` is: the preload leaves a temp dir with a long path (`MAX_TEMP_DIR_BYTES`).
+  const childTempDir = mkdtempSync("/tmp/t");
   writeFileSync(join(caseDir, "leak.test.ts"), LEAKING_TEST);
   const run = Bun.spawn(["bun", "test", "--preload", join(import.meta.dirname, "test-preload.ts"), "./leak.test.ts"], {
     cwd: caseDir,
@@ -49,4 +49,5 @@ test.each([
 
   await until(() => !existsSync(`/proc/${pid}`));
   await until(() => !existsSync(folder) && readdirSync(childTempDir).length === 0);
+  rmdirSync(childTempDir);
 });

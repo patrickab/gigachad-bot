@@ -1,25 +1,29 @@
 // The Factory sidebar's release indicator: whether the running factory is behind its repository's master, and promoting it.
-// - Polls `release.status` of `FACTORY_REPO` while mounted (the sidebar exists): every 30 s, every 3 s while a promotion runs
+// - Reads `release.status` of `FACTORY_REPO` once shown and after factory changes, at most every 30 s: each read starts a
+//   factory process. Only while a promotion runs does it poll, every 3 s
+// - Reads nothing while `isShown` is false: a hidden Factory panel keeps the row mounted, a collapsed one even its width
 // - `FactoryReleaseRow` wraps the sidebar's tab row: a warm tint and the promote button only while behind or promoting;
 //   otherwise it renders the row exactly as before
 // - The button promotes only when the status says `canPromote`; else its tooltip says why. A refused promotion, a failed
 //   one (with its log path) and a status that cannot be read are shown, never dropped
 // - The outcome of a promotion shows only for one this panel watched run (it saw it running or started it)
-// - Consumes `callFactory` and `parseFactoryAnswer`; rendered by ./FactorySidebar
+// - Consumes `useFactoryRead` and `callFactory("release.promote")`; rendered by ./FactorySidebar
 "use client"
 
 import { useCallback, useId, useState, type ReactNode } from "react"
 import { RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { surfaceClass } from "@/components/ui/PillPopover"
+import { useTabActive } from "@/contexts/TabContext"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
+import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { usePolling } from "@/hooks/usePolling"
 import { callFactory } from "@/lib/client"
-import { FACTORY_REPO, type FactoryReleaseStatus } from "@/lib/domain/factory"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import { cn, errorMessage } from "@/lib/utils"
+import { FACTORY_REPO, type FactoryPromotion, type FactoryReleaseStatus } from "@/lib/domain/factory"
+import { cn } from "@/lib/utils"
 
-const IDLE_POLL_MS = 30_000
+const RELEASE_PARAMS = { repo: FACTORY_REPO }
+const STATUS_REST_MS = 30_000
 const PROMOTING_POLL_MS = 3_000
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
@@ -35,55 +39,49 @@ function promotionBlocker(status: FactoryReleaseStatus): string | null {
   return "The factory refuses a promotion now"
 }
 
-/** The latest `release.status`, polled; `problem` when the last read failed. */
-function useReleaseStatus() {
-  const [status, setStatus] = useState<FactoryReleaseStatus | null>(null)
-  const [problem, setProblem] = useState("")
-  const [isWatchingPromotion, setWatchingPromotion] = useState(false)
+/** The latest `release.status`, kept current while shown, and the promotion this panel started or saw running. */
+function useReleaseStatus(isShown: boolean) {
+  const isTabActive = useTabActive()
+  const { answer: status = null, error: problem, refresh } = useFactoryRead("release.status", RELEASE_PARAMS, { isShown, restMs: STATUS_REST_MS })
+  /** `startedAt` of the watched promotion, "" without one. */
+  const [watchedStart, setWatchedStart] = useState("")
 
-  const refresh = useCallback(async () => {
-    try {
-      const parsed = parseFactoryAnswer("release.status", await callFactory<unknown>("release.status", { repo: FACTORY_REPO }))
-      if (!parsed.ok) {
-        setProblem(parsed.problem)
-        return
-      }
-      setProblem("")
-      setStatus(parsed.answer)
-      if (parsed.answer.promoting) setWatchingPromotion(true)
-    } catch (cause) {
-      setProblem(errorMessage(cause, "The release status could not be read"))
-    }
-  }, [])
-  usePolling(refresh, { intervalMs: status?.promoting ? PROMOTING_POLL_MS : IDLE_POLL_MS })
-  return { status, problem, refresh, isWatchingPromotion, setWatchingPromotion }
+  const lastStart = status?.lastPromotion?.startedAt ?? ""
+  const isPromoting = status?.promoting ?? false
+  if (isPromoting && lastStart > watchedStart) setWatchedStart(lastStart)
+
+  // Read before the watched promotion started: polling begins with a read, so a click on the button needs none of its own
+  const isStatusOutdated = lastStart < watchedStart
+  usePolling(refresh, { intervalMs: PROMOTING_POLL_MS, active: isShown && isTabActive && (isPromoting || isStatusOutdated) })
+  const hasWatchedOutcome = watchedStart !== "" && !isPromoting && !isStatusOutdated
+  return { status, problem, isStatusOutdated, hasWatchedOutcome, setWatchedStart }
 }
 
 /** The sidebar's tab row (`children`), tinted with a promote button while the factory is behind its master. */
-export function FactoryReleaseRow({ children }: { children: ReactNode }) {
-  const { status, problem, refresh, isWatchingPromotion, setWatchingPromotion } = useReleaseStatus()
+export function FactoryReleaseRow({ isShown, children }: {
+  /** False while mounted but hidden: the release status is then not read. */
+  isShown: boolean
+  children: ReactNode
+}) {
+  const { status, problem, isStatusOutdated, hasWatchedOutcome, setWatchedStart } = useReleaseStatus(isShown)
   const promote = useCallback(async () => {
-    await callFactory("release.promote", { repo: FACTORY_REPO })
-    setWatchingPromotion(true)
-    await refresh()
-  }, [refresh, setWatchingPromotion])
+    const started = await callFactory<FactoryPromotion>("release.promote", RELEASE_PARAMS)
+    setWatchedStart(started.startedAt)
+  }, [setWatchedStart])
   const promotion = useAsyncAction(promote, "The promotion could not start")
 
   const isBehind = status !== null && (status.behind || status.promoting)
-  const lastPromotion = status?.lastPromotion ?? null
-  const hasWatchedOutcome = isWatchingPromotion && status !== null && !status.promoting && lastPromotion !== null
-  const isPromoted = hasWatchedOutcome && lastPromotion.state === "ok"
-  const isFailed = hasWatchedOutcome && lastPromotion.state === "failed"
+  const watchedOutcome = hasWatchedOutcome ? status?.lastPromotion : null
   return (
     <>
       <div data-release-behind={isBehind || undefined}
         className={cn("flex shrink-0 items-center gap-1 px-2 pb-2", isBehind && "bg-warning/10 pt-2")}>
-        {isBehind && <PromoteButton status={status} isStarting={promotion.pending} onPromote={() => void promotion.run()} />}
+        {isBehind && <PromoteButton status={status} isStarting={promotion.pending || isStatusOutdated} onPromote={() => void promotion.run()} />}
         {children}
       </div>
       <div className="px-2 font-sans text-xs empty:hidden">
-        {isPromoted && <p role="status" className="pb-2 text-ink-muted">The new release is active. Open Pi sessions need /reload to use it.</p>}
-        {isFailed && <ErrorText className="pb-2">The promotion failed: {lastPromotion.error ?? "no reason given"}. Log: {lastPromotion.log}</ErrorText>}
+        {watchedOutcome?.state === "ok" && <p role="status" className="pb-2 text-ink-muted">The new release is active. Open Pi sessions need /reload to use it.</p>}
+        {watchedOutcome?.state === "failed" && <ErrorText className="pb-2">The promotion failed: {watchedOutcome.error ?? "no reason given"}. Log: {watchedOutcome.log}</ErrorText>}
         <ErrorText className="pb-2">{promotion.error}</ErrorText>
         {problem && <p className="pb-2 text-ink-faint">Release status unavailable: {problem}</p>}
       </div>

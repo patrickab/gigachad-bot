@@ -17,7 +17,16 @@ import pytest
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, tool_server
 from backend.routes.deps import is_foreign_thread
-from lib import engine, factory_cli, genai_host, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
+from lib import (
+    engine,
+    factory_changes,
+    factory_cli,
+    genai_host,
+    thread_sends,
+    thread_workspaces,
+    workspace_follow_ups,
+    workspace_preview,
+)
 from lib.factory_cli import FactoryCallError
 from lib.git import run_git
 from lib.thread_owners import ThreadOwners
@@ -38,7 +47,7 @@ FIXED = engine.TurnOutcome("completed")
 
 class FakeFactory:
     """The factory CLI over one open workspace per id; a review puts its workspace in state `reviewing`, a landing in
-    `landing` until `fail_landing`."""
+    `landing` until `fail_landing`. `conflict` is the one recorded for the workspace of `THREAD`."""
 
     def __init__(self) -> None:
         self.calls: list[str] = []
@@ -51,6 +60,7 @@ class FakeFactory:
         self.land_refusal: FactoryCallError | None = None
         self.views: dict[str, dict[str, Any]] = {}
         self.conflict: dict[str, Any] | None = None
+        self.unreadable_id: str | None = None
         self.reported: list[str] = []
         self.report_failure: FactoryCallError | None = None
         self.during_sync: Callable[[], Awaitable[None]] | None = None
@@ -78,10 +88,9 @@ class FakeFactory:
                 raise self.report_failure
             self.reported.append(params["target"])
             return params
-        if action == "workspaces.list":
-            view = self.view_of(f"ws-{THREAD}") | {"conflict": self.conflict}
-            return {"workspaces": [view | {"state": "conflict" if self.conflict else view["state"]}]}
         view = self.view_of(params["id"])
+        if params["id"] == self.unreadable_id:
+            raise FactoryCallError("failed", "the record is broken")
         await asyncio.sleep(0)  # a real call lets the other driver run
         if action == "workspaces.review":
             if self.review_refusal is not None:
@@ -104,7 +113,8 @@ class FakeFactory:
             if self.during_sync is not None:
                 await self.during_sync()
             return {"conflict": self.conflict}
-        return dict(view)
+        is_conflict_recorded = self.conflict is not None and view["state"] == "open" and params["id"] == f"ws-{THREAD}"
+        return view | ({"state": "conflict", "conflict": self.conflict} if is_conflict_recorded else {})
 
     def finish_review(self, verdict: str = "changes", findings: list[str] = FINDINGS, thread_id: str = THREAD) -> None:
         view = self.view_of(f"ws-{thread_id}")
@@ -1126,6 +1136,50 @@ def test_a_conflict_goes_to_the_idle_agent_once_and_again_when_it_comes_back(mov
     factory.conflict = CONFLICT
     _follow(pool)
     assert len(fake_engine.told) == 2
+
+
+def test_a_round_without_a_change_starts_no_factory_call(moved_target, pool, factory, fake_engine, tmp_path, monkeypatch):
+    monkeypatch.setattr(factory_changes, "FACTORY_ROOT", tmp_path / "factory")
+    record_file = tmp_path / "factory" / "workspaces" / f"ws-{THREAD}.json"
+    record_file.parent.mkdir(parents=True)
+    reported: workspace_follow_ups.ReportedTips = {}
+
+    def record_conflict(conflict: dict[str, Any] | None) -> None:
+        factory.conflict = conflict
+        record = {"repo": str(tmp_path), "branch": "ws/work", "target": "master", "conflict": conflict}
+        written = record_file.with_suffix(".tmp")
+        written.write_text(json.dumps(record))
+        written.replace(record_file)
+
+    def calls_of_a_round() -> list[str]:
+        calls_before = len(factory.calls)
+        _follow(pool, reported)
+        return factory.calls[calls_before:]
+
+    conflict = CONFLICT | {"since": "commit-1"}
+    record_conflict(conflict)
+    first_round, unchanged_round = calls_of_a_round(), calls_of_a_round()
+    told_of_the_first = len(fake_engine.told)
+    record_conflict(None)
+    resolved_rounds = [calls_of_a_round(), calls_of_a_round()]
+    record_conflict(conflict)
+    calls_of_a_round()
+
+    assert (first_round, unchanged_round) == (["workspaces.targetMoved", "workspaces.get"], [])
+    assert resolved_rounds == [["workspaces.get"], []]
+    assert (told_of_the_first, len(fake_engine.told)) == (1, 2)
+
+
+def test_a_workspace_that_cannot_be_read_leaves_the_others_conflicts_alone(moved_target, pool, factory, fake_engine):
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET ended_state = NULL")
+    factory.conflict = CONFLICT
+    factory.view_of(f"ws-{OTHER_THREAD}").update(state="conflict", conflict=CONFLICT)
+    for unreadable, readable in ((THREAD, OTHER_THREAD), (OTHER_THREAD, THREAD)):
+        factory.unreadable_id = f"ws-{unreadable}"
+        fake_engine.told.clear()
+        _follow(pool)
+        assert [thread_id for thread_id, _ in fake_engine.told] == [readable]
 
 
 def test_a_partly_resolved_conflict_wakes_the_idle_agent_only_for_a_new_file(moved_target, pool, factory, fake_engine):

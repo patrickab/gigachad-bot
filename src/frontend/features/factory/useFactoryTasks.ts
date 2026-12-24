@@ -1,131 +1,44 @@
 // Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.
-// Consumes the core's `tasks.list`, `waves.list` and `tasks.start` and the backend's factory change notices, provides `useFactoryTasks`,
-// `useFactoryTask`, `useTaskRepo` (`tasks.get`), `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
-// - The whole `waves.list` answer passes `parseFactoryAnswer` (contract factory-answer-parser), though only `waves` is read
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
-import { callFactory, observeFactoryChanges } from "@/lib/client"
+// Consumes the shared factory reads (contract factory-read-client) and the core's `tasks.start` and `tasks.get`, provides
+// `useFactoryTasks`, `useFactoryTask`, `useTaskRepo`, `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useFactoryRead } from "@/hooks/useFactoryRead"
+import { callFactory, factoryRead, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
 import { type FactoryTask, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
 
-interface TaskList {
-  tasks: FactoryTask[]
-  waves: FactoryWave[]
-  error: string | null
-}
-
-const EMPTY: TaskList = { tasks: [], waves: [], error: null }
-
-/** Last read of each repo, by path. Kept after the last hook unmounts, so a reopened board shows it until the next read. */
-const lists = new Map<string, TaskList>()
-/** The read of a repo in flight, and the one more read every ask during it shares. */
-interface Read {
-  current: Promise<void>
-  queued: Promise<void> | null
-}
-
-const reading = new Map<string, Read>()
-const listeners = new Set<() => void>()
-/** Mounted `useFactoryTasks` hooks per repo path: the repos a factory change notice reads again. */
-const watchers = new Map<string, number>()
-let stopLive: (() => void) | null = null
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
-
-function setList(repo: string, list: TaskList) {
-  lists.set(repo, list)
-  for (const listener of listeners) listener()
-}
-
-/** The repo's waves; an answer the parser rejects throws its problem line. */
-async function readWaves(repo: string): Promise<FactoryWave[]> {
-  const value = await callFactory<unknown>("waves.list", { repo })
-  const parsed = parseFactoryAnswer("waves.list", value)
-  if (parsed.ok) return parsed.answer.waves
-  console.error(parsed.problem, value)
-  throw new Error(parsed.problem)
-}
-
-async function fetchList(repo: string): Promise<void> {
-  try {
-    const [{ tasks }, waves] = await Promise.all([
-      callFactory<{ tasks: FactoryTask[] }>("tasks.list", { repo }),
-      readWaves(repo),
-    ])
-    setList(repo, { tasks: [...tasks].sort((left, right) => right.createdAt.localeCompare(left.createdAt)), waves, error: null })
-  } catch (cause) {
-    const last = lists.get(repo) ?? EMPTY
-    setList(repo, { tasks: last.tasks, waves: last.waves, error: errorMessage(cause, "Factory is unreachable") })
-  }
-}
-
-function startRead(repo: string): Promise<void> {
-  const read: Read = { current: fetchList(repo).finally(() => reading.delete(repo)), queued: null }
-  reading.set(repo, read)
-  return read.current
-}
-
-/** Read the tasks and waves of `repo` again. An ask during a read waits for one more read after it, so it never settles on older data. */
-function readTasks(repo: string): Promise<void> {
-  const read = reading.get(repo)
-  if (!read) return startRead(repo)
-  read.queued ??= read.current.then(() => startRead(repo))
-  return read.queued
-}
-
-function readWatched(): Promise<unknown> {
-  return Promise.all([...watchers.keys()].map(readTasks))
-}
-
-function watchRepo(repo: string): () => void {
-  watchers.set(repo, (watchers.get(repo) ?? 0) + 1)
-  stopLive ??= observeFactoryChanges(readWatched)
-  return () => {
-    const left = (watchers.get(repo) ?? 1) - 1
-    if (left > 0) watchers.set(repo, left)
-    else watchers.delete(repo)
-    if (watchers.size > 0) return
-    stopLive?.()
-    stopLive = null
-  }
-}
+const NO_TASKS: FactoryTask[] = []
+const NO_WAVES: FactoryWave[] = []
 
 /**
  * Tasks of the repo at path `repo`, newest first, every task the core holds for it (started here or from the CLI), and
- * its waves. A factory without waves (`waves.list` unknown) has none.
+ * its waves.
  *
- * - Read on mount, and again on a factory change notice (a task's record, lock or session file changed) and on a
- *   reopened notice socket. No polling
- * - `refresh` reads again, for a change this page made itself
- * - A failed read, or a `waves.list` answer the parser rejects, keeps the last tasks and waves and sets `error`, the next successful one clears it
+ * - Kept current by `useFactoryRead`, for every view of the repo together and only while one is visible
+ * - Both lists stay empty until both were read, so no task of a wave shows outside it meanwhile
+ * - `refresh` reads both again, for a change this page made itself
+ * - A failed read keeps the last tasks and waves and sets `error`, the next successful one clears it
  */
 export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; refresh: () => Promise<void> } {
-  const list = useSyncExternalStore(subscribe, () => lists.get(repo) ?? EMPTY, () => EMPTY)
+  const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead("tasks.list", { repo })
+  const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead("waves.list", { repo })
+  const isRead = taskList !== undefined && waveList !== undefined
+  const tasks = useMemo(
+    () => isRead ? taskList.tasks.toSorted((left, right) => right.createdAt.localeCompare(left.createdAt)) : NO_TASKS,
+    [isRead, taskList],
+  )
 
-  useEffect(() => {
-    const unwatch = watchRepo(repo)
-    void readTasks(repo)
-    return unwatch
-  }, [repo])
-
-  const refresh = useCallback(() => readTasks(repo), [repo])
-  return { tasks: list.tasks, waves: list.waves, error: list.error, refresh }
+  const refresh = useCallback(async () => { await Promise.all([refreshTasks(), refreshWaves()]) }, [refreshTasks, refreshWaves])
+  return { tasks, waves: isRead ? waveList.waves : NO_WAVES, error: tasksError ?? wavesError, refresh }
 }
 
 function findTask(id: string): FactoryTask | undefined {
-  for (const list of lists.values()) {
-    const task = list.tasks.find((candidate) => candidate.id === id)
-    if (task) return task
-  }
-  return undefined
+  return heldFactoryAnswers("tasks.list").flatMap((list) => list.tasks).find((task) => task.id === id)
 }
 
-/** The task `id` as the last read of its repo's list has it, undefined until a `useFactoryTasks` read it. */
+/** The task `id` as the last read of its repo's list has it, undefined until a view read that list. */
 export function useFactoryTask(id: string): FactoryTask | undefined {
-  return useSyncExternalStore(subscribe, () => findTask(id), () => undefined)
+  return useSyncExternalStore(subscribeFactoryReads, () => findTask(id), () => undefined)
 }
 
 interface TaskLocation {
@@ -163,13 +76,19 @@ export interface FactoryLaunch {
 }
 
 const NO_LAUNCHES: FactoryLaunch[] = []
-/** Starts of each repo, by path, oldest first. Module state like `lists`: a start outlives the board that sent it. */
+/** Starts of each repo, by path, oldest first. Module state: a start outlives the board that sent it. */
 const launches = new Map<string, FactoryLaunch[]>()
+const launchListeners = new Set<() => void>()
 let launchCount = 0
+
+function subscribeLaunches(listener: () => void): () => void {
+  launchListeners.add(listener)
+  return () => { launchListeners.delete(listener) }
+}
 
 function setLaunches(repo: string, update: (current: FactoryLaunch[]) => FactoryLaunch[]) {
   launches.set(repo, update(launches.get(repo) ?? NO_LAUNCHES))
-  for (const listener of listeners) listener()
+  for (const listener of launchListeners) listener()
 }
 
 async function runLaunch(launch: FactoryLaunch): Promise<void> {
@@ -177,7 +96,7 @@ async function runLaunch(launch: FactoryLaunch): Promise<void> {
   try {
     await callFactory<FactoryTask>("tasks.start", { ...launch.body })
     // The list holds the task before its launch goes, so the card never blinks out.
-    await readTasks(repo)
+    await factoryRead("tasks.list", { repo }).refresh()
     setLaunches(repo, (current) => current.filter((candidate) => candidate.id !== launch.id))
   } catch (cause) {
     const error = errorMessage(cause, "Could not start the task")
@@ -211,5 +130,5 @@ export function dismissLaunch(repo: string, id: string) {
 
 /** The launches of the repo at path `repo`, oldest first. */
 export function useFactoryLaunches(repo: string): FactoryLaunch[] {
-  return useSyncExternalStore(subscribe, () => launches.get(repo) ?? NO_LAUNCHES, () => NO_LAUNCHES)
+  return useSyncExternalStore(subscribeLaunches, () => launches.get(repo) ?? NO_LAUNCHES, () => NO_LAUNCHES)
 }

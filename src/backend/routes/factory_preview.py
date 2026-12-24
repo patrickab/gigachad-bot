@@ -1,9 +1,10 @@
 """`/api/factory/tasks/{id}/preview*`: start, read and stop the preview of a factory task, for logins with host access.
 
 - Consumes `lib.factory_preview`, which runs the `preview` processes of the `factory.yaml` in an export of the task's
-  code (its branch, never its worktree folder) and keeps their state on disk, and `factory_task_ref` (the core's
-  `tasks.get` and `tasks.timeline`) for where that code is
+  code and keeps their state on disk, and `factory_task_ref` (the core's `tasks.get`) for where that code is
 - `id` is a task id or a unique prefix of it; the preview is keyed by the full id
+- Reading and stopping by full id start no factory process, as an open preview pane polls: a task the core does not
+  know then reads as one without a preview. Only a prefix and `start` ask the core
 - Provides the preview as `Preview`: `GET` answers it or `null` when none was started, `start` answers `starting`
   at once (or the preview that already runs), `stop` answers `stopped`. The browser polls `GET` until `ready`
 - Failures map to HTTP: the core's refusals as in `backend.routes.factory` (unknown task 404), no `preview` section 409,
@@ -28,17 +29,26 @@ router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_a
 # The core's task ids are UUIDs; a unique prefix names one too.
 TaskId = Annotated[str, Path(pattern=r"^[0-9a-f-]{1,36}$")]
 
+FULL_TASK_ID_LENGTH = 36
+
 _ERRORS = (
     (PreviewNotConfigured, 409, None),
     (PreviewError, 502, None),
 )
 
 
+async def _full_task_id(task_id: str) -> str:
+    """*task_id* itself when it is a full id, else the id the core finds for the prefix."""
+    if len(task_id) == FULL_TASK_ID_LENGTH:
+        return task_id
+    return (await factory_task_ref(task_id)).id
+
+
 @router.get("/tasks/{task_id}/preview")
 async def get_task_preview(task_id: TaskId) -> Preview | None:
-    task = await factory_task_ref(task_id)
+    full_id = await _full_task_id(task_id)
     with http_errors(*_ERRORS):
-        return await asyncio.to_thread(get_preview, task.id)
+        return await asyncio.to_thread(get_preview, full_id)
 
 
 @router.post("/tasks/{task_id}/preview/start")
@@ -52,7 +62,7 @@ async def post_preview_start(task_id: TaskId) -> Preview:
 @router.post("/tasks/{task_id}/preview/stop")
 async def post_preview_stop(task_id: TaskId) -> Preview:
     """Stop the task's preview with its database and data. Fine when none runs."""
-    task = await factory_task_ref(task_id)
+    full_id = await _full_task_id(task_id)
     with http_errors(*_ERRORS):
-        await asyncio.to_thread(stop_preview, task.id)
+        await asyncio.to_thread(stop_preview, full_id)
         return Preview(state="stopped")

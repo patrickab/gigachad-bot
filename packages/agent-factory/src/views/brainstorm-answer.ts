@@ -16,7 +16,7 @@ import type { WaveFile } from "../wave/wave-record.ts";
 import { servedSpecifications } from "./plan-answer.ts";
 import { planLook } from "../plan/plan-views.ts";
 import { taskLastFacts, taskLook, taskSpan, type TaskView } from "../task/task-views.ts";
-import { tasksById } from "../task/tasks.ts";
+import { listTasks } from "../task/tasks.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { lookWave, taskWave } from "../wave/wave-views.ts";
 import { taskAgents } from "./tree-input.ts";
@@ -82,7 +82,7 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   }));
   const agents = waveLooks.flatMap((waveLook) => waveLook.agents);
   const plans: GraphPlanInput[] = await Promise.all([...storesOf].map(async ([planName, stores]) => ({ planName, status: await planStatusOf(stores, wavesOfStore) })));
-  const standalone = [...(await tasksById()).values()].filter((record) => record.repo === look.repo && record.wave === null && (record.from?.length ?? 0) > 0);
+  const standalone = (await listTasks(look.repo)).filter((record) => record.wave === null && (record.from?.length ?? 0) > 0);
   const standaloneLooks = await Promise.all(standalone.map(async (record) => ({ record, look: await taskLook(record, await taskWave(record)) })));
   const startedViews = [...waveLooks.flatMap(({ taskEntries }) => taskEntries.flatMap(({ started }) => started ?? [])), ...standaloneLooks.map(({ look }) => look.view)];
   const commits = await mergedCommitTitles(startedViews);
