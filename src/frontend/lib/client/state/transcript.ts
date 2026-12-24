@@ -26,6 +26,7 @@
 //   lines (`withToolStatusLines`) into `statusLines`, the later `at` winning on a key both set. Engine `notice` items
 //   become no ThreadItem either: `liveThread.ts` shows the live ones as toasts
 // - An item type this copy does not know (a newer harness-bridge) is dropped, never failing a load
+// - `transcript.items` stays the same array while no item in it changes, and an unchanged item the same object: views memoize on both
 // - `pending` is replaced whole by every `pending.updated`; the read beside a reload sets it apart (`liveThread.ts`)
 import { threadImageUrl } from "../api"
 import {
@@ -141,8 +142,20 @@ function toolCallItem(
   }
 }
 
+/** Each part's last item, so placing the parts anew keeps their items' identity. */
+const uiPartItems = new WeakMap<UiPart, ThreadItem>()
+
 function uiPartItem(part: UiPart, index: number): ThreadItem {
-  return { kind: "uiPart", itemId: `ui-part:${index}`, tool: part.tool, toolCallId: part.toolCallId, at: part.at, content: part.content }
+  const itemId = `ui-part:${index}`
+  const knownItem = uiPartItems.get(part)
+  if (knownItem?.itemId === itemId) return knownItem
+  const item: ThreadItem = { kind: "uiPart", itemId, tool: part.tool, toolCallId: part.toolCallId, at: part.at, content: part.content }
+  uiPartItems.set(part, item)
+  return item
+}
+
+function haveSameItems(first: ThreadItem[], second: ThreadItem[]): boolean {
+  return first.length === second.length && first.every((item, index) => item === second[index])
 }
 
 function isEarlier(time: string, than: string): boolean {
@@ -236,6 +249,7 @@ function isStreamable(item: ThreadItem): boolean {
 
 /** One mutable copy of a state, so a batch of events copies the item list once. */
 class ThreadDraft {
+  private readonly previousItems: ThreadItem[]
   private readonly items: ThreadItem[]
   private streaming: ThreadItem | null
   private status: ThreadStatus
@@ -255,6 +269,7 @@ class ThreadDraft {
   private pending: ThreadState["pending"]
 
   constructor(private readonly threadId: string, state: ThreadState) {
+    this.previousItems = state.transcript.items
     // UI-only parts are placed again in `finish`, so the draft works on the engine's items only
     this.items = state.transcript.items.filter((item) => item.kind !== "uiPart")
     this.streaming = state.transcript.streaming
@@ -355,7 +370,8 @@ class ThreadDraft {
       return processExit ? [{ at: part.at, processExit }] : []
     })
     const pairedItems = pairProcessExits(this.items, exits, this.itemTimes)
-    const items = placeUiParts(pairedItems, this.uiParts, this.itemTimes)
+    const placedItems = placeUiParts(pairedItems, this.uiParts, this.itemTimes)
+    const items = haveSameItems(placedItems, this.previousItems) ? this.previousItems : placedItems
     return {
       transcript: { items, streaming: this.streaming, status: this.status, dialog: this.dialog },
       contextUsage: this.contextUsage,
@@ -476,10 +492,12 @@ class ThreadDraft {
 
   /** Replace the item with the same id where it is, else add it after every other. */
   private upsert(mappedItem: ThreadItem, turn: TurnId, at: string): void {
+    // Every item but an imported history's has its turn kept, so only a re-delivered one is searched for
+    const isKnown = this.itemTurns.has(mappedItem.itemId)
     this.itemTurns.set(mappedItem.itemId, turn)
     this.itemTimes.set(mappedItem.itemId, at)
     const item = this.withCheckpoint({ ...mappedItem, turnId: turn })
-    const index = this.items.findLastIndex((existing) => existing.itemId === item.itemId)
+    const index = isKnown ? this.items.findLastIndex((existing) => existing.itemId === item.itemId) : -1
     if (index >= 0) {
       this.items[index] = item
       return

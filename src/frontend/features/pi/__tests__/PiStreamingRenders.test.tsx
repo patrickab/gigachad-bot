@@ -1,14 +1,17 @@
-import { act, cleanup, render, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Harness, TranscriptItem } from "@/lib/domain/threads"
-import { liveThread } from "@/lib/client"
+import { liveThread, type ThreadItem, type Transcript } from "@/lib/client"
 import { PiTab } from "../PiTab"
+import { ThreadTranscript } from "../ThreadTranscript"
 import { assistantItem, backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
 /**
- * A Pi tab on a thread (faked backend, `fakeThreadBackend`) renders neither its top bar nor its composer per streamed frame.
- * Text is counted where it renders (`LaTeXMarkdown`).
+ * What a transcript change renders in a Pi tab.
+ * - On a thread (faked backend, `fakeThreadBackend`) a streamed frame renders neither the top bar, the composer nor a settled turn
+ * - In the bare `ThreadTranscript` a settled turn still follows every change that concerns it
+ * - Text is counted where it renders (`LaTeXMarkdown`)
  */
 
 const { renders, durations, stable } = vi.hoisted(() => ({
@@ -136,6 +139,11 @@ async function barAndComposerRenders(label: string, step: () => Promise<void>) {
   return counts
 }
 
+/** Renders so far of the settled turns' texts, by text. */
+function settledTurnRenders(): Record<string, number> {
+  return Object.fromEntries([...renders].filter(([text]) => /^(Prompt|Answer) \d+$/.test(text)))
+}
+
 describe("a Pi tab while its answer streams", () => {
   beforeAll(() => {
     installFakeThreadBackend()
@@ -173,4 +181,132 @@ describe("a Pi tab while its answer streams", () => {
     expect(counts).toEqual({ ModelDropdown: 0, PiComposer: 0 })
   // 100 frames through the whole tab: takes about as long as the default limit on a busy machine
   }, 20_000)
+
+  it("renders no settled turn per delta frame, open or collapsed", async () => {
+    const thread = await streamingTab("t-settled-delta")
+    fireEvent.click(screen.getByRole("button", { name: "Prompt 10" }))
+    const before = settledTurnRenders()
+    let answer = ""
+    for (let frame = 0; frame < 100; frame++) {
+      answer += "b"
+      thread.emit("t-settled-delta", { type: "item.updated", item: assistantItem("a-live", "t-live", answer) })
+      await waitFor(() => expect(renders.get(answer)).toBeGreaterThan(0))
+    }
+    expect(settledTurnRenders()).toEqual(before)
+  }, 20_000)
+
+  it("renders no settled turn per tool-output frame, open or collapsed", async () => {
+    const thread = await streamingTab("t-settled-tool")
+    fireEvent.click(screen.getByRole("button", { name: "Prompt 10" }))
+    thread.emit("t-settled-tool", { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
+    fireEvent.click(await screen.findByRole("button", { name: /bash.*make/ }))
+    const before = settledTurnRenders()
+    for (let frame = 0; frame < 100; frame++) {
+      const output = `output ${frame}`
+      thread.emit("t-settled-tool", { type: "item.updated", item: { id: "bash-1:result", turn: "t-live", at: "", type: "tool_result", callId: "bash-1", output, isError: false } })
+      await waitFor(() => expect(screen.getByText(output)).toBeTruthy())
+    }
+    expect(settledTurnRenders()).toEqual(before)
+  }, 20_000)
+})
+
+describe("a transcript's settled turns", () => {
+  const AT = "2026-01-01T00:00:00Z"
+  const fileLinks = { base: "/w/repo", open: noop }
+  const turnActions = { onFork: noop, onEdit: noop }
+  const prompt = (index: number): ThreadItem => ({ kind: "user", itemId: `u${index}`, text: `Prompt ${index}`, images: [], contextLabels: [] })
+  const answer = (index: number, checkpointId?: string): ThreadItem => ({ kind: "assistant", itemId: `a${index}`, text: `Answer ${index}`, checkpointId })
+  const readCall: ThreadItem = { kind: "toolCall", itemId: "call-1", callId: "c1", toolName: "read", args: { path: "notes.md" } }
+  const readResult = { content: "notes", isError: false, images: [] }
+  const uiPart = (content: string): ThreadItem => ({ kind: "uiPart", itemId: "ui-part:0", tool: "unknown-tool", toolCallId: null, at: AT, content })
+
+  const view = (transcript: Partial<Transcript>) => (
+    <ThreadTranscript transcript={{ items: [], streaming: null, status: "idle", dialog: null, ...transcript }} fileLinks={fileLinks} turnActions={turnActions} />
+  )
+  const turnElement = (key: string) => document.querySelector<HTMLElement>(`[data-turn-key="${key}"]`)
+  const hasAction = (key: string, name: string) => within(turnElement(key)!).queryByRole("button", { name }) !== null
+  const hasForkAndEdit = (key: string) => [hasAction(key, "Branch session from this point"), hasAction(key, "Edit message")]
+  const openTurn = (label: string) => fireEvent.click(screen.getByRole("button", { name: label }))
+
+  afterEach(cleanup)
+
+  const firstTurn = [prompt(0), readCall, uiPart("old part"), answer(0)]
+  const secondTurn = [prompt(1), answer(1)]
+  it.each<{ change: string; items: ThreadItem[]; isApplied: () => boolean }>([
+    {
+      change: "a checkpoint, by its fork action",
+      items: [prompt(0), readCall, uiPart("old part"), answer(0, "checkpoint-0"), ...secondTurn],
+      isApplied: () => hasAction("u0", "Branch session from this point"),
+    },
+    {
+      change: "a late tool result",
+      items: [prompt(0), { ...readCall, result: readResult }, uiPart("old part"), answer(0), ...secondTurn],
+      isApplied: () => within(turnElement("u0")!).queryByRole("button", { name: /done read/ }) !== null,
+    },
+    {
+      change: "a UI part's new content",
+      items: [prompt(0), readCall, uiPart("new part"), answer(0), ...secondTurn],
+      isApplied: () => screen.queryByText("new part") !== null,
+    },
+    {
+      change: "an added item",
+      items: [...firstTurn, { kind: "notice", itemId: "n0", level: "info", text: "late notice" }, ...secondTurn],
+      isApplied: () => within(turnElement("u0")!).queryByText("late notice") !== null,
+    },
+    {
+      change: "a removed item",
+      items: [prompt(0), readCall, answer(0), ...secondTurn],
+      isApplied: () => screen.queryByText("old part") === null,
+    },
+    {
+      change: "a prune of its call in a later turn",
+      items: [...firstTurn, ...secondTurn, { kind: "contextPruned", itemId: "prune-1", callIds: ["c1"], summary: "Kept fact", freedTokens: 1200 }],
+      isApplied: () => screen.queryByRole("button", { name: /\bread\b/ }) === null,
+    },
+    {
+      change: "a fold over it",
+      items: [...firstTurn, ...secondTurn, { kind: "contextFolded", itemId: "fold-1", fromItemId: "u0", toItemId: "a0", summary: "Start", freedTokens: null, title: "Start" }],
+      isApplied: () => turnElement("u0") === null,
+    },
+  ])("show $change", ({ items, isApplied }) => {
+    const { rerender } = render(view({ items: [...firstTurn, ...secondTurn] }))
+    openTurn("Prompt 0")
+    expect(isApplied()).toBe(false)
+
+    rerender(view({ items }))
+    expect(isApplied()).toBe(true)
+  })
+
+  it("offer fork and edit, the last turn once its run ended", () => {
+    const settled = [prompt(0), answer(0, "checkpoint-0"), prompt(1)]
+    const { rerender } = render(view({ items: settled, streaming: answer(1), status: "running" }))
+    openTurn("Prompt 0")
+    expect(hasForkAndEdit("u0")).toEqual([true, true])
+    expect(hasForkAndEdit("u1")).toEqual([false, false])
+
+    const ended = [...settled, answer(1, "checkpoint-1")]
+    rerender(view({ items: ended, status: "running" }))
+    expect(hasForkAndEdit("u1")).toEqual([false, false])
+
+    rerender(view({ items: ended }))
+    expect(hasForkAndEdit("u1")).toEqual([true, true])
+  })
+
+  it("stay settled and keep their keys when a new prompt runs, whose turns an edit then counts", () => {
+    const items: ThreadItem[] = [{ kind: "notice", itemId: "n0", level: "info", text: "Welcome" }, prompt(0), answer(0, "checkpoint-0"), prompt(1), answer(1, "checkpoint-1")]
+    const { rerender } = render(view({ items }))
+    openTurn("Prompt 0")
+
+    rerender(view({ items: [...items, prompt(2)], status: "running" }))
+    const turnKeys = [...document.querySelectorAll("[data-turn-key]")].map((turn) => turn.getAttribute("data-turn-key"))
+    expect(turnKeys).toEqual(["before-n0", "u0", "u1", "u2"])
+    expect(hasForkAndEdit("u0")).toEqual([true, true])
+    expect(hasAction("u2", "Edit message")).toBe(false)
+
+    fireEvent.click(within(turnElement("u0")!).getByRole("button", { name: "Edit message" }))
+    const editor = screen.getByRole("textbox", { name: "Edit question" })
+    fireEvent.change(editor, { target: { value: "Prompt 0, edited" } })
+    fireEvent.keyDown(editor, { key: "Enter" })
+    expect(screen.getByText("The edit also removes the 2 later turns.")).toBeTruthy()
+  })
 })

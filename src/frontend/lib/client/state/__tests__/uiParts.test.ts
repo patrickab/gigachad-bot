@@ -3,7 +3,7 @@ import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { ThreadSummary, TranscriptItem, UiPart } from "@/lib/domain/threads"
 import { liveThread } from "../liveThread"
-import { loadThreadState, withUiParts } from "../transcript"
+import { applyThreadEvents, loadThreadState, withUiParts } from "../transcript"
 import type { ThreadItem } from "../threadTypes"
 
 const THREAD_ID = "t"
@@ -57,6 +57,20 @@ describe("placing UI-only parts", () => {
     const withCall = withUiParts(loadThreadState(THREAD_ID, [user("u1", 1), toolCall("c1", "call-1", 2)], "idle"), THREAD_ID, withPart.uiParts)
 
     expect(layout(withCall.transcript.items)).toEqual(["u1", "c1", "part:log"])
+  })
+
+  it("keeps the items array while the streaming item is updated", () => {
+    const answer = (text: string): TranscriptItem => ({ id: "a1", turn: "t1", at: at(6), type: "assistant", text })
+    const parts = [part("log", 9, "call-1"), part("exit", 3)]
+    const previous = withUiParts(loadThreadState(THREAD_ID, [...items, answer("He")], "running"), THREAD_ID, parts)
+    expect(layout(previous.transcript.items)).toEqual(["u1", "c1", "part:log", "part:exit", "u2"])
+
+    const next = applyThreadEvents(previous, THREAD_ID, [
+      { type: "item.updated", item: answer("Hello"), cursor: "c1", session: THREAD_ID, at: at(7) },
+    ])
+
+    expect(next.transcript.streaming).toMatchObject({ text: "Hello" })
+    expect(next.transcript.items).toBe(previous.transcript.items)
   })
 })
 
