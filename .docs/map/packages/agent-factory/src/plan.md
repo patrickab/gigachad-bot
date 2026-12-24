@@ -103,7 +103,7 @@ Once a plan is approved, `plan-approval.ts` creates its stores and declares a wa
 | [`PLAN_FIX_WAVES`](plan/plan-landing.ts.md#interface-PLAN_FIX_WAVES) | constant | ×1 | ×1 | How many fix waves a plan's landing stops declare; past it a stop fails the landing. | `packages/agent-factory/src/plan/plan-landing.ts:103` |
 | [`PlanStatus`](plan/brainstorm-graph.ts.md#interface-PlanStatus) | type | ×1 | ×1 | A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,… | `packages/agent-factory/src/plan/brainstorm-graph.ts:32` |
 | [`WAVE_PLAN_STEPS`](plan/plan-store.ts.md#interface-WAVE_PLAN_STEPS) | constant | ×1 | ×2 | The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:207-215` |
-| [`affectedFiles`](plan/sync-facts.ts.md#interface-affectedFiles) | function | ×1 | ×1 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/plan/sync-facts.ts:81-89` |
+| [`affectedFiles`](plan/sync-facts.ts.md#interface-affectedFiles) | function | ×1 | ×1 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/plan/sync-facts.ts:81-88` |
 | [`approvalPlanName`](plan/plan-approval.ts.md#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:464-467` |
 | [`architectNoticePlans`](plan/plan-views.ts.md#interface-architectNoticePlans) | function | ×1 | ×1 | Those of `plans` whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:89-91` |
 | [`brainstormOf`](plan/brainstorm.ts.md#interface-brainstormOf) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:273-301` |
@@ -130,7 +130,7 @@ Once a plan is approved, `plan-approval.ts` creates its stores and declares a wa
 | [`specificationMarkdown`](plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:118-122` |
 | [`startApprovedPlan`](plan/plan-approval.ts.md#interface-startApprovedPlan) | function | ×1 | ×1 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm: its plan stores, the waves its specifications may… | `packages/agent-factory/src/plan/plan-approval.ts:409-433` |
 | [`storeFeedback`](plan/feedback.ts.md#interface-storeFeedback) | function | ×1 | ×1 | Adds the entry to the brainstorm of `plan`'s plan record: true when it landed, false when there is no plan to keep it. | `packages/agent-factory/src/plan/feedback.ts:29-36` |
-| [`syncMessage`](plan/sync-facts.ts.md#interface-syncMessage) | function | ×1 | ×1 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/plan/sync-facts.ts:104-116` |
+| [`syncMessage`](plan/sync-facts.ts.md#interface-syncMessage) | function | ×1 | ×1 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/plan/sync-facts.ts:103-115` |
 | [`targetGate`](plan/sync-facts.ts.md#interface-targetGate) | function | ×1 | ×1 | Whether `commit` of `target` may be synced. A commit no plan landed is proven (`baseProof`, which skips a wave's merge… | `packages/agent-factory/src/plan/sync-facts.ts:33-38` |
 | [`touchedFiles`](plan/sync-facts.ts.md#interface-touchedFiles) | function | ×1 | ×1 | Files changed since `base` in `root`: committed plus uncommitted (tracked and untracked), sorted. | `packages/agent-factory/src/plan/sync-facts.ts:73-75` |
 | [`wavePlanDocument`](plan/plan-stage.ts.md#interface-wavePlanDocument) | function | ×1 | ×1 | The wave's plan as one document (`plans.get`'s full card text); null for a store without a plan record. | `packages/agent-factory/src/plan/plan-stage.ts:88-96` |
@@ -348,7 +348,7 @@ export const WAVE_PLAN_STEPS: WavePlanSteps
 
 The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`.
 
-**`affectedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:81-89` · function · ×1 files · ×1 uses
+**`affectedFiles`** · `packages/agent-factory/src/plan/sync-facts.ts:81-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function affectedFiles(repo: string, commit: string | null, changed: readonly string[], touched: readonly string[]): Promise<string[]>
@@ -590,7 +590,7 @@ export async function storeFeedback(plan: string | null, entry: FeedbackEntry): 
 
 Adds the entry to the brainstorm of `plan`'s plan record: true when it landed, false when there is no plan to keep it.
 
-**`syncMessage`** · `packages/agent-factory/src/plan/sync-facts.ts:104-116` · function · ×1 files · ×1 uses
+**`syncMessage`** · `packages/agent-factory/src/plan/sync-facts.ts:103-115` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncMessage({ cwd, from, to, files, conflicts }: SyncMessageInput): Promise<string>

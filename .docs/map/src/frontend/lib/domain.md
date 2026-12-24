@@ -168,8 +168,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:23` |
 | [`canvasEntityId`](domain/canvasDocument.ts.md#interface-canvasEntityId) | function | ×4 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:153-155` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×4 | ×5 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:405-407` |
-| [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×4 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
-| [`parseCanvasDoc`](domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×4 | ×4 | Parse and migrate a saved canvas, returning an empty document for invalid JSON or unknown versions. | `src/frontend/lib/domain/canvasDocument.ts:216-222` |
+| [`parseCanvasDoc`](domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×4 | ×4 | Parse and migrate a saved canvas, returning an empty document for invalid JSON or unknown versions. | `src/frontend/lib/domain/canvasDocument.ts:217-223` |
 | [`plotFigureOf`](domain/types.ts.md#interface-plotFigureOf) | function | ×4 | ×4 | The figure a `.json` document holds, null when it holds none. | `src/frontend/lib/domain/types.ts:71-83` |
 | [`A4_ASPECT`](domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:8` |
 | [`ArchitectureView`](domain/architecture.ts.md#interface-ArchitectureView) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/architecture.ts:46-59` |
@@ -197,6 +196,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ThreadSearchResult`](domain/threads.ts.md#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:324` |
 | [`TopicFact`](domain/memory.ts.md#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
 | [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×3 | ×5 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:383-386` |
+| [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`selectableHarnesses`](domain/threads.ts.md#interface-selectableHarnesses) | function | ×3 | ×4 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:403-405` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`ArchitectureElement`](domain/architecture.ts.md#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:11-20` |
@@ -270,7 +270,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`opensInWorkbench`](domain/workbench.ts.md#interface-opensInWorkbench) | function | ×2 | ×3 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×2 | ×2 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
 | [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×2 | ×2 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:562-566` |
-| [`serializeCanvasDoc`](domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:224-226` |
+| [`serializeCanvasDoc`](domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:225-227` |
 | [`shellRunOf`](domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:443-453` |
 | [`waveStageLabel`](domain/factory.ts.md#interface-waveStageLabel) | function | ×2 | ×2 | A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it. | `src/frontend/lib/domain/factory.ts:386-389` |
 | [`widgetErrorOf`](domain/threads.ts.md#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:480-484` |
@@ -367,10 +367,10 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`buildHistoryFile`](domain/historyFile.ts.md#interface-buildHistoryFile) | function | ×1 | ×1 | Inverse of `parseHistoryFile`. | `src/frontend/lib/domain/historyFile.ts:11-13` |
 | [`cameraToOffset`](domain/viewport.ts.md#interface-cameraToOffset) | function | ×1 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
 | [`choiceOnServedHarness`](domain/threads.ts.md#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/&lt;slug>`. | `src/frontend/lib/domain/threads.ts:417-424` |
-| [`diffEntities`](domain/canvasDocument.ts.md#interface-diffEntities) | function | ×1 | ×1 | Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored. Upserts… | `src/frontend/lib/domain/canvasDocument.ts:244-261` |
+| [`diffEntities`](domain/canvasDocument.ts.md#interface-diffEntities) | function | ×1 | ×1 | Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored. Upserts… | `src/frontend/lib/domain/canvasDocument.ts:245-262` |
 | [`displayName`](domain/projects.ts.md#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:27-29` |
 | [`edgeAttachments`](domain/edgeRouting.ts.md#interface-edgeAttachments) | function | ×1 | ×2 | Slot points for every edge, keyed by edge id. An edge with an endpoint missing from `cards` is omitted. | `src/frontend/lib/domain/edgeRouting.ts:228-261` |
-| [`historyChanges`](domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×1 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:280-287` |
+| [`historyChanges`](domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×1 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:281-288` |
 | [`isNewFileIn`](domain/files.ts.md#interface-isNewFileIn) | function | ×1 | ×1 | Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were… | `src/frontend/lib/domain/files.ts:33-36` |
 | [`keyPairs`](domain/pairs.ts.md#interface-keyPairs) | function | ×1 | ×2 | A key per pair that survives the delete of an earlier pair and the replacement of one of its messages (a streamed… | `src/frontend/lib/domain/pairs.ts:34-47` |
 | [`loadRouter`](domain/edgeRouting.ts.md#interface-loadRouter) | function | ×1 | ×1 | Loads libavoid once; resolves false (and logs why) if it cannot load, leaving connections unrouted. | `src/frontend/lib/domain/edgeRouting.ts:80-89` |
@@ -384,7 +384,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`processExitOf`](domain/threads.ts.md#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:515-519` |
 | [`reframeCamera`](domain/viewport.ts.md#interface-reframeCamera) | function | ×1 | ×1 | Carry a view across a frame resize and an optional host zoom `factor`. The world point at the frame center stays… | `src/frontend/lib/domain/viewport.ts:63-67` |
 | [`relocatedWorkbenchPath`](domain/workbench.ts.md#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. | `src/frontend/lib/domain/workbench.ts:29-40` |
-| [`restoreHistory`](domain/canvasDocument.ts.md#interface-restoreHistory) | function | ×1 | ×1 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:293-327` |
+| [`restoreHistory`](domain/canvasDocument.ts.md#interface-restoreHistory) | function | ×1 | ×1 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:294-328` |
 | [`roundedPath`](domain/edgeRouting.ts.md#interface-roundedPath) | function | ×1 | ×1 | A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment. | `src/frontend/lib/domain/edgeRouting.ts:264-279` |
 | [`routeEdges`](domain/edgeRouting.ts.md#interface-routeEdges) | function | ×1 | ×1 | Routes every connection; null when libavoid has not loaded. A connection is missing from the result when it cannot be… | `src/frontend/lib/domain/edgeRouting.ts:97-170` |
 | [`zoomCamera`](domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
@@ -871,15 +871,7 @@ export function formatCost(dollars: MaybeKnown): string
 
 Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent.
 
-**`mountOf`** · `src/frontend/lib/domain/files.ts:14` · constant · ×4 files · ×8 uses
-
-```ts
-export const mountOf
-```
-
-Registered path of a file-root node: its mount when set, else its own path.
-
-**`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:216-222` · function · ×4 files · ×4 uses
+**`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:217-223` · function · ×4 files · ×4 uses
 
 ```ts
 export function parseCanvasDoc(text: string): CanvasDocument
@@ -1079,6 +1071,14 @@ export function modelRefFor(harness: Harness, model: Model, thinking: string | n
 ```
 
 `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning.
+
+**`mountOf`** · `src/frontend/lib/domain/files.ts:14` · constant · ×3 files · ×7 uses
+
+```ts
+export const mountOf
+```
+
+Registered path of a file-root node: its mount when set, else its own path.
 
 **`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:403-405` · function · ×3 files · ×4 uses
 
@@ -1621,7 +1621,7 @@ export function piCustomText(content: unknown): string
 
 The text of a Pi custom message's `content`: a string, or the text blocks of a block list.
 
-**`serializeCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:224-226` · function · ×2 files · ×3 uses
+**`serializeCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:225-227` · function · ×2 files · ×3 uses
 
 ```ts
 export function serializeCanvasDoc(doc: CanvasDocument): string
@@ -2350,7 +2350,7 @@ A stored model choice as Pi serves it: a choice on the retired Claude harness be
 - Its thinking is kept when the Pi model offers it, else dropped
 - Null when Pi lists no such model; any other choice is returned unchanged
 
-**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:244-261` · function · ×1 files · ×1 uses
+**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:245-262` · function · ×1 files · ×1 uses
 
 ```ts
 export function diffEntities<T extends { id: string }>(
@@ -2380,7 +2380,7 @@ export function edgeAttachments(cards: readonly RouteCard[], edges: ReadonlyArra
 Slot points for every edge, keyed by edge id. An edge with an endpoint
 missing from `cards` is omitted.
 
-**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:280-287` · function · ×1 files · ×1 uses
+**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:281-288` · function · ×1 files · ×1 uses
 
 ```ts
 export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
@@ -2499,7 +2499,7 @@ Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself.
 - A project's workbench files live under `<root>/workbench/<kind>/<slug>/<stem>/`, a project rename moves that folder
 - Only a path at or below a `<stem>` folder of that shape (or a `<slug>` folder plus one segment, indistinguishable from a folder entry) changes, so a root or file merely named like the folders stays
 
-**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:293-327` · function · ×1 files · ×1 uses
+**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:294-328` · function · ×1 files · ×1 uses
 
 ```ts
 export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument

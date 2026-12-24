@@ -70,8 +70,8 @@ Each call sends its request through the shared HTTP client and returns the answe
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×18 | ×29 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
-| [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
-| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:48-50` |
+| [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:59-62` |
+| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:54-56` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
 | [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×5 | ×16 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | type | ×4 | ×8 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
@@ -90,7 +90,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×6 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:56-65` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
-| [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:24-26` |
+| [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
 | [`applyArchitectureOperations`](api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
 | [`createChatStream`](api/chat.ts.md#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`deleteThread`](api/threads.ts.md#interface-deleteThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
@@ -102,7 +102,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:117-121` |
 | [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
-| [`fileRootTree`](api/fileroots.ts.md#interface-fileRootTree) | function | ×2 | ×2 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:20-22` |
 | [`interruptThread`](api/threads.ts.md#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:136-138` |
 | [`listAllChats`](api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:96-99` |
 | [`loadCanvasSnapshot`](api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:29-32` |
@@ -135,13 +134,13 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`answerThreadDialog`](api/threads.ts.md#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
 | [`answerThreadSecret`](api/threads.ts.md#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:268-272` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
-| [`browseDirectories`](api/fileroots.ts.md#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:39-41` |
+| [`browseDirectories`](api/fileroots.ts.md#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:45-47` |
 | [`buildLatex`](api/latex.ts.md#interface-buildLatex) | function | ×1 | ×1 | Compile the `.tex` file at *path*. A TeX error resolves with `ok: false`, a missing TeX install rejects with ApiError… | `src/frontend/lib/client/api/latex.ts:9-11` |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:21` |
 | [`callPluginAction`](api/plugins.ts.md#interface-callPluginAction) | function | ×1 | ×1 | The JSON result of `action`; starts the plugin's server when it is not running. | `src/frontend/lib/client/api/plugins.ts:19-22` |
 | [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:80-84` |
 | [`chooseTexRoot`](api/latex.ts.md#interface-chooseTexRoot) | function | ×1 | ×1 | Make *root* the root of the `.tex` at *path* by writing its `% !TEX root` line. Resolves to the project. | `src/frontend/lib/client/api/latex.ts:35-37` |
-| [`cloneFileRoot`](api/fileroots.ts.md#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:29-31` |
+| [`cloneFileRoot`](api/fileroots.ts.md#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:35-37` |
 | [`createArchitectureSource`](api/architecture.ts.md#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:34-37` |
 | [`createBranch`](api/chat.ts.md#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:72-74` |
 | [`createOCRStream`](api/system.ts.md#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:46-51` |
@@ -209,6 +208,8 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchWorkbenchChats`](api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:101-104` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/git.ts:6-8` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:8` |
+| [`fileRootPaths`](api/fileroots.ts.md#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:20-23` |
+| [`fileRootTree`](api/fileroots.ts.md#interface-fileRootTree) | function | ×1 | ×1 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:26-28` |
 | [`fileRootTree`](api/fileroots.ts.md#interface-fileRootTree) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`fileRootsEnabled`](api/fileroots.ts.md#interface-fileRootsEnabled) | function | ×1 | ×1 | Whether any file root is mounted, without listing its files. | `src/frontend/lib/client/api/fileroots.ts:15-17` |
 | [`fileRootsEnabled`](api/fileroots.ts.md#interface-fileRootsEnabled) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
@@ -264,7 +265,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`promoteToTexProject`](api/latex.ts.md#interface-promoteToTexProject) | function | ×1 | ×1 | Turn project *slug*'s workbench `.tex` at *path* into its LaTeX project folder entry. Resolves to the folder. | `src/frontend/lib/client/api/latex.ts:46-49` |
 | [`putThreadModel`](api/threads.ts.md#interface-putThreadModel) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:140-142` |
 | [`readArchitecture`](api/architecture.ts.md#interface-readArchitecture) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/api/index.ts:12` |
-| [`readFileRootRendered`](api/fileroots.ts.md#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:43-46` |
+| [`readFileRootRendered`](api/fileroots.ts.md#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:49-52` |
 | [`readShareAccess`](api/shareLinks.ts.md#interface-readShareAccess) | function | ×1 | ×1 | What the target's live link allows, null without one. | `src/frontend/lib/client/api/shareLinks.ts:23-26` |
 | [`readSharedResource`](api/shareLinks.ts.md#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:38-40` |
 | [`readThreadWorkspace`](api/threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:18` |
@@ -272,7 +273,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`readThreadWorkspaceDiff`](api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×1 | ×1 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
 | [`readTopic`](api/memory.ts.md#interface-readTopic) | function | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/client/api/memory.ts:30-32` |
 | [`releaseObjectUrl`](api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
-| [`removeFileRoot`](api/fileroots.ts.md#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:33-36` |
+| [`removeFileRoot`](api/fileroots.ts.md#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:39-42` |
 | [`removeThreadTurn`](api/threads.ts.md#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a non-dry… | `src/frontend/lib/client/api/threads.ts:199-204` |
 | [`removeWorktree`](api/git.ts.md#interface-removeWorktree) | function | ×1 | ×2 | Throws ApiError 409 when the worktree holds uncommitted changes and `force` is off. | `src/frontend/lib/client/api/git.ts:23-25` |
 | [`renameDocument`](api/documents.ts.md#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
@@ -325,7 +326,7 @@ core's one-sentence message, its `code` (`invalid`, `not_found`, `busy`, `refuse
 (`{force: true}` on a removal `force` would allow). `options.origin` names the calling Pi session, sent beside the
 params: the factory reads it from the CLI's environment, never from params.
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:53-56` · function · ×9 files · ×14 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:59-62` · function · ×9 files · ×14 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -333,7 +334,7 @@ export async function loadFileViewerText(path: string): Promise<string>
 
 Read a file's text content (markdown / unknown-treated-as-text).
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:48-50` · function · ×6 files · ×6 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:54-56` · function · ×6 files · ×6 uses
 
 ```ts
 export async function writeRootFile(path: string, content: string): Promise<void>
@@ -464,10 +465,10 @@ Where `@` completion finds files: a checkout under `~/git` by name, or an absolu
 export interface ThreadListFilter
 ```
 
-**`addFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:24-26` · function · ×2 files · ×2 uses
+**`addFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:30-32` · function · ×2 files · ×2 uses
 
 ```ts
-export async function addFileRoot(path: string): Promise<RootTree>
+export async function addFileRoot(path: string): Promise<void>
 ```
 
 **`applyArchitectureOperations`** · `src/frontend/lib/client/api/architecture.ts:24-26` · function · ×2 files · ×3 uses
@@ -541,14 +542,6 @@ An imported thread's history before the import, read from its original file (con
 **`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadItems)
-
-**`fileRootTree`** · `src/frontend/lib/client/api/fileroots.ts:20-22` · function · ×2 files · ×2 uses
-
-```ts
-export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree>
-```
-
-Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
 
 **`interruptThread`** · `src/frontend/lib/client/api/threads.ts:136-138` · function · ×2 files · ×2 uses
 
@@ -772,7 +765,7 @@ Answer with a `bw://` or `op://` reference (resolved by the backend), else with 
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-archiveThread)
 
-**`browseDirectories`** · `src/frontend/lib/client/api/fileroots.ts:39-41` · function · ×1 files · ×1 uses
+**`browseDirectories`** · `src/frontend/lib/client/api/fileroots.ts:45-47` · function · ×1 files · ×1 uses
 
 ```ts
 export async function browseDirectories(path: string): Promise<DirectoryListing>
@@ -814,10 +807,10 @@ export function chooseTexRoot(path: string, root: string): Promise<TexProject>
 
 Make *root* the root of the `.tex` at *path* by writing its `% !TEX root` line. Resolves to the project.
 
-**`cloneFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:29-31` · function · ×1 files · ×1 uses
+**`cloneFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
-export async function cloneFileRoot(url: string): Promise<RootTree>
+export async function cloneFileRoot(url: string): Promise<void>
 ```
 
 Clone an https or ssh git link into `~/git/<repository>` on the backend host and mount it.
@@ -1251,6 +1244,22 @@ export async function fetchWorktrees(root: string): Promise<WorktreeList>
 
 Defined in [`src/frontend/lib/client/api/git.ts`](api/git.ts.md#interface-fetchWorktrees)
 
+**`fileRootPaths`** · `src/frontend/lib/client/api/fileroots.ts:20-23` · function · ×1 files · ×1 uses
+
+```ts
+export async function fileRootPaths(): Promise<string[]>
+```
+
+The absolute paths of the mounts that exist, without listing their files.
+
+**`fileRootTree`** · `src/frontend/lib/client/api/fileroots.ts:26-28` · function · ×1 files · ×1 uses
+
+```ts
+export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree>
+```
+
+Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
+
 **`fileRootTree`** · `src/frontend/lib/client/api/index.ts:7` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#interface-fileRootTree)
@@ -1617,7 +1626,7 @@ export function putThreadModel(threadId: ThreadId, model: ModelRef): Promise<voi
 
 Defined in [`src/frontend/lib/client/api/architecture.ts`](api/architecture.ts.md#interface-readArchitecture)
 
-**`readFileRootRendered`** · `src/frontend/lib/client/api/fileroots.ts:43-46` · function · ×1 files · ×1 uses
+**`readFileRootRendered`** · `src/frontend/lib/client/api/fileroots.ts:49-52` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readFileRootRendered(path: string): Promise<string>
@@ -1673,10 +1682,10 @@ export function releaseObjectUrl(file: File): void
 
 Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`).
 
-**`removeFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:33-36` · function · ×1 files · ×1 uses
+**`removeFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:39-42` · function · ×1 files · ×1 uses
 
 ```ts
-export async function removeFileRoot(path: string): Promise<RootTree>
+export async function removeFileRoot(path: string): Promise<void>
 ```
 
 **`removeThreadTurn`** · `src/frontend/lib/client/api/threads.ts:199-204` · function · ×1 files · ×1 uses

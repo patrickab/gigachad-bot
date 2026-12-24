@@ -57,15 +57,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:80-139` |
-| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:54` |
-| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:60-67` |
-| [`stopService`](#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:179-190` |
-| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:193-334` |
+| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:82-141` |
+| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:56` |
+| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:62-69` |
+| [`stopService`](#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:181-192` |
+| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:195-336` |
 
 <a id="interface-ServiceClient"></a>
 
-**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:80-139` · class · ×2 files · ×4 uses
+**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:82-141` · class · ×2 files · ×4 uses
 
 ```ts
 export class ServiceClient
@@ -75,7 +75,7 @@ A client's connection to the service of its state dir, moved to a newer service 
 
 <a id="interface-RunningServiceOnly"></a>
 
-**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:54` · type · ×1 files · ×1 uses
+**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:56` · type · ×1 files · ×1 uses
 
 ```ts
 export type RunningServiceOnly
@@ -85,7 +85,7 @@ For a client that only uses a service another client starts: how long it waits f
 
 <a id="interface-connectService"></a>
 
-**`connectService`** · `packages/harness-bridge/src/pi/client.ts:60-67` · function · ×1 files · ×1 uses
+**`connectService`** · `packages/harness-bridge/src/pi/client.ts:62-69` · function · ×1 files · ×1 uses
 
 ```ts
 export async function connectService(
@@ -99,7 +99,7 @@ Connects to the service of `launch.stateDir`, starting it or replacing an older 
 
 <a id="interface-stopService"></a>
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:179-190` · function · ×1 files · ×1 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:181-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
@@ -109,7 +109,7 @@ Stops the service of `stateDir` and waits until its process is gone; does nothin
 
 <a id="interface-ServiceConnection"></a>
 
-**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:193-334` · class · ×0 files · ×0 uses
+**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:195-336` · class · ×0 files · ×0 uses
 
 ```ts
 export class ServiceConnection

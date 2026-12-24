@@ -50,12 +50,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of its note against the content now; answers the entries sorted by path. | `packages/memory-store/ts/repo_map/notes/write.ts:43-62` |
-| [`writeNote`](#interface-writeNote) | function | ×1 | ×0 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:30-40` |
+| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of its note against the content now; answers the entries sorted by path. | `packages/memory-store/ts/repo_map/notes/write.ts:64-83` |
+| [`writeNote`](#interface-writeNote) | function | ×1 | ×0 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:33-38` |
+| [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note; answers one result per element of `write.notes`, in the given order. | `packages/memory-store/ts/repo_map/notes/write.ts:45-61` |
 
 <a id="interface-confirmNotes"></a>
 
-**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:43-62` · function · ×1 files · ×0 uses
+**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:64-83` · function · ×1 files · ×0 uses
 
 ```ts
 export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]>
@@ -65,10 +66,22 @@ Store for each path one confirmation of its note against the content now; answer
 
 <a id="interface-writeNote"></a>
 
-**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:30-40` · function · ×1 files · ×0 uses
+**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:33-38` · function · ×1 files · ×0 uses
 
 ```ts
 export async function writeNote(write: NoteWrite): Promise<FileEntry>
 ```
 
 Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry.
+
+<a id="interface-writeNotes"></a>
+
+**`writeNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:45-61` · function · ×1 files · ×0 uses
+
+```ts
+export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]>
+```
+
+Store one new version per accepted note; answers one result per element of `write.notes`, in the given order.
+
+- An invalid author or a failed read of the working tree rejects the call before anything is written

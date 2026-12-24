@@ -41,7 +41,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`configPathsFor`](#interface-configPathsFor) | function | ×2 | ×1 | The config files whose content the import resolution of `path` needs. | `packages/memory-store/ts/repo_map/analysis/resolve.ts:26-28` |
-| [`resolveExtraction`](#interface-resolveExtraction) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/resolve.ts:30-51` |
+| [`resolveExtraction`](#interface-resolveExtraction) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/resolve.ts:30-50` |
 | [`supportOf`](#interface-supportOf) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/resolve.ts:20-23` |
 
 <a id="interface-configPathsFor"></a>
@@ -56,7 +56,7 @@ The config files whose content the import resolution of `path` needs.
 
 <a id="interface-resolveExtraction"></a>
 
-**`resolveExtraction`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:30-51` · function · ×1 files · ×1 uses
+**`resolveExtraction`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:30-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function resolveExtraction(path: string, unit: LanguageUnit, extraction: Extraction, context: AnalysisContext): FileAnalysis

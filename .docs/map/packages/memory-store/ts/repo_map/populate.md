@@ -40,6 +40,7 @@ A run first finds the files that need a note, measures their size and divides th
 ## Imports from
 
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
+- [`packages/memory-store/ts/repo_map/notes/`](notes.md)
 
 ## Imported by
 

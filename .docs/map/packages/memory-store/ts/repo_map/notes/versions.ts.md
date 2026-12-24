@@ -47,7 +47,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NoteBaseline`](#interface-NoteBaseline) | interface | ×3 | ×7 | What a note was written or confirmed against, computed by the tool. | `packages/memory-store/ts/repo_map/notes/versions.ts:28-33` |
+| [`NoteBaseline`](#interface-NoteBaseline) | interface | ×3 | ×9 | What a note was written or confirmed against, computed by the tool. | `packages/memory-store/ts/repo_map/notes/versions.ts:28-33` |
 | [`StoredNote`](#interface-StoredNote) | interface | ×2 | ×11 |  | `packages/memory-store/ts/repo_map/notes/versions.ts:38-42` |
 | [`latestNotes`](#interface-latestNotes) | function | ×2 | ×2 | The latest version of the note of each of `paths` that has one. | `packages/memory-store/ts/repo_map/notes/versions.ts:138-146` |
 | [`NoteContent`](#interface-NoteContent) | type | ×1 | ×2 | The text parts of a note as they are stored. | `packages/memory-store/ts/repo_map/notes/versions.ts:36` |
@@ -59,7 +59,7 @@ Facts:
 
 <a id="interface-NoteBaseline"></a>
 
-**`NoteBaseline`** · `packages/memory-store/ts/repo_map/notes/versions.ts:28-33` · interface · ×3 files · ×7 uses
+**`NoteBaseline`** · `packages/memory-store/ts/repo_map/notes/versions.ts:28-33` · interface · ×3 files · ×9 uses
 
 ```ts
 export interface NoteBaseline

@@ -58,8 +58,8 @@ Facts:
 | [`NodeNotFoundError`](#interface-NodeNotFoundError) | class | ×1 | ×1 | The node id names no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/visualize/graph.ts:133-138` |
 | [`RepositoryDocuments`](#interface-RepositoryDocuments) | interface | ×1 | ×1 | Everything a static copy holds of one repository, read together. | `packages/memory-store/ts/repo_map/visualize/graph.ts:163-168` |
 | [`RepositoryNotFoundError`](#interface-RepositoryNotFoundError) | class | ×1 | ×1 | The name is no known repository, or the repository is not available: nothing to read, unlike a failed read. | `packages/memory-store/ts/repo_map/visualize/graph.ts:125-130` |
-| [`RepositoryReader`](#interface-RepositoryReader) | interface | ×1 | ×3 | The documents of the repositories listed under one root, each answer equal to a fresh read at its request. | `packages/memory-store/ts/repo_map/visualize/graph.ts:229-234` |
-| [`createRepositoryReader`](#interface-createRepositoryReader) | function | ×1 | ×1 | A reader keeping the last snapshot of each repository it read, reused while the repository is unchanged. | `packages/memory-store/ts/repo_map/visualize/graph.ts:253-302` |
+| [`RepositoryReader`](#interface-RepositoryReader) | interface | ×1 | ×3 | The documents of the repositories listed under one root, each answer equal to a fresh read at its request. | `packages/memory-store/ts/repo_map/visualize/graph.ts:229-233` |
+| [`createRepositoryReader`](#interface-createRepositoryReader) | function | ×1 | ×1 | A reader keeping the last snapshot of each repository it read, reused while the repository is unchanged. | `packages/memory-store/ts/repo_map/visualize/graph.ts:252-301` |
 | [`readKnownRepositoryDocuments`](#interface-readKnownRepositoryDocuments) | function | ×1 | ×1 | The graph, every node's page and the search index of a listed repository, read from its recorded checkout. | `packages/memory-store/ts/repo_map/visualize/graph.ts:171-180` |
 | [`graphOf`](#interface-graphOf) | function | ×0 | ×0 | The snapshot as the viewer's document of the repository named `repository`; `bytesByPath` sizes the files it holds. | `packages/memory-store/ts/repo_map/visualize/graph.ts:82-100` |
 | [`readKnownRepositoryGraph`](#interface-readKnownRepositoryGraph) | function | ×0 | ×0 | The document of a listed repository, read from its recorded checkout into its own store. | `packages/memory-store/ts/repo_map/visualize/graph.ts:207-209` |
@@ -112,7 +112,7 @@ The name is no known repository, or the repository is not available: nothing to 
 
 <a id="interface-RepositoryReader"></a>
 
-**`RepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:229-234` · interface · ×1 files · ×3 uses
+**`RepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:229-233` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface RepositoryReader
@@ -122,7 +122,7 @@ The documents of the repositories listed under one root, each answer equal to a 
 
 <a id="interface-createRepositoryReader"></a>
 
-**`createRepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:253-302` · function · ×1 files · ×1 uses
+**`createRepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:252-301` · function · ×1 files · ×1 uses
 
 ```ts
 export function createRepositoryReader(root?: string): RepositoryReader

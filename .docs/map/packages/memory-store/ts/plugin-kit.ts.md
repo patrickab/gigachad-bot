@@ -59,11 +59,11 @@ Facts:
 | [`resolveRoot`](store/paths.ts.md#interface-resolveRoot) | re-export | ×4 | ×5 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
 | [`Action`](log/records.ts.md#interface-Action) | re-export | ×3 | ×5 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`SyncResult`](render/sync.ts.md#interface-SyncResult) | re-export | ×3 | ×2 | from packages/memory-store/ts/render/sync.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | re-export | ×3 | ×3 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
 | [`splitPath`](store/paths.ts.md#interface-splitPath) | re-export | ×3 | ×3 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
 | [`Field`](log/records.ts.md#interface-Field) | re-export | ×2 | ×2 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | re-export | ×2 | ×8 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`insideRoot`](store/paths.ts.md#interface-insideRoot) | re-export | ×2 | ×2 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
-| [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | re-export | ×2 | ×2 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
 | [`syncPages`](render/sync.ts.md#interface-syncPages) | re-export | ×2 | ×2 | from packages/memory-store/ts/render/sync.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`Change`](log/records.ts.md#interface-Change) | re-export | ×1 | ×1 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`LOCKS_DIR`](store/paths.ts.md#interface-LOCKS_DIR) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
@@ -159,6 +159,12 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 Defined in [`packages/memory-store/ts/render/sync.ts`](render/sync.ts.md#interface-SyncResult)
 
+<a id="interface-isMemoryStore"></a>
+
+**`isMemoryStore`** · `packages/memory-store/ts/plugin-kit.ts:10` · re-export · ×3 files · ×3 uses
+
+Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-isMemoryStore)
+
 <a id="interface-splitPath"></a>
 
 **`splitPath`** · `packages/memory-store/ts/plugin-kit.ts:10` · re-export · ×3 files · ×3 uses
@@ -182,12 +188,6 @@ Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interfa
 **`insideRoot`** · `packages/memory-store/ts/plugin-kit.ts:10` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-insideRoot)
-
-<a id="interface-isMemoryStore"></a>
-
-**`isMemoryStore`** · `packages/memory-store/ts/plugin-kit.ts:10` · re-export · ×2 files · ×2 uses
-
-Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-isMemoryStore)
 
 <a id="interface-syncPages"></a>
 
