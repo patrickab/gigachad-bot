@@ -1,14 +1,16 @@
 # `packages/agent-factory/src/agents/session-figures.ts`
 
-Counts what an agent's session used and did: tokens, turns, tool calls, failures and time spent waiting on others.
+Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went.
 
 The table kept for a finished wave shows how each agent spent its effort; this module derives those numbers from the session's entries, without any I/O. It also decides which failed tool results are real failures and which are only a command's normal outcome or a probe.
 
 Consumes:
 - Session entries in Pi's shape, with the model-call definition of the metrics module
+- A task session's factory-round and factory-state entries, which cut it into rounds
 
 Provides:
 - The figures of one agent, and the sum over several
+- The time in model calls and in tool calls, and per round its start, end and cost
 - The one list of tools that change files
 - The one rule for telling a failed tool call from a command that exited non-zero and from a probe
 - How much output an agent produced before its first file change
@@ -17,10 +19,14 @@ Invariants:
 - Token totals and peak context include cache-warming entries; turns count assistant messages only
 - Waiting covers scouts and supervisor answers, never the model
 - A probe is counted apart and never as a failed call
+- Tool calls that run side by side count their time once
 - It does no I/O and imports at run time only light modules, so detached runners may load it
 
 Facts:
 - A shell command's exit is recognised by a line in Pi's result text, `Command exited with code N`: a changed wording there breaks the classification
+- Pi stamps a message with its start and the entry with its end; a thread's transcript has the end only, so its model call is timed from the message before it
+- A tool call whose turn was cut off never gets a result: the next task state entry closes it and its time is not counted
+- An errored assistant message without usage is a thread's failed turn: the cost of its round is unknown
 - Exit codes 126 and 127 mean the command could not run and count as failures
 - Token counts of tool arguments and results are estimates from characters; plain text output is what remains after reasoning and those estimates, floored at zero
 - A coder's question to the supervisor is left out of waiting, because the task's own waiting state already counts it

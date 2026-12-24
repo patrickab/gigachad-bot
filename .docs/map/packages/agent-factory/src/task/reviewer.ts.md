@@ -12,6 +12,7 @@ Provides:
 - A review run with status, findings, UI checks, usage and duration
 - The diff text the reviewer reads, cut at a size limit with a list of what was left out
 - The prompt section on gates already passed, so the reviewer does not repeat them
+- The agent value naming the workspace a workspace's reviewer works for, from which `factory borrow` takes the owner
 
 Invariants:
 - Findings and UI checks are empty unless the status is `ok`

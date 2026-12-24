@@ -2,15 +2,17 @@
 
 Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
 
-A session with an agent definition must run with exactly that definition and nothing from the user's own Pi setup, while a session started in a terminal must keep loading what a terminal Pi loads. This file decides the arguments for both cases and prepares the session's launch files; the caller spawns the process.
+A session with an agent definition must run with exactly that definition and nothing from the user's own Pi setup, while a session started in a terminal must keep loading what a terminal Pi loads. This file decides the arguments for both cases and prepares the session's launch files; the caller spawns the process. For a read-only session it wraps the launch in bubblewrap (`bwrap`, a sandbox tool), so Pi and all its children see the workspace as a read-only mount.
 
 Consumes:
 - The session's stored agent definition, resolved again at every launch
 - Pi's command line flags and its built-in MCP and codemode extensions
+- For a read-only session: `bwrap` and GNU `env` on the launch environment's `PATH`, and unprivileged user namespaces
 
 Provides:
 - A launch description the process wrapper spawns
 - The paths of a session's launch files below `<stateDir>/launch/<sessionId>/`
+- A read-only launch that never runs writable: without a working bubblewrap it rejects `unavailable`, naming it
 
 Invariants:
 - With a definition, call it only while no Pi process of the session runs: the launch files are rebuilt
@@ -19,6 +21,9 @@ Invariants:
 - A session id must be a safe path segment before it names a launch directory
 
 Facts:
+- The process of a read-only session is bwrap, with Pi as its child in the same process group; it ignores SIGTERM so it outlives Pi's own shutdown and its exit still means Pi's exit
+- The workspace is mounted at its real path, since bwrap cannot mount onto a path through a symlink
+- Each read-only launch first runs `true` in the same mount, so a failure has a readable reason instead of an exited process
 - The definition is resolved anew, so changed context files, extensions and settings reach old sessions at their next start
 - The system prompt goes in as a file, since Pi would read prompt text that happens to name an existing file
 - An empty system prompt is sent as one space, because Pi puts its default prompt in place of an empty one

@@ -45,7 +45,7 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`marks.ts`](service/marks.ts.md)                       | Archives and pins sessions, or takes the mark off again. |
 | [`modelSwitch.ts`](service/modelSwitch.ts.md)           | Changes a session's model and thinking level, also while a turn runs. |
 | [`models.ts`](service/models.ts.md)                     | Knows which models Pi offers, with their context windows and thinking levels. |
-| [`moveSession.ts`](service/moveSession.ts.md)           | Moves an idle session to another working folder. |
+| [`moveSession.ts`](service/moveSession.ts.md)           | Moves an idle session to another working folder, writable or read-only. |
 | [`outsideWriters.ts`](service/outsideWriters.ts.md)     | Decides whether a Pi started outside the service, such as one in a terminal, has a session open. |
 | [`paths.ts`](service/paths.ts.md)                       | Names where the Pi service keeps its state, log and socket. |
 | [`protocol.ts`](service/protocol.ts.md)                 | Defines the messages the Pi service and its clients exchange over their socket. |

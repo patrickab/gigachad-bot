@@ -10,12 +10,14 @@ Consumes:
 
 Provides:
 - `<dir>/.deps/<repository folder name>` holding exactly the given dependencies
+- The plan and dependencies of a folder, read back from its links alone
 - Removal of all shared checkouts of a plan
 
 Invariants:
 - Checkouts are created and removed under the plan's lock, waited for without limit
 - A checkout loses its write bits after creation and gets them back only for its removal
 - `/.deps/` is in the repository's common `info/exclude`, so links are never committed nor seen as changes
+- The checkout path holds the plan and the commit: reading links back relies on that layout
 
 State:
 - Checkouts: `<factory home>/deps/<plan>/<repository folder name>/<commit>`, detached git worktrees of the dependency

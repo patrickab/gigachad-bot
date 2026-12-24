@@ -2,10 +2,10 @@
 
 The instruction texts that tell agents how to write and read file notes and directory overviews.
 
-Callers embed these texts in the descriptions of the tools agents use on the map, so every writer follows the same rules. A repository's owner can add instructions of their own, which are appended to the note-writing text.
+Callers embed these texts in the descriptions of the tools agents use on the map, so note and overview writers there follow the same rules. A repository's owner can add instructions of their own, which are appended to the note-writing text.
 
 Consumes:
-- The owner's optional INSTRUCTIONS.md in the repository's store directory, which lies under the memory-store root and never in the checkout
+- The owner's optional INSTRUCTIONS.md in the repository's store directory, which lies under the memory-store root, outside the checkout
 - The map's line cut, printed in the texts as the length limit of a summary
 
 Provides:
@@ -13,13 +13,15 @@ Provides:
 - The note-writer guidance with the owner's instructions appended when there are some
 
 Invariants:
-- Notes and overviews take their reader, summary and description rules from one shared wording: change it there, never in one text only
+- Notes and overviews share one wording for their reader, summary and description rules and one for the rules that keep a sentence true: change it there, not in one text
+- A rule on truth must be usable by a writer that sees only its own files, without a search of the repository
 - The texts name no tool or function of a caller; callers embed them and do not restate them
-- The owner's instructions file is only read, never written, moved or deleted
+- This file reads the owner's instructions file and does not write, move or delete it
 
 Facts:
+- The writer texts are part of a tool description that agents pay for in context: keep them to short rules
 - Owner instructions over 2,000 characters after trimming fail with invalid_instructions instead of being cut
-- The owner's instructions are appended to the note guidance only, not to the overview guidance
+- The owner's instructions are appended to the note guidance, not to the overview guidance
 - A missing or blank instructions file counts as no instructions
 
 ## Directory
@@ -42,17 +44,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readWriterGuidance`](#interface-readWriterGuidance) | function | ×2 | ×1 | What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has… | `packages/memory-store/ts/repo_map/notes/guidance.ts:108-115` |
-| [`NOTE_READER_GUIDANCE`](#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 | How to read file notes: their authority and what each state means. | `packages/memory-store/ts/repo_map/notes/guidance.ts:79-85` |
-| [`NOTE_WRITER_GUIDANCE`](#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked. | `packages/memory-store/ts/repo_map/notes/guidance.ts:43-63` |
-| [`OVERVIEW_WRITER_GUIDANCE`](#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a directory overview: its reader, its parts, and what it never holds. | `packages/memory-store/ts/repo_map/notes/guidance.ts:66-76` |
-| [`readWriterInstructions`](#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, trimmed; null when it has none. | `packages/memory-store/ts/repo_map/notes/guidance.ts:88-105` |
-| [`MAX_WRITER_INSTRUCTIONS_CHARACTERS`](#interface-MAX_WRITER_INSTRUCTIONS_CHARACTERS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:26` |
-| [`WRITER_INSTRUCTIONS_FILE_NAME`](#interface-WRITER_INSTRUCTIONS_FILE_NAME) | constant | ×0 | ×0 | The owner's writer instructions, beside the logs of the repository's store. | `packages/memory-store/ts/repo_map/notes/guidance.ts:25` |
+| [`readWriterGuidance`](#interface-readWriterGuidance) | function | ×2 | ×1 | What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has… | `packages/memory-store/ts/repo_map/notes/guidance.ts:110-117` |
+| [`NOTE_READER_GUIDANCE`](#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 | How to read file notes: their authority and what each state means. | `packages/memory-store/ts/repo_map/notes/guidance.ts:81-87` |
+| [`NOTE_WRITER_GUIDANCE`](#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked. | `packages/memory-store/ts/repo_map/notes/guidance.ts:49-67` |
+| [`OVERVIEW_WRITER_GUIDANCE`](#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a directory overview: its reader, its parts, and what it never holds. | `packages/memory-store/ts/repo_map/notes/guidance.ts:70-78` |
+| [`readWriterInstructions`](#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, trimmed; null when it has none. | `packages/memory-store/ts/repo_map/notes/guidance.ts:90-107` |
+| [`MAX_WRITER_INSTRUCTIONS_CHARACTERS`](#interface-MAX_WRITER_INSTRUCTIONS_CHARACTERS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:27` |
+| [`WRITER_INSTRUCTIONS_FILE_NAME`](#interface-WRITER_INSTRUCTIONS_FILE_NAME) | constant | ×0 | ×0 | The owner's writer instructions, beside the logs of the repository's store. | `packages/memory-store/ts/repo_map/notes/guidance.ts:26` |
 
 <a id="interface-readWriterGuidance"></a>
 
-**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:108-115` · function · ×2 files · ×1 uses
+**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:110-117` · function · ×2 files · ×1 uses
 
 ```ts
 export async function readWriterGuidance(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<string>
@@ -62,7 +64,7 @@ What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the r
 
 <a id="interface-NOTE_READER_GUIDANCE"></a>
 
-**`NOTE_READER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:79-85` · constant · ×1 files · ×0 uses
+**`NOTE_READER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:81-87` · constant · ×1 files · ×0 uses
 
 ```ts
 export const NOTE_READER_GUIDANCE
@@ -72,7 +74,7 @@ How to read file notes: their authority and what each state means.
 
 <a id="interface-NOTE_WRITER_GUIDANCE"></a>
 
-**`NOTE_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:43-63` · constant · ×1 files · ×0 uses
+**`NOTE_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:49-67` · constant · ×1 files · ×0 uses
 
 ```ts
 export const NOTE_WRITER_GUIDANCE
@@ -82,7 +84,7 @@ How to write a file note: its reader, its parts, what belongs in it, and how wri
 
 <a id="interface-OVERVIEW_WRITER_GUIDANCE"></a>
 
-**`OVERVIEW_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:66-76` · constant · ×1 files · ×0 uses
+**`OVERVIEW_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:70-78` · constant · ×1 files · ×0 uses
 
 ```ts
 export const OVERVIEW_WRITER_GUIDANCE
@@ -92,7 +94,7 @@ How to write a directory overview: its reader, its parts, and what it never hold
 
 <a id="interface-readWriterInstructions"></a>
 
-**`readWriterInstructions`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:88-105` · function · ×1 files · ×0 uses
+**`readWriterInstructions`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:90-107` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readWriterInstructions(
@@ -105,7 +107,7 @@ The repository's writer instructions, trimmed; null when it has none.
 
 <a id="interface-MAX_WRITER_INSTRUCTIONS_CHARACTERS"></a>
 
-**`MAX_WRITER_INSTRUCTIONS_CHARACTERS`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:26` · constant · ×0 files · ×0 uses
+**`MAX_WRITER_INSTRUCTIONS_CHARACTERS`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:27` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAX_WRITER_INSTRUCTIONS_CHARACTERS
@@ -113,7 +115,7 @@ export const MAX_WRITER_INSTRUCTIONS_CHARACTERS
 
 <a id="interface-WRITER_INSTRUCTIONS_FILE_NAME"></a>
 
-**`WRITER_INSTRUCTIONS_FILE_NAME`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:25` · constant · ×0 files · ×0 uses
+**`WRITER_INSTRUCTIONS_FILE_NAME`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:26` · constant · ×0 files · ×0 uses
 
 ```ts
 export const WRITER_INSTRUCTIONS_FILE_NAME

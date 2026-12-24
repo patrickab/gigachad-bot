@@ -22,7 +22,7 @@ State:
 - Deleted rows and changed pins are held in the component and shown before the list is read again; a failed call reverts them
 
 Facts:
-- Worktrees named `slot-<n>` are the factory's reusable ones; their name says nothing about a session and is not shown
+- Worktrees named `slot-<n>` or `read-<n>` are the factory's reusable ones; their name says nothing about a session and is not shown
 - Deleting a session also removes its composer draft, which would otherwise stay in `localStorage`
 - Sessions outside every known checkout are left out of the unmounted groups because they cannot be reopened
 

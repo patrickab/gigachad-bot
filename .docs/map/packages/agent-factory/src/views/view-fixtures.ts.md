@@ -20,6 +20,8 @@ Invariants:
 Facts:
 - After a change here run `scripts/answer-samples.ts`: it writes the samples to `answer-samples.ts`
 - Sample values fix the committed types: a workspace's `releasesAt` is a string here although the factory answers null
+- Each agent role launched in the insights sample needs a reading with known figures: a figure sampled only as null is committed as null, and a number there later counts as a retyped path
+- Only the first wave of the insights sample has run facts, machine facts and kept task times; the second shows how a wave kept before them reads
 - The tree sample leaves workspace rows out on purpose, since the shape of the `now` rows is taken from wave rows
 - A single workspace answer carries no version field; its version is taken from the version table
 

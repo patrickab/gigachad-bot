@@ -20,6 +20,7 @@ State:
 - The child process, its open requests by id and the event listeners
 
 Facts:
+- For a read-only session the child is bwrap and Pi runs below it in the same group; when a signal kills the child, the rest of the group is killed, else that Pi would go on writing the session
 - The process can exit before its stdout is read to the end, so the exit waits for stdout, at most 500 ms, as a grandchild may keep it open
 - Closing ends stdin first, then sends SIGTERM and SIGKILL to the group, each after one second
 - Requests have no timeout of their own; only an answer or the exit settles them

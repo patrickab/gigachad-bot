@@ -38,7 +38,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useElementSize.ts`](hooks/useElementSize.ts.md)           | React hook that measures an element's rendered size and follows its resizes without a stale frame |
 | [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hook that gives the Escape key to the innermost open modal, form or overlay only |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
-| [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | Binds a component to a shared factory read (contract factory-read-client): the one way a view reads a factory list. |
+| [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports every change to a set of files and folders, whoever made the change |
 | [`useFrameOverSlot.ts`](hooks/useFrameOverSlot.ts.md)       | React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves; unused |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |

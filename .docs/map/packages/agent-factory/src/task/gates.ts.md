@@ -6,6 +6,7 @@ Every check of a change goes through here: a task's rounds, the merge, a wave's 
 
 Consumes:
 - The queues for test slots and for gates, which limit how many steps run at once
+- The measured run of a command, which records what each step cost
 - Two optional lines in a step's output: `factory-tests: ...` for the tests it selected, and a last line `gate-reruns: {...}` for tests it reran itself
 - The pi-slot folder's package refresh, so a changed lockfile never meets old `node_modules`
 
@@ -13,11 +14,13 @@ Provides:
 - A verdict `passed`, `flaky`, `failed` or `infra`, with each step's output tail and the failing step's whole output
 - `FACTORY_BASE` and `FACTORY_CHANGED` for each step of a task gate run, and `FACTORY_OWN_TESTS=1` when a wave task's merge asks for its own tests only
 - One gate fact per run with a step: queue wait, step times and exits, test counts, flaky names
+- One command fact per run of a step, a rerun included: `check` for a step of the gates queue, else `suite`
 
 Invariants:
 - The exit code alone decides whether a step passed; selection lines and test counts never change it
 - No second run after the infra exit code, a kill, a timeout, a stop, or when the step says it reran tests itself
 - A failing command is a verdict; only an empty root, a git failure of its own or a failed package refresh throws
+- A gate run inside a command that holds a test slot is not measured: it is part of that command
 
 Facts:
 - A failure to compute the change variables is swallowed: the step runs without them
@@ -26,6 +29,7 @@ Facts:
 - Failing test names and test counts come from output patterns of bun, jest, vitest, go and pytest; an unknown runner's flaky step is recorded under its command
 - With `clean` set, untracked files are deleted from the worktree after the steps: the caller must have checked it was clean
 - Test counts are read from the stored output tail, not the whole output
+- A measured step cannot leave a daemon behind: what it left running is killed when it ends
 
 ## Directory
 

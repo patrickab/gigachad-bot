@@ -2,7 +2,7 @@
 
 Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it.
 
-A plan's waves merge into a central branch of the plan; this is the step that brings that branch to the repository's target branch. It syncs with the target, has the checks proven, merges, then writes the plan's report and owner notes, tells the supervisor and starts specifications that waited for the landing. What stops it, such as a conflict or a failing check, becomes a fix wave instead of an error where possible.
+A plan's waves merge into a central branch of the plan; this is the step that brings that branch to the repository's target branch. It syncs with the target, has the checks proven, merges, then writes the plan's report and owner notes, tells the supervisor and starts specifications and other plans that waited for the landing. What stops it, such as a conflict or a failing check, becomes a fix wave instead of an error where possible.
 
 Consumes:
 - The plan's waves, all of them merged or cancelled, and a merged wave for each of its specifications in this repository
@@ -16,9 +16,11 @@ Provides:
 - The rule which waves a landing covers first, used for the changelog, the owner notes and the card
 - One changelog entry per merged wave the landing covers first, in the order they merged
 - A push and the repository's `after_land` hooks after a fresh landing
+- The start of the plans that are due once the store has landed
 
 Invariants:
 - One landing per plan at a time, across processes; the plan's state is read under that lock
+- Due plans start outside that lock, and their failure never fails the landing
 - The target is merged into the central branch and never rebased onto: other repositories pin its commits
 - At most three fix waves per plan; after that a stop fails the landing
 - The waves checked at the start are the ones the landing covers: a wave declared meanwhile must not count as landed
@@ -35,7 +37,7 @@ Facts:
 - Declaring a fix wave also records `landing_failed`, so that the plan's end counts as handled
 - A fix wave needs a merged wave to start after; without one a stop fails the landing at once
 - A failed proof is never reused: once no fix wave is left, a new proof runs
-- A failed after-land hook start throws although the plan has landed; a failed map render, report or owner notes are only told in the note
+- A failed after-land hook start throws although the plan has landed, and the due plans start all the same; a failed map render, report or owner notes are only told in the note
 - When the tip is on the target already, no report, card or push follows
 
 ## Directory

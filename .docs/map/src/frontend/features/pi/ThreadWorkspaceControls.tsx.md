@@ -1,27 +1,35 @@
 # `src/frontend/features/pi/ThreadWorkspaceControls.tsx`
 
-Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions.
+Branch button in a thread's composer row: shows where the session is, its workspace's state and review, merge, rename.
 
-A thread can work in its own workspace, a git branch in a separate worktree that is later merged into a target branch. This popover is where the owner sees how that branch stands and starts its diff, review or merge. The review itself runs through the thread's agent, so the popover closes and the chat shows what follows.
+A thread can work in its own workspace, a git branch in a separate worktree that is later merged into a target branch. Beside the button stands whether the session works in that worktree or only reads the main checkout. The popover is where the owner sees how the branch stands, what the next message does, what a pending merge waits for, and starts its diff, review or merge. The review itself runs through the thread's agent, so the popover closes and the chat shows what follows.
 
 Consumes:
 - The thread's shared workspace state, polled once per thread and read by every view of it
+- The live thread summary's read-only mark, the only source for where the session is
+- The sessions at work in the worktree, named by the backend in the pending follow-up, the shown thread included
 - The backend's workspace routes for review, landing and renaming, each answering with the whole new state
 - The agent window host, to open the fix task of a failed full run; without a host the task is plain text
 
 Provides:
+- The session's place as visible text beside the icon, nothing until the summary is read
 - The workspace's status in one label, with a red icon when the owner must act
+- What the next message does while merging, merged, parked, or reading beside an open worktree
+- The names of the sessions a scheduled merge or the next try after a fix waits for, in the details only
 - Only the actions the factory accepts in the current state: review while open, merge while open or in conflict
 
 Invariants:
+- The session's place is never derived from the workspace's state: a session can read while its worktree is open, as after a failed merge
 - Review and merge are not offered while a follow-up (what the backend goes on with by itself) is pending, a review or landing runs, or the workspace has ended
 - An action's answer is set on the shared workspace resource, so all readers change at once
 - A pending follow-up takes precedence over the workspace's own state in the label
+- An empty list of working sessions is never worded as no session working: it is also empty while the engine does not answer
 
 State:
 - The pending action and the last refusal are component state; a refusal shows only while the workspace stays in the state it was refused in
 
 Facts:
+- The phone's thread view shows the same two words from its own component; a rewording belongs in both
 - "Merge now" skips review and gates
 - The diff stays available until the workspace ended, and renaming depends only on the state open or conflict, not on a pending follow-up
 - The branch name is edited in a contentEditable span that is remounted by a new key after each edit, because React does not track the typed text

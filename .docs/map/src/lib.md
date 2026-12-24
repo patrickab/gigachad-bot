@@ -6,25 +6,7 @@ The web routes call into these modules, which hold the rules, the stored state a
 
 User data goes through stores bound to one user: each change and its entry in the user's change log commit together, and other devices catch up from that log. Deleting something shared happens in two steps: the delete commits first, then a cleanup in `references.py` removes only what nothing else uses.
 
-A user's message to an agent passes `thread_sends.py`, which brings the thread's worktree (its own git checkout) up to date when the message starts a turn and adds what the agent must know; `engine.py` then hands it to genai-host. `thread_workspaces.py` records which thread works in which worktree and stores the steps still due after a review or merge was started. The background job `workspace_follow_ups.py` carries these out and wakes the agent afterwards. Each step is claimed in the database before it runs, so it survives a restart and is not done twice.
-
-## Boundaries
-
-- The backend and its routes import this directory, and so does the LaTeX templates' preview script; `document_library.py` must stay free of route imports, else an import cycle arises
-- Backend model calls go through `completions.py`, except deep research and the agent inside a sandbox container, which call the gateway themselves; everything done with an agent thread goes through `engine.py`
-- The agent factory's actions are called only through `factory_cli.py`, which keeps the backend's credentials out of what it starts
-- The engine client and most per-thread stores do not check who owns a thread: callers check it first with `thread_owners.py`
-- Keys of stored documents and assets are built only in `storage_namespace.py`; changing a layout orphans data already stored
-- `plugin_runner.py` runs under each project's own Python, so it uses only the standard library and must stay valid on Python 3.9
-
-## Where to change
-
-- Add or change a tool the chat model can call: `src/lib/tool_context.py`, `src/lib/toolcalling.py`, `src/lib/tools.py`
-- Store a new kind of item, or a new reference between items, so that renames and deletes follow it: `src/lib/project_rename.py`, `src/lib/references.py`, `src/lib/storage_namespace.py`
-- Change what an agent is told along with the user's message: `src/lib/thread_sends.py`, `src/lib/thread_ui_parts.py`, `src/lib/thread_workspaces.py`
-- Change how an agent's workspace is reviewed, fixed and merged: `src/lib/thread_workspaces.py`, `src/lib/workspace_follow_ups.py`
-- Change how running previews start, share ports and databases, or get cleaned up: `src/lib/app_slots.py`, `src/lib/factory_preview.py`, `src/lib/preview_cleanup.py`, `src/lib/workspace_preview.py`
-- Change which files on the host the app may open: `src/lib/file_roots.py`, `src/lib/host_access.py`
+A user's message to an agent passes `thread_sends.py`, which adds what the agent must know; `engine.py` then hands it to genai-host. `thread_workspaces.py` records which thread works in which worktree (its own git checkout) and decides where a turn runs: there, or reading the repository's main checkout while the work merges and after it landed. It also stores the steps still due after a review or merge was started, and an agent's request for a worktree. The background job `workspace_follow_ups.py` carries these out and wakes the agent afterwards. Each step is claimed in the database before it runs, so it survives a restart and is not done twice.
 
 ## Parent
 
@@ -129,7 +111,7 @@ A user's message to an agent passes `thread_sends.py`, which brings the thread's
 | [`thread_imports.py`](lib/thread_imports.py.md)                 | Serves agent threads that were once imported from old Pi and OMP session files on disk. |
 | [`thread_owners.py`](lib/thread_owners.py.md)                   | Records which user owns which agent thread and answers every ownership check. |
 | [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Handles secrets an agent asks the user for: stores the requests and fetches the answered values. |
-| [`thread_sends.py`](lib/thread_sends.py.md)                     | Sends a user's message to an agent thread, first adding what the agent must know before its turn. |
+| [`thread_sends.py`](lib/thread_sends.py.md)                     | Sends a user's message or harness command to an agent thread, first settling what must happen before its turn. |
 | [`thread_shell.py`](lib/thread_shell.py.md)                     | Runs the shell commands a user types with `!` or `!!` in an agent thread and records their output. |
 | [`thread_tool_status.py`](lib/thread_tool_status.py.md)         | Keeps the status lines that agents' tool servers show in a thread and passes on their one-time notices. |
 | [`thread_ui_parts.py`](lib/thread_ui_parts.py.md)               | Stores tool output that agent threads show to people only, such as widgets, notices and command output. |

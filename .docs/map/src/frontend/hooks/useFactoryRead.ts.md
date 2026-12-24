@@ -1,6 +1,24 @@
 # `src/frontend/hooks/useFactoryRead.ts`
 
-Binds a component to a shared factory read (contract factory-read-client): the one way a view reads a factory list.
+React hook through which a view reads a list of the agent factory and keeps it current while visible
+
+Several views show the same factory lists, and each read costs a call into the factory. The hook lets readers of the same action and parameters share one read, and pauses reading while nobody can see the result.
+
+Consumes:
+- The data layer's shared factory reads, which hold the answers and pace the reads
+- The page's visibility and whether the app tab is in front
+
+Provides:
+- The last good answer, the latest failure's text and an awaitable refresh that never rejects
+
+Invariants:
+- A reader counts as visible only when the page, its app tab and its own view all show
+
+Facts:
+- Null params read nothing
+- A failed read keeps the last answer and sets the error; the next good read clears it
+- A notice missed while hidden is read once when the reader shows again
+- The params object may be new on every render: readers are matched by content
 
 ## Directory
 

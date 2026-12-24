@@ -6,7 +6,7 @@ A workspace is a worktree an agent outside the factory works in; this is how its
 
 Consumes:
 - The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `changelog`, `hooks.after_land`
-- The commit message stored in the record; without one the thread that did the work is asked outside its conversation, else the committer agent writes it from the diff in a slot of its own
+- The commit message stored in the record; without one the thread that did the work is asked outside its conversation, else the committer agent writes it from the diff in a reading folder
 - The changelog entry stored in the record by the workspace's agent
 
 Provides:
@@ -18,6 +18,7 @@ Invariants:
 - An error after the target holds the commit is no refusal: the record stays `landing` so that a resume finishes it
 - The state `landing` is written under the job's lock, so no reader takes a fresh landing for an interrupted one
 - The emptiness and conflict-marker checks run before the repairing checks and again on the tree they leave
+- A landing starts only while no agent's turn runs in the worktree, else it fails as `busy` with the record unchanged; check and state change share one hold of the record's lock
 
 State:
 - `workspace-lands/` in the factory home holds per workspace the job's lock, log, merge intent and the committer's session
@@ -30,6 +31,7 @@ Facts:
 - With `changelog: true` a missing entry has the message written anew even when one was agreed; the agreed message still wins
 - Stale map notes never refuse a workspace landing, because outside agents have no map tools
 - An unexpected error keeps the recorded conflict, since the markers were not necessarily checked
+- The question to the thread for the commit message starts no turn, so it works although no turn may begin while landing
 
 ## Directory
 

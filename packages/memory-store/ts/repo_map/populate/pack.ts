@@ -4,7 +4,8 @@
  * Also answers the pack's entry-point candidates: its files that no file of the map imports.
  *
  * - Consumes `readNotes` of ../notes/read.ts (content hashes, importedBy: one read serves the whole group) and the `repomix` command (child process, cwd = the repository)
- * - Provides the part limits, the pure `splitIntoParts` and `writeGroupPack`, used by fan-out
+ * - Provides the part limits, the pure `splitIntoParts`, `writeParts` for any text a scout reads, and `writeGroupPack`;
+ *   used by the notes, overviews and check passes and, for `writeParts`, by the decoupling and judge passes (../explore)
  * - Invariants:
  *   - Repomix always gets `--output` inside the pack directory: without it, it writes into the repository
  *   - Never `--compress`: the scout must see whole source
@@ -43,6 +44,14 @@ export function splitIntoParts(text: string): string[] {
   return parts;
 }
 
+/** Writes `text` as part files `<name>-001.txt`, ... into the existing `directory`; their paths in reading order. */
+export async function writeParts(directory: string, name: string, text: string): Promise<string[]> {
+  const parts = splitIntoParts(text);
+  const partPaths = parts.map((_, partIndex) => join(directory, `${name}-${String(partIndex + 1).padStart(3, "0")}.txt`));
+  await Promise.all(parts.map((part, partIndex) => writeFile(partPaths[partIndex], part)));
+  return partPaths;
+}
+
 /** Packs exactly `paths` into `packDirectory` (created). */
 export async function writeGroupPack(repositoryDir: string, paths: readonly string[], packDirectory: string): Promise<GroupPack> {
   const directory = resolve(packDirectory);
@@ -50,16 +59,10 @@ export async function writeGroupPack(repositoryDir: string, paths: readonly stri
   const fileReads = await readPackedFiles(repositoryDir, paths);
   const header = contentHashHeader(fileReads);
   const pack = await runRepomixPack(repositoryDir, paths, join(directory, PACK_FILE_NAME));
-  const parts = splitIntoParts(header + pack);
-  const partPaths = parts.map((_, partIndex) => join(directory, partFileName(partIndex + 1)));
-  await Promise.all(parts.map((part, partIndex) => writeFile(partPaths[partIndex], part)));
+  const partPaths = await writeParts(directory, "part", header + pack);
   await rm(join(directory, PACK_FILE_NAME));
   const entryCandidates = fileReads.filter((fileRead) => fileRead.hasNoImporters).map((fileRead) => fileRead.path);
   return { directory, partPaths, entryCandidates };
-}
-
-function partFileName(partNumber: number): string {
-  return `part-${String(partNumber).padStart(3, "0")}.txt`;
 }
 
 /** What the pack needs of one file from repo-map. */

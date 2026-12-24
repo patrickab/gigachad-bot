@@ -1,21 +1,23 @@
 # `packages/harness-bridge/src/pi/service/moveSession.ts`
 
-Moves an idle session to another working folder.
+Moves an idle session to another working folder, writable or read-only.
 
-Pi takes a session's working folder only from the first line of its session file, so the move rewrites that line and leaves the conversation as it is.
+Pi takes a session's working folder only from the first line of its session file, so the move rewrites that line and leaves the conversation as it is. The mark that the session may only read the folder stands in the same line.
 
 Consumes:
 - The session file's header line and the session's writer lock
 
 Provides:
-- The session's summary with its new workspace, announced
+- The session's summary with its new workspace and read-only mark, announced
 
 Invariants:
 - The session's Pi process is closed before the rewrite: it would keep the old folder and append to the replaced file
-- The file is replaced by rename, so a crash leaves the old or the new one whole
+- The file is replaced by rename, so a crash leaves the old or the new one whole, and never a folder without its mark
 - A running turn refuses the move, checked before and again inside the lock
 
 Facts:
+- A read-only move is a service method of its own, so an older running service answers `outdated` instead of ignoring the option and leaving the session writable
+- A move without the option clears the mark, also when the folder stays the same
 - The file stays at its old path although Pi names folders after workspaces: forks refer to their parent by that path
 
 ## Directory

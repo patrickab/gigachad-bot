@@ -16,8 +16,11 @@ Provides:
 Invariants:
 - Null means unknown, never 0
 - Over all waves only kept records are used and no session file is read: this keeps the answer fast over the whole history
+- The machine samples read are those of exactly the window the answer names
 
 Facts:
+- The asked time window bounds the `machine` section alone; by default it is a wave's start to its end or now, over all waves the 7 days before its end
+- A given time is brought to the facts' ISO format, because facts are compared as text
 - A running or unrecorded wave is missing from the answer over all waves
 - Lanes exist only for one wave; trend and specifications only over all waves
 - An outlier lies strictly above the third quartile plus 1.5 times the interquartile range of its role

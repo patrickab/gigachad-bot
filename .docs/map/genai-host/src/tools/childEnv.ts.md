@@ -1,20 +1,24 @@
 # `genai-host/src/tools/childEnv.ts`
 
-Decides which environment variables processes started by genai-host may inherit, keeping tokens and API keys out.
+Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
 
-Agents can run arbitrary commands in terminals and browsers. Their environment is therefore built from a list of allowed names instead of a copy of genai-host's own, which holds provider keys and backend secrets.
+Agents can run arbitrary commands in terminals and browsers. Their environment is therefore built from a list of allowed names instead of a copy of genai-host's own, which holds provider keys and backend secrets. The scope lets such a process survive a restart of genai-host's service.
 
 Consumes:
 - genai-host's own environment and extra names the caller allows
+- systemd-run on PATH and XDG_RUNTIME_DIR, to give a command a user scope
 
 Provides:
 - An environment with only allowed names, plus the LC_ and XDG_ families
+- A command wrapped in a systemd user scope, or unchanged where no user manager can be reached
 
 Invariants:
 - Provider keys and backend secrets are never on the list
 
 Facts:
 - GIGACHAD_* variables are not passed on: a child that needs one must get it as an argument or an extra name
+- Without a scope, genai-host ends what it started at its own shutdown
+- The scope sets no memory, CPU or task limit
 - Pi's update check is always switched off for the child
 - The proxy variables are passed on as they are, including any credentials in their URLs
 

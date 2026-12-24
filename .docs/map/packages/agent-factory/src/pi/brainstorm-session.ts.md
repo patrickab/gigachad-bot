@@ -2,7 +2,7 @@
 
 Gives a supervisor session its brainstorm tool and tells it what changed in its brainstorm records
 
-A brainstorm is the set of records (goals, plans, specifications) a user and a supervisor agent write together before the factory builds. The user can edit those records in other views, so the supervisor would otherwise work on outdated ones. Once a session opened a brainstorm, it gets the tool to read and write the records, and each user turn starts with a digest of the changes; writing an approved plan or specification through the tool starts the plan.
+A brainstorm is the set of records (goals, plans, specifications) a user and a supervisor agent write together before the factory builds. The user can edit those records in other views, so the supervisor would otherwise work on outdated ones. Once a session opened a brainstorm, it gets the tool to read and write the records, and each user turn starts with a digest of the changes; writing an approved plan or specification through the tool starts the plan, unless it waits for other plans.
 
 Consumes:
 - The mark that `brainstorm.open` leaves for a session, with the repository and the log positions at that time
@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - The supervisor's brainstorm tool, for Pi sessions and for supervisor threads
 - The digest of a Pi session's turn as a message, and that of a supervisor thread for the head of a tool answer
-- The start of an approved plan after a write, with its outcome appended to the tool's answer
+- The start of an approved plan after a write, with its outcome, or what the plan waits for, appended to the tool's answer
 
 Invariants:
 - Only records whose `sessions` names this session appear in its digest; the tool's own reads still see every record

@@ -1,22 +1,25 @@
 # `packages/agent-factory/src/wave/role-figures.ts`
 
-Computes per agent role how a wave went: lines changed, tasks cut, review findings and tokens per report.
+Computes per agent role how a wave went: lines changed, review time, tasks cut, review findings, tokens per report.
 
-These figures fill the role columns of a wave's agent table, which compares what coders, orchestrator, reviewer and scouts achieved. They are computed on each read from the wave's records and git; figures that need session data are added where the table is assembled, in wave-table.ts.
+These figures fill the role columns of a wave's agent table, which compares what coders, orchestrator, reviewer and scouts achieved. They are computed from the wave's records and git when the table is assembled in wave-table.ts, which adds the figures that need session data.
 
 Consumes:
 - The wave's log and record: tasks, reviews and what each orchestrator turn worked on
 - The orchestrator's session turns with their tool calls
+- A task's state spans, as the table's assembly rebuilt them
 - Git trees and merged commits in the repository, for line counts and changed files
 
 Provides:
 - One set of figures per role: coder or documenter, orchestrator, reviewer and scout
+- How long a task waited for its reviews and was under review
 
 Invariants:
-- Nothing is stored: every figure must be derivable from existing records and git
+- Nothing is stored here: every figure must be derivable from existing records and git
 - A figure whose git objects are gone is null, never zero
 
 Facts:
+- Review time ends at the round's verdict: a task stays in its reviewing state while an approval is held for the tasks it is stacked on
 - A relay turn counts as having changed the plan when it made any factory or contract_write call, whatever the call did or whether it was refused
 - A blocker or major finding of a rejected task review counts as leading to a change when the tree of the task's next review differs in the finding's file, whatever the change was
 - One missing tree makes the led-to-change figure null for the whole wave, while the total of findings still counts

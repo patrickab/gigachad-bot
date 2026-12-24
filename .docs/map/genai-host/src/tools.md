@@ -33,7 +33,7 @@ At start, `host.ts` launches one tool server with every tool module listed in `i
 | [`browser.ts`](tools/browser.ts.md)                 | The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots. |
 | [`browserSessions.ts`](tools/browserSessions.ts.md) | Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up. |
 | [`browserStream.ts`](tools/browserStream.ts.md)     | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
-| [`childEnv.ts`](tools/childEnv.ts.md)               | Decides which environment variables processes started by genai-host may inherit, keeping tokens and API keys out. |
+| [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
 | [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces. |
 | [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend. |
 | [`index.ts`](tools/index.ts.md)                     | The list of all agent tool modules genai-host's tool server offers. |
@@ -45,7 +45,7 @@ At start, `host.ts` launches one tool server with every tool module listed in `i
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
-| [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's finished work reviewed and merged, merged at once, or its coming merge held. |
+| [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in. |
 
 ## Imports from
 

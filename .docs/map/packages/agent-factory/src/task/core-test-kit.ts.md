@@ -10,7 +10,7 @@ Consumes:
 - harness-bridge's fake native Pi, for tests that run agents as engine threads
 
 Provides:
-- A per-file fixture: scratch dir, a fresh case dir and environment per test, runners and pi-slot hosts stopped after each
+- A per-file fixture: scratch dir, a fresh case dir and environment per test, runners and the hosts of pi-slots and reading folders stopped after each
 - A log of what the fake agents received and did, readable by kind from the test
 - Ready-made repositories, tasks, waves, plan stores and session files
 - Ids unique per run and per test, so concurrent test runs never match each other's runners

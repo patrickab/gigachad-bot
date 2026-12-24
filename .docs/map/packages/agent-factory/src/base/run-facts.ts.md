@@ -1,33 +1,40 @@
 # `packages/agent-factory/src/base/run-facts.ts`
 
-Records and reads the measurements of factory runs: launches, prompts, prices, gate runs, waits and merges.
+Records and reads the measurements of factory runs: launches, prompts, gates, waits, merges and machine use.
 
-Statistics about cost, time and prompt size need facts that are gone once a run is over. Factory processes append them here as they happen, and the statistics read them back per wave or for all waves. The file also owns the log of failed tool calls, where its own failed writes are reported.
+Statistics about cost, time, prompt size and machine load need facts that are gone once a run is over. Factory processes append them here as they happen, and the statistics read them back per wave or for all waves. The file also owns the log of failed tool calls, where its own failed writes are reported.
 
 Consumes:
-- Facts handed in by the launching, gating, merging and planning code
+- Facts handed in by the launching, gating, merging, planning and measuring code
 - The factory home and the memory store root for its files
 
 Provides:
 - A writer that never throws: a failed write becomes a tool failure of the factory and the caller goes on
-- A reader that joins prompt parts and prices to the launch they belong to
+- A reader that joins prompt parts, prices and the last usage reading to the launch they belong to
 - Prompt texts stored once each, found by their sha256 hash
+- The name of this machine, put on every fact written
+- Whom a session's last launch works for: wave, plan, task id and agent
 
 Invariants:
 - A launch is recorded before its agent process starts, else the session's later facts go to the unscoped file and are never joined in a wave's read
 - One fact is one append of one line, so concurrent processes do not interleave
 - Files are append-only
+- A new fact kind never goes into `waves/`, `plans/` or `unscoped.jsonl`: the release before throws on a kind it does not know, so a rollback would break its reads
 
 State:
 - `<factory home>/run-facts/`: `waves/`, `plans/`, `unscoped.jsonl`, `sessions/` (the wave of a session's latest launch) and `texts/`
+- `<factory home>/run-facts/machine/`: `waves/` and `unscoped.jsonl` (commands, agent usage readings), `samples/` (one file per UTC day)
 - `tool-failures.jsonl` in the factory home, or in the `run` folder of a plan's store
 
 Facts:
-- Prices, prompt parts and context changes follow the wave recorded for their session, not one the caller names
-- An addition joins the latest launch at or before its own time; times are compared as strings, so all must have the same ISO format
+- Prices, prompt parts, context changes and usage readings follow the wave recorded for their session, not one the caller names
+- An addition or reading joins the latest launch at or before its own time; times are compared as strings, so all must have the same ISO format
+- Machine samples are read only for an asked time window, whatever the scope; without one the list is empty
 - A wave counts as covered only when its own `wave` fact was recorded
-- An unknown fact kind in a file makes the whole read throw
+- A line of an unknown fact kind is skipped
+- A stored line is read as it is: a field added to a fact must be optional, since older lines lack it; a missing machine name means unknown
 - Plan ids contain a slash, so plan files lie in subfolders
+- A task is named by its id in an agent's launch but by its wave key in a gate fact
 
 ## Directory
 

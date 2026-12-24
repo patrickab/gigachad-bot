@@ -6,6 +6,7 @@ Terminal Pi (the coding agent) lets a user run a command from its prompt; this g
 
 Consumes:
 - `bash` on the host, in the thread's folder, as the host user
+- `bwrap` on the host, for a read-only run
 - The cleaned environment `lib.factory_cli` builds for commands, without the backend's credentials
 
 Provides:
@@ -16,6 +17,7 @@ Provides:
 Invariants:
 - The backend's own credentials never reach the command's environment
 - An exit code of None means the command was killed at the timeout
+- A read-only run never falls back to a writable one: without bubblewrap it does not start
 - A part handed over as context holds an object; anything else raises `TypeError`
 
 Facts:

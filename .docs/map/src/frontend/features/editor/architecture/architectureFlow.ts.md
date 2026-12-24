@@ -1,22 +1,14 @@
 # `src/frontend/features/editor/architecture/architectureFlow.ts`
 
-Converts between the architecture graph and the node and edge form the React Flow library draws.
-
-The graph stores absolute positions, while React Flow positions a nested node relative to its parent. This file is the one place that knows both forms, and it also holds the grid and fallback sizes the editor shares.
+Turns the architecture graph into the node and edge form the React Flow library draws, and holds the editor's grid.
 
 Consumes:
 - The editor's graph with absolute positions
-- Live React Flow nodes, with measured sizes once they exist
+- The shared nesting of components/diagram, which orders the nodes and makes child positions relative
 
 Provides:
-- Flow nodes and edges built from the graph, and card rectangles in absolute coordinates for routing
-- A merge of a rebuilt graph into the live items that keeps selection and measurements
+- Flow nodes and edges whose data carries the graph item and the card's callbacks
 - Grid snapping, so saved positions do not drift by fractions of a pixel
-
-Invariants:
-- Parents come before their children in the node list, as React Flow requires
-- The merge starts from the rebuilt item and copies only the fields React Flow owns; the other way round would keep stale keys such as an old parent
-- A node being dragged keeps its live state, so an update landing mid-drag does not move it back
 
 Facts:
 - A position in a card's patch is relative to the parent node, unlike every position in the graph

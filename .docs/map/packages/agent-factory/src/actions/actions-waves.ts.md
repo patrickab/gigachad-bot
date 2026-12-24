@@ -8,6 +8,7 @@ Consumes:
 - The wave domain's steps, one per operation
 - The plan's steps, passed into declaring, updating and retrying a wave
 - The current release's CLI, when this process runs an older release
+- The plan nodes of the work graph the list answer carries, for its card's plan rows
 
 Provides:
 - Every wave operation the command line and agents use
@@ -21,7 +22,8 @@ Facts:
 - Adding tasks is a repair action, so the supervisor's tool does not offer it; it counts as a decision only when it answers a block
 - Changed requirements go through the update action with a new goal, not through a message
 - The full overview is slow on a long session because of the brainstorm; the brief flag leaves its content out
-- Agents see merged and cancelled waves only as a count
+- Agents see finished waves and plans only as counts and draft plans not at all
+- The list card has plan rows only when the call names an origin with a brainstorm and is not brief
 
 ## Directory
 

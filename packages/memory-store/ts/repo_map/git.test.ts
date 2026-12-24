@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, unlinkSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  changedPathsByCommit,
   changedPathsSince,
   fileContentsAt,
   headCommit,
@@ -177,6 +178,27 @@ describe("ignoredFilesAt, fileContentsAt", () => {
 
     await expect(fileContentsAt(root, UNKNOWN_SHA, ["a.txt"])).rejects.toThrow(Error);
     await expect(ignoredFilesAt(root, UNKNOWN_SHA, ".repomapignore", "/dev/null")).rejects.toThrow(Error);
+  });
+});
+
+describe("changedPathsByCommit", () => {
+  test("answers each commit's paths from the first commit on, without merges", async () => {
+    const root = createRepository();
+    writeFile(root, "a.txt", "a\n");
+    writeFile(root, "ü b.txt", "b\n");
+    commitAll(root, "first");
+    git(root, "checkout", "-q", "-b", "side");
+    git(root, "mv", "a.txt", "moved.txt");
+    commitAll(root, "move");
+    git(root, "checkout", "-q", "-");
+    git(root, "merge", "-q", "--no-ff", "-m", "merge", "side");
+    git(root, "commit", "-q", "--allow-empty", "-m", "empty");
+    unlinkSync(join(root, "ü b.txt"));
+    commitAll(root, "delete");
+
+    const commits = await changedPathsByCommit(root);
+
+    expect(commits.sort()).toEqual([[], ["a.txt", "moved.txt"], ["a.txt", "ü b.txt"], ["ü b.txt"]]);
   });
 });
 

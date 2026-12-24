@@ -13,6 +13,7 @@ Provides:
 - A folder of the run's own as `TMPDIR`, holding everything a test creates in the temp dir
 - An agent folder and a memory-store root of their own as every test's default
 - An environment without factory role variables, even when an agent's session starts the tests
+- No machine sampler beside the runners a test starts (`FACTORY_MACHINE_SAMPLER=off`)
 - A default test timeout of 30 seconds, which a test's own timeout overrides
 - A watcher that ends the processes the run left and then removes its folder, also when the run was killed
 
@@ -20,14 +21,14 @@ Invariants:
 - A new environment variable that hands a process its factory role must match the patterns here, or tests started by an agent inherit it
 - A process a test starts must keep `FACTORY_TEST_RUN` in its environment, or it is not found and ended after the run
 - Leftover processes end before the folder is removed: a late write would bring it back
-- Unix sockets in test homes must fit 108 bytes: a deeper home or a longer home name needs a lower limit on the temp dir's length
+- Unix sockets in test homes must fit 108 bytes, the deepest being a reading folder's host socket: a deeper home or a longer home name needs a lower limit on the temp dir's length
 
 State:
 - One temporary folder per preload, under the OS temp dir or, when that path is too long, under /tmp
 - A detached watcher process per preload, which outlives the test process until the leftovers are gone
 
 Facts:
-- Cleanup is the watcher's alone: `bun test` 1.4.5 runs no `exit` handler
+- Cleanup is the watcher's alone: `bun test` runs no `exit` handler
 - `Bun.spawn` without an `env` hands on the environment the process started with, not later changes to `process.env`; the preload replaces its default so that such a child carries `FACTORY_TEST_RUN`
 - The folder disappears a few seconds after the run, not with it: the watcher polls once a second and gives leftovers two seconds to end
 - The watcher runs outside the test run's process group, so that killing the run does not kill it too
