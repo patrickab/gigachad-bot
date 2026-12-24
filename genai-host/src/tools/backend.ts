@@ -2,8 +2,8 @@
  * genai-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,
  * "Backend internal API for genai-host" and "Secret answers by value"; contract thread-features-seams, "genai-host -> backend").
  *
- * - Consumes: the backend's `/api/internal/tools/*` routes at `GIGACHAD_BACKEND_URL` (default `http://127.0.0.1:8001`),
- *   authenticated with genai-host's full token
+ * - Consumes: the backend's `/api/internal/tools/*` routes at `GIGACHAD_BACKEND_URL` (default: the development
+ *   backend of `deploy/addresses.json`), authenticated with genai-host's full token
  * - Provides: `createBackendClient` for the tool host (`host.ts`) and for the engine bridge's turn-start refresh, which
  *   reads and adopts threads' records (contract thread-config, a 404 is no record, a 409 an existing one); `SecretValues`, the in-memory store of secrets
  *   answered by value, and its route `PUT /tools/secret-values/{requestId}` that `server.ts` mounts behind the full token
@@ -13,12 +13,14 @@
  * - Values live in memory for genai-host's lifetime: after a restart a handle answered by value no longer resolves here
  */
 import type { ThreadItemPart } from "harness-bridge/tools";
+import addresses from "../../../deploy/addresses.json";
 import type { ThreadConfig } from "../engine/roleDefinition.ts";
 import type { ThreadRecords } from "../engine/threadSetup.ts";
 import { isRecord } from "../json.ts";
 import type { PluginCall, ReviewRequest, Widget, WorkspacePlugin } from "./deps.ts";
 
-export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || "http://127.0.0.1:8001";
+const { host: DEFAULT_HOST, port: DEFAULT_PORT } = addresses.development.backend;
+export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
 
 const INTERNAL_PREFIX = "/api/internal/tools";
 const SECRET_VALUES_PATH = /^\/tools\/secret-values\/([^/]+)$/;

@@ -1,0 +1,22 @@
+# The development stack of the main checkout. Only `install-systemd-service.sh --development` installs it: a production host
+# never gets it. Settings of one machine or person belong in a drop-in there (gigachad-bot-dev.service.d/), never here
+[Unit]
+Description=gigachad-bot development stack (run.sh)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=%h/git/gigachad-bot/run.sh
+
+[Service]
+Type=exec
+WorkingDirectory=%h/git/gigachad-bot
+# The user manager has a bare PATH: give run.sh the same tools an interactive shell has (uv, node, bun, mise, pi).
+Environment=PATH=%h/.bun/bin:%h/.pi/agent/bin:%h/.local/share/mise/shims:%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/bin
+ExecStart=%h/git/gigachad-bot/run.sh
+# run.sh traps TERM and stops its children (backend, frontend, genai-host, LearnHarness unit) before exiting.
+KillMode=mixed
+TimeoutStopSec=60s
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

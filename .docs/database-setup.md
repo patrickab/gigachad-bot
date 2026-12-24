@@ -16,9 +16,10 @@
 | Database | `gigachad` | `gigachad` |
 | Database role | Launching Linux user | Launching Linux user |
 
+- `deploy/addresses.json` defines both listeners; the addresses here are copies for reading.
 - Require Docker with Compose and access to its daemon.
 - Preserve existing passwords. Changing an environment variable does not change credentials in an initialized volume.
-- Store credentials in `~/.secrets`, not this runbook or the shared nonsecret configuration file.
+- Store database credentials in `~/.secrets`, not this runbook or the shared configuration file.
 - Managed backend launchers set `GIGACHAD_DATABASE_URL` and `PGPASSWORD` from the selected environment. Do not add a hard-coded database URL to the shared configuration file for this setup.
 
 ## 1. Prepare development

@@ -5,10 +5,11 @@
 - Consumes the `preview` section of that checkout's `factory.yaml` (the factory core owns the rest of the file),
   `GIGACHAD_PREVIEW_DATABASE_URL` (the development database, on whose server every preview's database is made; unset:
   `GIGACHAD_DATABASE_URL`, with `PGPASSWORD` written into the preview's `{database_url}` as its processes do not
-  inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches the preview gate (default 127.0.0.1:30185)
+  inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches the preview gate (unset: the machine's tailnet
+  address of the gate, without a tailnet its loopback address)
 - Provides `start_preview`, `get_preview` and `stop_preview`: the processes of one task on loopback ports
   `PREVIEW_PORTS`, each in its own process group and session, with an empty database and a data directory of their own.
-  They get PATH, HOME, USER and LANG plus `POOL_ENVIRONMENT` and the config's `env`, nothing else of the backend's, and
+  They get `INHERITED_ENVIRONMENT` plus `POOL_ENVIRONMENT` and the config's `env`, nothing else of the backend's, and
   `FACTORY_SANDBOX_ENV` naming that `env`, so their calls to the real factory pass none of it on to its runners
 - Provides the factory's review preview (contract review-preview, run by `factory/preview.sh` as
   `python -m lib.factory_preview review-start|review-stop`): the commit checked out in the working directory, its
@@ -35,6 +36,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 import fcntl
 import http.client
 import os
@@ -59,18 +61,21 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 import yaml
 
 from config import FACTORY_SANDBOX_VARIABLE, state_dir
+from lib.addresses import PREVIEW_PORTS, address, tailnet_port
 from lib.atomic_write import write_atomically
 from lib.db_schema import database_url
 from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, export_task_code
 from lib.git import GitError, git_text, main_checkout
-from lib.upstream import upstream_url
+from lib.machine_settings import MachineFileError, MachineSettingsUnavailable, machine_settings
+from lib.ttl_cache import TtlCache
 
 CONFIG_NAME = "factory.yaml"
-PREVIEW_PORTS = range(8100, 8200)
-DEFAULT_PREVIEW_URL = "http://127.0.0.1:30185"
+# Reading the machine's settings runs a subprocess and previews are polled, so one reading, failed or not, serves this long.
+MACHINE_GATE_MAX_AGE_SECONDS = 30.0
 PREVIEW_DATABASE_VARIABLE = "GIGACHAD_PREVIEW_DATABASE_URL"
 LOOPBACK = "127.0.0.1"
-INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG")
+# The last two move folders the host shares with its previews: Pi's agent folder and gigachad's state folder.
+INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG", "PI_CODING_AGENT_DIR", "XDG_STATE_HOME")
 # Warm previews share the development server's connections, so each one's pool stays small.
 POOL_ENVIRONMENT = {"GIGACHAD_PG_POOL_MIN_SIZE": "1", "GIGACHAD_PG_POOL_MAX_SIZE": "3"}
 READY_REQUEST_TIMEOUT_SECONDS = 2.0
@@ -87,6 +92,9 @@ REVIEW_KEY_PREFIX = "review-"
 REVIEW_TEARDOWN_SECONDS = 15
 REVIEW_POLL_SECONDS = 0.5
 _TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
+# What harness-bridge appends to the user's agent folder for the private one of an agent session, which holds no
+# engine, packages or sessions: a preview started from such a session shares the user's folder instead.
+_SESSION_AGENT_FOLDER = re.compile(r"/harness-bridge/launch/[^/]+/agent/?$")
 _PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|worktree_path|database_url|data_dir|user)\}")
 # Readiness requests go straight to loopback, whatever proxy the backend's environment names.
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -274,9 +282,39 @@ class PreviewState(BaseModel):
     review_url: str | None = None
 
 
+@dataclass(frozen=True)
+class MachineSettingsFailure:
+    """Why the machine's settings could not be read."""
+
+    reason: str
+
+
+_machine_gate_url: TtlCache[str | MachineSettingsFailure] = TtlCache(MACHINE_GATE_MAX_AGE_SECONDS)
+
+
 def preview_gate_url() -> str:
-    """Base URL the browser reaches the preview gate at."""
-    return upstream_url("GIGACHAD_PREVIEW_URL", DEFAULT_PREVIEW_URL)
+    """Base URL the browser reaches the preview gate at: `GIGACHAD_PREVIEW_URL`, else the machine's address of the gate.
+
+    `PreviewError` when the variable is unset and the machine's settings cannot be read.
+    """
+    configured_url = os.environ.get("GIGACHAD_PREVIEW_URL")
+    if configured_url:
+        return configured_url.rstrip("/")
+    gate_url = _machine_gate_url.get(_read_machine_gate_url)
+    if isinstance(gate_url, MachineSettingsFailure):
+        raise PreviewError(gate_url.reason)
+    return gate_url
+
+
+def _read_machine_gate_url() -> str | MachineSettingsFailure:
+    """The gate's tailnet address, its loopback address without a tailnet. A failure is answered, so that it is cached too."""
+    try:
+        machine = machine_settings()
+    except (MachineFileError, MachineSettingsUnavailable) as exc:
+        return MachineSettingsFailure(str(exc))
+    if machine.tailnet is None:
+        return address("shared", "previewGate").url
+    return f"https://{machine.name}.{machine.tailnet}:{tailnet_port('previewGate')}"
 
 
 def through_gate(url: str) -> str:
@@ -295,9 +333,10 @@ def start_preview(task: FactoryTaskRef) -> Preview:
     """Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it serves.
 
     A preview that already starts or serves is answered as it is, a failed one is torn down and started again.
-    `PreviewNotConfigured` without a `preview` section, `PreviewError` when the task's code, a port, the database, a
-    setup command or a process fails.
+    `PreviewNotConfigured` without a `preview` section, `PreviewError` when the gate's address, the task's code, a port,
+    the database, a setup command or a process fails.
     """
+    gate_url = preview_gate_url()  # before anything starts: a failure leaves nothing running
     with _locked():
         _reap()
         existing = _read_state(task.id)
@@ -307,7 +346,7 @@ def start_preview(task: FactoryTaskRef) -> Preview:
                 return preview
             _tear_down(existing)
         state = _launch(task, task.id, is_review=False)
-    return Preview(state="starting", url=through_gate(state.url))
+    return Preview(state="starting", url=_moved_onto(state.url, gate_url))
 
 
 def start_review_preview(task_id: str, worktree: Path) -> str:
@@ -327,10 +366,8 @@ def start_review_preview(task_id: str, worktree: Path) -> str:
         if existing is not None:
             _tear_down(existing)
         state = _launch(task, key, is_review=True)
-    while (preview := get_preview(key)) is not None and preview.state == "starting":
+    while (preview := _review_status(key)).state == "starting":
         time.sleep(REVIEW_POLL_SECONDS)
-    if preview is None:
-        raise PreviewError("The review preview was stopped while it started")
     if preview.state != "ready":
         stop_preview(key)
         raise PreviewError(preview.error or f"The review preview is {preview.state}")
@@ -341,6 +378,15 @@ def start_review_preview(task_id: str, worktree: Path) -> str:
 def stop_review_preview(task_id: str) -> None:
     """End the review preview of *task_id* like `stop_preview`; nothing to stop is fine."""
     stop_preview(_review_key(task_id))
+
+
+def _review_status(key: str) -> Preview:
+    """The review preview's status with its loopback URL: it has a gate of its own and never needs the shared one's address."""
+    _reap()
+    state = _read_state(key)
+    if state is None:
+        raise PreviewError("The review preview was stopped while it started")
+    return _loopback_status(state)
 
 
 def _review_key(task_id: str) -> str:
@@ -427,6 +473,8 @@ def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str,
 def _process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[str, str]:
     """All a preview's process gets: few inherited variables, a small pool and the section's `env`, its names marked as sandboxed."""
     environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
+    if "PI_CODING_AGENT_DIR" in environment:
+        environment["PI_CODING_AGENT_DIR"] = _SESSION_AGENT_FOLDER.sub("", environment["PI_CODING_AGENT_DIR"])
     environment.update(POOL_ENVIRONMENT)
     environment.update({name: _filled(value, values) for name, value in config.env.items()})
     environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)
@@ -788,6 +836,14 @@ def _ended_error(process: ProcessState) -> str:
 
 
 def _status(state: PreviewState) -> Preview:
+    """The preview as the browser sees it, its URL on the preview gate."""
+    preview = _loopback_status(state)
+    if preview.url is None:
+        return preview
+    return preview.model_copy(update={"url": through_gate(preview.url)})
+
+
+def _loopback_status(state: PreviewState) -> Preview:
     ended = _ended_process(state)
     if ended is not None:
         return Preview(state="failed", error=_ended_error(ended))
@@ -797,12 +853,12 @@ def _status(state: PreviewState) -> Preview:
     silent = [process for process in state.processes if not _responds(process.ready_url)]
     pending += [process.name for process in silent]
     if not pending:
-        return Preview(state="ready", url=through_gate(state.url))
+        return Preview(state="ready", url=state.url)
     if time.time() - state.started_at > state.ready_timeout_s:
         log_tail = _log_tail(silent[0].log) if silent else ""
         error = f"The preview was not ready after {state.ready_timeout_s} s: {', '.join(pending)}{log_tail}"
         return Preview(state="failed", error=error)
-    return Preview(state="starting", url=through_gate(state.url))
+    return Preview(state="starting", url=state.url)
 
 
 def _main(arguments: list[str]) -> int:

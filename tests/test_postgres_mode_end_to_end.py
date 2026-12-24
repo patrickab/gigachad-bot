@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend.identity import CAPABILITIES_HEADER, HOST_CAPABILITY
+from lib.addresses import address
 from lib.storage_namespace import pdf_annotations
 from tests.conftest import TRUNCATE_ALL
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
@@ -58,7 +59,7 @@ def test_unidentified_request_is_rejected(client):
 def c4_service():
     import httpx
 
-    url = os.environ.get("C4_SERVICE_URL", "http://127.0.0.1:8011")
+    url = os.environ.get("C4_SERVICE_URL", address("development", "c4").url)
     try:
         httpx.get(f"{url}/health", timeout=1).raise_for_status()
     except httpx.HTTPError:

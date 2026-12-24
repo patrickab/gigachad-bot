@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Production genai-host (run-genai-host.sh): the completion gateway, usage service and engine bridge of the production
-# backend, on 127.0.0.1:$GENAI_HOST_PORT (gigachad-bot-genai-host.service sets 8301, development's genai-host holds
-# 8300). It shares development's token file and ~/.pi/agent: one host user. Its tool server listens on $GIGACHAD_TOOLS_PORT (the unit sets 8321)
-# and calls the production backend at $GIGACHAD_BACKEND_URL (the unit sets :8002).
+# backend, on 127.0.0.1:$GENAI_HOST_PORT. It shares development's token file and Pi's agent folder: one host user. Its tool
+# server listens on $GIGACHAD_TOOLS_PORT and calls the production backend at $GIGACHAD_BACKEND_URL.
+# gigachad-bot-genai-host.service sets all three to the production addresses of deploy/addresses.json.
 set -euo pipefail
 
 readonly script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

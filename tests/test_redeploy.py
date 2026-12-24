@@ -205,6 +205,8 @@ def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
         GIT_COMMITTER_NAME="t",
         GIT_COMMITTER_EMAIL="t@t",
     )
+    # The test run's own would win over HOME
+    environment.pop("XDG_STATE_HOME", None)
     return Deployment(tmp_path, environment, tmp_path / "gigachad.git", landed, prod, main)
 
 
@@ -260,6 +262,27 @@ def test_landed_genai_host_change_requests_the_deferred_restart(deployment: Depl
     assert request.endswith(f"restart-genai-host {report_file}")
     assert "--user restart gigachad-bot-genai-host.service" not in deployment.calls("systemctl")
     assert has_line(report_lines(done), "deferred genai-host")
+
+
+def test_deploy_keeps_its_state_under_xdg_state_home(deployment: Deployment):
+    """Through the clean environment redeploy.sh starts itself with, which reads commands from ~/.local/bin."""
+    home, state_home = Path(deployment.environment["HOME"]), deployment.root / "state"
+    (home / ".local").mkdir()
+    (home / ".local/bin").symlink_to(deployment.root / "bin")
+    deployment.environment["XDG_STATE_HOME"] = str(state_home)
+    del deployment.environment["GIGACHAD_REDEPLOY_FRESH"]
+    landed_commit = commit(deployment.landed, "genai-host/src/server.ts", "serve elsewhere\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (state_home / "gigachad-bot/deploy.lock").exists()
+    assert has_line(report_lines(done), "deferred genai-host")
+    [report] = (state_home / "gigachad-bot/deploys").iterdir()
+    assert done.stdout.startswith(f"report: {report}\n")
+    assert not deployment.state.exists()
+    [restart_job] = deployment.calls("systemd-run")
+    assert f"--setenv=XDG_STATE_HOME={state_home}" in restart_job
 
 
 def test_deploy_replaces_the_former_pi_host_unit_before_the_backend_restarts(deployment: Deployment):
@@ -545,6 +568,22 @@ def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployme
     assert done.returncode == 0, done.stderr
     assert not [call for call in deployment.calls("systemctl") if "restart" in call]
     assert has_line(report_lines(done), "skipped pi-context-prune")
+
+
+def test_a_landing_from_an_agent_session_updates_the_users_package(deployment: Deployment):
+    """Such a session's own agent folder is private to it and has no packages installed."""
+    home, agent_folder = Path(deployment.environment["HOME"]), deployment.root / "agent"
+    (home / ".local").mkdir()
+    (home / ".local/bin").symlink_to(deployment.root / "bin")
+    fake_command(deployment.root / "bin", "pi", f'echo "$PI_CODING_AGENT_DIR $1" >>{deployment.root}/log/pi\n')
+    deployment.environment["PI_CODING_AGENT_DIR"] = str(agent_folder / "harness-bridge/launch/a25ef7ff/agent")
+    del deployment.environment["GIGACHAD_REDEPLOY_FRESH"]
+    repository, landed = upstream(deployment, "pi-context-prune")
+
+    done = deployment.run("landed", "pi-context-prune", str(repository), "master", landed)
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert deployment.calls("pi") == [f"{agent_folder} update"]
 
 
 def test_unit_installer_installs_the_current_units(tmp_path: Path):

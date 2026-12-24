@@ -19,8 +19,7 @@
 // Works with `layer.ts` (the layer shape), `types.ts` (`PlaceError`), `../roles/role` (`Role`, `RoleError`) and
 // `../contract` (tool and thinking-level types, the agent-dir entry and copy rules).
 import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import {
   agentDirEntryIssue,
   agentDirFileIssue,
@@ -34,6 +33,7 @@ import {
   type ThinkingLevel,
 } from "../contract";
 import { RoleError, type Role } from "../roles/role";
+import { expandHome } from "./expandHome";
 import type { ContextFileRef, PlaceLayer } from "./layer";
 import { PlaceError, type PlaceHide, type PlaceSource } from "./types";
 import { isPlainObject } from "../values";
@@ -610,12 +610,6 @@ function reportUnknownFields(value: Record<string, unknown>, knownFields: string
 
 function resolvePath(directory: string, path: string): string {
   return resolve(directory, expandHome(path));
-}
-
-function expandHome(path: string): string {
-  if (path === "~") return homedir();
-  if (path.startsWith("~/")) return join(homedir(), path.slice(2));
-  return path;
 }
 
 function isStringArray(value: unknown): value is string[] {

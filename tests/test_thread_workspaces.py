@@ -15,7 +15,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
-from lib import engine, factory_changes, factory_cli, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
+from lib import engine, factory_cli, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
 from lib.factory_cli import FactoryCallError
 from lib.factory_preview import PreviewError
 from lib.thread_configs import ThreadConfigs
@@ -1250,14 +1250,13 @@ def test_the_diff_answers_the_workspace_code_against_its_branch_point(client, fo
 
 
 @pytest.fixture
-def write_record(folders, factory, tmp_path, monkeypatch) -> "Callable[[], None]":
+def write_record(folders, factory, scratch_pi_agent_dir) -> "Callable[[], None]":
     """Puts the workspace on a real repository and in a record file, replaced on each call as the factory does."""
     repo, _ = folders
     git(repo, "init", "-q", "-b", "master")
     git(repo, "commit", "-q", "--allow-empty", "-m", "base")
     git(repo, "branch", "ws/work")
-    monkeypatch.setattr(factory_changes, "FACTORY_ROOT", tmp_path / "factory")
-    record_file = tmp_path / "factory" / "workspaces" / f"{WORKSPACE_ID}.json"
+    record_file = scratch_pi_agent_dir / "factory" / "workspaces" / f"{WORKSPACE_ID}.json"
     record_file.parent.mkdir(parents=True)
 
     def write() -> None:

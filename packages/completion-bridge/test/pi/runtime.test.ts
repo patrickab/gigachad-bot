@@ -1,4 +1,5 @@
-// Pi's runtime over a scratch agent dir: a `models.json` custom provider (Ollama) is listed, served and reloaded on change.
+// Pi's runtime over a scratch agent dir: a `models.json` custom provider (Ollama) is listed, served and reloaded on change,
+// and the Vibe plan's model list there limits Mistral's models.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -114,6 +115,21 @@ describe("models.json custom provider", () => {
     expect(await ollamaIds()).toEqual([]);
     await writeModelsJson("qwen3:0.6b");
     expect(await ollamaIds()).toEqual(["ollama/qwen3:0.6b"]);
+  });
+});
+
+describe("Vibe plan's model list", () => {
+  test("limits the listed Mistral models to those on the plan", async () => {
+    const mistralIds = async () => (await listedIds()).filter((id) => id.startsWith("mistral/"));
+    process.env.MISTRAL_API_KEY = "test-key";
+    try {
+      const [planModel, ...otherModels] = await mistralIds();
+      expect(otherModels).not.toEqual([]);
+      await writeFile(join(agentDir, "vibe-plan-models.json"), JSON.stringify([planModel!.slice("mistral/".length)]));
+      expect(await mistralIds()).toEqual([planModel!]);
+    } finally {
+      delete process.env.MISTRAL_API_KEY;
+    }
   });
 });
 

@@ -420,10 +420,6 @@ def _prepare_chat(path: str, docs: DataStore, roots: FileRoots, assets: AssetSto
     return chat, pdf_text
 
 
-# The interactive roots: the live and the archived Pi sessions.
-INTERACTIVE_SESSION_ROOTS = pi_session_files.SESSION_ROOTS[:2]
-
-
 async def _carried_over(key: str, link: Link, links: SessionLinks, owners: ThreadOwners, imports: ThreadImports) -> Link:
     """*link* with every Pi session id stored before chats were threads replaced by the thread recorded as imported
     from that session's file, stored so. An id that is no Pi session file, or has no such thread of the user's, stays."""
@@ -432,8 +428,9 @@ async def _carried_over(key: str, link: Link, links: SessionLinks, owners: Threa
     if not unowned:
         return link
     renamed: dict[str, str] = {}
+    session_roots = pi_session_files.interactive_session_roots()
     for session_id in unowned:
-        session_file = await asyncio.to_thread(pi_session_files.find_session_file, session_id, INTERACTIVE_SESSION_ROOTS)
+        session_file = await asyncio.to_thread(pi_session_files.find_session_file, session_id, session_roots)
         if session_file is None:
             continue
         imported = await asyncio.to_thread(imports.by_path, session_file)

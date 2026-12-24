@@ -1,5 +1,41 @@
 # Shared helpers for the launcher scripts. Source it, do not run it.
 
+# Prints `<host>:<port>` of an entry in deploy/addresses.json, or its `host` or `port` alone. Fails on an unknown name.
+# Usage: address <development|production|shared> <entry> [host|port]
+address() {
+    python3 - "$(dirname -- "${BASH_SOURCE[0]}")/addresses.json" "$@" <<'PYTHON'
+import json
+import sys
+
+file, *names = sys.argv[1:]
+if len(names) not in (2, 3) or names[2:] not in ([], ["host"], ["port"]):
+    sys.exit("usage: address <development|production|shared> <entry> [host|port]")
+section, entry, *part = names
+
+with open(file, encoding="utf-8") as addresses_file:
+    addresses = json.load(addresses_file)
+if section not in ("development", "production", "shared") or entry not in addresses[section]:
+    sys.exit(f"address: no entry {section} {entry} in {file}")
+
+found = addresses[section][entry]
+print(found[part[0]] if part else f"{found['host']}:{found['port']}")
+PYTHON
+}
+
+# Prints gigachad's state folder: `$XDG_STATE_HOME/gigachad-bot`, below ~/.local/state when it is unset or empty.
+state_dir() {
+    printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/gigachad-bot"
+}
+
+# Prints Pi's agent folder: PI_CODING_AGENT_DIR, a leading `~` expanded as Pi does, else ~/.pi/agent.
+pi_agent_dir() {
+    local folder="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+    if [[ $folder == "~" || $folder == "~/"* ]]; then
+        folder="$HOME${folder:1}"
+    fi
+    printf '%s\n' "$folder"
+}
+
 # Succeeds when host:port accepts a TCP connection.
 port_open() {
     local host="${1%%:*}" port="${1##*:}"
@@ -141,16 +177,17 @@ install_workspace_deps() {
 # Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN for the Pi engine, whose Pi children inherit them to reach
 # genai-host's completion gateway like genai-host's own children: the gateway-only token from genai-host's token file, created
 # there the way genai-host creates it when missing. As a unit (GIGACHAD_ENV_FILE set) the URL is production's always-on
-# genai-host (8301), otherwise ${GENAI_HOST_PORT:-8300}. The token never enters argv or a log; a replaced one needs an engine
-# restart.
+# genai-host, otherwise development's; GENAI_HOST_PORT overrides the port of either. The token never enters argv or a log; a
+# replaced one needs an engine restart.
 export_pi_gateway_environment() {
-    local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/gigachad-bot"
-    local token_file="${PI_GATEWAY_TOKEN_FILE:-$state_dir/pi-gateway.token}" port token
+    local profile=development state_dir token_file host port token
     if [[ -n ${GIGACHAD_ENV_FILE+x} ]]; then
-        port="${GENAI_HOST_PORT:-8301}"
-    else
-        port="${GENAI_HOST_PORT:-8300}"
+        profile=production
     fi
+    host="$(address "$profile" genaiHost host)" || return
+    port="${GENAI_HOST_PORT:-$(address "$profile" genaiHost port)}" || return
+    state_dir="$(state_dir)"
+    token_file="${PI_GATEWAY_TOKEN_FILE:-$state_dir/pi-gateway.token}"
     if [[ ! -s "$token_file" ]]; then
         mkdir -p "$state_dir"
         # Exclusive and 0600 from the first byte, like genai-host's loadToken: whichever starts first creates it, the other reads it.
@@ -166,7 +203,7 @@ export_pi_gateway_environment() {
         printf 'The gateway token file %s is empty: delete it to create a new token\n' "$token_file" >&2
         return 1
     fi
-    export PI_GATEWAY_URL="http://127.0.0.1:$port/v1"
+    export PI_GATEWAY_URL="http://$host:$port/v1"
     export PI_GATEWAY_TOKEN="$token"
 }
 
@@ -179,10 +216,12 @@ load_secrets() {
 
 # Sets pg_host, pg_port and password_var for the development or production PostgreSQL.
 postgres_profile() {
+    pg_host="$(address "$1" postgres host)" || return
+    pg_port="$(address "$1" postgres port)" || return
     if [[ "$1" == production ]]; then
-        pg_host=127.0.0.2 pg_port=5433 password_var=POSTGRES_PASSWORD_PROD
+        password_var=POSTGRES_PASSWORD_PROD
     else
-        pg_host=127.0.0.1 pg_port=5432 password_var=POSTGRES_PASSWORD_DEV
+        password_var=POSTGRES_PASSWORD_DEV
     fi
 }
 
@@ -200,6 +239,9 @@ deploy_areas() {
         if [[ $path == packages/agent-factory/* ]]; then
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
+            genai_host=true
+        elif [[ $path == deploy/addresses.json ]]; then
+            backend=true
             genai_host=true
         elif ! is_push_only_path "$path"; then
             backend=true

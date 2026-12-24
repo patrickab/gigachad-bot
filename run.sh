@@ -42,7 +42,7 @@ cleanup() {
     cleaned_up=true
 
     printf 'Shutting down...\n'
-    # TERM reaches only the launchers, bash does not pass it on: `npm -> next dev -> next-server` would keep 2999.
+    # TERM reaches only the launchers, bash does not pass it on: `npm -> next dev -> next-server` would keep its port.
     # Snapshot the whole tree first, let the launchers stop gracefully, then stop whatever of it is left.
     local tree launchers=()
     # Only what lives in this run's own cgroup: a factory runner is a descendant of this run but runs in a systemd
@@ -85,7 +85,8 @@ trap cleanup EXIT
 trap 'exit 0' INT TERM
 
 # A run killed before its cleanup leaves its servers behind, and the next start fails on their ports.
-for port in 2999 8001 8011; do
+for service in frontend backend c4; do
+    port="$(address development "$service" port)"
     free_orphaned_port "$port" "$root_dir"
 done
 

@@ -6,9 +6,13 @@
 // - Works with `services.ts` (finding, starting and stopping OMP) and `chunks.ts` (the SSE answer).
 import { type Completer, CompletionError, type CompletionResult } from "../contract";
 import { readChunks } from "./chunks";
-import { findOmp, type OmpEnvironment, OmpServices } from "./services";
+import { findOmp, type OmpAddresses, type OmpEnvironment, OmpServices } from "./services";
+
+export type { OmpAddresses };
 
 export type OmpBridgeOptions = {
+  /** `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND` of the environment win over them. */
+  addresses: OmpAddresses;
   /** Replaces `process.env`, for the services OMP starts too. */
   environment?: OmpEnvironment;
 };
@@ -43,8 +47,8 @@ async function upstreamError(response: Response): Promise<CompletionError> {
 }
 
 /** Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`. */
-export function createOmpBridge({ environment = process.env }: OmpBridgeOptions = {}): Completer | undefined {
-  const omp = findOmp(environment);
+export function createOmpBridge({ addresses, environment = process.env }: OmpBridgeOptions): Completer | undefined {
+  const omp = findOmp(addresses, environment);
   if (!omp) return undefined;
   const services = new OmpServices(omp);
 

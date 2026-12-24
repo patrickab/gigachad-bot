@@ -6,11 +6,13 @@
 # - Run it by hand after a factory promotion changed an answer or an action's params, and commit the result. Nothing compares the copies
 #   with an installed release: a build must not depend on the machine it runs on, and the frontend may be older or
 #   newer than the factory it talks to
-# - The release is FACTORY_RELEASE, default ~/.pi/agent/factory/releases/current
+# - The release is FACTORY_RELEASE, default factory/releases/current in Pi's agent folder
 set -euo pipefail
 
-release="${FACTORY_RELEASE:-$HOME/.pi/agent/factory/releases/current}"
-copies="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../src/frontend/lib/factory-answers" && pwd)"
+root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$root_dir/deploy/lib.sh"
+release="${FACTORY_RELEASE:-$(pi_agent_dir)/factory/releases/current}"
+copies="$root_dir/src/frontend/lib/factory-answers"
 answer_files=(answers.ts answer-samples.ts)
 
 if [[ ! -f $release/src/answers.ts ]]; then

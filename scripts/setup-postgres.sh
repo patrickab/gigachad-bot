@@ -3,6 +3,8 @@
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$root_dir/deploy/lib.sh"
+postgres_profile development
 secrets_file="$HOME/.secrets"
 inherited_password="${POSTGRES_PASSWORD_DEV:-}"
 unset POSTGRES_PASSWORD_DEV
@@ -43,8 +45,8 @@ fi
 export POSTGRES_PASSWORD="$POSTGRES_PASSWORD_DEV"
 export PGPASSWORD="$POSTGRES_PASSWORD"
 export POSTGRES_USER="$(whoami)"
-export POSTGRES_HOST=127.0.0.1
-export POSTGRES_PORT=5432
+export POSTGRES_HOST="$pg_host"
+export POSTGRES_PORT="$pg_port"
 
 compose() {
     docker compose --project-directory "$root_dir" --project-name gigachad-dev "$@"
@@ -53,4 +55,4 @@ compose() {
 compose up --detach --wait postgres
 # pg_isready alone does not verify that the saved password authenticates.
 compose exec -T -e PGPASSWORD postgres psql -h 127.0.0.1 -U "$POSTGRES_USER" -d gigachad -v ON_ERROR_STOP=1 -c 'SELECT current_database();'
-printf 'Development PostgreSQL is ready at 127.0.0.1:5432 (database: gigachad). Start the app with ./run.sh\n'
+printf 'Development PostgreSQL is ready at %s:%s (database: gigachad). Start the app with ./run.sh\n' "$pg_host" "$pg_port"

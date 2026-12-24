@@ -21,7 +21,9 @@
   a preview that failed before it was ready stays `failed` until `select`
 - `select` raises `PreviewError` when a first selection gets no ports or empty database, the section is invalid or the
   machine's settings cannot be read (nothing is started or stopped then); a failed copy, setup or process leaves the
-  preview `failed` instead
+  preview `failed` instead. It also raises when the preview gate's address cannot be worked out
+- `status` answers `failed` without a URL and with the reason when a preview that starts or runs has no gate address.
+  It stores nothing then: the preview reads normally again once the address resolves
 - All three may block on subprocesses, the database and HTTP: callers run them with `asyncio.to_thread`
 """
 
@@ -137,20 +139,34 @@ def select(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | 
             _start(state, crash=_crash_error(state))
         else:
             _write_state(state)
-    return status(workspace_id)
+    state = _checked_state(key)
+    return None if state is None else _preview_of(state)
 
 
 def status(workspace_id: str) -> WorkspacePreview | None:
     """The workspace's preview; None when it was never selected or was forgotten."""
-    key = _key(workspace_id)
+    state = _checked_state(_key(workspace_id))
+    if state is None:
+        return None
+    try:
+        return _preview_of(state)
+    except PreviewError as exc:  # no gate address: it must not fail the requests that only show the preview
+        return _answer(state, "failed", url=None, error=str(exc))
+
+
+def _checked_state(key: str) -> LiveState | None:
+    """The preview's state, after a crash restarted it or an interrupted copy failed it."""
     _reap()
     state = _read(key)
     if state is not None and _crash_error(state) is not None:
         state = _restarted_after_crash(key)
     if state is not None and _is_copy_interrupted(state):
         state = _failed_after_interrupted_copy(key)
-    if state is None:
-        return None
+    return state
+
+
+def _preview_of(state: LiveState) -> WorkspacePreview:
+    """What *state* reads as now. `PreviewError` when it needs the preview gate's address and there is none."""
     if state.is_stopped:
         return _answer(state, "stopped", url=None)
     if state.is_failed:
@@ -159,7 +175,7 @@ def status(workspace_id: str) -> WorkspacePreview | None:
         return _answer(state, "starting", url=through_gate(state.url))
     preview = _status(state)
     if preview.state == "ready" and not state.was_ready:
-        _mark_ready(key, state.started_at)
+        _mark_ready(state.task_id, state.started_at)
     if preview.state == "failed" and state.was_ready:
         # Its processes run but do not all answer: one is reloading an edit.
         return _answer(state, "starting", url=through_gate(state.url))

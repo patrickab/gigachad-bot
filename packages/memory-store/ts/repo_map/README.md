@@ -736,7 +736,12 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 
 `deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/gigachad-bot` on `127.0.0.1:4350` and restarts it on failure and after a reboot. Tailscale Serve publishes it over HTTPS to the tailnet only; the server never binds a non-loopback address.
 
-- The unit runs `bun packages/memory-store/ts/repo_map/cli.ts --no-open --host 127.0.0.1 --port 4350 --allow-host <tailnet name>` directly: an installed `repo-map` wrapper may add a `--host` of its own
+- The unit runs `deploy/run-repo-map-explorer.sh --no-open --host 127.0.0.1 --port 4350`, which starts `cli.ts` with bun directly (an installed `repo-map` wrapper may add a `--host` of its own) and adds `--allow-host <tailnet host>`
+- The tailnet host, resolved at each start:
+  - `REPO_MAP_ALLOW_HOST` when set and not empty, e.g. in the optional `~/.config/repo-map-explorer.env`
+  - Else `<name>.<tailnet>` of the machine file (`packages/machine-settings/README.md`), read through `scripts/machine-settings.sh`
+  - Without a `tailnet` there: none, the explorer answers loopback only and a request through Serve gets a 403
+- A machine file with an error stops the start; the log names the entry
 - Port 4350 lies outside 4321–4341, the range an ad hoc `repo-map` takes; the Serve target's port must be the unit's port
   - When 4350 is taken the server binds one of the next 20 ports and Serve reaches nothing: free the port, or change `--port` in the unit and the Serve target together
 - Never Funnel, no authentication: every machine of the tailnet reads every listed repository's notes
@@ -746,8 +751,9 @@ Install on the backend machine, once:
 ```sh
 mkdir -p ~/.config/systemd/user
 ln -s ~/git/gigachad-bot/packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service ~/.config/systemd/user/
-# the machine's tailnet name, as `tailscale status --self --json | jq -r .Self.DNSName` prints it without the trailing dot
-echo 'REPO_MAP_ALLOW_HOST=<machine>.<tailnet>.ts.net' > ~/.config/repo-map-explorer.env
+# must print this machine's tailnet host (`tailscale status --self --json | jq -r .Self.DNSName`), as name and tailnet;
+# else set the two in the machine file
+~/git/gigachad-bot/scripts/machine-settings.sh | grep -E '^(name|tailnet)'
 systemctl --user daemon-reload
 systemctl --user enable --now repo-map-explorer
 loginctl enable-linger "$USER"   # start at boot, without a login
@@ -755,7 +761,7 @@ loginctl enable-linger "$USER"   # start at boot, without a login
 
 - Status and log: `systemctl --user status repo-map-explorer`, `journalctl --user -u repo-map-explorer -f`
 - Update after `git pull` in `~/git/gigachad-bot`: `systemctl --user restart repo-map-explorer` (after `systemctl --user daemon-reload` when the unit file changed)
-- A changed tailnet name: edit `~/.config/repo-map-explorer.env`, then restart
+- A changed tailnet host: edit the machine file (or `~/.config/repo-map-explorer.env` when it sets the host), then restart
 
 Tailscale Serve, on an HTTPS port of its own that no other Serve entry uses (`tailscale serve status` lists them), here 8448:
 
@@ -764,7 +770,7 @@ tailscale serve --bg --https=8448 http://127.0.0.1:4350
 tailscale serve status   # https://<machine>.<tailnet>.ts.net:8448 (tailnet only)
 ```
 
-The Serve configuration persists across reboots. The laptop opens `https://<machine>.<tailnet>.ts.net:8448/`, in a browser or as the desktop app's server address. A 403 there means the env file's name differs from the name in that URL.
+The Serve configuration persists across reboots. The laptop opens `https://<machine>.<tailnet>.ts.net:8448/`, in a browser or as the desktop app's server address. A 403 there means the explorer's tailnet host is unset or differs from the name in that URL.
 
 ### Desktop app
 

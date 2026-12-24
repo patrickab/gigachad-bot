@@ -96,6 +96,14 @@ def scratch_pi_agent_dir(tmp_path_factory: pytest.TempPathFactory, monkeypatch: 
     return agent_dir
 
 
+@pytest.fixture(autouse=True)
+def scratch_memory_store(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A scratch memory store, so no test reads the user's `~/.pi/memory_store`."""
+    store_root = tmp_path_factory.mktemp("memory-store")
+    monkeypatch.setenv("MEMORY_STORE_ROOT", str(store_root))
+    return store_root
+
+
 def create_user(pool: ConnectionPool, login: str | None = None) -> UUID:
     """Insert a user (a unique throwaway login by default) and return its id."""
     login = login or f"test-{uuid4()}@example.test"

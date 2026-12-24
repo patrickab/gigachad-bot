@@ -401,7 +401,7 @@ const run = await runRole(engine, role, {
 
 ### `piAgentDir`
 
-- `piAgentDir(env?)`: the user's Pi agent dir: `PI_CODING_AGENT_DIR` when set and non-empty, else `~/.pi/agent`
+- `piAgentDir(env?)`: the user's Pi agent dir: `PI_CODING_AGENT_DIR` (a leading `~` expanded) when set and non-empty, else `~/.pi/agent`
 
 ## Session setup and injected context
 

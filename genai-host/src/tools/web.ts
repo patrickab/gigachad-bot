@@ -12,10 +12,9 @@
 //   SSRF protection (any http or https URL is fetched, loopback included)
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import TurndownService from "turndown";
-import type { Json } from "harness-bridge";
+import { type Json, piAgentDir } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { readIfPresent } from "../json.ts";
 import type { ToolFactory } from "./deps";
@@ -78,7 +77,7 @@ const BINARY_CONTENT_TYPES = ["application/octet-stream", "image/", "audio/", "v
 // --- Configuration ---
 
 function configPath(): string {
-  return join(process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent"), "web-search.json");
+  return join(piAgentDir(), "web-search.json");
 }
 
 type RawConfig = { [key: string]: unknown };

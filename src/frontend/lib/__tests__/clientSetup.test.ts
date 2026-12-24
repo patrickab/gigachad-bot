@@ -58,10 +58,11 @@ describe("getApiBase in the browser", () => {
     { case: "configured path, resolved against the page", page: "https://dev.tailnet.ts.net/", configured: "/preview-api/8100/api", expected: "https://dev.tailnet.ts.net/preview-api/8100/api" },
     { case: "configured absolute URL", page: "https://app.example.com/", configured: "https://api.example.com/api", expected: "https://api.example.com/api" },
     { case: "the page's /api on a non-loopback host", page: "https://dev.tailnet.ts.net/", configured: "", expected: "https://dev.tailnet.ts.net/api" },
-    { case: "the local backend on localhost", page: "http://localhost:2999/", configured: "", expected: "http://127.0.0.1:8001/api" },
-    { case: "the local backend on 127.0.0.1", page: "http://127.0.0.1:2999/", configured: "", expected: "http://127.0.0.1:8001/api" },
+    { case: "the local backend on localhost", page: "http://localhost:2999/", configured: "", expected: "http://127.0.0.1:9001/api" },
+    { case: "the local backend on 127.0.0.1", page: "http://127.0.0.1:2999/", configured: "", expected: "http://127.0.0.1:9001/api" },
   ])("$case", async ({ page, configured, expected }) => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE", configured)
+    vi.stubEnv("LOCAL_BACKEND_API_BASE", "http://127.0.0.1:9001/api")
     openBrowserPage(page)
     const getApiBase = await loadGetApiBase()
     expect(getApiBase()).toBe(expected)

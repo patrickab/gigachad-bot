@@ -1,15 +1,20 @@
 // Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages).
 // - `agent-factory/*` are the committed copies of the factory release's two answer files in lib/factory-answers
 //   (scripts/sync-factory-answers.sh), as in tsconfig.json
+// - Hands the tests the local dev backend's address of deploy/addresses.json, as next.config.mjs does in the app
 import { defineConfig } from "vitest/config"
 import react from "@vitejs/plugin-react"
 import path from "node:path"
+import addresses from "../../deploy/addresses.json"
+
+const localBackend = addresses.development.backend
 
 export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
     globals: true,
+    env: { LOCAL_BACKEND_API_BASE: `http://${localBackend.host}:${localBackend.port}/api` },
     // Slow on a loaded machine is not failing; longer than a wait inside a test (vitest.setup.ts)
     testTimeout: 15_000,
     setupFiles: ["./vitest.setup.ts"],

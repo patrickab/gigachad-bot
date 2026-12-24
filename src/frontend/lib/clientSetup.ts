@@ -13,7 +13,8 @@ import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 
 /** Page hostnames on which the browser talks to the local dev backend directly. */
 export const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1"]
-export const LOCAL_BACKEND_API_BASE = "http://127.0.0.1:8001/api"
+// SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests
+export const LOCAL_BACKEND_API_BASE = process.env.LOCAL_BACKEND_API_BASE as string
 
 /**
  * `NEXT_PUBLIC_API_BASE` as an absolute URL.

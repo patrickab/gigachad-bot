@@ -20,7 +20,6 @@ from backend.routes import thread_workspace, tool_server
 from backend.routes.deps import is_foreign_thread
 from lib import (
     engine,
-    factory_changes,
     factory_cli,
     genai_host,
     thread_sends,
@@ -1545,9 +1544,8 @@ def test_a_conflict_goes_to_the_idle_agent_once_and_again_when_it_comes_back(mov
     assert len(fake_engine.told) == 2
 
 
-def test_a_round_without_a_change_starts_no_factory_call(moved_target, pool, factory, fake_engine, tmp_path, monkeypatch):
-    monkeypatch.setattr(factory_changes, "FACTORY_ROOT", tmp_path / "factory")
-    record_file = tmp_path / "factory" / "workspaces" / f"ws-{THREAD}.json"
+def test_a_round_without_a_change_starts_no_factory_call(moved_target, pool, factory, fake_engine, tmp_path, scratch_pi_agent_dir):
+    record_file = scratch_pi_agent_dir / "factory" / "workspaces" / f"ws-{THREAD}.json"
     record_file.parent.mkdir(parents=True)
     reported: workspace_follow_ups.ReportedTips = {}
 

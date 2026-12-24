@@ -855,7 +855,7 @@ async def get_search(owners: Owners, imports: Imports, q: str) -> list[engine.Th
 
 def session_roots() -> tuple[Path, ...]:
     """Where legacy session files are searched."""
-    return pi_session_files.SESSION_ROOTS
+    return pi_session_files.session_roots()
 
 
 SessionRoots = Annotated[tuple[Path, ...], Depends(session_roots)]

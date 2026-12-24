@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { AddressInfo } from 'node:net'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -29,6 +29,13 @@ it('answers a repeated /model without parsing the workspace again', async () => 
   assert.equal(opens, 1)
   assert.equal((await post('/model', { sources: { 'bad.txt': '' } })).status, 422)
   assert.equal((await post('/model', { sources: {}, snapshots: [] })).status, 422)
+})
+
+it('refuses to start without a port', () => {
+  const { C4_SERVICE_PORT: _port, ...env } = process.env
+  const start = spawnSync(process.execPath, [fileURLToPath(new URL('./server.ts', import.meta.url))], { env, encoding: 'utf8', timeout: 20_000 })
+  assert.equal(start.status, 1)
+  assert.match(start.stderr, /C4_SERVICE_PORT is not set/)
 })
 
 it('listens only when run as the entry, also through a symlinked directory', async () => {

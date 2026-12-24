@@ -237,6 +237,22 @@ def test_a_refused_machine_file_fails_the_selection_and_leaves_every_preview_as_
     assert (status("ws-a1").state, status("ws-a2")) == ("starting", None)
 
 
+def test_a_running_preview_without_a_gate_address_reads_failed_until_the_address_resolves(tmp_path, monkeypatch):
+    def refuse_gate_url() -> str:
+        raise PreviewError("machine.yaml: cores: is refused")
+
+    select("ws-gate", tmp_path / "repo", _workspace(tmp_path, "gate", _section(SERVER)))
+    ready = _wait_for("ws-gate", "ready")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(factory_preview, "preview_gate_url", refuse_gate_url)
+        without_address = status("ws-gate")
+
+    assert (without_address.state, without_address.url) == ("failed", None)
+    assert without_address.error == "machine.yaml: cores: is refused"
+    assert status("ws-gate") == ready
+
+
 def test_a_stopped_preview_keeps_its_ports_and_agent_address_and_starts_again_on_them(tmp_path, set_warm_previews):
     set_warm_previews(1)
     section = _section(SERVER, review_gate=GATE)

@@ -10,7 +10,7 @@
 # packages/ that git replaces. Production's genai-host is restarted by the deploy.
 #
 # genai-host also serves the gigachad tool server (MCP, genai-host/src/tools/) on 127.0.0.1:$GIGACHAD_TOOLS_PORT and calls
-# its backend's internal tool routes at $GIGACHAD_BACKEND_URL; both default to development's (8320, backend :8001),
+# its backend's internal tool routes at $GIGACHAD_BACKEND_URL; both default to development's (deploy/addresses.json),
 # production's unit sets its own, and its own GIGACHAD_TOOLS_STATE_DIR (tool-server.json, terminal/; unset: genai-host's
 # state dir). GIGACHAD_TOOLS_TOKEN (terminal Pi's fixed token) is only passed through from the
 # caller's environment (run.sh and deploy/run-production-genai-host.sh source ~/.secrets): never write it to a file here.
@@ -19,10 +19,13 @@ set -euo pipefail
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$root_dir/deploy/lib.sh"
 
-bind="${GENAI_HOST_BIND_HOST:-127.0.0.1}:${GENAI_HOST_PORT:-8300}"
+bind_host="${GENAI_HOST_BIND_HOST:-$(address development genaiHost host)}"
+bind_port="${GENAI_HOST_PORT:-$(address development genaiHost port)}"
+bind="$bind_host:$bind_port"
 genai_host_dir="$root_dir/genai-host"
-export GIGACHAD_TOOLS_PORT="${GIGACHAD_TOOLS_PORT:-8320}"
-export GIGACHAD_BACKEND_URL="${GIGACHAD_BACKEND_URL:-http://127.0.0.1:8001}"
+GIGACHAD_TOOLS_PORT="${GIGACHAD_TOOLS_PORT:-$(address development tools port)}"
+GIGACHAD_BACKEND_URL="${GIGACHAD_BACKEND_URL:-http://$(address development backend)}"
+export GIGACHAD_TOOLS_PORT GIGACHAD_BACKEND_URL
 # The tool server writes tool-server.json into it without creating it
 if [[ -n "${GIGACHAD_TOOLS_STATE_DIR:-}" ]]; then
     mkdir -p -m 0700 "$GIGACHAD_TOOLS_STATE_DIR"
@@ -69,9 +72,9 @@ genai_host_settled() {
     child_exited=true
 }
 
-# The committed trees genai-host runs from: its own, the workspace packages and their lockfile.
+# What genai-host runs from, as committed: its own tree, the workspace packages, their lockfile and the addresses.
 committed_sources() {
-    git -C "$workspace_dir" rev-parse HEAD:genai-host HEAD:packages HEAD:bun.lock
+    git -C "$workspace_dir" rev-parse HEAD:genai-host HEAD:packages HEAD:bun.lock HEAD:deploy/addresses.json
 }
 [[ "${GENAI_HOST_FOLLOW_COMMITS:-0}" == 1 ]] && started_sources="$(committed_sources)"
 

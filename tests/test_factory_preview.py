@@ -8,6 +8,7 @@
   the task on a fake `lib.factory_cli.factory_call`'s `tasks.get`
 """
 
+from collections.abc import Iterator
 import os
 from pathlib import Path
 import shutil
@@ -28,6 +29,7 @@ import yaml
 from backend.identity import get_request_identity
 from backend.routes.factory_preview import router
 from lib import factory_cli, factory_preview
+from lib.addresses import address, tailnet_port
 from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, get_preview, start_preview, stop_preview
 from lib.factory_task_code import FactoryTaskRef
 from tests.conftest import git, is_running, requires_proc, still_running
@@ -130,6 +132,65 @@ def test_a_preview_starts_in_the_workspace_becomes_ready_behind_the_gate_and_sto
     assert still_running([pid], 5) == []
     assert factory_preview._is_bindable(port)
     assert not (previews / task.id).exists()
+
+
+@pytest.fixture
+def machine_file(tmp_path, monkeypatch) -> Iterator[Path]:
+    """This machine's own file, not yet written, with nothing read from an earlier one and no gate URL configured."""
+    path = tmp_path / "machine.yaml"
+    monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(path))
+    monkeypatch.delenv("GIGACHAD_PREVIEW_URL", raising=False)
+    factory_preview._machine_gate_url.clear()
+    yield path
+    factory_preview._machine_gate_url.clear()
+
+
+REFUSED_MACHINE_FILE = "cores: many\n"
+
+
+def test_a_configured_gate_url_wins_without_reading_the_machine_file(machine_file, monkeypatch):
+    machine_file.write_text(REFUSED_MACHINE_FILE)
+    monkeypatch.setenv("GIGACHAD_PREVIEW_URL", "https://previews.example/")
+
+    assert factory_preview.preview_gate_url() == "https://previews.example"
+
+
+def test_the_gate_url_is_the_machines_tailnet_address(machine_file):
+    machine_file.write_text("name: workstation\ntailnet: example-1234.ts.net\n")
+
+    assert factory_preview.preview_gate_url() == f"https://workstation.example-1234.ts.net:{tailnet_port('previewGate')}"
+
+
+def test_the_gate_url_is_loopback_without_a_tailnet(machine_file):
+    assert factory_preview.preview_gate_url() == address("shared", "previewGate").url
+
+
+def test_polls_share_one_reading_of_the_machine_file(machine_file):
+    first = factory_preview.preview_gate_url()
+    machine_file.write_text(REFUSED_MACHINE_FILE)
+
+    assert factory_preview.preview_gate_url() == first
+
+
+def test_a_refused_machine_file_fails_a_start_before_anything_runs(tmp_path, previews, machine_file):
+    machine_file.write_text(REFUSED_MACHINE_FILE)
+    task = _task(tmp_path, SERVED)
+
+    with pytest.raises(PreviewError, match="cores"):
+        start_preview(task)
+
+    assert not (previews / task.id).exists()
+
+
+@pytest.mark.parametrize("agent_folder", ["/elsewhere/agent", "/elsewhere/agent/harness-bridge/launch/a25ef7ff/agent"])
+def test_the_processes_resolve_the_hosts_folders(tmp_path, monkeypatch, agent_folder: str):
+    """Also when an agent session starts the preview, whose own agent folder is private to it."""
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", agent_folder)
+    task = _task(tmp_path, _shell('echo "$PI_CODING_AGENT_DIR $XDG_STATE_HOME"; exec sleep 30'))
+
+    start_preview(task)
+
+    assert _log(task.id) == f"/elsewhere/agent {os.environ['XDG_STATE_HOME']}\n"
 
 
 def test_the_processes_name_the_configs_environment_as_their_own_to_the_factory(tmp_path):
