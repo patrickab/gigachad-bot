@@ -1,0 +1,274 @@
+// Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card frames its children.
+// Pure, no React and no measuring: every size follows from the constants below, so the first frame is final.
+// - Siblings joined by connections form a group, drawn in layers; the groups stack, the unconnected siblings follow in a compact block
+// - Layers and order derive from ids and connections, never from sizes: opening a card pushes its siblings away but does not reorder them
+// - Expects the visible cards only, a parent before its children, and connections between siblings without a loop (contract work-graph);
+//   a connection to an absent card or across parents is ignored
+
+export interface LayoutCard { id: string; parent: string | null; isOpen: boolean }
+export interface LayoutConnection { source: string; target: string }
+/** Absolute position; same shape the shared diagram parts nest. */
+export interface PlacedCard { id: string; parent: string | null; position: { x: number; y: number }; width: number; height: number }
+
+interface Size { width: number; height: number }
+interface Position { x: number; y: number }
+/** Cards placed relative to the top left corner of the area they fill. */
+interface Arrangement extends Size { offsets: Map<string, Position> }
+/** Ids by the id of the card they are connected to. */
+interface SiblingLinks { before: Map<string, string[]>; after: Map<string, string[]> }
+/** A card in its layer, or (`cardId` null) the lane a connection takes through a layer it skips. */
+interface LayerItem { cardId: string | null; order: number; before: LayerItem[]; after: LayerItem[] }
+
+/** A closed card, the same for plans, waves and tasks: a title of up to three lines above a line with state and progress. */
+export const CARD_SIZE: Size = { width: 184, height: 88 }
+/** An open card keeps its card face in this strip, its children sit below. */
+export const FRAME_HEADER_HEIGHT = CARD_SIZE.height
+
+/** Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. */
+export const FRAME_PADDING = 24
+const LAYER_GAP = 48
+const SIBLING_GAP = 16
+const GROUP_GAP = 32
+/** As tall as a card, so a straight connection past a single card runs through the gap below it instead of behind it. */
+const LANE_HEIGHT = CARD_SIZE.height
+const ORDERING_ROUNDS = 4
+
+export function layoutPlanGraph(cards: readonly LayoutCard[], connections: readonly LayoutConnection[]): PlacedCard[] {
+  const links = siblingLinks(cards, connections)
+  const childrenByParent = groupByParent(cards)
+  const sizes = new Map<string, Size>()
+  const offsets = new Map<string, Position>()
+
+  const arrangeChildren = (parent: string | null): Arrangement => {
+    const arrangement = arrangeSiblings(childrenByParent.get(parent) ?? [], links, sizes)
+    for (const [id, offset] of arrangement.offsets) offsets.set(id, offset)
+    return arrangement
+  }
+
+  for (const card of cards.toReversed()) {
+    const isFrame = card.isOpen && childrenByParent.has(card.id)
+    sizes.set(card.id, isFrame ? frameSize(arrangeChildren(card.id)) : CARD_SIZE)
+  }
+  arrangeChildren(null)
+  return toAbsolute(cards, sizes, offsets)
+}
+
+function groupByParent(cards: readonly LayoutCard[]): Map<string | null, string[]> {
+  const childrenByParent = new Map<string | null, string[]>()
+  for (const { id, parent } of cards) append(childrenByParent, parent, id)
+  return childrenByParent
+}
+
+function siblingLinks(cards: readonly LayoutCard[], connections: readonly LayoutConnection[]): SiblingLinks {
+  const parents = new Map(cards.map(({ id, parent }) => [id, parent]))
+  const links: SiblingLinks = { before: new Map(), after: new Map() }
+  for (const { source, target } of connections) {
+    const joinsSiblings = parents.has(source) && parents.has(target) && parents.get(source) === parents.get(target)
+    if (!joinsSiblings) continue
+    append(links.after, source, target)
+    append(links.before, target, source)
+  }
+  return links
+}
+
+function frameSize(content: Size): Size {
+  return {
+    width: content.width + 2 * FRAME_PADDING,
+    height: FRAME_HEADER_HEIGHT + content.height + 2 * FRAME_PADDING,
+  }
+}
+
+function toAbsolute(cards: readonly LayoutCard[], sizes: Map<string, Size>, offsets: Map<string, Position>): PlacedCard[] {
+  const positions = new Map<string, Position>()
+  return cards.map(({ id, parent }) => {
+    const offset = known(offsets, id)
+    const frame = parent === null ? null : known(positions, parent)
+    const position = frame === null
+      ? offset
+      : { x: frame.x + FRAME_PADDING + offset.x, y: frame.y + FRAME_HEADER_HEIGHT + FRAME_PADDING + offset.y }
+    positions.set(id, position)
+    return { id, parent, position, ...known(sizes, id) }
+  })
+}
+
+function arrangeSiblings(ids: string[], links: SiblingLinks, sizes: Map<string, Size>): Arrangement {
+  const groups = connectedGroups(ids, links)
+  const connected = groups.filter((group) => group.length > 1)
+  const unconnected = groups.filter((group) => group.length === 1).flat()
+
+  const arrangements = connected.map((group) => arrangeInLayers(group, links, sizes))
+  if (unconnected.length > 0) arrangements.push(arrangeInRows(unconnected, sizes))
+  return stack(arrangements)
+}
+
+/** The ids split into groups joined by connections, each group in input order. */
+function connectedGroups(ids: string[], links: SiblingLinks): string[][] {
+  const groupOf = new Map<string, number>()
+  const groups: string[][] = []
+  for (const id of ids) {
+    if (!groupOf.has(id)) markConnected(id, groups.push([]) - 1, links, groupOf)
+    groups[known(groupOf, id)].push(id)
+  }
+  return groups
+}
+
+function markConnected(start: string, group: number, links: SiblingLinks, groupOf: Map<string, number>): void {
+  const pending = [start]
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+    if (groupOf.has(id)) continue
+    groupOf.set(id, group)
+    pending.push(...links.before.get(id) ?? [], ...links.after.get(id) ?? [])
+  }
+}
+
+/** Rows of equally many cards, about as wide as tall while all are closed. */
+function arrangeInRows(ids: string[], sizes: Map<string, Size>): Arrangement {
+  const columnCount = Math.ceil(Math.sqrt(ids.length * CARD_SIZE.height / CARD_SIZE.width))
+  const offsets = new Map<string, Position>()
+  let width = 0
+  let y = 0
+  for (let start = 0; start < ids.length; start += columnCount) {
+    let x = 0
+    let rowHeight = 0
+    for (const id of ids.slice(start, start + columnCount)) {
+      const size = known(sizes, id)
+      offsets.set(id, { x, y })
+      x += size.width + SIBLING_GAP
+      rowHeight = Math.max(rowHeight, size.height)
+    }
+    width = Math.max(width, x - SIBLING_GAP)
+    y += rowHeight + SIBLING_GAP
+  }
+  return { offsets, width, height: y - SIBLING_GAP }
+}
+
+function stack(arrangements: Arrangement[]): Arrangement {
+  const offsets = new Map<string, Position>()
+  let width = 0
+  let y = 0
+  for (const arrangement of arrangements) {
+    for (const [id, offset] of arrangement.offsets) offsets.set(id, { x: offset.x, y: y + offset.y })
+    width = Math.max(width, arrangement.width)
+    y += arrangement.height + GROUP_GAP
+  }
+  return { offsets, width, height: Math.max(0, y - GROUP_GAP) }
+}
+
+/** One column per layer, all centred on the same line. */
+function arrangeInLayers(ids: string[], links: SiblingLinks, sizes: Map<string, Size>): Arrangement {
+  const layers = buildLayers(ids, links)
+  reduceCrossings(layers)
+
+  const columns = layers.map((layer) => arrangeColumn(layer, sizes))
+  const height = Math.max(...columns.map((column) => column.height))
+  const offsets = new Map<string, Position>()
+  let x = 0
+  for (const column of columns) {
+    const top = (height - column.height) / 2
+    for (const [id, offset] of column.offsets) offsets.set(id, { x, y: top + offset.y })
+    x += column.width + LAYER_GAP
+  }
+  return { offsets, width: x - LAYER_GAP, height }
+}
+
+/** The layer's cards below each other; neighbouring lanes share one lane's height. */
+function arrangeColumn(layer: LayerItem[], sizes: Map<string, Size>): Arrangement {
+  const offsets = new Map<string, Position>()
+  let width = 0
+  let y = 0
+  layer.forEach(({ cardId }, index) => {
+    if (cardId === null) {
+      const sharesLane = index > 0 && layer[index - 1].cardId === null
+      if (!sharesLane) y += LANE_HEIGHT + SIBLING_GAP
+      return
+    }
+    const size = known(sizes, cardId)
+    offsets.set(cardId, { x: 0, y })
+    width = Math.max(width, size.width)
+    y += size.height + SIBLING_GAP
+  })
+  return { offsets, width, height: y - SIBLING_GAP }
+}
+
+/** The cards by layer, with a lane in every layer a connection skips; connections of one source share their lanes. */
+function buildLayers(ids: string[], links: SiblingLinks): LayerItem[][] {
+  const layerOf = layerIndexes(ids, links)
+  const layers: LayerItem[][] = Array.from({ length: Math.max(...layerOf.values()) + 1 }, () => [])
+  const addItem = (layer: number, cardId: string | null): LayerItem => {
+    const item: LayerItem = { cardId, order: layers[layer].length, before: [], after: [] }
+    layers[layer].push(item)
+    return item
+  }
+
+  const items = new Map(ids.map((id) => [id, addItem(known(layerOf, id), id)]))
+  for (const id of ids) {
+    const lanes = new Map<number, LayerItem>()
+    for (const target of links.after.get(id) ?? []) {
+      let previous = known(items, id)
+      for (let layer = known(layerOf, id) + 1; layer < known(layerOf, target); layer++) {
+        let lane = lanes.get(layer)
+        if (lane === undefined) {
+          lane = addItem(layer, null)
+          lanes.set(layer, lane)
+          connect(previous, lane)
+        }
+        previous = lane
+      }
+      connect(previous, known(items, target))
+    }
+  }
+  return layers
+}
+
+/** Each card one layer right of the last card it depends on. */
+function layerIndexes(ids: string[], links: SiblingLinks): Map<string, number> {
+  const layerOf = new Map(ids.map((id) => [id, 0]))
+  const openDependencies = new Map(ids.map((id) => [id, links.before.get(id)?.length ?? 0]))
+  const settled = ids.filter((id) => openDependencies.get(id) === 0)
+  for (const id of settled) {
+    for (const target of links.after.get(id) ?? []) {
+      layerOf.set(target, Math.max(known(layerOf, target), known(layerOf, id) + 1))
+      const remaining = known(openDependencies, target) - 1
+      openDependencies.set(target, remaining)
+      if (remaining === 0) settled.push(target)
+    }
+  }
+  return layerOf
+}
+
+/** Barycenter heuristic: moves each item towards the mean place of its neighbours, sweeping right and back. */
+function reduceCrossings(layers: LayerItem[][]): void {
+  const reversedLayers = layers.toReversed()
+  for (let round = 0; round < ORDERING_ROUNDS; round++) {
+    for (const layer of layers) sortByNeighbours(layer, "before")
+    for (const layer of reversedLayers) sortByNeighbours(layer, "after")
+  }
+}
+
+function sortByNeighbours(layer: LayerItem[], side: "before" | "after"): void {
+  for (const item of layer) item.order = meanOrder(item[side]) ?? item.order
+  layer.sort((first, second) => first.order - second.order)
+  layer.forEach((item, index) => { item.order = index })
+}
+
+function meanOrder(items: LayerItem[]): number | null {
+  if (items.length === 0) return null
+  return items.reduce((sum, item) => sum + item.order, 0) / items.length
+}
+
+function connect(source: LayerItem, target: LayerItem): void {
+  source.after.push(target)
+  target.before.push(source)
+}
+
+function append<Key>(lists: Map<Key, string[]>, key: Key, value: string): void {
+  const list = lists.get(key)
+  if (list === undefined) lists.set(key, [value])
+  else list.push(value)
+}
+
+function known<Value>(values: Map<string, Value>, id: string): Value {
+  const value = values.get(id)
+  if (value === undefined) throw new Error(`Plan graph layout: card "${id}" is not placed; a parent must be open and listed before its children`)
+  return value
+}

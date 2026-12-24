@@ -77,6 +77,19 @@ const graphWithSpanUnended = withGraphNodes((node) => ({ ...node, span: { start:
 const graphWithSpanNull = withGraphNodes((node) => ({ ...node, span: null }))
 const graphWithCacheReadText = withGraphNodes((node) => ({ ...node, tokens: { ...FOUR_TOKENS.tokens, cacheRead: "300" } }))
 const graphWithCommitHashNull = withGraphNodes((node) => ({ ...node, commit: { hash: null, title: "" } }))
+const WORK_PLAN = {
+  kind: "plan", id: "plan-2", title: "graph", state: "waiting", why: "Waits for links", progress: null, parent: null,
+  after: [{ id: "plan-1", reason: "needs its links", fulfilled: false }], actions: ["withdraw", "edit_links"],
+}
+const WORK_WAVE = {
+  kind: "wave", id: "wave-1", title: "links: Store them", state: "running", why: null, progress: { done: 1, total: 3 },
+  parent: "plan-1", after: [], actions: [],
+}
+const withWork = (...nodes: object[]) =>
+  ({ ...withFirstItem("plan", (item) => ({ ...item, after: ["plan-1: needs its links"] })), work: { nodes } })
+const brainstormWithoutWork = Object.fromEntries(Object.entries(BRAINSTORM).filter(([key]) => key !== "work"))
+const workOfNewerFactory = withWork({ ...WORK_PLAN, state: "paused", actions: ["resume"] })
+const workWithFulfilledText = withWork({ ...WORK_PLAN, after: [{ ...WORK_PLAN.after[0], fulfilled: "no" }] })
 const INSIGHTS = ANSWER_SAMPLES.insights
 const insightsCostString = { ...INSIGHTS, roles: { ...INSIGHTS.roles, coder: { ...INSIGHTS.roles.coder, cost: "4.2" } } }
 const insightsExtraKeys = { ...INSIGHTS, future: { anything: true }, tasks: INSIGHTS.tasks.map((task) => ({ ...task, color: 3 })) }
@@ -123,6 +136,11 @@ const CASES: Case[] = [
   ["a span without end", "brainstorm.get", graphWithSpanUnended, "graph.nodes[0].span.end is missing"],
   ["a cache kind as text", "brainstorm.get", graphWithCacheReadText, "graph.nodes[0].tokens.cacheRead is string"],
   ["a commit hash null", "brainstorm.get", graphWithCommitHashNull, "graph.nodes[0].commit.hash is null"],
+  ["a brainstorm with work", "brainstorm.get", withWork(WORK_PLAN, WORK_WAVE), null],
+  ["a nested brainstorm with work", "waves.list", { ...LIST, brainstorm: withWork(WORK_PLAN, WORK_WAVE) }, null],
+  ["a brainstorm without work", "brainstorm.get", brainstormWithoutWork, null],
+  ["a work state and action this frontend does not know", "brainstorm.get", workOfNewerFactory, null],
+  ["a work link's fulfilled as text", "brainstorm.get", workWithFulfilledText, "work.nodes[0].after[0].fulfilled is string"],
   ["the insights sample", "insights", INSIGHTS, null],
   ["the captured insights of all waves", "insights", CAPTURED_INSIGHTS_ALL, null],
   ["the captured insights of one wave", "insights", CAPTURED_INSIGHTS_WAVE, null],

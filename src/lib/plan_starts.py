@@ -3,7 +3,7 @@ background sweep asks the factory for the due plans of every registered reposito
 
 - The factory alone decides what is due and starts it: `plans.start` without `plan`, one call per repository
 - A repository whose call fails, also on a factory release that refuses `plans.start` without `plan`, is one warning
-  line; the others are still asked
+  line, repeated only when its message changes or after a success; the others are still asked
 - Provides `start()`/`stop()` for the backend lifespan: both now and every `SWEEP_SECONDS`, in every backend worker;
   sweeps at once are harmless, as the factory starts a plan only once. Never in a preview's backend: it would start
   plans of the user's real repositories
@@ -41,6 +41,10 @@ class DuePlans(BaseModel):
     due: list[DuePlan]
 
 
+_last_failures: dict[str, str] = {}
+"""The message of each repository whose last call failed."""
+
+
 async def sweep() -> None:
     """Have the factory start the due plans of every registered repository."""
     answer = RegisteredRepositories.model_validate(await factory_cli.factory_call("repos.list", {}))
@@ -48,7 +52,17 @@ async def sweep() -> None:
         try:
             await _start_due_plans(repository)
         except Exception as exc:
-            log.warning("The due plans of %s could not be started: %s", repository, _in_one_line(exc))
+            _report_failure(repository, _in_one_line(exc))
+        else:
+            _last_failures.pop(repository, None)
+
+
+def _report_failure(repository: str, message: str) -> None:
+    """Log the failure unless the last sweep failed the same way: a deleted repository fails on every one."""
+    if _last_failures.get(repository) == message:
+        return
+    _last_failures[repository] = message
+    log.warning("The due plans of %s could not be started: %s", repository, message)
 
 
 async def _start_due_plans(repository: str) -> None:

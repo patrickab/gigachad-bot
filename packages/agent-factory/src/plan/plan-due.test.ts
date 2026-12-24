@@ -124,6 +124,14 @@ test("a start cut off before its first wave is completed, but a plan whose archi
   expect(due).toEqual([{ plan: "cut-off", declared: [expect.stringContaining("cut-off/")], error: null }]);
 });
 
+test("a landed plan whose store has no waves is not started again", async () => {
+  const { repo, startedPlan } = await plannedRepo();
+  const { store } = await startedPlan("landed", null);
+  await appendPlanEvent(store, { kind: "landed", target: "main", commit: "abc" });
+
+  expect(await startDuePlans(repo, {})).toEqual({ due: [] });
+});
+
 test("plans.start without a plan answers no due plan for a repository without a brainstorm", async () => {
   const repo = join(caseDir, "bare");
   process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");

@@ -690,6 +690,30 @@ p, li {
   text-align: center;
 }
 
+/* Connections of the plan graph (features/pi/planGraph): solid once fulfilled, dashed until then; dots travel along while the source runs. */
+.plan-graph-connection {
+  --connection-ink: var(--ink-subtle);
+  pointer-events: none;
+  fill: none;
+  stroke: var(--connection-ink);
+  transition: opacity 150ms ease;
+}
+.plan-graph-connection[data-fulfilled="true"] { --connection-ink: color-mix(in oklab, var(--diff-added) 75%, var(--paper)); }
+.plan-graph-connection[data-emphasis="lit"] { --connection-ink: var(--ink); stroke-width: 2; }
+.plan-graph-connection[data-emphasis="lit"][data-fulfilled="true"] { --connection-ink: var(--diff-added); }
+.plan-graph-connection[data-emphasis="dimmed"] { opacity: 0.2; }
+.plan-graph-connection-line { stroke-width: 1.5; }
+.plan-graph-connection[data-emphasis="lit"] .plan-graph-connection-line { stroke-width: 2.25; }
+.plan-graph-connection[data-fulfilled="false"] .plan-graph-connection-line { stroke-dasharray: 5 4; }
+.plan-graph-connection-arrow { fill: var(--connection-ink); stroke: none; }
+.plan-graph-connection-dots { stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 0 18; }
+@media (prefers-reduced-motion: no-preference) {
+  .plan-graph-connection-dots { animation: plan-graph-connection-travel 900ms linear infinite; }
+}
+@keyframes plan-graph-connection-travel {
+  to { stroke-dashoffset: -18; }
+}
+
 @media (max-width: 640px) {
   h1, h2, h3 {
     letter-spacing: -0.005em;

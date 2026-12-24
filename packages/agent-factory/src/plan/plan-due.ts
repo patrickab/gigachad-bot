@@ -85,7 +85,8 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
 /** Whether the plan starts now: it is `ready`, or its start was cut off before it made a wave or an architect turn. */
 async function isDue({ record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>): Promise<boolean> {
   if (standing.state === "ready") return true;
-  if (!standing.isStarted || record.approved !== "yes") return false;
+  // A landed plan may have no waves either, so having none is a cut-off start only while the plan runs.
+  if (standing.state !== "running" || record.approved !== "yes") return false;
   const stores = storesOf(record);
   if (stores.some((store) => wavesOfStore.get(store)!.length > 0)) return false;
   const architectLogs = await Promise.all(stores.map(readArchitectLog));

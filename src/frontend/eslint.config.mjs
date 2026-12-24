@@ -46,6 +46,7 @@ const ON_DEMAND_PANELS = [
   "features/navigation/UsageDashboard",
   "features/notebook/NotebookEditor",
   "features/pi/FactorySidebar",
+  "features/pi/planGraph/PlanGraph",
   "features/plugins/PluginTab",
   "features/projects/ProjectDashboard",
   "features/settings/ModelSettingsPanel",

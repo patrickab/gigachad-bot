@@ -483,6 +483,9 @@ settings once at `waves.start`.
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
     owner; the core refuses changes to another session's record, except parking, unparking
     and deleting an idea, which stays with its session
+  - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
+    plans into waves and tasks and approves or links them; an answer without `work` (older release) has only the list
+  - In Graph the Decide section starts closed, with its count; ideas and fast-lane tasks are only in Tree
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and

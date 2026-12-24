@@ -47,3 +47,28 @@ def test_every_repository_is_asked_also_when_an_earlier_one_fails(
     asyncio.run(plan_starts.sweep())
 
     assert asked_repositories == REPOSITORIES
+
+
+def test_a_repository_failure_is_logged_again_only_after_a_change(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    failure_per_sweep = ["gone", "gone", "locked", None, "locked"]
+    remaining_failures = iter(failure_per_sweep)
+
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        if action == "repos.list":
+            return {"repos": ["/repos/deleted"]}
+        failure = next(remaining_failures)
+        if failure is not None:
+            raise FactoryCallError("not_found", failure)
+        return {"due": []}
+
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
+
+    warning_count_per_sweep = []
+    for _ in failure_per_sweep:
+        caplog.clear()
+        asyncio.run(plan_starts.sweep())
+        warning_count_per_sweep.append(len(caplog.records))
+
+    assert warning_count_per_sweep == [1, 0, 1, 0, 1]
