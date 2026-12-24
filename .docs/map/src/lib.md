@@ -297,7 +297,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`attach_host_file`](lib/attachments.py.md#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:81-88` |
 | [`attach_library_pdf`](lib/attachments.py.md#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:91-101` |
 | [`build_tree`](lib/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:130-142` |
-| [`cancel_parses`](lib/mineru.py.md#interface-cancel_parses) | function | ×1 | ×1 | Set the cancel flag and stop every running parse. | `src/lib/mineru.py:46-51` |
+| [`cancel_parses`](lib/mineru.py.md#interface-cancel_parses) | function | ×1 | ×1 | Set the cancel flag and stop every running parse. | `src/lib/mineru.py:58-63` |
 | [`close_postgres_pool`](lib/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
 | [`database_url`](lib/db_schema.py.md#interface-database_url) | function | ×1 | ×2 | Return an explicit URL or the required runtime configuration value. | `src/lib/db_schema.py:40-47` |
 | [`document_folder`](lib/workbench/__init__.py.md#interface-document_folder) | function | ×1 | ×3 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/workbench/__init__.py:46-48` |
@@ -322,7 +322,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:52-57` |
 | [`render_theme_css`](lib/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/os_theme.py:16-28` |
 | [`require_project`](lib/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/architecture_service.py:40-45` |
-| [`reset_cancel`](lib/mineru.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/mineru.py:54-55` |
+| [`reset_cancel`](lib/mineru.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/mineru.py:66-67` |
 | [`resolve_chat_image_paths`](lib/image_paths.py.md#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load chat upload images, optionally downscaled to 2048 tokens. Missing files are skipped. | `src/lib/image_paths.py:38-50` |
 | [`resolve_sandbox_prompt_images`](lib/image_paths.py.md#interface-resolve_sandbox_prompt_images) | function | ×1 | ×1 | Read only this user's chat uploads for the workspace agent. | `src/lib/image_paths.py:29-35` |
 | [`resolve_user`](lib/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/identity_store.py:17-49` |
@@ -1582,7 +1582,7 @@ def build_tree(directory: Path | str, inherited: _IgnoreLayers = ()) -> list[dic
 
 Folder and file nodes below *directory*, folders without listed files pruned.
 
-**`cancel_parses`** · `src/lib/mineru.py:46-51` · function · ×1 files · ×1 uses
+**`cancel_parses`** · `src/lib/mineru.py:58-63` · function · ×1 files · ×1 uses
 
 ```python
 def cancel_parses() -> None
@@ -1795,7 +1795,7 @@ def require_project(projects: ProjectStore, slug: str) -> None
 
 Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects.
 
-**`reset_cancel`** · `src/lib/mineru.py:54-55` · function · ×1 files · ×1 uses
+**`reset_cancel`** · `src/lib/mineru.py:66-67` · function · ×1 files · ×1 uses
 
 ```python
 def reset_cancel() -> None

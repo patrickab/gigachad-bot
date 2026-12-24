@@ -47,6 +47,19 @@ async def test_a_failed_parse_reports_the_output(tmp_path: Path, monkeypatch):
         await mineru.parse_pdf(tmp_path / "paper.pdf", tmp_path / "out")
 
 
+async def test_the_launcher_skips_exit_handlers_and_keeps_the_status(tmp_path: Path, monkeypatch):
+    kit = tmp_path / "mineru" / "kit"
+    kit.mkdir(parents=True)
+    for package in (kit.parent, kit):
+        (package / "__init__.py").touch()
+    (kit / "main.py").write_text(
+        "import atexit, sys\ndef main():\n    atexit.register(print, 'exit handler ran')\n    print('bad pdf')\n    sys.exit(3)\n"
+    )
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    with pytest.raises(RuntimeError, match=r"status 3: bad pdf\n$"):
+        await mineru.parse_pdf(tmp_path / "paper.pdf", tmp_path / "out")
+
+
 async def test_a_configured_server_receives_the_pdf(tmp_path: Path, monkeypatch):
     stand_in(monkeypatch, "import sys; sys.exit(' '.join(sys.argv[1:]))")
     monkeypatch.setattr(mineru, "MINERU_SERVER_URL", "http://127.0.0.1:8003/")
