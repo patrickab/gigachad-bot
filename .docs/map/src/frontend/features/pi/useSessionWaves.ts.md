@@ -2,12 +2,11 @@
 
 Loads the factory work of one agent session: its waves, plans, agents and brainstorm, for the Factory panel.
 
-A wave is a batch of tasks the agent factory runs together. The factory groups its work by the session that started it, and this hook asks for one session's share and reads it again on every change. Since a read takes seconds, the last answer is kept in the browser and shown until the first one arrives.
+A wave is a batch of tasks the agent factory runs together. The factory groups its work by the session that started it, and this hook asks for one session's share through the read all views share. Since a read takes seconds, the last answer is kept in the browser and shown until the first one arrives.
 
 Consumes:
-- The factory call `waves.list` with the session as origin and `brief`
-- The factory answer parser, for fresh and stored answers alike
-- The backend's factory change notices
+- The shared factory read of `waves.list` with the session as origin and `brief`, which parses, paces and reads only while the tab and page are visible
+- The factory answer parser, for stored answers
 
 Provides:
 - The factory's answer unchanged, plus each task's coder model and a manual refresh
@@ -15,14 +14,16 @@ Provides:
 - No list and no request for a null session id
 
 Invariants:
-- An answer the parser rejects is never shown; a stored one is removed
-- Only the newest read's answer is taken
+- A stored answer the parser rejects is never shown and is removed
+- An answer is stored once, however many hooks of the session show it
 - The browser cache stays bounded: the 3 most recently stored sessions, at most 500,000 characters each. An unbounded one filled `localStorage` until drafts could not be saved
 
 State:
 - `localStorage`: one answer per session under `gigachad:session-waves:`, and the order of sessions under `gigachad:session-waves-recent`
 
 Facts:
+- Reads go on while the Factory panel is closed: the top bar's agent count and cost come from them
+- Stored answers are recognised by object identity: a test stub must answer a new object per call, as a parsed response does
 - Old cache entries are dropped before the new one is written, so it finds room; a failed write costs only the early display
 - A session is a factory session exactly when its brainstorm reference is not null
 - An empty answer is not stored, and removes what was stored for that session

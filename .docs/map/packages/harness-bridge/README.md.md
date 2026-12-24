@@ -12,6 +12,7 @@ Provides:
 - The two checks a change of the external API has to pass, and the accepted exception for Pi extras
 - The file formats and merge rules of role files and place files, with their validation errors
 - The consumer's duties: re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
+- Who may start the Pi service: a consumer whose restart ends its child processes connects with `runningServiceOnly` and leaves the start to a long-lived process
 - When to use a side question (`btw`) instead of a message: only for output the agent need not remember
 - The list of what the Pi engine cannot do or forgets when its service restarts
 

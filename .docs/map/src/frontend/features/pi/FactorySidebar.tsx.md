@@ -7,6 +7,7 @@ This is where the owner follows and steers the agent factory from a session. The
 Consumes:
 - The session's brainstorm reference and waves, from the caller
 - The brainstorm answer and its derived overview, the repository's fast-lane tasks, and the backend's open structured asks
+- The file panel's state: whether it is open and shows this tab
 - An agent window host from context, used to open a plan's architect
 
 Provides:
@@ -15,6 +16,7 @@ Provides:
 
 Invariants:
 - Tabs stay mounted while hidden so their state survives a switch; Docs mounts only on its first visit because its answer is large
+- The brainstorm is read only while Plans is the open view and the panel is the shown tab of an open file panel, as each read is expensive for the host
 - The open document is keyed by its id only, so a re-read keeps its tab, scroll and drafts
 - A new overview section must be assigned to a group, else it does not compile
 - The Local scope narrows the lists only; documents and references reach every card in both scopes
@@ -25,6 +27,7 @@ State:
 - Refusals per card, section toggles, the expanded decision and scroll positions in memory only
 
 Facts:
+- The fast-lane tasks and the structured asks are still read while the panel is hidden
 - A structured ask that names no session stays listed in Local scope: waves and tasks ask without one and must not go unseen
 - Records and fast-lane tasks without an owner show only in Global scope
 - A failed read of the structured asks empties them silently; the rest of the inbox stays

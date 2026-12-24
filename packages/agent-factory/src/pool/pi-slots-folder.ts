@@ -10,6 +10,8 @@
  *   holds it, over the package directories it names, and with matching lockfiles installs nothing and runs no hook
  * - After every prepare, new or reused, `.deps/` holds exactly the links of the lease's dependencies (none without);
  *   the reset's `git clean` keeps `/.deps`, the links are replaced afterwards
+ * - An `index.lock` of another process is waited for briefly while a reused folder is prepared, never deleted: its
+ *   owner may be alive
  */
 import { createHash } from "node:crypto";
 import { accessSync, constants, existsSync, readdirSync, realpathSync } from "node:fs";
@@ -21,7 +23,7 @@ import { runAfterCreate } from "../base/config.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { runCommand } from "../base/run.ts";
 import { onPath } from "../base/spawn.ts";
-import { FactoryError, outputTail } from "../base/util.ts";
+import { errorText, FactoryError, outputTail } from "../base/util.ts";
 
 export type SlotCheckout = { branch: string } | { commit: string };
 /** The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). */
@@ -34,6 +36,9 @@ const PACKAGES_RECORD = "pi-slot.packages.json";
 const PACKAGE_SEARCH_DEPTH = "4";
 /** Room for the three paths `git rev-parse` answers about a folder. */
 const REV_PARSE_STDOUT_CHARS = 16_000;
+/** How long preparing a folder waits for another process to release git's `index.lock`. */
+const INDEX_LOCK_WAIT_MS = 3000;
+const INDEX_LOCK_POLL_MS = 100;
 
 /** Package directory (relative, "." for the root) to the sha1 of the lockfile its `node_modules` matches. */
 type PackagesRecord = Record<string, string>;
@@ -46,8 +51,8 @@ export async function prepareSlotFolder(repo: string, dir: string, checkout: Slo
     await step("git worktree add", () => git(runCommand, repo, ["worktree", "add", "--quiet", ...checkoutArgs(checkout), dir, checkoutRef(checkout)]));
     await step("copy submodule files", () => copySubmoduleFiles(repo, dir));
   } else {
-    await step("abort leftover rebase", () => abortLeftoverRebase(runCommand, dir));
-    await step("reset to checkout", () => resetToCheckout(repo, dir, checkout));
+    await step("abort leftover rebase", () => retryWhileIndexLocked(() => abortLeftoverRebase(runCommand, dir)));
+    await step("reset to checkout", () => retryWhileIndexLocked(() => resetToCheckout(repo, dir, checkout)));
   }
   await step("remove .venv", () => rm(join(dir, ".venv"), { recursive: true, force: true }));
   await step("agent-venv", () => createOverlayVenv(repo, dir));
@@ -80,6 +85,21 @@ async function step<T>(name: string, action: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof FactoryError) throw error;
     throw new FactoryError("failed", `pi-slot folder, ${name}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+const isIndexLocked = (error: unknown): boolean => /index\.lock'?: File exists/.test(errorText(error));
+
+/** Repeats `action` while git refuses because of an existing `index.lock`; after `INDEX_LOCK_WAIT_MS` git's error passes. */
+async function retryWhileIndexLocked(action: () => Promise<void>): Promise<void> {
+  const deadline = Date.now() + INDEX_LOCK_WAIT_MS;
+  while (true) {
+    try {
+      return await action();
+    } catch (error) {
+      if (!isIndexLocked(error) || Date.now() >= deadline) throw error;
+    }
+    await Bun.sleep(INDEX_LOCK_POLL_MS);
   }
 }
 

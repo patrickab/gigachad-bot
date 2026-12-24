@@ -2,29 +2,28 @@
 
 Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
 
-A brainstorm is the factory's shared record of a plan's questions, decisions and similar items. The Factory panel shows it live and lets the owner change it; this hook reads it from the agent factory again whenever the backend announces a change.
+A brainstorm is the factory's shared record of a plan's questions, decisions and similar items. The Factory panel shows it live and lets the owner change it; this hook reads it through the read all views share, only while the caller says it is shown.
 
 Consumes:
-- The factory calls `brainstorm.get` and `brainstorm.call`
-- The backend's factory change notices, which cover brainstorm logs as well as wave and task states
-- The factory answer parser: an answer it rejects counts as a failed read
+- The shared factory read of `brainstorm.get` by repository, which parses, paces and reads only while visible
+- The factory call `brainstorm.call`
 
 Provides:
-- The last good brainstorm, kept when a later read fails, with the reason in `readError`
-- Add and edit that settle after a re-read and reject with the call's own error
+- The last good brainstorm, kept while hidden and when a later read fails, with the reason in `readError`
+- Add and edit that settle after a read begun after the call, and reject with the call's own error
 - Delete that hides the item at once and shows it again only when the call fails
 
 Invariants:
-- One read runs at a time; all reads asked for meanwhile share one follow-up. Overlapping reads piled up on the factory, and keeping only the newest answer meant none ever showed
 - A change must run as the session `origin`: the factory refuses one without it
 - An edit sends the sequence number of the item it was based on
+- Purged ids live as long as the shared answer: kept per component, a remounted panel would show a purged item again from the held answer
 
 State:
-- Answer, read error and purged ids live in the component, each tagged with repository and store, so another brainstorm never shows them
+- Purged ids of every repository in one module-level store, for the life of the page; the answer lives in the shared read
 
 Facts:
 - Purged ids stay hidden from every later answer, because a read started before the purge still carries the item
-- Purged ids are kept per brainstorm because two repositories number their items alike
+- Purged ids are kept per repository because two repositories number their items alike
 - A purged item's graph node stays in the data: a card or line needs both the node and the log item
 
 ## Directory
