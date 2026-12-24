@@ -313,8 +313,8 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           left: <TopBarPill>
             <ModelDropdown selectedModel={config.selectedModel} onSelect={(model) => updateConfig({ selectedModel: model })} {...modelProps} />
           </TopBarPill>,
-          // Shown on hover or keyboard focus, pinned while an ink tool is selected (`data-ink-tool`)
-          center: isPdfDocument ? <div className="flex opacity-0 transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-ink-tool]]:opacity-100">
+          // Shown on hover or keyboard focus, pinned while an ink tool is selected (`data-ink-tool`) or a notice shows (`data-pdf-notice`)
+          center: isPdfDocument ? <div className="flex opacity-0 transition-opacity hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-ink-tool]]:opacity-100 has-[[data-pdf-notice]]:opacity-100">
             <TopBarSlot name="pdf">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
           </div> : undefined,
           right: <>

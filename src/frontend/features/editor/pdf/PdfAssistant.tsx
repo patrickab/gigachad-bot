@@ -14,6 +14,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { usePolling } from "@/hooks/usePolling"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
 import { attachReference, rewriteImages } from "@/lib/client"
+import type { Attachment } from "@/lib/domain/types"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage, isModKey } from "@/lib/utils"
 
@@ -31,12 +32,14 @@ const CHAT_PANEL_WIDTH_PX = 320
 type PdfMarkdown =
   | { status: "loading" | "extracting" }
   | { status: "ready"; markdown: string }
-  | { status: "error"; message: string }
+  | { status: "error"; message: string; extractionFailed?: boolean }
 
 const STATUS_MESSAGES: Record<"loading" | "extracting", string> = {
   loading: "Loading document text…",
   extracting: "Extracting document text…",
 }
+
+const EXTRACTION_FAILED = "Text could not be extracted"
 
 const SYS_DOCUMENT = (markdown: string) =>
   `You answer questions about the PDF document below, extracted to Markdown. Base answers on the document and say when it does not cover something. Use Markdown, and LaTeX for math.\n\n<document>\n${markdown}\n</document>`
@@ -54,6 +57,13 @@ function hasExtraction(path: string): boolean {
   return path.startsWith("/") || path.startsWith("PDFs/") || path.startsWith("project/")
 }
 
+/** What an attach answer says about the PDF's text. An extraction that found none is an error to the reader, not a running one. */
+function pdfMarkdownOf({ parsedMd, extractionFailed }: Attachment): PdfMarkdown {
+  if (extractionFailed) return { status: "error", message: EXTRACTION_FAILED, extractionFailed }
+  if (parsedMd === undefined) return { status: "extracting" }
+  return parsedMd.trim() ? { status: "ready", markdown: parsedMd } : { status: "error", message: "This PDF contains no text." }
+}
+
 /** MinerU Markdown of the PDF at `path`, polled while extraction runs. Owners key by `path`, so it never changes. */
 function usePdfMarkdown(path: string): PdfMarkdown {
   const [state, setState] = useState<PdfMarkdown>(() =>
@@ -63,8 +73,7 @@ function usePdfMarkdown(path: string): PdfMarkdown {
   usePolling(async (signal) => {
     try {
       const attachment = await attachReference(extractionPath(path))
-      if (signal.aborted) return
-      setState(attachment.parsedMd ? { status: "ready", markdown: attachment.parsedMd } : { status: "extracting" })
+      if (!signal.aborted) setState(pdfMarkdownOf(attachment))
     } catch (error) {
       if (!signal.aborted) setState({ status: "error", message: errorMessage(error, "Could not load the document text.") })
     }
@@ -114,6 +123,10 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
       {pdfText.status === "ready" && <InTopBar name="pdf">
         {/* Switch between the PDF pages and their extracted Markdown, rendered with its images */}
         <ViewSwitch label="Show" value={showText} onChange={setShowText} options={[[false, "PDF"], [true, "Text"]]} className="flex items-center gap-px rounded-md p-0.5" buttonClass="rounded px-2 py-0.5 text-[10px] font-medium transition-colors" activeClass="bg-hover text-ink" inactiveClass="text-ink-subtle hover:text-ink" />
+      </InTopBar>}
+      {pdfText.status === "error" && pdfText.extractionFailed && <InTopBar name="pdf">
+        {/* `data-pdf-notice` keeps the bar visible, which otherwise shows on hover only */}
+        <span role="status" data-pdf-notice className="whitespace-nowrap px-2 text-[10px] text-danger">{pdfText.message}</span>
       </InTopBar>}
       <div ref={containerRef} className={chatOpen ? "h-full [&_.pdf-scroll]:[scrollbar-width:none]!" : "h-full"}>
         {showText && pdfText.status === "ready"

@@ -1,7 +1,9 @@
 // Text document editor of a workspace file, and the `.c4` architecture source editor built on it.
+// - The backend resolves wiki links and images by searching every mounted folder, which can take over a minute:
+//   its rendered copy is asked for only while a Markdown preview shows it, and again after each change of the file
 "use client"
 
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { cn, isModKey } from "@/lib/utils"
 import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
 import { NeovimEditor, useNeovimTerminal } from "./NeovimEditor"
@@ -11,7 +13,7 @@ import {
   readFileRootRendered, writeArchitectureSource, writeDocument, writeRootFile, architectureResource,
 } from "@/lib/client"
 import { architectureSlug, architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
-import { baseName } from "@/lib/paths"
+import { baseName, kindOf } from "@/lib/paths"
 import { useTabActive } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
@@ -26,6 +28,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useModeLabel } from "@/hooks/useModeLabel"
+import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 
 export interface DocumentEditorProps {
@@ -50,6 +53,18 @@ function editorLanguage(path: string): string {
   return "markdown"
 }
 
+/** The backend's copy of `path` with wiki links and images resolved, read while `isShown` and again for each `fileVersion`.
+ *  The previous copy stays until the next one arrives; null before the first and after a failed read. */
+function useRenderedCopy(path: string, fileVersion: number, isShown: boolean): string | null {
+  const [latest, setLatest] = useState<{ path: string; content: string } | null>(null)
+  const load = useCallback(() => readFileRootRendered(path), [path])
+  const { value, error } = useLoaded(isShown ? fileVersion : null, load)
+  useResetOnChange(value, (content) => {
+    if (content !== undefined) setLatest({ path, content })
+  })
+  return error === null && latest?.path === path ? latest.content : null
+}
+
 /** Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The answer is what every window of the project shows. */
 export function ArchitectureSourceEditor(props: DocumentEditorProps) {
   const slug = architectureSlug(props.path)
@@ -60,7 +75,8 @@ export function ArchitectureSourceEditor(props: DocumentEditorProps) {
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps) {
   const isActive = useTabActive()
   const neovim = useNeovimSetting()
-  const renderedContent = useLoaded(path, readFileRootRendered).value ?? null
+  // Counts the saves and followed changes, each of which outdates the rendered copy
+  const [fileVersion, setFileVersion] = useState(0)
 
   const filename = baseName(path)
   const shownName = useDisplayName()(slug, path) ?? filename
@@ -69,13 +85,17 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     // An absolute path is a file mount file, referenced by a project or opened directly: save it in place.
     else if (path.startsWith("/")) await writeRootFile(path, next)
     else await writeDocument(slug, filename, next)
+    setFileVersion((version) => version + 1)
   }, [slug, filename, path, persistOverride])
   // A confirmed-missing document legitimately starts blank. The server prunes uses of removed elements
   // from a hand-edited `.c4`, so its saves read back what it stored.
   const { value: content, loadedPath, loadError, reload: loadFromServer, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
     path, codec: TEXT_CODEC, write, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path), onSaved,
     // While Neovim runs it holds the text, so a change on disk is merged into its buffer
-    onFollowed: (text, changed) => { neovimSession.send({ type: "set_content", content: text, path: changed }) },
+    onFollowed: (text, changed) => {
+      setFileVersion((version) => version + 1)
+      neovimSession.send({ type: "set_content", content: text, path: changed })
+    },
   })
   const [view, setView] = useEditorView(path, content, loadedPath)
 
@@ -83,6 +103,9 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   const plotFigure = useMemo(() => content === null ? null : plotFigureOf(path, content), [content, path])
   const isPlot = path.endsWith(".plot.json") || plotFigure !== null
   const isArtifact = isPlot || isMarkdownArtifact(content ?? "")
+  const isLoaded = content !== null && loadedPath === path
+  const needsRenderedCopy = isLoaded && !isPlot && kindOf(path) === "markdown" && !isShownAsWritten(content)
+  const renderedCopy = useRenderedCopy(path, fileVersion, view === "preview" && needsRenderedCopy)
 
   useModeLabel(shownName, true, onModeLabel)
 
@@ -142,7 +165,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
         ? plotFigure ? <PlotElement figure={plotFigure} fill /> : <p className="text-xs text-danger">This plot file is not valid Plotly JSON.</p>
         : language === "markdown" && isShownAsWritten(content)
           ? <LaTeXMarkdown outline content={content} onContentChange={handlePreviewEdit} />
-          : <LaTeXMarkdown outline content={renderedContent ?? content} />}
+          : <LaTeXMarkdown outline content={needsRenderedCopy ? renderedCopy ?? content : content} />}
     </div>
   )
 

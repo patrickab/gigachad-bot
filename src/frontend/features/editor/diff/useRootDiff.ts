@@ -10,6 +10,8 @@ export type FilePatch = { lines: PatchLine[] | null; failed: boolean; stamp: str
 
 const POLL_INTERVAL_MS = 2000
 const PATCH_WORKERS = 4
+/** Every state update compares all file sections, so patches arriving within this time share one. */
+const PATCH_BATCH_MS = 50
 
 /**
  * Poll the changed files of `root` and fetch each file's patch whenever its stamp changes.
@@ -40,6 +42,14 @@ export function useRootDiff(root: string, revision: number): { changes: RootDiff
     const known = patchesRef.current
     const queue = changes.files.filter((file) => known[file.path]?.stamp !== file.stamp)
     let index = 0
+    let arrived: Record<string, FilePatch> = {}
+    let batchTimer: ReturnType<typeof setTimeout> | undefined
+    const showArrived = () => {
+      const batch = arrived
+      arrived = {}
+      batchTimer = undefined
+      setPatches((previous) => ({ ...previous, ...batch }))
+    }
     const load = async () => {
       while (!cancelled && index < queue.length) {
         const file = queue[index++]
@@ -51,11 +61,16 @@ export function useRootDiff(root: string, revision: number): { changes: RootDiff
           patch = { lines: null, failed: true, stamp: file.stamp }
         }
         if (cancelled) return
-        setPatches((previous) => ({ ...previous, [file.path]: patch }))
+        arrived[file.path] = patch
+        batchTimer ??= setTimeout(showArrived, PATCH_BATCH_MS)
       }
     }
     for (let worker = 0; worker < Math.min(PATCH_WORKERS, queue.length); worker++) void load()
-    return () => { cancelled = true }
+    // Patches not shown yet are missing in `patchesRef`, so the next run fetches them again
+    return () => {
+      cancelled = true
+      clearTimeout(batchTimer)
+    }
   }, [changes, root])
 
   return { changes, patches }

@@ -289,26 +289,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/documents/store-drawing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Store Drawing
-         * @description Store a rendered canvas image without creating a Nextcloud copy.
-         */
-        post: operations["store_drawing_api_documents_store_drawing_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/documents/add": {
         parameters: {
             query?: never;
@@ -1506,6 +1486,7 @@ export interface paths {
          *     - Idempotent and copy-free, the frontend re-calls it at send time to refresh content
          *     - A file that moved inside its mount is followed, the returned `path` is where it is now
          *     - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
+         *     - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
          *     - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
          */
         post: operations["attach_file_api_fileroots_attach_post"];
@@ -3678,6 +3659,11 @@ export interface components {
             content?: string | null;
             /** Parsedmd */
             parsedMd?: string | null;
+            /**
+             * Extractionfailed
+             * @default false
+             */
+            extractionFailed: boolean;
         };
         /**
          * BackendConfig
@@ -3728,14 +3714,6 @@ export interface components {
         };
         /** Body_post_paste_api_pi_pastes_post */
         Body_post_paste_api_pi_pastes_post: {
-            /**
-             * File
-             * Format: binary
-             */
-            file: string;
-        };
-        /** Body_store_drawing_api_documents_store_drawing_post */
-        Body_store_drawing_api_documents_store_drawing_post: {
             /**
              * File
              * Format: binary
@@ -7085,43 +7063,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileMeta"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    store_drawing_api_documents_store_drawing_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_store_drawing_api_documents_store_drawing_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
                 };
             };
             /** @description Validation Error */
