@@ -63,6 +63,7 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
+- [`packages/agent-factory/src/pool/reading-folders.ts`](../pool/reading-folders.ts.md)
 
 ## Imported by
 
@@ -80,23 +81,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`composedPrompt`](#interface-composedPrompt) | constant | ×6 | ×6 |  | `packages/agent-factory/src/agents/role-child.ts:223` |
-| [`withRoleSlot`](#interface-withRoleSlot) | function | ×6 | ×6 | Runs `run` in a pi-slot leased for it, released whatever `run` does; null when cancelled while queued. `run` gets the… | `packages/agent-factory/src/agents/role-child.ts:174-188` |
-| [`runRoleChild`](#interface-runRoleChild) | function | ×5 | ×6 | A read-only role child in its pi-slot's host. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:196-205` |
-| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×4 | ×6 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:221` |
-| [`rateLimitError`](#interface-rateLimitError) | function | ×3 | ×4 | The provider's rate-limit error that ended the child's run, null when its run did not end on one. | `packages/agent-factory/src/agents/role-child.ts:119-125` |
-| [`RoleRun`](#interface-RoleRun) | interface | ×2 | ×4 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:145-152` |
-| [`RATE_LIMIT_RETRIES`](#interface-RATE_LIMIT_RETRIES) | constant | ×1 | ×2 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/role-child.ts:61` |
-| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×1 | ×1 | A read-only role child (`pi/reviewer-tool.ts`) in a pi-slot it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:84-116` |
-| [`rateLimitWaitMs`](#interface-rateLimitWaitMs) | constant | ×1 | ×1 | The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. | `packages/agent-factory/src/agents/role-child.ts:128` |
-| [`recordingToolServer`](#interface-recordingToolServer) | function | ×1 | ×1 | The tool server's `factory` server for one thread start, writing the thread's record as its grant is bound, before the… | `packages/agent-factory/src/agents/role-child.ts:447-472` |
-| [`threadPlaces`](#interface-threadPlaces) | constant | ×1 | ×1 | The places a new factory thread resolves in: the global place file and the workspace's project place file. The global… | `packages/agent-factory/src/agents/role-child.ts:81` |
-| [`waitUnlessCancelled`](#interface-waitUnlessCancelled) | function | ×1 | ×1 | Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. | `packages/agent-factory/src/agents/role-child.ts:131-138` |
-| [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:156-168` |
+| [`composedPrompt`](#interface-composedPrompt) | constant | ×6 | ×6 |  | `packages/agent-factory/src/agents/role-child.ts:231` |
+| [`withRoleSlot`](#interface-withRoleSlot) | function | ×6 | ×6 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:181-196` |
+| [`runRoleChild`](#interface-runRoleChild) | function | ×5 | ×6 | A read-only role child in its reading folder's host. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:204-213` |
+| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×4 | ×6 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:229` |
+| [`rateLimitError`](#interface-rateLimitError) | function | ×3 | ×4 | The provider's rate-limit error that ended the child's run, null when its run did not end on one. | `packages/agent-factory/src/agents/role-child.ts:120-126` |
+| [`RoleRun`](#interface-RoleRun) | interface | ×2 | ×4 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:146-153` |
+| [`RATE_LIMIT_RETRIES`](#interface-RATE_LIMIT_RETRIES) | constant | ×1 | ×2 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/role-child.ts:62` |
+| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×1 | ×1 | A read-only role child (`pi/reviewer-tool.ts`) in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:85-117` |
+| [`rateLimitWaitMs`](#interface-rateLimitWaitMs) | constant | ×1 | ×1 | The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. | `packages/agent-factory/src/agents/role-child.ts:129` |
+| [`recordingToolServer`](#interface-recordingToolServer) | function | ×1 | ×1 | The tool server's `factory` server for one thread start, writing the thread's record as its grant is bound, before the… | `packages/agent-factory/src/agents/role-child.ts:455-480` |
+| [`threadPlaces`](#interface-threadPlaces) | constant | ×1 | ×1 | The places a new factory thread resolves in: the global place file and the workspace's project place file. The global… | `packages/agent-factory/src/agents/role-child.ts:82` |
+| [`waitUnlessCancelled`](#interface-waitUnlessCancelled) | function | ×1 | ×1 | Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. | `packages/agent-factory/src/agents/role-child.ts:132-139` |
+| [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:157-169` |
 
 <a id="interface-composedPrompt"></a>
 
-**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:223` · constant · ×6 files · ×6 uses
+**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:231` · constant · ×6 files · ×6 uses
 
 ```ts
 export const composedPrompt
@@ -104,31 +105,31 @@ export const composedPrompt
 
 <a id="interface-withRoleSlot"></a>
 
-**`withRoleSlot`** · `packages/agent-factory/src/agents/role-child.ts:174-188` · function · ×6 files · ×6 uses
+**`withRoleSlot`** · `packages/agent-factory/src/agents/role-child.ts:181-196` · function · ×6 files · ×6 uses
 
 ```ts
 export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSlot, folder: string) => Promise<T>): Promise<T | null>
 ```
 
-Runs `run` in a pi-slot leased for it, released whatever `run` does; null when cancelled while queued.
-`run` gets the folder its prompts name and read: the request's session folder, else the slot's.
+Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued.
+`run` gets the folder its prompts name and read: the request's session folder, else the leased one.
 
 <a id="interface-runRoleChild"></a>
 
-**`runRoleChild`** · `packages/agent-factory/src/agents/role-child.ts:196-205` · function · ×5 files · ×6 uses
+**`runRoleChild`** · `packages/agent-factory/src/agents/role-child.ts:204-213` · function · ×5 files · ×6 uses
 
 ```ts
 export async function runRoleChild(role: ReadOnlyRole, input: RoleLaunch): Promise<RoleRun | null>
 ```
 
-A read-only role child in its pi-slot's host. No time limit: only a cancel (an abort) ends it early.
+A read-only role child in its reading folder's host. No time limit: only a cancel (an abort) ends it early.
 - A run that ends on a rate limit runs again in the same session and slot after a growing wait; after
   `RATE_LIMIT_RETRIES` the last run is answered as it is
 - Null: cancelled between runs
 
 <a id="interface-ComposedPrompt"></a>
 
-**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:221` · type · ×4 files · ×6 uses
+**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:229` · type · ×4 files · ×6 uses
 
 ```ts
 export type ComposedPrompt
@@ -138,7 +139,7 @@ A composed message and its volatile parts, to record with the launch.
 
 <a id="interface-rateLimitError"></a>
 
-**`rateLimitError`** · `packages/agent-factory/src/agents/role-child.ts:119-125` · function · ×3 files · ×4 uses
+**`rateLimitError`** · `packages/agent-factory/src/agents/role-child.ts:120-126` · function · ×3 files · ×4 uses
 
 ```ts
 export function rateLimitError(events: readonly PiEvent[]): string | null
@@ -148,7 +149,7 @@ The provider's rate-limit error that ended the child's run, null when its run di
 
 <a id="interface-RoleRun"></a>
 
-**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:145-152` · interface · ×2 files · ×4 uses
+**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:146-153` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface RoleRun
@@ -160,7 +161,7 @@ A run's events, how it ended, and what it changed in its slot (put back: paths, 
 
 <a id="interface-RATE_LIMIT_RETRIES"></a>
 
-**`RATE_LIMIT_RETRIES`** · `packages/agent-factory/src/agents/role-child.ts:61` · constant · ×1 files · ×2 uses
+**`RATE_LIMIT_RETRIES`** · `packages/agent-factory/src/agents/role-child.ts:62` · constant · ×1 files · ×2 uses
 
 ```ts
 export const RATE_LIMIT_RETRIES
@@ -170,17 +171,17 @@ Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31
 
 <a id="interface-RoleLaunch"></a>
 
-**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:84-116` · interface · ×1 files · ×1 uses
+**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:85-117` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface RoleLaunch
 ```
 
-A read-only role child (`pi/reviewer-tool.ts`) in a pi-slot it may read, not change.
+A read-only role child (`pi/reviewer-tool.ts`) in a reading folder it may read, not change.
 
 <a id="interface-rateLimitWaitMs"></a>
 
-**`rateLimitWaitMs`** · `packages/agent-factory/src/agents/role-child.ts:128` · constant · ×1 files · ×1 uses
+**`rateLimitWaitMs`** · `packages/agent-factory/src/agents/role-child.ts:129` · constant · ×1 files · ×1 uses
 
 ```ts
 export const rateLimitWaitMs
@@ -190,7 +191,7 @@ The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RA
 
 <a id="interface-recordingToolServer"></a>
 
-**`recordingToolServer`** · `packages/agent-factory/src/agents/role-child.ts:447-472` · function · ×1 files · ×1 uses
+**`recordingToolServer`** · `packages/agent-factory/src/agents/role-child.ts:455-480` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordingToolServer(grant: { role: string; tools: readonly string[] }, record: ThreadRecord): Promise<{ server: ToolServer; revokeUnsettled(): Promise<void> }>
@@ -203,7 +204,7 @@ server would keep it for the life of its process (runRole revokes its own failur
 
 <a id="interface-threadPlaces"></a>
 
-**`threadPlaces`** · `packages/agent-factory/src/agents/role-child.ts:81` · constant · ×1 files · ×1 uses
+**`threadPlaces`** · `packages/agent-factory/src/agents/role-child.ts:82` · constant · ×1 files · ×1 uses
 
 ```ts
 export const threadPlaces
@@ -215,7 +216,7 @@ the process started with: a test's own home then holds.
 
 <a id="interface-waitUnlessCancelled"></a>
 
-**`waitUnlessCancelled`** · `packages/agent-factory/src/agents/role-child.ts:131-138` · function · ×1 files · ×1 uses
+**`waitUnlessCancelled`** · `packages/agent-factory/src/agents/role-child.ts:132-139` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waitUnlessCancelled(ms: number, cancelled: () => boolean): Promise<boolean>
@@ -225,7 +226,7 @@ Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept
 
 <a id="interface-RoleSlotRequest"></a>
 
-**`RoleSlotRequest`** · `packages/agent-factory/src/agents/role-child.ts:156-168` · interface · ×0 files · ×0 uses
+**`RoleSlotRequest`** · `packages/agent-factory/src/agents/role-child.ts:157-169` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RoleSlotRequest

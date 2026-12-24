@@ -96,7 +96,6 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×13 | ×44 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×11 | ×12 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×8 | ×14 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
-| [`saveDeadTaskWork`](task/merge.ts.md#interface-saveDeadTaskWork) | function | ×8 | ×8 | Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder. A… | `packages/agent-factory/src/task/merge.ts:235-250` |
 | [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×8 | ×8 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:131-133` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×7 | ×9 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. | `packages/agent-factory/src/task/tasks.ts:125-128` |
 | [`pokeDependents`](task/target-moved.ts.md#interface-pokeDependents) | function | ×6 | ×7 | Starts the sync of what lands on `target` of the repository `cwd` lies in; a failure is only logged. | `packages/agent-factory/src/task/target-moved.ts:20-32` |
@@ -105,12 +104,13 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:271-285` |
 | [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×5 | ×6 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
 | [`requireConventionalTitle`](task/commitmsg.ts.md#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:41-43` |
+| [`saveDeadTaskWork`](task/merge.ts.md#interface-saveDeadTaskWork) | function | ×4 | ×4 | Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder. A… | `packages/agent-factory/src/task/merge.ts:235-250` |
 | [`taskMarkdown`](task/task-shape.ts.md#interface-taskMarkdown) | function | ×4 | ×7 | The task's text as markdown: what its coder, its reviewer and every view read. | `packages/agent-factory/src/task/task-shape.ts:106-116` |
-| [`GateStep`](task/gates.ts.md#interface-GateStep) | interface | ×3 | ×9 |  | `packages/agent-factory/src/task/gates.ts:29-41` |
+| [`GateStep`](task/gates.ts.md#interface-GateStep) | interface | ×3 | ×9 |  | `packages/agent-factory/src/task/gates.ts:31-43` |
 | [`OUTPUT_LIMIT_REASON`](task/output-limits.ts.md#interface-OUTPUT_LIMIT_REASON) | constant | ×3 | ×3 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:17` |
-| [`REVIEW_BROWSER_SESSION_VALUE`](task/review-browser.ts.md#interface-REVIEW_BROWSER_SESSION_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:21` |
-| [`REVIEW_PREVIEW_URL_VALUE`](task/review-browser.ts.md#interface-REVIEW_PREVIEW_URL_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:20` |
-| [`REVIEW_SCREENSHOTS_VALUE`](task/review-browser.ts.md#interface-REVIEW_SCREENSHOTS_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:22` |
+| [`REVIEW_BROWSER_SESSION_VALUE`](task/review-browser.ts.md#interface-REVIEW_BROWSER_SESSION_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:23` |
+| [`REVIEW_PREVIEW_URL_VALUE`](task/review-browser.ts.md#interface-REVIEW_PREVIEW_URL_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:22` |
+| [`REVIEW_SCREENSHOTS_VALUE`](task/review-browser.ts.md#interface-REVIEW_SCREENSHOTS_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:24` |
 | [`Spent`](task/state.ts.md#interface-Spent) | type | ×3 | ×4 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:120` |
 | [`TASK_SESSION_ENV`](task/session-inbox.ts.md#interface-TASK_SESSION_ENV) | constant | ×3 | ×3 | Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it). | `packages/agent-factory/src/task/session-inbox.ts:14` |
 | [`deleteTask`](task/launch.ts.md#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:452-459` |
@@ -118,8 +118,8 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`mergeTask`](task/merge.ts.md#interface-mergeTask) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/merge.ts:752-759` |
 | [`messageText`](task/state.ts.md#interface-messageText) | function | ×3 | ×3 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:325-329` |
 | [`refusal`](task/task-views.ts.md#interface-refusal) | function | ×3 | ×3 | Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and… | `packages/agent-factory/src/task/task-views.ts:388-417` |
-| [`runGates`](task/gates.ts.md#interface-runGates) | function | ×3 | ×3 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:203-213` |
-| [`selectionText`](task/gates.ts.md#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:68-70` |
+| [`runGates`](task/gates.ts.md#interface-runGates) | function | ×3 | ×3 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:205-215` |
+| [`selectionText`](task/gates.ts.md#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:70-72` |
 | [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×3 | ×3 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:222-224` |
 | [`sessionTask`](task/tasks.ts.md#interface-sessionTask) | function | ×3 | ×5 | The record of the task whose Pi session is `sessionId`. | `packages/agent-factory/src/task/tasks.ts:143-145` |
 | [`stopRunners`](task/launch.ts.md#interface-stopRunners) | function | ×3 | ×3 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:422-424` |
@@ -132,8 +132,9 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`MergeResult`](task/merge.ts.md#interface-MergeResult) | type | ×2 | ×2 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:190-197` |
 | [`MergedTask`](task/merge.ts.md#interface-MergedTask) | type | ×2 | ×2 | A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/merge.ts:77` |
 | [`REVIEW_DIFF_ENV`](task/reviewer.ts.md#interface-REVIEW_DIFF_ENV) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/reviewer.ts:26` |
-| [`ReviewerRun`](task/reviewer.ts.md#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:204-218` |
-| [`STUB_PREFIX`](task/reviewer.ts.md#interface-STUB_PREFIX) | constant | ×2 | ×2 | How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). | `packages/agent-factory/src/task/reviewer.ts:28` |
+| [`REVIEW_WORKSPACE_ENV`](task/reviewer.ts.md#interface-REVIEW_WORKSPACE_ENV) | constant | ×2 | ×2 | The workspace a workspace's reviewer works for: the owner of the folders it borrows. | `packages/agent-factory/src/task/reviewer.ts:28` |
+| [`ReviewerRun`](task/reviewer.ts.md#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:206-220` |
+| [`STUB_PREFIX`](task/reviewer.ts.md#interface-STUB_PREFIX) | constant | ×2 | ×2 | How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). | `packages/agent-factory/src/task/reviewer.ts:30` |
 | [`SYNC_MESSAGE_TYPE`](task/worktree-sync.ts.md#interface-SYNC_MESSAGE_TYPE) | constant | ×2 | ×2 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:29` |
 | [`SessionSummary`](task/task-views.ts.md#interface-SessionSummary) | interface | ×2 | ×2 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:133-152` |
 | [`StructuredBody`](task/task-shape.ts.md#interface-StructuredBody) | type | ×2 | ×2 | A task as fields, as stored: every list present. | `packages/agent-factory/src/task/task-shape.ts:23-27` |
@@ -148,8 +149,8 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`decideAsk`](task/tool-outbox.ts.md#interface-decideAsk) | function | ×2 | ×2 | Checks a coder's ask against its task's state: only a running task's coder asks, a structured ask must be valid. | `packages/agent-factory/src/task/tool-outbox.ts:50-59` |
 | [`decideNote`](task/tool-outbox.ts.md#interface-decideNote) | function | ×2 | ×2 | Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only). | `packages/agent-factory/src/task/tool-outbox.ts:33-47` |
 | [`droppedWork`](task/task-steps.ts.md#interface-droppedWork) | function | ×2 | ×3 | What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its… | `packages/agent-factory/src/task/task-steps.ts:44-53` |
-| [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:135-146` |
-| [`git`](task/core-test-kit.ts.md#interface-git) | function | ×2 | ×21 |  | `packages/agent-factory/src/task/core-test-kit.ts:538-540` |
+| [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:137-148` |
+| [`git`](task/core-test-kit.ts.md#interface-git) | function | ×2 | ×21 |  | `packages/agent-factory/src/task/core-test-kit.ts:546-548` |
 | [`isResting`](task/state.ts.md#interface-isResting) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:28` |
 | [`lastFactoryState`](task/session-inbox.ts.md#interface-lastFactoryState) | function | ×2 | ×2 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:40-42` |
 | [`launchTask`](task/launch.ts.md#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:181-255` |
@@ -159,21 +160,21 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`passed`](task/state.ts.md#interface-passed) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:387-389` |
 | [`pushLanded`](task/land-hook.ts.md#interface-pushLanded) | function | ×2 | ×2 | Pushes `branch`, landed at `commit`, to its upstream; null with `push: false`. | `packages/agent-factory/src/task/land-hook.ts:144-151` |
 | [`rebuild`](task/state.ts.md#interface-rebuild) | function | ×2 | ×3 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:309-317` |
-| [`removeHome`](task/core-test-kit.ts.md#interface-removeHome) | function | ×2 | ×2 | Stops every process whose command line holds `home` (a unique temporary directory), then removes it. | `packages/agent-factory/src/task/core-test-kit.ts:505-530` |
-| [`runReviewer`](task/reviewer.ts.md#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict read from its events. | `packages/agent-factory/src/task/reviewer.ts:231-261` |
+| [`removeHome`](task/core-test-kit.ts.md#interface-removeHome) | function | ×2 | ×2 | Stops every process whose command line holds `home` (a unique temporary directory), then removes it. | `packages/agent-factory/src/task/core-test-kit.ts:513-538` |
+| [`runReviewer`](task/reviewer.ts.md#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict read from its events. | `packages/agent-factory/src/task/reviewer.ts:233-265` |
 | [`scoutLastFacts`](task/task-views.ts.md#interface-scoutLastFacts) | function | ×2 | ×2 | The end of each scout that ended, by agent handle. | `packages/agent-factory/src/task/task-views.ts:288-290` |
 | [`sessionEntries`](task/session-inbox.ts.md#interface-sessionEntries) | function | ×2 | ×3 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/task/session-inbox.ts:21-26` |
 | [`stackCommit`](task/launch.ts.md#interface-stackCommit) | function | ×2 | ×2 | One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each by a… | `packages/agent-factory/src/task/launch.ts:125-134` |
 | [`startLandHook`](task/land-hook.ts.md#interface-startLandHook) | function | ×2 | ×2 | Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to run… | `packages/agent-factory/src/task/land-hook.ts:114-125` |
-| [`stopPiSlotHosts`](task/core-test-kit.ts.md#interface-stopPiSlotHosts) | function | ×2 | ×2 | Stops the host of every pi-slot of the test's home: a host keeps the environment of the case that started it. | `packages/agent-factory/src/task/core-test-kit.ts:472-480` |
+| [`stopPiSlotHosts`](task/core-test-kit.ts.md#interface-stopPiSlotHosts) | function | ×2 | ×2 | Stops the host of every pi-slot and reading folder of the test's home: a host keeps the environment of the case that… | `packages/agent-factory/src/task/core-test-kit.ts:479-488` |
 | [`summarize`](task/task-views.ts.md#interface-summarize) | function | ×2 | ×2 | The plugin's reducer (`rebuild`), and what no custom entry holds: usage, the coder's last message and the handoff of… | `packages/agent-factory/src/task/task-views.ts:173-209` |
 | [`tagInGroup`](task/tasks.ts.md#interface-tagInGroup) | function | ×2 | ×2 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:64-66` |
 | [`taskLastFacts`](task/task-views.ts.md#interface-taskLastFacts) | function | ×2 | ×2 | The last fact its records hold of each run of the task, by agent handle: its coder's last state entry, its scouts' ends. | `packages/agent-factory/src/task/task-views.ts:293-296` |
 | [`taskTimeline`](task/task-views.ts.md#interface-taskTimeline) | function | ×2 | ×2 | The entries of the session file's complete lines from byte `since` on; `next` is the end of the last one. | `packages/agent-factory/src/task/task-views.ts:462-480` |
 | [`tasksIn`](task/task-views.ts.md#interface-tasksIn) | function | ×2 | ×2 | The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. | `packages/agent-factory/src/task/task-views.ts:483-486` |
 | [`testFiles`](task/task-shape.ts.md#interface-testFiles) | function | ×2 | ×2 | The repository paths of the test files `task` names under `kinds`, each once; none for a text task or a `ui` test. | `packages/agent-factory/src/task/task-shape.ts:34-39` |
-| [`verdictEnding`](task/reviewer.ts.md#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:193-195` |
-| [`BROWSER_COMMANDS`](task/review-browser.ts.md#interface-BROWSER_COMMANDS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:55` |
+| [`verdictEnding`](task/reviewer.ts.md#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:195-197` |
+| [`BROWSER_COMMANDS`](task/review-browser.ts.md#interface-BROWSER_COMMANDS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/review-browser.ts:57` |
 | [`CHECKOUT_RESET_EXIT`](task/merge.ts.md#interface-CHECKOUT_RESET_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved. | `packages/agent-factory/src/task/merge.ts:96` |
 | [`COMMIT_BODY_MAX_CHARS`](task/commitmsg.ts.md#interface-COMMIT_BODY_MAX_CHARS) | constant | ×1 | ×1 | The longest commit body taken from any of them: it goes to `git commit -m` as one argument. | `packages/agent-factory/src/task/commitmsg.ts:23` |
 | [`COMMIT_BODY_MAX_LINES`](task/commitmsg.ts.md#interface-COMMIT_BODY_MAX_LINES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:24` |
@@ -184,7 +185,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`ContractRef`](task/task-shape.ts.md#interface-ContractRef) | type | ×1 | ×2 | What the task builds against: a contract of the plan, or one fact of it. | `packages/agent-factory/src/task/task-shape.ts:19` |
 | [`ContractStamp`](task/tasks.ts.md#interface-ContractStamp) | type | ×1 | ×4 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:53` |
 | [`DONE_REFUSAL`](task/launch.ts.md#interface-DONE_REFUSAL) | constant | ×1 | ×1 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:335` |
-| [`GIT_ENV`](task/core-test-kit.ts.md#interface-GIT_ENV) | constant | ×1 | ×1 | The git identity and config every fixture runs git with. | `packages/agent-factory/src/task/core-test-kit.ts:391-398` |
+| [`GIT_ENV`](task/core-test-kit.ts.md#interface-GIT_ENV) | constant | ×1 | ×1 | The git identity and config every fixture runs git with. | `packages/agent-factory/src/task/core-test-kit.ts:398-405` |
 | [`INFRA_EXIT`](task/state.ts.md#interface-INFRA_EXIT) | constant | ×1 | ×1 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:385` |
 | [`LandHookEnd`](task/land-hook.ts.md#interface-LandHookEnd) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/land-hook.ts:48-55` |
 | [`LaunchInput`](task/launch.ts.md#interface-LaunchInput) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/launch.ts:136-179` |
@@ -204,13 +205,13 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`SquashLanding`](task/merge.ts.md#interface-SquashLanding) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/merge.ts:169-174` |
 | [`StateData`](task/state.ts.md#interface-StateData) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:110-114` |
 | [`TARGET_MOVED_EXIT`](task/merge.ts.md#interface-TARGET_MOVED_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the branch moved past the base of the commit it was to move to: read again and retry. | `packages/agent-factory/src/task/merge.ts:94` |
-| [`TASK_ENTRY`](task/core-test-kit.ts.md#interface-TASK_ENTRY) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/core-test-kit.ts:654` |
+| [`TASK_ENTRY`](task/core-test-kit.ts.md#interface-TASK_ENTRY) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/core-test-kit.ts:663` |
 | [`TASK_ID_VALUE`](task/launch.ts.md#interface-TASK_ID_VALUE) | constant | ×1 | ×1 | The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`. | `packages/agent-factory/src/task/launch.ts:36` |
 | [`TASK_WAVE_ENV`](task/launch.ts.md#interface-TASK_WAVE_ENV) | constant | ×1 | ×1 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:34` |
 | [`Task`](task/state.ts.md#interface-Task) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:57-66` |
 | [`TaskAgents`](task/state.ts.md#interface-TaskAgents) | interface | ×1 | ×1 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/task/state.ts:36-38` |
 | [`TaskBody`](task/task-shape.ts.md#interface-TaskBody) | type | ×1 | ×2 |  | `packages/agent-factory/src/task/task-shape.ts:28` |
-| [`TestSelection`](task/gates.ts.md#interface-TestSelection) | type | ×1 | ×1 | What a step said it ran: `selected` of `total` test files, or every test for `all`, the reason. | `packages/agent-factory/src/task/gates.ts:44` |
+| [`TestSelection`](task/gates.ts.md#interface-TestSelection) | type | ×1 | ×1 | What a step said it ran: `selected` of `total` test files, or every test for `all`, the reason. | `packages/agent-factory/src/task/gates.ts:46` |
 | [`TextBody`](task/task-shape.ts.md#interface-TextBody) | type | ×1 | ×1 | A task as one text: the supervisor's, the reviewer's fix, the factory's own (conflict, minors). | `packages/agent-factory/src/task/task-shape.ts:21` |
 | [`TimelineKind`](task/task-views.ts.md#interface-TimelineKind) | type | ×1 | ×0 |  | `packages/agent-factory/src/task/task-views.ts:117` |
 | [`WorktreeSync`](task/worktree-sync.ts.md#interface-WorktreeSync) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/worktree-sync.ts:40-47` |
@@ -220,9 +221,9 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`boundarySync`](task/worktree-sync.ts.md#interface-boundarySync) | function | ×1 | ×1 | Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,… | `packages/agent-factory/src/task/worktree-sync.ts:75-82` |
 | [`cachedSummary`](task/task-views.ts.md#interface-cachedSummary) | function | ×1 | ×1 | What `summarizeEntries` makes of the session's entries (none: of an empty list), run again only when its file's size or… | `packages/agent-factory/src/task/task-views.ts:234-265` |
 | [`callsTool`](task/output-limits.ts.md#interface-callsTool) | function | ×1 | ×1 | Whether the entry is an assistant message calling one of `tools`. | `packages/agent-factory/src/task/output-limits.ts:40-43` |
-| [`caseDigits`](task/core-test-kit.ts.md#interface-caseDigits) | constant | ×1 | ×2 | `n` as the last group of an id: 12 digits. | `packages/agent-factory/src/task/core-test-kit.ts:374` |
-| [`caseSerial`](task/core-test-kit.ts.md#interface-caseSerial) | constant | ×1 | ×5 | The running test's serial, 1 and up; 0 outside a `caseTests` body. | `packages/agent-factory/src/task/core-test-kit.ts:371` |
-| [`caseTests`](task/core-test-kit.ts.md#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/task/core-test-kit.ts:377-388` |
+| [`caseDigits`](task/core-test-kit.ts.md#interface-caseDigits) | constant | ×1 | ×2 | `n` as the last group of an id: 12 digits. | `packages/agent-factory/src/task/core-test-kit.ts:381` |
+| [`caseSerial`](task/core-test-kit.ts.md#interface-caseSerial) | constant | ×1 | ×5 | The running test's serial, 1 and up; 0 outside a `caseTests` body. | `packages/agent-factory/src/task/core-test-kit.ts:378` |
+| [`caseTests`](task/core-test-kit.ts.md#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/task/core-test-kit.ts:384-395` |
 | [`changelogText`](task/commitmsg.ts.md#interface-changelogText) | function | ×1 | ×1 | The changelog entry of a change committed with `message`: the one written for it, else its body. | `packages/agent-factory/src/task/commitmsg.ts:90-92` |
 | [`closeSpan`](task/state.ts.md#interface-closeSpan) | function | ×1 | ×4 | Closes the open span at `at` and counts it for `key`. | `packages/agent-factory/src/task/state.ts:123-125` |
 | [`commitMessageFallback`](task/commitmsg.ts.md#interface-commitMessageFallback) | function | ×1 | ×2 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:46-48` |
@@ -234,34 +235,34 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`endedLandHooksOf`](task/land-hook.ts.md#interface-endedLandHooksOf) | function | ×1 | ×1 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:166-177` |
 | [`finishMerge`](task/ops.ts.md#interface-finishMerge) | function | ×1 | ×1 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:388-408` |
 | [`followUpMessages`](task/state.ts.md#interface-followUpMessages) | function | ×1 | ×1 | The user's messages to the task of a session branch after its request, in order: the user `message` entries after the… | `packages/agent-factory/src/task/state.ts:341-360` |
-| [`gatesSection`](task/reviewer.ts.md#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:288-293` |
-| [`innerReruns`](task/gates.ts.md#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`… | `packages/agent-factory/src/task/gates.ts:112-126` |
+| [`gatesSection`](task/reviewer.ts.md#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:292-297` |
+| [`innerReruns`](task/gates.ts.md#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`… | `packages/agent-factory/src/task/gates.ts:114-128` |
 | [`isConventionalTitle`](task/commitmsg.ts.md#interface-isConventionalTitle) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:36-38` |
 | [`isFactoryTurn`](task/state.ts.md#interface-isFactoryTurn) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:29` |
 | [`isOutputStopped`](task/output-limits.ts.md#interface-isOutputStopped) | function | ×1 | ×3 | Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. | `packages/agent-factory/src/task/output-limits.ts:62-64` |
 | [`isTaskTag`](task/tasks.ts.md#interface-isTaskTag) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:59-61` |
 | [`landHooksDir`](task/land-hook.ts.md#interface-landHooksDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/land-hook.ts:66` |
 | [`lastAssistantText`](task/commit-writer.ts.md#interface-lastAssistantText) | function | ×1 | ×1 | The last text an assistant message of a run holds, "" for none. | `packages/agent-factory/src/task/commit-writer.ts:82-85` |
-| [`lastReviewerWrite`](task/reviewer.ts.md#interface-lastReviewerWrite) | function | ×1 | ×1 | When a reviewer last wrote any of its session files in `dir` (epoch ms), null before any. | `packages/agent-factory/src/task/reviewer.ts:198-202` |
+| [`lastReviewerWrite`](task/reviewer.ts.md#interface-lastReviewerWrite) | function | ×1 | ×1 | When a reviewer last wrote any of its session files in `dir` (epoch ms), null before any. | `packages/agent-factory/src/task/reviewer.ts:200-204` |
 | [`lockTask`](task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:155-157` |
 | [`mergeCommit`](task/merge.ts.md#interface-mergeCommit) | function | ×1 | ×1 | The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting… | `packages/agent-factory/src/task/merge.ts:282-287` |
 | [`newTaskSession`](task/ops.ts.md#interface-newTaskSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/ops.ts:115-117` |
 | [`outputSpan`](task/output-limits.ts.md#interface-outputSpan) | function | ×1 | ×1 | The output tokens after the last entry `opensSpan` holds for, and whether a `toldType` message came after it. | `packages/agent-factory/src/task/output-limits.ts:48-56` |
 | [`parseCommitMessage`](task/commitmsg.ts.md#interface-parseCommitMessage) | function | ×1 | ×1 | The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most… | `packages/agent-factory/src/task/commitmsg.ts:100-109` |
-| [`parseVerdict`](task/reviewer.ts.md#interface-parseVerdict) | function | ×1 | ×1 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:153-160` |
+| [`parseVerdict`](task/reviewer.ts.md#interface-parseVerdict) | function | ×1 | ×1 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:155-162` |
 | [`pushPlanBranch`](task/land-hook.ts.md#interface-pushPlanBranch) | function | ×1 | ×1 | Pushes `commit` as `refs/heads/&lt;branch>` to the remote of `target`'s upstream; answers the pushed ref… | `packages/agent-factory/src/task/land-hook.ts:157-163` |
-| [`readDiffText`](task/reviewer.ts.md#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): all of it, or only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:91-102` |
+| [`readDiffText`](task/reviewer.ts.md#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): all of it, or only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:93-104` |
 | [`readFactoryStates`](task/session-inbox.ts.md#interface-readFactoryStates) | function | ×1 | ×2 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:29-32` |
 | [`rebaseWorktree`](task/merge.ts.md#interface-rebaseWorktree) | function | ×1 | ×1 | Rebases the branch of `root` onto `mainBranch`. A conflicting rebase is aborted with `cleanup` and its conflicting… | `packages/agent-factory/src/task/merge.ts:257-279` |
 | [`record`](task/ops.ts.md#interface-record) | function | ×1 | ×1 | Appends an entry and keeps the snapshot in step with it. | `packages/agent-factory/src/task/ops.ts:125-128` |
 | [`rejectingLines`](task/state.ts.md#interface-rejectingLines) | function | ×1 | ×1 | The blocker and major findings, one line each. | `packages/agent-factory/src/task/state.ts:459-464` |
 | [`requireRunnerStarted`](task/launch.ts.md#interface-requireRunnerStarted) | function | ×1 | ×2 | After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`… | `packages/agent-factory/src/task/launch.ts:289-301` |
-| [`restoreEnv`](task/core-test-kit.ts.md#interface-restoreEnv) | function | ×1 | ×1 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/task/core-test-kit.ts:533-536` |
+| [`restoreEnv`](task/core-test-kit.ts.md#interface-restoreEnv) | function | ×1 | ×1 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/task/core-test-kit.ts:541-544` |
 | [`rests`](task/task-views.ts.md#interface-rests) | function | ×1 | ×1 | No runner lives and nothing moves the task on by itself: its state is a resting one, or it is interrupted. A task… | `packages/agent-factory/src/task/task-views.ts:423-425` |
 | [`resumeAnswered`](task/ops.ts.md#interface-resumeAnswered) | function | ×1 | ×1 | The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round… | `packages/agent-factory/src/task/ops.ts:156-159` |
 | [`resumeTask`](task/ops.ts.md#interface-resumeTask) | function | ×1 | ×1 | A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A… | `packages/agent-factory/src/task/ops.ts:481-494` |
 | [`routeMessage`](task/ops.ts.md#interface-routeMessage) | function | ×1 | ×1 | Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only for… | `packages/agent-factory/src/task/ops.ts:215-226` |
-| [`runReviewBrowser`](task/review-browser.ts.md#interface-runReviewBrowser) | function | ×1 | ×1 | Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. | `packages/agent-factory/src/task/review-browser.ts:99-141` |
+| [`runReviewBrowser`](task/review-browser.ts.md#interface-runReviewBrowser) | function | ×1 | ×1 | Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. | `packages/agent-factory/src/task/review-browser.ts:101-143` |
 | [`runTaskVerb`](task/ops.ts.md#interface-runTaskVerb) | function | ×1 | ×1 | A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed. | `packages/agent-factory/src/task/ops.ts:369-381` |
 | [`runnerStartFailure`](task/launch.ts.md#interface-runnerStartFailure) | function | ×1 | ×2 | A runner of `what` that did not start from the factory root `root`: `reason`, else the error its latest start logged at… | `packages/agent-factory/src/task/launch.ts:279-282` |
 | [`sendCommand`](task/launch.ts.md#interface-sendCommand) | function | ×1 | ×1 | Starts `bun runner.ts` of the task's factory root (`taskFactoryRoot`) for `message` (`startLoggedRunner`), output… | `packages/agent-factory/src/task/launch.ts:309-326` |
@@ -279,11 +280,11 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`taskSpan`](task/task-views.ts.md#interface-taskSpan) | function | ×1 | ×1 | From its launch to its last state entry while it rests (done, cancelled or blocked, not interrupted), else open. | `packages/agent-factory/src/task/task-views.ts:301-304` |
 | [`tasksDir`](task/tasks.ts.md#interface-tasksDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:78-80` |
 | [`tellingDraft`](task/output-limits.ts.md#interface-tellingDraft) | function | ×1 | ×1 | The message that tells the agent, a user-role `custom_message` draft. | `packages/agent-factory/src/task/output-limits.ts:85-91` |
-| [`until`](task/core-test-kit.ts.md#interface-until) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:565-571` |
+| [`until`](task/core-test-kit.ts.md#interface-until) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:573-579` |
 | [`worktreeRefusal`](task/worktree-sync.ts.md#interface-worktreeRefusal) | function | ×1 | ×1 | Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:123-128` |
 | [`worktreeSection`](task/ops.ts.md#interface-worktreeSection) | function | ×1 | ×1 | The task's worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:110-113` |
 | [`writeCommitMessage`](task/commit-writer.ts.md#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:50-73` |
-| [`writeFakePi`](task/core-test-kit.ts.md#interface-writeFakePi) | function | ×1 | ×1 | Writes the fake `pi` into `bin` (put it first on PATH). | `packages/agent-factory/src/task/core-test-kit.ts:348-352` |
+| [`writeFakePi`](task/core-test-kit.ts.md#interface-writeFakePi) | function | ×1 | ×1 | Writes the fake `pi` into `bin` (put it first on PATH). | `packages/agent-factory/src/task/core-test-kit.ts:355-359` |
 
 **`TaskView`** · `packages/agent-factory/src/task/task-views.ts:29-105` · interface · ×16 files · ×49 uses
 
@@ -314,15 +315,6 @@ export const isFinal
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>
 ```
-
-**`saveDeadTaskWork`** · `packages/agent-factory/src/task/merge.ts:235-250` · function · ×8 files · ×8 uses
-
-```ts
-export async function saveDeadTaskWork(slot: PiSlot, deadHolder: SlotOwner): Promise<void>
-```
-
-Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder.
-A missing task, session or entry, or a checkout not ready, is logged and the changes stay uncommitted.
 
 **`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:131-133` · function · ×8 files · ×8 uses
 
@@ -396,6 +388,15 @@ export function requireConventionalTitle(what: string, title: string): void
 
 Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal.
 
+**`saveDeadTaskWork`** · `packages/agent-factory/src/task/merge.ts:235-250` · function · ×4 files · ×4 uses
+
+```ts
+export async function saveDeadTaskWork(slot: PiSlot, deadHolder: SlotOwner): Promise<void>
+```
+
+Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder.
+A missing task, session or entry, or a checkout not ready, is logged and the changes stay uncommitted.
+
 **`taskMarkdown`** · `packages/agent-factory/src/task/task-shape.ts:106-116` · function · ×4 files · ×7 uses
 
 ```ts
@@ -404,7 +405,7 @@ export function taskMarkdown(task: TaskBody & { files?: readonly string[] }): st
 
 The task's text as markdown: what its coder, its reviewer and every view read.
 
-**`GateStep`** · `packages/agent-factory/src/task/gates.ts:29-41` · interface · ×3 files · ×9 uses
+**`GateStep`** · `packages/agent-factory/src/task/gates.ts:31-43` · interface · ×3 files · ×9 uses
 
 ```ts
 export interface GateStep
@@ -418,19 +419,19 @@ export const OUTPUT_LIMIT_REASON
 
 The reason a task rests `blocked` with after its stop.
 
-**`REVIEW_BROWSER_SESSION_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:21` · constant · ×3 files · ×3 uses
+**`REVIEW_BROWSER_SESSION_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:23` · constant · ×3 files · ×3 uses
 
 ```ts
 export const REVIEW_BROWSER_SESSION_VALUE
 ```
 
-**`REVIEW_PREVIEW_URL_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:20` · constant · ×3 files · ×3 uses
+**`REVIEW_PREVIEW_URL_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:22` · constant · ×3 files · ×3 uses
 
 ```ts
 export const REVIEW_PREVIEW_URL_VALUE
 ```
 
-**`REVIEW_SCREENSHOTS_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:22` · constant · ×3 files · ×3 uses
+**`REVIEW_SCREENSHOTS_VALUE`** · `packages/agent-factory/src/task/review-browser.ts:24` · constant · ×3 files · ×3 uses
 
 ```ts
 export const REVIEW_SCREENSHOTS_VALUE
@@ -497,7 +498,7 @@ wave's branch, and a commit of the task would reach it unseen (or, once merged, 
 counts on (neither merged, cancelled nor removed) is not removed: removed, it would count as cancelled and strand the
 tasks waiting for it; `waves.remove` removes it with its wave (`wave` null).
 
-**`runGates`** · `packages/agent-factory/src/task/gates.ts:203-213` · function · ×3 files · ×3 uses
+**`runGates`** · `packages/agent-factory/src/task/gates.ts:205-215` · function · ×3 files · ×3 uses
 
 ```ts
 export async function runGates(list: readonly string[][], tree: GateTree): Promise<GateRun>
@@ -505,7 +506,7 @@ export async function runGates(list: readonly string[][], tree: GateTree): Promi
 
 Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact.
 
-**`selectionText`** · `packages/agent-factory/src/task/gates.ts:68-70` · function · ×3 files · ×3 uses
+**`selectionText`** · `packages/agent-factory/src/task/gates.ts:70-72` · function · ×3 files · ×3 uses
 
 ```ts
 export function selectionText(selection: TestSelection): string
@@ -615,13 +616,21 @@ A task as `mergeTask` takes it, also a wave or a plan landing: its agents play n
 export const REVIEW_DIFF_ENV
 ```
 
-**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:204-218` · interface · ×2 files · ×3 uses
+**`REVIEW_WORKSPACE_ENV`** · `packages/agent-factory/src/task/reviewer.ts:28` · constant · ×2 files · ×2 uses
+
+```ts
+export const REVIEW_WORKSPACE_ENV
+```
+
+The workspace a workspace's reviewer works for: the owner of the folders it borrows.
+
+**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:206-220` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface ReviewerRun
 ```
 
-**`STUB_PREFIX`** · `packages/agent-factory/src/task/reviewer.ts:28` · constant · ×2 files · ×2 uses
+**`STUB_PREFIX`** · `packages/agent-factory/src/task/reviewer.ts:30` · constant · ×2 files · ×2 uses
 
 ```ts
 export const STUB_PREFIX
@@ -742,7 +751,7 @@ export async function droppedWork(record: TaskRecord, force: boolean, landed = f
 What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its
 commits are merged whatever its branch holds (a done task of a merged wave: squashed or rebased, they are copies there).
 
-**`failingTests`** · `packages/agent-factory/src/task/gates.ts:135-146` · function · ×2 files · ×2 uses
+**`failingTests`** · `packages/agent-factory/src/task/gates.ts:137-148` · function · ×2 files · ×2 uses
 
 ```ts
 export function failingTests(output: string): string[]
@@ -750,7 +759,7 @@ export function failingTests(output: string): string[]
 
 The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats.
 
-**`git`** · `packages/agent-factory/src/task/core-test-kit.ts:538-540` · function · ×2 files · ×21 uses
+**`git`** · `packages/agent-factory/src/task/core-test-kit.ts:546-548` · function · ×2 files · ×21 uses
 
 ```ts
 export function git(cwd: string, ...args: string[]): string
@@ -822,7 +831,7 @@ export function rebuild(entries: Iterable<{ type?: unknown }>): Snapshot | undef
 
 The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries are skipped.
 
-**`removeHome`** · `packages/agent-factory/src/task/core-test-kit.ts:505-530` · function · ×2 files · ×2 uses
+**`removeHome`** · `packages/agent-factory/src/task/core-test-kit.ts:513-538` · function · ×2 files · ×2 uses
 
 ```ts
 export function removeHome(home: string): void
@@ -830,7 +839,7 @@ export function removeHome(home: string): void
 
 Stops every process whose command line holds `home` (a unique temporary directory), then removes it.
 
-**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:231-261` · function · ×2 files · ×2 uses
+**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:233-265` · function · ×2 files · ×2 uses
 
 ```ts
 export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun>
@@ -874,13 +883,13 @@ export async function startLandHook(hook: LandHook, env: RunnerEnv): Promise<voi
 Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to
 run or tell (no commands, no refused push): no start.
 
-**`stopPiSlotHosts`** · `packages/agent-factory/src/task/core-test-kit.ts:472-480` · function · ×2 files · ×2 uses
+**`stopPiSlotHosts`** · `packages/agent-factory/src/task/core-test-kit.ts:479-488` · function · ×2 files · ×2 uses
 
 ```ts
 export async function stopPiSlotHosts(): Promise<void>
 ```
 
-Stops the host of every pi-slot of the test's home: a host keeps the environment of the case that started it.
+Stops the host of every pi-slot and reading folder of the test's home: a host keeps the environment of the case that started it.
 
 **`summarize`** · `packages/agent-factory/src/task/task-views.ts:173-209` · function · ×2 files · ×2 uses
 
@@ -931,7 +940,7 @@ export function testFiles(task: TaskBody, kinds: readonly TestKind[] = FILE_TEST
 
 The repository paths of the test files `task` names under `kinds`, each once; none for a text task or a `ui` test.
 
-**`verdictEnding`** · `packages/agent-factory/src/task/reviewer.ts:193-195` · function · ×2 files · ×3 uses
+**`verdictEnding`** · `packages/agent-factory/src/task/reviewer.ts:195-197` · function · ×2 files · ×3 uses
 
 ```ts
 export function verdictEnding(isThread: boolean): string
@@ -939,7 +948,7 @@ export function verdictEnding(isThread: boolean): string
 
 How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool.
 
-**`BROWSER_COMMANDS`** · `packages/agent-factory/src/task/review-browser.ts:55` · constant · ×1 files · ×2 uses
+**`BROWSER_COMMANDS`** · `packages/agent-factory/src/task/review-browser.ts:57` · constant · ×1 files · ×2 uses
 
 ```ts
 export const BROWSER_COMMANDS
@@ -1021,7 +1030,7 @@ export const DONE_REFUSAL
 
 A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did.
 
-**`GIT_ENV`** · `packages/agent-factory/src/task/core-test-kit.ts:391-398` · constant · ×1 files · ×1 uses
+**`GIT_ENV`** · `packages/agent-factory/src/task/core-test-kit.ts:398-405` · constant · ×1 files · ×1 uses
 
 ```ts
 export const GIT_ENV
@@ -1171,7 +1180,7 @@ export const TARGET_MOVED_EXIT
 
 Exit code of `move-target.sh` when the branch moved past the base of the commit it was to move to: read again and retry.
 
-**`TASK_ENTRY`** · `packages/agent-factory/src/task/core-test-kit.ts:654` · constant · ×1 files · ×2 uses
+**`TASK_ENTRY`** · `packages/agent-factory/src/task/core-test-kit.ts:663` · constant · ×1 files · ×2 uses
 
 ```ts
 export const TASK_ENTRY
@@ -1213,7 +1222,7 @@ A task's launches, written once by `launchTask`: they do not change between roun
 export type TaskBody
 ```
 
-**`TestSelection`** · `packages/agent-factory/src/task/gates.ts:44` · type · ×1 files · ×1 uses
+**`TestSelection`** · `packages/agent-factory/src/task/gates.ts:46` · type · ×1 files · ×1 uses
 
 ```ts
 export type TestSelection
@@ -1289,7 +1298,7 @@ export function callsTool(entry: SessionEntry, tools: readonly string[]): boolea
 
 Whether the entry is an assistant message calling one of `tools`.
 
-**`caseDigits`** · `packages/agent-factory/src/task/core-test-kit.ts:374` · constant · ×1 files · ×2 uses
+**`caseDigits`** · `packages/agent-factory/src/task/core-test-kit.ts:381` · constant · ×1 files · ×2 uses
 
 ```ts
 export const caseDigits
@@ -1297,7 +1306,7 @@ export const caseDigits
 
 `n` as the last group of an id: 12 digits.
 
-**`caseSerial`** · `packages/agent-factory/src/task/core-test-kit.ts:371` · constant · ×1 files · ×5 uses
+**`caseSerial`** · `packages/agent-factory/src/task/core-test-kit.ts:378` · constant · ×1 files · ×5 uses
 
 ```ts
 export const caseSerial
@@ -1305,7 +1314,7 @@ export const caseSerial
 
 The running test's serial, 1 and up; 0 outside a `caseTests` body.
 
-**`caseTests`** · `packages/agent-factory/src/task/core-test-kit.ts:377-388` · function · ×1 files · ×2 uses
+**`caseTests`** · `packages/agent-factory/src/task/core-test-kit.ts:384-395` · function · ×1 files · ×2 uses
 
 ```ts
 export function caseTests(setup?: () => void | Promise<void>): (name: string, body: () => unknown, timeoutMs?: number) => void
@@ -1407,7 +1416,7 @@ The user's messages to the task of a session branch after its request, in order:
 the `factory-task` entry but the first (the request `/factory start` sends), `/factory` commands and the prompts of
 `/factory retry`. Feedback is a `custom_message` entry and never one of them.
 
-**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:288-293` · function · ×1 files · ×1 uses
+**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:292-297` · function · ×1 files · ×1 uses
 
 ```ts
 export function gatesSection(gates: GateData[]): string[]
@@ -1416,7 +1425,7 @@ export function gatesSection(gates: GateData[]): string[]
 The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a
 test step's files): the reviewer reads them instead of running them again.
 
-**`innerReruns`** · `packages/agent-factory/src/task/gates.ts:112-126` · function · ×1 files · ×1 uses
+**`innerReruns`** · `packages/agent-factory/src/task/gates.ts:114-128` · function · ×1 files · ×1 uses
 
 ```ts
 export function innerReruns(output: string): { flaky: string[]; failing: string[]; reran: boolean }
@@ -1465,7 +1474,7 @@ export function lastAssistantText(events: readonly PiEvent[]): string
 
 The last text an assistant message of a run holds, "" for none.
 
-**`lastReviewerWrite`** · `packages/agent-factory/src/task/reviewer.ts:198-202` · function · ×1 files · ×1 uses
+**`lastReviewerWrite`** · `packages/agent-factory/src/task/reviewer.ts:200-204` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lastReviewerWrite(dir: string): Promise<number | null>
@@ -1514,7 +1523,7 @@ The coder's answer as a commit message, or null when it is not one: a title matc
 `COMMIT_BODY_MAX_LINES` lines and `COMMIT_BODY_MAX_CHARS` characters, no control character but the newline. A
 surrounding code fence is dropped, the changelog entry below it split off.
 
-**`parseVerdict`** · `packages/agent-factory/src/task/reviewer.ts:153-160` · function · ×1 files · ×1 uses
+**`parseVerdict`** · `packages/agent-factory/src/task/reviewer.ts:155-162` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseVerdict(value: unknown): Verdict | string
@@ -1531,7 +1540,7 @@ export async function pushPlanBranch(repo: string, branch: string, target: strin
 Pushes `commit` as `refs/heads/<branch>` to the remote of `target`'s upstream; answers the pushed ref
 (`<remote>/<branch> at <commit>`) or why it was not pushed.
 
-**`readDiffText`** · `packages/agent-factory/src/task/reviewer.ts:91-102` · function · ×1 files · ×1 uses
+**`readDiffText`** · `packages/agent-factory/src/task/reviewer.ts:93-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function readDiffText(json: string, paths?: readonly string[]): string
@@ -1583,7 +1592,7 @@ After a command that starts the task's runner: waits until the session has more 
 entries (the runner runs) or the runner ended without one (`failed`, `runnerStartFailure`). A runner still
 alive after `RUNNER_START_WAIT_MS` or waiting for a pi-slot counts as started; `signal` ends the wait.
 
-**`restoreEnv`** · `packages/agent-factory/src/task/core-test-kit.ts:533-536` · function · ×1 files · ×1 uses
+**`restoreEnv`** · `packages/agent-factory/src/task/core-test-kit.ts:541-544` · function · ×1 files · ×1 uses
 
 ```ts
 export function restoreEnv(saved: NodeJS.ProcessEnv): void
@@ -1628,7 +1637,7 @@ export async function routeMessage(deps: OpsDeps, current: Snapshot, waveId: () 
 Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only
 for a resting task. A resting task's run is checked (`openRun`) here, which throws what `openRun` throws.
 
-**`runReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:99-141` · function · ×1 files · ×1 uses
+**`runReviewBrowser`** · `packages/agent-factory/src/task/review-browser.ts:101-143` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, exec: Exec, cwd: string): Promise<{ text: string; isError: boolean }>
@@ -1771,7 +1780,7 @@ export function tellingDraft(telling: OutputTelling, settings: Settings)
 
 The message that tells the agent, a user-role `custom_message` draft.
 
-**`until`** · `packages/agent-factory/src/task/core-test-kit.ts:565-571` · function · ×1 files · ×1 uses
+**`until`** · `packages/agent-factory/src/task/core-test-kit.ts:573-579` · function · ×1 files · ×1 uses
 
 ```ts
 export async function until(check: () => boolean | Promise<boolean>, timeoutMs = 30_000): Promise<void>
@@ -1801,7 +1810,7 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
 
 One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages.
 
-**`writeFakePi`** · `packages/agent-factory/src/task/core-test-kit.ts:348-352` · function · ×1 files · ×1 uses
+**`writeFakePi`** · `packages/agent-factory/src/task/core-test-kit.ts:355-359` · function · ×1 files · ×1 uses
 
 ```ts
 export function writeFakePi(bin: string): void

@@ -108,8 +108,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`waveFinal`](#interface-waveFinal) | constant | ×24 | ×45 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
-| [`WaveFile`](#interface-WaveFile) | interface | ×22 | ×60 |  | `packages/agent-factory/src/wave/wave-record.ts:214-218` |
-| [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×144 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:247-293` |
+| [`WaveFile`](#interface-WaveFile) | interface | ×22 | ×61 |  | `packages/agent-factory/src/wave/wave-record.ts:214-218` |
+| [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×141 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:247-293` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×34 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:212` |
 | [`WaveEvent`](#interface-WaveEvent) | type | ×11 | ×34 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:111-178` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×7 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:95` |
@@ -163,7 +163,7 @@ export const waveFinal
 
 <a id="interface-WaveFile"></a>
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:214-218` · interface · ×22 files · ×60 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:214-218` · interface · ×22 files · ×61 uses
 
 ```ts
 export interface WaveFile
@@ -171,7 +171,7 @@ export interface WaveFile
 
 <a id="interface-WaveFold"></a>
 
-**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:247-293` · interface · ×22 files · ×144 uses
+**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:247-293` · interface · ×22 files · ×141 uses
 
 ```ts
 export interface WaveFold extends WaveDeclaration

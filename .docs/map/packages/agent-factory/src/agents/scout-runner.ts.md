@@ -48,7 +48,6 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 
@@ -56,11 +55,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:69-77` |
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:68-76` |
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:69-77` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:68-76` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>

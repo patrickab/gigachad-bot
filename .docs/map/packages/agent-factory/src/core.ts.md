@@ -46,7 +46,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`callAction`](actions/namespaces.ts.md#interface-callAction) | re-export | ×4 | ×8 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | re-export | ×2 | ×3 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | re-export | ×2 | ×8 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | re-export | ×2 | ×10 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
 | [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | re-export | ×1 | ×6 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | re-export | ×1 | ×1 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`TaskView`](task/task-views.ts.md#interface-TaskView) | re-export | ×1 | ×2 | from packages/agent-factory/src/task/task-views.ts | `packages/agent-factory/src/core.ts:9` |
@@ -73,7 +73,7 @@ Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespac
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/core.ts:7` · re-export · ×2 files · ×8 uses
+**`FactoryError`** · `packages/agent-factory/src/core.ts:7` · re-export · ×2 files · ×10 uses
 
 Defined in [`packages/agent-factory/src/base/util.ts`](base/util.ts.md#interface-FactoryError)
 

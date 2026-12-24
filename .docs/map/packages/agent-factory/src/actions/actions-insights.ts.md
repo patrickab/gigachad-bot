@@ -33,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`INSIGHTS`](#interface-INSIGHTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-insights.ts:7-19` |
+| [`INSIGHTS`](#interface-INSIGHTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-insights.ts:7-23` |
 
 <a id="interface-INSIGHTS"></a>
 
-**`INSIGHTS`** · `packages/agent-factory/src/actions/actions-insights.ts:7-19` · constant · ×1 files · ×1 uses
+**`INSIGHTS`** · `packages/agent-factory/src/actions/actions-insights.ts:7-23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const INSIGHTS

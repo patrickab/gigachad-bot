@@ -67,6 +67,7 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 ## Imported by
 
 - [`packages/agent-factory/scripts/`](../scripts.md)
+- [`packages/agent-factory/src/`](../src.md)
 - [`packages/agent-factory/src/actions/`](actions.md)
 - [`packages/agent-factory/src/notify/`](notify.md)
 - [`packages/agent-factory/src/pi/`](pi.md)
@@ -81,11 +82,11 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readPlanState`](plan/plan-state.ts.md#interface-readPlanState) | function | ×6 | ×6 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:60-64` |
+| [`ARCHITECT_PLAN_ENV`](plan/architect.ts.md#interface-ARCHITECT_PLAN_ENV) | constant | ×3 | ×4 |  | `packages/agent-factory/src/plan/architect.ts:35` |
 | [`Brainstorm`](plan/brainstorm.ts.md#interface-Brainstorm) | type | ×3 | ×6 |  | `packages/agent-factory/src/plan/brainstorm.ts:274-289` |
 | [`openBrainstorm`](plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×3 | ×5 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:347-350` |
 | [`planView`](plan/plan-views.ts.md#interface-planView) | function | ×3 | ×3 | The plan's agents of `store`, null when it has neither an architect turn nor a scout. | `packages/agent-factory/src/plan/plan-views.ts:16-18` |
-| [`ARCHITECT_PLAN_ENV`](plan/architect.ts.md#interface-ARCHITECT_PLAN_ENV) | constant | ×2 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:36` |
-| [`ArchitectEvent`](plan/architect.ts.md#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:43-47` |
+| [`ArchitectEvent`](plan/architect.ts.md#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:42-46` |
 | [`GraphAgentInput`](plan/brainstorm-graph.ts.md#interface-GraphAgentInput) | type | ×2 | ×3 | An agent's run belongs to its plan (`planName`) or to the wave or task `parentId`. `lastFact`: the time of the last… | `packages/agent-factory/src/plan/brainstorm-graph.ts:38` |
 | [`GraphTaskInput`](plan/brainstorm-graph.ts.md#interface-GraphTaskInput) | type | ×2 | ×2 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
 | [`PlanStanding`](plan/plan-standing.ts.md#interface-PlanStanding) | type | ×2 | ×2 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:30` |
@@ -100,14 +101,14 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`planSpecifications`](plan/plan-store.ts.md#interface-planSpecifications) | function | ×2 | ×2 | The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan… | `packages/agent-factory/src/plan/plan-store.ts:66-71` |
 | [`planStandings`](plan/plan-standing.ts.md#interface-planStandings) | function | ×2 | ×2 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:105-161` |
 | [`planStoreWaves`](plan/plan-standing.ts.md#interface-planStoreWaves) | function | ×2 | ×2 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:37-40` |
-| [`readArchitectLog`](plan/architect.ts.md#interface-readArchitectLog) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:56-59` |
+| [`readArchitectLog`](plan/architect.ts.md#interface-readArchitectLog) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:55-58` |
 | [`requireBrainstorm`](plan/brainstorm.ts.md#interface-requireBrainstorm) | function | ×2 | ×2 | The brainstorm of `repo`, its writes as `origin`'s like `openBrainstorm`'s; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:358-361` |
 | [`startApprovedPlan`](plan/plan-approval.ts.md#interface-startApprovedPlan) | function | ×2 | ×3 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:395-398` |
 | [`syncTarget`](plan/target-sync.ts.md#interface-syncTarget) | function | ×2 | ×2 | Brings every branch of `repo` forked from `target` up to date, recursively: the green target tip into open plan… | `packages/agent-factory/src/plan/target-sync.ts:39-55` |
 | [`waveFeedback`](plan/feedback.ts.md#interface-waveFeedback) | function | ×2 | ×3 | The entries of the wave `wave` of the plan store `plan`, oldest first; none without a plan. | `packages/agent-factory/src/plan/feedback.ts:39-53` |
 | [`waveRetryBase`](plan/plan-store.ts.md#interface-waveRetryBase) | function | ×2 | ×2 | The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync… | `packages/agent-factory/src/plan/plan-store.ts:248-253` |
 | [`workGraph`](plan/work-graph.ts.md#interface-workGraph) | function | ×2 | ×2 | Every plan, then every wave by plan, then every task by wave. | `packages/agent-factory/src/plan/work-graph.ts:159-170` |
-| [`ARCHITECT_DONE_TOOL`](plan/architect.ts.md#interface-ARCHITECT_DONE_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:37` |
+| [`ARCHITECT_DONE_TOOL`](plan/architect.ts.md#interface-ARCHITECT_DONE_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:36` |
 | [`BrainstormRoleName`](plan/brainstorm.ts.md#interface-BrainstormRoleName) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:186` |
 | [`GraphPlanInput`](plan/brainstorm-graph.ts.md#interface-GraphPlanInput) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:33` |
 | [`GraphWaveInput`](plan/brainstorm-graph.ts.md#interface-GraphWaveInput) | type | ×1 | ×1 | `span` null before the wave started. | `packages/agent-factory/src/plan/brainstorm-graph.ts:27` |
@@ -157,6 +158,12 @@ export async function readPlanState(store: string): Promise<PlanState | null>
 
 The kept fold of `store`; null when the store is no plan.
 
+**`ARCHITECT_PLAN_ENV`** · `packages/agent-factory/src/plan/architect.ts:35` · constant · ×3 files · ×4 uses
+
+```ts
+export const ARCHITECT_PLAN_ENV
+```
+
 **`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:274-289` · type · ×3 files · ×6 uses
 
 ```ts
@@ -179,13 +186,7 @@ export async function planView(store: string): Promise<PlanView | null>
 
 The plan's agents of `store`, null when it has neither an architect turn nor a scout.
 
-**`ARCHITECT_PLAN_ENV`** · `packages/agent-factory/src/plan/architect.ts:36` · constant · ×2 files · ×3 uses
-
-```ts
-export const ARCHITECT_PLAN_ENV
-```
-
-**`ArchitectEvent`** · `packages/agent-factory/src/plan/architect.ts:43-47` · type · ×2 files · ×2 uses
+**`ArchitectEvent`** · `packages/agent-factory/src/plan/architect.ts:42-46` · type · ×2 files · ×2 uses
 
 ```ts
 export type ArchitectEvent
@@ -303,7 +304,7 @@ export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, 
 
 The waves of every store the plan records of `look` name, whatever their age or stage, by store.
 
-**`readArchitectLog`** · `packages/agent-factory/src/plan/architect.ts:56-59` · function · ×2 files · ×2 uses
+**`readArchitectLog`** · `packages/agent-factory/src/plan/architect.ts:55-58` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readArchitectLog(store: string): Promise<ArchitectEvent[]>
@@ -361,7 +362,7 @@ export function workGraph(input: WorkGraphInput): WorkGraph
 
 Every plan, then every wave by plan, then every task by wave.
 
-**`ARCHITECT_DONE_TOOL`** · `packages/agent-factory/src/plan/architect.ts:37` · constant · ×1 files · ×3 uses
+**`ARCHITECT_DONE_TOOL`** · `packages/agent-factory/src/plan/architect.ts:36` · constant · ×1 files · ×3 uses
 
 ```ts
 export const ARCHITECT_DONE_TOOL

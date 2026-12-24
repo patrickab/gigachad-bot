@@ -40,8 +40,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`childEnv`](#interface-childEnv) | function | ×3 | ×6 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
-| [`inUserScope`](#interface-inUserScope) | function | ×2 | ×2 | `command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command… | `genai-host/src/tools/childEnv.ts:62-65` |
 | [`canUseUserScope`](#interface-canUseUserScope) | function | ×1 | ×1 | Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager. | `genai-host/src/tools/childEnv.ts:53-55` |
+| [`inBrowserScope`](#interface-inBrowserScope) | function | ×1 | ×1 | An agent-browser `command` in a user scope as `inUserScope`, limited to 2 cores in the browser slice. | `genai-host/src/tools/childEnv.ts:75-78` |
+| [`inUserScope`](#interface-inUserScope) | function | ×1 | ×1 | `command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command… | `genai-host/src/tools/childEnv.ts:62-65` |
 
 <a id="interface-childEnv"></a>
 
@@ -53,18 +54,6 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
-<a id="interface-inUserScope"></a>
-
-**`inUserScope`** · `genai-host/src/tools/childEnv.ts:62-65` · function · ×2 files · ×2 uses
-
-```ts
-export function inUserScope(command: string[], env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): string[]
-```
-
-`command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command
-as it is where none can be had (`canUseUserScope`), as `systemd-run` would fail there instead of running it; genai-host
-then ends what it started at its own shutdown (server.ts).
-
 <a id="interface-canUseUserScope"></a>
 
 **`canUseUserScope`** · `genai-host/src/tools/childEnv.ts:53-55` · function · ×1 files · ×1 uses
@@ -74,3 +63,25 @@ export function canUseUserScope(env: NodeJS.ProcessEnv = process.env, systemdRun
 ```
 
 Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager.
+
+<a id="interface-inBrowserScope"></a>
+
+**`inBrowserScope`** · `genai-host/src/tools/childEnv.ts:75-78` · function · ×1 files · ×1 uses
+
+```ts
+export function inBrowserScope(command: string[], env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): string[]
+```
+
+An agent-browser `command` in a user scope as `inUserScope`, limited to 2 cores in the browser slice.
+
+<a id="interface-inUserScope"></a>
+
+**`inUserScope`** · `genai-host/src/tools/childEnv.ts:62-65` · function · ×1 files · ×1 uses
+
+```ts
+export function inUserScope(command: string[], env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): string[]
+```
+
+`command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command
+as it is where none can be had (`canUseUserScope`), as `systemd-run` would fail there instead of running it; genai-host
+then ends what it started at its own shutdown (server.ts).

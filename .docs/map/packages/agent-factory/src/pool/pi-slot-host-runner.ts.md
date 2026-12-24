@@ -47,4 +47,5 @@ Facts:
 - [`packages/agent-factory/src/base/session-move.ts`](../base/session-move.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
+- [`packages/agent-factory/src/pool/agent-usage.ts`](agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](pi-slot-host.ts.md)

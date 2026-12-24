@@ -219,6 +219,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── base/                             Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts.
 │   │   │   │   ├── card.ts                       Defines the card: the one data shape in which every factory event is shown to people and clients.
 │   │   │   │   ├── config.ts                     Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to.
+│   │   │   │   ├── control-group.ts              The one reader of control groups (cgroup v2) and pressure files, and the one home of the factory's slice names.
 │   │   │   │   ├── decision-ask.ts               Defines how an agent asks its supervisor for a decision: the fields, their validation and the plain-text form.
 │   │   │   │   ├── dependency-checkouts.ts       Gives a wave's worktrees read-only checkouts of the other repositories its plan depends on.
 │   │   │   │   ├── draft.ts                      Drafts a first factory.yaml for a repository from the shipped template.
@@ -227,6 +228,9 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── git.ts                        The factory's git layer: reads branches, diffs and task state, snapshots work and removes worktrees.
 │   │   │   │   ├── job.ts                        The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end.
 │   │   │   │   ├── lock.ts                       Pid locks of the factory's background runners and the one way such a runner is started.
+│   │   │   │   ├── machine-sampler-runner.ts     The machine sampler's process: `bun machine-sampler-runner.ts <SamplerWatch as JSON>`, started by `startMachineSampler`…
+│   │   │   │   ├── machine-sampler.ts            The machine sampler: what one reading of the machine holds, the sample two successive readings make, and the start of…
+│   │   │   │   ├── machine-usage.ts              `runMeasured`, the one way to run a heavy command: the result of `runCommand`, and one `command` fact of what it cost.
 │   │   │   │   ├── models.ts                     Keeps the user's list of models the factory may use, and the /factory models command that edits it.
 │   │   │   │   ├── release-call.ts               The one step into the CLI of a factory root (contract release-starts): a fresh process with that root's code.
 │   │   │   │   ├── release-users.ts              Marks of the processes that loaded the plugin from a release: a Pi session does not name the release in its command…
@@ -289,22 +293,28 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── target-sync.ts                Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
 │   │   │   │   └── work-graph.ts                 The work graph of a brainstorm (contract work-graph): its plans, their waves and those waves' tasks as nodes with one…
 │   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
+│   │   │   │   ├── agent-usage.ts                Measures one agent launch: its `agent_usage` readings and the marker by which the machine sampler counts it.
 │   │   │   │   ├── app-claims.ts                 Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool.
+│   │   │   │   ├── borrowed-folder.ts            A prepared folder (dependencies installed as for a coder) borrowed for one call, for the reading roles, whose own…
+│   │   │   │   ├── core-budget.ts                The machine's one budget of cores for heavy commands (contract core-budget): a command waits until its cores are free,…
+│   │   │   │   ├── core-sizes.ts                 How many cores a check or a probe books (contract core-budget, "Sizes"): what recent runs on this machine used.
 │   │   │   │   ├── pi-slot-host-runner.ts        Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it.
 │   │   │   │   ├── pi-slot-host.ts               Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles.
 │   │   │   │   ├── pi-slots-folder.ts            Creates, resets and removes the reusable git worktrees agents work in, with or without installed dependencies.
 │   │   │   │   ├── pi-slots.ts                   Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict.
 │   │   │   │   ├── pool.ts                       The shared queue with numbered slots by which separate factory processes take turns on limited resources.
-│   │   │   │   └── test-slots.ts                 Limits how many test and gate runs execute at once on the machine, across every repository the factory serves.
+│   │   │   │   └── reading-folders.ts            The pool of reading folders: where the roles that only read work (orchestrator, architect, scout, reviewer, committer),…
 │   │   │   ├── release.ts                        Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
 │   │   │   ├── scenarios/                        Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked.
 │   │   │   │   └── scenario-kit.ts               Test kit that runs the whole factory end to end in a temporary folder, with only the language model faked.
 │   │   │   ├── stats/                            Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports.
 │   │   │   │   ├── cold-resumes.ts               Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost.
 │   │   │   │   ├── insights-errors.ts            Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents.
+│   │   │   │   ├── insights-machine.ts           The `machine` section of the `insights` answer: per machine what commands and agents used and how long work was stalled…
 │   │   │   │   ├── insights-roles.ts             Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting.
 │   │   │   │   ├── insights-runtime.ts           Splits each wave's elapsed time into what it was spent on: agents, queues, checks, reviews, answers and landing.
 │   │   │   │   ├── insights-specs.ts             Compares what each specification asked for with what building it took: waves, tasks, rounds, cost and duration.
+│   │   │   │   ├── insights-task-times.ts        The `taskTimes` section of the `insights` answer: where each task's time went, its rounds and its discarded work.
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
 │   │   │   │   ├── plan-report.ts                Builds a plan's report: cost, time, reviews, failures, machine use and a closing summary per wave and task.
 │   │   │   │   └── tool-failures.ts              Records every failed tool call of the factory's agents and the supervisor, and reads those logs back.

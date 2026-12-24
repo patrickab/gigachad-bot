@@ -58,6 +58,7 @@ Facts:
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
+- [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
@@ -99,8 +100,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×41 | ×192 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
-| [`primaryCheckout`](#interface-primaryCheckout) | function | ×11 | ×17 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:94-97` |
+| [`git`](#interface-git) | function | ×42 | ×195 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
+| [`primaryCheckout`](#interface-primaryCheckout) | function | ×12 | ×19 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:94-97` |
 | [`isAncestor`](#interface-isAncestor) | function | ×9 | ×14 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:157-161` |
 | [`nulList`](#interface-nulList) | function | ×8 | ×14 |  | `packages/agent-factory/src/base/git.ts:52-54` |
 | [`mergeTrees`](#interface-mergeTrees) | function | ×7 | ×10 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base`: the tree and the conflicting paths. | `packages/agent-factory/src/base/git.ts:84-89` |
@@ -137,7 +138,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×41 files · ×192 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×42 files · ×195 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -147,7 +148,7 @@ Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when
 
 <a id="interface-primaryCheckout"></a>
 
-**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:94-97` · function · ×11 files · ×17 uses
+**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:94-97` · function · ×12 files · ×19 uses
 
 ```ts
 export async function primaryCheckout(exec: Exec, cwd: string): Promise<{ primary: string; gitDir: string }>

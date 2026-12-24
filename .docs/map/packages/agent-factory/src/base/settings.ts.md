@@ -63,6 +63,7 @@ Facts:
 - [`packages/agent-factory/src/base/config.ts`](config.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](engine.ts.md)
+- [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
 - [`packages/agent-factory/src/base/models.ts`](models.ts.md)
 - [`packages/agent-factory/src/base/release-call.ts`](release-call.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
@@ -76,10 +77,12 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
+- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
+- [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/pool/test-slots.ts`](../pool/test-slots.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
@@ -112,7 +115,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×31 | ×38 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
+| [`factoryHome`](#interface-factoryHome) | function | ×34 | ×42 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
 | [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:375-386` |
 | [`loadSettings`](#interface-loadSettings) | function | ×10 | ×10 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/settings.ts:367-369` |
 | [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:390-396` |
@@ -154,7 +157,7 @@ Facts:
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×31 files · ×38 uses
+**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×34 files · ×42 uses
 
 ```ts
 export function factoryHome(): string

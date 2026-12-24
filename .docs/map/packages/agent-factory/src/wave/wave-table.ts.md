@@ -55,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`computeWaveTable`](#interface-computeWaveTable) | function | ×2 | ×2 | The table of the wave as `look` shows it, computed now. | `packages/agent-factory/src/wave/wave-table.ts:52-81` |
-| [`waveTable`](#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:35-38` |
+| [`computeWaveTable`](#interface-computeWaveTable) | function | ×2 | ×2 | The table of the wave as `look` shows it, computed now. | `packages/agent-factory/src/wave/wave-table.ts:54-84` |
+| [`waveTable`](#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:36-39` |
 
 <a id="interface-computeWaveTable"></a>
 
-**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:52-81` · function · ×2 files · ×2 uses
+**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:54-84` · function · ×2 files · ×2 uses
 
 ```ts
 export async function computeWaveTable(look: WaveLook): Promise<WaveTable>
@@ -70,7 +70,7 @@ The table of the wave as `look` shows it, computed now.
 
 <a id="interface-waveTable"></a>
 
-**`waveTable`** · `packages/agent-factory/src/wave/wave-table.ts:35-38` · function · ×1 files · ×1 uses
+**`waveTable`** · `packages/agent-factory/src/wave/wave-table.ts:36-39` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveTable(waveId: string): Promise<WaveTable>

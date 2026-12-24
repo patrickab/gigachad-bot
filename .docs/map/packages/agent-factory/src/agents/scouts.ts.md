@@ -60,6 +60,7 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
 - [`packages/agent-factory/src/agents/prompts.ts`](prompts.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
+- [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
@@ -81,9 +82,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ScoutView`](#interface-ScoutView) | interface | ×7 | ×19 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:89-104` |
+| [`SCOUT_ID_ENV`](#interface-SCOUT_ID_ENV) | constant | ×4 | ×5 | Set on a scout's runner and child: a scout starts no scout. | `packages/agent-factory/src/agents/scouts.ts:50` |
 | [`SCOUT_COMMIT_ENV`](#interface-SCOUT_COMMIT_ENV) | constant | ×3 | ×3 |  | `packages/agent-factory/src/agents/scouts.ts:54` |
 | [`SCOUT_DIR_ENV`](#interface-SCOUT_DIR_ENV) | constant | ×3 | ×3 | The scout child's environment: its directory, its map's store and the commit it stamps facts with. | `packages/agent-factory/src/agents/scouts.ts:52` |
-| [`SCOUT_ID_ENV`](#interface-SCOUT_ID_ENV) | constant | ×3 | ×4 | Set on a scout's runner and child: a scout starts no scout. | `packages/agent-factory/src/agents/scouts.ts:50` |
 | [`SCOUT_MAP_STORE_ENV`](#interface-SCOUT_MAP_STORE_ENV) | constant | ×3 | ×4 |  | `packages/agent-factory/src/agents/scouts.ts:53` |
 | [`cancelScouts`](#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave). | `packages/agent-factory/src/agents/scouts.ts:330-332` |
 | [`readScout`](#interface-readScout) | function | ×2 | ×4 |  | `packages/agent-factory/src/agents/scouts.ts:236-240` |
@@ -129,6 +130,16 @@ export interface ScoutView extends Omit<ScoutDeclaration, "cwd">
 
 A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone.
 
+<a id="interface-SCOUT_ID_ENV"></a>
+
+**`SCOUT_ID_ENV`** · `packages/agent-factory/src/agents/scouts.ts:50` · constant · ×4 files · ×5 uses
+
+```ts
+export const SCOUT_ID_ENV
+```
+
+Set on a scout's runner and child: a scout starts no scout.
+
 <a id="interface-SCOUT_COMMIT_ENV"></a>
 
 **`SCOUT_COMMIT_ENV`** · `packages/agent-factory/src/agents/scouts.ts:54` · constant · ×3 files · ×3 uses
@@ -146,16 +157,6 @@ export const SCOUT_DIR_ENV
 ```
 
 The scout child's environment: its directory, its map's store and the commit it stamps facts with.
-
-<a id="interface-SCOUT_ID_ENV"></a>
-
-**`SCOUT_ID_ENV`** · `packages/agent-factory/src/agents/scouts.ts:50` · constant · ×3 files · ×4 uses
-
-```ts
-export const SCOUT_ID_ENV
-```
-
-Set on a scout's runner and child: a scout starts no scout.
 
 <a id="interface-SCOUT_MAP_STORE_ENV"></a>
 

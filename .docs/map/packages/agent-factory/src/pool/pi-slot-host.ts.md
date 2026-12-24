@@ -66,16 +66,16 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PiEvent`](#interface-PiEvent) | type | ×10 | ×30 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:40` |
 | [`Assignment`](#interface-Assignment) | interface | ×3 | ×6 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:28-37` |
-| [`isAssistantEnd`](#interface-isAssistantEnd) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:361` |
+| [`isAssistantEnd`](#interface-isAssistantEnd) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:362` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` |
 | [`RunEnd`](#interface-RunEnd) | interface | ×2 | ×6 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:42-45` |
-| [`SlotWait`](#interface-SlotWait) | interface | ×2 | ×2 | When a launch asked for its pi-slot and when it got it, ISO. | `packages/agent-factory/src/pool/pi-slot-host.ts:322-325` |
-| [`recordLaunch`](#interface-recordLaunch) | function | ×2 | ×2 | Records the `launch` fact of `assignment` (awaited: call it before `startAgent`) and the slot wait before it; the… | `packages/agent-factory/src/pool/pi-slot-host.ts:367-401` |
+| [`SlotWait`](#interface-SlotWait) | interface | ×2 | ×3 | When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role. | `packages/agent-factory/src/pool/pi-slot-host.ts:322-326` |
+| [`recordLaunch`](#interface-recordLaunch) | function | ×2 | ×2 | Records the `launch` fact of `assignment` (awaited: call it before `startAgent`) and the slot wait before it; the… | `packages/agent-factory/src/pool/pi-slot-host.ts:368-402` |
 | [`startAgent`](#interface-startAgent) | function | ×2 | ×2 | Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed. | `packages/agent-factory/src/pool/pi-slot-host.ts:138-148` |
 | [`CallerLine`](#interface-CallerLine) | type | ×1 | ×2 | What the caller sends the host. | `packages/agent-factory/src/pool/pi-slot-host.ts:63-68` |
 | [`HostLine`](#interface-HostLine) | type | ×1 | ×1 | What the host sends the caller; `handled` counts the assignment and the messages the host took so far. | `packages/agent-factory/src/pool/pi-slot-host.ts:71-76` |
-| [`LaunchRecord`](#interface-LaunchRecord) | interface | ×1 | ×2 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/pool/pi-slot-host.ts:328-331` |
-| [`RATE_LIMIT_PATTERN`](#interface-RATE_LIMIT_PATTERN) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:335` |
+| [`LaunchRecord`](#interface-LaunchRecord) | interface | ×1 | ×2 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/pool/pi-slot-host.ts:329-332` |
+| [`RATE_LIMIT_PATTERN`](#interface-RATE_LIMIT_PATTERN) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:336` |
 | [`codeStamp`](#interface-codeStamp) | function | ×1 | ×1 | The code a host runs: `pi` on PATH, the factory's release and every factory extension source. | `packages/agent-factory/src/pool/pi-slot-host.ts:122-127` |
 | [`hostPaths`](#interface-hostPaths) | function | ×1 | ×1 | The files of a slot's host, all in its own folder `dirname(hostLock)`. | `packages/agent-factory/src/pool/pi-slot-host.ts:94-104` |
 | [`readLines`](#interface-readLines) | function | ×1 | ×1 | Hands each line of `socket` to `take`; a connection error only ends the lines, its `close` follows. | `packages/agent-factory/src/pool/pi-slot-host.ts:171-177` |
@@ -103,7 +103,7 @@ export interface Assignment
 
 <a id="interface-isAssistantEnd"></a>
 
-**`isAssistantEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:361` · constant · ×3 files · ×3 uses
+**`isAssistantEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:362` · constant · ×3 files · ×3 uses
 
 ```ts
 export const isAssistantEnd
@@ -127,17 +127,17 @@ export interface RunEnd
 
 <a id="interface-SlotWait"></a>
 
-**`SlotWait`** · `packages/agent-factory/src/pool/pi-slot-host.ts:322-325` · interface · ×2 files · ×2 uses
+**`SlotWait`** · `packages/agent-factory/src/pool/pi-slot-host.ts:322-326` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface SlotWait
 ```
 
-When a launch asked for its pi-slot and when it got it, ISO.
+When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role.
 
 <a id="interface-recordLaunch"></a>
 
-**`recordLaunch`** · `packages/agent-factory/src/pool/pi-slot-host.ts:367-401` · function · ×2 files · ×2 uses
+**`recordLaunch`** · `packages/agent-factory/src/pool/pi-slot-host.ts:368-402` · function · ×2 files · ×2 uses
 
 ```ts
 export async function recordLaunch(subject: LaunchSubject, assignment: Assignment, parts: PromptPartInput[], slotWait: SlotWait | null): Promise<LaunchRecord>
@@ -178,7 +178,7 @@ What the host sends the caller; `handled` counts the assignment and the messages
 
 <a id="interface-LaunchRecord"></a>
 
-**`LaunchRecord`** · `packages/agent-factory/src/pool/pi-slot-host.ts:328-331` · interface · ×1 files · ×2 uses
+**`LaunchRecord`** · `packages/agent-factory/src/pool/pi-slot-host.ts:329-332` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface LaunchRecord
@@ -188,7 +188,7 @@ A recorded launch: give it every event of the agent, then its exit.
 
 <a id="interface-RATE_LIMIT_PATTERN"></a>
 
-**`RATE_LIMIT_PATTERN`** · `packages/agent-factory/src/pool/pi-slot-host.ts:335` · constant · ×1 files · ×1 uses
+**`RATE_LIMIT_PATTERN`** · `packages/agent-factory/src/pool/pi-slot-host.ts:336` · constant · ×1 files · ×1 uses
 
 ```ts
 export const RATE_LIMIT_PATTERN

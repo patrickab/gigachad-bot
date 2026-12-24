@@ -63,20 +63,20 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`choice`](#interface-choice) | function | ×3 | ×29 |  | `packages/agent-factory/src/wave/wave-process.ts:55-57` |
-| [`log`](#interface-log) | function | ×3 | ×28 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
-| [`runner`](#interface-runner) | constant | ×3 | ×22 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
+| [`log`](#interface-log) | function | ×3 | ×29 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
+| [`runner`](#interface-runner) | constant | ×3 | ×23 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:31` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×6 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:53` |
 | [`Next`](#interface-Next) | type | ×2 | ×5 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:27` |
 | [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:152-154` |
 | [`moveStage`](#interface-moveStage) | function | ×2 | ×6 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:70-90` |
-| [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×3 | Releases the held review folder, its HEAD detached so the branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:130-134` |
+| [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×4 | Releases the held review folder, its HEAD detached so the branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:130-134` |
 | [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:183-187` |
 | [`targetConfig`](#interface-targetConfig) | function | ×2 | ×3 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:110-113` |
 | [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×3 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:50` |
 | [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:24` |
 | [`StageChoice`](#interface-StageChoice) | type | ×1 | ×1 | A stage change: where to, why, and the events that go before its `stage` event. | `packages/agent-factory/src/wave/wave-process.ts:44` |
-| [`holdReviewSlot`](#interface-holdReviewSlot) | function | ×1 | ×2 | The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the… | `packages/agent-factory/src/wave/wave-process.ts:120-127` |
+| [`holdReviewSlot`](#interface-holdReviewSlot) | function | ×1 | ×3 | The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the… | `packages/agent-factory/src/wave/wave-process.ts:120-127` |
 | [`reviewJob`](#interface-reviewJob) | constant | ×1 | ×1 | The background job of the review of the task `taskId`. | `packages/agent-factory/src/wave/wave-process.ts:147` |
 | [`runInBackground`](#interface-runInBackground) | function | ×1 | ×2 | Runs `job` in the background unless the job `kind` runs or the runner stops. A job that answers true changed what the… | `packages/agent-factory/src/wave/wave-process.ts:161-175` |
 | [`settleJobs`](#interface-settleJobs) | function | ×1 | ×1 | Waits for the running background jobs: a stopping runner ends only after them, no pi-slot lease outlives it. | `packages/agent-factory/src/wave/wave-process.ts:178-180` |
@@ -94,7 +94,7 @@ export function choice(to: WaveStage, reason: WaveReason | null, detail: string 
 
 <a id="interface-log"></a>
 
-**`log`** · `packages/agent-factory/src/wave/wave-process.ts:39-41` · function · ×3 files · ×28 uses
+**`log`** · `packages/agent-factory/src/wave/wave-process.ts:39-41` · function · ×3 files · ×29 uses
 
 ```ts
 export function log(id: string, text: string): void
@@ -102,7 +102,7 @@ export function log(id: string, text: string): void
 
 <a id="interface-runner"></a>
 
-**`runner`** · `packages/agent-factory/src/wave/wave-process.ts:29` · constant · ×3 files · ×22 uses
+**`runner`** · `packages/agent-factory/src/wave/wave-process.ts:29` · constant · ×3 files · ×23 uses
 
 ```ts
 export const runner
@@ -163,7 +163,7 @@ chooser, the wave left `from`, the runner stops). Its two rules:
 
 <a id="interface-releaseReviewSlot"></a>
 
-**`releaseReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:130-134` · function · ×2 files · ×3 uses
+**`releaseReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:130-134` · function · ×2 files · ×4 uses
 
 ```ts
 export async function releaseReviewSlot(): Promise<void>
@@ -224,14 +224,14 @@ A stage change: where to, why, and the events that go before its `stage` event.
 
 <a id="interface-holdReviewSlot"></a>
 
-**`holdReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:120-127` · function · ×1 files · ×2 uses
+**`holdReviewSlot`** · `packages/agent-factory/src/wave/wave-process.ts:120-127` · function · ×1 files · ×3 uses
 
 ```ts
 export async function holdReviewSlot(fold: WaveFold): Promise<PiSlot | null>
 ```
 
 The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the
-runner stops while queued. A rebase a dead run left in progress is aborted. No agent runs in it. Its gates see the
+runner stops or the step is cancelled while queued. A rebase a dead run left in progress is aborted. No agent runs in it. Its gates see the
 wave's cross-repository dependencies.
 
 <a id="interface-reviewJob"></a>

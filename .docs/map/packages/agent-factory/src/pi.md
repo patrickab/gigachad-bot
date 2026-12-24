@@ -91,9 +91,11 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | [`ASSIGNMENT_ENV`](pi/agent-values.ts.md#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:18` |
 | [`AgentTool`](pi/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×3 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:71-79` |
 | [`SUPERVISOR_AGENT_TOOLS`](pi/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:574` |
-| [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:26-49` |
+| [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:26-50` |
 | [`AgentToolResult`](pi/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:68` |
 | [`OrchestrationDoneParams`](pi/reviewer-tool.ts.md#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:91` |
+| [`REVIEW_WAVE_ENV`](pi/agent-values.ts.md#interface-REVIEW_WAVE_ENV) | constant | ×1 | ×1 | A wave reviewer's wave, task and plan store (`reviewer-tool.ts`). | `packages/agent-factory/src/pi/agent-values.ts:21` |
+| [`agentValues`](pi/agent-values.ts.md#interface-agentValues) | function | ×1 | ×1 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:90-94` |
 | [`isToolOfRole`](pi/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:577-581` |
 | [`recordArchitecture`](pi/reviewer-tool.ts.md#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` |
 | [`recordOrchestration`](pi/reviewer-tool.ts.md#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` |
@@ -130,7 +132,7 @@ export interface AgentTool
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
 ```
 
-**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:26-49` · constant · ×1 files · ×1 uses
+**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:26-50` · constant · ×1 files · ×1 uses
 
 ```ts
 export const AGENT_VALUE_NAMES: readonly string[]
@@ -149,6 +151,22 @@ export type AgentToolResult
 ```ts
 export type OrchestrationDoneParams
 ```
+
+**`REVIEW_WAVE_ENV`** · `packages/agent-factory/src/pi/agent-values.ts:21` · constant · ×1 files · ×1 uses
+
+```ts
+export const REVIEW_WAVE_ENV
+```
+
+A wave reviewer's wave, task and plan store (`reviewer-tool.ts`).
+
+**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:90-94` · function · ×1 files · ×1 uses
+
+```ts
+export function agentValues(): Record<string, string>
+```
+
+Every current value, for the environment of a child process.
 
 **`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:577-581` · function · ×1 files · ×1 uses
 

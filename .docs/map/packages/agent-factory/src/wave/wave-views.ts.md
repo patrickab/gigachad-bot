@@ -39,8 +39,8 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/pool/test-slots.ts`](../pool/test-slots.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
@@ -89,7 +89,7 @@ Facts:
 | [`lookWave`](#interface-lookWave) | function | ×18 | ×27 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:166-226` |
 | [`waveTaskViews`](#interface-waveTaskViews) | function | ×9 | ×12 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:68-91` |
 | [`taskView`](#interface-taskView) | function | ×8 | ×18 |  | `packages/agent-factory/src/wave/wave-views.ts:42-44` |
-| [`WaveLook`](#interface-WaveLook) | type | ×6 | ×10 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:130` |
+| [`WaveLook`](#interface-WaveLook) | type | ×7 | ×14 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:130` |
 | [`taskWave`](#interface-taskWave) | function | ×3 | ×4 | What the task's view reads of its wave (`TaskWave`): null outside one, `removed` when its wave is gone. `known`: the… | `packages/agent-factory/src/wave/wave-views.ts:30-40` |
 | [`byStarted`](#interface-byStarted) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/wave-views.ts:158-160` |
 | [`scoutAgentRow`](#interface-scoutAgentRow) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-views.ts:317-323` |
@@ -139,7 +139,7 @@ export async function taskView(record: TaskRecord): Promise<TaskView>
 
 <a id="interface-WaveLook"></a>
 
-**`WaveLook`** · `packages/agent-factory/src/wave/wave-views.ts:130` · type · ×6 files · ×10 uses
+**`WaveLook`** · `packages/agent-factory/src/wave/wave-views.ts:130` · type · ×7 files · ×14 uses
 
 ```ts
 export type WaveLook

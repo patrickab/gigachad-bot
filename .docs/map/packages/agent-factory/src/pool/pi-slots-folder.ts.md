@@ -50,7 +50,9 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
+- [`packages/agent-factory/src/pool/borrowed-folder.ts`](borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](pi-slots.ts.md)
+- [`packages/agent-factory/src/pool/reading-folders.ts`](reading-folders.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
 - [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](../wave/review-preview.ts.md)
@@ -61,15 +63,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SlotDependencies`](#interface-SlotDependencies) | type | ×4 | ×10 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:30` |
-| [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:64-71` |
-| [`SlotCheckout`](#interface-SlotCheckout) | type | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:28` |
-| [`prepareSlotFolder`](#interface-prepareSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:46-61` |
-| [`removeSlotFolder`](#interface-removeSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:73-79` |
+| [`SlotDependencies`](#interface-SlotDependencies) | type | ×7 | ×13 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:32` |
+| [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:84-91` |
+| [`SlotCheckout`](#interface-SlotCheckout) | type | ×1 | ×3 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:30` |
+| [`prepareBareFolder`](#interface-prepareBareFolder) | function | ×1 | ×1 | `prepareSlotFolder` for a folder that is only read: the checkout and the dependency links, nothing installed. | `packages/agent-factory/src/pool/pi-slots-folder.ts:59-62` |
+| [`prepareSlotFolder`](#interface-prepareSlotFolder) | function | ×1 | ×2 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:50-56` |
+| [`removeSlotFolder`](#interface-removeSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:93-99` |
 
 <a id="interface-SlotDependencies"></a>
 
-**`SlotDependencies`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:30` · type · ×4 files · ×10 uses
+**`SlotDependencies`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:32` · type · ×7 files · ×13 uses
 
 ```ts
 export type SlotDependencies
@@ -79,7 +82,7 @@ The cross-repository dependencies a slot folder links, as shared checkouts of th
 
 <a id="interface-refreshSlotPackages"></a>
 
-**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:64-71` · function · ×3 files · ×5 uses
+**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:84-91` · function · ×3 files · ×5 uses
 
 ```ts
 export async function refreshSlotPackages(dir: string): Promise<string[]>
@@ -89,15 +92,25 @@ Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from 
 
 <a id="interface-SlotCheckout"></a>
 
-**`SlotCheckout`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:28` · type · ×2 files · ×4 uses
+**`SlotCheckout`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:30` · type · ×1 files · ×3 uses
 
 ```ts
 export type SlotCheckout
 ```
 
+<a id="interface-prepareBareFolder"></a>
+
+**`prepareBareFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:59-62` · function · ×1 files · ×1 uses
+
+```ts
+export async function prepareBareFolder(repo: string, dir: string, checkout: SlotCheckout, dependencies?: SlotDependencies): Promise<void>
+```
+
+`prepareSlotFolder` for a folder that is only read: the checkout and the dependency links, nothing installed.
+
 <a id="interface-prepareSlotFolder"></a>
 
-**`prepareSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:46-61` · function · ×1 files · ×1 uses
+**`prepareSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:50-56` · function · ×1 files · ×2 uses
 
 ```ts
 export async function prepareSlotFolder(repo: string, dir: string, checkout: SlotCheckout, dependencies?: SlotDependencies): Promise<void>
@@ -105,7 +118,7 @@ export async function prepareSlotFolder(repo: string, dir: string, checkout: Slo
 
 <a id="interface-removeSlotFolder"></a>
 
-**`removeSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:73-79` · function · ×1 files · ×1 uses
+**`removeSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:93-99` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeSlotFolder(repo: string, dir: string): Promise<void>

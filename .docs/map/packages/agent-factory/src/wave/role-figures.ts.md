@@ -32,6 +32,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/agents/wave-flow.ts`](../agents/wave-flow.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
@@ -47,14 +48,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`coderFigures`](#interface-coderFigures) | function | ×1 | ×1 | A coder's (or documenter's) lines changed by its merged commit and its rounds after the first. | `packages/agent-factory/src/wave/role-figures.ts:29-36` |
-| [`orchestratorFigures`](#interface-orchestratorFigures) | function | ×1 | ×1 | The orchestrator's tasks cut by its `waves.add` calls, their longest `after` chain and its relay turns by outcome. | `packages/agent-factory/src/wave/role-figures.ts:39-45` |
-| [`reviewerFigures`](#interface-reviewerFigures) | function | ×1 | ×1 | The reviewer's findings, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees. | `packages/agent-factory/src/wave/role-figures.ts:63-74` |
-| [`scoutFigures`](#interface-scoutFigures) | function | ×1 | ×1 | A scout's tokens for its one report; null without a report or a known usage. | `packages/agent-factory/src/wave/role-figures.ts:98-101` |
+| [`coderFigures`](#interface-coderFigures) | function | ×1 | ×1 | A coder's (or documenter's) lines changed by its merged commit and its rounds after the first. | `packages/agent-factory/src/wave/role-figures.ts:30-37` |
+| [`orchestratorFigures`](#interface-orchestratorFigures) | function | ×1 | ×1 | The orchestrator's tasks cut by its `waves.add` calls, their longest `after` chain and its relay turns by outcome. | `packages/agent-factory/src/wave/role-figures.ts:51-57` |
+| [`reviewMs`](#interface-reviewMs) | function | ×1 | ×1 | The ms from each `reviewing` span's start to the first of its task's `verdicts` (reviews and passes) after it, else to… | `packages/agent-factory/src/wave/role-figures.ts:40-48` |
+| [`reviewerFigures`](#interface-reviewerFigures) | function | ×1 | ×1 | The reviewer's findings, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees. | `packages/agent-factory/src/wave/role-figures.ts:75-86` |
+| [`scoutFigures`](#interface-scoutFigures) | function | ×1 | ×1 | A scout's tokens for its one report; null without a report or a known usage. | `packages/agent-factory/src/wave/role-figures.ts:110-113` |
 
 <a id="interface-coderFigures"></a>
 
-**`coderFigures`** · `packages/agent-factory/src/wave/role-figures.ts:29-36` · function · ×1 files · ×1 uses
+**`coderFigures`** · `packages/agent-factory/src/wave/role-figures.ts:30-37` · function · ×1 files · ×1 uses
 
 ```ts
 export async function coderFigures(task: Pick<TaskView, "repo" | "merged" | "rounds">): Promise<Pick<CoderFigures, "linesChanged" | "rounds">>
@@ -64,7 +66,7 @@ A coder's (or documenter's) lines changed by its merged commit and its rounds af
 
 <a id="interface-orchestratorFigures"></a>
 
-**`orchestratorFigures`** · `packages/agent-factory/src/wave/role-figures.ts:39-45` · function · ×1 files · ×1 uses
+**`orchestratorFigures`** · `packages/agent-factory/src/wave/role-figures.ts:51-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function orchestratorFigures(wave: Pick<WaveFile, "fold" | "events">, turns: WaveOrchestrator["turns"]): Pick<OrchestratorFigures, "tasksCut" | "longestChain" | "relays">
@@ -72,9 +74,19 @@ export function orchestratorFigures(wave: Pick<WaveFile, "fold" | "events">, tur
 
 The orchestrator's tasks cut by its `waves.add` calls, their longest `after` chain and its relay turns by outcome.
 
+<a id="interface-reviewMs"></a>
+
+**`reviewMs`** · `packages/agent-factory/src/wave/role-figures.ts:40-48` · function · ×1 files · ×1 uses
+
+```ts
+export function reviewMs(states: FlowTask["states"], verdicts: readonly { at: string }[]): number
+```
+
+The ms from each `reviewing` span's start to the first of its task's `verdicts` (reviews and passes) after it, else to the span's end.
+
 <a id="interface-reviewerFigures"></a>
 
-**`reviewerFigures`** · `packages/agent-factory/src/wave/role-figures.ts:63-74` · function · ×1 files · ×1 uses
+**`reviewerFigures`** · `packages/agent-factory/src/wave/role-figures.ts:75-86` · function · ×1 files · ×1 uses
 
 ```ts
 export async function reviewerFigures(repo: string, fold: Pick<WaveFold, "reviews" | "taskReviews">): Promise<ReviewerFigures>
@@ -84,7 +96,7 @@ The reviewer's findings, verdicts and tokens over the wave's task and wave revie
 
 <a id="interface-scoutFigures"></a>
 
-**`scoutFigures`** · `packages/agent-factory/src/wave/role-figures.ts:98-101` · function · ×1 files · ×1 uses
+**`scoutFigures`** · `packages/agent-factory/src/wave/role-figures.ts:110-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function scoutFigures(scout: Pick<ScoutView, "report" | "usage">): ScoutFigures
