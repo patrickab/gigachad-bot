@@ -2,10 +2,11 @@
 
 Smooths streamed reply text, so it appears at a steady pace instead of in bursts.
 
-Chunks from the model arrive unevenly. This buffer releases them a few characters per frame, trailing the stream by about 200 ms, at a speed that follows how fast text arrives.
+Chunks from the model arrive unevenly. This buffer releases them a few characters per frame, trailing the stream by about 200 ms, at a speed that follows how fast text arrives. Text that is slow to draw is released less often in larger pieces, so the page stays responsive.
 
 Consumes:
 - Text chunks as they arrive, and a frame scheduler
+- A receiver whose drawing is committed by a microtask queued during the emit, as React does: only that much is measured as drawing time
 
 Provides:
 - Text in order at a steady rate
@@ -14,13 +15,15 @@ Provides:
 
 Invariants:
 - Text is never cut inside a surrogate pair
+- A paced emit follows the previous emit after at least 12 ms and at least twice the time that one took to draw, also during the final drain; only flush ignores this
 
 State:
-- Queue and speed estimate per pacer
+- Queue, speed estimate, and time and drawing cost of the last emit per pacer
 
 Facts:
 - Browsers stop frames in hidden or unfocused windows, so a timer takes over after 100 ms
-- Emits are at least 12 ms apart, which spares fast displays needless renders
+- The 12 ms minimum spares fast displays needless renders
+- The time one emit may account for is capped at 100 ms, or at the drawing gap when that is longer: a fixed cap would let the text fall behind when drawing is slow
 - Time comes from `performance.now()`, because the frame argument has another origin in some environments
 
 ## Directory

@@ -12,11 +12,11 @@ Consumes:
 Provides:
 - Opening a file at a line from anywhere under the provider
 - One owner at a time: a new owner closes the previous one through its close callback
-- Pinned tabs that stay mounted while another tab shows
+- Pinned tabs that stay mounted while another tab shows, and whether a given one shows in the open panel, so its content can rest while hidden
 - The user-facing messages for files that cannot be loaded
 
 Invariants:
-- Panel slot, toggle, panels and the open-file hook need the provider above them, else they throw
+- Panel slot, toggle, panels and the panel's hooks need the provider above them, else they throw
 - Collapsing only hides: the slot stays mounted, so Neovim keeps running
 - A text file joins the shown file's session only when Neovim is on and both are text; any other open starts a new view
 
@@ -25,6 +25,7 @@ State:
 - The dragged width is stored on the device as a share of the width shared with the main surface; an owner that asked for its own width does not change it
 
 Facts:
+- Whether a pinned tab shows says nothing about the app tab or the page being hidden
 - A hidden tab measures 0 wide: the open width is then taken once the tab is laid out, and an existing width is kept
 - The line to show is a new object per open, so opening the shown file at the same line moves the cursor again
 - The file view is loaded with the first opened file to keep Neovim, notebooks and viewers out of the start page's bundle
