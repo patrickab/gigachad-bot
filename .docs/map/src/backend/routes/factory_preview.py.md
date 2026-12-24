@@ -4,7 +4,7 @@ Starts, reads and stops a running preview of a factory task's code, so its chang
 
 Consumes:
 - The preview library: runs the `preview` processes from the repository's `factory.yaml` and keeps their state on disk.
-- The factory core's record of the task, for where its code is.
+- The factory core's record of the task, for where its code is and for the full id behind a prefix.
 
 Provides:
 - Start answers at once with `starting`; the browser polls until the preview is `ready`.
@@ -14,10 +14,11 @@ Provides:
 Invariants:
 - Every route needs host access: a preview runs code on the host.
 - Previews are keyed by the full task id, although routes also accept a unique prefix.
+- Reading and stopping by full id start no factory process, because an open preview pane polls the read.
 
 Facts:
-- Every route, the polled read included, starts two factory processes one after the other (task, then its timeline); read and stop use only the full id of their answers.
-- The preview runs in an export of the task's branch, never in its worktree folder.
+- A full id the core does not know reads as null and stops as `stopped`; only a prefix or a start answers 404 for an unknown task.
+- The preview runs in an export of the task's code, never in its worktree folder.
 - Starting a preview that already starts or runs returns that one.
 - Stopping also removes the preview's database and data, and succeeds when none runs.
 

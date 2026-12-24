@@ -1,23 +1,18 @@
 # `src/frontend/features/pi/useFastLaneTasks.ts`
 
-Loads a repository's fast-lane factory tasks for the Plans tab and keeps them current.
+Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
 
-The Plans tab shows these tasks as cards beside the plans. The hook asks the agent factory for the list and reads it again whenever the backend announces a factory change.
+The Plans tab shows these tasks as cards beside the plans. The list is the shared read that the task board of the same repository uses too.
 
 Consumes:
-- The factory call `tasks.list` for one repository, checked by the factory answer parser
-- The backend's factory change notices
+- The shared factory read of `tasks.list`
 
 Provides:
 - The tasks with the time they were read, the clock from which the tab counts its 7-day window
 - An empty list until the first answer for the repository
 
-State:
-- The last answer, tagged with its repository, so a switch never shows the other repository's tasks
-
 Facts:
-- A failed or rejected read keeps the last tasks and is reported only in the console, never to the user
-- Reads are not ordered against each other: the answer that arrives last is shown
+- The read's error is not handed on: a failed read keeps the last tasks and shows nothing to the user
 
 ## Directory
 

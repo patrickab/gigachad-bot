@@ -12,10 +12,12 @@ Consumes:
 Provides:
 - One observable state per thread, shared by all its views
 - A re-read on request, which a caller needs after a rewind because the engine announces no removed items
+- Current usage sums in `threadUsage.ts`: each ended turn is handed over once, and the sums are read again after every load but the first
 
 Invariants:
 - Events that arrive during a reload are held and applied after it, so none is lost or doubled
 - Each kind of read has a generation counter, and an outdated answer is dropped
+- An ended turn's usage is counted when its event arrives, not when its batch is applied, so it is never added to sums read in between
 
 State:
 - A module-level registry of threads; entries stay registered after release, with their state reset

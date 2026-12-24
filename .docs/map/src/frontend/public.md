@@ -1,6 +1,6 @@
 # `src/frontend/public`
 
-Static files of the web frontend; holds only the web app manifest.
+Static files served as they are: the app's icons and the manifest that installs the phone UI.
 
 ## Parent
 

@@ -1,31 +1,27 @@
 # `src/frontend/features/factory/useFactoryTasks.ts`
 
-Live shared lists of the factory's tasks and waves per repository, and of task starts still on their way
+Live lists of the factory's tasks and waves per repository, and of task starts still on their way
 
-The single source the board, the task screen and the agent window read tasks from, so they always show the same. The backend's change notices trigger the reads instead of polling. Starts are kept here as launches, so a task appears the moment the user sends it, and a refusal stays visible until it is retried or dismissed.
+The board, the task screen and the agent window read tasks from here, so they always show the same. The lists come from the frontend's shared factory reads. Starts are kept here as launches, so a task appears the moment the user sends it, and a refusal stays visible until it is retried or dismissed.
 
 Consumes:
-- Factory commands `tasks.list`, `waves.list`, `tasks.get` and `tasks.start`
-- The backend's factory change notices, observed only while a mounted screen watches a repository
-- The shared answer parser, which checks the whole `waves.list` answer though only the waves are used
+- The shared factory reads of `tasks.list` and `waves.list`, which pace and check the answers
+- Factory commands `tasks.get` and `tasks.start`
 
 Provides:
-- A refresh that never settles on data older than the request: an ask during a read waits for one more read
+- A refresh of both lists that never settles on data older than the request
 - The repository of a task whose opener does not know it
 
 Invariants:
-- Looking up a task by id finds it only after some screen has read its repository's list
-- A launch is removed only after the list was read again, so its card does not blink out before the task's appears
+- Looking up a task by id finds it only after some view has read a list that holds it
+- A launch is removed only after the task list was read again, so its card does not blink out before the task's appears
 
 State:
-- Lists and launches live in the module, keyed by repository path, and outlive the screens that use them; a page reload loses them
+- Launches live in the module, keyed by repository path, and outlive the screens; a page reload loses them
 
 Facts:
-- Every read starts two factory processes on the host, and a change notice names neither repository nor task: a change anywhere in the factory reads every watched repository
-- A mounted screen counts as watching also while its tab is in the background or the page is hidden
-- An answer equal to the last one still replaces the lists, so every subscriber renders again
-- Tasks and waves are read together: when either fails, both keep their last values and the error is set
-- The doc comment says a factory without `waves.list` has no waves, but the code reports that as a failed read
+- Both lists stay empty until both were read; afterwards one can fail and keep its last value while the other moves on
+- A factory without `waves.list` shows as a failed read, not as a repository without waves
 
 ## Directory
 

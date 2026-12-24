@@ -23,6 +23,7 @@ State:
 - `.repo-map-checkout.json` in each store directory holds the absolute path of the primary checkout; it is rewritten only when that path changes
 
 Facts:
+- Preparing takes the lock shared by all stores of the root only while the store is missing, so appends to existing stores do not wait for writers of other repositories
 - An unfinished last line of a log, from a write in progress or a crash, is skipped and not reported as damage
 - The leading dot of the record's name keeps it out of the memory store's own listings
 - A `.repo-map/` directory inside a checkout is never used as a store

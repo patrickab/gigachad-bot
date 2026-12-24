@@ -15,9 +15,10 @@ Invariants:
 - What it returns is shared and deeply frozen: changing it throws
 - An append is accepted only when the bytes before it are the ones last seen, so a rewritten file is read whole
 - Reads of one file run one after another and each checks the file itself; joining a running read could answer content older than the caller's own write
+- The release timers are unreferenced, so they never keep the service or a test alive
 
 State:
-- Parsed files in memory, up to 256 MB of file size, least recently used dropped first
+- Parsed files in memory, up to 256 MB of file size, least recently used dropped first; one not read for five minutes is released
 
 Facts:
 - Memory use can reach about 600 MB, since a parsed file takes 1.3 to 2.4 times its size

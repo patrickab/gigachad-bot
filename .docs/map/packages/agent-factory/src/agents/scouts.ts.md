@@ -11,13 +11,14 @@ Consumes:
 
 Provides:
 - A new scout, or the running one of the same map with the same concern
-- A scout's state, cost, report and the map entries it wrote
-- Cancelling one scout or all of a caller's, and all scouts of a plan
+- A scout's state, cost, report and the map entries it wrote; all but the cost also without reading its session
+- Cancelling one scout or all of a caller's, and listing all scouts of a plan
 
 Invariants:
 - A final state is never overwritten, so a late `done` cannot undo a cancel
 - A cancel records the state before it stops the process
 - The process lock is taken before the record exists, so an unfinished scout without a live lock holder counts as interrupted
+- The lock is read before the record, also when live scouts are counted; the other way round a scout that just finished looks interrupted
 - Only a session caller may pick the tier, mini or small; every other scout runs on the scout role's tier
 - The snapshot is taken from the repository's top level: from a subfolder it would miss files
 
@@ -27,8 +28,9 @@ State:
 
 Facts:
 - Joining a running scout ignores the new request's questions, writable directories, length and tier; only map and concern are compared, over all callers and plans
-- A scout's view parses its whole session file to sum its cost; listing a plan's scouts builds that view for every scout of every plan at once and filters afterwards
-- Waiting for a scout builds that view anew every 200 ms
+- A scout's view parses its whole session file to sum its cost, so listings, polls and readers that hold the session's summary use the reads without cost
+- Folders of ended scouts are never pruned: counting live scouts reads a record only where the lock is held
+- Listing a plan's scouts still reads the record of every scout of every plan, since a scout's folder names its caller, not its plan
 - The written list holds files as well as directories, although its field comment names only directories
 - Waiting for a scout gives up after 15 minutes and says so; the scout goes on
 - A folder without a commit is refused, since map facts are stamped with one

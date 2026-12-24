@@ -41,7 +41,7 @@ describe("rebuild", () => {
       custom("factory-merge", { ok: true, commit: "def", error: null, depsSynced: false }),
       custom("factory-state", { state: "done", round: 1, reason: "merged" }),
     ]);
-    expect(done).toEqual({ task, state: "done", round: 1, runFirstRound: 1, conflictRounds: 0, reason: "merged", at: "t", mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: "def", commitMessage: null, spent: expect.any(Object) });
+    expect(done).toEqual({ task, state: "done", round: 1, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "merged", at: "t", mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: "def", commitMessage: null, spent: expect.any(Object) });
   });
 
   test("message and retry open a run with a fresh round budget", () => {
@@ -62,6 +62,19 @@ describe("rebuild", () => {
       expect(applyEntry(conflicted, "factory-round", { round: 3, trigger: "conflict" })).toMatchObject({ conflictRounds: 2 });
       expect(applyEntry(conflicted, "factory-round", { round: 3, trigger: "gates" })).toMatchObject({ conflictRounds: 0 });
     }
+  });
+
+  test.each([
+    { triggers: ["map"], used: 1, mapRounds: 1 },
+    { triggers: ["gates", "map"], used: 2, mapRounds: 1 },
+    { triggers: ["map", "gates", "map", "review"], used: 3, mapRounds: 0 },
+    { triggers: ["map", "map"], used: 1, mapRounds: 2 },
+    { triggers: ["map", "conflict", "map"], used: 1, mapRounds: 2 },
+    { triggers: ["map", "message"], used: 1, mapRounds: 0 },
+  ])("after the start round, $triggers use $used rounds of the budget and leave $mapRounds map rounds in a row", ({ triggers, used, mapRounds }) => {
+    const rounds = ["start", ...triggers].map((trigger, index) => custom("factory-round", { round: index + 1, trigger }));
+    const snapshot = rebuild([custom("factory-task", task), custom("factory-state", { state: "running", round: 1, reason: "start" }), ...rounds])!;
+    expect([roundsUsed(snapshot), snapshot.mapRounds]).toEqual([used, mapRounds]);
   });
 
   test("the minor findings of every review are kept with their round, oldest first", () => {

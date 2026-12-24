@@ -4,7 +4,7 @@ Desktop screens of the agent factory: start, follow, review and steer a reposito
 
 The agent factory runs coding agents in the background, checks their work and merges it. Here the user sees which work waits on them, reads what an agent did, comments on its changes, tries a preview of the result and chooses which models the agents run on. A task is one piece of coding work; a wave is a group of tasks reviewed and merged together.
 
-A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen accordingly. Both take their data from `useFactoryTasks.ts`, which keeps one list of tasks and waves per repository in memory and reads it again when the backend reports a change. The task screen adds the task's history and agent session, polled while an agent works, and reloads the diff whenever the history grows; messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays on screen beside the error, and a refused start stays on the board as a card until it is retried or dismissed.
+A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen accordingly. Both take their data from `useFactoryTasks.ts`, which reads the task and wave lists through the frontend's shared factory reads: one read for all views of a repository, again when the backend reports a change, and only while a view is visible. The task screen adds the task's history and agent session, polled while an agent works, and reloads the diff whenever the history grows; messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays on screen beside the error, and a refused start stays on the board as a card until it is retried or dismissed.
 
 ## Boundaries
 
@@ -53,7 +53,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`taskReview.ts`](factory/taskReview.ts.md)                         | Collects a user's review comments on a factory task's diff and sends them to its coder as one message |
 | [`usage.ts`](factory/usage.ts.md)                                   | Formats token counts and spend of factory tasks and waves for display |
 | [`useFactoryRepos.ts`](factory/useFactoryRepos.ts.md)               | Finds the factory's registered repository for a folder, registering the folder first when needed |
-| [`useFactoryTasks.ts`](factory/useFactoryTasks.ts.md)               | Live shared lists of the factory's tasks and waves per repository, and of task starts still on their way |
+| [`useFactoryTasks.ts`](factory/useFactoryTasks.ts.md)               | Live lists of the factory's tasks and waves per repository, and of task starts still on their way |
 | [`useTaskDiff.ts`](factory/useTaskDiff.ts.md)                       | Loads the files a factory task has changed on its branch, ready for the diff view |
 | [`useTaskSession.ts`](factory/useTaskSession.ts.md)                 | Loads a factory agent's session as a read-only transcript and keeps it current while the agent works |
 | [`useTaskTimeline.ts`](factory/useTaskTimeline.ts.md)               | Loads a factory task's history piece by piece as it grows, and groups it into rounds |

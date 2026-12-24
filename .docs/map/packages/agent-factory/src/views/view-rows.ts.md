@@ -11,16 +11,21 @@ Consumes:
 Provides:
 - The factory tree with its header numbers and the list of what is unknown
 - The agents table: rows of one time window, their sums, and the session's totals
+- The types that state which fields of a looked and of an ended wave the tree reads
 
 Invariants:
-- Pure: no I/O, the current time is passed in
+- No I/O; the current time is passed in
 - Header cost and table totals are computed from the same session runs, so they agree
 - Row ids start with their group, because one wave can stand both in `now` and under its plan
 - Every plan store in the input must have an identity; a missing one throws
+- A brainstorm look is never changed in place: its row is kept per look object, so a change would not show
+- A wave field the tree newly reads is added to the wave's input type first; the input's assembly then fails to compile until it sends the field
+
+State:
+- The brainstorm's row per look object, in a module-level WeakMap: gone with the look
 
 Facts:
-- The brainstorm's row holds a row per path to each record, and finding a record's children scans all records: on a large brainstorm it takes most of the tree's time
-- The brainstorm's row does not depend on the current time, unlike the rows of open work
+- The brainstorm's row holds a row per path to each record, so it is far larger than the record count; it is built once per look because it does not depend on the current time
 - A row's `context` holds the agent's output tokens over all its calls, not its context size; the agents table's own rows carry the real context
 - Running coders, documenters, scouts and architects have their time advanced from the read to `now`, so a surface can redraw without reading again
 - A plan is one brainstorm plan over all its stores; it is open while a wave is not final, an agent works, or no wave was declared

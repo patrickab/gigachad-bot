@@ -20,7 +20,7 @@ Invariants:
 
 Facts:
 - Tasks start while the wave is building or orchestrating, although the function's comment names building only
-- A task record without its start event (a runner died in between) is adopted, matched by task id although the comment speaks of its title
+- A task record without its start event (a runner died in between) is adopted, found by the pending task's id
 - A task whose reviewed predecessors conflict with each other is skipped silently and tried again in a later step
 - One failed launch does not undo the others: it throws only after all ended, naming each failed task
 - When the runner stops, launches in flight are undone and failures are not reported

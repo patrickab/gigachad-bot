@@ -2,28 +2,34 @@
 
 Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
 
-The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists on each notice.
+The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists on each notice. Reading the factory writes files as well, so changes no view shows are filtered out: they would make each read cause the next.
 
 Consumes:
 - The factory's state folder ~/.pi/agent/factory and the memory store ~/.pi/memory_store, including the wave folders its symlinks lead to
+- The factory's file names: they alone tell a runner's lock, another lock, a derived file and a session transcript apart
 - The watchfiles library for file system events
 
 Provides:
 - One callback per notice on the event loop, without saying what changed
 - At most one notice per half-second window however many files change
+- At most one notice per 10 seconds for writes to agents' session transcripts alone; the last write is always told
 
 Invariants:
 - The releases folder and symlinks leading outside the two roots must stay unwatched: they hold tens of thousands to millions of folders
+- Runner locks must stay noticed: only they tell that a runner died or ended
+- A transcript notice that waits for its interval never delays the notice of another change
 - Folders are watched one by one, not recursively, because a recursive watch follows every symlink below it
 - Listeners are added from the event loop
 
 State:
 - One watch thread per process, started with the first listener and stopped after the last
+- The next notice's timer and the time until which transcript writes alone cause none
 
 Facts:
-- Files are not told apart: a lock file, a temporary file or a rebuilt cache in a reported folder is a notice like a changed record
-- Scouts waiting for a free place take and drop their caller's queue.lock over and over in the watched scouts folder, so notices come in every window while any scout waits
-- Factory reads can cause notices themselves: workspaces.get writes the workspace's last activity time, and lists write session summaries and wave folds they had to rebuild
+- A new kind of runner lock in the factory needs its name added here, else its runner's end goes unnoticed
+- A new file that factory reads write needs to be silent here, else open pages read in a loop
+- Any notice that covers a transcript write restarts the transcripts' 10 seconds
+- The hold files of test and gates slots are silent, the queue markers in waiting/ are not: views show who waits, not who holds
 - A new folder ends the current watch and triggers a rescan, otherwise its files would go unnoticed
 - Some folders are watched only to see a brainstorm log folder appear; changes in them are no notice
 - A missing root or a watch error is tried again every 5 seconds

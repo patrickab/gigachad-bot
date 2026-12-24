@@ -6,6 +6,7 @@ The backend never talks to the agent engine directly; it calls this bridge. Beyo
 
 Consumes:
 - harness-bridge's Pi engine, extended with the stored moved and frozen threads
+- The engine service started by the keeper process (`piService.ts`): this bridge only uses a running one
 - The place resolver, which combines role, project and user settings into a thread's setup
 - The gigachad tool server and the factory grants, for a thread's tool access
 - GIGACHAD_PREVIEW_MODEL and GIGACHAD_OWN_THREADS_FILE, set for preview copies of the app
@@ -14,19 +15,24 @@ Provides:
 - Engine calls, setup resolution, skill lookup and images over HTTP, live events over a websocket
 - The same guarded and refreshed connection for genai-host's own tool server, so there is no second one
 - A notice to one listener for each deleted thread
+- One log line per engine call over five seconds, from HTTP or the connection, with its method and outcome; the same threshold serves the server's slow-request log
 
 Invariants:
+- It never starts or replaces the engine service: one in genai-host's cgroup would end with genai-host's next restart, and every running turn with it
+- The wait for the keeper stays below the backend's 10 s request timeout and above the keeper's connect interval
 - A new engine method reaches the backend only when it is added to the callable list; setting a thread's definition is never open to HTTP
 - A method that may start a thread's agent process must be on the process-starting list too, or it runs with an outdated setup
 - A thread started with a role takes harness, model and thinking from the resolved setup; naming them at top level is refused
 - Every call from outside or from the tool server passes the own-threads guard before the refresh and the engine
 - Tool grants are issued before the thread is created and revoked when creating or binding fails
 - The event cursor travels in the first websocket frame, never in the URL
+- The slow-call log never holds arguments: they carry user text
 
 State:
 - The lazy engine connection, dropped after an `unavailable` error so the next use reconnects
 
 Facts:
+- awaitTurn is never logged as slow: it waits for a turn to end by design
 - Without GIGACHAD_OWN_THREADS_FILE there is no own-threads guard: every thread of the shared engine may be changed
 - Images leave as bytes under their id, but the images of a sent message arrive as base64
 - When binding a grant fails, the grants are revoked and the call fails, but the thread already created stays in the engine

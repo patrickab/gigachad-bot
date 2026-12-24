@@ -1,10 +1,11 @@
 # `src/frontend/hooks/usePolling.ts`
 
-React hook that repeats a load at an interval, pausing while the page is hidden
+React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
 
 Provides:
 - The load runs at once when polling starts and then at every interval, with an optional extra run on window focus
 - The load gets a signal that aborts when its polling run stops, so it can drop a late result
+- The one page-visibility hook, also used by the shared factory reads
 
 Invariants:
 - Two loads of the same polling run never overlap: a tick during a running load is skipped

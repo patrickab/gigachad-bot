@@ -1,23 +1,24 @@
 # `src/frontend/packages/chat-ui/src/shikiBundle.ts`
 
-The syntax highlighter with all supported programming languages, packed as one part that loads on first use.
+The syntax highlighter's core and the list of languages it can color, each language loaded only when needed.
 
-Shiki and its grammars are large, so they stay out of the page bundle and load with the first highlighted code block.
+The highlighter (Shiki) and its grammars, the rules by which it reads a language, are large. The core stays out of the page bundle and loads with the first highlighted code block, each grammar with the first block of its language.
 
 Consumes:
 - Shiki's core, its JavaScript regex engine and its grammars
 - The vendored LikeC4 grammar
 
 Provides:
-- The languages code blocks can highlight, and the one theme they use
+- The languages and short names a code fence can use, and how to load the grammar of each
+- The one theme code blocks use
 
 Invariants:
-- It is only imported dynamically; a static import would pull every grammar into the page bundle
+- It is only imported dynamically; a static import would pull Shiki into the page bundle
+- The first name of an entry is the name Shiki registers the grammar under, otherwise its blocks fall back to plain text
+- A language without an entry shows as plain text, even when another grammar embeds it
 
 Facts:
-- The first code block of any language loads and registers all grammars at once (about 2.6 MB minified), which blocks the page while they register
-- Grammars listed here bring others they embed: Ruby alone brings some thirty, so Lua, GraphQL, Haml, GLSL and regex are highlighted without being listed
-- Short names such as `ts` or `py` are mapped in `syntaxHighlighting.ts`, not here
+- A grammar brings the grammars it embeds: Ruby alone brings some thirty (about 1.9 MB minified), C++ about 0.9 MB
 - The JSON import attribute on the LikeC4 grammar lets Node load it from the package
 
 ## Directory

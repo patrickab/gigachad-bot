@@ -21,7 +21,7 @@ Facts:
 - Ended waves are looked at afresh too, so the session files of their orchestrators, scouts and reviewers are parsed again on each answer: its cost grows with all work ever done for the brainstorm
 - Commit titles come from one git call per repository; a merged commit no longer in its repository leaves its task without a commit
 - An agent of a standalone task gets its parent from the task record, because its run names no wave or task it could be placed by
-- The task records are read once and shared by all wave looks
+- Every task record is read, since no index names the standalone tasks of a brainstorm
 
 ## Directory
 

@@ -23,6 +23,7 @@ Facts:
 - The collapsed headline is the lowest main-limit percentage among the available accounts, not a total
 - The section renders nothing when there are no accounts and loading did not fail
 - A failed load shows here as unavailable and not in the startup error banner
+- The dashboard's code loads when it is first opened, so its window is empty for a moment then
 
 ## Directory
 

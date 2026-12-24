@@ -19,14 +19,16 @@ Invariants:
 - Thread ownership is never checked here: every caller must check it, also for images, whose route serves any id
 - The directory's event stream is opened before any summary is fetched, and an event outranks a fetch still in flight
 - A thread counts as waiting only while it runs and a dialog is pending
+- A turn's outcome is awaited in the engine only once the thread runs no turn: an abandoned wait stays open in genai-host until the turn ends, so polling a running turn with it piles them up
 
 State:
 - In-memory directory of thread summaries per backend process, filled lazily and kept current by the all-threads event stream
 - Usage of each ended turn is cached in the process and never evicted
 
 Facts:
-- Asking for the outcome of a turn that still runs gives up after 2 seconds, but the engine call it leaves behind stays open in genai-host until the turn ends: asked repeatedly, such calls pile up
-- The outcome of an ended turn reads the whole transcript for the turn's last text, which no caller uses; finding the latest turn reads the whole transcript too
+- While the thread runs any turn, the outcome of an earlier, already ended turn is not answered either, and an unknown turn is not refused
+- Asking for the outcome gives up after 2 seconds in total; for a turn still queued on an idle thread the engine call it leaves behind stays open in genai-host
+- Finding the latest turn reads the whole transcript
 - The all-threads stream carries only session.updated and session.deleted, so the directory's handling of dialog and turn events never runs: a listed thread shows a new dialog only after its summary was fetched alone
 - Listing every session follows pages of 50, and genai-host reads the engine's whole listing again for each page
 - When the event stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost

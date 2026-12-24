@@ -9,7 +9,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 ## Boundaries
 
 - Used only by the pages and the app shell under `src/frontend/app/`; shared components, contexts and `lib/` do not build on it
-- Heavy views are imported from outside their feature through their `Lazy…` module, never directly
+- Heavy views are loaded through their `Lazy…` module or `next/dynamic`; lint refuses a static import of the panels listed in `src/frontend/eslint.config.mjs`, except in tests and in code that is itself loaded on demand
 
 ## Where to change
 

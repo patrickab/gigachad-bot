@@ -15,11 +15,10 @@ Provides:
 
 Invariants:
 - Every route needs host access and ownership of the thread; an unknown or foreign user's thread answers 404
-- In a preview instance of the app, review and land answer 409 for a thread that preview did not create, and selecting starts nothing
+- In a preview instance of the app, review, land and rename answer 409 for a thread that preview did not create, and selecting starts nothing
 - An ended workspace (landed or released) has no preview
 
 Facts:
-- Renaming the branch does not pass the guard for threads a preview did not create: a live preview can rename the branch of a real thread's workspace
 - Reading the state starts no stopped preview, but restarts one whose process ended after it was ready
 - Outcomes of a review or landing are not pushed: the browser has to poll the state
 - Review is done by the thread's own agent, which starts review, fixes and merge itself; land merges without review and gates

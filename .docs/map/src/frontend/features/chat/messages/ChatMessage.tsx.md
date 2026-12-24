@@ -3,20 +3,21 @@
 Draws one chat message: a question with its attachments, or an answer with its foldable reasoning.
 
 Consumes:
-- Message text in which the model's reasoning is wrapped in a `<thought>` block
+- An answer split into reasoning and text segments, in the order the model wrote them
 
 Provides:
 - The message with its actions: edit for questions, branch for answers
-- Answer text with the reasoning separated, also for collapsed previews
+- An answer with one fold per reasoning segment at its place in the text, also for collapsed previews
+- A reveal counter that opens all reasoning of an answer in the commit it changes in, for search hits
 
 Invariants:
 - Message text sits in an element marked `data-chat-text="<index>:<role>"`, which the search highlight looks up
 - Handlers must be stable and bound here by index: a closure per render re-renders the question on every streamed frame
+- Only the last segment of a streaming answer renders as streaming, and only unfinished reasoning pulses
 
 Facts:
-- An unclosed `<thought>` tag means the reasoning is still streaming
-- Only the first `<thought>` block is split off: an answer that reasoned again after a tool call shows the later block, tags included, as answer text
-- The reasoning sits in a native `<details>`, so its markdown is parsed and mounted while the fold is closed, also on every streamed frame
+- A closed fold mounts no reasoning, so the browser's own page search does not find text in it
+- The fold's header is a button because the search highlight skips button text: any other element would count its label as a hit and shift the ordinals
 - The waiting dot is suppressed while a tool call runs, which shows its own progress
 
 ## Directory

@@ -11,19 +11,19 @@ Consumes:
 
 Provides:
 - The first message, its attachments, model and thinking level handed to the Pi tab when a folder is picked
-- The CSS variables `--under-left` and `--under-right` on the main area, which let a canvas run on under the sidebars
 - Tab activity marks when a message is sent and when its turn ends
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
+- While a reply streams into a tab that is neither in front nor previewed, the chat keeps the messages it had; the reply's end and showing the tab bring the current ones
 - The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
+- The surface's parent is the main area and the main area's parent is the tab's root: `WorkspaceSurface.tsx` measures both to run a canvas under the sidebars
 
 State:
 - The picked folder and the launch waiting for the Pi tab, in component state
 
 Facts:
-- The chat keeps its message subscription in a background tab, so a reply streaming there renders every frame although the tab is not displayed
-- `--under-left` and `--under-right` are inherited custom properties on the main area: each write restyles every element of the tab, and a sidebar drag or toggle writes them every frame on every surface, although only a canvas reads them
+- The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store
 - The active tab always registers a fallback anchor for the background scene, so the scene measures the main area on every drawn frame
 - A harness other than Pi needs a folder: sending without one is refused with a notice
 - The memo sits on a wrapper without hooks, for the same React reason as in `AppSidebar.tsx`

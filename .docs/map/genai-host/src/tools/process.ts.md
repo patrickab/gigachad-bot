@@ -2,7 +2,7 @@
 
 The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
 
-An agent starts servers, builds or watchers here, and the user can attach to the same tmux window. The file has two halves. The tool and its watcher run in genai-host; a small runner, this same file started inside each tmux window, runs the command, masks secrets in its output and records the exit code. The runner outlives genai-host, so processes survive a restart; the watcher then reads the state from disk and reports each exit to the agent.
+An agent starts servers, builds or watchers here, and the user can attach to the same tmux window. The file has two halves. The tool and its watcher run in genai-host; a small runner, this same file started inside each tmux window, runs the command, masks secrets in its output and records the exit code. The runner outlives genai-host, so processes survive a restart; the watcher then loads the runs from disk once and reports each exit to the agent.
 
 Consumes:
 - tmux, mkfifo and bash, and systemd-run where available
@@ -20,15 +20,20 @@ Invariants:
 - Output is masked before it reaches the log on disk
 - A process is finished only when its exit file exists; quiet output means nothing
 - Each exit is reported at most once: the reported mark is written before the report
+- The watcher reads only runs whose exit is not both recorded and reported; with none it reads no run file and starts no process
 - The agent never receives output with an exit report; people get the masked last lines as a UI-only part
 
 State:
 - Per process under $GIGACHAD_TOOLS_STATE_DIR/terminal/<session key>/: record, masked log, exit code, reported mark
 - In memory: secret values for a second masking pass, pattern watches, last reported counts; a restart loses them
+- In memory, filled from disk at start: the unsettled runs and every session that has a run
 
 Facts:
-- Every 2 s the watcher lists tmux windows and reads record, exit code and reported mark of every run ever started, finished ones included
-- The shell that copies a window's output opens the FIFO for writing, which waits for a reader: when the runner ends before it opened the FIFO, that shell stays behind for good
+- Run files are loaded once at start: a run another genai-host starts later in the same state directory is not watched here
+- The shell that copies a window's output opens the FIFO read-write before write-only, because a plain open for writing waits for good when the runner is gone
+- That shell writes one newline first; the runner holds the FIFO open until it reads it and keeps it out of the log
+- Copying with a read-write descriptor alone would hang too: a full FIFO whose only reader is the copier never reports a broken pipe
+- A finished run's window, and with it its name, stays taken for about 2 s after the exit code: the runner's drain timeout still keeps it alive
 - Nothing deletes a finished run's files, also not the deletion of its thread; only a new run of the same name in the session replaces them
 - The runner loads this file with a filtered environment that lacks GIGACHAD_TOOLS_STATE_DIR: it must take its directory from its arguments, not from the module's default
 - A failed secret lookup repeats the given name or handle in the error to the model, so a value passed there by mistake is echoed

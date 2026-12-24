@@ -12,6 +12,7 @@ Provides:
 - The model of a tab and its items, with the mapping from item kind to surface
 - Builders for agent thread, file and new canvas items
 - The enclosing tab, or in the chrome the tab in front
+- The one rule for whether a tab is on screen (in front or previewed by the tab picker), which polling and streamed rendering pause on; a view outside a tab always counts as shown
 - A way to mark a tab as worked in, which orders the tab picker
 
 Invariants:

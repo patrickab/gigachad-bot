@@ -80,7 +80,7 @@ A user's message to an agent passes `thread_sends.py`, which brings the thread's
 | [`identity_store.py`](lib/identity_store.py.md)                 | Maps a trusted login name to its database user and keeps track of the user's browser devices. |
 | [`image_paths.py`](lib/image_paths.py.md)                       | Loads the images a user uploaded to a chat so they can be sent along with a prompt. |
 | [`json_docs.py`](lib/json_docs.py.md)                           | Reads and writes JSON documents in the app's data store, with revisions and small listing metadata. |
-| [`json_io.py`](lib/json_io.py.md)                               | Defines the one text format in which the app stores JSON. |
+| [`json_io.py`](lib/json_io.py.md)                               | Defines how the app writes and parses its stored JSON documents. |
 | [`jupyter.py`](lib/jupyter.py.md)                               | Runs a private Jupyter Server with one kernel per notebook and controls what the browser may reach of it. |
 | [`jupyter_service.py`](lib/jupyter_service.py.md)               | The web backend's client for the separate Jupyter service that runs notebook kernels. |
 | [`latex.py`](lib/latex.py.md)                                   | Builds PDFs from LaTeX files and works out which main document a file of a LaTeX project belongs to. |

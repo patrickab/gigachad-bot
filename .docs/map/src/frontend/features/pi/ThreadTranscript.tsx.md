@@ -6,6 +6,7 @@ The one rendering of a thread's items, used for live threads and for the factory
 
 Consumes:
 - The harness-neutral transcript: items, the item being streamed and the thread's status
+- Item identity: an item object that did not change must stay the same object, or its settled turn renders again
 - The registries of item, UI-part and tool-call renderers
 - The active tab, for the factory events' Alt+V switch
 
@@ -16,15 +17,16 @@ Provides:
 
 Invariants:
 - Only the newest turn receives the streamed item
+- A turn whose prompt, items and live flag are unchanged stays the same object across transcripts, whether or not the items array is a new one
 - Turn bodies and cards are memoized on the turn object: a settled turn is skipped only while its turn object and every other prop keep their identity
 - Fork and edit are offered on settled turns only; fork also needs a checkpoint on one of the turn's items
 - Jumps use negative sequence numbers, so they never collide with a search hit's, which count up from 1
 
 State:
-- Open folds, open pruned summaries, the current jump and the attachment preview are kept per mounted transcript, in memory only
+- Open folds, open pruned summaries, the current jump, the attachment preview and the previous turn objects are kept per mounted transcript, in memory only
 
 Facts:
-- All turn objects are built anew whenever the items array is a new one, which it is after every applied event batch: every mounted turn card and open turn body then renders again, settled ones included
+- What a settled turn shows from outside its own items must come from a context or a subscribed store: an event elsewhere no longer renders it
 - The fold index, the pruned index and the notice keys are recomputed from the whole transcript on each new items array
 - A tool call's run object is created on every render of its turn, so the tool row's memo, which compares the run by identity, never skips a row of a finished call
 - Thread items carry no message id: which reasoning belongs to a pruned call is inferred from the order of the items

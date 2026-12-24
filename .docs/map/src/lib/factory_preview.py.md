@@ -3,7 +3,7 @@
 Starts, checks and stops running previews of a factory task's code, each with its own ports, database and data.
 Entry: Review preview command the factory runs: python -m lib.factory_preview review-start|review-stop
 
-A preview lets the owner or a reviewer open a task's version of the app in the browser before it is merged. It exports the task's code into a folder of its own, runs the setup and processes that the repository's factory.yaml describes, and is reached through the preview gate, a proxy in front of its loopback ports. The factory runs the same file as a command for the review preview of a wave, and workspace live previews build on its internals.
+A preview lets the owner or a reviewer open a task's version of the app in the browser before it is merged. It exports the task's code into a folder of its own, runs the setup and processes that the repository's factory.yaml describes, and is reached through the preview gate, a proxy in front of its loopback ports. The factory runs the same file as a command for the review preview of a wave, and workspace live previews and the warm apps agents claim build on its internals.
 
 Consumes:
 - The preview section of factory.yaml in the exported code; unknown keys are ignored
@@ -16,12 +16,13 @@ Provides:
 - Review previews that block until they serve, print one URL and leave nothing behind on failure
 - The configuration model of the preview section, live variants and claimable apps included
 - The shared state, lock and port range for workspace live previews
+- The environment of every preview's processes, workspace previews and app slots included, with a database pool of 1 to 3 connections
 
 Invariants:
 - Nothing runs in or writes to the task's worktree, which the factory may hand to another task
 - Starts and stops hold one file lock across all backend workers, so no two take the same port
 - A process group is signalled only when boot and process start time do not show a reused process id
-- Preview processes get only PATH, HOME, USER, LANG and the configured variables, never the rest of the backend's environment
+- Preview processes get only PATH, HOME, USER, LANG, the small pool sizes and the configured variables, never the rest of the backend's environment
 - State keys starting with review- and live- are reserved for review and workspace previews
 
 State:
@@ -29,6 +30,8 @@ State:
 - A PostgreSQL database gigachad_preview_<key> per preview when the configuration asks for one
 
 Facts:
+- The pool limit does not bound a preview's connections: the backend's LISTEN connections are opened outside the pool
+- The configuration's env can override the pool sizes; the pool sizes are not named in FACTORY_SANDBOX_ENV
 - Previews outlive a backend reload, but not a stop or restart of the backend service: they get a session of their own and no systemd scope, so they stay in the service's cgroup
 - No code here ends a preview but an explicit stop, or a start that replaces it
 - A task start keeps a preview that is starting or ready; a review start always replaces the running one

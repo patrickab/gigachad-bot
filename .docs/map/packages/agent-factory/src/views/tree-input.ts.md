@@ -17,11 +17,14 @@ Invariants:
 - A session's own work is what it started plus the plan waves declared without an origin in its repository
 - Every plan store of the waves, ended waves and plans gets an identity: the tree reads it without a check
 - Waves settled by the notifier are not looked at again, but their plans still join the tree
+- Looked and ended waves join the tree's input with only the fields its types name, because the input goes to the plugin as JSON on every look
 
 Facts:
 - An ended wave without a kept record is recomputed from its session files; when that fails it is reported as unknown instead of failing the listing
 - A plan store no brainstorm plan claims counts as a plan of its own
 - Without a repository every open workspace joins, not only those of the session's repositories
+- For the notifier a looked wave's tasks take their views from that look; any other task's wave is read at most once per look
+- The brainstorm joins with its whole records: it is the largest part of a long session's input
 
 ## Directory
 

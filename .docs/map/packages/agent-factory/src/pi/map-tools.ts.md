@@ -18,12 +18,14 @@ Invariants:
 - Store, commit and author never come from the model
 - A `map_write` call must carry the fields of exactly one mode, else nothing is written
 - A caller with a list of writable directories is refused any other directory's overview; file notes are not limited by it
-- In a batch each note is written on its own, so a refused one blocks no other
+- In a batch a refused note blocks no other, and answer and map-use lines keep the given order
 
 Facts:
 - Notes are checked against the working tree, while views are read at the context's commit
-- A batch is refused as a whole when it is empty, too long or names a file twice
+- A batch is checked against one read of the working tree; when that read fails, the call is an error and every note is logged as refused
+- A batch is refused as a whole, with nothing logged, when it is empty, too long or names a file twice
 - A batch with refused notes is not an error result: the refusals stand in its text and details
+- A batch's map-use lines are recorded together after all its notes are written
 
 ## Directory
 

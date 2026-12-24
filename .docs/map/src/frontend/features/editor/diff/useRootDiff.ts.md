@@ -6,7 +6,7 @@ Data source of the folder diff: it asks for the list of changed files regularly 
 
 Consumes:
 - The backend's changed-files list with one stamp per file, and its patch per file
-- Whether the surrounding tab is in front or previewed
+- Whether the surrounding tab is in front or previewed, by the tab context's rule
 
 Provides:
 - The changes: undefined while loading, null when the directory cannot be read
@@ -15,13 +15,14 @@ Provides:
 Invariants:
 - `root` must stay constant for one mount: old changes and patches are not reset
 - An unchanged answer keeps the previous object, so patches are not queued again and the view does not re-render
-- A patch keeps its lines array until its stamp changes; the memoized rendering relies on it
+- A patch keeps its lines array until its stamp changes
 
 State:
 - Changes and patches in the component; patches of files that left the diff are kept
 
 Facts:
 - It polls every 2 seconds only while shown, and loads at most 4 patches at a time
+- A patch still loading when the file list changes is dropped and fetched again by the next run
 - A patch that failed to load is not retried until the file's stamp changes, because the failure is stored under the current stamp
 - After a first success, a failing poll keeps the last known changes and reports no error
 

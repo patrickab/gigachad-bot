@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - A closed panel stays mounted but inert, so its state, scroll position and any embedded editor survive
+- A report once the closing animation ended, so an owner can stop costly content without it vanishing on screen
 - The final width once per drag, not on every move
 - The scrolling element itself, for owners that save and restore the scroll position
 - The sidebar card look for other floating cards
