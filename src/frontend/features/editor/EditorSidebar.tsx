@@ -1,3 +1,5 @@
+// AI help while editing: the chat sidebar that rewrites the document and the inline panel that rewrites a selection.
+// - Both stream through AssistantChat.tsx; a reply is applied unfiltered, so the prompts must keep asking for raw text only
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -69,7 +71,7 @@ export function InlineEditPanel({ selectedText, model, onApply, onClose }: Inlin
       {response && (
         <div className="px-4 py-2 max-h-64 overflow-y-auto border-b border-divider/50">
           <div className="text-[11px] leading-relaxed">
-            <LaTeXMarkdown content={response} />
+            <LaTeXMarkdown content={response} streaming={isStreaming} />
           </div>
         </div>
       )}

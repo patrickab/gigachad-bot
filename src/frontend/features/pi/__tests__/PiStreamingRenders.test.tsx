@@ -3,6 +3,8 @@ import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Harness, TranscriptItem } from "@/lib/domain/threads"
 import { liveThread, type ThreadItem, type Transcript } from "@/lib/client"
+import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
 import { ThreadTranscript } from "../ThreadTranscript"
 import { assistantItem, backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
@@ -95,6 +97,12 @@ const modelProps = {
   onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" as const,
 }
 
+const tabValue: TabContextValue = {
+  tab: { id: "tab-1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, workspaceItem: null, itemHidden: false },
+  isActive: true,
+  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
+}
+
 /** A Pi tab with its top bar slots on running thread `threadId` of 20 settled turns and a live prompt: answers the thread's socket. */
 async function streamingTab(threadId: string) {
   const settledItems = Array.from({ length: 20 }, (_, index): TranscriptItem[] => [
@@ -105,15 +113,18 @@ async function streamingTab(threadId: string) {
   backend.threads.set(threadId, { summary: threadSummary(threadId, { status: "running" }), items })
   const topBar = document.body.appendChild(document.createElement("div"))
   const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")), brainstorm: null }
-  render(
-    <Profiler id="tab" onRender={profile}>
-      <PiTab view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={modelProps} slots={slots} />
-    </Profiler>,
+  const tabWhile = (isActive: boolean) => (
+    <TabContext.Provider value={{ ...tabValue, isActive }}>
+      <Profiler id="tab" onRender={profile}>
+        <PiTab view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={modelProps} slots={slots} />
+      </Profiler>
+    </TabContext.Provider>
   )
+  const { rerender } = render(tabWhile(true))
   const threadSocket = socket()
   await waitFor(() => expect(renders.get("Answer 19")).toBeGreaterThan(0))
   await waitFor(() => expect(renders.get("ModelDropdown")).toBeGreaterThan(0))
-  return threadSocket
+  return { thread: threadSocket, setActive: (isActive: boolean) => rerender(tabWhile(isActive)) }
 }
 
 /** The output the live thread holds for tool call `callId`. */
@@ -157,7 +168,7 @@ describe("a Pi tab while its answer streams", () => {
   })
 
   it("renders neither the top bar nor the composer per delta frame (measure)", async () => {
-    const thread = await streamingTab("t-delta")
+    const { thread } = await streamingTab("t-delta")
     let answer = ""
     const counts = await barAndComposerRenders("delta", async () => {
       answer += "b"
@@ -168,8 +179,29 @@ describe("a Pi tab while its answer streams", () => {
     expect(counts).toEqual({ ModelDropdown: 0, PiComposer: 0 })
   }, 20_000)
 
+  it("renders no turn per delta in a hidden tab, and the current transcript once shown", async () => {
+    const { thread, setActive } = await streamingTab("t-hidden")
+    let answer = ""
+    const streamDelta = async () => {
+      answer += "b"
+      thread.emit("t-hidden", { type: "item.updated", item: assistantItem("a-live", "t-live", answer) })
+      await waitFor(() => expect(JSON.stringify(liveThread("t-hidden").store.get().thread.transcript)).toContain(`"${answer}"`))
+      await act(async () => {})
+    }
+    await streamDelta()
+    expect(renders.get(answer)).toBeGreaterThan(0)
+
+    setActive(false)
+    const rendersWhenHidden = new Map(renders)
+    for (let index = 0; index < 20; index++) await streamDelta()
+    expect(renders).toEqual(rendersWhenHidden)
+
+    setActive(true)
+    expect(renders.get(answer)).toBeGreaterThan(0)
+  })
+
   it("renders neither the top bar nor the composer per tool-output frame (measure)", async () => {
-    const thread = await streamingTab("t-tool")
+    const { thread } = await streamingTab("t-tool")
     thread.emit("t-tool", { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
     let line = 0
     const counts = await barAndComposerRenders("tool-output", async () => {
@@ -183,7 +215,7 @@ describe("a Pi tab while its answer streams", () => {
   }, 20_000)
 
   it("renders no settled turn per delta frame, open or collapsed", async () => {
-    const thread = await streamingTab("t-settled-delta")
+    const { thread } = await streamingTab("t-settled-delta")
     fireEvent.click(screen.getByRole("button", { name: "Prompt 10" }))
     const before = settledTurnRenders()
     let answer = ""
@@ -196,7 +228,7 @@ describe("a Pi tab while its answer streams", () => {
   }, 20_000)
 
   it("renders no settled turn per tool-output frame, open or collapsed", async () => {
-    const thread = await streamingTab("t-settled-tool")
+    const { thread } = await streamingTab("t-settled-tool")
     fireEvent.click(screen.getByRole("button", { name: "Prompt 10" }))
     thread.emit("t-settled-tool", { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
     fireEvent.click(await screen.findByRole("button", { name: /bash.*make/ }))

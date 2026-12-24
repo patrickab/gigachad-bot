@@ -10,7 +10,7 @@ vi.mock("next/dynamic", () => ({
   },
 }))
 
-import { PlotElement } from "@/components/content/PlotElement"
+import { hasFormula, PlotElement } from "@/components/content/PlotElement"
 
 const resizeObservers: TestResizeObserver[] = []
 
@@ -27,6 +27,22 @@ class TestResizeObserver {
     this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver)
   }
 }
+
+describe("hasFormula", () => {
+  it.each([
+    ["title", { layout: { title: { text: "$x^2$" } } }, true],
+    ["title given as a string", { layout: { title: "Plot of $x^2$" } }, true],
+    ["axis title", { layout: { xaxis: { title: { text: "$\\alpha$" } } } }, true],
+    ["trace name", { data: [{ name: "linear" }, { name: "$$e^x$$" }] }, true],
+    ["annotation", { layout: { annotations: [{ text: "peak at $x_0$" }] } }, true],
+    ["frame", { frames: [{ layout: { title: { text: "$t = 1$" } } }] }, true],
+    ["no dollar", { data: [{ name: "x^2", x: [1, 2], y: [1, null] }], layout: { title: { text: "Squares" } } }, false],
+    ["one price per text", { data: [{ name: "$5" }, { name: "$10" }], layout: { title: { text: "Price in $" }, yaxis: { tickprefix: "$" } } }, false],
+    ["empty figure", {}, false],
+  ])("%s", (_case, figure, expected) => {
+    expect(hasFormula(figure)).toBe(expected)
+  })
+})
 
 describe("PlotElement", () => {
   beforeEach(() => {

@@ -195,6 +195,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - Text edits save to the source first, then update the chat.
 - The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction.
 - Extraction runs in the backend, one MinerU process per PDF (`lib/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
+- A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.
 - `MINERU_SERVER_URL` selects a remote parser: [remote inference](remote-inference.md).
 

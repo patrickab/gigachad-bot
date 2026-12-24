@@ -1,3 +1,8 @@
+// Draws a Plotly figure in the app's theme, for chats, canvases, documents, notebooks and the phone.
+// - Plotly and MathJax load on demand: MathJax only for a figure with a `$…$` text, before its first draw
+// - MathJax must be configured before its import, otherwise it typesets the text of the whole page
+// - Plotly redraws when `data`, `layout` or `config` changes identity, so all three stay stable per figure
+// - Works with `plotTheme.ts`, which computes the layout's theme and height
 "use client"
 
 import dynamic from "next/dynamic"
@@ -13,21 +18,41 @@ import { chartHeightFor, readPlotTheme, subplotRowsFor, themedPlotLayout, withou
 // Plotly touches `window` and is sizable (a few hundred KB minified even with the
 // "dist-min" bundle), so it must load lazily, client-only, and only for chats that
 // actually call the `sandbox_plot` tool, never in the server bundle or an idle chat's payload.
-const Plot = dynamic(
-  async () => {
-    // Plotly detects the global at initialization, so MathJax must load first.
-    await import("mathjax/es5/tex-svg.js")
-    const [{ default: createPlotlyComponent }, { default: Plotly }] = await Promise.all([
-      import("react-plotly.js/factory"),
-      import("plotly.js-dist-min"),
-    ])
-    return createPlotlyComponent(Plotly)
-  },
-  {
-    ssr: false,
-    loading: () => <div className="flex h-64 items-center justify-center text-xs text-ink-faint">Loading plot…</div>,
-  }
-)
+async function loadPlot() {
+  const [{ default: createPlotlyComponent }, { default: Plotly }] = await Promise.all([
+    import("react-plotly.js/factory"),
+    import("plotly.js-dist-min"),
+  ])
+  return createPlotlyComponent(Plotly)
+}
+
+/** Load MathJax for Plotly's use only: by default it typesets the whole page, nodes of React and CodeMirror included. */
+async function loadMathJax() {
+  const mathJaxHost = window as Window & { MathJax?: { startup: { typeset?: boolean; promise?: Promise<void> } } }
+  mathJaxHost.MathJax = { startup: { typeset: false } }
+  await import("mathjax/es5/tex-svg.js")
+  // The import replaced the global and goes on starting up; Plotly needs the TeX input that creates.
+  await mathJaxHost.MathJax.startup.promise
+}
+
+async function loadFormulaPlot() {
+  const [Plot] = await Promise.all([loadPlot(), loadMathJax()])
+  return Plot
+}
+
+const PlotLoading = () => <div className="flex h-64 items-center justify-center text-xs text-ink-faint">Loading plot…</div>
+// Next's compiler accepts only an object literal as options.
+const PlainPlot = dynamic(loadPlot, { ssr: false, loading: PlotLoading })
+const FormulaPlot = dynamic(loadFormulaPlot, { ssr: false, loading: PlotLoading })
+
+const FORMULA = /\$[^$]*\$/ // What Plotly hands to MathJax: any text with two dollars
+
+/** Whether any text in a figure, or in a part of one, holds a `$…$` formula. */
+export function hasFormula(figurePart: unknown): boolean {
+  if (typeof figurePart === "string") return FORMULA.test(figurePart)
+  if (typeof figurePart !== "object" || figurePart === null) return false
+  return Object.values(figurePart).some(hasFormula)
+}
 
 interface PlotElementProps {
   figure: PlotFigure
@@ -138,6 +163,7 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false }: P
     },
   })
 
+  const Plot = useMemo(() => hasFormula(figure) ? FormulaPlot : PlainPlot, [figure])
   const subplotRows = useMemo(() => subplotRowsFor(figure.layout), [figure.layout])
   const dimensions = useMemo(
     () => hostSize.width > 0

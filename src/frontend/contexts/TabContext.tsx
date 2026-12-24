@@ -177,8 +177,9 @@ export function useMarkTabActivity(): () => void {
 /** Id of the tab the tab picker previews, null while it previews none. */
 export const TabPeekContext = createContext<string | null>(null)
 
-/** Whether the tab picker previews the enclosing tab, never the frontmost one. */
-export function useIsPeeked(): boolean {
-  const { tab } = useTab()
-  return useContext(TabPeekContext) === tab.id
+/** Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. */
+export function useTabShown(): boolean {
+  const value = useTabValue()
+  const peekedTabId = useContext(TabPeekContext)
+  return !value || value.isActive || value.tab.id === peekedTabId
 }

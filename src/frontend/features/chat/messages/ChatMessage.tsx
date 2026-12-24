@@ -1,15 +1,26 @@
+/**
+ * One message of a chat: a question with its attachments, or an answer with its reasoning folded (split in `answerSegments.ts`).
+ * - `data-chat-text` tags the searched text; a hit revealed in an answer needs its reasoning mounted (`reasoningRevealSeq`, set by `ChatContainer`)
+ * - The texts between an answer's reasoning share one outline and one set of heading links: they are direct children of the answer's element (`anchors.ts`)
+ * - Trap: a handler or object created per render re-renders a settled message on every streamed frame
+ */
 "use client"
 
 import { motion } from "framer-motion"
-import { memo, useCallback, useMemo } from "react"
+import { memo, useCallback, useId, useMemo, useRef, useState } from "react"
 import { Brain } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { followAnchorLink } from "@/components/content/markdown/anchors"
+import { Outline } from "@/components/content/markdown/Outline"
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
+import { segmentsHead, splitAnswer } from "@/features/chat/answerSegments"
 import { MessageAttachments } from "./MessageAttachments"
 import type { Attachment } from "@/lib/domain/types"
 
 const PULSE_DURATION_S = 1.4
 const PULSE_SCALE_PEAK = 1.12
+const THINKING_PULSE = { scale: [1, PULSE_SCALE_PEAK, 1], transition: { repeat: Infinity, duration: PULSE_DURATION_S, ease: "easeInOut" as const } }
+const AT_REST = { scale: 1 }
 const THOUGHT_VERTICAL_SPACING = "my-3"
 
 interface ChatMessageProps {
@@ -30,65 +41,79 @@ interface ChatMessageProps {
   onAttachmentClick?: (messageIndex: number, attachment: Attachment) => void
   /** Makes the question's avatar and top strip collapse the pair, alongside a keyboard-accessible chevron. */
   onCollapse?: () => void
+  /** See `AssistantMessageContent`. */
+  reasoningRevealSeq?: number
 }
 
 interface AssistantMessageContentProps {
   content: string
   isStreaming?: boolean
   compact?: boolean
+  /** Only the first part of the answer's text, for a collapsed card. */
+  headOnly?: boolean
+  /** Each new value opens the answer's reasoning: a search hit is revealed in this answer. */
+  reasoningRevealSeq?: number
 }
 
-/** Split the `<thought>` block from the answer. An unclosed tag means the thought is still streaming. */
-function splitThought(content: string): { thought: string | null; cleanContent: string } {
-  const startTag = "<thought>\n"
-  const endTag = "\n</thought>"
-  const startIdx = content.indexOf(startTag)
-  if (startIdx === -1) return { thought: null, cleanContent: content }
-
-  const endIdx = content.indexOf(endTag, startIdx + startTag.length)
-  const before = content.slice(0, startIdx)
-
-  if (endIdx !== -1) {
-    const t = content.slice(startIdx + startTag.length, endIdx).trim() || null
-    const clean = (before + content.slice(endIdx + endTag.length)).trim()
-    return { thought: t, cleanContent: clean }
+/** Reasoning folded to its header, mounted only while open. The header is a button: the search skips a button's text, so its label is no hit. */
+function ReasoningFold({ reasoning, isThinking, revealSeq }: { reasoning: string; isThinking: boolean; revealSeq?: number }) {
+  const contentId = useId()
+  const [isOpen, setIsOpen] = useState(revealSeq !== undefined)
+  const [seenRevealSeq, setSeenRevealSeq] = useState(revealSeq)
+  if (revealSeq !== seenRevealSeq) {
+    setSeenRevealSeq(revealSeq)
+    if (revealSeq !== undefined) setIsOpen(true)
   }
-  const t = content.slice(startIdx + startTag.length).trim() || null
-  return { thought: t, cleanContent: before.trim() }
-}
-
-export function AssistantMessageContent({
-  content,
-  isStreaming,
-  compact,
-}: AssistantMessageContentProps) {
-  const { thought, cleanContent } = useMemo(() => splitThought(content), [content])
 
   return (
-    <div className="text-ink">
-      {thought && (
-        <details className={`${THOUGHT_VERTICAL_SPACING} pl-4`}>
-          <summary className="group/reason cursor-pointer select-none list-none flex items-center gap-1.5 text-[10px] text-ink-subtle hover:text-ink transition-colors marker:text-ink-faint">
-            <motion.span
-              animate={isStreaming ? { scale: [1, PULSE_SCALE_PEAK, 1] } : { scale: 1 }}
-              transition={{ repeat: Infinity, duration: PULSE_DURATION_S, ease: "easeInOut" }}
-              className="inline-flex"
-            >
-              <Brain className="h-3 w-3 text-ink-muted group-hover/reason:text-ink transition-colors" />
-            </motion.span>
-            <span className="font-medium tracking-wide uppercase group-hover/reason:text-ink transition-colors">Reasoning</span>
-          </summary>
-          <div className="mt-1 border-l-2 border-divider/80 pl-4 opacity-80">
-            <LaTeXMarkdown content={thought} streaming={isStreaming} compact />
-          </div>
-        </details>
+    <div className={`${THOUGHT_VERTICAL_SPACING} pl-4`}>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? contentId : undefined}
+        onClick={() => setIsOpen(!isOpen)}
+        className="group/reason w-full cursor-pointer select-none flex items-center gap-1.5 text-left text-[10px] text-ink-subtle hover:text-ink transition-colors"
+      >
+        <motion.span
+          animate={isThinking ? THINKING_PULSE : AT_REST}
+          className="inline-flex"
+        >
+          <Brain className="h-3 w-3 text-ink-muted group-hover/reason:text-ink transition-colors" />
+        </motion.span>
+        <span className="font-medium tracking-wide uppercase group-hover/reason:text-ink transition-colors">Reasoning</span>
+      </button>
+      {isOpen && (
+        <div id={contentId} className="mt-1 border-l-2 border-divider/80 pl-4 opacity-80">
+          <LaTeXMarkdown content={reasoning} streaming={isThinking} compact />
+        </div>
       )}
-      <LaTeXMarkdown outline content={cleanContent} streaming={isStreaming} compact={compact} />
     </div>
   )
 }
 
-function ChatMessageInner({ role, content, index, onEdit, laterTurnsOf, onBranch, toolRunning, isStreaming, attachments, onAttachmentClick, onCollapse }: ChatMessageProps) {
+/** An answer: its text with each reasoning block folded where the model wrote it. */
+export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps) {
+  const answerRef = useRef<HTMLDivElement>(null)
+  const segments = useMemo(() => {
+    const all = splitAnswer(content, isStreaming)
+    return headOnly ? segmentsHead(all) : all
+  }, [content, isStreaming, headOnly])
+
+  return (
+    <div ref={answerRef} className="relative text-ink" onClick={followAnchorLink}>
+      {!compact && !isStreaming && <Outline root={answerRef} />}
+      {segments.map((segment, index) => {
+        if (segment.kind === "reasoning") {
+          return <ReasoningFold key={index} reasoning={segment.text} isThinking={isStreaming && segment.isUnfinished} revealSeq={reasoningRevealSeq} />
+        }
+        const isGrowing = isStreaming && index === segments.length - 1
+        return <LaTeXMarkdown key={index} content={segment.text} streaming={isGrowing} compact={compact} />
+      })}
+    </div>
+  )
+}
+
+function ChatMessageInner({ role, content, index, onEdit, laterTurnsOf, onBranch, toolRunning, isStreaming, attachments, onAttachmentClick, onCollapse, reasoningRevealSeq }: ChatMessageProps) {
   const isUser = role === "user"
   const openAttachment = useCallback((attachment: Attachment) => onAttachmentClick?.(index, attachment), [onAttachmentClick, index])
   const body = (
@@ -105,6 +130,7 @@ function ChatMessageInner({ role, content, index, onEdit, laterTurnsOf, onBranch
           <AssistantMessageContent
             content={content}
             isStreaming={isStreaming}
+            reasoningRevealSeq={reasoningRevealSeq}
           />
         </div>
       ) : isStreaming && !toolRunning ? (

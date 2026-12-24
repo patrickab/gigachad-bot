@@ -1,10 +1,10 @@
 // Polls the changed files of a root and fetches each file's patch whenever its stamp changes.
-import { useContext, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { fetchRootDiffFiles, fetchRootFileDiff } from "@/lib/client"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { parsePatch, type PatchLine } from "@/lib/diff"
 import { usePolling } from "@/hooks/usePolling"
-import { TabPeekContext, useTabValue } from "@/contexts/TabContext"
+import { useTabShown } from "@/contexts/TabContext"
 
 export type FilePatch = { lines: PatchLine[] | null; failed: boolean; stamp: string }
 
@@ -24,17 +24,14 @@ const PATCH_BATCH_MS = 50
 export function useRootDiff(root: string, revision: number): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> } {
   const [changes, setChanges] = useState<RootDiffFiles | null | undefined>(undefined)
   const [patches, setPatches] = useState<Record<string, FilePatch>>({})
+  const isShown = useTabShown()
   const patchesRef = useRef(patches)
   useEffect(() => { patchesRef.current = patches }, [patches])
-
-  const tab = useTabValue()
-  const peeked = useContext(TabPeekContext)
-  const shown = !tab || tab.isActive || peeked === tab.tab.id
 
   usePolling(() => fetchRootDiffFiles(root).then(
     (result) => setChanges((previous) => previous && JSON.stringify(previous) === JSON.stringify(result) ? previous : result),
     () => setChanges((previous) => previous ?? null),
-  ), { intervalMs: POLL_INTERVAL_MS, active: shown, refreshOnFocus: true, restartKey: revision })
+  ), { intervalMs: POLL_INTERVAL_MS, active: isShown, refreshOnFocus: true, restartKey: revision })
 
   useEffect(() => {
     if (!changes) return

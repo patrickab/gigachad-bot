@@ -1,3 +1,8 @@
+/**
+ * The chat view: the pairs on the shared `ConversationColumn`, the floating composer and the attachment preview.
+ * - A reveal is settled once, for its own chat; its search hit opens the answer's reasoning in the same commit, as the hit may lie there
+ * - Trap: settled pairs need equal props on every streamed frame, else the whole conversation re-renders per token
+ */
 "use client"
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -8,6 +13,7 @@ import { GitFork } from "lucide-react"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextHighlight, type TextMatcher } from "@/features/conversation/useTextHighlights"
 import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
+import { answerText } from "./answerSegments"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
@@ -39,9 +45,12 @@ const chatMatcher: TextMatcher = (query) => {
   return (text) => [...text.matchAll(pattern)].map((match) => ({ start: match.index, end: match.index + match[0].length }))
 }
 
+/** The `data-chat-text` of a pair's question or answer. */
+const chatTextId = (globalIndex: number, role: ChatRevealHit["role"]) => `${globalIndex}:${role}`
+
 /** The painted query of a revealed hit in the pair whose question is at message `globalIndex`. */
 function chatHighlight(hit: ChatRevealHit, globalIndex: number): TextHighlight {
-  return { name: "chat-search", query: hit.query, matcher: chatMatcher, attribute: "data-chat-text", current: { value: `${globalIndex}:${hit.role}`, ordinal: hit.ordinal } }
+  return { name: "chat-search", query: hit.query, matcher: chatMatcher, attribute: "data-chat-text", current: { value: chatTextId(globalIndex, hit.role), ordinal: hit.ordinal } }
 }
 
 /** What the chat does with its attachments: composer chips and the previews of message attachments. */
@@ -192,6 +201,7 @@ export function ChatContainer({
   }
   const current = settled.historyFile === historyFile ? settled : null
   const columnReveal = current?.reveal ?? null
+  const revealedTextId = current?.highlight?.current?.value
   const scrollRef = useRef<HTMLDivElement>(null)
   useTextHighlights(scrollRef, current?.highlight ?? null)
 
@@ -240,7 +250,7 @@ export function ChatContainer({
     globalIndex: turn.pair.globalIndex,
     onAttachmentClick: openPreview,
   })
-  const previewText = (turn: ChatTurn) => turn.pair.assistant.content
+  const previewText = (turn: ChatTurn) => answerText(turn.pair.assistant.content)
   const renderBody = (turn: ChatTurn, _index: number, collapse: (() => void) | undefined) => (
     <ChatPairBody
       user={turn.pair.user}
@@ -253,6 +263,7 @@ export function ChatContainer({
       onEdit={handleEdit}
       laterTurnsOf={laterTurnsOf}
       onBranch={onBranch}
+      reasoningRevealSeq={revealedTextId === chatTextId(turn.pair.globalIndex, "assistant") ? columnReveal?.seq : undefined}
     />
   )
   const renderAfter = (turn: ChatTurn) => (branchMessageIdx != null && turn.pair.qaIndex === branchMessageIdx ? <BranchSeparator at={branchMessageIdx} /> : null)

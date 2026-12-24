@@ -254,7 +254,7 @@ function SelectionQuestionCard({ selection, pdfText, model, onClose }: {
       </div>
       {answer && (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-[11px] leading-relaxed">
-          <LaTeXMarkdown content={answer} />
+          <LaTeXMarkdown content={answer} streaming={isStreaming} />
         </div>
       )}
       {!ready && <DocumentStatus pdfText={pdfText} />}
