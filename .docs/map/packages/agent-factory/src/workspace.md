@@ -65,7 +65,7 @@ One JSON record per workspace in the factory home holds its state, and every ste
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`workspaceView`](workspace/workspaces.ts.md#interface-workspaceView) | function | ×3 | ×11 | The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as… | `packages/agent-factory/src/workspace/workspaces.ts:135-139` |
-| [`findWorkspace`](workspace/workspaces.ts.md#interface-findWorkspace) | function | ×2 | ×6 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:105-107` |
+| [`findWorkspace`](workspace/workspaces.ts.md#interface-findWorkspace) | function | ×2 | ×7 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:105-107` |
 | [`listWorkspaces`](workspace/workspaces.ts.md#interface-listWorkspaces) | function | ×2 | ×2 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:110-115` |
 | [`resumeWorkspaceJob`](workspace/workspace-land.ts.md#interface-resumeWorkspaceJob) | function | ×2 | ×3 | Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox. | `packages/agent-factory/src/workspace/workspace-land.ts:106-110` |
 | [`WorkspaceRecord`](workspace/workspaces.ts.md#interface-WorkspaceRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspaces.ts:36-70` |
@@ -94,7 +94,7 @@ export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceV
 
 The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it.
 
-**`findWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:105-107` · function · ×2 files · ×6 uses
+**`findWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:105-107` · function · ×2 files · ×7 uses
 
 ```ts
 export async function findWorkspace(id: string): Promise<WorkspaceRecord>

@@ -1,6 +1,7 @@
 // Conformance suite: live, resumable `events` for both scopes. Turn events and status changes of a turn arrive live,
-// a cursor resumes exactly the later events on another connection, scope `{ all: true }` carries `session.updated`
-// only, a cursor resumes only its own scope kind, and leaving the loop or closing the engine ends an iteration.
+// a cursor resumes exactly the later events on another connection, scope `{ all: true }` carries `session.updated`,
+// `session.deleted`, `dialog.requested` and `dialog.ended`, never items or turns, a cursor resumes only its own scope
+// kind, and leaving the loop or closing the engine ends an iteration.
 // Item events carry whole items: replacing by id over them ends with exactly the transcript's items of the turns.
 // Never counts item updates: an engine may merge streamed updates of one item.
 import { describe, expect, test } from "bun:test";

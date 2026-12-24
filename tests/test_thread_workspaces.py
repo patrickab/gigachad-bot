@@ -3,8 +3,11 @@
 import asyncio
 from contextlib import nullcontext
 from datetime import timedelta
+import json
 from pathlib import Path
 import subprocess
+import time
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -12,7 +15,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
-from lib import engine, factory_cli, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
+from lib import engine, factory_changes, factory_cli, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
 from lib.factory_cli import FactoryCallError
 from lib.factory_preview import PreviewError
 from lib.thread_configs import ThreadConfigs
@@ -184,7 +187,7 @@ class FakeEngine:
         return "turn"
 
     async def turn_outcome(self, thread_id, turn_id) -> engine.TurnOutcome:
-        return engine.TurnOutcome("completed", None)
+        return engine.TurnOutcome("completed")
 
     async def command(self, thread_id, name, args) -> None:
         pass
@@ -1036,6 +1039,79 @@ def test_the_diff_answers_the_workspace_code_against_its_branch_point(client, fo
     assert response.status_code == 200, response.text
     counts = {file["path"]: (file["added"], file["removed"]) for file in response.json()["files"]}
     assert counts == {"a.txt": (1, 1), "feature.txt": (1, 0)}
+
+
+@pytest.fixture
+def write_record(folders, factory, tmp_path, monkeypatch) -> "Callable[[], None]":
+    """Puts the workspace on a real repository and in a record file, replaced on each call as the factory does."""
+    repo, _ = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "base")
+    git(repo, "branch", "ws/work")
+    monkeypatch.setattr(factory_changes, "FACTORY_ROOT", tmp_path / "factory")
+    record_file = tmp_path / "factory" / "workspaces" / f"{WORKSPACE_ID}.json"
+    record_file.parent.mkdir(parents=True)
+
+    def write() -> None:
+        written = record_file.with_suffix(".tmp")
+        written.write_text(json.dumps(factory.view))
+        written.replace(record_file)
+
+    write()
+    return write
+
+
+def _commit_on(repo: Path, branch: str) -> None:
+    commit = git(repo, "commit-tree", "-p", branch, "-m", "more", f"{branch}^{{tree}}")
+    git(repo, "update-ref", f"refs/heads/{branch}", commit)
+
+
+@pytest.mark.parametrize("change", ["none", "record", "target", "branch"])
+def test_an_open_workspace_is_asked_for_again_only_after_a_change(client, folders, factory, pool, write_record, change):
+    thread_id = _start(client, folders)
+
+    def read() -> str:
+        return asyncio.run(thread_workspaces.workspace_of(pool, thread_id)).title
+
+    titles = [read(), read()]
+    calls_unchanged = factory.actions().count("workspaces.get")
+    factory.view["title"] = "changed"
+    if change == "record":
+        write_record()
+    elif change in ("target", "branch"):
+        _commit_on(folders[0], factory.view[change])
+    titles += [read(), read()]
+
+    has_changed = change != "none"
+    assert calls_unchanged == 1
+    assert factory.actions().count("workspaces.get") == 1 + has_changed
+    assert titles == ["work", "work"] + 2 * ["changed" if has_changed else "work"]
+
+
+@pytest.mark.parametrize(
+    "job",
+    [
+        pytest.param({"state": "landing"}, id="landing"),
+        pytest.param({"state": "reviewing"}, id="review"),
+        pytest.param(
+            {"state": "landed", "path": None, "fullRun": {"state": "running", "failing": None, "fixTask": None}}, id="full-run"
+        ),
+    ],
+)
+def test_a_job_under_way_is_asked_for_every_30_seconds_without_a_change(
+    client, folders, factory, pool, write_record, monkeypatch, job
+):
+    thread_id = _start(client, folders)
+    factory.view |= job
+    write_record()
+    started_at = time.monotonic()
+    calls = []
+    for seconds in (0, 29, 30, 59, 60):
+        monkeypatch.setattr(thread_workspaces, "time", SimpleNamespace(monotonic=lambda now=started_at + seconds: now))
+        asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
+        calls.append(factory.actions().count("workspaces.get"))
+
+    assert calls == [1, 1, 2, 2, 3]
 
 
 def test_the_diff_of_a_thread_without_workspace_answers_409(client, folders, fake_engine):

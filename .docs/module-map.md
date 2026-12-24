@@ -186,7 +186,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── actions-insights.ts           Action that answers aggregated figures of the factory's waves: cost, time, outliers, failures and trends
 │   │   │   │   ├── actions-map.ts                Action that previews which parts of a repository's map an agent role gets, with token estimates
 │   │   │   │   ├── actions-notices.ts            Actions with which the Pi plugin fetches the notices due to a session, each delivered only once
-│   │   │   │   ├── actions-plans.ts              Actions to land a finished plan, read its state and cost report, and settle its open points
+│   │   │   │   ├── actions-plans.ts              Actions to start an approved plan, land a finished one, read its state and cost report, and settle its open points
 │   │   │   │   ├── actions-release.ts            Actions to check whether the factory's own installed release is out of date and to promote a newer one
 │   │   │   │   ├── actions-scouts.ts             Actions to send a read-only scout that answers a question about the code, and to read its report
 │   │   │   │   ├── actions-settings.ts           Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml
@@ -1399,6 +1399,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── useElementSize.ts                 React hook that measures an element's rendered size and follows its resizes without a stale frame
 │   │   │   ├── useEscapeLayer.ts                 React hook that gives the Escape key to the innermost open modal, form or overlay only
 │   │   │   ├── useEventListener.ts               React hook that listens to a DOM event on the window, the document or an element while active
+│   │   │   ├── useFactoryRead.ts                 Binds a component to a shared factory read (contract factory-read-client): the one way a view reads a factory list.
 │   │   │   ├── useFollowFiles.ts                 React hook that reports every change to a set of files and folders, whoever made the change
 │   │   │   ├── useFrameOverSlot.ts               React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves; unused
 │   │   │   ├── useLatestRequest.ts               React hook that lets only the newest of several overlapping requests deliver its answer
@@ -1461,6 +1462,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── index.ts                      The single public entry through which frontend features read and write backend data.
 │   │   │   │   ├── setup.ts                      Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one.
 │   │   │   │   ├── state/                        Shared in-browser copies of backend data, such as projects, documents and agent threads, kept current for all views.
+│   │   │   │   │   ├── factoryReads.ts           The factory lists views share (contract factory-read-client): one value, one read and one failure per action and…
 │   │   │   │   │   ├── fileEvents.ts             Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device.
 │   │   │   │   │   ├── liveThread.ts             Keeps one agent thread's transcript, status, notices and connection current for every view showing it.
 │   │   │   │   │   ├── resource.ts               The shared cache for a value read from the backend, so many views share one copy and one request.
@@ -1477,6 +1479,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── connection.ts             The shared reconnect logic of the frontend's live streams, and the app-wide connection state.
 │   │   │   │   │   ├── factoryChanges.ts         Tells factory views over one WebSocket when factory tasks changed, so they re-read instead of polling.
 │   │   │   │   │   ├── fileWatch.ts              Follows disk changes of the files and folders open views show, over one WebSocket.
+│   │   │   │   │   ├── pacedRuns.ts              Pacing of a repeated read that notices trigger, for the factory notice stream and the shared factory reads.
 │   │   │   │   │   ├── pluginLive.ts             Tells an open plugin page when its data or its files changed, and keeps the plugin's server running.
 │   │   │   │   │   ├── threadBrowser.ts          Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it.
 │   │   │   │   │   └── threadSocket.ts           The page's one WebSocket for agent threads, carrying live events of every open thread and list changes.

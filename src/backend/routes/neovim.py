@@ -26,6 +26,9 @@ moves the cursor to the next cell, appending one after the last. Shift+Enter and
 
 Neovim answers no request while it waits at a prompt, so the session turns `more` off and lets messages time out
 (`messagesopt`) after the user's config ran: what the config itself prints at startup is out of reach.
+
+The file roots can run git per mounted clone, so they are only asked in a worker thread. The relay waits for that answer
+before it reads the next message: what follows an `open_file` or `renamed` still reaches Neovim after it.
 """
 
 from __future__ import annotations
@@ -189,8 +192,8 @@ _CONTROL_MESSAGES: TypeAdapter[_Control] = TypeAdapter(
         Field(discriminator="type"),
     ]
 )
-# Applied before the next message is read, so a later theme wins
-_IN_ORDER = (BackgroundMessage,)
+# Handled before the next message is read: a later theme wins, and later messages stay behind a file that is looked up
+_IN_ORDER = (BackgroundMessage, OpenFileMessage, RenamedMessage)
 
 
 _NOTEBOOK_TEXT = re.compile(r"(?P<notebook>.+\.ipynb)\.[A-Za-z0-9]{1,8}")
@@ -210,7 +213,7 @@ def disk_file(roots: FileRoots, path: str) -> Path | None:
         return None
     try:
         return roots.resolve(path)
-    except (OSError, ValueError):
+    except (OSError, RuntimeError, ValueError):  # RuntimeError: a symlink loop
         return None
 
 
@@ -291,23 +294,18 @@ async def _guarded(what: str, work: Coroutine[None, None, None]) -> None:
         log.warning("Neovim could not %s: %s", what, exc)
 
 
-async def _open_file(session: NeovimSession, saves: _BrowserSaves, roots: FileRoots, path: str, line: int | None, column: int) -> None:
+async def _open_file(session: NeovimSession, saves: _BrowserSaves, message: OpenFileMessage, disk_path: Path | None) -> None:
     try:
-        await session.open_file(path, disk_file(roots, path), line, column)
+        await session.open_file(message.path, disk_path, message.line, message.column)
     except (RuntimeError, ConnectionError, TimeoutError) as exc:
-        log.warning("Neovim could not open %s: %s", path, exc)
-        saves.notify("open_failed", path=path, message=str(exc))
-
-
-def _renaming(session: NeovimSession, roots: FileRoots, old_path: str, path: str) -> Coroutine[None, None, None]:
-    """Move document *old_path* to *path*, whose target is a notebook text's virtual name or the renamed file."""
-    resolve = notebook_buffer if session.is_notebook_text(old_path) else disk_file
-    return _guarded("take the renamed file", session.rename(old_path, path, resolve(roots, path)))
+        log.warning("Neovim could not open %s: %s", message.path, exc)
+        saves.notify("open_failed", path=message.path, message=str(exc))
 
 
 async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _BrowserSaves, roots: FileRoots) -> None:
     # `set_text`, `rename` and the others wait for a running `:w`, whose answer arrives on this socket, or for each other
-    # in Neovim, so the work a control message returns runs beside the relay, except `_IN_ORDER` messages
+    # in Neovim, so the work a control message returns runs beside the relay. The relay waits for that of `_IN_ORDER`
+    # messages, of which `open_file` and `rename` only look the file up and leave the rest beside the relay
     updates: set[asyncio.Task] = set()
 
     def beside_relay(work: Coroutine[None, None, None]) -> None:
@@ -315,12 +313,22 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         updates.add(update)
         update.add_done_callback(updates.discard)
 
+    async def open_file(message: OpenFileMessage) -> None:
+        disk_path = await asyncio.to_thread(disk_file, roots, message.path)
+        beside_relay(_open_file(session, saves, message, disk_path))
+
+    async def rename(message: RenamedMessage) -> None:
+        """Move the document to its new path, whose target is a notebook text's virtual name or the renamed file."""
+        find_target = notebook_buffer if session.is_notebook_text(message.old_path) else disk_file
+        target = await asyncio.to_thread(find_target, roots, message.path)
+        beside_relay(_guarded("take the renamed file", session.rename(message.old_path, message.path, target)))
+
     handlers: dict[type[BaseModel], Callable[[Any], Coroutine[None, None, None] | None]] = {
         ResizeMessage: lambda message: session.resize(message.rows, message.cols),
         ReplyMessage: lambda message: saves.resolve(message.id, message.model_extra or {}),
         SetContentMessage: lambda message: _guarded("take the changed file", session.set_text(message.content, message.path)),
-        OpenFileMessage: lambda message: _open_file(session, saves, roots, message.path, message.line, message.column),
-        RenamedMessage: lambda message: _renaming(session, roots, message.old_path, message.path),
+        OpenFileMessage: open_file,
+        RenamedMessage: rename,
         InsertLinesMessage: lambda message: _guarded("take the inserted lines", session.insert_lines(message.text)),
         InsertFrameMessage: lambda message: _guarded("take the inserted slide", session.insert_frame(message.text)),
         InsertImageMessage: lambda message: _guarded("take the image", session.insert_image(message.path, message.reference)),
@@ -399,18 +407,19 @@ async def neovim_session(
     except (ValidationError, ValueError):
         await websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
         return
-    notebook = notebook_buffer(roots, opening.path) if opening.notebook else None
+    notebook = await asyncio.to_thread(notebook_buffer, roots, opening.path) if opening.notebook else None
     if opening.notebook and notebook is None:
         await websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
         return
+    disk_path = None if opening.notebook else await asyncio.to_thread(disk_file, roots, opening.path)
     session = NeovimSession.spawn(
         opening.filename,
         opening.content,
         base_content=opening.base_content,
         rows=opening.rows,
         cols=opening.cols,
-        cwd=working_directory(roots, opening.path),
-        disk_path=None if opening.notebook else disk_file(roots, opening.path),
+        cwd=await asyncio.to_thread(working_directory, roots, opening.path),
+        disk_path=disk_path,
         path=opening.path,
         notebook=notebook,
     )

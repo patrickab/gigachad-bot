@@ -1,6 +1,7 @@
 // Turn control of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a steer
 // read inside the running turn, a queued message run as a turn of its own, an interrupt that drops what is pending
-// and starts nothing after it, `send` refused on a running session, and no process left after the service stops.
+// and starts nothing after it, `send` refused on a running session, `sessionUsage` between two steps of a running turn,
+// and no process left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -22,6 +23,7 @@ import {
 } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
+import { transcriptWhen } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import {
   busyUntilAborted,
@@ -29,6 +31,8 @@ import {
   fakePiNativeCommand,
   fakePiPrompt,
   holdSteer,
+  reply,
+  sendCustomMessage,
   streamedText,
 } from "../support/fakePi";
 
@@ -108,6 +112,26 @@ function userItemsHolding(items: readonly TranscriptItem[], text: string): Trans
 function addedItems(events: EngineEvent[]): TranscriptItem[] {
   return events.flatMap((event) => (event.type === "item.added" ? [event.item] : []));
 }
+
+test(
+  "sessionUsage leaves out a running turn whose messages so far read as completed",
+  async () => {
+    const session = await newSession();
+    const ended = await engine.awaitTurn(await send(session, fakePiPrompt(reply("one"))));
+    const usageBefore = await engine.sessionUsage(session);
+    // The custom message ends the assistant message before it, and the turn goes on.
+    const betweenSteps = fakePiPrompt(reply("step"), sendCustomMessage("test.note", "note", { display: false }), busyUntilAborted());
+    const running = await send(session, betweenSteps);
+    await transcriptWhen(engine, session, (items) => items.some((item) => item.type === "assistant" && item.turn === running));
+
+    const usageBetweenSteps = await engine.sessionUsage(session);
+    await engine.interrupt(session);
+
+    expect(ended).toEqual({ status: "completed", usage: usageBefore });
+    expect(usageBetweenSteps).toEqual(usageBefore);
+  },
+  TURN_TIMEOUT_MS,
+);
 
 test(
   "a steer reaches the agent in the running turn and is a user item of that turn, live and stored",

@@ -23,9 +23,9 @@
 #   deploy leaves the release: release.promote moves it.
 # - Pi engine (gigachad-bot-pi-engine.service), the engine every thread runs on: the unit runs a keeper that started
 #   the Pi service; restarting the unit restarts only the keeper, never the service (KillMode=process). The deferred
-#   genai-host job restarts the keeper before genai-host, so the keeper, with the harness-bridge the deploy brought, replaces
-#   an older idle service before genai-host could (genai-host's replacement would live in genai-host's cgroup). Every full run and landed master run starts
-#   the unit when it is not active. A unit that is not installed or does not come up is a failed step.
+#   genai-host job restarts the keeper before genai-host: only the keeper replaces an older idle service, and its
+#   restart loads the harness-bridge the deploy brought. Every full run and landed master run starts the unit when it
+#   is not active. A unit that is not installed or does not come up is a failed step.
 # Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
 # landing, so it goes live without further checks.
 #

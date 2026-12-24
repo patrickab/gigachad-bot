@@ -64,7 +64,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Json`](#interface-Json) | type | ×9 | ×21 |  | `packages/harness-bridge/src/contract.ts:20` |
-| [`SessionId`](#interface-SessionId) | type | ×8 | ×41 |  | `packages/harness-bridge/src/contract.ts:14` |
+| [`SessionId`](#interface-SessionId) | type | ×8 | ×40 |  | `packages/harness-bridge/src/contract.ts:14` |
 | [`EngineError`](#interface-EngineError) | class | ×6 | ×21 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:161-177` |
 | [`HarnessId`](#interface-HarnessId) | type | ×6 | ×10 |  | `packages/harness-bridge/src/contract.ts:12` |
 | [`McpServer`](#interface-McpServer) | type | ×6 | ×8 |  | `packages/harness-bridge/src/contract.ts:197-200` |
@@ -73,7 +73,7 @@ Facts:
 | [`BuiltinTool`](#interface-BuiltinTool) | type | ×5 | ×8 | `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. | `packages/harness-bridge/src/contract.ts:186-196` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×4 | ×8 |  | `packages/harness-bridge/src/contract.ts:21` |
 | [`AgentDefinition`](#interface-AgentDefinition) | type | ×3 | ×3 |  | `packages/harness-bridge/src/contract.ts:201-216` |
-| [`Engine`](#interface-Engine) | interface | ×3 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:526-665` |
+| [`Engine`](#interface-Engine) | interface | ×3 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:526-674` |
 | [`Notice`](#interface-Notice) | type | ×3 | ×5 |  | `packages/harness-bridge/src/contract.ts:284` |
 | [`Awaitable`](#interface-Awaitable) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:502` |
 | [`SessionSummary`](#interface-SessionSummary) | type | ×2 | ×3 |  | `packages/harness-bridge/src/contract.ts:218-242` |
@@ -137,7 +137,7 @@ export type Json
 
 <a id="interface-SessionId"></a>
 
-**`SessionId`** · `packages/harness-bridge/src/contract.ts:14` · type · ×8 files · ×41 uses
+**`SessionId`** · `packages/harness-bridge/src/contract.ts:14` · type · ×8 files · ×40 uses
 
 ```ts
 export type SessionId
@@ -215,7 +215,7 @@ export type AgentDefinition
 
 <a id="interface-Engine"></a>
 
-**`Engine`** · `packages/harness-bridge/src/contract.ts:526-665` · interface · ×3 files · ×7 uses
+**`Engine`** · `packages/harness-bridge/src/contract.ts:526-674` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface Engine

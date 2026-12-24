@@ -14,7 +14,8 @@
  *   only by `pi-slots-folder.ts`, preparation runs outside `pool.lock` while the lease is held
  * - A pin (`pinSlot`) holds a slot for its owner without a living process: `pinned` in `slot.json`, its lease lock
  *   freed. A pinned slot counts in the cap but is never chosen, evicted, reset, removed or saved as a dead holder's;
- *   it is written and its lease unlocked under `pool.lock`, since a chooser reads the states before it takes a lease
+ *   it is written and its lease unlocked under `pool.lock`, since a chooser reads the states before it takes a lease.
+ *   `pinned` without an owner is no pin: nobody could unpin it, so the slot is free
  * - Freeing a slot frees the apps its agent claimed (`app-claims.ts`); a failure there is logged, the slot is freed
  */
 import { createHash } from "node:crypto";
@@ -93,7 +94,7 @@ function piSlot(state: SlotState): PiSlot {
   return { id: state.id, repo: state.repo, dir: state.dir, hostLock: join(stateDir(state.id), "host", "lock") };
 }
 
-const isPinned = (state: SlotState): boolean => state.pinned === true;
+const isPinned = (state: SlotState): boolean => state.pinned === true && state.owner !== null;
 const isPinnedTo = (state: SlotState, owner: SlotOwner): boolean =>
   isPinned(state) && state.owner?.kind === owner.kind && state.owner.id === owner.id;
 
@@ -207,8 +208,9 @@ function newSlotState(repo: string, ofRepo: SlotState[]): SlotState {
   return { id: `${repoDirName(repo)}/${name}`, repo, dir: worktreePath(repo, name), owner: null, lastUsedAt: new Date().toISOString() };
 }
 
+/** Writes the slot as leased by `owner`, without the pin a state may still carry: only `pinSlot` sets one. */
 async function writeLeased(state: SlotState, owner: SlotOwner): Promise<SlotState> {
-  const leased = { ...state, owner, lastUsedAt: new Date().toISOString() };
+  const leased = { ...state, owner, lastUsedAt: new Date().toISOString(), pinned: false };
   await writeAtomic(stateFile(state.id), JSON.stringify(leased));
   return leased;
 }

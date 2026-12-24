@@ -12,6 +12,7 @@ Provides:
 - One error, `ThreadNotOwned`, for unknown and foreign threads alike, so a thread's existence never leaks
 - The thread ids lists may show, without side questions and factory sessions
 - The ids of threads any backend of this host created, which adoption must skip
+- When a side question was registered, by which the items route leaves out what its fork inherited
 
 Invariants:
 - Only this module writes `agent_threads`
@@ -27,6 +28,8 @@ Facts:
 - A thread created before the file existed, or through a genai-host no backend drove, has no line and is adopted like a terminal session
 - The file is written inside the registration's transaction: a failed write also undoes the ownership record
 - Side questions and factory sessions are missing from `listed()` but present in `owned()`: ownership checks must not use the listed ids
+- The filter for hidden threads uses NOT EXISTS on purpose: `is_listed` runs per engine event, and NOT IN would scan both tables whole each time
+- The registration time of a side question is read without an ownership check: the caller must have checked the thread
 
 ## Directory
 
@@ -54,16 +57,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×8 | ×12 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:71-72` |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×5 | ×17 | One user's view of thread ownership. | `src/lib/thread_owners.py:84-199` |
-| [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/thread_owners.py:52-57` |
-| [`CREATED_THREADS_FILE`](#interface-CREATED_THREADS_FILE) | constant | ×0 | ×0 |  | `src/lib/thread_owners.py:43` |
-| [`created_threads_path`](#interface-created_threads_path) | function | ×0 | ×0 | The record of every thread id a backend of this host created, in the state directory they all share. | `src/lib/thread_owners.py:47-49` |
-| [`owner_of`](#interface-owner_of) | function | ×0 | ×0 | The user who owns the thread; `ThreadNotOwned` when nobody does. | `src/lib/thread_owners.py:75-81` |
+| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×8 | ×12 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:72-73` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×5 | ×17 | One user's view of thread ownership. | `src/lib/thread_owners.py:85-200` |
+| [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/thread_owners.py:53-58` |
+| [`CREATED_THREADS_FILE`](#interface-CREATED_THREADS_FILE) | constant | ×0 | ×0 |  | `src/lib/thread_owners.py:44` |
+| [`created_threads_path`](#interface-created_threads_path) | function | ×0 | ×0 | The record of every thread id a backend of this host created, in the state directory they all share. | `src/lib/thread_owners.py:48-50` |
+| [`owner_of`](#interface-owner_of) | function | ×0 | ×0 | The user who owns the thread; `ThreadNotOwned` when nobody does. | `src/lib/thread_owners.py:76-82` |
 
 <a id="interface-ThreadNotOwned"></a>
 
-**`ThreadNotOwned`** · `src/lib/thread_owners.py:71-72` · class · ×8 files · ×12 uses
+**`ThreadNotOwned`** · `src/lib/thread_owners.py:72-73` · class · ×8 files · ×12 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -73,7 +76,7 @@ The user does not own the thread, or no such thread is registered.
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:84-199` · class · ×5 files · ×17 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:85-200` · class · ×5 files · ×17 uses
 
 ```python
 class ThreadOwners
@@ -83,7 +86,7 @@ One user's view of thread ownership.
 
 <a id="interface-created_thread_ids"></a>
 
-**`created_thread_ids`** · `src/lib/thread_owners.py:52-57` · function · ×1 files · ×1 uses
+**`created_thread_ids`** · `src/lib/thread_owners.py:53-58` · function · ×1 files · ×1 uses
 
 ```python
 def created_thread_ids() -> set[str]
@@ -93,7 +96,7 @@ The ids in the record; empty when there is none yet, `OSError` when it exists bu
 
 <a id="interface-CREATED_THREADS_FILE"></a>
 
-**`CREATED_THREADS_FILE`** · `src/lib/thread_owners.py:43` · constant · ×0 files · ×0 uses
+**`CREATED_THREADS_FILE`** · `src/lib/thread_owners.py:44` · constant · ×0 files · ×0 uses
 
 ```python
 CREATED_THREADS_FILE
@@ -101,7 +104,7 @@ CREATED_THREADS_FILE
 
 <a id="interface-created_threads_path"></a>
 
-**`created_threads_path`** · `src/lib/thread_owners.py:47-49` · function · ×0 files · ×0 uses
+**`created_threads_path`** · `src/lib/thread_owners.py:48-50` · function · ×0 files · ×0 uses
 
 ```python
 def created_threads_path() -> Path
@@ -111,7 +114,7 @@ The record of every thread id a backend of this host created, in the state direc
 
 <a id="interface-owner_of"></a>
 
-**`owner_of`** · `src/lib/thread_owners.py:75-81` · function · ×0 files · ×0 uses
+**`owner_of`** · `src/lib/thread_owners.py:76-82` · function · ×0 files · ×0 uses
 
 ```python
 def owner_of(pool: ConnectionPool, thread_id: str) -> UUID

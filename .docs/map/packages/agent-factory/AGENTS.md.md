@@ -2,15 +2,17 @@
 
 The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
 
-Read by whoever changes the factory's own code, before the change. It says which properties must survive (one gated way onto a branch, delivery exactly once, separate forms for agents and people), where a new module belongs and how a format may change. What the factory is stays in the README, and how its events look in the views document.
+Read by whoever changes the factory's own code, before the change. It says which properties must survive (one gated way onto a branch, delivery exactly once, separate forms for agents and people), where a new module belongs and how a format or an interface between releases may change. What the factory is stays in the README, and how its events look in the views document.
 
 Consumes:
 - The code locations it names for each decision gate (where a model, tier, thinking level or stage is chosen): moving one of those functions makes the list wrong
+- The command lines of the CLI, the wave runner and the task runner, which it lists as interfaces between releases
 
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
 - The procedure for a stored-format change: a one-time script that a release promotion runs once
 - The compatibility rule for published answers: additive changes only, a break raises that answer's version and regenerates the committed shapes
+- The interfaces through which one release (the factory's code as one landed commit) starts work in another, and the rule to change them additively
 - The test policy: few tests, through the surface users rely on, faking only boundaries the factory does not own
 
 Invariants:
@@ -20,6 +22,8 @@ Invariants:
 
 Facts:
 - Landed code runs nowhere until a release is promoted, so a reader of the previous release must still read what the new one writes, or rollback is lost
+- After a rollback a newer chat calls an older release, so the interfaces between releases must hold in both directions
+- A runner's command line is the only record of the release a wave runs on: spawning it through the `current` link would lose that and the release's protection from deletion
 - A failed one-time format script is never run again: the old release stays current and the supervisor repairs by hand
 - A break in the brainstorm answer also raises the version of the waves listing, which nests it
 - Tests, test kits, scenarios and `scripts/` are exempt from the import order check

@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty… | `packages/harness-bridge/src/pi/index.ts:20-41` |
+| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty… | `packages/harness-bridge/src/pi/index.ts:23-49` |
 
 <a id="interface-connectPi"></a>
 
-**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:20-41` · function · ×0 files · ×0 uses
+**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:23-49` · function · ×0 files · ×0 uses
 
 ```ts
 export async function connectPi(
@@ -49,9 +49,15 @@ export async function connectPi(
     stateDir?: string;
     /** The command that runs Pi, argv without Pi's own arguments; default `["pi"]`. Tests pass the fake Pi. */
     piCommand?: string[];
+    /**
+     * Never start or replace the service, now or at a later reconnect: wait up to `waitMs` for the one another process
+     * starts, and use an older one as it is. Default: start and replace.
+     */
+    runningServiceOnly?: RunningServiceOnly;
   } = {},
 ): Promise<Engine>
 ```
 
 Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty
-`piCommand`, and `unavailable` when the service cannot be reached or started.
+`piCommand`, and `unavailable` when the service cannot be reached or started, or none came up in time with
+`runningServiceOnly`.

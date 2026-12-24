@@ -419,7 +419,8 @@ export function assignAgentValues(values: Record<string, string>): () => void {
 /** Sets up the test file's fixture and registers its hooks; call once at the top of the file. */
 export function useCoreFixture(): void {
   const savedEnv = { ...process.env };
-  scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-core-test-")));
+  // A short name: the socket of a pi-slot's host lies deep below it (`MAX_TEMP_DIR_BYTES` of the preload).
+  scratch = realpathSync(mkdtempSync(join(tmpdir(), "core-")));
   caseCount = 0;
   writeFakePi(join(scratch, "bin"));
 

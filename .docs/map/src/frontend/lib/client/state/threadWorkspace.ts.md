@@ -41,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`threadWorkspaceResource`](#interface-threadWorkspaceResource) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/threadWorkspace.ts:16-18` |
-| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×1 | ×1 | Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch. | `src/frontend/lib/client/state/threadWorkspace.ts:51-64` |
+| [`threadWorkspaceResource`](#interface-threadWorkspaceResource) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/threadWorkspace.ts:17-19` |
+| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:55-68` |
 
 <a id="interface-threadWorkspaceResource"></a>
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:16-18` · function · ×3 files · ×4 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:17-19` · function · ×3 files · ×4 uses
 
 ```ts
 export function threadWorkspaceResource(threadId: string): Resource<ThreadWorkspaceState>
@@ -54,10 +54,10 @@ export function threadWorkspaceResource(threadId: string): Resource<ThreadWorksp
 
 <a id="interface-watchThreadWorkspace"></a>
 
-**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:51-64` · function · ×1 files · ×1 uses
+**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:55-68` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchThreadWorkspace(threadId: string): () => void
 ```
 
-Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch.
+Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this caller's watch.

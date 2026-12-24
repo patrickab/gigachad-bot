@@ -1,5 +1,8 @@
 // The client side of the Pi service: reaches the service of a `stateDir` (starting it detached when none runs), calls
 // its methods and iterates its events over one unix socket connection.
+// - A client with `runningServiceOnly` never starts or replaces a service, at its connect and at every reconnect: it
+//   waits for one another client starts, then fails `unavailable`, and uses an older service as it is. A service lives
+//   in the cgroup of the process that started it, so one that must not own it connects this way
 // - A started service outlives this process: it runs in its own process group, its output goes to `service.log`
 //   in the state dir, and it keeps the environment and `piCommand` of the client that started it
 // - A start settles only once its process serves or is gone: one that lost a start race and still boots would take the
@@ -49,15 +52,31 @@ const POLL_INTERVAL_MS = 25;
 const NO_SERVICE_ERROR_CODES = new Set(["ENOENT", "ECONNREFUSED"]);
 const STATE_DIR_MODE = 0o700;
 
-/** Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed. */
-export async function connectService(launch: ServiceLaunch): Promise<ServiceClient> {
+/** For a client that only uses a service another client starts: how long it waits for one while none runs. */
+export type RunningServiceOnly = { waitMs: number };
+
+/**
+ * Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with
+ * `runningServiceOnly`.
+ */
+export async function connectService(
+  launch: ServiceLaunch,
+  runningServiceOnly?: RunningServiceOnly,
+): Promise<ServiceClient> {
   const extras = await loadExtraModules(launch.extraModules ?? []);
-  const target: ServiceTarget = { launch, servedMethods: servedMethods(extras.groups) };
+  const target: ServiceTarget = { launch, servedMethods: servedMethods(extras.groups), runningServiceOnly };
   return new ServiceClient(target, await reachCurrentService(target));
 }
 
-/** The service a client wants: how to start it, and the methods it must answer to count as current. */
-type ServiceTarget = { launch: ServiceLaunch; servedMethods: readonly string[] };
+/**
+ * The service a client wants: how to start it, the methods it must answer to count as current, and whether the client
+ * only uses a running one.
+ */
+type ServiceTarget = {
+  launch: ServiceLaunch;
+  servedMethods: readonly string[];
+  runningServiceOnly?: RunningServiceOnly;
+};
 
 /** A client's connection to the service of its state dir, moved to a newer service once the older one is idle. */
 export class ServiceClient {
@@ -116,14 +135,14 @@ export class ServiceClient {
   }
 
   private async replaceIfOlder(connection: ServiceConnection): Promise<ServiceConnection | null> {
-    if (!isOlderService(connection, this.target)) return null;
+    if (!shouldReplaceService(connection, this.target)) return null;
     return replaceIdleService(connection, this.target);
   }
 }
 
 async function reachCurrentService(target: ServiceTarget): Promise<ServiceConnection> {
   const { launch } = target;
-  const connection = await reachService(launch);
+  const connection = await reachService(target);
   if (connection.service.agentDir !== launch.agentDir) {
     await connection.close();
     throw new EngineError(
@@ -131,7 +150,7 @@ async function reachCurrentService(target: ServiceTarget): Promise<ServiceConnec
       `The Pi service of ${launch.stateDir} serves agent dir ${connection.service.agentDir}, not ${launch.agentDir}`,
     );
   }
-  if (!isOlderService(connection, target)) return connection;
+  if (!shouldReplaceService(connection, target)) return connection;
   return (await replaceIdleService(connection, target)) ?? connection;
 }
 
@@ -145,6 +164,11 @@ async function replaceIdleService(
   await connection.closed;
   await waitForExit(connection.service.pid);
   return reachCurrentService(target);
+}
+
+function shouldReplaceService(connection: ServiceConnection, target: ServiceTarget): boolean {
+  const mayReplace = target.runningServiceOnly === undefined;
+  return mayReplace && isOlderService(connection, target);
 }
 
 function isOlderService(connection: ServiceConnection, target: ServiceTarget): boolean {
@@ -354,12 +378,31 @@ class EventQueue {
   }
 }
 
-async function reachService(launch: ServiceLaunch): Promise<ServiceConnection> {
+async function reachService({ launch, runningServiceOnly }: ServiceTarget): Promise<ServiceConnection> {
+  if (runningServiceOnly !== undefined) return waitForRunningService(launch.stateDir, runningServiceOnly.waitMs);
   try {
     return await ServiceConnection.open(servicePaths(launch.stateDir).socket);
   } catch (error) {
     if (!isNoServiceError(error)) throw asUnavailable(error);
     return startService(launch);
+  }
+}
+
+/** Connects to the service once one answers, also after one that is just stopping; rejects `unavailable` after `waitMs`. */
+async function waitForRunningService(stateDir: string, waitMs: number): Promise<ServiceConnection> {
+  const { socket } = servicePaths(stateDir);
+  const deadline = Date.now() + waitMs;
+  while (true) {
+    try {
+      return await ServiceConnection.open(socket);
+    } catch (error) {
+      const isServiceStopping = error instanceof EngineError && error.code === "unavailable";
+      if (!isServiceStopping && !isNoServiceError(error)) throw asUnavailable(error);
+    }
+    if (Date.now() >= deadline) {
+      throw new EngineError("unavailable", `No Pi service of ${stateDir} was started by another process within ${waitMs} ms`);
+    }
+    await Bun.sleep(POLL_INTERVAL_MS);
   }
 }
 

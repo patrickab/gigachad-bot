@@ -3,8 +3,9 @@
  * ended"): a UI-only `processExit` part for people, then injected context asking the agent to react; the wake line
  * only where the engine cannot take injected context. Real processes in tmux, through the tool's MCP endpoint.
  */
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import { EngineError, type InjectedContext, type SessionId } from "harness-bridge";
 import type { PublishedUiPart } from "../../src/tools/deps";
 import { TEST_ROLE, TEST_SESSION } from "../support/toolServer";
@@ -12,9 +13,14 @@ import { callTerminal, cleanUpTerminals, logContaining, startTerminal, waitFor, 
 
 /** Covers the five seconds a run without window and exit code counts as starting, before it is lost. */
 const LOST_TEST_TIMEOUT_MS = 15_000;
+/** Longer than a run without window and exit code counts as starting. */
+const SLOW_REPORT_MS = 6_000;
 const OUTPUT_LINE = "unique output line";
 
-afterEach(cleanUpTerminals);
+afterEach(async () => {
+  setSystemTime();
+  await cleanUpTerminals();
+});
 
 type ExitReport = { kind: "part"; part: PublishedUiPart } | { kind: "injection"; session: SessionId; context: InjectedContext; at: string };
 
@@ -97,6 +103,47 @@ describe("a process that ends by itself", () => {
     expect(output).toContain("token is [secret API_TOKEN]");
     expect(output).not.toContain(secretValue);
     expect(JSON.stringify(injection.context)).not.toContain("token is");
+  });
+});
+
+describe("a process started while another one's exit is being reported", () => {
+  const cases = [
+    { name: "a new name", hasEarlierRun: false },
+    { name: "the name of a run whose window is gone", hasEarlierRun: true },
+  ];
+  test.each(cases)("under $name: is not taken for lost and its own exit is reported", async ({ hasEarlierRun }) => {
+    const reportStarted = Promise.withResolvers<void>();
+    const reportReleased = Promise.withResolvers<void>();
+    const harness = await startTerminal({
+      notifyError: async () => {
+        reportStarted.resolve();
+        await reportReleased.promise;
+      },
+    });
+    const untilFile = (fileName: string) => `until [ -e ${fileName} ]; do sleep 0.05; done`;
+    const createFile = (fileName: string) => Bun.write(join(harness.workspace, fileName), "");
+    const summaries = () => harness.deps.injections.map(({ context }) => context.summary);
+
+    await callTerminal(harness, { op: "start", name: "failing", command: `${untilFile("fail")}; exit 3` });
+    if (hasEarlierRun) {
+      await callTerminal(harness, { op: "start", name: "later", command: "sleep 100" });
+      spawnSync("tmux", ["-S", harness.tmuxSocketPath, "kill-window", "-t", ":agent-later"]);
+      // The pass running now may still have seen the window
+      await harness.processTools.poll();
+    }
+    await createFile("fail");
+    await reportStarted.promise;
+    const started = await callTerminal(harness, { op: "start", name: "later", command: `${untilFile("end")}; exit 4` });
+    expect(started.text).toContain("started agent-later");
+    setSystemTime(new Date(Date.now() + SLOW_REPORT_MS));
+    reportReleased.resolve();
+    await harness.processTools.poll();
+    setSystemTime();
+    expect(summaries()).toEqual(["agent-failing exited 3"]);
+
+    await createFile("end");
+    await waitFor("the later run's report", () => summaries().length > 1);
+    expect(summaries()).toEqual(["agent-failing exited 3", "agent-later exited 4"]);
   });
 });
 

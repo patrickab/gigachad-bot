@@ -25,7 +25,7 @@ import { apply, facts, ls, memoryStoreRoot } from "../base/store.ts";
 import { withLock } from "../base/lock.ts";
 import { errorText, FactoryError, isRecord, nonEmpty } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
-import { listTasks, readTask, tasksById, writeTask, type ContractStamp, type TaskRecord } from "../task/tasks.ts";
+import { readTask, sessionTask, tasksWithIds, writeTask, type ContractStamp, type TaskRecord } from "../task/tasks.ts";
 import type { ContractRef } from "../task/task-shape.ts";
 import { appendWaveEvent, appendWaveEvents, listWaves, pokeWave } from "./wave-store.ts";
 
@@ -296,7 +296,6 @@ export async function reportContractChange(
   tell: (record: TaskRecord, state: string) => Promise<boolean>,
 ): Promise<{ notified: Listed[]; kept: Listed[]; done: Listed[]; orchestrators: ToldOrchestrator[] }> {
   const answer = { notified: [] as Listed[], kept: [] as Listed[], done: [] as Listed[], orchestrators: [] as ToldOrchestrator[] };
-  const records = await tasksById();
   const paths = [...new Set(changes.map((change) => change.path))].sort();
   const reportsDone = !onlyAdds(changes);
   for (const file of await listWaves()) {
@@ -304,6 +303,7 @@ export async function reportContractChange(
     if (fold.plan !== store || !(fold.contracts ?? []).includes(name) || fold.stage === "merged" || fold.stage === "cancelled") continue;
     const isOrchestrated = fold.goal !== undefined;
     const done: string[] = [];
+    const records = await tasksWithIds(fold.tasks.map((task) => task.id));
     for (const task of fold.tasks) {
       // A task launched before its `task` event (its runner writes it next, or adopts the record) has its record already.
       const record = records.get(task.id);
@@ -339,7 +339,7 @@ export async function reportContractChange(
  * the new stamps and clears the notes. Null when nothing changed or the task has no contracts.
  */
 export async function contractCheck(sessionId: string): Promise<string | null> {
-  const found = (await listTasks()).find((task) => task.sessionId === sessionId);
+  const found = await sessionTask(sessionId);
   if (found === undefined || (found.contracts === undefined && found.contractNotes === undefined)) return null;
   return withContractsLock(async () => {
     const record: TaskRecord = await readTask(found.id);

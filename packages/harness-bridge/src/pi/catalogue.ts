@@ -10,6 +10,10 @@
 // - The index (per file: inode, size, mtime, scanned bytes and the scan's facts) is kept in memory and persisted to
 //   `<stateDir>/catalogue-index.json`, so a new process reads only files changed since. An index of another version or
 //   another sessions directory is discarded and rebuilt
+// - The index is written behind the answers, at most once per `INDEX_WRITE_INTERVAL_MS`, and on `close`: a crash
+//   between two writes only costs reading the files changed since again
+// - A lookup of a known session costs one file stat however many sessions exist: `SessionRecords` keeps the files of
+//   each id. Only `list` and a lookup of an unknown id look at every file
 // - Facts are read along the active branch (the path from the root to the leaf, the file's last entry line, linked
 //   by `parentId`), so entries of an abandoned branch never show. A file whose entries name no parent at all is read
 //   in file order instead: Pi's `getBranch` follows `parentId` only (it chains such a file just when migrating a
@@ -97,10 +101,15 @@ type FileRecord = FileStats & {
   scan: ScanState | null;
 };
 
+/** The record of a file that is a Pi session. */
+type SessionRecord = FileRecord & { scan: ScanState };
+
 type PersistedIndex = { version: number; sessionsDirectory: string; records: FileRecord[] };
 
 const INDEX_VERSION = 5;
 const INDEX_FILE_NAME = "catalogue-index.json";
+/** How long a change waits for the index write that takes it in, with every other change until then. */
+export const INDEX_WRITE_INTERVAL_MS = 5000;
 const SESSION_FILE_EXTENSION = ".jsonl";
 const TITLE_MAX_LENGTH = 100;
 /** Enough of a line to hold an entry's type, id, parent id, timestamp and a message's role. */
@@ -378,7 +387,8 @@ function completeLines(bytes: Uint8Array): Line[] {
   return lines;
 }
 
-function entryOf(record: FileRecord, scan: ScanState, parent: SessionId | undefined): CatalogueEntry {
+function entryOf(record: SessionRecord, parent: SessionId | undefined): CatalogueEntry {
+  const { scan } = record;
   return {
     id: scan.header.id as SessionId,
     file: record.path,
@@ -393,9 +403,13 @@ function entryOf(record: FileRecord, scan: ScanState, parent: SessionId | undefi
   };
 }
 
+function isSession(record: FileRecord): record is SessionRecord {
+  return record.scan !== null;
+}
+
 /** Whether `stats` show `record`'s session file with lines appended since. */
-function isAppendedTo(record: FileRecord, stats: FileStats): record is FileRecord & { scan: ScanState } {
-  return record.scan !== null && hasGrown(record, stats);
+function isAppendedTo(record: FileRecord, stats: FileStats): record is SessionRecord {
+  return isSession(record) && hasGrown(record, stats);
 }
 
 async function sessionFilePaths(sessionsDirectory: string): Promise<string[]> {
@@ -418,30 +432,110 @@ async function inBatches<T, R>(items: T[], batchSize: number, work: (item: T) =>
   return results;
 }
 
-async function loadIndex(indexPath: string, sessionsDirectory: string): Promise<Map<string, FileRecord>> {
+async function loadIndex(indexPath: string, sessionsDirectory: string): Promise<FileRecord[]> {
   let text: string;
   try {
     text = await readFile(indexPath, "utf8");
   } catch (error) {
-    if (isMissingPathError(error)) return new Map();
+    if (isMissingPathError(error)) return [];
     throw error;
   }
   const index = parseObject(text) as Partial<PersistedIndex> | null;
   const isCurrentIndex =
     index?.version === INDEX_VERSION && index.sessionsDirectory === sessionsDirectory && Array.isArray(index.records);
-  if (!isCurrentIndex) return new Map();
-  return new Map(index.records!.map((record) => [record.path, record]));
+  return isCurrentIndex ? index.records! : [];
+}
+
+/** The file records by path, and which file stands for each session id: the first in path order that has it. */
+class SessionRecords {
+  private readonly recordByPath = new Map<string, FileRecord>();
+  private readonly pathsById = new Map<string, Set<string>>();
+
+  constructor(records: FileRecord[]) {
+    for (const record of records) this.set(record);
+  }
+
+  all(): FileRecord[] {
+    return [...this.recordByPath.values()];
+  }
+
+  get(path: string): FileRecord | undefined {
+    return this.recordByPath.get(path);
+  }
+
+  set(record: FileRecord): void {
+    this.delete(record.path);
+    this.recordByPath.set(record.path, record);
+    if (!isSession(record)) return;
+    const { id } = record.scan.header;
+    const paths = this.pathsById.get(id);
+    if (paths === undefined) this.pathsById.set(id, new Set([record.path]));
+    else paths.add(record.path);
+  }
+
+  /** Answers whether there was a record of `path`. */
+  delete(path: string): boolean {
+    const record = this.recordByPath.get(path);
+    if (record === undefined) return false;
+    this.recordByPath.delete(path);
+    if (isSession(record)) this.forgetPathOfId(record.scan.header.id, path);
+    return true;
+  }
+
+  /** Every session once, in file path order. */
+  entries(): CatalogueEntry[] {
+    return [...this.pathsById.keys()]
+      .map((id) => this.entryOfId(id)!)
+      .sort((left, right) => (left.file < right.file ? -1 : 1));
+  }
+
+  entryOfId(id: string): CatalogueEntry | undefined {
+    const paths = this.pathsById.get(id);
+    if (paths === undefined) return undefined;
+    const firstPath = [...paths].reduce((first, path) => (path < first ? path : first));
+    return this.entryAt(firstPath);
+  }
+
+  /** The entry of the file at `path`; `undefined` when it stands for no session. */
+  entryAt(path: string): CatalogueEntry | undefined {
+    const record = this.sessionAt(path);
+    if (record === undefined) return undefined;
+    const { parentSession } = record.scan.header;
+    const parent = parentSession === undefined ? undefined : this.sessionAt(resolve(parentSession));
+    return entryOf(record, parent?.scan.header.id as SessionId | undefined);
+  }
+
+  /** The record at `path` when it is a session's and no other file of its id sorts before it. */
+  private sessionAt(path: string): SessionRecord | undefined {
+    const record = this.recordByPath.get(path);
+    if (record === undefined || !isSession(record)) return undefined;
+    const pathsOfId = [...this.pathsById.get(record.scan.header.id)!];
+    return pathsOfId.every((other) => path <= other) ? record : undefined;
+  }
+
+  private forgetPathOfId(id: string, path: string): void {
+    const paths = this.pathsById.get(id)!;
+    paths.delete(path);
+    if (paths.size === 0) this.pathsById.delete(id);
+  }
 }
 
 export class SessionCatalogue {
   readonly reads: CatalogueReadCounts = { files: 0, bytes: 0 };
+  private readonly records: SessionRecords;
   private pendingWork: Promise<unknown> = Promise.resolve();
+  /** Set while a change waits for its index write. */
+  private indexWriteTimer: ReturnType<typeof setTimeout> | null = null;
+  private runningIndexWrite: Promise<void> = Promise.resolve();
+  private isClosed = false;
 
   private constructor(
     readonly sessionsDirectory: string,
     private readonly indexPath: string,
-    private readonly records: Map<string, FileRecord>,
-  ) {}
+    records: FileRecord[],
+  ) {
+    this.records = new SessionRecords(records);
+  }
 
   /** Open the catalogue of `<agentDir>/sessions` with its index in `stateDir`; `invalid_input` for a `stateDir` inside it. */
   static async open(options: { agentDir: string; stateDir: string }): Promise<SessionCatalogue> {
@@ -458,22 +552,19 @@ export class SessionCatalogue {
   list(): Promise<CatalogueEntry[]> {
     return this.serialized(async () => {
       await this.refreshAll();
-      return this.entries();
+      return this.records.entries();
     });
   }
 
   /** The session `id`, its file looked at anew; `not_found` when no session file has that id. */
   get(id: SessionId): Promise<CatalogueEntry> {
     return this.serialized(async () => {
-      const known = this.entries().find((entry) => entry.id === id);
-      if (known !== undefined) {
-        const isChanged = await this.refreshFile(known.file);
-        if (isChanged) await this.persist();
-      }
-      let entry = this.entries().find((candidate) => candidate.id === id);
+      const known = this.records.entryOfId(id);
+      if (known !== undefined) await this.refreshFile(known.file);
+      let entry = this.records.entryOfId(id);
       if (entry === undefined) {
         await this.refreshAll();
-        entry = this.entries().find((candidate) => candidate.id === id);
+        entry = this.records.entryOfId(id);
       }
       if (entry === undefined) throw new EngineError("not_found", `No Pi session file has the id ${id}`);
       return entry;
@@ -484,15 +575,27 @@ export class SessionCatalogue {
   fileAdded(path: string): Promise<CatalogueEntry | null> {
     return this.serialized(async () => {
       const filePath = this.sessionFilePath(path);
-      if (await this.refreshFile(filePath)) await this.persist();
-      return this.entries().find((entry) => entry.file === filePath) ?? null;
+      await this.refreshFile(filePath);
+      return this.records.entryAt(filePath) ?? null;
     });
   }
 
   /** Forget a session file the engine removed. */
   fileRemoved(path: string): Promise<void> {
     return this.serialized(async () => {
-      if (this.records.delete(this.sessionFilePath(path))) await this.persist();
+      this.forget(this.sessionFilePath(path));
+    });
+  }
+
+  /** Write the changes still waiting for the index; the catalogue answers on, but writes no index any more. */
+  close(): Promise<void> {
+    return this.serialized(async () => {
+      this.isClosed = true;
+      await this.runningIndexWrite;
+      if (this.indexWriteTimer === null) return;
+      clearTimeout(this.indexWriteTimer);
+      this.indexWriteTimer = null;
+      await this.writeIndex();
     });
   }
 
@@ -514,31 +617,13 @@ export class SessionCatalogue {
     return result;
   }
 
-  private entries(): CatalogueEntry[] {
-    const sessionRecords = [...this.records.values()]
-      .filter((record): record is FileRecord & { scan: ScanState } => record.scan !== null)
-      .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
-    const idByPath = new Map<string, SessionId>();
-    const seenIds = new Set<string>();
-    const uniqueRecords = sessionRecords.filter((record) => {
-      if (seenIds.has(record.scan.header.id)) return false;
-      seenIds.add(record.scan.header.id);
-      idByPath.set(record.path, record.scan.header.id as SessionId);
-      return true;
-    });
-    return uniqueRecords.map((record) => {
-      const parentSession = record.scan.header.parentSession;
-      const parent = parentSession === undefined ? undefined : idByPath.get(resolve(parentSession));
-      return entryOf(record, record.scan, parent);
-    });
-  }
-
   private async refreshAll(): Promise<void> {
     const paths = await sessionFilePaths(this.sessionsDirectory);
     const statsOfPaths = await inBatches(paths, STAT_BATCH_SIZE, fileStats);
     const presentPaths = new Set(paths.filter((_, index) => statsOfPaths[index] !== null));
-    const vanishedPaths = [...this.records.keys()].filter((path) => !presentPaths.has(path));
-    for (const path of vanishedPaths) this.records.delete(path);
+    for (const { path } of this.records.all()) {
+      if (!presentPaths.has(path)) this.forget(path);
+    }
 
     const changedFiles = paths.flatMap((path, index) => {
       const stats = statsOfPaths[index];
@@ -547,17 +632,19 @@ export class SessionCatalogue {
       return isChanged ? [{ path, stats }] : [];
     });
     await inBatches(changedFiles, READ_CONCURRENCY, ({ path, stats }) => this.readChanged(path, stats));
-    if (vanishedPaths.length > 0 || changedFiles.length > 0) await this.persist();
   }
 
-  /** Look at one file anew, reading what changed since; answers whether its record changed. */
-  private async refreshFile(path: string): Promise<boolean> {
+  /** Look at one file anew, reading what changed since. */
+  private async refreshFile(path: string): Promise<void> {
     const stats = await fileStats(path);
+    if (stats === null) return this.forget(path);
     const previous = this.records.get(path);
-    if (stats === null) return this.records.delete(path);
-    if (previous !== undefined && isUnchanged(previous, stats)) return false;
+    if (previous !== undefined && isUnchanged(previous, stats)) return;
     await this.readChanged(path, stats);
-    return true;
+  }
+
+  private forget(path: string): void {
+    if (this.records.delete(path)) this.scheduleIndexWrite();
   }
 
   /** Read what changed in `path` since its record: the appended lines, else the whole file. */
@@ -567,14 +654,15 @@ export class SessionCatalogue {
       previous !== undefined && isAppendedTo(previous, stats)
         ? await this.readAppended(previous, stats)
         : null;
-    this.records.set(path, record ?? (await this.readWhole(path, stats)));
+    this.records.set(record ?? (await this.readWhole(path, stats)));
+    this.scheduleIndexWrite();
   }
 
   /**
    * `previous` with the lines appended since; `null` when the byte before them is no line end (the file was
    * rewritten) or they leave the active branch scanned so far.
    */
-  private async readAppended(previous: FileRecord & { scan: ScanState }, stats: FileStats): Promise<FileRecord | null> {
+  private async readAppended(previous: SessionRecord, stats: FileStats): Promise<FileRecord | null> {
     const bytes = await this.readBytes(previous.path, previous.scannedBytes - 1, stats.size);
     if (bytes[0] !== NEWLINE) return null;
     const scanned = scanAppendedLines(bytes.subarray(1), structuredClone(previous.scan));
@@ -596,11 +684,22 @@ export class SessionCatalogue {
     return bytes;
   }
 
-  private async persist(): Promise<void> {
+  private scheduleIndexWrite(): void {
+    if (this.isClosed || this.indexWriteTimer !== null) return;
+    this.indexWriteTimer = setTimeout(() => {
+      this.indexWriteTimer = null;
+      this.runningIndexWrite = this.writeIndex().catch((error: unknown) => {
+        console.error(`Writing the session catalogue's index ${this.indexPath} failed:`, error);
+      });
+    }, INDEX_WRITE_INTERVAL_MS);
+    this.indexWriteTimer.unref();
+  }
+
+  private async writeIndex(): Promise<void> {
     const index: PersistedIndex = {
       version: INDEX_VERSION,
       sessionsDirectory: this.sessionsDirectory,
-      records: [...this.records.values()],
+      records: this.records.all(),
     };
     await writeFileByRename(this.indexPath, JSON.stringify(index));
   }

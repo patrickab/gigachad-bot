@@ -13,19 +13,22 @@ Consumes:
 Provides:
 - The agent tab for a view naming a repository and optionally a thread or old session
 - The harness choice an empty chat uses to start an agent instead of a chat
+- A launch whose thread could not be created stands in the launcher's composer, text and images, with the error
 
 Invariants:
 - A streamed text delta must not re-render the top bar or the composer: hooks that read transcript items stay outside the thread tab's own component, over a memoized thread view
 - The launcher sends a model only when it was picked or came from the chat or the last used model; otherwise the thread keeps following the backend's default
 - The first message is kept across the switch from launcher to thread and sent once the thread is read
+- A launch is reported as settled only after its message is staged for the composer, else the message is lost
 
 State:
 - The first message of a thread just created, in the tab
+- The failed launch, so a resend starts on its model
 - The highest cost seen per subagent, so clearing the roster does not lower the total
 - The picked launch harness, in the per-user setting shared by all devices
 
 Facts:
-- Shown model order in the launcher: the pick, the launch's model, the project's own default, the last used model, then the backend's default
+- Shown model order in the launcher: the pick, the launch's model (also a failed launch's), the project's own default, the last used model, then the backend's default
 - A launch waits until the harness catalog has answered or failed, because the chat's model is looked up in it
 - A message sent before the branches were read waits for them, so the thread starts on the branch the composer would show
 - Only image attachments of a launch reach the new thread

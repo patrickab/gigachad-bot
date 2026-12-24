@@ -26,7 +26,7 @@
 
 - Provides `start(pool, is_foreign_thread)`/`stop()` for the backend lifespan: `advance` every `POLL_SECONDS` in every
   worker. Without a pending follow-up a round is one indexed query: no factory or engine call. While a review or landing runs
-  each round reads the workspace from the factory, which reports no end by itself
+  each round reads the workspace, which starts a factory process only as `thread_workspaces.factory_view` needs one
 - The follow-up lives on the thread's row, written only through `lib.thread_workspaces`, so it survives a restart
 - A step happens at most once, across workers and restarts:
   - One worker advances a thread's follow-up at a time: a Postgres advisory lock per thread, gone with its process
@@ -35,7 +35,8 @@
     lock, a row found in a claimed step is one whose worker died in it: the effect is never repeated
   - A review's result that provably did not reach the engine is offered again, since the agent waits for it
 - Rounds overlap, so a slow send or factory call of one thread holds back no other. A turn that still runs is not awaited:
-  each round asks for its outcome anew, without the lock since asking has no effect
+  each round asks for its outcome anew, without the lock since asking has no effect. The outcome, also a failed turn's,
+  comes only once the thread runs no turn
 - A step that raised is tried again without end, after a pause that doubles up to `MAX_RETRY_SECONDS`; only its first failure is
   logged with a traceback. Each worker keeps its own pauses in memory, and a follow-up that moved on starts without one
 - However many follow-ups are pending, a round waits for the database off the event loop only, and a step at work keeps no
@@ -63,7 +64,7 @@ from lib.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.factory_preview import PreviewError
 from lib.git import git_ok, git_text
 from lib.thread_workspaces import MAX_REVIEWS, WorkspaceEnded
-from lib.upstream import UpstreamContractError
+from lib.upstream import UpstreamContractError, UpstreamRequestFailed
 
 if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
@@ -123,6 +124,7 @@ _ENGINE_FAILURES = (engine.EngineRejected, engine.EngineUnavailable, engine.Engi
 # With `_ENGINE_CONFLICT`, the only failures that prove the engine did not take the text.
 _UNDELIVERED = (engine.EngineUnreached, engine.EngineOutdated)
 _FACTORY_FAILURES = (FactoryCallError, FactoryPluginMissing)
+_UNREADABLE_WORKSPACE = (*_FACTORY_FAILURES, UpstreamContractError, UpstreamRequestFailed)
 
 
 def _is_undelivered(exc: Exception) -> bool:
@@ -323,7 +325,7 @@ async def _turn_outcome(thread_id: str, follow_up: PendingFollowUp) -> engine.Tu
         return None
     except _ENGINE_FAILURES as exc:
         log.warning("The turn a merge of thread %s waits for cannot be read: %s", thread_id, exc)
-        return engine.TurnOutcome(status="failed", text=None)
+        return engine.TurnOutcome(status="failed")
 
 
 async def _advance_fix(
@@ -554,21 +556,26 @@ async def report_moved_targets(workspaces: list[RestingWorkspace], reported: Rep
 
 async def tell_conflicts(pool: ConnectionPool, workspaces: list[RestingWorkspace]) -> None:
     """Have each idle agent resolve the conflict the factory recorded; a failure leaves the others alone."""
-    if not workspaces:
-        return
-    answer = await factory_cli.factory_call("workspaces.list", {})
-    conflicts = {view["id"]: view["conflict"] for view in answer["workspaces"] if view["state"] in {"open", "conflict"}}
     for workspace in workspaces:
-        if workspace.workspace_id not in conflicts:
-            continue
-        recorded = conflicts[workspace.workspace_id]
-        if recorded is None:
-            await thread_workspaces.untell_conflict(pool, workspace.opener)
-            continue
         try:
-            await _tell_conflict(pool, workspace, recorded)
-        except _ENGINE_FAILURES as exc:
+            await _follow_conflict(pool, workspace)
+        except (*_UNREADABLE_WORKSPACE, *_ENGINE_FAILURES) as exc:
             log.warning("The conflict of thread %s was not told: %s", workspace.opener, exc)
+
+
+async def _follow_conflict(pool: ConnectionPool, workspace: RestingWorkspace) -> None:
+    try:
+        view = await thread_workspaces.factory_view(workspace.workspace_id)
+    except FactoryCallError as exc:
+        if exc.code != thread_workspaces.UNKNOWN_WORKSPACE:
+            raise
+        return
+    if view["state"] not in thread_workspaces.LANDABLE_STATES:
+        return
+    if view["conflict"] is None:
+        await thread_workspaces.untell_conflict(pool, workspace.opener)
+        return
+    await _tell_conflict(pool, workspace, view["conflict"])
 
 
 async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, recorded: JsonValue) -> None:
@@ -593,8 +600,6 @@ async def _follow_targets_forever(pool: ConnectionPool, is_foreign_thread: IsFor
     while True:
         try:
             await follow_targets(pool, is_foreign_thread, reported)
-        except _FACTORY_FAILURES as exc:
-            log.warning("The workspaces' conflicts were not read: %s", exc)
         except Exception:
             log.exception("Following the workspaces' target branches failed")
         await asyncio.sleep(FOLLOW_SECONDS)

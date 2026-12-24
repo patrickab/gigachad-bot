@@ -18,6 +18,7 @@ Invariants:
 - A busy older service is used as it is; calls to a method it lacks reject `outdated` until it runs no turn
 - A service serving another agent dir is refused `invalid_input`
 - A start settles only once the spawned process serves or is gone, else a start race loser could take over the socket later
+- An iteration its consumer left is done at once and drops the events that had already arrived; one that ends otherwise yields them first
 
 State:
 - One socket connection with its pending calls and open event iterations; one refresh attempt at a time shared by waiting calls
@@ -56,14 +57,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:61-120` |
-| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed. | `packages/harness-bridge/src/pi/client.ts:51-55` |
-| [`stopService`](#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:155-166` |
-| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:169-310` |
+| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:80-139` |
+| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:54` |
+| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:60-67` |
+| [`stopService`](#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:179-190` |
+| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:193-334` |
 
 <a id="interface-ServiceClient"></a>
 
-**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:61-120` · class · ×2 files · ×4 uses
+**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:80-139` · class · ×2 files · ×4 uses
 
 ```ts
 export class ServiceClient
@@ -71,19 +73,33 @@ export class ServiceClient
 
 A client's connection to the service of its state dir, moved to a newer service once the older one is idle.
 
-<a id="interface-connectService"></a>
+<a id="interface-RunningServiceOnly"></a>
 
-**`connectService`** · `packages/harness-bridge/src/pi/client.ts:51-55` · function · ×1 files · ×1 uses
+**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:54` · type · ×1 files · ×1 uses
 
 ```ts
-export async function connectService(launch: ServiceLaunch): Promise<ServiceClient>
+export type RunningServiceOnly
 ```
 
-Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed.
+For a client that only uses a service another client starts: how long it waits for one while none runs.
+
+<a id="interface-connectService"></a>
+
+**`connectService`** · `packages/harness-bridge/src/pi/client.ts:60-67` · function · ×1 files · ×1 uses
+
+```ts
+export async function connectService(
+  launch: ServiceLaunch,
+  runningServiceOnly?: RunningServiceOnly,
+): Promise<ServiceClient>
+```
+
+Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with
+`runningServiceOnly`.
 
 <a id="interface-stopService"></a>
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:155-166` · function · ×1 files · ×1 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:179-190` · function · ×1 files · ×1 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
@@ -93,7 +109,7 @@ Stops the service of `stateDir` and waits until its process is gone; does nothin
 
 <a id="interface-ServiceConnection"></a>
 
-**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:169-310` · class · ×0 files · ×0 uses
+**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:193-334` · class · ×0 files · ×0 uses
 
 ```ts
 export class ServiceConnection

@@ -1,5 +1,6 @@
 // `setAgent` against a session's resting Pi process, on the fake Pi's native mode with throwaway agent and state dirs:
 // an idle process is closed so the next turn starts from the new setup, a process running a turn is left alive.
+// After an idle close the session answers its transcript and runs a further turn as before.
 // `moveSession` likewise: the next turn's process runs in the new workspace, with the conversation kept.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
@@ -11,7 +12,8 @@ import { promisify } from "node:util";
 import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
-import { stopService } from "../../src/pi/client";
+import { connectService, stopService } from "../../src/pi/client";
+import { LIFECYCLE_METHODS } from "../../src/pi/service/lifecycle";
 import {
   FAKE_PI_MODEL,
   fakePiNativeCommand,
@@ -78,11 +80,40 @@ async function isAlive(pid: number): Promise<boolean> {
   return commandLine !== "";
 }
 
+/** Ends the session's idle Pi process as the service's idle close does. */
+async function closeIdleProcess(session: SessionId): Promise<void> {
+  const service = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  try {
+    await service.call(LIFECYCLE_METHODS.closeIdleProcess, { id: session });
+  } finally {
+    await service.close();
+  }
+}
+
 /** Resolves once the session's events show a turn started. */
 async function turnStarted(session: SessionId): Promise<void> {
   const isTurnStarted = (event: EngineEvent) => event.type === "turn.started";
   for await (const event of engine.events({ session })) if (isTurnStarted(event)) return;
 }
+
+test(
+  "after an idle close the session answers its transcript and runs a further turn as before",
+  async () => {
+    const session = await newSession();
+    const instructions = await loadedInstructionsOf(session);
+    const { items: itemsBefore } = await engine.transcript(session);
+
+    await closeIdleProcess(session);
+    expect(await pidsMatching(session)).toEqual([]);
+    expect((await engine.transcript(session)).items).toEqual(itemsBefore);
+
+    expect(await loadedInstructionsOf(session)).toBe(instructions);
+    const { items: itemsAfter } = await engine.transcript(session);
+    expect(itemsAfter.slice(0, itemsBefore.length)).toEqual(itemsBefore);
+    expect(itemsAfter).toHaveLength(2 * itemsBefore.length);
+  },
+  TURN_TIMEOUT_MS,
+);
 
 test(
   "setAgent closes an idle session's Pi process, and the next turn runs on a process of the new setup",

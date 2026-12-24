@@ -2,10 +2,11 @@
 
 Background queue that extracts the text and images of PDFs with MinerU, one at a time.
 
-MinerU is the PDF parser; parsing one PDF at a time keeps its servers from competing for resources. Callers queue a PDF's bytes with a callback that stores the finished parse in the right user's library, and return at once. A failed PDF is remembered for ten minutes, because an open PDF is attached again every few seconds and would otherwise repeat a failing extraction without end.
+MinerU is the PDF parser; parsing one PDF at a time keeps its servers from competing for resources. Callers queue a PDF by name and content hash, with callbacks that read it from the right user's library when its turn comes and store the finished parse there, and return at once. A failed PDF is remembered for ten minutes, because an open PDF is attached again every few seconds and would otherwise repeat a failing extraction without end.
 
 Consumes:
 - The MinerU parser, which answers a markdown file and an images folder
+- A read callback per PDF, which answers nothing when the PDF was replaced or deleted while it waited
 - A store callback per PDF, run in a worker thread while the temporary output still exists
 
 Provides:
@@ -16,7 +17,7 @@ Provides:
 Invariants:
 - The queue, the pending set and writes to the failure memory happen only on the worker's event loop once it runs, since asyncio queues are not thread-safe
 - A failure is remembered before the PDF leaves the pending set, so no request in between can queue it again
-- Queueing and the failure check hash the whole PDF on the calling thread, so they are called off the event loop
+- The callbacks must not hold the PDF's bytes: it may wait for hours
 - The store callback must copy what it keeps: the output folder is deleted when it returns
 
 State:
@@ -24,9 +25,9 @@ State:
 
 Facts:
 - Failures and duplicates are recognised by name and content hash: changed bytes are tried at once
-- Both hold across users: only the first user's store callback runs, and a failure while storing one user's parse blocks the PDF for all until its time is over
+- Both hold across users: only the first user's callbacks run, and a failure while reading or storing one user's PDF blocks it for all until its time is over
+- A PDF gone or replaced when its turn comes is skipped and not remembered as a failure
 - A failed extraction is not retried by the queue itself; the next request after the remembered time tries again
-- A waiting PDF holds its bytes in memory
 - Stopping waits 5 seconds for the queue to drain, then cancels
 - The MinerU module is imported whole so tests can replace its parse function
 

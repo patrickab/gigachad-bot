@@ -20,8 +20,11 @@ import {
 
 import type { EventScope } from "./eventLog";
 
-/** Raised with a change to an existing method's shape or to the core methods; a new method needs no raise. */
-export const PROTOCOL_VERSION = 3;
+/**
+ * Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
+ * method needs no raise.
+ */
+export const PROTOCOL_VERSION = 4;
 
 export const CORE_METHODS = {
   /** Answers `ServiceInfo`. */
@@ -77,7 +80,8 @@ export function encodeFrame(frame: ClientFrame | ServiceFrame): string {
 /** The frame a line holds, or `null` for a line that is no JSON. */
 export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line: string): Frame | null {
   try {
-    return JSON.parse(line, decodeWireValue) as Frame;
+    const mayHoldBytes = line.includes(BYTES_TAG); // a reviver visits every value, so only such a frame pays for it
+    return JSON.parse(line, mayHoldBytes ? decodeWireValue : undefined) as Frame;
   } catch {
     return null;
   }
@@ -111,12 +115,16 @@ export function decodeEngineError(error: EncodedEngineError): EngineError {
   return new EngineError(error.code, error.message, error.capability, unappliedField, error.conflict);
 }
 
-/** Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives. */
+/**
+ * Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives.
+ * - Only the new chunk is searched: searching the held part again would cost the square of a line's length
+ */
 export class LineSplitter {
   private partialLine = "";
 
   push(chunk: string): string[] {
-    const lines = (this.partialLine + chunk).split("\n");
+    const lines = chunk.split("\n");
+    lines[0] = this.partialLine + lines[0];
     this.partialLine = lines.pop() ?? "";
     return lines.filter((line) => line !== "");
   }

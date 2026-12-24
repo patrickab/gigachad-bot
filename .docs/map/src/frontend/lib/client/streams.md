@@ -32,6 +32,7 @@ Except for the agent browser's stream, each one supplies only how to open its co
 | [`connection.ts`](streams/connection.ts.md)         | The shared reconnect logic of the frontend's live streams, and the app-wide connection state. |
 | [`factoryChanges.ts`](streams/factoryChanges.ts.md) | Tells factory views over one WebSocket when factory tasks changed, so they re-read instead of polling. |
 | [`fileWatch.ts`](streams/fileWatch.ts.md)           | Follows disk changes of the files and folders open views show, over one WebSocket. |
+| [`pacedRuns.ts`](streams/pacedRuns.ts.md)           | Pacing of a repeated read that notices trigger, for the factory notice stream and the shared factory reads. |
 | [`pluginLive.ts`](streams/pluginLive.ts.md)         | Tells an open plugin page when its data or its files changed, and keeps the plugin's server running. |
 | [`threadBrowser.ts`](streams/threadBrowser.ts.md)   | Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it. |
 | [`threadSocket.ts`](streams/threadSocket.ts.md)     | The page's one WebSocket for agent threads, carrying live events of every open thread and list changes. |
@@ -55,7 +56,6 @@ Except for the agent browser's stream, each one supplies only how to open its co
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
-| [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:97-104` |
 | [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:33-38` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
@@ -68,7 +68,9 @@ Except for the agent browser's stream, each one supplies only how to open its co
 | [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:40` |
 | [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:69-78` |
 | [`connectionState`](streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
+| [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×1 | ×1 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:63-70` |
 | [`openThreadBrowser`](streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:125-225` |
+| [`pacedRuns`](streams/pacedRuns.ts.md#interface-pacedRuns) | function | ×1 | ×1 | `run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait. | `src/frontend/lib/client/streams/pacedRuns.ts:13-49` |
 | [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
 | [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:198-214` |
 | [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:126-140` |
@@ -90,16 +92,6 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 
 - Await it before reading state that change events refresh: every change after the read then arrives as an event
 - Resolves at once without EventSource (tests, server rendering), and after a failed or slow first connection
-
-**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:97-104` · function · ×4 files · ×4 uses
-
-```ts
-export function observeFactoryChanges(listener: () => unknown): () => void
-```
-
-Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
-
-A listener that reads must return its promise: the next run waits for it.
 
 **`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×4 files · ×6 uses
 
@@ -195,6 +187,17 @@ export function connectionState(): ConnectionState
 
 The worst state among streams with subscribers, `open` when none has any.
 
+**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:63-70` · function · ×1 files · ×1 uses
+
+```ts
+export function observeFactoryChanges(listener: () => unknown): () => void
+```
+
+Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
+
+A listener that reads must return its promise: the next run waits for it and the rest after it. One that returns
+undefined read nothing, so the next notice runs it at once.
+
 **`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:125-225` · function · ×1 files · ×1 uses
 
 ```ts
@@ -202,6 +205,14 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
 ```
 
 Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`.
+
+**`pacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:13-49` · function · ×1 files · ×1 uses
+
+```ts
+export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns
+```
+
+`run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait.
 
 **`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:80-85` · function · ×1 files · ×1 uses
 

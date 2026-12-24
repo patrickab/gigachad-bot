@@ -34,12 +34,11 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../lib/domain/factoryAnswers.ts.md)
 - [`src/frontend/lib/storage.ts`](../../lib/storage.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -51,7 +50,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×4 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:30-42` |
-| [`useSessionWaves`](#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:108-156` |
+| [`useSessionWaves`](#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:120-139` |
 | [`MAX_STORED_ANSWER_CHARS`](#interface-MAX_STORED_ANSWER_CHARS) | constant | ×0 | ×0 | A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. | `src/frontend/features/pi/useSessionWaves.ts:51` |
 | [`MAX_STORED_SESSIONS`](#interface-MAX_STORED_SESSIONS) | constant | ×0 | ×0 | Answers stored at most: those of the sessions stored most recently. | `src/frontend/features/pi/useSessionWaves.ts:49` |
 | [`TaskModels`](#interface-TaskModels) | type | ×0 | ×0 | The coder model of a task by task id, without its provider. | `src/frontend/features/pi/useSessionWaves.ts:17` |
@@ -69,7 +68,7 @@ The factory's part of a session's panel.
 
 <a id="interface-useSessionWaves"></a>
 
-**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:108-156` · function · ×1 files · ×3 uses
+**`useSessionWaves`** · `src/frontend/features/pi/useSessionWaves.ts:120-139` · function · ×1 files · ×3 uses
 
 ```ts
 export function useSessionWaves(sessionId: string | null): SessionFactory
@@ -78,9 +77,9 @@ export function useSessionWaves(sessionId: string | null): SessionFactory
 The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and plans.
 
 - A null `sessionId` reads nothing and answers no list (`tree` null), e.g. a thread without an original Pi session
-- Read on mount, and again on the backend's factory change notice and on a reopened notice socket
+- Kept current while the app tab is in front and the page is visible, also with the panel closed: the top bar shows it too
 - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
-- A failed read, or one the parser rejects, keeps the last answer and is reported in `error` and with `console.error`
+- A failed read, or one the parser rejects, keeps the last answer and is reported in `error`
 - `models`: the coder model of each task by task id, from the launches of the answer's coder agents (`agents.rows`)
 
 <a id="interface-MAX_STORED_ANSWER_CHARS"></a>

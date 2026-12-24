@@ -6050,7 +6050,7 @@ export interface components {
         };
         /**
          * TokenUsage
-         * @description harness-bridge's `TurnUsage` of one turn, or the sums over a thread's turns; `cost_usd` None: no cost reported.
+         * @description harness-bridge's `TurnUsage`, here the sums over a thread's turns; `cost_usd` None: no cost reported.
          */
         TokenUsage: {
             /**

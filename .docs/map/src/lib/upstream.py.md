@@ -63,8 +63,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×13 | ×23 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
-| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×11 | ×25 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
-| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×10 | ×16 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
+| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×12 | ×26 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
+| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×10 | ×17 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/upstream.py:52-60` |
@@ -88,7 +88,7 @@ The upstream service does not answer.
 
 <a id="interface-UpstreamRequestFailed"></a>
 
-**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×11 files · ×25 uses
+**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×12 files · ×26 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
@@ -98,7 +98,7 @@ The upstream service refused the request, `status` and `message` are its own.
 
 <a id="interface-UpstreamContractError"></a>
 
-**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×10 files · ×16 uses
+**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×10 files · ×17 uses
 
 ```python
 class UpstreamContractError(Exception)

@@ -1,7 +1,7 @@
 /**
  * Engine bridge: serves harness-bridge's `Engine` to the backend over HTTP and WS.
  *
- * - Consumes: by default harness-bridge's Pi engine (`connectPi` with its defaults) with the moved and frozen threads of
+ * - Consumes: by default harness-bridge's Pi engine (`connectPi` on its default dirs) with the moved and frozen threads of
  *   the threads store (`piThreads.ts`, `threadsStore.ts`, contract pi-only-engine); tests pass their own `connect`
  * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
  *   `POST /engine/resolve` (contract thread-config); `GET /engine/skills` and `GET /engine/skills/{name}`, the user's
@@ -9,9 +9,10 @@
  *
  * Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
- * use and again after it failed `unavailable`. Every method passes through: a harness lacking a capability is refused
- * `unsupported` by the engine itself. An error body carries `capability`, `field` and `harness` when the `EngineError`
- * has them.
+ * use and again after it failed `unavailable`. It never starts or replaces the engine service, whose turns would end with
+ * genai-host's next restart: the keeper (`piService.ts`) does, and a call made while no service runs waits for it.
+ * Every method passes through: a harness lacking a capability is refused `unsupported` by the engine itself. An error
+ * body carries `capability`, `field` and `harness` when the `EngineError` has them.
  *
  * Role threads (contract thread-config): `createSession` with a `role` name and optional `deviations` starts on the
  * resolved place (`roleDefinition.ts`: global place file, `roles/<role>.role.md`, the workspace repository's project
@@ -54,6 +55,10 @@
  * invalid first frame gets an `invalid_input` error frame and a close. Without it the iteration starts at once from
  * now. Every other client frame is ignored. `server.ts` routes the engine sockets' frames to `websocket.message`.
  *
+ * Slow calls: a call through `POST /engine/call` or `connection` that takes longer than `SLOW_REQUEST_MS` is logged once,
+ * with its method and outcome and never its arguments, which hold user text. `server.ts` therefore leaves `CALL_PATH`
+ * out of its own slow-request log.
+ *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
  * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
  */
@@ -79,7 +84,7 @@ const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectCo
  */
 const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "send", "interrupt",
-  "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
+  "awaitTurn", "sessionUsage", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
   "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "removeTurn", "contextBreakdown", "moveSession",
   "injectContext", "btw", "handoff",
 ];
@@ -89,12 +94,19 @@ const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 const CONNECTION_ONLY_METHOD_NAMES: readonly (keyof Engine)[] = ["image", "setAgent"];
 const CONNECTION_METHODS: ReadonlySet<string> = new Set([...CALLABLE_METHOD_NAMES, ...CONNECTION_ONLY_METHOD_NAMES]);
 
+/** Waits for a turn to end by design, so its duration says nothing about a stall. */
+const TURN_WAITING_METHOD: keyof Engine = "awaitTurn";
+
+/** A request or engine call answered slower than this is logged, so a stall names its route or method. */
+const SLOW_REQUEST_MS = 5_000;
+
 /** The definition `role: null` stands for. */
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 /** `createSession`'s fields a role thread takes from its place, never from the caller. */
 const MODEL_FIELDS = ["harness", "model", "thinking"] as const;
 
+export const CALL_PATH = "/engine/call";
 const RESOLVE_PATH = "/engine/resolve";
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
@@ -147,9 +159,13 @@ export type EngineBridge = {
   close(): Promise<void>;
 };
 
+/** How long a call waits for the keeper to bring the engine service back; below the backend's 10 s request timeout. */
+const ENGINE_SERVICE_WAIT_MS = 8_000;
+
 /** The Pi engine with the threads store's moved and frozen threads, read afresh on each connect. */
 async function connectPiThreads(): Promise<Engine> {
-  return new PiThreadsEngine({ pi: await connectPi(), store: openThreadsStore() });
+  const pi = await connectPi({ runningServiceOnly: { waitMs: ENGINE_SERVICE_WAIT_MS } });
+  return new PiThreadsEngine({ pi, store: openThreadsStore() });
 }
 
 /**
@@ -213,7 +229,7 @@ export function createEngineBridge({
 
   async function call(request: Request): Promise<Response> {
     const { method, args } = parseCall(await readJson(request));
-    const result = method === "createSession" ? await createSession(args) : await callEngine(method, args);
+    const result = await loggedWhenSlow(method, () => (method === "createSession" ? createSession(args) : callEngine(method, args)));
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
@@ -336,7 +352,7 @@ export function createEngineBridge({
       if (!isServed) return undefined;
       return async (...args: unknown[]) => {
         try {
-          return await reachEngine(method, args);
+          return await loggedWhenSlow(method, () => reachEngine(method, args));
         } catch (error) {
           noteFailure(error);
           throw error;
@@ -386,7 +402,7 @@ export function createEngineBridge({
 
   return {
     async handle(request, url) {
-      if (url.pathname === "/engine/call") {
+      if (url.pathname === CALL_PATH) {
         if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
         return answering(() => call(request));
       }
@@ -457,6 +473,27 @@ export function createEngineBridge({
       await opened?.close();
     },
   };
+}
+
+/** Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. */
+export function warnWhenSlow(label: string, started: number, outcome: string | number): void {
+  const elapsed = performance.now() - started;
+  if (elapsed > SLOW_REQUEST_MS) console.warn(`genai-host: ${label} took ${(elapsed / 1000).toFixed(1)} s (${outcome})`);
+}
+
+/** Run one engine call and log it when slow, by method and outcome only: its arguments hold user text. */
+async function loggedWhenSlow(method: string, run: () => Promise<unknown>): Promise<unknown> {
+  if (method === TURN_WAITING_METHOD) return run();
+  const started = performance.now();
+  let outcome = "ok";
+  try {
+    return await run();
+  } catch (error) {
+    outcome = error instanceof EngineError ? error.code : "failed";
+    throw error;
+  } finally {
+    warnWhenSlow(`engine call ${method}`, started, outcome);
+  }
 }
 
 function sendError(ws: ServerWebSocket<EngineSocketData>, error: EngineError): void {

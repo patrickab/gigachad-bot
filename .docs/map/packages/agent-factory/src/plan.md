@@ -105,7 +105,7 @@ Once a plan is approved, `plan-approval.ts` creates its stores and declares a wa
 | [`WAVE_PLAN_STEPS`](plan/plan-store.ts.md#interface-WAVE_PLAN_STEPS) | constant | ×1 | ×2 | The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:207-215` |
 | [`affectedFiles`](plan/sync-facts.ts.md#interface-affectedFiles) | function | ×1 | ×1 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/plan/sync-facts.ts:81-89` |
 | [`approvalPlanName`](plan/plan-approval.ts.md#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:464-467` |
-| [`architectNoticePlans`](plan/plan-views.ts.md#interface-architectNoticePlans) | function | ×1 | ×1 | The plans whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:94-96` |
+| [`architectNoticePlans`](plan/plan-views.ts.md#interface-architectNoticePlans) | function | ×1 | ×1 | Those of `plans` whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:89-91` |
 | [`brainstormOf`](plan/brainstorm.ts.md#interface-brainstormOf) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:273-301` |
 | [`changedFiles`](plan/sync-facts.ts.md#interface-changedFiles) | function | ×1 | ×1 | Files `from..to` changes, sorted. | `packages/agent-factory/src/plan/sync-facts.ts:68-70` |
 | [`closePoints`](plan/plan-points.ts.md#interface-closePoints) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-points.ts:257-266` |
@@ -125,7 +125,7 @@ Once a plan is approved, `plan-approval.ts` creates its stores and declares a wa
 | [`requireBrainstorm`](plan/brainstorm.ts.md#interface-requireBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo`, its writes as `origin`'s like `openBrainstorm`'s; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:315-318` |
 | [`requireSpecificationEditable`](plan/plan-approval.ts.md#interface-requireSpecificationEditable) | function | ×1 | ×1 | Throws `refused` when the specification `id` has a wave that takes no new goal any more (reviewing, merging, merged). | `packages/agent-factory/src/plan/plan-approval.ts:209-218` |
 | [`sessionBrainstormLook`](plan/brainstorm.ts.md#interface-sessionBrainstormLook) | function | ×1 | ×1 | The brainstorm of the session's mark; null for an ordinary session or a brainstorm without store (never creates one). | `packages/agent-factory/src/plan/brainstorm.ts:370-375` |
-| [`sessionPlanViews`](plan/plan-views.ts.md#interface-sessionPlanViews) | function | ×1 | ×1 | The plans whose architect had a turn of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:99-101` |
+| [`sessionPlanViews`](plan/plan-views.ts.md#interface-sessionPlanViews) | function | ×1 | ×1 | The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are… | `packages/agent-factory/src/plan/plan-views.ts:94-101` |
 | [`sessionsOf`](plan/brainstorm.ts.md#interface-sessionsOf) | function | ×1 | ×2 | The sessions a record's values name; none for a record older than the field. | `packages/agent-factory/src/plan/brainstorm.ts:74-76` |
 | [`specificationMarkdown`](plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:118-122` |
 | [`startApprovedPlan`](plan/plan-approval.ts.md#interface-startApprovedPlan) | function | ×1 | ×1 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm: its plan stores, the waves its specifications may… | `packages/agent-factory/src/plan/plan-approval.ts:409-433` |
@@ -365,13 +365,13 @@ export function approvalPlanName(record: string, item: Item | null): string | un
 
 The plan name a written plan or specification item belongs to; undefined for any other record or a purge.
 
-**`architectNoticePlans`** · `packages/agent-factory/src/plan/plan-views.ts:94-96` · function · ×1 files · ×1 uses
+**`architectNoticePlans`** · `packages/agent-factory/src/plan/plan-views.ts:89-91` · function · ×1 files · ×1 uses
 
 ```ts
-export async function architectNoticePlans(origin: string): Promise<PlanView[]>
+export function architectNoticePlans(plans: readonly PlanView[], origin: string): PlanView[]
 ```
 
-The plans whose architect's latest turn is of the Pi session `origin`.
+Those of `plans` whose architect's latest turn is of the Pi session `origin`.
 
 **`brainstormOf`** · `packages/agent-factory/src/plan/brainstorm.ts:273-301` · function · ×1 files · ×1 uses
 
@@ -546,13 +546,13 @@ export async function sessionBrainstormLook(origin: string): Promise<BrainstormL
 
 The brainstorm of the session's mark; null for an ordinary session or a brainstorm without store (never creates one).
 
-**`sessionPlanViews`** · `packages/agent-factory/src/plan/plan-views.ts:99-101` · function · ×1 files · ×1 uses
+**`sessionPlanViews`** · `packages/agent-factory/src/plan/plan-views.ts:94-101` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sessionPlanViews(origin: string): Promise<PlanView[]>
 ```
 
-The plans whose architect had a turn of the Pi session `origin`.
+The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are read.
 
 **`sessionsOf`** · `packages/agent-factory/src/plan/brainstorm.ts:74-76` · function · ×1 files · ×2 uses
 

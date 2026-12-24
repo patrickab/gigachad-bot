@@ -44,6 +44,9 @@
 - `park` releases a workspace nobody uses, so that its slot serves other work; `lib.workspace_follow_ups` decides when
 - After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
   release without them answers no `fullRun`, read as None
+- Reading a workspace starts a factory process only when its answer can have changed (`factory_view`): the answer comes from
+  the record file and two branch tips, so it holds while those stay as they were just before it was asked for
+  - A job under way is asked for every `JOB_CHECK_SECONDS` all the same: the call restarts one whose runner died silently
 - A bound workspace the factory no longer knows (`workspaces.get` answers `not_found`) counts as released, described
   by what the row kept from its opening
 - A factory refusal escapes as `lib.factory_cli.FactoryCallError`, except `not_found` on open (no registered
@@ -58,8 +61,10 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
+import json
 import logging
 from pathlib import Path
+import time
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
@@ -69,7 +74,8 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ValidationError
 
 from config import state_dir
-from lib import engine, factory_cli, thread_owners, workspace_preview
+from lib import engine, factory_changes, factory_cli, thread_owners, workspace_preview
+from lib.git import GitError, git_text
 from lib.thread_configs import ThreadConfigs
 from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError
@@ -97,6 +103,9 @@ LANDABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict"})
 UNREGISTERED_REPOSITORY = "not_found"
 UNKNOWN_WORKSPACE = "not_found"
 NOTICE_TOOL = "workspace"
+JOB_CHECK_SECONDS = 30.0
+# Far above the worktrees a machine holds at once: only answers nobody asks for any more are dropped.
+MAX_REMEMBERED_VIEWS = 256
 
 # The landing failures the thread's agent is asked to fix.
 FIXABLE_REASONS = frozenset({"gates", "conflict"})
@@ -409,13 +418,73 @@ async def bind_to_parent(pool: ConnectionPool, thread_id: str, parent_thread_id:
     await asyncio.to_thread(_copy_binding, pool, thread_id, parent_thread_id)
 
 
+@dataclass(frozen=True)
+class _ViewSources:
+    """What the factory answers a workspace from: the identity of its record file and the tips of its branch and target."""
+
+    record_inode: int
+    record_mtime_ns: int
+    record_size: int
+    branch_tips: str
+
+
+@dataclass(frozen=True)
+class _RememberedView:
+    view: dict[str, Any]
+    sources: _ViewSources
+    asked_at: float  # on the monotonic clock
+
+    def holds(self, sources: _ViewSources) -> bool:
+        """Whether the factory would answer the same from *sources* and has no job to look after."""
+        full_run = self.view.get("fullRun")
+        is_full_run_underway = full_run is not None and full_run["state"] == "running"
+        is_job_underway = self.view["state"] in WORKING_STATES or is_full_run_underway
+        is_check_due = is_job_underway and time.monotonic() - self.asked_at >= JOB_CHECK_SECONDS
+        return self.sources == sources and not is_check_due
+
+
+_remembered_views: dict[str, _RememberedView] = {}  # by workspace, the last used one at the end
+
+
+async def factory_view(workspace_id: str) -> dict[str, Any]:
+    """The factory's `WorkspaceView` as it is now, from the last answer while that holds; not to be changed."""
+    # Read before the call: a change during it makes the next read ask again.
+    sources = await asyncio.to_thread(_view_sources, workspace_id)
+    remembered = _remembered_views.pop(workspace_id, None)
+    if sources is None or remembered is None or not remembered.holds(sources):
+        asked_at = time.monotonic()
+        view = await factory_cli.factory_call("workspaces.get", {"id": workspace_id})
+        if sources is None:
+            return view
+        remembered = _RememberedView(view, sources, asked_at)
+        _remembered_views.pop(workspace_id, None)  # stored by a call at the same time
+    _remembered_views[workspace_id] = remembered
+    if len(_remembered_views) > MAX_REMEMBERED_VIEWS:
+        del _remembered_views[next(iter(_remembered_views))]
+    return remembered.view
+
+
+def _view_sources(workspace_id: str) -> _ViewSources | None:
+    """None when they cannot be read, e.g. without a record file: the factory is asked then."""
+    record_file = factory_changes.FACTORY_ROOT / "workspaces" / f"{workspace_id}.json"
+    try:
+        identity = record_file.stat()
+        record = json.loads(record_file.read_text(encoding="utf-8"))
+        refs = [f"refs/heads/{record[name]}" for name in ("branch", "target")]
+        # A deleted branch is left out of the output, which is a change too.
+        branch_tips = git_text(Path(record["repo"]), "for-each-ref", "--format=%(refname) %(objectname)", *refs)
+    except (OSError, ValueError, KeyError, GitError):
+        return None
+    return _ViewSources(identity.st_ino, identity.st_mtime_ns, identity.st_size, branch_tips)
+
+
 async def workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
     """The thread's workspace as the factory reports it now, reconciled; None when the thread has none."""
     binding = await asyncio.to_thread(_binding_of, pool, thread_id)
     if binding is None:
         return None
     try:
-        view = await factory_cli.factory_call("workspaces.get", {"id": binding.workspace_id})
+        view = await factory_view(binding.workspace_id)
     except factory_cli.FactoryCallError as exc:
         if exc.code != UNKNOWN_WORKSPACE:
             raise

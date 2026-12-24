@@ -71,7 +71,7 @@ DEFAULT_PREVIEW_URL = "http://127.0.0.1:30185"
 PREVIEW_DATABASE_VARIABLE = "GIGACHAD_PREVIEW_DATABASE_URL"
 LOOPBACK = "127.0.0.1"
 INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG")
-# Warm previews share the development server's connections. A preview's backend holds one for long, its usage refresh.
+# Warm previews share the development server's connections, so each one's pool stays small.
 POOL_ENVIRONMENT = {"GIGACHAD_PG_POOL_MIN_SIZE": "1", "GIGACHAD_PG_POOL_MAX_SIZE": "3"}
 READY_REQUEST_TIMEOUT_SECONDS = 2.0
 # How long a process group gets to end after SIGTERM, then after SIGKILL.
@@ -359,7 +359,7 @@ def _reviewed_commit(task_id: str, worktree: Path) -> FactoryTaskRef:
         commit = git_text(worktree, "rev-parse", "HEAD").strip()
     except GitError as exc:
         raise PreviewError(f"The reviewed commit of {worktree} is unknown: {exc}") from exc
-    return FactoryTaskRef(id=task_id, repo=str(repo), worktree=str(worktree), branch="", target=None, merged=commit)
+    return FactoryTaskRef(id=task_id, repo=str(repo), branch="", target=None, merged=commit)
 
 
 def _launch(task: FactoryTaskRef, key: str, is_review: bool) -> PreviewState:

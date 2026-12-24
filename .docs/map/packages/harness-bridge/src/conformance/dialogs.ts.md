@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerDialogSuite`](#interface-registerDialogSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/dialogs.ts:82-239` |
+| [`registerDialogSuite`](#interface-registerDialogSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/dialogs.ts:93-284` |
 
 <a id="interface-registerDialogSuite"></a>
 
-**`registerDialogSuite`** · `packages/harness-bridge/src/conformance/dialogs.ts:82-239` · function · ×1 files · ×1 uses
+**`registerDialogSuite`** · `packages/harness-bridge/src/conformance/dialogs.ts:93-284` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerDialogSuite(subject: ConformanceSubject): void

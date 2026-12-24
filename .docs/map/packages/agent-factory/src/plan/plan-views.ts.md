@@ -49,10 +49,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`planView`](#interface-planView) | function | ×3 | ×3 | The plan's agents of `store`, null when it has neither an architect turn nor a scout. | `packages/agent-factory/src/plan/plan-views.ts:16-18` |
-| [`architectNoticePlans`](#interface-architectNoticePlans) | function | ×1 | ×1 | The plans whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:94-96` |
+| [`architectNoticePlans`](#interface-architectNoticePlans) | function | ×1 | ×1 | Those of `plans` whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:89-91` |
 | [`planLook`](#interface-planLook) | function | ×1 | ×1 | `planView` and the time of the last fact its records hold of each agent's run, by handle: the architect's last ended… | `packages/agent-factory/src/plan/plan-views.ts:24-37` |
-| [`sessionPlanViews`](#interface-sessionPlanViews) | function | ×1 | ×1 | The plans whose architect had a turn of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:99-101` |
-| [`planViews`](#interface-planViews) | function | ×0 | ×0 | Every plan with an architect turn. | `packages/agent-factory/src/plan/plan-views.ts:89-91` |
+| [`sessionPlanViews`](#interface-sessionPlanViews) | function | ×1 | ×1 | The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are… | `packages/agent-factory/src/plan/plan-views.ts:94-101` |
 
 <a id="interface-planView"></a>
 
@@ -66,13 +65,13 @@ The plan's agents of `store`, null when it has neither an architect turn nor a s
 
 <a id="interface-architectNoticePlans"></a>
 
-**`architectNoticePlans`** · `packages/agent-factory/src/plan/plan-views.ts:94-96` · function · ×1 files · ×1 uses
+**`architectNoticePlans`** · `packages/agent-factory/src/plan/plan-views.ts:89-91` · function · ×1 files · ×1 uses
 
 ```ts
-export async function architectNoticePlans(origin: string): Promise<PlanView[]>
+export function architectNoticePlans(plans: readonly PlanView[], origin: string): PlanView[]
 ```
 
-The plans whose architect's latest turn is of the Pi session `origin`.
+Those of `plans` whose architect's latest turn is of the Pi session `origin`.
 
 <a id="interface-planLook"></a>
 
@@ -87,20 +86,10 @@ turn, each scout's end; an agent without one is absent.
 
 <a id="interface-sessionPlanViews"></a>
 
-**`sessionPlanViews`** · `packages/agent-factory/src/plan/plan-views.ts:99-101` · function · ×1 files · ×1 uses
+**`sessionPlanViews`** · `packages/agent-factory/src/plan/plan-views.ts:94-101` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sessionPlanViews(origin: string): Promise<PlanView[]>
 ```
 
-The plans whose architect had a turn of the Pi session `origin`.
-
-<a id="interface-planViews"></a>
-
-**`planViews`** · `packages/agent-factory/src/plan/plan-views.ts:89-91` · function · ×0 files · ×0 uses
-
-```ts
-export async function planViews(): Promise<PlanView[]>
-```
-
-Every plan with an architect turn.
+The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are read.

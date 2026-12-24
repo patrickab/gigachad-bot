@@ -1,7 +1,7 @@
 /**
  * The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`, `waveTaskViews`), its agents' rows
  * (`agentRow`, the one row builder) and the checks of rest and attention the runner, the plugin and the notifier ask.
- * - A listing reads the task records once for all its waves (`ListingReads`), not once per wave and task
+ * - A look reads the records of its wave's started tasks alone: its cost does not grow with the tasks of other waves
  * - Every agent row comes from `agentRow`; an agent's sessions only from its caller's agent records (`agent-runs.ts`),
  *   every other field from the caller's state
  * - Imports nothing above wave/: the answers joining plans, the brainstorm and the tree live in `src/views/`
@@ -9,7 +9,7 @@
 import type { AgentRow, AgentRun, MinorFinding, ScoutRow, State, Unknown, Usage, WaveDeclaration, WaveView } from "../answers.ts";
 import { readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskView, type TaskWave } from "../task/task-views.ts";
 import { minorFindings, type Spent } from "../task/state.ts";
-import { tasksById, type TaskRecord } from "../task/tasks.ts";
+import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath, waveReviewsDir } from "./wave-store.ts";
@@ -60,25 +60,21 @@ export async function listedTasks(records: readonly TaskRecord[]): Promise<Liste
 /** The wave actions whose allowance `WaveView.actions` lists. */
 type WaveActionName = "waves.add" | "waves.retry" | "waves.cancel" | "waves.remove";
 
-/** What a listing reads once for all its waves: every task record by id. */
-export type ListingReads = { records?: ReadonlyMap<string, TaskRecord> };
-
 /**
  * The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their
- * own. A started task whose record is gone (removed) counts as `cancelled`, it never finishes, and is listed in
+ * own. A started task whose record is gone (removed) or invalid counts as `cancelled`, it never finishes, and is listed in
  * `missing`: its agent's usage is unknown.
  */
 export async function waveTaskViews(
   fold: WaveFold,
-  read: ListingReads = {},
 ): Promise<{ states: TaskStates; looks: Map<string, TaskLook>; views: Map<string, TaskView>; spents: Map<string, Spent<State | "gates">["ms"]>; missing: WaveFold["tasks"] }> {
-  const records = read.records ?? await tasksById();
+  const started = fold.tasks.filter((task) => task.started);
+  const records = await tasksWithIds(started.map((task) => task.id));
   const states = new Map<string, State | null>();
   const looks = new Map<string, TaskLook>();
   const missing: WaveFold["tasks"] = [];
   await Promise.all(
-    fold.tasks.map(async (task) => {
-      if (!task.started) return;
+    started.map(async (task) => {
       const record = records.get(task.id);
       if (record === undefined) {
         states.set(task.key, "cancelled");
@@ -165,9 +161,9 @@ export function byStarted<Row extends AgentRow>(rows: Row[]): Row[] {
 
 /**
  * The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and
- * runs. `all`: every wave, read already (else they are read); `read`: a listing's shared reads.
+ * runs. `all`: every wave, read already (else they are read).
  */
-export async function lookWave(id: string, all?: readonly WaveFile[], read: ListingReads = {}): Promise<WaveLook> {
+export async function lookWave(id: string, all?: readonly WaveFile[]): Promise<WaveLook> {
   // Liveness before the log: a runner writes its last stage before it exits, so the log read after a dead runner is its
   // last one. A copy read before, by a runner that wrote `merged` and exited since, would look interrupted.
   const runners = await liveWaveRunners(id);
@@ -176,7 +172,7 @@ export async function lookWave(id: string, all?: readonly WaveFile[], read: List
   const file = await readWave(id);
   const full = file.fold;
   const { overrides: _overrides, base: _base, contracts: _contracts, conflicts: _conflicts, taskReviews: _taskReviews, taskPasses: _taskPasses, fixes: _fixes, reviewBegan: _began, gatedCommit: _gated, started: _started, spent: _spent, kept: _kept, ...fold } = full;
-  const { states, looks, views, spents, missing } = await waveTaskViews(full, read);
+  const { states, looks, views, spents, missing } = await waveTaskViews(full);
   const running = runners.length > 0;
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);
   const waitingForSlot = (await slotWaitingFor(runners)) ?? (isWaitingForPiSlot ? "pi-slot" : null);

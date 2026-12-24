@@ -1,7 +1,9 @@
 // `search` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: a word of a turn's user
 // or assistant text finds its session with a snippet and a transcript item id, an abandoned branch never matches,
-// the workspace filter and the limit hold, a session file a terminal Pi wrote is found, and a file removed after the
-// listing is skipped (the search group's handler on a faked listing) while other read errors reject.
+// the workspace filter and the limit hold, and a session file a terminal Pi wrote is found. The search group's handler
+// on a faked listing: a file larger than the window the search reads at once matches in order, also a text at a
+// window's edge or in other letter case beyond Latin-1; a running session is read live; a file removed after the
+// listing or during the search is skipped while other read errors reject.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,7 +14,7 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import type { CatalogueEntry } from "../../src/pi/catalogue";
-import searchGroup, { type SearchInput } from "../../src/pi/service/search";
+import searchGroup, { SCAN_WINDOW_BYTES, type SearchInput } from "../../src/pi/service/search";
 import type { GroupContext } from "../../src/pi/service/sessionMethods";
 import type { Sessions } from "../../src/pi/service/sessions";
 import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, streamedText } from "../support/fakePi";
@@ -95,11 +97,17 @@ class TerminalSessionFile {
     this.leafId = entryId;
   }
 
-  async write(): Promise<void> {
+  /** Writes the file below the engine's agent dir; answers its path. */
+  async write(): Promise<string> {
     const folder = join(agentDir, "sessions", "--terminal--");
     await mkdir(folder, { recursive: true });
-    const content = this.lines.map((line) => `${JSON.stringify(line)}\n`).join("");
-    await writeFile(join(folder, `${this.id}.jsonl`), content);
+    const file = join(folder, `${this.id}.jsonl`);
+    await writeFile(file, this.content());
+    return file;
+  }
+
+  content(): string {
+    return this.lines.map((line) => `${JSON.stringify(line)}\n`).join("");
   }
 
   private message(message: Fields): string {
@@ -181,15 +189,23 @@ function listedSession(file: string, updatedAt: string): CatalogueEntry {
   return { id, file, workspace: root, createdAt: updatedAt, updatedAt, title: "", model: null, thinking: null, lastTurn: null };
 }
 
-/** Runs the search group's handler on a session listing that names `files`, whichever of them exist on disk. */
-async function searchListing(files: string[], word: string): Promise<SearchMatch[]> {
-  const listed = files.map((file, index) => listedSession(file, `2030-01-0${index + 1}T00:00:00.000Z`));
+/** A session running a turn: its file, and what reading its live conversation answers. */
+type RunningSession = { file: string; readLiveText: () => Promise<string> };
+
+/**
+ * Runs the search group's handler on a session listing that names `files`, oldest first, whichever of them exist on
+ * disk; the session of `running`, when given, is the newest.
+ */
+async function searchListing(files: string[], word: string, running?: RunningSession): Promise<SearchMatch[]> {
+  const listed = files.map((file, index) => listedSession(file, new Date(Date.UTC(2030, 0, 1, 0, index)).toISOString()));
+  const runningEntry = running && listedSession(running.file, "2031-01-01T00:00:00.000Z");
+  if (runningEntry !== undefined) listed.push(runningEntry);
   const sessions = {
     sessionsOnDisk: async () => listed,
-    runningTurnOf: () => undefined,
+    runningTurnOf: (id: SessionId) => (id === runningEntry?.id ? { key: "running" } : undefined),
     conversationOf: async (id: SessionId) => {
-      const text = `hit ${word}`;
-      return { items: [{ id: `item-${id}`, type: "assistant", text }] };
+      if (id !== runningEntry?.id) throw new Error("Only a running session's conversation is asked for");
+      return { items: [{ id: `item-${id}`, type: "assistant", text: await running!.readLiveText() }] };
     },
   } as unknown as Sessions;
   let handler: ((input: SearchInput) => Promise<SearchMatch[]>) | undefined;
@@ -198,10 +214,76 @@ async function searchListing(files: string[], word: string): Promise<SearchMatch
   return handler!({ query: word });
 }
 
+/** Writes a session file with `text` in its only reply; answers its path. */
+async function sessionFileWith(text: string): Promise<string> {
+  const file = new TerminalSessionFile(root);
+  file.user("question");
+  file.assistant(text);
+  return file.write();
+}
+
+test("files larger than a window match in listing order, newest first", async () => {
+  const word = uniqueWord();
+  const padding = "x".repeat(3 * SCAN_WINDOW_BYTES);
+  const oldestFile = await sessionFileWith(`oldest ${word}`);
+  const largeFile = await sessionFileWith(`${padding} large ${word}`);
+  const largeFileWithoutMatch = await sessionFileWith(padding);
+  const newestFile = await sessionFileWith(`newest ${word}`);
+
+  const matches = await searchListing([oldestFile, largeFile, largeFileWithoutMatch, newestFile], word);
+  expect(matches.map((match) => match.snippet)).toEqual([
+    `newest ${word}`,
+    expect.stringMatching(new RegExp(`^…x+ large ${word}$`)),
+    `oldest ${word}`,
+  ]);
+});
+
+const TEXTS_AT_WINDOW_EDGE = [
+  { name: "ASCII in other letter case", query: "window edge", text: "Window EDGE" },
+  { name: "beyond Latin-1 in other letter case", query: "страница 𐐨", text: "СТРАНИЦА 𐐀" },
+  { name: "longer in UTF-8 than the query", query: "kkkkkkkk", text: "\u212a".repeat(8) },
+  { name: "escaped in JSON", query: 'a "quoted"\n\\line', text: 'A "QUOTED"\n\\LINE' },
+];
+
+test.each(TEXTS_AT_WINDOW_EDGE)(
+  "a text at the edge of a window is found: $name",
+  async ({ query, text }) => {
+    const textBytes = Buffer.byteLength(JSON.stringify(text)) - 2;
+    const paddingMark = "padding starts here";
+    const unpadded = new TerminalSessionFile(root);
+    unpadded.user(paddingMark);
+    const paddingStart = unpadded.content().indexOf(paddingMark);
+
+    for (let bytesBeforeEdge = 0; bytesBeforeEdge <= textBytes; bytesBeforeEdge++) {
+      const file = new TerminalSessionFile(root);
+      const paddingLength = SCAN_WINDOW_BYTES - paddingStart - bytesBeforeEdge;
+      file.user(`${"x".repeat(paddingLength)}${text}${"y".repeat(SCAN_WINDOW_BYTES)}`);
+      const textStart = Buffer.from(file.content()).indexOf(JSON.stringify(text).slice(1, -1));
+      expect(textStart).toBe(SCAN_WINDOW_BYTES - bytesBeforeEdge);
+      expect(await searchListing([await file.write()], query)).toHaveLength(1);
+    }
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test("a session file removed during the search is no match, a running session is read live", async () => {
+  const word = uniqueWord();
+  const [keptFile, removedFile] = [await sessionFileWith(`kept ${word}`), await sessionFileWith(`removed ${word}`)];
+  const running = {
+    file: await sessionFileWith("not written yet"),
+    readLiveText: async () => {
+      await rm(removedFile);
+      return `live ${word}`;
+    },
+  };
+
+  const matches = await searchListing([keptFile, removedFile], word, running);
+  expect(matches.map((match) => match.snippet)).toEqual([`live ${word}`, `kept ${word}`]);
+});
+
 test("a session file removed after the listing is no match, the others still match", async () => {
   const word = uniqueWord();
-  const keptFile = join(root, `kept-${crypto.randomUUID()}.jsonl`);
-  await writeFile(keptFile, `{"text":"${word}"}\n`);
+  const keptFile = await sessionFileWith(word);
   const removedFile = join(root, `removed-${crypto.randomUUID()}.jsonl`);
 
   const matches = await searchListing([keptFile, removedFile], word);

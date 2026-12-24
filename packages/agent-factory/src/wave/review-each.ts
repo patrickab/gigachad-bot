@@ -47,7 +47,7 @@ import { sessionEntries } from "../task/session-inbox.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import type { Finding, UiCheck } from "../answers.ts";
 import { approvedFrom, type StateData, type Task, followUpMessages, type GateData, rejectingLines, type ReviewData, type ReviewStatus } from "../task/state.ts";
-import { tasksById, taskLogPath, type TaskRecord } from "../task/tasks.ts";
+import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
@@ -335,7 +335,7 @@ type RestingTask = { key: string; record: TaskRecord; round: number; since: stri
 async function restingTasks(fold: WaveFold, states: TaskStates): Promise<RestingTask[]> {
   const waiting = fold.tasks.filter((task) => task.started && states.get(task.key) === "reviewing");
   if (waiting.length === 0) return [];
-  const records = await tasksById();
+  const records = await tasksWithIds(waiting.map((task) => task.id));
   const resting: RestingTask[] = [];
   for (const task of waiting) {
     const record = records.get(task.id);

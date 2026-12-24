@@ -105,8 +105,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`runCommand`](#interface-runCommand) | constant | ×48 | ×230 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
-| [`Exec`](#interface-Exec) | type | ×12 | ×77 |  | `packages/agent-factory/src/base/run.ts:69` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:53-67` |
+| [`Exec`](#interface-Exec) | type | ×12 | ×78 |  | `packages/agent-factory/src/base/run.ts:69` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×18 |  | `packages/agent-factory/src/base/run.ts:53-67` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:174-204` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:74-76` |
 | [`inheritableEnv`](#interface-inheritableEnv) | function | ×2 | ×2 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:32-37` |
@@ -129,7 +129,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:69` · type · ×12 files · ×77 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:69` · type · ×12 files · ×78 uses
 
 ```ts
 export type Exec
@@ -137,7 +137,7 @@ export type Exec
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:53-67` · interface · ×7 files · ×17 uses
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:53-67` · interface · ×7 files · ×18 uses
 
 ```ts
 export interface CommandResult

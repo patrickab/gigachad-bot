@@ -1,7 +1,7 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import type { FactoryTask, FactoryWave } from "@/lib/domain/factory"
+import type { FactoryTask, FactoryTaskStart, FactoryWave } from "@/lib/domain/factory"
 import { factoryTask as task, factoryWave } from "./factoryTask"
 
 const core = vi.hoisted(() => ({
@@ -27,7 +27,8 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
   },
 }))
 
-import { useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { launchTask, useFactoryLaunches, useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { useFastLaneTasks } from "@/features/pi/useFastLaneTasks"
 
 /** A factory change notice, or a reopened notice socket: both run every listener. */
 function notify() {
@@ -85,10 +86,41 @@ describe("useFactoryTasks", () => {
     expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"])
   })
 
+  it("holds a new wave's running task back until the wave list has the wave, but not a task of a wave no longer listed", async () => {
+    const ended = task("ended001", { wave: "long-ended", state: "done", running: false })
+    const started = task("started1", { wave: "wave1" })
+    core.listTasks.mockResolvedValue([ended])
+    const { result } = renderHook(() => useFactoryTasks(repo))
+    await waitFor(() => expect(result.current.tasks).toEqual([ended]))
+
+    let finishWaves: (waves: FactoryWave[]) => void = () => {}
+    core.listTasks.mockResolvedValue([ended, started])
+    core.listWaves.mockReturnValueOnce(new Promise((resolve) => { finishWaves = resolve }))
+    let refreshed: Promise<void> = Promise.resolve()
+    await act(async () => { refreshed = result.current.refresh() })
+    expect(result.current.tasks).toEqual([ended])
+
+    await act(async () => {
+      finishWaves([factoryWave("wave1")])
+      await refreshed
+    })
+    expect(result.current.tasks).toEqual([ended, started])
+  })
+
+  it("shows a new wave's running task when the wave list cannot be read", async () => {
+    const { result } = renderHook(() => useFactoryTasks(repo))
+    await waitFor(() => expect(core.listWaves).toHaveBeenCalledTimes(1))
+
+    core.listTasks.mockResolvedValue([task("started1", { wave: "wave1" })])
+    core.listWaves.mockRejectedValueOnce(new Error("Factory is down"))
+    await act(() => result.current.refresh())
+    expect(result.current.tasks.map((one) => one.id)).toEqual(["started1"])
+  })
+
   it("reads again on each factory change notice, observing the notices while mounted", async () => {
     const { unmount } = renderHook(() => useFactoryTasks(repo))
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(1))
-    expect(changes.listeners.size).toBe(1)
+    expect(changes.listeners.size).toBeGreaterThan(0)
 
     act(() => notify())
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(2))
@@ -163,6 +195,49 @@ describe("useFactoryTasks", () => {
 
     await act(() => result.current.refresh())
     expect(result.current.error).toBeNull()
+  })
+})
+
+describe("a board beside an open fast-lane list", () => {
+  it("reads each list once per notice, and nothing while the page is hidden", async () => {
+    renderHook(() => useFactoryTasks(repo))
+    renderHook(() => useFastLaneTasks(repo))
+    await waitFor(() => expect(core.listWaves).toHaveBeenCalledTimes(1))
+    expect(core.listTasks).toHaveBeenCalledTimes(1)
+    await act(async () => {})
+
+    await act(async () => notify())
+    expect(core.listTasks).toHaveBeenCalledTimes(2)
+    expect(core.listWaves).toHaveBeenCalledTimes(2)
+
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    act(() => { document.dispatchEvent(new Event("visibilitychange")) })
+    await act(async () => notify())
+    visibility.mockRestore()
+    expect(core.listTasks).toHaveBeenCalledTimes(2)
+    expect(core.listWaves).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("launchTask", () => {
+  it("keeps the launch until its task is in the list", async () => {
+    const { result } = renderHook(() => ({ launches: useFactoryLaunches(repo), tasks: useFactoryTasks(repo).tasks }))
+    await waitFor(() => expect(core.listWaves).toHaveBeenCalledTimes(1))
+    await act(async () => {})
+
+    let finishRead: (tasks: FactoryTask[]) => void = () => {}
+    core.listTasks.mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve }))
+    api.callFactory.mockResolvedValueOnce({ tasks: [] })
+    let launched: Promise<void> = Promise.resolve()
+    await act(async () => { launched = launchTask({ repo, request: "Do it" } as FactoryTaskStart) })
+    expect(result.current.launches).toHaveLength(1)
+
+    await act(async () => {
+      finishRead([task("launched")])
+      await launched
+    })
+    expect(result.current.tasks.map((one) => one.id)).toEqual(["launched"])
+    expect(result.current.launches).toEqual([])
   })
 })
 

@@ -19,6 +19,7 @@ import {
   type SessionSummary,
   type TranscriptItem,
   type TurnId,
+  type TurnUsage,
 } from "harness-bridge";
 import { PiThreadsEngine } from "./piThreads.ts";
 import { openThreadsStore, type ThreadsStore } from "./threadsStore.ts";
@@ -84,6 +85,11 @@ class FakePi {
     return `turn of ${id}`;
   }
 
+  op_sessionUsage(id: string) {
+    this.session(id);
+    return PI_USAGE;
+  }
+
   op_image(id: string) {
     throw new EngineError("not_found", `Pi has no image ${id}`);
   }
@@ -96,6 +102,7 @@ class FakePi {
   }
 }
 
+const PI_USAGE: TurnUsage = { inputTokens: 1, outputTokens: 2, cacheReadTokens: 3, cacheWriteTokens: 4, costUsd: 0.5 };
 const AT = "2026-01-01T00:00:00.000Z";
 
 function summary(id: string, fields: Partial<SessionSummary> = {}): SessionSummary {
@@ -241,6 +248,35 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   expect(changeCodes).toEqual({ send: "unsupported", setModel: "unsupported", archive: "unsupported", sendToFrozenPiThread: "unsupported" });
   expect(piHarness?.capabilities).toEqual(new Set(["archive"]));
   expect(harness).toEqual({ id: "claude-bare" as HarnessId, label: "Claude", capabilities: new Set(), models: [] });
+});
+
+test("sessionUsage asks a moved thread's Pi session, and a frozen thread rejects unsupported", async () => {
+  const pi = fakePi();
+  const engine = new PiThreadsEngine({ pi: pi.engine, store: await populatedStore() });
+
+  const usage = await engine.sessionUsage(id("old-planning"));
+  const frozenCode = await rejectionCode(engine.sessionUsage(id("claude-work")));
+
+  expect(usage).toEqual(PI_USAGE);
+  expect(pi.calls).toEqual([{ method: "sessionUsage", args: ["pi-planning"] }]);
+  expect(frozenCode).toBe("unsupported");
+});
+
+test("without a limit every thread comes in one page, newest first, from one listing of Pi", async () => {
+  const minuteOfFebruary = (minute: number) => new Date(Date.UTC(2026, 1, 1, 0, minute)).toISOString();
+  const nativeSessions = Array.from({ length: 60 }, (_, minute) => summary(`native-${minute}`, { updatedAt: minuteOfFebruary(minute) }));
+  const movedSession = summary("pi-planning", { updatedAt: minuteOfFebruary(30) });
+  const pi = new FakePi([...nativeSessions, movedSession]);
+  const engine = new PiThreadsEngine({ pi: pi.engine, store: await populatedStore() });
+
+  const page = await engine.list();
+
+  const nativeNewestFirst = nativeSessions.map((session) => String(session.id)).reverse();
+  const newerThanMoved = nativeNewestFirst.slice(0, 29);
+  const sameAgeOrOlder = nativeNewestFirst.slice(29);
+  expect(page.items.map((thread) => String(thread.id))).toEqual([...newerThanMoved, "old-planning", ...sameAgeOrOlder, "claude-work", "pi-unstarted"]);
+  expect(page.nextCursor).toBeNull();
+  expect(pi.calls.filter((call) => call.method === "list")).toHaveLength(1);
 });
 
 test("only a frozen thread is told frozen", async () => {

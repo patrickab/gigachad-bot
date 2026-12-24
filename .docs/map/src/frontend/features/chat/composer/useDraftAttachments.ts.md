@@ -7,16 +7,22 @@ Consumes:
 
 Provides:
 - The draft's attachments, uploads in progress and the last upload error
+- Unique names among the draft's attachments, whichever way they came in
 - The question whether an uploaded PDF's text is to be extracted
 - Preview and editing of one attachment
+
+Invariants:
+- No two draft attachments share a name: removal, preview and the chips' keys tell them apart by it
+- An upload next to a file reference of the same name keeps its stored name, by which the chat backend finds it; the reference is renamed
 
 State:
 - In the message box only: unlike text and chips, draft attachments do not survive a reload
 
 Facts:
+- Upload names are numbered per conversation, so an attachment returned from another conversation often has the name of a new upload; the later one then gets a number before its extension
+- Adding the same file (same URL) again replaces the draft's copy, which keeps its name
 - Removing a running upload does not abort it: its result is dropped on arrival
 - Declining extraction means the model gets no text of the PDF; accepting extracts it at send
-- Adding an attachment replaces one of the same name, while a finished upload is always appended
 - A reference is re-read before its preview opens, so Neovim never edits a stale copy
 
 ## Directory

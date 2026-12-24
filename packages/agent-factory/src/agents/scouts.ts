@@ -8,6 +8,8 @@
  *   by `metrics.ts`): it holds a killed scout's calls too
  * - A scout is a detached job (`base/job.ts`, `scoutJob`) whose id is its directory: the job module holds and reads
  *   its runner's pid lock `<dir>/lock`, taken before the declaration exists, so a scout without a live holder is not starting
+ * - Read what the answer needs: a caller that knows the session's usage takes `scoutFacts`, not `scoutView` (which parses
+ *   the session); polls and counts read the lock before any record, as folders of ended scouts are never pruned
  * - `sendScout` takes its caller, plan, primary checkout and wave overrides from its caller (the scouts namespace finds
  *   them from pi-slots, task and wave records). Its store is the repository's map (`repoStoreName`), its `writes` the
  *   directories whose overview it may write; its file notes are not limited
@@ -22,6 +24,7 @@ import { basename, join, resolve } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
 import { git, snapshotCommit } from "../base/git.ts";
 import { readJob, startJob, stopJob, type JobKind } from "../base/job.ts";
+import { lockHeld } from "../base/lock.ts";
 import { choice, line, lines, Log, record, StaleEdit, text, type Item } from "memory-store";
 import { type AgentLaunch, FINAL_SCOUT_STATES, type ScoutState, THINKING_LEVELS, type Tier, TIERS, type Usage, type WaveOverrides } from "../answers.ts";
 import { ROLES } from "./agent-roles.ts";
@@ -270,21 +273,19 @@ async function readScoutUsage(declaration: Pick<ScoutDeclaration, "id" | "caller
   return entries.length === 0 ? null : sessionUsage(entries);
 }
 
-/** The scout's view; `usage.cost` in dollars, unrounded. */
-export async function scoutView(dir: string): Promise<ScoutView> {
+/** The scout's view without its usage: reads the scout's own files, never its session. */
+export async function scoutFacts(dir: string): Promise<Omit<ScoutView, "usage">> {
   const { record, state } = await readJob(scoutJob, dir);
   const { declaration, fold } = record;
   const { cwd: _cwd, ...rest } = declaration;
   const reportPath = join(dir, "report.md");
   const report = fold.state === "done" ? await readFile(reportPath, "utf8").catch(() => null) : null;
-  const usage = await readScoutUsage(declaration);
   return {
     ...rest,
     state: fold.state,
     error: fold.error,
     running: state === "running",
     interrupted: state === "interrupted",
-    usage,
     runningSince: fold.runningSince,
     endedAt: fold.endedAt,
     report,
@@ -294,14 +295,27 @@ export async function scoutView(dir: string): Promise<ScoutView> {
   };
 }
 
+/** The scout's view; `usage.cost` in dollars, unrounded. */
+export async function scoutView(dir: string): Promise<ScoutView> {
+  const facts = await scoutFacts(dir);
+  return { ...facts, usage: await readScoutUsage(facts) };
+}
+
+/** The scouts (of `caller`, default all) with a live runner that have not ended; only a held lock's record is read. */
+async function liveScouts(caller?: AgentCaller): Promise<{ dir: string; scout: Scout }[]> {
+  const live: { dir: string; scout: Scout }[] = [];
+  for (const dir of await scoutDirs(caller)) {
+    if (!(await lockHeld(scoutLockPath(dir)))) continue;
+    const scout = await readScout(dir).catch(() => undefined);
+    if (scout !== undefined && !scoutJob.ended(scout)) live.push({ dir, scout });
+  }
+  return live;
+}
+
 /** How many of `caller`'s scouts run now: state `running` with a live runner. */
 export async function runningScouts(caller: AgentCaller): Promise<number> {
-  let count = 0;
-  for (const dir of await scoutDirs(caller)) {
-    const job = await readJob(scoutJob, dir).catch(() => undefined);
-    if (job?.state === "running" && job.record.fold.state === "running") count += 1;
-  }
-  return count;
+  const live = await liveScouts(caller);
+  return live.filter(({ scout }) => scout.fold.state === "running").length;
 }
 
 /** Cancels the scout in `dir` unless it ended: state `cancelled`, then its runner (and the child) stopped. */
@@ -334,9 +348,11 @@ export type PlanScout = { id: string; caller: AgentCaller; concern: string; ques
 
 /** Every scout of `plan` (its store), oldest first. */
 export async function planScouts(plan: string): Promise<PlanScout[]> {
-  const views = await Promise.all((await scoutDirs()).map((dir) => scoutView(dir)));
-  const ofStore = views.filter((scout) => scout.plan === plan).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return ofStore.map(({ id, caller, concern, questions, state, interrupted, written, reportPath }) => ({
+  const scouts = await Promise.all((await scoutDirs()).map(async (dir) => ({ dir, plan: (await readScout(dir)).declaration.plan })));
+  const ofPlan = scouts.filter((scout) => scout.plan === plan);
+  const facts = await Promise.all(ofPlan.map(({ dir }) => scoutFacts(dir)));
+  facts.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return facts.map(({ id, caller, concern, questions, state, interrupted, written, reportPath }) => ({
     id,
     caller,
     concern,
@@ -383,9 +399,9 @@ async function scoutAgent(repo: string, waveOverrides: WaveOverrides | null, tie
 export async function waitForScout(dir: string, signal?: AbortSignal): Promise<{ scout: ScoutView; timedOut: boolean }> {
   const deadline = Date.now() + SCOUT_WAIT_MS;
   for (;;) {
-    const scout = await scoutView(dir);
-    if (FINAL_SCOUT_STATES.includes(scout.state) || scout.interrupted || signal?.aborted) return { scout, timedOut: false };
-    if (Date.now() >= deadline) return { scout, timedOut: true };
+    const { state } = await readJob(scoutJob, dir);
+    if (state !== "running" || signal?.aborted) return { scout: await scoutView(dir), timedOut: false };
+    if (Date.now() >= deadline) return { scout: await scoutView(dir), timedOut: true };
     await Bun.sleep(WAIT_POLL_MS);
   }
 }
@@ -396,13 +412,8 @@ const concernKey = (concern: string) => concern.trim().replace(/\s+/g, " ").toLo
 /** The dir of a queued or running scout of the map `mapStore` on the same concern, null without one. */
 async function runningScoutOn(mapStore: string, concern: string): Promise<string | null> {
   const key = concernKey(concern);
-  for (const dir of await scoutDirs()) {
-    const job = await readJob(scoutJob, dir).catch(() => undefined);
-    if (job === undefined || job.state !== "running") continue;
-    const { declaration } = job.record;
-    if (declaration.mapStore === mapStore && concernKey(declaration.concern) === key) return dir;
-  }
-  return null;
+  const joinable = (await liveScouts()).find(({ scout: { declaration } }) => declaration.mapStore === mapStore && concernKey(declaration.concern) === key);
+  return joinable?.dir ?? null;
 }
 
 /**

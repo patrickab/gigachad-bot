@@ -194,6 +194,25 @@ describe("acquireSlot on temp git repositories", () => {
     await lease.release();
   });
 
+  test("a slot pinned without an owner is leased again, also after that holder died", async () => {
+    process.env.FACTORY_PI_SLOTS = "1";
+    const repo = makeRepo(true, "a");
+    const { slot, release } = (await acquire(repo, { kind: "task", id: "t1" }))!;
+    await release();
+    const slotStateDir = dirname(dirname(slot.hostLock));
+    const stateFile = join(slotStateDir, "slot.json");
+    writeFileSync(stateFile, JSON.stringify({ ...JSON.parse(readFileSync(stateFile, "utf8")), owner: null, pinned: true }));
+
+    const holder = await acquireAtOnce(repo, { kind: "scout", id: "s1" });
+    expect(holder?.slot).toEqual(slot);
+    // Its holder dies: the lease is gone, the owner still written.
+    rmSync(join(slotStateDir, "lease"));
+
+    const next = await acquireAtOnce(repo, { kind: "scout", id: "s2" });
+    expect(next?.slot).toEqual(slot);
+    await next!.release();
+  });
+
   test("a dead task holder's work is committed on its branch before another owner gets the slot", async () => {
     process.env.FACTORY_PI_SLOTS = "1";
     const repo = makeRepo(true, "a");

@@ -7,6 +7,7 @@ A task is one piece of work an agent codes on its own branch, alone or as part o
 Consumes:
 - Task records and their steps, for lone tasks and tasks of a wave
 - Workspace records and gate proofs, which the wait action can watch as well
+- The CLI of the release a start runs on, when this process runs another one
 
 Provides:
 - Every task operation the command line and agents use
@@ -14,8 +15,10 @@ Provides:
 
 Invariants:
 - Retry, cancel, message and update take a task by id, or by its wave and key
+- A start does its work in the current release, a retry in that of the wave's live runner, else the current one
 
 Facts:
+- A retry's message is always sent from the caller's own release: the other release's CLI would send an orchestrator's message as the supervisor's
 - A pending task of a wave has no task record yet: cancelling one drops it from the wave, messaging one queues the text, and both answer a different shape than for a started task
 - A message counts as a decision only when it answers a question or a block
 - A message goes out in the name of the caller, supervisor or orchestrator

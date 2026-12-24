@@ -44,30 +44,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×3 | ×8 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
-| [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×3 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
-| [`TaskDiff`](#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:54-59` |
-| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:146-154` |
-| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:157-167` |
-| [`FileCounts`](#interface-FileCounts) | class | ×0 | ×0 |  | `src/lib/factory_task_code.py:46-51` |
+| [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×3 | ×8 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_task_code.py:31-38` |
+| [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×3 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:41-42` |
+| [`TaskDiff`](#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:53-58` |
+| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:144-152` |
+| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:155-165` |
+| [`FileCounts`](#interface-FileCounts) | class | ×0 | ×0 |  | `src/lib/factory_task_code.py:45-50` |
 | [`LOCKFILE_NAMES`](#interface-LOCKFILE_NAMES) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:26` |
 | [`MAX_PATCH_CHARS`](#interface-MAX_PATCH_CHARS) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:25` |
 | [`SHORT_ID_LENGTH`](#interface-SHORT_ID_LENGTH) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:27` |
-| [`task_head`](#interface-task_head) | function | ×0 | ×0 | Commit or tree id of the task's code now. | `src/lib/factory_task_code.py:91-100` |
+| [`task_head`](#interface-task_head) | function | ×0 | ×0 | Commit or tree id of the task's code now. | `src/lib/factory_task_code.py:90-100` |
 
 <a id="interface-FactoryTaskRef"></a>
 
-**`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-39` · class · ×3 files · ×8 uses
+**`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-38` · class · ×3 files · ×8 uses
 
 ```python
 class FactoryTaskRef
 ```
 
-What locates a task's code: its core view and the target branch of its timeline.
+What locates a task's code. `target` is the branch it merges into, None until the task started.
 
 <a id="interface-TaskCodeUnavailable"></a>
 
-**`TaskCodeUnavailable`** · `src/lib/factory_task_code.py:42-43` · class · ×3 files · ×3 uses
+**`TaskCodeUnavailable`** · `src/lib/factory_task_code.py:41-42` · class · ×3 files · ×3 uses
 
 ```python
 class TaskCodeUnavailable(LookupError)
@@ -77,7 +77,7 @@ The task's code or its base cannot be found any more (or yet).
 
 <a id="interface-TaskDiff"></a>
 
-**`TaskDiff`** · `src/lib/factory_task_code.py:54-59` · class · ×2 files · ×2 uses
+**`TaskDiff`** · `src/lib/factory_task_code.py:53-58` · class · ×2 files · ×2 uses
 
 ```python
 class TaskDiff(BaseModel)
@@ -85,7 +85,7 @@ class TaskDiff(BaseModel)
 
 <a id="interface-task_diff"></a>
 
-**`task_diff`** · `src/lib/factory_task_code.py:146-154` · function · ×2 files · ×2 uses
+**`task_diff`** · `src/lib/factory_task_code.py:144-152` · function · ×2 files · ×2 uses
 
 ```python
 def task_diff(task: FactoryTaskRef) -> TaskDiff
@@ -95,7 +95,7 @@ The task's code against where it branched off its target, lockfiles last.
 
 <a id="interface-export_task_code"></a>
 
-**`export_task_code`** · `src/lib/factory_task_code.py:157-167` · function · ×1 files · ×1 uses
+**`export_task_code`** · `src/lib/factory_task_code.py:155-165` · function · ×1 files · ×1 uses
 
 ```python
 def export_task_code(task: FactoryTaskRef, destination: Path) -> None
@@ -105,7 +105,7 @@ Write the files of the task's head into *destination*, which must not exist yet.
 
 <a id="interface-FileCounts"></a>
 
-**`FileCounts`** · `src/lib/factory_task_code.py:46-51` · class · ×0 files · ×0 uses
+**`FileCounts`** · `src/lib/factory_task_code.py:45-50` · class · ×0 files · ×0 uses
 
 ```python
 class FileCounts(BaseModel)
@@ -137,7 +137,7 @@ SHORT_ID_LENGTH
 
 <a id="interface-task_head"></a>
 
-**`task_head`** · `src/lib/factory_task_code.py:91-100` · function · ×0 files · ×0 uses
+**`task_head`** · `src/lib/factory_task_code.py:90-100` · function · ×0 files · ×0 uses
 
 ```python
 def task_head(task: FactoryTaskRef) -> str

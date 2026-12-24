@@ -12,7 +12,7 @@ import { git, noted, prompts, until } from "../task/core-test-kit.ts";
 import { dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
 import { readDiffText } from "../task/reviewer.ts";
-import { lockTask, taskLockPath, tasksById } from "../task/tasks.ts";
+import { listTasks, lockTask, readTask, taskLockPath } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { WaveFold } from "./wave-record.ts";
 import { pokeWave, waveReviewsDir, appendWaveEvent, readWave } from "./wave-store.ts";
@@ -96,7 +96,7 @@ describe("review per task", () => {
   test("a major finding goes to the task's next round; its second review reads only what changed since", async () => {
     await eachWave(["a"]);
     process.env.FAKE_VERDICT_a = "reject approve";
-    const { id, repo, branch } = (await tasksById()).values().next().value!;
+    const { id, repo, branch } = (await listTasks())[0]!;
     const deps = { ...reviewEachDeps, env: process.env, log: () => {} };
     expect(await reviewNext((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), deps)).toBe(true);
     expect(await handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), deps)).toBe(true);
@@ -141,7 +141,7 @@ describe("review per task", () => {
 
   test("a task round judges the commit on the task's branch, not uncommitted files in its folder", async () => {
     const repo = await eachWave(["a"]);
-    const record = (await tasksById()).values().next().value!;
+    const record = (await listTasks())[0]!;
     const { branch } = record;
     writeFileSync(join(branchFolder(record), "loose.txt"), "loose\n");
     const { fold } = await readWave(WAVE());
@@ -154,7 +154,7 @@ describe("review per task", () => {
 
   test("a reviewer that changes its folder: put back, the task's own work untouched, its verdict void, the log names the file", async () => {
     await eachWave(["a"]);
-    const { repo, branch } = (await tasksById()).values().next().value!;
+    const { repo, branch } = (await listTasks())[0]!;
     // Relative: the reviewer's cwd is its pi-slot.
     process.env.FAKE_REVIEW_WRITE = "edit.txt";
     const logged: string[] = [];
@@ -233,7 +233,7 @@ describe("the UI check is the final review's", () => {
   test("a task review of a user-visible change starts no preview and records no UI checks", async () => {
     const repo = await eachWave(["a"]);
     fakeAgentBrowser();
-    const record = (await tasksById()).values().next().value!;
+    const record = (await listTasks())[0]!;
     const work = branchFolder(record);
     commit(work, "factory.yaml", previewConfig("a.txt", `echo ${server.url.href}`), "chore: declare the preview");
     git(repo, "worktree", "remove", work);
@@ -250,7 +250,7 @@ describe("the UI check is the final review's", () => {
     const repo = await waveRepo(previewConfig("b.txt", startTail));
     if (isACancelled) setState("a", "cancelled");
     fakeAgentBrowser();
-    const a = (await tasksById()).get(taskId(1))!;
+    const a = await readTask(taskId(1));
     const nit = { file: "a.txt", line: 1, severity: "minor" as const, text: "EARLIER-NIT" };
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: a.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: a.id, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [nit], usage: NO_USAGE, wallMs: 1 });
     const { fold } = await readWave(WAVE());
@@ -298,7 +298,7 @@ describe("read_diff", () => {
 
   test("a verdict whose hand-overs all fail blocks the wave (infra) once; waves.retry hands the recorded verdict over again", async () => {
     await eachWave(["a"]);
-    const taskId = (await tasksById()).values().next().value!.id;
+    const taskId = (await listTasks())[0]!.id;
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: "s", agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
     process.env.FAKE_PI_EXIT = "1";
     // A runner that has not released the task's lock: `busy` is no try used up, however often it comes.
@@ -409,7 +409,7 @@ describe("a task stacked on one not merged", () => {
     await eachWave(["a", "b", "c"]);
     await appendWaveEvent(WAVE(), { kind: "update", key: "b", after: ["a"] });
     setState("a", "merging");
-    const b = (await tasksById()).get(taskId(2))!;
+    const b = await readTask(taskId(2));
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: b.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 1 });
     // c's review runs until the gate opens.
     const gate = join(caseDir, "review-gate");
@@ -432,7 +432,7 @@ describe("a task stacked on one not merged", () => {
 describe("a task on a stack commit", () => {
   test("its review takes the stack commit as base: the diff holds its own file, not the stack's", async () => {
     await eachWave(["a"]);
-    const worktree = branchFolder((await tasksById()).values().next().value!);
+    const worktree = branchFolder((await listTasks())[0]!);
     const run = (...args: string[]) => execFileSync("git", ["-C", worktree, ...args], { encoding: "utf8" }).trim();
     // The stack lies below the task's own work: rebuild the branch as stack commit, then the task's commit.
     run("reset", "--quiet", "--hard", "HEAD~1");

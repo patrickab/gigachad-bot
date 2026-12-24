@@ -1,12 +1,22 @@
 // Conformance suite: extension dialogs. A dialog the harness asks arrives as `dialog.requested`, is listed by
 // `pendingDialogs` until it ends, reaches the harness when answered (also from another connection) or cancelled, and
-// ends with exactly one `dialog.ended`, also when its turn is interrupted; both events replay exactly on a resume.
+// ends with exactly one `dialog.ended`, also when its turn is interrupted; both events arrive in the session scope and
+// in scope `{ all: true }`, and replay exactly on a resume of either.
 // Wrong answers reject: an unknown or ended request `not_found`, an answer not fitting the kind `invalid_input`.
 // Runs only when the subject's harness declares `dialogs`; the dialogs are played by the subject's `askDialog`
 // scenario, whose turn completes with the answer as the harness received it. Never asserts `timeoutMs`: an engine may
 // carry the harness's timeout or not. Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, DialogAnswer, DialogRequest, Engine, EngineEvent, SessionId, TurnId } from "harness-bridge";
+import type {
+  AgentDefinition,
+  DialogAnswer,
+  DialogRequest,
+  Engine,
+  EngineEvent,
+  SessionId,
+  SessionSummary,
+  TurnId,
+} from "harness-bridge";
 
 import {
   readEvents,
@@ -15,6 +25,7 @@ import {
   useHarnessCapabilities,
   type ConformanceScenarios,
   type ConformanceSubject,
+  type EventReader,
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
@@ -197,6 +208,40 @@ export function registerDialogSuite(subject: ConformanceSubject): void {
     );
 
     test(
+      "the all scope yields a session's dialog.requested and its one dialog.ended, and replays both from an earlier cursor",
+      async () => {
+        if (!isDialogsDeclared()) return;
+        const allEvents = readEvents(engine().events({ all: true }));
+        try {
+          const { session, events, request } = await openDialog(SELECT);
+          await events.close();
+          await answeringEngine().answerDialog(request.requestId, { value: "red" });
+          const lastEvent = await untilIdleAgain(allEvents, session);
+
+          const dialogEvents = allEvents.seen.filter(isDialogEvent).filter((event) => event.session === session);
+          expect(dialogEvents).toMatchObject([
+            { type: "dialog.requested", request },
+            { type: "dialog.ended", requestId: request.requestId, outcome: "answered" },
+          ]);
+
+          const requestedIndex = allEvents.seen.findIndex((event) => event.cursor === dialogEvents[0]?.cursor);
+          const before = allEvents.seen[requestedIndex - 1];
+          if (before === undefined) throw new Error("No { all: true } event came before dialog.requested to resume from");
+          const resumed = readEvents(answeringEngine().events({ all: true }, before.cursor));
+          try {
+            await resumed.until((event) => event.cursor === lastEvent.cursor);
+            expect(resumed.seen).toEqual(allEvents.seen.slice(requestedIndex));
+          } finally {
+            await resumed.close();
+          }
+        } finally {
+          await allEvents.close();
+        }
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
       "an unknown or ended request rejects not_found",
       async () => {
         if (!isDialogsDeclared()) return;
@@ -236,6 +281,15 @@ export function registerDialogSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
   });
+}
+
+/** The all-scope event announcing that `session` ran a turn and is idle again; `allEvents` must not be read yet. */
+function untilIdleAgain(allEvents: EventReader, session: SessionId): Promise<EngineEvent> {
+  const announces = (event: EngineEvent, status: SessionSummary["status"]) =>
+    event.type === "session.updated" && event.session === session && event.summary.status === status;
+  return allEvents.until(
+    (event) => announces(event, "idle") && allEvents.seen.some((earlier) => announces(earlier, "running")),
+  );
 }
 
 /** The subject's dialog scenario; a harness that declares `dialogs` must provide it. */

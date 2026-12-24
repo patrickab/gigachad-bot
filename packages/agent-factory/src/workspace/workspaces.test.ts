@@ -1,13 +1,15 @@
 import { expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
+import { lockHeld } from "../base/lock.ts";
 import { registerRepo } from "../base/settings.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
-import { git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import { findWorkspace, updateWorkspace, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
+import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { landJob } from "./workspace-land.ts";
+import { findWorkspace, updateWorkspace, workspacesDir, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
 useCoreFixture();
 
@@ -173,6 +175,25 @@ test("an idle workspace stays open however old it is", async () => {
   await callAction("workspaces.list", {});
 
   expect(await findWorkspace(idle.id)).toMatchObject({ state: "open", path: idle.path });
+});
+
+test("get leaves a resting workspace's record file untouched and resumes an interrupted landing", async () => {
+  const repo = await registeredRepo();
+  const [resting, landing] = [await open(repo), await open(repo)];
+  const recordFile = join(workspacesDir(), `${resting.id}.json`);
+  // Every write replaces the file, so an untouched one keeps its inode.
+  const fileState = () => ({ text: readFileSync(recordFile, "utf8"), inode: statSync(recordFile).ino });
+  const before = fileState();
+  await updateWorkspace(landing.id, (record) => ({ ...record, state: "landing" }));
+
+  await callAction("workspaces.get", { id: resting.id });
+  await callAction("workspaces.get", { id: landing.id });
+
+  expect(fileState()).toEqual(before);
+  const { lock, log } = landJob.files(landing.id);
+  expect(existsSync(log)).toBe(true);
+  await until(async () => !(await lockHeld(lock)));
+  expect(await findWorkspace(landing.id)).toMatchObject({ state: "open", lastLand: { ok: false, reason: "empty" } });
 });
 
 test("list leaves released workspaces out and narrows by owner", async () => {

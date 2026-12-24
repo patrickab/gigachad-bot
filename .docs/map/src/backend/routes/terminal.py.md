@@ -45,16 +45,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 |  | `src/backend/routes/terminal.py:41-46` |
-| [`agent_session_command`](#interface-agent_session_command) | function | ×0 | ×0 | tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running… | `src/backend/routes/terminal.py:49-53` |
-| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 | `$SHELL`, else the shell of the backend's user account. | `src/backend/routes/terminal.py:56-58` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:38` |
-| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | `requested` when it is an existing directory, else the home directory. | `src/backend/routes/terminal.py:61-67` |
-| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:95-123` |
+| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 |  | `src/backend/routes/terminal.py:47-52` |
+| [`agent_session_command`](#interface-agent_session_command) | function | ×0 | ×0 | tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running… | `src/backend/routes/terminal.py:55-59` |
+| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 | `$SHELL`, else the shell of the backend's user account. | `src/backend/routes/terminal.py:62-64` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:42` |
+| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | `requested` when it is an existing directory, else the home directory. | `src/backend/routes/terminal.py:67-73` |
+| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:133-162` |
 
 <a id="interface-OpenMessage"></a>
 
-**`OpenMessage`** · `src/backend/routes/terminal.py:41-46` · class · ×0 files · ×0 uses
+**`OpenMessage`** · `src/backend/routes/terminal.py:47-52` · class · ×0 files · ×0 uses
 
 ```python
 class OpenMessage(BaseModel)
@@ -62,7 +62,7 @@ class OpenMessage(BaseModel)
 
 <a id="interface-agent_session_command"></a>
 
-**`agent_session_command`** · `src/backend/routes/terminal.py:49-53` · function · ×0 files · ×0 uses
+**`agent_session_command`** · `src/backend/routes/terminal.py:55-59` · function · ×0 files · ×0 uses
 
 ```python
 def agent_session_command(directory: Path) -> list[str]
@@ -72,7 +72,7 @@ tmux attaching a throwaway session grouped with `directory`'s agent-proc session
 
 <a id="interface-login_shell"></a>
 
-**`login_shell`** · `src/backend/routes/terminal.py:56-58` · function · ×0 files · ×0 uses
+**`login_shell`** · `src/backend/routes/terminal.py:62-64` · function · ×0 files · ×0 uses
 
 ```python
 def login_shell() -> str
@@ -82,7 +82,7 @@ def login_shell() -> str
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/terminal.py:38` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/terminal.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -90,7 +90,7 @@ router
 
 <a id="interface-start_directory"></a>
 
-**`start_directory`** · `src/backend/routes/terminal.py:61-67` · function · ×0 files · ×0 uses
+**`start_directory`** · `src/backend/routes/terminal.py:67-73` · function · ×0 files · ×0 uses
 
 ```python
 def start_directory(requested: str | None) -> Path
@@ -100,7 +100,7 @@ def start_directory(requested: str | None) -> Path
 
 <a id="interface-terminal_session"></a>
 
-**`terminal_session`** · `src/backend/routes/terminal.py:95-123` · function · ×0 files · ×0 uses
+**`terminal_session`** · `src/backend/routes/terminal.py:133-162` · function · ×0 files · ×0 uses
 
 ```python
 async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Depends(get_request_identity)) -> None

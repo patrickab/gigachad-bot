@@ -53,7 +53,7 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
+| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per target branch · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (genai-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
@@ -243,9 +243,12 @@ Deeper behavior from here on.
       when memory runs out. Next to an app in use, another starts only while memory and CPU allow
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
-    (without `releases`, following symlinks only into the factory folder and the memory store) and the memory stores'
-    brainstorm logs, sent as `factory_changed` at most once per 500 ms; the board, the task view and the Pi tab's
+    (without `releases` and `cache`, following symlinks only into the factory folder and the memory store) and the memory
+    stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
+    per 10 s. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
+    Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
+    shared read per action and params, none while no view of it is visible.
     A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
@@ -308,7 +311,8 @@ stateDiagram-v2
 
 ## Merge queue
 
-One per repository, shared by every task's session through ticket files in `<git common dir>/factory-merge-queue`.
+One per target branch, shared by every task's session through ticket files in
+`<git common dir>/factory-merge-pool/targets/<encoded branch>`. Merges into different targets do not wait for each other.
 
 1. Commit the worktree, squash to one commit, rebase onto the target. A conflict → `conflict` round, no ticket.
 2. Join the queue, first come first served. Status `queued for merge, N ahead`.
@@ -316,6 +320,8 @@ One per repository, shared by every task's session through ticket files in `<git
 4. On its turn: rebase, the gates of its kind ("Checks"), fast-forward the target (under `flock`).
    - A gate failure → `gates` round on the rebased branch. Nothing merged.
    - The target moved anyway (a merge outside the queue): rebase and retry, 3 attempts.
+   - The merged branch moved during its gates: neither their pass nor their failure counts. It is gated again within the
+     same 3 attempts; when it moved in the last one too, the merge fails.
 5. Leave the queue. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
 
 - A ticket whose Pi process ended is dropped by the next reader: a crashed session cannot block the queue.

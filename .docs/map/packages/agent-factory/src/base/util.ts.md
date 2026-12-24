@@ -10,6 +10,7 @@ Provides:
 - Lookup by an id's beginning, refusing an empty or ambiguous one
 - One wording for schema check failures, naming each field by its dotted path
 - Token usage in one form, read from Pi's messages, added up and rated for cache hits
+- The line of a failed command's output that states its error, for messages about runners and command line calls that crashed
 
 Invariants:
 - Only Node built-ins, memory-store and pi-schema are imported, so every module can import this one
@@ -18,6 +19,7 @@ Invariants:
 Facts:
 - Pi's usage fields that are missing or not finite count as 0
 - Replacing absolute paths by `<path>` needs at least two path segments: `/tmp` alone stays
+- Bun ends a crash with a stack and its version line, so the last line of such output is not the cause; a cause follows the error it belongs to
 
 ## Directory
 
@@ -180,21 +182,21 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×83 | ×302 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×62 | ×140 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](#interface-errorText) | function | ×62 | ×141 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×37 | ×173 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×25 | ×49 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×25 | ×31 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×15 | ×29 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:78-80` |
-| [`nonEmpty`](#interface-nonEmpty) | function | ×13 | ×23 |  | `packages/agent-factory/src/base/util.ts:152-154` |
-| [`outputTail`](#interface-outputTail) | function | ×12 | ×21 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
+| [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×24 |  | `packages/agent-factory/src/base/util.ts:152-154` |
+| [`outputTail`](#interface-outputTail) | function | ×12 | ×22 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`isBusy`](#interface-isBusy) | re-export | ×10 | ×11 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`plural`](#interface-plural) | function | ×10 | ×40 |  | `packages/agent-factory/src/base/util.ts:82-84` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×10 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:118` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×7 | ×11 |  | `packages/agent-factory/src/base/util.ts:115` |
+| [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:141-150` |
 | [`dollars`](#interface-dollars) | function | ×6 | ×28 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:106-108` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×5 | ×4 |  | `packages/agent-factory/src/base/util.ts:26` |
-| [`byId`](#interface-byId) | function | ×5 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:141-150` |
 | [`cacheHitRate`](#interface-cacheHitRate) | function | ×5 | ×5 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:127-131` |
 | [`kiloTokens`](#interface-kiloTokens) | function | ×5 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:101-103` |
 | [`piUsage`](#interface-piUsage) | function | ×5 | ×5 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:134-138` |
@@ -222,7 +224,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×62 files · ×140 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×62 files · ×141 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -266,7 +268,7 @@ One line: each newline with the whitespace around it becomes one space (git outp
 
 <a id="interface-nonEmpty"></a>
 
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:152-154` · function · ×13 files · ×23 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:152-154` · function · ×14 files · ×24 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined
@@ -274,7 +276,7 @@ export function nonEmpty(value: unknown): string | undefined
 
 <a id="interface-outputTail"></a>
 
-**`outputTail`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×12 files · ×21 uses
+**`outputTail`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×12 files · ×22 uses
 
 ```ts
 export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string
@@ -312,6 +314,16 @@ export function addUsage(a: Usage, b: Usage | null): Usage
 export const NO_USAGE: Usage
 ```
 
+<a id="interface-byId"></a>
+
+**`byId`** · `packages/agent-factory/src/base/util.ts:141-150` · function · ×6 files · ×6 uses
+
+```ts
+export function byId<T>(items: readonly T[], idOf: (item: T) => string, id: unknown, noun: string): T
+```
+
+The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`.
+
 <a id="interface-dollars"></a>
 
 **`dollars`** · `packages/agent-factory/src/base/util.ts:106-108` · function · ×6 files · ×28 uses
@@ -329,16 +341,6 @@ export function dollars(cost: number | null): string
 ```ts
 export type FactoryErrorCode
 ```
-
-<a id="interface-byId"></a>
-
-**`byId`** · `packages/agent-factory/src/base/util.ts:141-150` · function · ×5 files · ×6 uses
-
-```ts
-export function byId<T>(items: readonly T[], idOf: (item: T) => string, id: unknown, noun: string): T
-```
-
-The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`.
 
 <a id="interface-cacheHitRate"></a>
 

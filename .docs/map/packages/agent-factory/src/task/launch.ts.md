@@ -8,6 +8,7 @@ Consumes:
 - Repository settings and the target branch's committed `factory.yaml`, without which no task starts
 - The task lock, which passes to the runner process and marks it as alive
 - The session file's state entries, which show whether a runner really started
+- The factory root of the task's release: the live runner's of its wave, else the current release's
 
 Provides:
 - A started task whose runner wrote its first state, or an undone launch with the reason
@@ -15,17 +16,18 @@ Provides:
 - The coder's first message: file map, contracts and request
 - A stack commit: passed but unmerged changes put on a branch's tip without touching a worktree or ref
 - Git helpers used across the factory: branch check, target check, worktree creation
+- One error for a runner, a task's or a wave's, that did not start: the release's folder and the line of its output that states the error
 
 Invariants:
 - The task record is written only once its runner holds the lock, else it would read as interrupted
 - Deleting a task removes only its own branch, never another; its session file stays
 - A task outside a wave always runs in the fast lane
+- Every start of a task's or wave's runner heads its output in the appended log with a line of its own: the error of a failed start is looked for only below the latest one
 
 State:
 - `<id>.inbox` in the tasks directory: one JSON line per message for the live runner, with `<inbox>.read` as how far it was sent
 
 Facts:
-- The runner path uses `import.meta.dirname`: inside Pi, Bun's `import.meta.dir` is another directory and no runner would start
 - A runner that is still alive after 15 s, or waits for a pi-slot, counts as started although it wrote no state
 - During a merge the runner sends nothing: a new message is refused, one already in the inbox waits there
 - A done task outside a wave runs again on a message; one in a wave refuses it

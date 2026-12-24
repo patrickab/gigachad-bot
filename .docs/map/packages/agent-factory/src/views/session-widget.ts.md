@@ -50,7 +50,7 @@ Facts:
 | [`WidgetLine`](#interface-WidgetLine) | interface | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:132-139` |
 | [`WidgetState`](#interface-WidgetState) | interface | ×1 | ×1 | What the user set by mouse; the surface keeps one per Pi session. | `packages/agent-factory/src/views/session-widget.ts:109-118` |
 | [`WidgetTone`](#interface-WidgetTone) | type | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:21` |
-| [`WidgetView`](#interface-WidgetView) | interface | ×1 | ×1 |  | `packages/agent-factory/src/views/session-widget.ts:140-145` |
+| [`WidgetView`](#interface-WidgetView) | interface | ×1 | ×2 |  | `packages/agent-factory/src/views/session-widget.ts:140-145` |
 | [`cardsToRule`](#interface-cardsToRule) | function | ×1 | ×1 | The count of a session branch's cards waiting for a ruling: per subject the latest `factory-notice`, when its card's… | `packages/agent-factory/src/views/session-widget.ts:41-61` |
 | [`clicked`](#interface-clicked) | function | ×1 | ×2 | The state after `click`; `detail` leaves it as it is. | `packages/agent-factory/src/views/session-widget.ts:156-172` |
 | [`dragged`](#interface-dragged) | function | ×1 | ×1 | The state while the upper edge is dragged to the screen row `screenY`; `from` is where the button went down. | `packages/agent-factory/src/views/session-widget.ts:543-546` |
@@ -121,7 +121,7 @@ export type WidgetTone
 
 <a id="interface-WidgetView"></a>
 
-**`WidgetView`** · `packages/agent-factory/src/views/session-widget.ts:140-145` · interface · ×1 files · ×1 uses
+**`WidgetView`** · `packages/agent-factory/src/views/session-widget.ts:140-145` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface WidgetView

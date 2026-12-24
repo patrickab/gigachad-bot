@@ -95,7 +95,7 @@ Facts:
 | [`PI_BARE_CAPABILITIES`](#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:85` |
 | [`WireHarness`](#interface-WireHarness) | type | ×1 | ×1 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:88` |
 | [`servedMethods`](#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:94-97` |
-| [`sessionMethods`](#interface-sessionMethods) | function | ×1 | ×1 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:112-134` |
+| [`sessionMethods`](#interface-sessionMethods) | function | ×1 | ×1 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:112-136` |
 | [`ExtraModules`](#interface-ExtraModules) | type | ×0 | ×0 | The service modules and operation groups of a launch's extra modules. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:91` |
 
 <a id="interface-OperationGroup"></a>
@@ -158,7 +158,7 @@ Every method a service with the built-in groups and `extraGroups` answers, besid
 
 <a id="interface-sessionMethods"></a>
 
-**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:112-134` · function · ×1 files · ×1 uses
+**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:112-136` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionMethods(extraGroups: readonly OperationGroup[] = []): ServiceModule

@@ -1,5 +1,7 @@
+// Tests of `useBrainstorm`: reads on mount and notices, none while not shown, and how adds, edits and purges settle.
+// The factory API and the change notices are stubbed.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, renderHook, waitFor } from "@testing-library/react"
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
 
@@ -9,8 +11,9 @@ const changes = vi.hoisted(() => ({ listeners: [] as (() => void)[] }))
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/lib/client/streams/factoryChanges", () => ({
   observeFactoryChanges: (listener: () => unknown) => {
-    changes.listeners.push(() => { void listener() })
-    return () => {}
+    const notify = () => { void listener() }
+    changes.listeners.push(notify)
+    return () => { changes.listeners = changes.listeners.filter((other) => other !== notify) }
   },
 }))
 
@@ -23,20 +26,19 @@ const [IDEA] = BRAINSTORM.logs.idea.items
 const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get")
 
 afterEach(() => {
+  cleanup()
   api.callFactory.mockReset()
-  changes.listeners.length = 0
   vi.restoreAllMocks()
 })
 
 describe("useBrainstorm", () => {
   it("re-reads on a factory notice, keeps the last answer when that read fails, and re-reads then rejects a failed edit", async () => {
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockResolvedValueOnce(BRAINSTORM).mockRejectedValueOnce(new Error("down"))
     const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
 
     act(() => changes.listeners[0]())
-    await waitFor(() => expect(errors).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.readError).toBe("down"))
     expect(brainstormReads()).toHaveLength(2)
     expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo })
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
@@ -121,6 +123,55 @@ describe("useBrainstorm", () => {
 
     rerender({ ref: { repo: "/git/other", store: "other/brainstorm" } })
     await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
+  })
+
+  it("keeps a purged item hidden from the held answer a remounted view shows first", async () => {
+    api.callFactory.mockResolvedValue(BRAINSTORM)
+    const first = renderHook(() => useBrainstorm(REF, "session-1"))
+    await waitFor(() => expect(first.result.current.brainstorm).toEqual(BRAINSTORM))
+    api.callFactory.mockImplementation((action: string) => (action === "brainstorm.get" ? new Promise(() => {}) : Promise.resolve({})))
+    await act(() => first.result.current.purge("idea", IDEA.id))
+    first.unmount()
+
+    const second = renderHook(() => useBrainstorm(REF, "session-1"))
+    expect(second.result.current.brainstorm?.logs.plan).toEqual(BRAINSTORM.logs.plan)
+    expect(second.result.current.brainstorm?.logs.idea.items.map(({ id }) => id)).not.toContain(IDEA.id)
+  })
+
+  it("shows a purged item again when the purge fails", async () => {
+    api.callFactory.mockResolvedValue(BRAINSTORM)
+    const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
+    await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
+    const refusal = new Error("refused")
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "brainstorm.call") throw refusal
+      return BRAINSTORM
+    })
+    await expect(act(() => result.current.purge("idea", IDEA.id))).rejects.toBe(refusal)
+    expect(result.current.brainstorm).toEqual(BRAINSTORM)
+  })
+
+  it("reads nothing while not shown, then once after missed notices, keeping the last answer meanwhile", async () => {
+    api.callFactory.mockResolvedValue(BRAINSTORM)
+    const { result, rerender } = renderHook(({ isShown }) => useBrainstorm(REF, "session-1", isShown), { initialProps: { isShown: false } })
+    await act(async () => changes.listeners[0]())
+    expect(brainstormReads()).toHaveLength(0)
+
+    rerender({ isShown: true })
+    await waitFor(() => expect(result.current.brainstorm).toEqual(BRAINSTORM))
+    rerender({ isShown: false })
+    await act(async () => {
+      changes.listeners[0]()
+      changes.listeners[0]()
+    })
+    expect(brainstormReads()).toHaveLength(1)
+
+    const changed = { ...BRAINSTORM, graph: { ...BRAINSTORM.graph, roots: [] } }
+    api.callFactory.mockResolvedValue(changed)
+    rerender({ isShown: true })
+    expect(result.current.brainstorm).toEqual(BRAINSTORM)
+    await waitFor(() => expect(result.current.brainstorm).toEqual(changed))
+    expect(brainstormReads()).toHaveLength(2)
   })
 
   it("answers null for a null ref without reading", () => {

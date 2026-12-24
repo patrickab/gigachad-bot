@@ -98,24 +98,61 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:95` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:143` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:171-172` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:106-140` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:85` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:98-102` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:97` |
+| [`MALLOC_ARENAS`](#interface-MALLOC_ARENAS) | constant | ×0 | ×0 |  | `src/backend/server.py:111` |
+| [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:112` |
+| [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:109` |
+| [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:108` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:167` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:195-196` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:129-164` |
+| [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:115-125` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:87` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:100-104` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:95` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:97` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
 ```
 
+<a id="interface-MALLOC_ARENAS"></a>
+
+**`MALLOC_ARENAS`** · `src/backend/server.py:111` · constant · ×0 files · ×0 uses
+
+```python
+MALLOC_ARENAS
+```
+
+<a id="interface-MALLOC_TRIM_THRESHOLD_BYTES"></a>
+
+**`MALLOC_TRIM_THRESHOLD_BYTES`** · `src/backend/server.py:112` · constant · ×0 files · ×0 uses
+
+```python
+MALLOC_TRIM_THRESHOLD_BYTES
+```
+
+<a id="interface-M_ARENA_MAX"></a>
+
+**`M_ARENA_MAX`** · `src/backend/server.py:109` · constant · ×0 files · ×0 uses
+
+```python
+M_ARENA_MAX
+```
+
+<a id="interface-M_TRIM_THRESHOLD"></a>
+
+**`M_TRIM_THRESHOLD`** · `src/backend/server.py:108` · constant · ×0 files · ×0 uses
+
+```python
+M_TRIM_THRESHOLD
+```
+
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:143` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:167` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -123,7 +160,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:171-172` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:195-196` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -131,15 +168,27 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:106-140` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:129-164` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 ```
 
+<a id="interface-limit_retained_memory"></a>
+
+**`limit_retained_memory`** · `src/backend/server.py:115-125` · function · ×0 files · ×0 uses
+
+```python
+def limit_retained_memory() -> None
+```
+
+Make glibc return memory freed after large answers instead of keeping it in an arena per thread.
+
+Set by call, not by `MALLOC_*` variables: those would reach every program the backend starts.
+
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:85` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:87` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -147,7 +196,7 @@ log
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:98-102` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:100-104` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None

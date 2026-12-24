@@ -122,6 +122,38 @@ def test_an_unsubscribed_owned_threads_summary_change_reaches_only_its_owner(poo
         assert bob_socket.receive_json() == {"type": "threads_changed", "threadIds": ["bob-thread"]}
 
 
+DIALOG_REQUESTED: engine.Event = {
+    **_event("c1", "alice-thread", "dialog.requested"),
+    "request": {
+        "requestId": "dialog-1",
+        "session": "alice-thread",
+        "title": "Continue?",
+        "message": None,
+        "timeoutMs": None,
+        "kind": "confirm",
+    },
+}
+DIALOG_ENDED: engine.Event = {
+    **_event("c2", "alice-thread", "dialog.ended"),
+    "requestId": "dialog-1",
+    "outcome": "answered",
+}
+
+
+@pytest.mark.parametrize("dialog_event", [DIALOG_REQUESTED, DIALOG_ENDED], ids=lambda event: event["type"])
+def test_a_dialog_event_announces_its_thread_to_the_owner(pool, all_events, client, dialog_event):
+    alice = _owner(pool, "alice-thread", "alice-other")
+
+    with _connect(client, alice) as alice_socket:
+        _wait_until_served(alice_socket)
+        all_events.wait_for_opens(1)
+        all_events.push(dialog_event)
+        # Frames are in order: a dialog event that is not announced fails on this one instead of blocking.
+        all_events.push(_event("c3", "alice-other"))
+
+        assert alice_socket.receive_json() == {"type": "threads_changed", "threadIds": ["alice-thread"]}
+
+
 def test_an_unresumable_stream_announces_each_owners_threads_once(pool, all_events, client):
     alice, bob = _owner(pool, "alice-old", "alice-new"), _owner(pool, "bob-thread")
 

@@ -6,11 +6,15 @@
 // - The runner is the only reader of a process's output: tmux `pipe-pane` feeds it through a FIFO, it masks every
 //   injected secret value (marker `[secret <VAR>]`) before a byte reaches the log on disk. Secret values reach the
 //   runner over a one-shot owner-only Unix socket, never through argv, files or tmux's environment
+// - The shell behind `pipe-pane` must never wait on the FIFO for a runner that is gone (`pipePaneToFifo`): it would
+//   stay behind for good
 // - State per run under `<stateDirectory>/<session key>/` (default `$GIGACHAD_TOOLS_STATE_DIR/terminal`): `<name>.json` (record), `.log` (masked), `.exit` (code,
 //   `stopped` or `lost`), `.reported` (the exit was reported). Completion is the `.exit` file, never quiet output
 // - An exit is reported once: `.reported` is written before the report, so a restarted genai-host does not repeat it; a
-//   `stop` marks its run reported, its exit is in the stop's result. The user gets a notice (`deps.notifyError`) only
-//   for a failed exit, nothing for success or a stop
+//   `stop` marks its run reported, its exit is in the stop's result. The watcher reads only runs whose exit is not
+//   settled (recorded and reported): it loads every run once at start and drops each when it settles, `start` adds
+//   its own, visited from the next pass on; without such a run a pass reads no file and starts no process. The user
+//   gets a notice (`deps.notifyError`) only for a failed exit, nothing for success or a stop
 // - An exit's report (contract engine-choice, "A background process that ended"): first a UI-only `processExit` part
 //   with the masked last output lines for people, then `deps.injectContext` with `react: true` for the agent, whose
 //   text never holds output; an engine rejecting it `unsupported`, `not_found` or `conflict` (a terminal Pi holds the
@@ -25,7 +29,7 @@
 //   with runs again, clearing a line a dead tmux server left behind
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
+import { closeSync, createReadStream, createWriteStream, openSync } from "node:fs";
 import { appendFile, chmod, mkdir, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { constants as osConstants } from "node:os";
@@ -87,6 +91,8 @@ const LOST_GRACE_MS = 5_000;
 const SECRET_HANDOFF_TIMEOUT_MS = 10_000;
 const PIPE_FLUSH_MS = 300;
 const OUTPUT_DRAIN_TIMEOUT_MS = 2_000;
+/** What `echo` writes first into the FIFO: the shell behind `pipe-pane` has its write end. */
+const SHELL_CONNECTED_MARK = "\n";
 
 const execFileAsync = promisify(execFile);
 
@@ -149,6 +155,10 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   const secretsByRun = new Map<string, Record<string, string>>();
   const notifyWatches = new Map<string, NotifyWatch>();
   const reportedRunningCounts = new Map<SessionId, number>();
+  /** Runs by run key whose exit is not settled yet: the only ones a pass reads. */
+  const openRuns = new Map<string, RunRecord>();
+  /** Every session with a run, so one with only finished runs gets its null status line too. */
+  const sessionsWithRuns = new Set<SessionId>();
   let runningPoll: Promise<void> | undefined;
 
   const tmux = async (args: string[]): Promise<string> => {
@@ -182,6 +192,24 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const fileNames = await readdir(directory).catch(() => [] as string[]);
     const recordNames = fileNames.filter((fileName) => fileName.endsWith(".json"));
     return Promise.all(recordNames.map(async (fileName) => JSON.parse(await readFile(join(directory, fileName), "utf8")) as RunRecord));
+  }
+
+  function watchRun(record: RunRecord): void {
+    openRuns.set(runKey(record.session, record.name), record);
+    sessionsWithRuns.add(record.session);
+  }
+
+  /** Watch every run on disk; the first pass drops those an earlier genai-host settled. */
+  async function watchRecordedRuns(): Promise<void> {
+    const entries = await readdir(options.stateDirectory).catch(() => [] as string[]);
+    const sessionFolders = entries.filter((entry) => entry.startsWith(SESSION_FOLDER_PREFIX));
+    for (const folder of sessionFolders) {
+      const records = await sessionRecords(join(options.stateDirectory, folder)).catch((error: unknown) => {
+        logFailure(`reading the runs in ${folder}`)(error);
+        return [];
+      });
+      records.forEach(watchRun);
+    }
   }
 
   async function workingDirectory(session: SessionId, cwd: string | undefined): Promise<string> {
@@ -237,18 +265,22 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
       throw new Error(`agent-${name} is already running; stop it or pick another name`);
     }
     const secrets = await resolveSecrets(input.secrets, context);
+    await recordedRunsWatched;
 
     const directory = sessionDirectory(context.session);
     const paths = runPaths(directory, name);
     const record: RunRecord = { session: context.session, role: context.role, name, command, cwd, notify: notify ?? null, startedAt: Date.now() };
+    const key = runKey(context.session, name);
     await mkdir(directory, { recursive: true, mode: 0o700 });
+    // A pass meanwhile must not take the name's earlier run, its files removed, for lost
+    openRuns.delete(key);
     await Promise.all([paths.exit, paths.reported, paths.log].map((path) => rm(path, { force: true })));
     await writeFile(paths.log, "", { mode: 0o600 });
     await writeFile(paths.record, JSON.stringify(record), { mode: 0o600 });
-    const key = runKey(context.session, name);
     secretsByRun.set(key, secrets);
     notifyWatches.delete(key);
     if (notifyPattern !== undefined) notifyWatches.set(key, { pattern: notifyPattern, source: notify!, logOffset: 0 });
+    watchRun(record);
 
     await handOffSecrets(paths.socket, secrets, () => openWindow(context.session, name, cwd));
     const attach = `tmux -S ${options.tmuxSocketPath} attach -t ${tmuxSessionOf(context.session)}`;
@@ -403,27 +435,36 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   }
 
   async function pollOnce(): Promise<void> {
-    const entries = await readdir(options.stateDirectory).catch(() => [] as string[]);
-    const sessionFolders = entries.filter((entry) => entry.startsWith(SESSION_FOLDER_PREFIX));
-    const windows = await liveWindows();
-    const runningCounts = new Map<SessionId, number>();
-    for (const folder of sessionFolders) {
-      const directory = join(options.stateDirectory, folder);
-      for (const record of await sessionRecords(directory).catch(() => [] as RunRecord[])) {
-        const paths = runPaths(directory, record.name);
-        try {
-          const state = await runState(record, paths, windows);
-          runningCounts.set(record.session, (runningCounts.get(record.session) ?? 0) + (state.isRunning ? 1 : 0));
-          const isReported = (await readIfPresent(paths.reported)) !== undefined;
-          if (!state.isRunning && !isReported) await reportExit(record, paths, state.exit);
-          if (state.isRunning) await checkNotify(record, paths);
-        } catch (error) {
-          console.error(`terminal: watching agent-${record.name} of ${record.session} failed: ${errorMessage(error)}`);
+    await recordedRunsWatched;
+    // Taken before the windows: a run started during the pass has no window in them and would count as lost
+    const runsOfPass = [...openRuns];
+    const windows = runsOfPass.length > 0 ? await liveWindows() : new Map<string, string>();
+    const runningCounts = new Map([...sessionsWithRuns].map((session) => [session, 0]));
+    for (const [key, record] of runsOfPass) {
+      // A `start` during the pass took over the name and its files
+      const isReplaced = openRuns.get(key) !== record;
+      if (isReplaced) continue;
+      const paths = runPaths(sessionDirectory(record.session), record.name);
+      try {
+        const state = await runState(record, paths, windows);
+        if (state.isRunning) {
+          runningCounts.set(record.session, (runningCounts.get(record.session) ?? 0) + 1);
+          await checkNotify(record, paths);
+          continue;
         }
+        const isReported = (await readIfPresent(paths.reported)) !== undefined;
+        if (!isReported) await reportExit(record, paths, state.exit);
+        // A `start` during the report may have put a new run under the same name
+        const isSameRun = openRuns.get(key) === record;
+        if (isSameRun) openRuns.delete(key);
+      } catch (error) {
+        console.error(`terminal: watching agent-${record.name} of ${record.session} failed: ${errorMessage(error)}`);
       }
     }
     reportRunningCounts(runningCounts);
   }
+
+  const recordedRunsWatched = watchRecordedRuns();
 
   const poll = (): Promise<void> => {
     runningPoll ??= pollOnce().finally(() => {
@@ -626,8 +667,8 @@ async function runInWindow(directory: string, name: string): Promise<void> {
   // C-c is meant for the process: the runner lives on to record its exit
   process.on("SIGINT", () => {});
 
-  await pipePaneToFifo(paths.fifo, pane);
-  const outputCaptured = writeMaskedLog(paths, replacementsOf(secrets));
+  const heldFifo = await pipePaneToFifo(paths.fifo, pane);
+  const outputCaptured = writeMaskedLog(paths, heldFifo, replacementsOf(secrets));
   const exitCode = await runCommand(record.command, secrets);
   process.stdout.write(`\n[process exited ${exitCode}]\n`);
   await Bun.sleep(PIPE_FLUSH_MS);
@@ -646,24 +687,41 @@ async function receiveSecrets(socketPath: string): Promise<Record<string, string
   });
 }
 
-/** Sends the pane's output to a new FIFO; done before the command starts, so none of its output is missed. */
-async function pipePaneToFifo(fifo: string, pane: string): Promise<void> {
+/**
+ * Sends the pane's output to a new FIFO; done before the command starts, so none of its output is missed.
+ * - The shell opens the FIFO read-write first, which never waits, and with that its write end; its `cat` holds the
+ *   write end only, so it ends with the pane, or on a write once the runner is gone
+ * - Answers a read-write descriptor that keeps the FIFO open until the shell, by writing one newline, shows it has its
+ *   write end: without it that newline finds no reader, or the reader an early end
+ */
+async function pipePaneToFifo(fifo: string, pane: string): Promise<number> {
   await rm(fifo, { force: true });
   const fifoCreated = spawnSync("mkfifo", ["-m", "600", fifo]);
   if (fifoCreated.status !== 0) throw new Error(`mkfifo failed: ${fifoCreated.stderr}`);
-  const piped = spawnSync("tmux", ["pipe-pane", "-t", pane, `exec cat >> ${shellQuote(fifo)}`]);
+  const heldFifo = openSync(fifo, "r+");
+  const quotedFifo = shellQuote(fifo);
+  const copyToFifo = `exec 3<>${quotedFifo} >>${quotedFifo} 3>&-; echo; exec cat`;
+  const piped = spawnSync("tmux", ["pipe-pane", "-t", pane, copyToFifo]);
   if (piped.status !== 0) throw new Error(`tmux pipe-pane failed: ${piped.stderr}`);
+  return heldFifo;
 }
 
-/** Streams the FIFO into the log, masked; resolves once the pipe closed and all is written. */
-async function writeMaskedLog(paths: RunPaths, replacements: Replacement[]): Promise<void> {
+/** Streams the FIFO, without the shell's first newline, into the log, masked; resolves once the pipe closed and all is written. */
+async function writeMaskedLog(paths: RunPaths, heldFifo: number, replacements: Replacement[]): Promise<void> {
   // A value split across two chunks is caught by holding back the last (longest value - 1) characters
   const holdBackChars = Math.max(0, ...replacements.map(({ value }) => value.length - 1));
   const decoder = new StringDecoder("utf8");
   const log = createWriteStream(paths.log, { flags: "a" });
   let pending = "";
+  let isShellConnected = false;
   for await (const chunk of createReadStream(paths.fifo)) {
-    const masked = maskText(pending + decoder.write(chunk as Buffer), replacements);
+    let output = chunk as Buffer;
+    if (!isShellConnected) {
+      isShellConnected = true;
+      closeSync(heldFifo);
+      output = output.subarray(SHELL_CONNECTED_MARK.length);
+    }
+    const masked = maskText(pending + decoder.write(output), replacements);
     const emitLength = Math.max(0, masked.length - holdBackChars);
     log.write(masked.slice(0, emitLength));
     pending = masked.slice(emitLength);

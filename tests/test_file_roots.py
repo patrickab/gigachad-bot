@@ -1,6 +1,7 @@
 """Tests of file roots and the file routes: trees, project files, workspace files and extraction markdown."""
 
 from pathlib import Path
+import shutil
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -15,6 +16,7 @@ from backend.routes import fileviewer as fileviewer_route
 from backend.routes import threads as threads_route
 from backend.routes.deps import get_file_roots, get_project_store, get_thread_imports, get_thread_owners, get_user_scope
 from lib import engine, git_worktree
+from lib import git as git_library
 from lib.attachment_materialize import sync_library_pdf
 from lib.chat_store import ChatStore
 from lib.data_store import write_text
@@ -525,7 +527,7 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
     client = route_client(threads_route.router, overrides={
         get_request_identity: request_identity(),
         get_thread_owners: SimpleNamespace(listed=lambda: list(folders)),
-        get_thread_imports: SimpleNamespace(by_threads=lambda thread_ids: {}, every_import=lambda: []),
+        get_thread_imports: SimpleNamespace(by_threads=lambda thread_ids: {}, of_originals=lambda session_ids: []),
         get_file_roots: roots,
         get_project_store: projects,
     })
@@ -535,6 +537,92 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
 
     assert saved == [str(user_mount), str(repository)]
     assert [(project["name"], project["linked_root"]) for project in projects.list_projects()] == [("repo_map", str(repository))]
+
+
+@pytest.fixture
+def git_folders(tmp_path, monkeypatch) -> list[Path]:
+    """The folders git was started in through `lib.git`, with *tmp_path* as home so its repositories are mountable."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    started: list[Path] = []
+    run_git = git_library.run_git
+
+    def recorded_run_git(folder: Path, *args: str, **options: object):
+        started.append(folder)
+        return run_git(folder, *args, **options)
+
+    monkeypatch.setattr(git_library, "run_git", recorded_run_git)
+    return started
+
+
+def _clone_with_worktree(clone: Path, worktree: Path) -> None:
+    clone.mkdir(parents=True)
+    git(clone, "init", "-q", "-b", "main")
+    git(clone, "commit", "-q", "--allow-empty", "-m", "init")
+    git(clone, "worktree", "add", "-q", str(worktree), "-b", "task")
+
+
+def test_a_second_mount_round_starts_no_git_and_mounts_an_unmounted_repository_again(tmp_path, git_folders):
+    clone, worktree, plain = tmp_path / "clone", tmp_path / "worktree", tmp_path / "plain"
+    _clone_with_worktree(clone, worktree)
+    (clone / "src").mkdir()
+    plain.mkdir()
+    folders = [str(folder) for folder in (clone, clone / "src", worktree, plain)]
+    assert mounted_roots().mount_repositories_of(folders) == [clone]
+    assert git_folders
+
+    git_folders.clear()
+
+    assert mounted_roots(clone).mount_repositories_of(folders) == []
+    assert mounted_roots().mount_repositories_of(folders) == [clone]
+    assert git_folders == []
+
+
+def _becomes_a_repository(home: Path) -> None:
+    git(home / "plain", "init", "-q")
+
+
+def _becomes_a_repository_of_its_own(home: Path) -> None:
+    git(home / "clone" / "src", "init", "-q")
+
+
+def _is_removed(home: Path) -> None:
+    shutil.rmtree(home / "clone" / "src")
+
+
+def _stops_being_a_repository(home: Path) -> None:
+    shutil.rmtree(home / "clone" / ".git")
+
+
+def _worktree_goes_to_another_clone(home: Path) -> None:
+    shutil.rmtree(home / "worktree")
+    _clone_with_worktree(home / "other", home / "worktree")
+
+
+def _clone_of_the_worktree_moves(home: Path) -> None:
+    (home / "clone").rename(home / "moved")
+
+
+@pytest.mark.parametrize(("folder", "change", "mounted_before", "mounted_after"), [
+    ("plain", _becomes_a_repository, [], ["plain"]),
+    ("clone/src", _becomes_a_repository_of_its_own, ["clone"], ["clone/src"]),
+    ("clone/src", _is_removed, ["clone"], []),
+    ("clone", _stops_being_a_repository, ["clone"], []),
+    ("worktree", _worktree_goes_to_another_clone, ["clone"], ["other"]),
+    ("worktree", _clone_of_the_worktree_moves, ["clone"], []),
+])
+def test_a_folder_changed_between_mount_rounds_is_mounted_as_it_is_now(
+    tmp_path, monkeypatch, folder, change, mounted_before, mounted_after,
+):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    _clone_with_worktree(tmp_path / "clone", tmp_path / "worktree")
+    (tmp_path / "clone" / "src").mkdir()
+    (tmp_path / "plain").mkdir()
+    folders = [str(tmp_path / folder)]
+    assert mounted_roots().mount_repositories_of(folders) == [tmp_path / name for name in mounted_before]
+
+    change(tmp_path)
+
+    assert mounted_roots().mount_repositories_of(folders) == [tmp_path / name for name in mounted_after]
 
 
 def test_an_interrupted_pdf_replacement_leaves_no_old_text(monkeypatch):

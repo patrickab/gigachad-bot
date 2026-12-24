@@ -26,7 +26,7 @@
 //   stops running, entries another writer appended while it ran give a `warning` notice (`addNotice`); a look that
 //   fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever rewritten, so no entry of either
 //   writer is lost
-// - A session's `LiveSession` (Pi process, kept conversation, active turn) lives while its process does; the
+// - A session's `LiveSession` (Pi process, kept conversation, active turn) is held only while its process lives; the
 //   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
 //   entries show at once), through `sessionFiles`, the cache of parsed files every group reads stored entries from
 // - Hooks for operation groups: `runTurn` (a turn with a key the group chose), `cancelTurnStart`, `runningTurnOf`,
@@ -393,6 +393,10 @@ export class Sessions {
     const session = await this.catalogue.get(id);
     const started = await LiveSession.start(this.api, this.sessionFiles, session, await this.setupOf(id));
     this.liveSessions.set(id, started);
+    void started.exited.then(() => {
+      // The next process of the session can be held here by now.
+      if (this.liveSessions.get(id) === started) this.liveSessions.delete(id);
+    });
     for (const listener of this.liveSessionListeners) listener(started);
     return started;
   }

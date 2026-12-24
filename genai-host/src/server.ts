@@ -30,7 +30,7 @@ import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
-import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
+import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { configVersionStore } from "./engine/threadSetup.ts";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
@@ -70,8 +70,6 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 const DEFAULT_PORT = 8300;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
-/** A request answered slower than this is logged, so a stall names its route. */
-const SLOW_REQUEST_MS = 5_000;
 /** How often the event-loop watch ticks, and the lag past a tick that it logs. */
 const LOOP_TICK_MS = 500;
 const LOOP_STALL_MS = 1_000;
@@ -133,8 +131,8 @@ export function startServer({
         (await handleMemory(request, url)) ??
         (await tools?.handle(request, url)) ??
         new Response("not found", { status: 404 });
-      const elapsed = performance.now() - started;
-      if (elapsed > SLOW_REQUEST_MS) console.warn(`genai-host: ${request.method} ${url.pathname} took ${(elapsed / 1000).toFixed(1)} s (${response.status})`);
+      // The engine bridge logs its slow calls itself, by method.
+      if (url.pathname !== CALL_PATH) warnWhenSlow(`${request.method} ${url.pathname}`, started, response.status);
       return response;
     },
     websocket: {

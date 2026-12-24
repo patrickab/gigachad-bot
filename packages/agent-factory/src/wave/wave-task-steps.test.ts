@@ -4,9 +4,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
-import { caseDir, caseTests, git, makeRepo, prompts, runnerEnded, runnerHolding, taskEntry, until, useCoreFixture, waveId } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, fakeRecord, git, makeRepo, prompts, runnerEnded, runnerHolding, taskEntry, taskId, until, useCoreFixture, waveId } from "../task/core-test-kit.ts";
 import { stopRunners } from "../task/launch.ts";
-import { listTasks } from "../task/tasks.ts";
+import { listTasks, tasksDir, writeTask } from "../task/tasks.ts";
+import { findTask } from "./wave-task-steps.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, readWave, waveLockPath } from "./wave-store.ts";
 
@@ -44,6 +45,19 @@ test("an orchestrator's tasks.update names its wave's task by its key or an id p
   } finally {
     await release();
   }
+});
+
+test("a task is found by its id or a unique prefix; an ambiguous prefix, an unknown and an empty id are refused", async () => {
+  const [first, second] = [fakeRecord(taskId(1), "/repo"), fakeRecord(taskId(2), "/repo")];
+  await writeTask(first);
+  await writeTask(second);
+  const invalidId = taskId(3);
+  writeFileSync(join(tasksDir(), `${invalidId}.json`), "{");
+
+  for (const id of [first.id, ` ${first.id} `, first.id.slice(0, 8)]) expect(await findTask(id)).toEqual(first);
+  await expect(findTask("abc")).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining(`matches 2 tasks (${first.id}, ${second.id})`) });
+  for (const id of [taskId(4), invalidId, "ffff"]) await expect(findTask(id)).rejects.toMatchObject({ code: "not_found" });
+  await expect(findTask(" ")).rejects.toMatchObject({ code: "invalid" });
 });
 
 test("a message to a pending wave task is queued, then delivered to the task once it starts", async () => {

@@ -165,10 +165,10 @@ Facts:
 | [`AgentRun`](#interface-AgentRun) | interface | ×6 | ×20 | One agent, wherever it ran (contract `metrics`). | `packages/agent-factory/src/answers.ts:498-519` |
 | [`DecisionAsk`](#interface-DecisionAsk) | type | ×6 | ×10 | The structured fields of an ask to the supervisor. `default`: the label of the option taken when nobody answers. | `packages/agent-factory/src/answers.ts:128` |
 | [`MODEL_ROLES`](#interface-MODEL_ROLES) | constant | ×6 | ×6 |  | `packages/agent-factory/src/answers.ts:95` |
-| [`BrainstormLook`](#interface-BrainstormLook) | type | ×5 | ×11 |  | `packages/agent-factory/src/answers.ts:352` |
+| [`BrainstormLook`](#interface-BrainstormLook) | type | ×5 | ×13 |  | `packages/agent-factory/src/answers.ts:352` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×5 | ×17 |  | `packages/agent-factory/src/answers.ts:350` |
 | [`PlanSpecification`](#interface-PlanSpecification) | interface | ×5 | ×13 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:326-337` |
-| [`PlanView`](#interface-PlanView) | interface | ×5 | ×17 | A plan's own agents as clients see them: its architect and its scouts (caller kind `plan`), rows above the waves.… | `packages/agent-factory/src/answers.ts:300-307` |
+| [`PlanView`](#interface-PlanView) | interface | ×5 | ×18 | A plan's own agents as clients see them: its architect and its scouts (caller kind `plan`), rows above the waves.… | `packages/agent-factory/src/answers.ts:300-307` |
 | [`Settings`](#interface-Settings) | interface | ×5 | ×8 |  | `packages/agent-factory/src/answers.ts:24-34` |
 | [`Timeout`](#interface-Timeout) | type | ×5 | ×9 | A limit a step ran into: what timed out, after how long. | `packages/agent-factory/src/answers.ts:106` |
 | [`UiCheck`](#interface-UiCheck) | interface | ×5 | ×11 | One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own. | `packages/agent-factory/src/answers.ts:54-62` |
@@ -178,7 +178,7 @@ Facts:
 | [`WaveTable`](#interface-WaveTable) | interface | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:484-496` |
 | [`WaveTableRow`](#interface-WaveTableRow) | interface | ×5 | ×14 | One agent of a wave. | `packages/agent-factory/src/answers.ts:447-467` |
 | [`BRAINSTORM_RECORDS`](#interface-BRAINSTORM_RECORDS) | constant | ×4 | ×10 |  | `packages/agent-factory/src/answers.ts:349` |
-| [`FINAL_SCOUT_STATES`](#interface-FINAL_SCOUT_STATES) | constant | ×4 | ×8 |  | `packages/agent-factory/src/answers.ts:120` |
+| [`FINAL_SCOUT_STATES`](#interface-FINAL_SCOUT_STATES) | constant | ×4 | ×7 |  | `packages/agent-factory/src/answers.ts:120` |
 | [`Insights`](#interface-Insights) | interface | ×4 | ×7 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `packages/agent-factory/src/answers.ts:627-658` |
 | [`MinorFinding`](#interface-MinorFinding) | interface | ×4 | ×5 | A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. | `packages/agent-factory/src/answers.ts:64-71` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×4 | ×4 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `packages/agent-factory/src/answers.ts:687-704` |
@@ -191,7 +191,7 @@ Facts:
 | [`ContextPartKind`](#interface-ContextPartKind) | type | ×3 | ×9 |  | `packages/agent-factory/src/answers.ts:545` |
 | [`FactoryTree`](#interface-FactoryTree) | interface | ×3 | ×3 |  | `packages/agent-factory/src/answers.ts:765-772` |
 | [`FiveNumbers`](#interface-FiveNumbers) | type | ×3 | ×3 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `packages/agent-factory/src/answers.ts:523` |
-| [`GraphNode`](#interface-GraphNode) | type | ×3 | ×17 | `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record. `cost` (dollars, unrounded)… | `packages/agent-factory/src/answers.ts:373` |
+| [`GraphNode`](#interface-GraphNode) | type | ×3 | ×19 | `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record. `cost` (dollars, unrounded)… | `packages/agent-factory/src/answers.ts:373` |
 | [`MergeData`](#interface-MergeData) | interface | ×3 | ×4 |  | `packages/agent-factory/src/answers.ts:72-80` |
 | [`ModelRole`](#interface-ModelRole) | type | ×3 | ×6 |  | `packages/agent-factory/src/answers.ts:96` |
 | [`NoteData`](#interface-NoteData) | interface | ×3 | ×6 | A coder's note (`factory_note`); `task`: the wave task a handover goes to. | `packages/agent-factory/src/answers.ts:82-88` |
@@ -201,7 +201,7 @@ Facts:
 | [`SpecificationContracts`](#interface-SpecificationContracts) | type | ×3 | ×7 |  | `packages/agent-factory/src/answers.ts:295` |
 | [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×3 | ×3 | The thinking levels of a wave's orchestrator, lowest first. | `packages/agent-factory/src/answers.ts:140` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×3 | ×4 |  | `packages/agent-factory/src/answers.ts:141` |
-| [`TreeRow`](#interface-TreeRow) | interface | ×3 | ×31 |  | `packages/agent-factory/src/answers.ts:723-756` |
+| [`TreeRow`](#interface-TreeRow) | interface | ×3 | ×33 |  | `packages/agent-factory/src/answers.ts:723-756` |
 | [`WaveOverrides`](#interface-WaveOverrides) | type | ×3 | ×4 | The settings `waves.start` got, stored with the wave. Its tasks start with `models` and `maxRounds` from them, `branch`… | `packages/agent-factory/src/answers.ts:138` |
 | [`WaveReview`](#interface-WaveReview) | type | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:179-193` |
 | [`WavesListAnswer`](#interface-WavesListAnswer) | type | ×3 | ×4 | The answer of `waves.list`. | `packages/agent-factory/src/answers.ts:713` |
@@ -479,7 +479,7 @@ export const MODEL_ROLES
 
 <a id="interface-BrainstormLook"></a>
 
-**`BrainstormLook`** · `packages/agent-factory/src/answers.ts:352` · type · ×5 files · ×11 uses
+**`BrainstormLook`** · `packages/agent-factory/src/answers.ts:352` · type · ×5 files · ×13 uses
 
 ```ts
 export type BrainstormLook
@@ -505,7 +505,7 @@ One brainstorm specification of the plan, as stored on its record; ids `specific
 
 <a id="interface-PlanView"></a>
 
-**`PlanView`** · `packages/agent-factory/src/answers.ts:300-307` · interface · ×5 files · ×17 uses
+**`PlanView`** · `packages/agent-factory/src/answers.ts:300-307` · interface · ×5 files · ×18 uses
 
 ```ts
 export interface PlanView
@@ -598,7 +598,7 @@ export const BRAINSTORM_RECORDS
 
 <a id="interface-FINAL_SCOUT_STATES"></a>
 
-**`FINAL_SCOUT_STATES`** · `packages/agent-factory/src/answers.ts:120` · constant · ×4 files · ×8 uses
+**`FINAL_SCOUT_STATES`** · `packages/agent-factory/src/answers.ts:120` · constant · ×4 files · ×7 uses
 
 ```ts
 export const FINAL_SCOUT_STATES: readonly ScoutState[]
@@ -721,7 +721,7 @@ Five-number summary of `n` known values; quartiles interpolated linearly between
 
 <a id="interface-GraphNode"></a>
 
-**`GraphNode`** · `packages/agent-factory/src/answers.ts:373` · type · ×3 files · ×17 uses
+**`GraphNode`** · `packages/agent-factory/src/answers.ts:373` · type · ×3 files · ×19 uses
 
 ```ts
 export type GraphNode
@@ -818,7 +818,7 @@ export type ThinkingLevel
 
 <a id="interface-TreeRow"></a>
 
-**`TreeRow`** · `packages/agent-factory/src/answers.ts:723-756` · interface · ×3 files · ×31 uses
+**`TreeRow`** · `packages/agent-factory/src/answers.ts:723-756` · interface · ×3 files · ×33 uses
 
 ```ts
 export interface TreeRow

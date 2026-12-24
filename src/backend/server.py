@@ -2,14 +2,16 @@
 # Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. The session sweep
 # (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
-# (lib.preview_cleanup), which drops the live previews of ended workspaces, except in a preview's own backend. The
+# (lib.preview_cleanup), which drops the live previews of ended workspaces, and the periodic usage refresh
+# (lib.usage_report), which parses every session file into a fresh database, except in a preview's own backend. The
 # workspace follow-ups (lib.workspace_follow_ups) carry on what a click on Review or Merge started; a preview runs them
-# for its own threads only.
+# for its own threads only. The malloc limits must be set before the worker's threads start.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+import ctypes
 import logging
 from pathlib import Path
 import sys
@@ -102,8 +104,30 @@ def widen_default_executor() -> None:
     )
 
 
+# `mallopt` parameters from glibc's malloc.h.
+M_TRIM_THRESHOLD = -1
+M_ARENA_MAX = -8
+
+MALLOC_ARENAS = 2
+MALLOC_TRIM_THRESHOLD_BYTES = 128 * 1024
+
+
+def limit_retained_memory() -> None:
+    """Make glibc return memory freed after large answers instead of keeping it in an arena per thread.
+
+    Set by call, not by `MALLOC_*` variables: those would reach every program the backend starts.
+    """
+    if sys.platform != "linux":
+        return
+    mallopt = ctypes.CDLL(None).mallopt
+    for parameter, value in ((M_ARENA_MAX, MALLOC_ARENAS), (M_TRIM_THRESHOLD, MALLOC_TRIM_THRESHOLD_BYTES)):
+        if not mallopt(parameter, value):
+            log.warning("glibc refused mallopt(%d, %d)", parameter, value)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    limit_retained_memory()
     if reaped := reap_orphans():  # children an earlier backend left behind when it died without stopping them
         log.warning("Stopped %d processes an earlier backend left running: %s", len(reaped), reaped)
     widen_default_executor()
@@ -117,11 +141,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     await extract_queue.start()
     await get_change_broker().start(database_url())
-    usage_report.start(get_postgres_pool())
     engine.start_directory()
     factory_sessions.start(get_postgres_pool(), threads.announce_changed)
     if not is_preview():
         preview_cleanup.start()
+        usage_report.start(get_postgres_pool())
     workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
     yield
     await plugin_service.aclose()

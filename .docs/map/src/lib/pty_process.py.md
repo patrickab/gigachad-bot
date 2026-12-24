@@ -18,7 +18,7 @@ Invariants:
 
 State:
 - The terminal descriptor, set to -1 once closed
-- Unread output, bounded at about 256 KB, and input the terminal has no room for yet, unbounded
+- Unread output, bounded at about 256 KB, and input the terminal has no room for yet, unbounded, dropped once no program holds the terminal
 
 Facts:
 - The end of output is signalled by a single None: reading again after it waits forever
@@ -27,6 +27,7 @@ Facts:
 - The terminal closes before the process is signalled, since a full-screen program on a live terminal waits for replies nobody sends
 - Close signals the group only while the program itself still runs, so children it left behind are not killed
 - The NVIM variable is removed because the backend may itself run inside a Neovim terminal
+- A terminal no program holds any more stays writable but takes nothing: input kept for it would spin the event loop. A live terminal that is full refuses the same way, so only a reported hangup drops input
 
 ## Directory
 
@@ -41,14 +42,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PtyProcess`](#interface-PtyProcess) | class | ×2 | ×5 | One process in its own session on a PTY. | `src/lib/pty_process.py:39-140` |
-| [`terminal_environment`](#interface-terminal_environment) | function | ×1 | ×1 | The backend's environment for a terminal program, true color on. | `src/lib/pty_process.py:32-36` |
-| [`claim_controlling_terminal`](#interface-claim_controlling_terminal) | function | ×0 | ×0 | Make the PTY the child's controlling terminal so resizes deliver SIGWINCH. | `src/lib/pty_process.py:27-29` |
-| [`set_terminal_size`](#interface-set_terminal_size) | function | ×0 | ×0 |  | `src/lib/pty_process.py:23-24` |
+| [`PtyProcess`](#interface-PtyProcess) | class | ×2 | ×5 | One process in its own session on a PTY. | `src/lib/pty_process.py:56-199` |
+| [`terminal_environment`](#interface-terminal_environment) | function | ×1 | ×1 | The backend's environment for a terminal program, true color on. | `src/lib/pty_process.py:49-53` |
+| [`claim_controlling_terminal`](#interface-claim_controlling_terminal) | function | ×0 | ×0 | Make the PTY the child's controlling terminal so resizes deliver SIGWINCH. | `src/lib/pty_process.py:37-39` |
+| [`is_hung_up`](#interface-is_hung_up) | function | ×0 | ×0 | No program holds the terminal any more; output it left may still wait. | `src/lib/pty_process.py:42-46` |
+| [`set_terminal_size`](#interface-set_terminal_size) | function | ×0 | ×0 |  | `src/lib/pty_process.py:33-34` |
 
 <a id="interface-PtyProcess"></a>
 
-**`PtyProcess`** · `src/lib/pty_process.py:39-140` · class · ×2 files · ×5 uses
+**`PtyProcess`** · `src/lib/pty_process.py:56-199` · class · ×2 files · ×5 uses
 
 ```python
 class PtyProcess
@@ -65,7 +67,7 @@ Examples
 
 <a id="interface-terminal_environment"></a>
 
-**`terminal_environment`** · `src/lib/pty_process.py:32-36` · function · ×1 files · ×1 uses
+**`terminal_environment`** · `src/lib/pty_process.py:49-53` · function · ×1 files · ×1 uses
 
 ```python
 def terminal_environment() -> dict[str, str]
@@ -75,7 +77,7 @@ The backend's environment for a terminal program, true color on.
 
 <a id="interface-claim_controlling_terminal"></a>
 
-**`claim_controlling_terminal`** · `src/lib/pty_process.py:27-29` · function · ×0 files · ×0 uses
+**`claim_controlling_terminal`** · `src/lib/pty_process.py:37-39` · function · ×0 files · ×0 uses
 
 ```python
 def claim_controlling_terminal() -> None
@@ -83,9 +85,19 @@ def claim_controlling_terminal() -> None
 
 Make the PTY the child's controlling terminal so resizes deliver SIGWINCH.
 
+<a id="interface-is_hung_up"></a>
+
+**`is_hung_up`** · `src/lib/pty_process.py:42-46` · function · ×0 files · ×0 uses
+
+```python
+def is_hung_up(terminal_fd: int) -> bool
+```
+
+No program holds the terminal any more; output it left may still wait.
+
 <a id="interface-set_terminal_size"></a>
 
-**`set_terminal_size`** · `src/lib/pty_process.py:23-24` · function · ×0 files · ×0 uses
+**`set_terminal_size`** · `src/lib/pty_process.py:33-34` · function · ×0 files · ×0 uses
 
 ```python
 def set_terminal_size(fd: int, rows: int, cols: int) -> None

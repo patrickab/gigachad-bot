@@ -1,8 +1,9 @@
 # Moves the main branch to the task's commit; `merge.ts` (`moveBranch`) runs it under the merge lock.
-# Arguments: $1 primary checkout, $2 main branch, $3 task branch or commit-ish of the commit, $4 the task's commit,
+# Arguments: $1 primary checkout, $2 main branch, $3 what the reflog names as merged, $4 the task's commit,
 #   $5 the main branch's commit as the merge read it, $6 exit code `TARGET_MOVED_EXIT`, $7 exit code `CHECKOUT_RESET_EXIT`
 #   (both defined in merge.ts, passed in so there is one copy).
 # - The main branch no longer an ancestor of $4 (another merge landed meanwhile): exit $6, nothing moved
+# - Moves to $4 itself, never to a branch name: the merged branch may hold newer commits no gate ran on
 # - Checked out in a worktree (the primary or another one): fast-forward there, `--autostash` carrying its uncommitted
 #   tracked changes over. When they do not apply back (git exits 0, leaving markers and the stash), the checkout is reset
 #   to the commit before and the stash popped there, which always applies: exit $7, stdout the conflicting paths
@@ -17,7 +18,7 @@ where=$(printf "%s\n" "$list" | awk -v ref="branch refs/heads/$2" \
 if test -n "$where"; then
   kind=${where%% *}
   dir=${where#* }
-  before=$(git -C "$dir" rev-parse HEAD) && git -C "$dir" merge --ff-only --autostash "$3" >&2 || exit
+  before=$(git -C "$dir" rev-parse HEAD) && GIT_REFLOG_ACTION="merge $3" git -C "$dir" merge --ff-only --autostash "$4" >&2 || exit
   files=$(git -C "$dir" diff --name-only --diff-filter=U) || exit
   test -z "$files" && { echo "$before $kind"; exit; }
   git -C "$dir" diff --name-only --diff-filter=U -z && git -C "$dir" reset -q --hard "$before" >&2 && git -C "$dir" stash pop -q --index >&2 || exit

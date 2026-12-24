@@ -112,8 +112,7 @@ async def get_workspace_diff(thread_id: OwnedThread, pool: Pool) -> TaskDiff:
     if workspace is None:
         raise HTTPException(409, NO_WORKSPACE)
     code = FactoryTaskRef(
-        id=workspace.id, repo=workspace.repo, worktree=workspace.path or "",
-        branch=workspace.branch, target=workspace.target, merged=None,
+        id=workspace.id, repo=workspace.repo, branch=workspace.branch, target=workspace.target, merged=None,
     )
     with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
         return await asyncio.to_thread(task_diff, code)

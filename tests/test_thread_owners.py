@@ -1,5 +1,7 @@
 """Thread ownership: one owner per thread, foreign and unknown threads refused alike, and the `owned_thread` route guard."""
 
+from concurrent.futures import ThreadPoolExecutor
+import threading
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -49,6 +51,25 @@ def test_owned_lists_newest_first_and_forget_drops_the_thread(pool):
     assert alice.owned() == ["third", "first"]
     with pytest.raises(ThreadNotOwned):
         alice.require("second")
+
+
+def test_of_two_adoptions_at_the_same_time_exactly_one_succeeds(pool):
+    owners = ThreadOwners(pool, create_user(pool))
+    both_ready = threading.Barrier(2, timeout=10)
+
+    def adopt() -> bool:
+        both_ready.wait()
+        return owners.adopt("terminal")
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        adoptions = [workers.submit(adopt) for _ in range(2)]
+        results = [adoption.result() for adoption in adoptions]
+
+    with pool.connection() as connection:
+        records = connection.execute("SELECT thread_id FROM adopted_threads").fetchall()
+    assert sorted(results) == [False, True]
+    assert owners.owned() == ["terminal"]
+    assert records == [("terminal",)]
 
 
 def _thread_client(identity: RequestIdentity):

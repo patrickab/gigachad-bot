@@ -49,7 +49,7 @@ Facts:
 | [`planStageText`](#interface-planStageText) | function | ×2 | ×3 | The plan's stage in one line, alike in `plans.get`, `plans.report` and `run/report.md`. | `packages/agent-factory/src/views/plan-answer.ts:27-31` |
 | [`servedSpecifications`](#interface-servedSpecifications) | function | ×2 | ×2 | The ids of `declared` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:34-37` |
 | [`specificationState`](#interface-specificationState) | function | ×2 | ×2 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:40-43` |
-| [`planAnswer`](#interface-planAnswer) | function | ×1 | ×1 | The plan's specifications with their state and every wave of the plan with its tasks, computed from the waves' logs. | `packages/agent-factory/src/views/plan-answer.ts:46-65` |
+| [`planAnswer`](#interface-planAnswer) | function | ×1 | ×1 | The plan's specifications with their state and every wave of the plan with its tasks, computed from the waves' logs. | `packages/agent-factory/src/views/plan-answer.ts:46-64` |
 | [`planWaves`](#interface-planWaves) | function | ×1 | ×1 | The plan of the store `store` and its waves, oldest first; `not_found` when the store is no plan. | `packages/agent-factory/src/views/plan-answer.ts:14-20` |
 
 <a id="interface-planStageFields"></a>
@@ -92,7 +92,7 @@ A wave counts whole in every specification it serves, so their costs need not ad
 
 <a id="interface-planAnswer"></a>
 
-**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:46-65` · function · ×1 files · ×1 uses
+**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:46-64` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planAnswer(store: string): Promise<PlanAnswer>

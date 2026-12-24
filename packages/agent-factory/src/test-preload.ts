@@ -6,13 +6,15 @@
  *   a memory-store root of its own (`MEMORY_STORE_ROOT`) likewise
  * - A default test timeout of 30 s (a test's own timeout wins): beside other test runs on a loaded machine, a test that
  *   takes 2 s alone passes 5 s, and a timed-out body runs on into the next test of its file
- * - A watcher outside the run's process group (`REAPER`) ends what the run started and left, also when the run was killed
- *   before its cleanup: runners and pi hosts are detached and would go on for good. It knows them by `FACTORY_TEST_RUN`
+ * - A folder of the run's own as `TMPDIR`: everything a test creates in the temp dir lies in it and goes with it
+ * - A watcher outside the run's process group (`REAPER`) ends what the run started and left, then removes the folder,
+ *   also when the run was killed (`bun test` runs no exit handler): runners and pi hosts are detached and would go on
+ *   for good. It knows them by `FACTORY_TEST_RUN`, so no process of a test may start without it (`withCurrentEnv`)
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  */
 import { spawn } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setDefaultTimeout } from "bun:test";
@@ -25,21 +27,60 @@ for (const name of Object.keys(process.env)) {
 
 setDefaultTimeout(30_000);
 
-const bin = mkdtempSync(join(tmpdir(), "factory-test-bin-"));
-const fake = join(bin, "systemd-run");
-writeFileSync(fake, '#!/bin/sh\nwhile [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done\n[ "$#" -gt 0 ] && shift\nexec "$@"\n');
-chmodSync(fake, 0o755);
-process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
-process.env.PI_CODING_AGENT_DIR = join(bin, "agent");
-process.env.MEMORY_STORE_ROOT = join(bin, "memory_store");
-
-const REAPER = `while kill -0 "$1" 2>/dev/null; do sleep 2; done
-for signal in TERM KILL; do
-  for process in /proc/[0-9]*; do
-    if grep -qszxF "FACTORY_TEST_RUN=$2" "$process/environ"; then kill -"$signal" "\${process#/proc/}"; fi
+/**
+ * Waits for the test process `$1` to end, ends what carries its run folder `$2` (also a run nested in it), removes the
+ * folder. The processes go first: a late write would bring the folder back. `chmod`: dependency checkouts have no write bits.
+ */
+const REAPER = `while kill -0 "$1"; do sleep 1; done
+for signal in TERM KILL KILL KILL KILL; do
+  leftovers=$(grep -lszF "FACTORY_TEST_RUN=$2" /proc/[0-9]*/environ)
+  [ -n "$leftovers" ] || break
+  for environ in $leftovers; do
+    process=\${environ%/environ}
+    kill -"$signal" "\${process#/proc/}"
   done
   sleep 2
-done 2>/dev/null`;
-process.env.FACTORY_TEST_RUN = bin;
-spawn("sh", ["-c", REAPER, "sh", String(process.pid), bin], { detached: true, stdio: "ignore", cwd: "/", env: { PATH: process.env.PATH } }).unref();
-process.on("exit", () => rmSync(bin, { recursive: true, force: true }));
+done
+chmod -R u+rwX "$2"
+rm -rf "$2"`;
+
+/**
+ * The longest temp dir under which every unix socket of a test fits its limit of 108 bytes, the closing NUL included.
+ * The deepest one: `<temp dir>/ft-XXXXXX/factory-scenario-XXXXXX/agent/factory/pi-slots/<12 characters>/host/host.sock`.
+ */
+const MAX_TEMP_DIR_BYTES = 22;
+
+/** Makes the run's own folder, in `/tmp` when the temp dir's path is too long for the sockets below it. */
+function makeRunFolder(): string {
+  const tempDir = realpathSync(tmpdir());
+  const isShortEnough = Buffer.byteLength(tempDir) <= MAX_TEMP_DIR_BYTES;
+  return mkdtempSync(join(isShortEnough ? tempDir : "/tmp", "ft-"));
+}
+
+type SpawnOptions = { cmd?: string[]; env?: Record<string, string | undefined> };
+
+/** `Bun.spawn` or `Bun.spawnSync` with the current `process.env` as its default: Bun's own is the one the process started with. */
+function withCurrentEnv<Spawn>(bunSpawn: Spawn): Spawn {
+  const spawnWithEnv = (command: string[] | SpawnOptions, options?: SpawnOptions) => {
+    const given = Array.isArray(command) ? { ...options, cmd: command } : command;
+    return (bunSpawn as (options: SpawnOptions) => unknown)({ ...given, env: given.env ?? process.env });
+  };
+  return spawnWithEnv as Spawn;
+}
+
+const runFolder = makeRunFolder();
+spawn("sh", ["-c", REAPER, "sh", String(process.pid), runFolder], { detached: true, stdio: "ignore", cwd: "/", env: { PATH: process.env.PATH } }).unref();
+
+const bin = join(runFolder, "bin");
+mkdirSync(bin);
+const fakeSystemdRun = join(bin, "systemd-run");
+writeFileSync(fakeSystemdRun, '#!/bin/sh\nwhile [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done\n[ "$#" -gt 0 ] && shift\nexec "$@"\n');
+chmodSync(fakeSystemdRun, 0o755);
+
+process.env.FACTORY_TEST_RUN = runFolder;
+process.env.TMPDIR = runFolder;
+process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
+process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");
+process.env.MEMORY_STORE_ROOT = join(runFolder, "memory_store");
+Bun.spawn = withCurrentEnv(Bun.spawn);
+Bun.spawnSync = withCurrentEnv(Bun.spawnSync);

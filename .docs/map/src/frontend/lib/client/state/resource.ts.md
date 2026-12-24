@@ -35,6 +35,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
+- [`src/frontend/lib/client/state/factoryReads.ts`](factoryReads.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](resources.ts.md)
 - [`src/frontend/lib/client/state/sessionRows.ts`](sessionRows.ts.md)
 - [`src/frontend/lib/client/state/threadLists.ts`](threadLists.ts.md)
@@ -46,19 +47,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Resource`](#interface-Resource) | interface | ×5 | ×8 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
-| [`createResource`](#interface-createResource) | function | ×4 | ×15 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
+| [`Resource`](#interface-Resource) | interface | ×6 | ×10 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
+| [`createResource`](#interface-createResource) | function | ×5 | ×16 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
 | [`refresh`](#interface-refresh) | function | ×4 | ×6 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×3 | ×7 | One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:193-207` |
+| [`onResourcesReset`](#interface-onResourcesReset) | function | ×2 | ×2 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
 | [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:186-190` |
-| [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:230-233` |
+| [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:235-238` |
 | [`retryWhenStale`](#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:222-227` |
 | [`revalidateStale`](#interface-revalidateStale) | function | ×1 | ×1 | Invalidate every resource whose latest re-read failed and that no read is running for, and read failed quiet first… | `src/frontend/lib/client/state/resource.ts:217-219` |
 | [`ResourceOptions`](#interface-ResourceOptions) | interface | ×0 | ×0 |  | `src/frontend/lib/client/state/resource.ts:49-52` |
 
 <a id="interface-Resource"></a>
 
-**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×5 files · ×8 uses
+**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×6 files · ×10 uses
 
 ```ts
 export interface Resource<T>
@@ -68,7 +70,7 @@ One backend value shared by every subscriber.
 
 <a id="interface-createResource"></a>
 
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×4 files · ×15 uses
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×5 files · ×16 uses
 
 ```ts
 export function createResource<T>(
@@ -102,6 +104,16 @@ export function resourceFamily<T>(
 
 One resource per key, created on first use with `options`, e.g. the reasoning levels of each model.
 
+<a id="interface-onResourcesReset"></a>
+
+**`onResourcesReset`** · `src/frontend/lib/client/state/resource.ts:230-232` · function · ×2 files · ×2 uses
+
+```ts
+export function onResourcesReset(forget: () => void): void
+```
+
+Run `forget` with every `resetResources`, for state kept beside a resource.
+
 <a id="interface-ResourceFamily"></a>
 
 **`ResourceFamily`** · `src/frontend/lib/client/state/resource.ts:186-190` · interface · ×1 files · ×2 uses
@@ -114,7 +126,7 @@ One resource per key, created on first use, and the members created so far.
 
 <a id="interface-resetResources"></a>
 
-**`resetResources`** · `src/frontend/lib/client/state/resource.ts:230-233` · function · ×1 files · ×1 uses
+**`resetResources`** · `src/frontend/lib/client/state/resource.ts:235-238` · function · ×1 files · ×1 uses
 
 ```ts
 export function resetResources(): void

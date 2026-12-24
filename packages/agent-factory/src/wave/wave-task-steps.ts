@@ -21,7 +21,7 @@ import { readFactoryStates } from "../task/session-inbox.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
 import { refusal, type TaskActionName, type TaskView } from "../task/task-views.ts";
-import { listTasks, lockTask, taskLockPath, type TaskRecord } from "../task/tasks.ts";
+import { lockTask, taskByIdOrPrefix, taskLockPath, type TaskRecord } from "../task/tasks.ts";
 import { byId, FactoryError, nonEmpty, short } from "../base/util.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, findWave, listWaves, pokeWave } from "./wave-store.ts";
@@ -33,7 +33,7 @@ export type PendingWaveTask = { id: string; key: string; wave: string };
 /** The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. */
 export async function findTaskOrPending(id: string): Promise<TaskRecord | PendingWaveTask> {
   try {
-    return byId(await listTasks(), (task) => task.id, id, "task");
+    return await taskByIdOrPrefix(id);
   } catch (error) {
     const wanted = nonEmpty(id)?.trim();
     if (!(error instanceof FactoryError) || error.code !== "not_found" || wanted === undefined) throw error;

@@ -88,7 +88,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isFinal`](#interface-isFinal) | constant | ×14 | ×17 |  | `packages/agent-factory/src/task/state.ts:30` |
+| [`isFinal`](#interface-isFinal) | constant | ×14 | ×16 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`rebuild`](#interface-rebuild) | function | ×7 | ×9 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:309-317` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×27 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-190` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:28` |
@@ -97,7 +97,7 @@ Facts:
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:120` |
 | [`Task`](#interface-Task) | interface | ×4 | ×8 |  | `packages/agent-factory/src/task/state.ts:57-66` |
 | [`TaskAgents`](#interface-TaskAgents) | interface | ×4 | ×4 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/task/state.ts:36-38` |
-| [`passed`](#interface-passed) | function | ×4 | ×10 |  | `packages/agent-factory/src/task/state.ts:387-389` |
+| [`passed`](#interface-passed) | function | ×4 | ×11 |  | `packages/agent-factory/src/task/state.ts:387-389` |
 | [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×3 | ×3 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:194` |
 | [`CONFLICT_TASKS`](#interface-CONFLICT_TASKS) | constant | ×3 | ×4 | How many conflict rounds in a row a task gets, and conflict tasks (`conflict-&lt;n>`) a wave; the next conflict blocks it. | `packages/agent-factory/src/task/state.ts:379` |
 | [`Draft`](#interface-Draft) | type | ×3 | ×23 |  | `packages/agent-factory/src/task/state.ts:243` |
@@ -148,7 +148,7 @@ Facts:
 
 <a id="interface-isFinal"></a>
 
-**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×14 files · ×17 uses
+**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×14 files · ×16 uses
 
 ```ts
 export const isFinal
@@ -233,7 +233,7 @@ A task's launches, written once by `launchTask`: they do not change between roun
 
 <a id="interface-passed"></a>
 
-**`passed`** · `packages/agent-factory/src/task/state.ts:387-389` · function · ×4 files · ×10 uses
+**`passed`** · `packages/agent-factory/src/task/state.ts:387-389` · function · ×4 files · ×11 uses
 
 ```ts
 export function passed(result: CommandResult): boolean

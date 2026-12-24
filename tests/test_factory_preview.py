@@ -62,7 +62,7 @@ def previews(tmp_path, monkeypatch) -> Path:
 def _task(
     tmp_path: Path, preview: dict[str, Any] | None, task_id: str = "task0001", review_preview: dict[str, Any] | None = None,
 ) -> FactoryTaskRef:
-    """A task whose branch has a committed `factory.yaml` with *preview*; its recorded worktree is the checkout on `main`."""
+    """A task whose branch has a committed `factory.yaml` with *preview*; no worktree holds the branch, the checkout is on `main`."""
     checkout = (tmp_path / f"repo-{task_id}").resolve()
     git(tmp_path, "init", "-q", "-b", "main", str(checkout))
     git(checkout, "commit", "-q", "--allow-empty", "-m", "base")
@@ -74,7 +74,7 @@ def _task(
     git(checkout, "add", "factory.yaml")
     git(checkout, "commit", "-q", "-m", "task")
     git(checkout, "switch", "-q", "main")
-    return FactoryTaskRef(id=task_id, repo=str(checkout), worktree=str(checkout), branch="task", target="main", merged=None)
+    return FactoryTaskRef(id=task_id, repo=str(checkout), branch="task", target="main", merged=None)
 
 
 def _shell(line: str, **section: Any) -> dict[str, Any]:
@@ -310,13 +310,14 @@ def tasks(tmp_path, monkeypatch) -> dict[str, FactoryTaskRef]:
     known: dict[str, FactoryTaskRef] = {}
 
     async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
-        if action == "tasks.timeline":
-            return {"entries": [{"kind": "task", "data": {"mainBranch": "main"}}]}
         assert action == "tasks.get"
         task = next((task for task_id, task in known.items() if task_id.startswith(params["id"])), None)
         if task is None:
             raise factory_cli.FactoryCallError("not_found", "no task has that id")
-        return {"id": task.id, "repo": task.repo, "worktree": task.worktree, "branch": "task", "state": "running", "running": False}
+        return {
+            "id": task.id, "repo": task.repo, "branch": "task", "state": "running", "running": False,
+            "merged": None, "settings": {"branch": "main", "maxRounds": 3},
+        }
 
     monkeypatch.setattr(factory_cli, "factory_call", factory_call)
     return known
@@ -344,6 +345,20 @@ def test_the_routes_start_show_and_stop_a_tasks_preview(tmp_path, tasks):
     assert (stopped.status_code, stopped.json()) == (200, {"state": "stopped", "url": None, "error": None})
     assert client.get(path).json() is None
     assert client.post(f"{path}/stop").json()["state"] == "stopped"
+
+
+def test_reading_and_stopping_a_preview_by_full_id_ask_the_core_nothing(tmp_path, monkeypatch):
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        raise AssertionError(f"{action} was called")
+
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
+    start_preview(_task(tmp_path, SERVED, TASK_ID))
+    client = _client()
+    path = f"/api/factory/tasks/{TASK_ID}/preview"
+
+    assert client.get(path).json()["state"] in ("starting", "ready")
+    assert client.post(f"{path}/stop").json()["state"] == "stopped"
+    assert client.get(path).json() is None
 
 
 def test_the_routes_refuse_unknown_tasks_missing_previews_and_logins_without_host_access(tmp_path, tasks):
@@ -376,7 +391,7 @@ def test_a_preview_runs_in_an_export_of_the_task_branch_and_never_touches_the_wo
     checkout = previews / task.id / "checkout"
     assert (checkout / "marker").read_text() == "marked\n"
     assert (checkout / "factory.yaml").is_file()
-    assert git(task.worktree, "status", "--porcelain") == ""
+    assert git(task.repo, "status", "--porcelain") == ""
 
     stop_preview(task.id)
 
@@ -448,13 +463,13 @@ def _reviewed_task(
 ) -> FactoryTaskRef:
     """A task whose *preview* has a review gate, its branch checked out as the factory runs a review preview."""
     task = _task(tmp_path, {**preview, "review_gate": GATE}, task_id, review_preview)
-    git(task.worktree, "switch", "-q", "task")
+    git(task.repo, "switch", "-q", "task")
     return task
 
 
 def _review(command: str, task: FactoryTaskRef, monkeypatch, capsys) -> tuple[int, str, str]:
     """Exit code, stdout and stderr of `python -m lib.factory_preview <command>` run as factory/preview.sh runs it."""
-    monkeypatch.chdir(task.worktree)
+    monkeypatch.chdir(task.repo)
     monkeypatch.setenv("FACTORY_TASK_ID", task.id)
     exit_code = factory_preview._main([command])
     output = capsys.readouterr()

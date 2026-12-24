@@ -52,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:61-109` |
+| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:61-107` |
 
 <a id="interface-brainstormAnswer"></a>
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:61-109` · function · ×2 files · ×2 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:61-107` · function · ×2 files · ×2 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>

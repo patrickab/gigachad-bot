@@ -10,26 +10,28 @@ Consumes:
 - Upload of pasted videos into the session folder, which returns the path to mention
 
 Provides:
-- One submit per send: the action, its images and how it queues during a run
-- Insertion of quoted text, chips or files from outside, each applied once by its id
+- One submit per send: the action, its images with the attachments they came from, and how it queues during a run
+- Insertion of quoted text, chips, files or stored attachments from outside, each applied once by its id
+- The insertion that puts a message that failed elsewhere back into a composer
 - Conversion of an image attachment into the image block the agent expects
 
 Invariants:
 - A submit that settles `false` counts as refused, and the draft returns to the box
 - The follow-up mode must be read before anything is awaited in a send: the flag set by Alt+Enter is cleared as the same key press bubbles out
 - The draft and its chips are keyed by the session key
+- Images are never dropped: a shell command, /compact or the answer to a text question is refused while an image is attached
 
 State:
 - Draft and staged chips live in the chat composer's stores under the session's draft key
-- Refused files and the counts of attached video names, per mounted composer
+- The refusal shown and the counts of attached video names, per mounted composer
 
 Facts:
+- Uploads go under the draft key with its slashes replaced: a launcher's key holds the repository's path, and the backend fails an upload whose conversation holds a slash
 - Escape during a run is caught before the input sees it; open menus and dialogs still get it first through their own escape layers
 - Stopping a run puts the queued messages back in front of the draft
 - A shell command does not use staged chips: they are staged again in a microtask, because the input clears them after every send
 - While a text question is open, the next send is its answer and not a prompt; choice questions use the completion menu
 - Only images and videos are accepted; a video is sent as an `@path` mention, which the user's own Pi extension turns into frames
-- Images go along only with prompts, not with shell or other commands
 - Two status keys of the background-process extension render inside the box as buttons that open the agent terminal; all others show above it
 
 ## Directory

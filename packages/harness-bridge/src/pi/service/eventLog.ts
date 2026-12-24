@@ -3,8 +3,8 @@
 // - `log-id`: a random id made with the log; a cursor of another log (or of a log since deleted) is `cursor_expired`
 // - `sequence`: the highest sequence number reserved so far. Numbers are reserved in blocks before they are handed
 //   out, so a crash leaves a gap, never a reused number; a cursor past the reserved range is `cursor_expired`
-// - `sessions/<session id>.jsonl`: every event of that session; `all.jsonl`: `session.updated` / `session.deleted`
-//   of every session. One `{ sequence, event }` record per line, appended in sequence order
+// - `sessions/<session id>.jsonl`: every event of that session; `all.jsonl`: the all-scope events
+//   (`isAllScopeEvent`: summaries, deletions, dialogs) of every session. One `{ sequence, event }` record per line, appended in sequence order
 // - `session.deleted` is the last event of its session: it is stored in `all.jsonl` only and removes the session's
 //   file, so nothing in the log is named after a deleted session; the session code appends nothing for it afterwards
 // Traps: a record torn by a crash is skipped on read, and the next append to its file starts on a fresh line. Replay
@@ -43,6 +43,13 @@ type DecodedCursor =
 type Subscriber = { scope: EventScope; deliver(event: EngineEvent): void };
 
 const SEQUENCE_BLOCK_SIZE = 1000;
+/** The kinds the engine contract names for `events({ all: true })`. */
+const ALL_SCOPE_EVENT_TYPES: ReadonlySet<EngineEvent["type"]> = new Set([
+  "session.updated",
+  "session.deleted",
+  "dialog.requested",
+  "dialog.ended",
+]);
 
 export class EventLog {
   private readonly subscribers = new Set<Subscriber>();
@@ -161,7 +168,7 @@ export class EventLog {
 }
 
 function isAllScopeEvent(event: LoggedEvent): boolean {
-  return event.type === "session.updated" || event.type === "session.deleted";
+  return ALL_SCOPE_EVENT_TYPES.has(event.type);
 }
 
 function isInScope(event: LoggedEvent, scope: EventScope): boolean {
