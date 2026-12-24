@@ -32,7 +32,7 @@ class SilentSocket {
 function thread(threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
   return {
     threadId, title: `Thread ${threadId}`, cwd: "/work/repo", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: updatedAt, updatedAt, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null, ...extra,
+    createdAt: updatedAt, updatedAt, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null, ...extra,
   }
 }
 

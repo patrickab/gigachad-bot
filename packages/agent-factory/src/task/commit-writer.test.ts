@@ -4,7 +4,6 @@ import { caseDir, git, makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
 import { resolveSettings } from "../base/settings.ts";
 import { writeCommitMessage, type CommitWriterRun } from "./commit-writer.ts";
-import { saveDeadTaskWork } from "./merge.ts";
 
 useCoreFixture();
 
@@ -17,7 +16,7 @@ beforeEach(() => {
 });
 
 async function runCommitter(): Promise<CommitWriterRun | null> {
-  const request = { repo, checkout: { commit: git(repo, "rev-parse", "HEAD") }, owner: TASK, child: false, cancelled: () => false, saveDeadHolderWork: saveDeadTaskWork };
+  const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: TASK, child: false, cancelled: () => false };
   const diff = { paths: ["a.txt"], patch: "diff --git a/a.txt b/a.txt\n+a\n" };
   return withRoleSlot(request, (slot) => writeCommitMessage({ slot, dir: join(caseDir, "committer"), caller: TASK, diff, settings: resolveSettings([]), log: () => {}, cancelled: () => false }));
 }

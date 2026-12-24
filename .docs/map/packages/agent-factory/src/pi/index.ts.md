@@ -52,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:37-107` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:38-108` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:37-107` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:38-108` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

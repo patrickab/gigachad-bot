@@ -15,7 +15,7 @@ Provides:
 - Moving a still empty wave branch to a new base, also used to prove a base again
 
 Invariants:
-- A wave branch holding commits of its own is never moved
+- This file never moves a wave branch holding commits of its own; resolving a wave's conflict with its target does (`wave-fixes.ts`)
 - A queued wave starts only when every wave it names has all its tasks merged into its branch
 - Names resolve only among waves on the same target branch
 

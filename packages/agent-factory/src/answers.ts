@@ -118,10 +118,8 @@ export interface FeedbackEntry {
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
-export const SLOT_NAMES = ["test", "gates"] as const;
-export type SlotName = (typeof SLOT_NAMES)[number];
-/** What a runner waits for: a test-slots queue or a pi-slot. */
-export type SlotWait = SlotName | "pi-slot";
+/** What a runner waits for: cores of the machine's budget (`core-budget.ts`) or a pi-slot. */
+export type SlotWait = "cores" | "pi-slot";
 /** One way to decide an ask; exactly one option of an ask is `recommended: true`. */
 export type DecisionOption = { label: string; implications: string; recommended?: boolean };
 /** The structured fields of an ask to the supervisor. `default`: the label of the option taken when nobody answers. */
@@ -225,7 +223,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
   stuck: boolean;
   /** It waits for the supervisor: interrupted, stuck, or in one of `waveAttention`, whatever `running` says. */
   attention: boolean;
-  /** The slot its runner waits for (`test-slots.ts`): a test slot for a merge gate, a pi-slot for its reviewer; absent otherwise. */
+  /** What its runner waits for: cores for a gate, a pi-slot for its reviewer; absent otherwise. */
   waitingForSlot?: SlotWait;
   /** `id`: the task's id, a pending one's too (declared with it). `time`: its wall time so far in ms (`spentUntil`), 0 before it started. `stackedOn`: `stackOf` of a started task neither done nor cancelled, else []. */
   tasks: { key: string; title: string; after: string[]; stackedOn: string[]; model?: Tier; role: TaskRole; taskId: string | null; sessionId: string | null; state: State | "pending"; interrupted: boolean; usage: Usage | null; context: number | null; time: number; id: string; merged: string | null }[];
@@ -341,8 +339,8 @@ export type PlanStageFields = Pick<PlanState, "stage" | "landed" | "landingFailu
 export type SpecificationState = { cost: number | null; waves: string[] };
 export type WaveTaskState = { key: string; title: string; state: State | "pending"; commit: string | null; files: string[] };
 export type WaveState = { id: string; tag: string; title: string; stage: WaveStage; specifications: string[]; cost: number | null; tasks: WaveTaskState[] };
-/** The answer of `plans.get`. */
-export type PlanAnswer = { version: number; plan: string; specifications: (PlanSpecification & SpecificationState)[]; waves: WaveState[]; unknown: Unknown[] } & PlanStageFields;
+/** The answer of `plans.get`. `standing`: where the whole plan stands over all its repositories, as its node in `BrainstormAnswer.work` says; `stage` is this store's alone. */
+export type PlanAnswer = { version: number; plan: string; standing: Pick<WorkNode, "state" | "why" | "after">; specifications: (PlanSpecification & SpecificationState)[]; waves: WaveState[]; unknown: Unknown[] } & PlanStageFields;
 
 // Brainstorm
 
@@ -372,6 +370,36 @@ export type GraphAgent = { role: AgentRow["type"]; tier: string | null; model: s
  */
 export type GraphNode = { kind: GraphNodeKind; id: string; title: string; state: string | null; status: GraphStatus; cost: number | null; tokens: GraphTokens | null; from: string[]; missing: string[]; needsOwner: boolean; needsOwnerCount?: number; agent?: GraphAgent; span?: GraphSpan | null; commit?: GraphCommit };
 export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
+export type WorkKind = "plan" | "wave" | "task";
+/**
+ * draft: a plan the owner has not approved. waiting: starts by itself once every `after` link is fulfilled.
+ * ready: nothing left to wait for, not started yet (short-lived). running: started, not final.
+ * done: a landed plan, a merged wave, a merged task. cancelled: final without result.
+ * stuck: does not go on by itself (a failed landing, a refused start, a blocked wave, a blocked task, or waiting
+ * behind a dependency that is cancelled or stuck).
+ */
+export type WorkState = "draft" | "waiting" | "ready" | "running" | "done" | "cancelled" | "stuck";
+/** `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without one and for waves and tasks. */
+export type WorkLink = { id: string; reason: string | null; fulfilled: boolean };
+/** What the owner may do to the node now through `brainstorm.call` (contract plan-links). */
+export type WorkAction = "approve" | "withdraw" | "edit_links";
+export type WorkNode = {
+  kind: WorkKind;
+  id: string;
+  title: string;
+  state: WorkState;
+  /** One sentence for the owner on what a `stuck` node needs or a `waiting` node waits for; null when the state says it all. */
+  why: string | null;
+  /** Parts finished of parts known; null while none is known. */
+  progress: { done: number; total: number } | null;
+  /** The id of the node that holds it: null for a plan, a plan for a wave, a wave for a task. */
+  parent: string | null;
+  /** What it waits for, in stored order. */
+  after: WorkLink[];
+  /** Empty for waves and tasks. */
+  actions: WorkAction[];
+};
+export type WorkGraph = { nodes: WorkNode[] };
 
 // Views
 
@@ -419,6 +447,21 @@ export interface CoderFigures {
   linesPerThousandOutput: number | null;
   /** Every round after its first, with the trigger that opened it, oldest first. */
   rounds: { round: number; trigger: RoundTrigger }[];
+  /** null: no session; absent in tables kept before it was recorded. */
+  time?: CoderTime | null;
+}
+/** Where a coder's or documenter's time went by its session, kept with the wave because session files do not outlive it. */
+export interface CoderTime {
+  /** ms in model calls and in tool calls, parallel calls counted once; null: no model call is known. */
+  modelMs: number | null;
+  toolsMs: number | null;
+  /** ms from each entry into `reviewing` to that round's verdict; an approval held back until other tasks merged is not counted on. */
+  reviewMs: number;
+  /**
+   * Every round, oldest first. `endedAt`: the next round's start, for the last its final state, null while open.
+   * `cost`: dollars of its model calls, null when that of one, or of all, is unknown.
+   */
+  rounds: { round: number; trigger: RoundTrigger; startedAt: string; endedAt: string | null; cost: number | null }[];
 }
 export interface OrchestratorFigures {
   /** Its calls (output and input tokens of every kind) and the wave's time from its start to its first task's start; null while no task started. */
@@ -601,6 +644,12 @@ export type ToolProbes = { tool: string; probes: number; byRole: Partial<Record<
 
 /** waitingMs over wallMs of a role's rows with both known; `top`: the 3 rows of highest share, highest first. */
 export type RoleWaiting = { waitingMs: number; wallMs: number; share: number | null; top: { agent: string; name: string; wave: string; tag: string; waitingMs: number; share: number }[] };
+/**
+ * Per role with a `slot_wait` span in scope: how long its launches waited for their folder. `peakInUse` and `cap`: the
+ * most reading folders in use when one of them got its folder, and the latest cap; null for a role that waits for a
+ * pi-slot (coders).
+ */
+export type FolderWaits = Partial<Record<AgentType, { waits: number; totalMs: number; medianMs: number; longestMs: number; peakInUse: number | null; cap: number | null }>>;
 
 export type ErrorRow = { at: string; agent: string; role: AgentType; wave: string | null; model: string | null; provider: string | null; kind: ProviderEventKind; message: string; latencyMs: number | null };
 /** Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider` them per provider ("unknown" for null). */
@@ -623,6 +672,143 @@ export type SpecificationOutcome = {
 export type InsightLane = { agent: string; role: AgentType; name: string; startMs: number; endMs: number | null };
 /** One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks. */
 export type TrendPoint = { plan: string; landedAt: string; tasks: number; costPerTask: number | null; durationPerTask: number | null; cacheShare: number | null; roundsPerTask: number | null };
+// What commands, agents and the machine cost (contract machine-usage)
+
+/** Every figure is null when it could not be measured. */
+export type MachineUsage = {
+  cpuUserMs: number | null;
+  cpuSystemMs: number | null;
+  /** Time at least one of its processes waited for a core. */
+  cpuStalledMs: number | null;
+  memoryPeakBytes: number | null;
+  pidsPeak: number | null;
+};
+/** Whom a command or agent works for; every field null when unknown. */
+export type UsageSubject = { wave: string | null; plan: string | null; task: string | null; agent: string | null };
+/** What a heavy command is. */
+export type CommandUse = "check" | "suite" | "probe" | "browser" | "measurement";
+/** The wait for cores before a command. */
+export type CoreBooking = { cores: number; askedAt: string; gotAt: string };
+/** One measured command. */
+export type CommandFact = UsageSubject & {
+  machine: string;
+  use: CommandUse | null;
+  /** A stable name to group runs by: the gate step's name, else the command's first words. */
+  command: string;
+  /** null: it booked no cores. */
+  booking: CoreBooking | null;
+  startedAt: string;
+  endedAt: string;
+  exit: number | null;
+  /** False: the core limit could not be enforced (no cgroup of its own). */
+  limited: boolean;
+  usage: MachineUsage;
+};
+/** The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory runs. */
+export type MachineSample = {
+  at: string;
+  machine: string;
+  cpuStalledShare: number | null;
+  memoryStalledShare: number | null;
+  memoryAvailableBytes: number | null;
+  heavy: { cpuStalledShare: number | null; commands: number } | null;
+  agents: { cpuStalledShare: number | null; running: number } | null;
+  /** CPU ms (user and system) the sampler's own process used since its previous sample. */
+  recorderCpuMs?: number | null;
+};
+
+/** Median and 95th percentile of the known values (linear interpolation, as `FiveNumbers`); null without one. */
+export type Spread = { median: number | null; p95: number | null };
+/** The runs of one command on one machine in the window. A sum is over the runs whose figure is known and null when none is; a peak is the highest known. */
+export type CommandInsight = {
+  use: CommandUse | null;
+  command: string;
+  runs: number;
+  /** Runs without any known usage figure. */
+  unmeasured: number;
+  /** `runs` per hour of the window. */
+  runsPerHour: number | null;
+  cpuUserMs: number | null;
+  cpuSystemMs: number | null;
+  cpuStalledMs: number | null;
+  /** Per run: (cpuUserMs + cpuSystemMs) / (endedAt - startedAt). */
+  coresUsed: Spread;
+  memoryPeakBytes: number | null;
+  pidsPeak: number | null;
+  /** Per run with a booking: gotAt - askedAt, ms. */
+  coreWaitMs: Spread;
+};
+/** `MachineUsage` of several launches or commands: CPU fields summed over the known, peaks the highest known, each null when none is known. */
+export type UsageSum = { count: number; unmeasured: number; usage: MachineUsage };
+/** What worked for one subject: its agents' launches and its measured commands. */
+export type SubjectUsage = { agents: UsageSum; commands: UsageSum };
+/** One of at most 120 equal spans of the window; a span without a sample is left out. Shares are the span's means, 0..1. */
+export type PressurePoint = {
+  at: string;
+  cpuStalledShare: number | null;
+  heavyCpuStalledShare: number | null;
+  agentsCpuStalledShare: number | null;
+  memoryStalledShare: number | null;
+  /** The lowest of the span. */
+  memoryAvailableBytes: number | null;
+  /** The highest of the span. */
+  agentsRunning: number | null;
+  /** The highest of the span. */
+  heavyCommands: number | null;
+};
+export type MachineInsight = {
+  /** null: facts written before machines were named. */
+  machine: string | null;
+  /** Most CPU time first. */
+  commands: CommandInsight[];
+  /** Agent launches by role. */
+  roles: Partial<Record<AgentType, UsageSum>>;
+  /** `key`: the task's key where a wave of the scope knows the task, else null; `task`: as the facts name it. */
+  tasks: ({ wave: string | null; task: string; key: string | null } & SubjectUsage)[];
+  waves: ({ wave: string; tag: string | null } & SubjectUsage)[];
+  /** Means over the window's samples. */
+  stalled: { cpu: number | null; heavyCpu: number | null; agentsCpu: number | null; memory: number | null };
+  pressure: PressurePoint[];
+  samples: number;
+  /** The sampler's own CPU ms in the window, summed; null: no sample carries it. */
+  recorderCpuMs: number | null;
+};
+
+/** One round of a task; cost in dollars. Its times and cost come from `CoderTime`, null for a wave kept without it. */
+export type TaskRound = {
+  round: number;
+  cause: RoundTrigger;
+  startedAt: string | null;
+  /** The next round's start, for the last the task's end; null while open. */
+  endedAt: string | null;
+  /** CPU ms of the task's agent within the round: the difference of its readings around the round; null for an agent without readings. */
+  agentCpuMs: number | null;
+  /** CPU ms of the task's measured commands started in the round; null when one is unmeasured, or none is recorded though the round ran gates or the task never had one. */
+  commandCpuMs: number | null;
+  /** Of the model calls made in the round. */
+  cost: number | null;
+  /** The next round was opened by `gates`, `tests`, `review` or `protected`, or the task ended without a merge. */
+  discarded: boolean;
+};
+/** Where a task's time went, ms, each null when its source recorded nothing; the parts need not sum to its duration. */
+export type TaskTime = {
+  wave: string;
+  key: string;
+  /** Waiting for a slot (`slot_wait` spans), for a gate to start (gate facts) and for cores (the commands' bookings). */
+  queuedMs: number | null;
+  /** In model calls (`CoderTime`). */
+  modelMs: number | null;
+  /** In tool calls (`CoderTime`), without the agent's own test runs and their wait for cores (`command` facts). */
+  toolsMs: number | null;
+  /** Gate runs (gate facts) and measured check, suite and probe commands outside them (`command` facts). */
+  testsMs: number | null;
+  /** Waiting for a reviewer and under review (`CoderTime`). */
+  reviewMs: number | null;
+  /** Empty: no row of its agent is kept. */
+  rounds: TaskRound[];
+  /** Over its discarded rounds; a sum is null when any part of it is unknown. */
+  discarded: { rounds: number; agentCpuMs: number | null; commandCpuMs: number | null; cost: number | null };
+};
 /** The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave, `trend` only for all. */
 export interface Insights {
   version: number;
@@ -651,10 +837,15 @@ export interface Insights {
   /** Most probes first; null: no tool-failure log covers the scope. */
   probes: ToolProbes[] | null;
   waiting: Partial<Record<AgentType, RoleWaiting>>;
+  folderWaits: FolderWaits;
   /** null: no wave of the scope is covered. */
   errors: ErrorLog | null;
   /** null in a wave scope. */
   specifications: SpecificationOutcome[] | null;
+  /** The facts of the window `from` (included) to `to` (excluded), ISO; the other sections follow the scope alone. */
+  machine: { from: string; to: string; machines: MachineInsight[] };
+  /** One per task of `tasks`, same order. */
+  taskTimes: TaskTime[];
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {
@@ -702,8 +893,8 @@ export interface OrchestratorView {
   tasks: { key: string; title: string }[];
   questions: { task: string; question: string; answer: string }[];
 }
-/** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs and its relation graph. */
-export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph };
+/** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the work of its plans. */
+export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph; work: WorkGraph };
 /**
  * The answer of `waves.list`.
  * - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`

@@ -61,6 +61,7 @@ Tabs, chats, workbenches and the factory screens all open files, and this direct
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](../components/ui/file-tree.md)
 - [`src/frontend/contexts/`](../contexts.md)

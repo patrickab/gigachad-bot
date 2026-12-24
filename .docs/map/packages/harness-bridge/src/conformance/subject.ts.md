@@ -79,6 +79,7 @@ Facts:
 | [`CONNECT_TIMEOUT_MS`](#interface-CONNECT_TIMEOUT_MS) | constant | ×1 | ×1 | Suites start the engine themselves; allow a slow adapter to connect. | `packages/harness-bridge/src/conformance/subject.ts:23` |
 | [`EventReader`](#interface-EventReader) | type | ×1 | ×1 | A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. | `packages/harness-bridge/src/conformance/subject.ts:275-280` |
 | [`ReportedContextUsage`](#interface-ReportedContextUsage) | type | ×1 | ×1 | Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. | `packages/harness-bridge/src/conformance/subject.ts:171-184` |
+| [`isLiveEvent`](#interface-isLiveEvent) | function | ×1 | ×1 | Whether `event` is one of the contract's live events, which no replay holds. | `packages/harness-bridge/src/conformance/subject.ts:304-306` |
 | [`pause`](#interface-pause) | function | ×1 | ×4 |  | `packages/harness-bridge/src/conformance/subject.ts:45-47` |
 | [`ReportedRow`](#interface-ReportedRow) | type | ×0 | ×0 | A named token count a harness reports inside a part. | `packages/harness-bridge/src/conformance/subject.ts:168` |
 | [`ScenarioFold`](#interface-ScenarioFold) | type | ×0 | ×0 | A fold the `foldContext` scenario makes. | `packages/harness-bridge/src/conformance/subject.ts:156-165` |
@@ -255,6 +256,16 @@ export type ReportedContextUsage
 ```
 
 Token counts a harness reports for the parts of its context that a `ContextBreakdown` names.
+
+<a id="interface-isLiveEvent"></a>
+
+**`isLiveEvent`** · `packages/harness-bridge/src/conformance/subject.ts:304-306` · function · ×1 files · ×1 uses
+
+```ts
+export function isLiveEvent(event: EngineEvent): boolean
+```
+
+Whether `event` is one of the contract's live events, which no replay holds.
 
 <a id="interface-pause"></a>
 

@@ -20,6 +20,8 @@
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
 - `thread_usage` is the engine's own sum (contract engine-session-usage); an engine without it raises `EngineOutdated`
+- `move_thread` can move a thread read-only (contract reading-session): its turns then see the folder as a read-only mount.
+  An engine that ignores the option answers a thread without the mark, which raises `EngineOutdated`
 - `send` answers the id of the message's turn, `turn_outcome` how that turn ended: None while it is queued or runs.
   It asks `awaitTurn` only once the thread runs no turn: genai-host keeps an abandoned one open until the turn ends, so
   polling a running turn with it piles them up
@@ -166,6 +168,8 @@ class ThreadSummary(ContractModel):
     status: ThreadStatus
     archived: bool
     pinned: bool
+    # Its turns see `cwd` as a read-only mount
+    is_read_only: bool = False
     parent_thread_id: ThreadId | None = None
     # The harness's own id of the session (Pi's, Claude's), under which its tools file their work; None until it started
     harness_session_id: str | None = None
@@ -221,6 +225,27 @@ class PendingMessage(ContractModel):
     delivery: Literal["steer", "queue"]
     text: str
     at: str
+
+
+class _MessagePart(ContractModel):
+    """harness-bridge's `UserContent`."""
+
+    type: Literal["text", "image"]
+    text: str = ""
+    mime_type: str = ""
+    data: str = ""
+
+
+class MessageImage(ContractModel):
+    """An image of a message: its bytes as base64."""
+
+    mime_type: str
+    data: str
+
+
+class TakenBackMessage(ContractModel):
+    text: str
+    images: list[MessageImage]
 
 
 class TokenCount(ContractModel):
@@ -313,6 +338,7 @@ class _Session(ContractModel):
     status: Literal["idle", "running", "failed"]
     archived: bool
     pinned: bool
+    is_read_only: bool = False
     parent: ThreadId | None = None
     harness_session_id: str | None = None
 
@@ -461,6 +487,7 @@ def _summary_of(session: _Session, is_waiting: bool) -> ThreadSummary:
         status="waiting" if is_waiting else session.status,
         archived=session.archived,
         pinned=session.pinned,
+        is_read_only=session.is_read_only,
         parent_thread_id=session.parent,
         harness_session_id=session.harness_session_id,
     )
@@ -809,11 +836,15 @@ async def inject(thread_id: ThreadId, text: str, summary: str, outcome: Injectio
 
 
 async def latest_turn(thread_id: ThreadId) -> str:
-    """The id of the thread's latest turn: the running one while a turn runs."""
-    transcript = await items(thread_id)
-    if not transcript:
-        raise ThreadNotFound(f"thread {thread_id} has no turn")
-    return str(transcript[-1]["turn"])
+    """The id of the thread's latest turn: the running one while a turn runs.
+
+    Notices and status lines do not count: the engine lists them after the whole conversation, with the turn they were
+    raised in, which may be long over, or none.
+    """
+    for item in reversed(await items(thread_id)):
+        if item["type"] not in ("notice", "status") and item["turn"]:
+            return str(item["turn"])
+    raise ThreadNotFound(f"thread {thread_id} has no turn")
 
 
 async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None:
@@ -906,9 +937,16 @@ async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
     return await _thread_summary(session)
 
 
-async def move_thread(thread_id: ThreadId, folder: Path) -> ThreadSummary:
-    """Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already."""
-    session = await _call_as(_Session, "moveSession", thread_id, str(folder), timeout=HARNESS_TIMEOUT_SECONDS)
+async def move_thread(thread_id: ThreadId, folder: Path, *, read_only: bool = False) -> ThreadSummary:
+    """Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already.
+
+    With *read_only* they cannot change the folder, else they can again. `EngineOutdated` when the engine did not mark the
+    thread read-only.
+    """
+    options: list[JsonValue] = [{"readOnly": True}] if read_only else []
+    session = await _call_as(_Session, "moveSession", thread_id, str(folder), *options, timeout=HARNESS_TIMEOUT_SECONDS)
+    if read_only and not session.is_read_only:
+        raise EngineOutdated("The running engine cannot open a session read-only yet")
     return await _thread_summary(session)
 
 
@@ -935,6 +973,18 @@ async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -
 async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]:
     """The messages waiting for delivery, oldest first."""
     return await _call_as(list[PendingMessage], "pendingMessages", thread_id)
+
+
+async def take_back_pending(thread_id: ThreadId, message_id: str) -> TakenBackMessage:
+    """Remove a message still waiting and answer its content; one the agent took is refused 409, an unknown one 404."""
+    parts = await _call_as(list[_MessagePart], "takeBackPending", thread_id, message_id)
+    images = [MessageImage(mime_type=part.mime_type, data=part.data) for part in parts if part.type == "image"]
+    return TakenBackMessage(text="\n".join(part.text for part in parts if part.type == "text"), images=images)
+
+
+async def steer_pending(thread_id: ThreadId, message_id: str) -> None:
+    """Give a waiting follow-up to the running turn; refused as `take_back_pending`."""
+    await _call("steerPending", thread_id, message_id)
 
 
 async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_files: bool) -> list[str]:

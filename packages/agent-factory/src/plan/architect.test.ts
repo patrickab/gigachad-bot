@@ -4,14 +4,12 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
-import { startPlanStore, assignAgentValues, caseDir, caseTests, git, makeRepo, noted, restoreEnv, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { lookPiSlots } from "../pool/pi-slots.ts";
+import { startPlanStore, assignAgentValues, caseDir, caseTests, git, makeRepo, noted, restoreEnv, stopPiSlotHosts, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { architectDir, readArchitectLog, runArchitect, type ArchitectEvent } from "./architect.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "./plan-state.ts";
-import { lockHeld } from "../base/lock.ts";
 import { loadSettings, resolveSettings } from "../base/settings.ts";
 import defaultExtension, { recordArchitecture } from "../pi/reviewer-tool.ts";
 
@@ -114,7 +112,7 @@ describe("runArchitect", () => {
     const earlier = (await ends(plan)).at(-1);
     delete process.env.FAKE_ARCHITECT;
     // A warm host keeps the environment it started with: the next turn needs a host without the knob.
-    await stopSlotHosts();
+    await stopPiSlotHosts();
 
     const error = await architect(plan);
     expect(error).toContain("architect_done");
@@ -164,12 +162,3 @@ describe("approval with the architect", () => {
     expect(await readArchitectLog(plan.store)).toEqual([]);
   });
 });
-
-/** Ends the host of every pi-slot (SIGTERM), waiting until each lock is free. */
-async function stopSlotHosts(): Promise<void> {
-  for (const { slot } of (await lookPiSlots()).slots) {
-    if (!(await lockHeld(slot.hostLock))) continue;
-    process.kill(Number(readFileSync(slot.hostLock, "utf8").split(" ")[0]), "SIGTERM");
-    await until(async () => !(await lockHeld(slot.hostLock)));
-  }
-}

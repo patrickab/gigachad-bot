@@ -2,17 +2,17 @@
  * The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its folder,
  * never changes it. A run is its events, how it ended and, on an engine thread, its typed handoff.
  * - With agents on the Pi engine (`agentEngine`) a run is a thread of the role's file (`roles/<role>.role.md`, `runRole`), else
- *   an assignment of the slot's warm pi (`pi-slot-host.ts`); both run in a pi-slot (`withRoleSlot`) at a detached
- *   checkout, and a folder it changed is put back and the run reports what it changed (`edited`); the request's
- *   `dependencies` are the slot folder's `.deps` links
+ *   an assignment of the slot's warm pi (`pi-slot-host.ts`); both run in a reading folder (`withRoleSlot`), bare and
+ *   at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
+ *   (`edited`); the request's `dependencies` are the folder's `.deps` links
  * - A run that ends on the provider's rate limit runs again after a wait (`runRoleChild`)
  * - Every run appends its agent record (`agent-runs.ts`) before it starts, a rerun included
  * - Its system prompt is a file in its session dir, written when its session starts: a resumed session keeps it
  * - A session's cwd is its folder (`session-move.ts`), pointed at the slot it runs in: a resume in another slot keeps
  *   its prompt cache
  * - Every run records its run facts (`recordLaunch`): its `facts` when given (the scout runner), else wave from a wave
- *   caller and plan from the role's plan value; the
- *   slot wait goes with the first run in a lease only (`slotWaits`, keyed by the leased slot object)
+ *   caller and plan from the role's plan value; the wait for the folder, with the reading folders in use and their cap,
+ *   goes with the first run in a lease only (`slotWaits`, keyed by the leased slot object)
  * A thread run:
  * - Workspace: the session's folder when it points at the slot, else the slot folder; never the resolved path
  * - First run of a session: `runRole` on the tier's harness (`threadHarness`) with the briefing (`threadBriefing`: the
@@ -45,8 +45,9 @@ import { git, nulList, snapshotTree } from "../base/git.ts";
 import { compose, threadBriefing, type ContextInput } from "./context-launcher.ts";
 import { contextPart, recordContext, type ContextPartRecord } from "./agent-contexts.ts";
 import { isAssistantEnd, RATE_LIMIT_PATTERN, recordLaunch, startAgent, type AgentRun, type Assignment, type LaunchRecord, type PiEvent, type RunEnd, type SlotWait } from "../pool/pi-slot-host.ts";
-import { acquireSlot, type PiSlot, type SaveDeadHolderWork, type SlotOwner } from "../pool/pi-slots.ts";
-import type { SlotCheckout, SlotDependencies } from "../pool/pi-slots-folder.ts";
+import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
+import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
+import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { AGENT_ROLE_ENV, ROLES, type AgentRole, type RoleRow } from "./agent-roles.ts";
 import { factParts } from "./context-launcher.ts";
 import { recordAgentLaunch, recordSessionThread, sessionFile, sessionThread, type AgentCaller } from "./agent-runs.ts";
@@ -62,7 +63,7 @@ export const RATE_LIMIT_RETRIES = 5;
 const FIRST_RATE_LIMIT_WAIT_MS = 60_000;
 const CANCEL_POLL_MS = 1000;
 
-/** The wait for each leased slot, taken by the first run in it: `withRoleSlot`'s callers hand the slot on, not the wait. */
+/** The wait for each leased reading folder, taken by the first run in it: `withRoleSlot`'s callers hand the slot on, not the wait. */
 const slotWaits = new WeakMap<PiSlot, SlotWait>();
 
 /** The role child's system prompt in its session dir: written when its session starts, the assignment's `systemPrompt`. */
@@ -80,9 +81,9 @@ const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "reviewer", "
  */
 export const threadPlaces = (): { globalFile: string } => ({ globalFile: join(process.env.HOME ?? homedir(), ".config", "agents", "place.md") });
 
-/** A read-only role child (`pi/reviewer-tool.ts`) in a pi-slot it may read, not change. */
+/** A read-only role child (`pi/reviewer-tool.ts`) in a reading folder it may read, not change. */
 export interface RoleLaunch {
-  /** Its slot, at a detached checkout; compared before and after the run. The pi's cwd is the session's folder pointed at it. */
+  /** Its reading folder, at a detached checkout; compared before and after the run. The pi's cwd is the session's folder pointed at it. */
   slot: PiSlot;
   /** The session directory; holds the system prompt file. */
   dir: string;
@@ -155,30 +156,37 @@ type RunOutcome = { events: PiEvent[]; end: RunEnd; handoff: Json | null };
 
 export interface RoleSlotRequest {
   repo: string;
-  checkout: SlotCheckout;
-  /** The `.deps` links of the slot's folder; absent: none. */
+  /** What its folder holds, detached. */
+  commit: string;
+  /** The `.deps` links of the folder; absent: none. */
   dependencies?: SlotDependencies;
   owner: SlotOwner;
   /** An agent its waiting parent started: never queues for the cap. */
   child: boolean;
-  /** The session the launch continues: its last slot is preferred, its folder pointed at the slot before `run`. */
+  /** The session the launch continues: its last folder is preferred, its session folder pointed at the leased one before `run`. */
   session?: { dir: string; id: string };
   cancelled: () => boolean;
-  saveDeadHolderWork: SaveDeadHolderWork;
+}
+
+/** The reading folders in use, the caller's own included, and their cap. */
+async function readingFoldersInUse(): Promise<SlotWait["folders"]> {
+  const { cap, slots } = await lookReadingFolders();
+  return { inUse: slots.filter(({ owner }) => owner !== null).length, cap };
 }
 
 /**
- * Runs `run` in a pi-slot leased for it, released whatever `run` does; null when cancelled while queued.
- * `run` gets the folder its prompts name and read: the request's session folder, else the slot's.
+ * Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued.
+ * `run` gets the folder its prompts name and read: the request's session folder, else the leased one.
  */
 export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSlot, folder: string) => Promise<T>): Promise<T | null> {
   const { session } = request;
   const prefer = session === undefined ? undefined : ((await lastSlotDir(session)) ?? undefined);
   const askedAt = new Date().toISOString();
-  const lease = await acquireSlot({ repo: request.repo, checkout: request.checkout, dependencies: request.dependencies, owner: request.owner, prefer, child: request.child, stop: request.cancelled, saveDeadHolderWork: request.saveDeadHolderWork });
+  const lease = await acquireReadingFolder({ repo: request.repo, commit: request.commit, dependencies: request.dependencies, owner: request.owner, prefer, child: request.child, stop: request.cancelled });
   if (lease === null) return null;
-  slotWaits.set(lease.slot, { askedAt, gotAt: new Date().toISOString() });
+  const gotAt = new Date().toISOString();
   try {
+    slotWaits.set(lease.slot, { askedAt, gotAt, folders: await readingFoldersInUse() });
     if (session === undefined) return await run(lease.slot, lease.slot.dir);
     await moveSession(session, await sessionFile(session), lease.slot.dir);
     return await run(lease.slot, sessionFolder(session));
@@ -188,7 +196,7 @@ export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSl
 }
 
 /**
- * A read-only role child in its pi-slot's host. No time limit: only a cancel (an abort) ends it early.
+ * A read-only role child in its reading folder's host. No time limit: only a cancel (an abort) ends it early.
  * - A run that ends on a rate limit runs again in the same session and slot after a growing wait; after
  *   `RATE_LIMIT_RETRIES` the last run is answered as it is
  * - Null: cancelled between runs
@@ -227,7 +235,7 @@ async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: E
   await mkdir(input.dir, { recursive: true });
   // A branch checked out here could be moved by a merge during the run and read as the child's edit.
   const headName = await git(runCommand, folder, ["rev-parse", "--abbrev-ref", "HEAD"]);
-  if (headName !== "HEAD") throw new FactoryError("failed", `the ${role}'s pi-slot ${folder} has branch ${headName} checked out; a role child runs at a detached checkout`);
+  if (headName !== "HEAD") throw new FactoryError("failed", `the ${role}'s folder ${folder} has branch ${headName} checked out; a role child runs at a detached checkout`);
   const systemPromptFile = join(input.dir, SYSTEM_PROMPT_FILE);
   const session = { dir: input.dir, id: input.sessionId };
   // A thread session has no session file: its threads say that it started.

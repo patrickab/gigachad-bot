@@ -10,7 +10,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib import engine
+from lib import engine, thread_sends
 from lib.thread_owners import ThreadOwners
 from tests.conftest import create_user
 from tests.support.routes import route_client
@@ -116,7 +116,18 @@ class FakeEngine:
         self.calls.append(("pending_messages", (thread_id,)))
         if self.thread_feature_failure is not None:
             raise self.thread_feature_failure
-        return [engine.PendingMessage(id="p1", delivery="queue", text="later", at="2026-11-19T10:06:00Z")]
+        text = f"later\n\n{thread_sends.MERGE_FOLLOWS}"
+        return [engine.PendingMessage(id="p1", delivery="queue", text=text, at="2026-11-19T10:06:00Z")]
+
+    async def take_back_pending(self, thread_id: str, message_id: str) -> engine.TakenBackMessage:
+        self.calls.append(("take_back_pending", (thread_id, message_id)))
+        if self.thread_feature_failure is not None:
+            raise self.thread_feature_failure
+        text = f"later\n\n{thread_sends.MERGE_FOLLOWS}"
+        return engine.TakenBackMessage(text=text, images=[engine.MessageImage(mime_type="image/png", data="AQID")])
+
+    async def steer_pending(self, thread_id: str, message_id: str) -> None:
+        self.calls.append(("steer_pending", (thread_id, message_id)))
 
     async def remove_turn(self, thread_id: str, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
         self.calls.append(("remove_turn", (thread_id, turn, dry_run, restore_files)))
@@ -165,6 +176,8 @@ def fake(monkeypatch) -> FakeEngine:
         "thread_usage",
         "context_usage",
         "pending_messages",
+        "take_back_pending",
+        "steer_pending",
         "remove_turn",
         "context_breakdown",
         "image",
@@ -206,6 +219,8 @@ def bob(pool) -> UUID:
         ("GET", "/usage", None),
         ("GET", "/context-usage", None),
         ("GET", "/pending", None),
+        ("POST", "/pending/p1/take-back", None),
+        ("POST", "/pending/p1/steer", None),
         ("POST", "/remove-turn", {"turn": "t2"}),
         ("GET", "/context-breakdown", None),
         ("GET", "/tool-status", None),
@@ -319,6 +334,29 @@ def test_rewind_passes_the_checkpoint_and_announces_the_thread(fake, alice):
     assert fake.calls == [("rewind", ("mine", "cp-1", True))]
 
 
+def test_a_waiting_message_is_taken_back_as_it_was_typed_or_steered(fake, alice):
+    client = _client(alice)
+
+    taken = client.post("/api/threads/mine/pending/p1/take-back")
+    steered = client.post("/api/threads/mine/pending/p2/steer")
+
+    assert taken.json() == {"text": "later", "images": [{"mimeType": "image/png", "data": "AQID"}]}
+    assert steered.status_code == 204
+    assert fake.calls == [("take_back_pending", ("mine", "p1")), ("steer_pending", ("mine", "p2"))]
+
+
+def test_the_waiting_messages_of_an_event_come_without_the_merge_note(fake, alice):
+    message = {"id": "p1", "delivery": "queue", "at": "2026-11-19T10:06:00Z"}
+    noted = message | {"text": f"later\n\n{thread_sends.MERGE_FOLLOWS}"}
+    fake.event_frames = [{"cursor": "c1", "session": "mine", "type": "pending.updated", "pending": [noted]}]
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine"})
+        frame = socket.receive_json()
+
+    assert frame["event"]["pending"] == [message | {"text": "later"}]
+
+
 def test_pending_and_context_breakdown_pass_the_engine_answer_through(fake, alice):
     client = _client(alice)
 
@@ -334,6 +372,7 @@ def test_pending_and_context_breakdown_pass_the_engine_answer_through(fake, alic
     ("method", "path", "body"),
     [
         ("GET", "/pending", None),
+        ("POST", "/pending/p1/take-back", None),
         ("POST", "/remove-turn", {"turn": "t2"}),
         ("GET", "/context-breakdown", None),
     ],
@@ -416,3 +455,15 @@ def test_events_reach_the_subscriber_and_a_refused_cursor_becomes_resync(fake, a
 
         assert socket.receive_json() == {"type": "event", "threadId": "mine", "event": event}
         assert socket.receive_json() == {"type": "resync", "threadId": "mine"}
+
+
+def test_an_event_stream_that_just_ends_is_an_error_the_subscriber_can_retry(fake, alice):
+    event = {"cursor": "c8", "session": "mine", "at": "2026-11-19T10:06:00Z", "type": "turn.started", "turn": "t2"}
+    fake.event_frames = [event]
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine"})
+
+        assert socket.receive_json()["type"] == "event"
+        frame = socket.receive_json()
+        assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)

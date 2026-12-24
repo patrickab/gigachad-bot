@@ -2,7 +2,7 @@
 
 Reference manual of the repository map: storage, note and overview rules, library, commands, viewer and setup.
 
-The one place that explains how the repository map behaves as a whole: what a file note and a directory overview are, when they count as stale, how they are stored and how to read, write, render and browse them. It also holds the operating instructions: running the viewer as a service on the private network, building the Linux desktop app and filling the map with agents.
+The one place that explains how the repository map behaves as a whole: what a file note and a directory overview are, when they count as stale, how they are stored and how to read, write, render and browse them. It also holds the operating instructions: running the viewer as a service on the private network, building the Linux desktop app, filling the map with agents and having them explore the code for findings.
 
 Consumes:
 - Contracts kept in the memory store under `run/contract/` (pages, views, render, repositories, interfaces, viewer, narrow reads and batch write), which own the exact shapes it describes
@@ -12,6 +12,7 @@ Provides:
 - Which read opens which note logs, overview logs and source, and so which read a damaged log fails
 - When the viewer's server rereads a repository and how often an open page fetches
 - Command line usage with exit codes, and the error codes each operation throws
+- How to try, run, continue and read an exploration of the code
 - The measured reasoning behind parallel parsing and the parse cache, needed before changing either
 - Install, update and hand-check steps for the explorer service and the desktop app
 

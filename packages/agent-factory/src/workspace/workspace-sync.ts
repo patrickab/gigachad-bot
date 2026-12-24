@@ -25,8 +25,7 @@ import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { localBranchExists } from "../task/launch.ts";
 import { pokeDependents } from "../task/target-moved.ts";
 import { syncWorktree, type WorktreeSync } from "../task/worktree-sync.ts";
-import { isTurnRunning } from "./workspace-turns.ts";
-import { findWorkspace, restingState, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, isTurnRunning, restingState, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 /** States whose worktree the sync may change. */
 const SYNCABLE_STATES: readonly WorkspaceState[] = ["open", "conflict", "reviewing"];

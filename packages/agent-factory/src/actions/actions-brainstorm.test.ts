@@ -111,6 +111,24 @@ test("approving a plan through brainstorm.call creates its store and declares a 
   expect(await planWaves(repo, store)).toHaveLength(2);
 });
 
+test("approving a plan whose dependency has not landed answers started null and starts nothing; removing its last open link starts it in that call", async () => {
+  const repo = await approvalRepo("linked-plans");
+  const brainstorm = await openBrainstorm(repo);
+  const dependency = await brainstorm.logs.plan.add({ plan_name: "dependency", approved: "no" }, "user");
+  await brainstorm.logs.specification.add(specification("p", "feat: a"), "user");
+  const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no", after: [`${dependency.id}: needs its API`] }, "user");
+  const edit = async (item: Item, data: Record<string, unknown>) =>
+    (await callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: item.id, based_on_seq: item.seq, data }, { origin: "view-session" })) as { item: Item; started: { declared: string[] } | null };
+
+  const approved = await edit(plan, { approved: "yes" });
+  expect(approved.started).toBeNull();
+  expect(approved.item).toMatchObject({ approved: "yes", factory_plans: [] });
+  expect(await listWaves({ repo })).toEqual([]);
+
+  const unlinked = await edit(approved.item, { after: [] });
+  expect(unlinked.started?.declared).toEqual(["p/specification-1"]);
+});
+
 test("an edited specification changes its open wave's goal and title, and an edit is refused once its wave merged", async () => {
   const repo = await approvalRepo("edited");
   const brainstorm = await openBrainstorm(repo);
@@ -200,7 +218,7 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
     await landFinishedPlan((await readWave(wave.id)).fold, callFactoryTool);
   };
 
-  expect(await startApprovedPlan(first, "p", {})).toEqual({ declared: ["p/specification-1"], updated: [], waiting: ["specification-2", "specification-3"] });
+  expect(await startApprovedPlan(first, "p", {})).toEqual({ declared: ["p/specification-1"], updated: [], waiting: ["specification-2", "specification-3"], waitsFor: null });
   expect(await tagsOf(second, secondStore)).toEqual([]);
 
   await mergeWave(first, firstStore, "s1");

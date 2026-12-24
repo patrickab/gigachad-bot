@@ -11,6 +11,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **gates** | The `factory.yaml` commands a landing must pass |
 | **wave** | Tasks on the branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
+| **plan link** | "This plan waits for that one", between plans of one brainstorm, with an optional reason: free text for people, which decides nothing. Fulfilled once the other plan landed, also if that one is reopened later |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
@@ -19,6 +20,12 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A long-lived worktree an outside agent edits itself (below) |
+| **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's rebase, suite and merge (given back while it is reviewed), or a borrow. Cap: `FACTORY_PI_SLOTS`, else by memory (2, from 24 GiB 10, from 48 GiB 40) |
+| **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
+| **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
+| **central branch** | Forks from a target, collects work, is kept up with the target and merges back: a plan, a wave and a workspace each have one |
+| **central worktree** | The folder where a central branch is checked out; a workspace's `path`, shared by all sessions working in it |
+| **task worktree** | One coder's own copy; it merges into the central branch |
 | **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
 ## Invariants every step keeps
@@ -27,6 +34,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed or an agent asks
+- A central worktree is never merged or deleted while an agent works in it. Plans and waves keep this by design: each of their agents works in a pi-slot or reading folder of its own, at a detached commit or on a task branch, never in the folder of the plan's or wave's branch
 - Interrupted work is retried once, then goes to the supervisor
 
 ## Lifecycles
@@ -34,6 +42,23 @@ Background coding for agents. A **task** is one request in its own git worktree 
 - **Task**: `running` → `reviewing` (a wave's task only) → `merging` → `done`; or `waiting_answer`, `blocked`, `cancelled`
 - **Wave**: `queued` → `orchestrating` → `building` → `reviewing` → `merging` → `merged`; or `blocked` (`conflict`, `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`
 - **Plan**: `declared` → waves merge (open minors: minors tasks) → `landed`, or `landing_failed` (a fix wave, then landing again)
+
+### Plans that wait for plans
+
+| State | A plan that |
+|---|---|
+| `draft` | is not approved |
+| `waiting` | is approved and starts by itself once every link is fulfilled; a linked draft still needs its own approval |
+| `ready` | has nothing left to wait for and is about to start |
+| `running` | has started and is not finished |
+| `done` | has landed |
+| `cancelled` | ended without a result: all its waves were cancelled |
+| `stuck` | needs someone to act, e.g. after a failed landing or a refused start, or behind a cancelled, stuck or deleted plan |
+
+- **Approving means "start when its turn comes"**: at once without open links, else when the last linked plan lands; no chat or supervisor has to be open
+- **Behind a cancelled or failed plan** nothing starts: the plans keep waiting as `stuck` and the owner is told once. They go on when the failed plan lands after all or their links are changed
+- **Before the start** links and approval may change any number of times; **a started plan's links and approval are history** and cannot be edited
+- **Missed starts**: every landing starts the plans then due, and `plans.start` without `plan` catches up what was missed; gigachad's backend calls it regularly. Repeated or simultaneous calls never start a plan twice
 
 | Who | Decides |
 |---|---|
@@ -74,6 +99,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinne
 - `open {repo, title, owner?, target?}`: `owner` an opaque handle; `target` (of `targets {repo}`) the default branch, else landings stay local: no push, `after_land`, fix task
 - Synced as above by the Pi extension; `targetMoved`: others moved a branch. `sync`: the host's call at a turn boundary. Markers set state `conflict`. A changed lockfile reinstalls
 - `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
+- `land` and `release` answer `busy` and change nothing while a session's turn runs in the worktree, the caller's own included. From `landing` until the folder is freed the Pi extension ends every run that starts there; after a failed landing turns begin again
 - Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
 - `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
 - `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
@@ -85,7 +111,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinne
 
 ## The supervisor's loop
 
-1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts
+1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts. A plan that builds on another links to it and can be approved right away
 2. Wait: notices arrive in Pi, else `tasks.wait`; decide from the view's `next:` line: answer, correct, retry after fixing the cause, or cancel
 3. At landing read the plan's card, `plans.report`
 
@@ -106,11 +132,29 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `push` | push a landed target upstream (default `true`) |
 | `render_map` | landings commit the rendered map (default `true`) |
 | `changelog` | landings add to `CHANGELOG.md` (default `false`) |
-| `review_preview`, `preview` | the app the final review checks live if a `user_visible` path changed (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300); clients only |
+| `review_preview`, `preview` | the app the final review checks live if a `user_visible` path changed (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300), run in a pi-slot borrowed at the reviewed commit; clients only |
 | `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
 
 Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (then `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
+
+## Core budget
+
+Every gate step, `factory slot` and `factory borrow` command books cores from one budget per machine (`src/pool/core-budget.ts`), waits until they are free and cannot use more. It gets their number as `FACTORY_TEST_JOBS`; a command inside a booked one books nothing.
+
+| Key of `<home>/machine.yaml` | Default | What |
+|---|---|---|
+| `cores` | the machine's | cores of the machine |
+| `reserved` | 4 | cores never booked |
+| `suiteCores` | 8 | cores of a `suite` or `measurement`, the most a `check` or `probe` books |
+| `suites` | 2 | suites at once |
+
+- The file is optional and read at every look: a change acts at once
+- An invalid file fails every booking, waiting ones too, with an error naming the file and the key; a gate run then throws and gives no verdict
+- **Uses**: `check` a step of `gates`; `suite` the other steps of a wave's or plan's landing and of a proof; `probe` those of a task's merge, and `factory slot` without `--use`; `measurement` runs with no other booked command beside it
+- `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported
+- **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 10 minutes
+- **Browsers** never wait: each live one counts 2 cores, all together at most 8 and never so many that no suite could start. One started while the budget is full runs over it until a command ends
 
 ## Install
 
@@ -122,7 +166,7 @@ bun run promote     # the first release; landings promote the next
 ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 ```
 
-- On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run`, `memory-store`, `agent-worktree`; Linux
+- On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run` (with `setsid` and `tail`: measured commands), `memory-store`, `agent-worktree`; Linux
 - Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs agents on it
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
 
@@ -139,11 +183,22 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/tool-server/` | the tool server's state |
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
+| `<home>/machine.yaml`, `core-budget/` | the core budget's sizes; its bookings, held and waiting |
+| `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
 | repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch); refs `refs/factory/...` |
-| `<repo>/../worktrees/<repo>/` | worktrees of pi-slots, gate proofs, central branches |
+| `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, central branches |
+
+**Machine facts** (`<home>/run-facts/machine/`, written and read only by `src/base/run-facts.ts`):
+- `waves/<wave>.jsonl`, `unscoped.jsonl`: per measured command its use, core booking, CPU, memory and processes; per agent launch readings of the same figures
+- `samples/<UTC day>.jsonl`: samples of the machine: time stalled for a core or memory, available memory, agents and heavy commands running
+- A figure that could not be measured is null, never 0
+
+**Statistics**: `insights {wave?, from?, to?}` answers from them:
+- `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
+- `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 
 `defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads layer `~/.config/agents/place.md` and the repo's `.agents/place.md`.
 

@@ -31,8 +31,8 @@ export interface MobileComposerProps {
   onInterrupt: () => Promise<string[]>
   /** While running, offer steer or follow-up; absent, sending waits until the run ends. */
   canSendWhileRunning?: boolean
-  /** Messages held for after the run, oldest first, listed above the field. */
-  queued?: readonly string[]
+  /** Shown above the field, e.g. the messages waiting; it may add text to the draft. */
+  above?: (addToDraft: (text: string) => void) => ReactNode
   /** Why the oldest queued message did not go out, with a button that takes them all back into the draft. */
   waiting?: string | null
   /** While a queued message is being sent, none can be taken back. */
@@ -43,7 +43,7 @@ export interface MobileComposerProps {
 }
 
 export function MobileComposer({
-  isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, queued = [], waiting = null, isSendingQueued = false, controls, placeholder = "Message",
+  isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, above, waiting = null, isSendingQueued = false, controls, placeholder = "Message",
 }: MobileComposerProps) {
   const [draft, setDraft] = useState("")
   const [queueMode, setQueueMode] = useState<QueueMode>("steer")
@@ -68,6 +68,8 @@ export function MobileComposer({
     }
   }
 
+  const addToDraft = (text: string) => setDraft((current) => [current, text].filter(Boolean).join("\n\n"))
+
   const interrupt = async () => {
     setError(null)
     try {
@@ -80,13 +82,7 @@ export function MobileComposer({
 
   return (
     <form onSubmit={(event) => void send(event)} className="flex flex-col gap-1.5 border-t border-divider px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      {queued.length > 0 && (
-        <ul aria-label="Queued follow-ups" className="flex flex-col gap-1">
-          {queued.map((text, index) => (
-            <li key={`${index}:${text}`} className="truncate rounded-md bg-hover px-2 py-1 text-xs text-ink-subtle">{text}</li>
-          ))}
-        </ul>
-      )}
+      {above?.(addToDraft)}
       {waiting && (
         <p role="status" className="flex items-center justify-between gap-2 text-xs text-ink-muted">
           {waiting}

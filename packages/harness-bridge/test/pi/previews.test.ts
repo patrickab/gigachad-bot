@@ -209,6 +209,39 @@ test(
 );
 
 test(
+  "a tool call shows its arguments while they stream, and an edit's result carries its patch",
+  async () => {
+    const session = await newSession();
+    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const input = { path: "a.txt", content: "x".repeat(200) };
+    const patch = "--- a.txt\n+++ a.txt\n@@ -1 +1 @@\n-old\n+new\n";
+    const inputPauseMs = 2 * PREVIEW_INTERVAL_MS;
+    let streamed: EngineEvent[];
+    try {
+      await send(session, fakePiPrompt(toolCall({ name: "edit", input, output: "Replaced", details: { patch, other: "unread" }, inputPauseMs })));
+      streamed = await collect(events, isTurnEnded);
+    } finally {
+      await events.return?.();
+    }
+
+    const { items: stored } = await engine.transcript(session);
+    const callItem = stored.find((item) => item.type === "tool_call")!;
+    const inputs = announcementsOf(streamed, callItem.id).map((item) => (item.type === "tool_call" ? item.input : null));
+    const partialContents = inputs.flatMap((shown) => {
+      const { path, content } = shown as { path?: string; content?: string };
+      return path === "a.txt" && content !== undefined && content.length < input.content.length ? [content] : [];
+    });
+    expect(partialContents.length).toBeGreaterThan(0);
+    expect(inputs.at(-1)).toEqual(input);
+    const resultItem = stored.find((item) => item.type === "tool_result")!;
+    expect(resultItem).toMatchObject({ output: "Replaced", diff: patch });
+    expect(resultItem).not.toHaveProperty("details");
+    expect(mergedItems(streamed)).toEqual(stored);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
   "a message of many deltas gives at most one item.updated per preview interval, and its end",
   async () => {
     const session = await newSession();

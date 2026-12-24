@@ -1,14 +1,16 @@
 /**
- * The folder side of the pi-slot pool (`pi-slots.ts` calls it while it holds the slot's lease).
+ * The folder side of the pools of agent folders (`pi-slots.ts` calls it while it holds the folder's lease).
  * - `prepareSlotFolder` leaves a slot folder at exactly a checkout: tracked files of that branch or commit, no other
  *   file but the overlay `.venv`, the `node_modules` snapshots and the submodule files
+ * - `prepareBareFolder` (the reading folders) does the same without anything installed: no `.venv`, no `node_modules`,
+ *   no hook and no packages record
  * - Commits nothing: uncommitted changes in a reused or removed folder are discarded
  * - `<git dir>/pi-slot.packages.json` records per package directory the lockfile hash its `node_modules` matches:
  *   a snapshot is cloned again once it differs from the checkout's lockfile; `hooks.after_create` runs after any clone,
  *   and in a new folder that cloned nothing
  * - The record marks a slot folder: `refreshSlotPackages` (a gate run, a preview start) refreshes only a folder that
  *   holds it, over the package directories it names, and with matching lockfiles installs nothing and runs no hook
- * - After every prepare, new or reused, `.deps/` holds exactly the links of the lease's dependencies (none without);
+ * - After every prepare, new or reused, bare or not, `.deps/` holds exactly the links of the lease's dependencies (none without);
  *   the reset's `git clean` keeps `/.deps`, the links are replaced afterwards
  * - An `index.lock` of another process is waited for briefly while a reused folder is prepared, never deleted: its
  *   owner may be alive
@@ -31,6 +33,8 @@ export type SlotDependencies = { plan: string; dependencies: readonly WaveDepend
 
 /** agent-worktree's list: the first that exists in a package directory is its lockfile. */
 const PACKAGE_LOCKFILES = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"];
+/** What preparing installs into a slot folder, as `git clean` patterns a reset keeps. */
+const INSTALLED_PATHS = ["/.venv", "node_modules"];
 const PACKAGES_RECORD = "pi-slot.packages.json";
 /** How deep agent-worktree looks for a `node_modules` below the primary checkout. */
 const PACKAGE_SEARCH_DEPTH = "4";
@@ -44,6 +48,21 @@ const INDEX_LOCK_POLL_MS = 100;
 type PackagesRecord = Record<string, string>;
 
 export async function prepareSlotFolder(repo: string, dir: string, checkout: SlotCheckout, dependencies?: SlotDependencies): Promise<void> {
+  const isNewFolder = await checkOutFolder(repo, dir, checkout, INSTALLED_PATHS);
+  await step("remove .venv", () => rm(join(dir, ".venv"), { recursive: true, force: true }));
+  await step("agent-venv", () => createOverlayVenv(repo, dir));
+  await step("packages", () => preparePackages(repo, dir, isNewFolder));
+  await linkSlotDependencies(dir, dependencies);
+}
+
+/** `prepareSlotFolder` for a folder that is only read: the checkout and the dependency links, nothing installed. */
+export async function prepareBareFolder(repo: string, dir: string, checkout: SlotCheckout, dependencies?: SlotDependencies): Promise<void> {
+  await checkOutFolder(repo, dir, checkout, []);
+  await linkSlotDependencies(dir, dependencies);
+}
+
+/** Creates the folder at `checkout`, or resets it there but for `keptPaths` (`git clean` patterns): whether it is new. */
+async function checkOutFolder(repo: string, dir: string, checkout: SlotCheckout, keptPaths: readonly string[]): Promise<boolean> {
   await assertCheckoutExists(repo, checkout);
   const isNewFolder = !(await isRegisteredWorktree(repo, dir));
   if (isNewFolder) {
@@ -52,11 +71,12 @@ export async function prepareSlotFolder(repo: string, dir: string, checkout: Slo
     await step("copy submodule files", () => copySubmoduleFiles(repo, dir));
   } else {
     await step("abort leftover rebase", () => retryWhileIndexLocked(() => abortLeftoverRebase(runCommand, dir)));
-    await step("reset to checkout", () => retryWhileIndexLocked(() => resetToCheckout(repo, dir, checkout)));
+    await step("reset to checkout", () => retryWhileIndexLocked(() => resetToCheckout(repo, dir, checkout, keptPaths)));
   }
-  await step("remove .venv", () => rm(join(dir, ".venv"), { recursive: true, force: true }));
-  await step("agent-venv", () => createOverlayVenv(repo, dir));
-  await step("packages", () => preparePackages(repo, dir, isNewFolder));
+  return isNewFolder;
+}
+
+async function linkSlotDependencies(dir: string, dependencies?: SlotDependencies): Promise<void> {
   await step("link dependencies", () => linkDependencies(dir, dependencies?.plan ?? "", dependencies?.dependencies ?? []));
 }
 
@@ -84,7 +104,7 @@ async function step<T>(name: string, action: () => Promise<T>): Promise<T> {
     return await action();
   } catch (error) {
     if (error instanceof FactoryError) throw error;
-    throw new FactoryError("failed", `pi-slot folder, ${name}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new FactoryError("failed", `agent folder, ${name}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -124,10 +144,10 @@ async function isRegisteredWorktree(repo: string, dir: string): Promise<boolean>
   return listing.split("\n").some((line) => line.startsWith("worktree ") && resolve(line.slice("worktree ".length)) === folder);
 }
 
-async function resetToCheckout(repo: string, dir: string, checkout: SlotCheckout): Promise<void> {
+async function resetToCheckout(repo: string, dir: string, checkout: SlotCheckout, keptPaths: readonly string[]): Promise<void> {
   await git(runCommand, dir, ["reset", "--quiet", "--hard"]);
-  const keptPaths = ["/.venv", "/.deps", "node_modules", ...(await submodulePaths(repo)).map((path) => `/${path}`)];
-  await git(runCommand, dir, ["clean", "-ffdxq", ...keptPaths.flatMap((path) => ["-e", path])]);
+  const excluded = ["/.deps", ...keptPaths, ...(await submodulePaths(repo)).map((path) => `/${path}`)];
+  await git(runCommand, dir, ["clean", "-ffdxq", ...excluded.flatMap((path) => ["-e", path])]);
   const target = "branch" in checkout ? [checkout.branch] : ["--detach", checkout.commit];
   await git(runCommand, dir, ["checkout", "--quiet", "--force", ...target]);
 }

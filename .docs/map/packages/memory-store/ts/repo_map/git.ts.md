@@ -2,7 +2,7 @@
 
 All git access of the repository map: lists files, reads them at a commit and finds what changed.
 
-Keeps every git call in one place, so the rest of the map works with paths and contents and never starts git itself. It serves reads of the working tree as well as reads of an earlier commit.
+Keeps every git call in one place, so the rest of the map works with paths and contents and never starts git itself. It serves reads of the working tree, of an earlier commit and of the history.
 
 Consumes:
 - The `git` program on the PATH, started through Bun
@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - Tracked files of the index or of a commit, without submodules and without a left-over `.repo-map/` directory
 - File contents at a commit, for many paths in one call
+- The paths each commit of HEAD's history changed, without merges and in no promised order
 - The name of a repository's store: the directory name of its primary checkout, the same from every linked worktree
 
 Invariants:
@@ -25,6 +26,7 @@ Facts:
 - Paths containing a newline are skipped when reading at a commit, because they break git's line-based batch protocol
 - The list of tracked files expects the repository's top-level: given a subdirectory, its paths and the `.repo-map/` filter are wrong
 - The comparison with a commit looks at the working tree, not the index, and reports a rename as its old and its new path
+- The history reports a rename as its old and its new path too, and reading it fails in a repository without a commit
 - Two repositories whose primary checkouts have the same directory name get the same store name
 
 ## Directory
@@ -35,6 +37,8 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-tests.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/repository.ts`](cli/repository.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/coupling.ts`](explore/coupling.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](module-map/module-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/tree.ts`](module-map/tree.ts.md)
@@ -46,21 +50,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`headCommit`](#interface-headCommit) | function | ×3 | ×3 | Full 40-character sha of HEAD. | `packages/memory-store/ts/repo_map/git.ts:182-185` |
-| [`repoStoreName`](#interface-repoStoreName) | function | ×3 | ×2 | Memory-store name of the repository: the primary checkout's directory name. | `packages/memory-store/ts/repo_map/git.ts:194-196` |
-| [`repositoryRoot`](#interface-repositoryRoot) | function | ×3 | ×4 | Absolute top-level of the worktree containing `directory`. | `packages/memory-store/ts/repo_map/git.ts:65-68` |
-| [`fileBytesAt`](#interface-fileBytesAt) | function | ×2 | ×2 | The bytes of each of `paths` in the tree of `commit`; a path that is no regular file of the tree (missing, a submodule,… | `packages/memory-store/ts/repo_map/git.ts:135-146` |
-| [`changedPathsSince`](#interface-changedPathsSince) | function | ×1 | ×1 | Every path whose content differs between `commit` and the working tree (added, changed, deleted; a rename is its old… | `packages/memory-store/ts/repo_map/git.ts:171-179` |
-| [`ignoredFilesAt`](#interface-ignoredFilesAt) | function | ×1 | ×1 | Files of the tree of `commit` that match the gitignore patterns of `defaultIgnoreFile` (absolute, on disk) or of the… | `packages/memory-store/ts/repo_map/git.ts:101-121` |
-| [`ignoredTrackedFiles`](#interface-ignoredTrackedFiles) | function | ×1 | ×2 | Tracked paths of the index matching the gitignore patterns of `ignoreFiles` (absolute; must exist); a later file… | `packages/memory-store/ts/repo_map/git.ts:86-90` |
-| [`primaryCheckoutDir`](#interface-primaryCheckoutDir) | function | ×1 | ×2 | Primary checkout of the repository `directory` belongs to, also from a linked worktree. | `packages/memory-store/ts/repo_map/git.ts:188-191` |
-| [`trackedFiles`](#interface-trackedFiles) | function | ×1 | ×2 | Tracked files of the index, relative to `repositoryDir`, without submodules and left-over store files. | `packages/memory-store/ts/repo_map/git.ts:81-83` |
-| [`trackedFilesAt`](#interface-trackedFilesAt) | function | ×1 | ×1 | File paths of the tree of `commit`, relative to the repository root, without submodules and left-over store files. | `packages/memory-store/ts/repo_map/git.ts:93-95` |
-| [`fileContentsAt`](#interface-fileContentsAt) | function | ×0 | ×0 | The content of each of `paths` in the tree of `commit` as text; a path that is no file of the tree has no entry (see… | `packages/memory-store/ts/repo_map/git.ts:124-132` |
+| [`headCommit`](#interface-headCommit) | function | ×3 | ×3 | Full 40-character sha of HEAD. | `packages/memory-store/ts/repo_map/git.ts:200-203` |
+| [`repoStoreName`](#interface-repoStoreName) | function | ×3 | ×2 | Memory-store name of the repository: the primary checkout's directory name. | `packages/memory-store/ts/repo_map/git.ts:212-214` |
+| [`repositoryRoot`](#interface-repositoryRoot) | function | ×3 | ×4 | Absolute top-level of the worktree containing `directory`. | `packages/memory-store/ts/repo_map/git.ts:69-72` |
+| [`fileBytesAt`](#interface-fileBytesAt) | function | ×2 | ×2 | The bytes of each of `paths` in the tree of `commit`; a path that is no regular file of the tree (missing, a submodule,… | `packages/memory-store/ts/repo_map/git.ts:139-150` |
+| [`trackedFiles`](#interface-trackedFiles) | function | ×2 | ×3 | Tracked files of the index, relative to `repositoryDir`, without submodules and left-over store files. | `packages/memory-store/ts/repo_map/git.ts:85-87` |
+| [`changedPathsByCommit`](#interface-changedPathsByCommit) | function | ×1 | ×1 | The paths each commit of HEAD's history changed (added, changed, deleted; a rename is its old and its new path),… | `packages/memory-store/ts/repo_map/git.ts:186-197` |
+| [`changedPathsSince`](#interface-changedPathsSince) | function | ×1 | ×1 | Every path whose content differs between `commit` and the working tree (added, changed, deleted; a rename is its old… | `packages/memory-store/ts/repo_map/git.ts:175-183` |
+| [`ignoredFilesAt`](#interface-ignoredFilesAt) | function | ×1 | ×1 | Files of the tree of `commit` that match the gitignore patterns of `defaultIgnoreFile` (absolute, on disk) or of the… | `packages/memory-store/ts/repo_map/git.ts:105-125` |
+| [`ignoredTrackedFiles`](#interface-ignoredTrackedFiles) | function | ×1 | ×2 | Tracked paths of the index matching the gitignore patterns of `ignoreFiles` (absolute; must exist); a later file… | `packages/memory-store/ts/repo_map/git.ts:90-94` |
+| [`primaryCheckoutDir`](#interface-primaryCheckoutDir) | function | ×1 | ×2 | Primary checkout of the repository `directory` belongs to, also from a linked worktree. | `packages/memory-store/ts/repo_map/git.ts:206-209` |
+| [`trackedFilesAt`](#interface-trackedFilesAt) | function | ×1 | ×1 | File paths of the tree of `commit`, relative to the repository root, without submodules and left-over store files. | `packages/memory-store/ts/repo_map/git.ts:97-99` |
+| [`fileContentsAt`](#interface-fileContentsAt) | function | ×0 | ×0 | The content of each of `paths` in the tree of `commit` as text; a path that is no file of the tree has no entry (see… | `packages/memory-store/ts/repo_map/git.ts:128-136` |
 
 <a id="interface-headCommit"></a>
 
-**`headCommit`** · `packages/memory-store/ts/repo_map/git.ts:182-185` · function · ×3 files · ×3 uses
+**`headCommit`** · `packages/memory-store/ts/repo_map/git.ts:200-203` · function · ×3 files · ×3 uses
 
 ```ts
 export async function headCommit(repositoryDir: string): Promise<string>
@@ -70,7 +75,7 @@ Full 40-character sha of HEAD.
 
 <a id="interface-repoStoreName"></a>
 
-**`repoStoreName`** · `packages/memory-store/ts/repo_map/git.ts:194-196` · function · ×3 files · ×2 uses
+**`repoStoreName`** · `packages/memory-store/ts/repo_map/git.ts:212-214` · function · ×3 files · ×2 uses
 
 ```ts
 export async function repoStoreName(directory: string): Promise<string>
@@ -80,7 +85,7 @@ Memory-store name of the repository: the primary checkout's directory name.
 
 <a id="interface-repositoryRoot"></a>
 
-**`repositoryRoot`** · `packages/memory-store/ts/repo_map/git.ts:65-68` · function · ×3 files · ×4 uses
+**`repositoryRoot`** · `packages/memory-store/ts/repo_map/git.ts:69-72` · function · ×3 files · ×4 uses
 
 ```ts
 export async function repositoryRoot(directory: string): Promise<string>
@@ -90,7 +95,7 @@ Absolute top-level of the worktree containing `directory`.
 
 <a id="interface-fileBytesAt"></a>
 
-**`fileBytesAt`** · `packages/memory-store/ts/repo_map/git.ts:135-146` · function · ×2 files · ×2 uses
+**`fileBytesAt`** · `packages/memory-store/ts/repo_map/git.ts:139-150` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fileBytesAt(
@@ -102,9 +107,29 @@ export async function fileBytesAt(
 
 The bytes of each of `paths` in the tree of `commit`; a path that is no regular file of the tree (missing, a submodule, a symlink) has no entry. Paths with a newline are skipped: they break the line protocol of `cat-file --batch`.
 
+<a id="interface-trackedFiles"></a>
+
+**`trackedFiles`** · `packages/memory-store/ts/repo_map/git.ts:85-87` · function · ×2 files · ×3 uses
+
+```ts
+export async function trackedFiles(repositoryDir: string): Promise<string[]>
+```
+
+Tracked files of the index, relative to `repositoryDir`, without submodules and left-over store files.
+
+<a id="interface-changedPathsByCommit"></a>
+
+**`changedPathsByCommit`** · `packages/memory-store/ts/repo_map/git.ts:186-197` · function · ×1 files · ×1 uses
+
+```ts
+export async function changedPathsByCommit(repositoryDir: string): Promise<string[][]>
+```
+
+The paths each commit of HEAD's history changed (added, changed, deleted; a rename is its old and its new path), without merges, in no promised order; relative to the repository root.
+
 <a id="interface-changedPathsSince"></a>
 
-**`changedPathsSince`** · `packages/memory-store/ts/repo_map/git.ts:171-179` · function · ×1 files · ×1 uses
+**`changedPathsSince`** · `packages/memory-store/ts/repo_map/git.ts:175-183` · function · ×1 files · ×1 uses
 
 ```ts
 export async function changedPathsSince(repositoryDir: string, commit: string): Promise<string[]>
@@ -115,7 +140,7 @@ and its new path), plus the untracked files git does not ignore; relative to the
 
 <a id="interface-ignoredFilesAt"></a>
 
-**`ignoredFilesAt`** · `packages/memory-store/ts/repo_map/git.ts:101-121` · function · ×1 files · ×1 uses
+**`ignoredFilesAt`** · `packages/memory-store/ts/repo_map/git.ts:105-125` · function · ×1 files · ×1 uses
 
 ```ts
 export async function ignoredFilesAt(
@@ -131,7 +156,7 @@ file `ignoreFilePath` of that same tree, which overrules the defaults and may be
 
 <a id="interface-ignoredTrackedFiles"></a>
 
-**`ignoredTrackedFiles`** · `packages/memory-store/ts/repo_map/git.ts:86-90` · function · ×1 files · ×2 uses
+**`ignoredTrackedFiles`** · `packages/memory-store/ts/repo_map/git.ts:90-94` · function · ×1 files · ×2 uses
 
 ```ts
 export async function ignoredTrackedFiles(repositoryDir: string, ignoreFiles: string[], env?: Record<string, string>): Promise<string[]>
@@ -141,7 +166,7 @@ Tracked paths of the index matching the gitignore patterns of `ignoreFiles` (abs
 
 <a id="interface-primaryCheckoutDir"></a>
 
-**`primaryCheckoutDir`** · `packages/memory-store/ts/repo_map/git.ts:188-191` · function · ×1 files · ×2 uses
+**`primaryCheckoutDir`** · `packages/memory-store/ts/repo_map/git.ts:206-209` · function · ×1 files · ×2 uses
 
 ```ts
 export async function primaryCheckoutDir(directory: string): Promise<string>
@@ -149,19 +174,9 @@ export async function primaryCheckoutDir(directory: string): Promise<string>
 
 Primary checkout of the repository `directory` belongs to, also from a linked worktree.
 
-<a id="interface-trackedFiles"></a>
-
-**`trackedFiles`** · `packages/memory-store/ts/repo_map/git.ts:81-83` · function · ×1 files · ×2 uses
-
-```ts
-export async function trackedFiles(repositoryDir: string): Promise<string[]>
-```
-
-Tracked files of the index, relative to `repositoryDir`, without submodules and left-over store files.
-
 <a id="interface-trackedFilesAt"></a>
 
-**`trackedFilesAt`** · `packages/memory-store/ts/repo_map/git.ts:93-95` · function · ×1 files · ×1 uses
+**`trackedFilesAt`** · `packages/memory-store/ts/repo_map/git.ts:97-99` · function · ×1 files · ×1 uses
 
 ```ts
 export async function trackedFilesAt(repositoryDir: string, commit: string): Promise<string[]>
@@ -171,7 +186,7 @@ File paths of the tree of `commit`, relative to the repository root, without sub
 
 <a id="interface-fileContentsAt"></a>
 
-**`fileContentsAt`** · `packages/memory-store/ts/repo_map/git.ts:124-132` · function · ×0 files · ×0 uses
+**`fileContentsAt`** · `packages/memory-store/ts/repo_map/git.ts:128-136` · function · ×0 files · ×0 uses
 
 ```ts
 export async function fileContentsAt(

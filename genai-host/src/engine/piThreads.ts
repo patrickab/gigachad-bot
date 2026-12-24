@@ -65,6 +65,7 @@ import {
   type TurnResult,
   type TurnUsage,
   type UsageMeter,
+  type UserContent,
 } from "harness-bridge";
 import type { FrozenHarness, FrozenIndex, ThreadsStore } from "./threadsStore.ts";
 
@@ -265,6 +266,14 @@ export class PiThreadsEngine implements Engine {
     return this.readable(id, (session) => this.pi.pendingMessages(session), async () => []);
   }
 
+  takeBackPending(id: SessionId, message: string): Promise<UserContent[]> {
+    return this.onPi(id, (session) => this.pi.takeBackPending(session, message));
+  }
+
+  steerPending(id: SessionId, message: string): Promise<void> {
+    return this.onPi(id, (session) => this.pi.steerPending(session, message));
+  }
+
   removeTurn(id: SessionId, turn: TurnId, opts?: { dryRun?: boolean; restoreFiles?: boolean }): Promise<TurnId[]> {
     return this.onPi(id, (session) => this.pi.removeTurn(session, turn, opts));
   }
@@ -277,8 +286,8 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.setAgent(session, agent));
   }
 
-  moveSession(id: SessionId, workspace: string): Promise<SessionSummary> {
-    return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.moveSession(session, workspace)));
+  moveSession(id: SessionId, workspace: string, opts?: { readOnly?: boolean }): Promise<SessionSummary> {
+    return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.moveSession(session, workspace, opts)));
   }
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
@@ -367,15 +376,15 @@ async function loadDirectory(store: ThreadsStore): Promise<ThreadDirectory> {
     piSessionOfThread: new Map(movedThreads.map(([thread, moved]) => [thread, moved.piSession])),
     threadOfPiSession: new Map(movedThreads.map(([thread, moved]) => [moved.piSession, thread as SessionId])),
     movedTitles: new Map(movedThreads.map(([thread, moved]) => [thread, moved.title])),
-    frozenThreads: new Map(frozenIndex.threads.map((thread) => [thread.id, neverRunning(thread)])),
+    frozenThreads: new Map(frozenIndex.threads.map((thread) => [thread.id, frozenSummary(thread)])),
     frozenHarnesses: frozenIndex.harnesses,
     frozenFailure,
   };
 }
 
-/** A frozen thread runs no turn, whatever its stored status said when it was frozen. */
-function neverRunning(thread: SessionSummary): SessionSummary {
-  return thread.status === "running" ? { ...thread, status: "idle" } : thread;
+/** A frozen thread runs no turn, whatever its stored status said when it was frozen, and was never moved read-only. */
+function frozenSummary(thread: SessionSummary): SessionSummary {
+  return { ...thread, status: thread.status === "running" ? "idle" : thread.status, isReadOnly: false };
 }
 
 async function allSessions(listPage: (cursor?: Cursor) => Promise<Page<SessionSummary>>): Promise<SessionSummary[]> {
@@ -442,7 +451,20 @@ function threadEvent(directory: ThreadDirectory, event: EngineEvent): EngineEven
   }
 }
 
-async function* noEvents(): AsyncIterable<EngineEvent> {}
+/** A frozen thread's stream: silent and open until it is returned, since a session's stream ends only with its deletion. */
+function noEvents(): AsyncIterable<EngineEvent> {
+  const ended = Promise.withResolvers<IteratorResult<EngineEvent>>();
+  return {
+    [Symbol.asyncIterator]: () => ({
+      next: () => ended.promise,
+      async return() {
+        const end = { value: undefined, done: true } as const;
+        ended.resolve(end);
+        return end;
+      },
+    }),
+  };
+}
 
 /**
  * Events of a stream `open` picks once iterated, each passed through `toThread`. `return` reaches the opened stream at

@@ -2,11 +2,14 @@
 
 Commented starting point for a repository's factory.yaml: its checks, hooks and factory settings.
 
-It is the basis of every drafted `factory.yaml` and explains the keys to the person filling it in. Its comments also state what a gate command can rely on: its environment variables, exit codes and slots.
+It is the basis of every drafted `factory.yaml` and explains the keys to the person filling it in. Its comments also state what a gate command can rely on (its environment variables, exit codes and booked cores) and which agents get a folder prepared by the hooks.
+
+Consumes:
+- The default sizes of the pi-slots and the reading folders and the order of the core budget, which src/pool owns and the comments restate: a change there makes them wrong
 
 Provides:
 - The gate contract for repository authors: exit 0 passes, 75 means a broken environment, anything else fails, with a short summary on stdout
-- The meaning of `FACTORY_BASE`, `FACTORY_CHANGED` and `FACTORY_OWN_TESTS`, and the optional `factory-tests:` selection line
+- The meaning of `FACTORY_TEST_JOBS`, `FACTORY_BASE`, `FACTORY_CHANGED` and `FACTORY_OWN_TESTS`, and the optional `factory-tests:` selection line
 - Sample `task_gates` that run only the tests a change reaches
 
 Invariants:
@@ -14,7 +17,7 @@ Invariants:
 - Every key shown must be one the configuration parser knows, which refuses unknown keys
 
 Facts:
-- The comments restate the default slot counts, which src/pool owns; the pi-slot figure for 48 GB and more (20) differs from the code's 30
+- Roles that only read work in bare folders where `after_create` does not run
 - `changelog` is switched on here although a missing key means off, so drafted repositories get landings written to CHANGELOG.md
 - Settings count only as committed on the default branch's tip
 - Reduced test runs apply only at a task's gates; what a wave or plan lands always runs the whole suite

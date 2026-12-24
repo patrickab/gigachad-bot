@@ -17,6 +17,7 @@ State:
 - The rendered formulas, recomputed on every text, selection or syntax tree change
 
 Facts:
+- The two rules differ: here only a digit after a dollar stops it from closing, the message renderer also refuses a letter or `_`, so `"$HOME" "$PATH_X"` style text can render as a formula in the draft and stay text in the sent message
 - Invalid formulas render as KaTeX's error output instead of throwing
 - An empty display formula and an escaped dollar stay plain text
 

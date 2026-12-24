@@ -6,7 +6,7 @@ import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
 import { startPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, registeredRepo, runnerHolding, spec, startWave, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import type { BrainstormGraph, FactoryTree } from "../answers.ts";
+import type { BrainstormAnswer, BrainstormGraph, FactoryTree } from "../answers.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
 
@@ -174,5 +174,45 @@ describe("waves", () => {
     const { graph } = (await callAction("brainstorm.get", { repo: brainstormRepo })) as { graph: Graph };
     const statusOf = (nodeId: string) => graph.nodes.find((node) => node.id === nodeId)!.status;
     expect([statusOf(abandoned), statusOf(partlyMerged)]).toEqual(["cancelled", "building"]);
+  });
+
+  test("`work` holds a plan waiting for a building one, and that plan's waves and tasks", async () => {
+    mkdirSync(join(caseDir, "stores"));
+    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
+    const repo = await registeredRepo();
+    const { plan: store } = await startPlanStore(repo);
+    const { plan: plans, specification: specifications } = (await openBrainstorm(repo)).logs;
+    const building = await plans.add({ plan_name: "first", approved: "yes" }, "user");
+    await plans.edit(building.id, { factory_plans: [store] }, "factory", building.seq);
+    const specification = await specifications.add({ plan_name: "first", title: "feat: first" }, "user");
+    const waiting = await plans.add({ plan_name: "second", approved: "yes", after: [`${building.id}: it draws the first`] }, "user");
+    const declare = async (tag: string, createdAt: string, after: string[]) => {
+      const id = crypto.randomUUID();
+      await createWave({ id, repo, tag, plan: store, specifications: [specification.id], title: "feat: work", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt, overrides: {}, after });
+      return id;
+    };
+    const firstWave = await declare("work/w1", "2026-01-01T00:00:00.000Z", []);
+    const secondWave = await declare("work/w2", "2026-01-01T00:00:01.000Z", [firstWave]);
+    const done = { ...fakeRecord(taskId(1), repo), wave: firstWave, plan: store };
+    const pendingId = taskId(2);
+    await writeTask(done);
+    writeSession(done, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:06.000Z", data: { state: "done", round: 1, reason: "test" } }]);
+    await appendWaveEvent(firstWave, { kind: "tasks", tasks: [{ ...spec("a"), id: done.id }, { ...spec("b", ["a"]), id: pendingId }] });
+    await appendWaveEvent(firstWave, { kind: "task", key: "a", taskId: done.id, sessionId: done.sessionId });
+    // Blocked, so no runner is needed for a settled state.
+    await appendWaveEvent(firstWave, { kind: "stage", stage: "blocked", reason: "infra", detail: "the disk is full" });
+
+    const read = async () => ((await callAction("brainstorm.get", { repo })) as BrainstormAnswer).work;
+    const work = await read();
+    const node = { why: null, progress: null, parent: null, after: [], actions: [] };
+    expect(work.nodes).toEqual([
+      { ...node, kind: "plan", id: building.id, title: "first", state: "running", progress: { done: 0, total: 1 } },
+      { ...node, kind: "plan", id: waiting.id, title: "second", state: "waiting", why: expect.stringContaining(building.id), after: [{ id: building.id, reason: "it draws the first", fulfilled: false }], actions: ["withdraw", "edit_links"] },
+      { ...node, kind: "wave", id: firstWave, title: "work/w1: feat: work", state: "stuck", why: expect.stringContaining("the disk is full"), progress: { done: 1, total: 2 }, parent: building.id },
+      { ...node, kind: "wave", id: secondWave, title: "work/w2: feat: work", state: "stuck", why: expect.stringContaining("work/w1"), parent: building.id, after: [{ id: firstWave, reason: null, fulfilled: false }] },
+      { ...node, kind: "task", id: done.id, title: "feat: Task a", state: "done", parent: firstWave },
+      { ...node, kind: "task", id: pendingId, title: "feat: Task b", state: "waiting", parent: firstWave, after: [{ id: done.id, reason: null, fulfilled: true }] },
+    ]);
+    expect(await read()).toEqual(work);
   });
 });

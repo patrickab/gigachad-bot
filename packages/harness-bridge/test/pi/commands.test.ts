@@ -10,12 +10,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { EngineError, type AgentDefinition, type Engine, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
+import {
+  EngineError,
+  type AgentDefinition,
+  type Engine,
+  type EngineEvent,
+  type HarnessId,
+  type ModelId,
+  type SessionId,
+} from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
-import { INJECT_COMMAND, TURN_MARKER_COMMAND } from "../../src/pi/piExtension";
-import { busyUntilAborted, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiNativeCommand } from "../support/fakePi";
+import registerHarnessBridge, { INJECT_COMMAND, TURN_MARKER_COMMAND, TURN_REFUSED_COMMAND } from "../../src/pi/piExtension";
+import { busyUntilAborted, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply, streamedText } from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -27,10 +35,25 @@ const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 /** The test extension's command: it records its arguments as a `custom` entry of `RECORD_TYPE`. */
 const RECORD_COMMAND = "record-args";
 const RECORD_TYPE = "commands-test.ran";
+/** The test extension's command that starts a run with its arguments as a message of the extension. */
+const SELF_START_COMMAND = "self-start";
+/** The test extension's command that answers only once the running turn settled, as one calling `waitForIdle` does. */
+const UNTIL_SETTLED_COMMAND = "until-settled";
 const TEST_EXTENSION = `export default function (pi) {
+  pi.registerCommand(${JSON.stringify(UNTIL_SETTLED_COMMAND)}, {
+    description: "Waits for the running turn",
+    handler: (args) => new Promise((resolve) => pi.on("agent_settled", () => {
+      pi.appendEntry(${JSON.stringify(RECORD_TYPE)}, { args });
+      resolve();
+    })),
+  });
   pi.registerCommand(${JSON.stringify(RECORD_COMMAND)}, {
     description: "Records its arguments",
     handler: (args) => pi.appendEntry(${JSON.stringify(RECORD_TYPE)}, { args }),
+  });
+  pi.registerCommand(${JSON.stringify(SELF_START_COMMAND)}, {
+    description: "Starts a run",
+    handler: (args) => pi.sendMessage({ customType: "commands-test.notice", content: args, display: false }, { triggerTurn: true }),
   });
 }
 `;
@@ -224,6 +247,83 @@ test(
   TURN_TIMEOUT_MS,
 );
 
+test(
+  "a run an extension starts on an idle session is a turn: it shows running, ends once and leaves the session free",
+  async () => {
+    const session = await newSession();
+    const events = engine.events({ session })[Symbol.asyncIterator]();
+    try {
+      await engine.runCommand(session, { name: SELF_START_COMMAND, args: reply("started by the extension") });
+      const streamed = await collectTurn(events);
+
+      const started = streamed.find((event) => event.type === "turn.started")!;
+      const ended = streamed.at(-1)!;
+      expect(ended).toMatchObject({ type: "turn.ended", turn: started.turn, result: { status: "completed" } });
+      const { items } = await engine.transcript(session);
+      expect(items.find((item) => item.type === "assistant")).toMatchObject({ text: "started by the extension", turn: started.turn });
+
+      const next = await engine.send(session, { message: [{ type: "text", text: reply("the user's turn") }] });
+      expect(next).not.toBe(started.turn);
+      expect((await engine.awaitTurn(next)).status).toBe("completed");
+    } finally {
+      await events.return?.();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "interrupt stops a run an extension started",
+  async () => {
+    const session = await newSession();
+    const events = engine.events({ session })[Symbol.asyncIterator]();
+    try {
+      await engine.runCommand(session, { name: SELF_START_COMMAND, args: busyUntilAborted() });
+      await collectUntil(events, (event) => event.type === "turn.started");
+      expect((await engine.getSession(session)).status).toBe("running");
+
+      await engine.interrupt(session);
+
+      expect((await collectTurn(events)).at(-1)).toMatchObject({ type: "turn.ended", result: { status: "interrupted" } });
+      expect((await engine.getSession(session)).status).toBe("idle");
+    } finally {
+      await events.return?.();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a steered command that waits for the turn does not hold the turn",
+  async () => {
+    const session = await newSession();
+    const slowText = fakePiPrompt(streamedText(["a slow", " reply", " to steer"], { pauseMs: 200 }));
+    const turn = await engine.send(session, { message: [{ type: "text", text: slowText }] });
+    await engine.send(session, { message: [{ type: "text", text: `/${UNTIL_SETTLED_COMMAND} waited` }], delivery: "steer" });
+    expect((await engine.awaitTurn(turn)).status).toBe("completed");
+    expect(await readFile(await sessionFileOf(session), "utf8")).toContain('"args":"waited"');
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test("a run Pi starts by itself gets its marker again after a turn whose message Pi refused", () => {
+  const commands = new Map<string, (args: string, context: { isIdle(): boolean }) => unknown>();
+  const handlers = new Map<string, () => unknown>();
+  const markers: unknown[] = [];
+  registerHarnessBridge({
+    registerCommand: (name: string, command: { handler: never }) => commands.set(name, command.handler),
+    on: (event: string, handler: never) => handlers.set(event, handler),
+    appendEntry: (_type: string, data: unknown) => markers.push(data),
+  } as never);
+  const idle = { isIdle: () => true };
+
+  commands.get(TURN_MARKER_COMMAND)!("refused", idle);
+  commands.get(TURN_REFUSED_COMMAND)!("", idle);
+  handlers.get("agent_start")!();
+
+  expect(markers).toEqual([{ turn: "refused" }, { turn: expect.any(String) }]);
+});
+
 test("after stopService no process of the test is left", async () => {
   await stopService(stateDir);
   const { stdout } = await execFileAsync("pgrep", ["-f", root]).catch((error: { code?: number }) => {
@@ -232,3 +332,18 @@ test("after stopService no process of the test is left", async () => {
   });
   expect(stdout.split("\n").filter((line) => line !== "")).toEqual([]);
 });
+
+function collectTurn(events: AsyncIterator<EngineEvent>): Promise<EngineEvent[]> {
+  return collectUntil(events, (event) => event.type === "turn.ended");
+}
+
+/** Reads `events` until `isLast` holds for one, which is included. */
+async function collectUntil(events: AsyncIterator<EngineEvent>, isLast: (event: EngineEvent) => boolean): Promise<EngineEvent[]> {
+  const collected: EngineEvent[] = [];
+  while (true) {
+    const { done, value } = await events.next();
+    if (done) throw new Error(`The events ended before the last one expected: ${JSON.stringify(collected)}`);
+    collected.push(value);
+    if (isLast(value)) return collected;
+  }
+}

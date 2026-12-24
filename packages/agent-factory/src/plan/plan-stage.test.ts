@@ -100,6 +100,17 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     expect((await readPlanState(store))!.landed).toEqual(landed);
   });
 
+  test("landing the last dependency declares the waiting plan's wave with no session involved", async () => {
+    const { repo, waveId } = await endedPlanWithoutMinors("starts-waiting");
+    const { logs } = await openBrainstorm(repo);
+    const [dependency] = await logs.plan.state();
+    await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [] }, "user");
+    await logs.plan.add({ plan_name: "next", approved: "yes", after: [dependency.id] }, "user");
+    await land(waveId);
+    const waves = await listWaves({ plan: `${basename(repo)}/next` });
+    expect(waves.map((wave) => wave.declaration.origin)).toEqual([null]);
+  });
+
   test("a failed landing is recorded and tried again only after a wave of the plan ends", async () => {
     const { store, waveId } = await endedPlanWithoutMinors("fails");
     const dirt = join((await readPlanState(store))!.worktree, "dirt.txt");
@@ -139,10 +150,8 @@ describe("landFinishedPlan and the plan's minor findings", () => {
   test("a store with a specification still without a wave lands once every specification of its repository has a merged wave", async () => {
     const { repo, store, waveId } = await endedPlanWithoutMinors("unserved");
     const brainstorm = await openBrainstorm(repo);
-    const { id: unserved } = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
-    // Unapproved, so the approval declares no wave for the new specification and it stays without one.
-    const [record] = await brainstorm.logs.plan.state();
-    await brainstorm.logs.plan.edit(record.id, { approved: "no" }, "user", record.seq, "hold the plan");
+    // The title is no conventional commit title: the approval is refused, declares no wave and the specification stays without one.
+    const { id: unserved } = await brainstorm.logs.specification.add({ plan_name: "p", title: "not conventional", today: [], requirements: ["REQ b"], constraints: [] }, "user");
     await land(waveId);
     const open = (await readPlanState(store))!;
     expect([open.landed, open.landingFailure]).toEqual([null, null]);

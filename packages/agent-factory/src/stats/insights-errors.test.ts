@@ -20,7 +20,7 @@ function event(kind: ProviderEventKind, at: string, provider: string | null): Pr
 
 function facts(coveredWaves: string[]): RunFacts {
   const providerEvents = [event("stop_reason", INCIDENT_AT, "anthropic"), event("rate_limit", INCIDENT_AT, "anthropic"), event("retry", INCIDENT_AT, "anthropic"), event("slow_response", SLOW_AT, null)];
-  return { coveredWaves, launches: [], spans: [], gates: [], providerEvents, specInputs: [], merges: [], waves: [], contextChanges: [] };
+  return { coveredWaves, launches: [], spans: [], gates: [], providerEvents, specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
 }
 
 function failure(tool: string, role: string, error = "failed"): ToolFailure {

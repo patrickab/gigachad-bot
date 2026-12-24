@@ -7,6 +7,9 @@
 // - Every record without a matching response id is an event, handed to the listeners in stdout order
 // - The process runs in its own process group: `close` ends stdin (Pi's orderly shutdown), then after a grace period
 //   SIGTERM and SIGKILL to the whole group, so tools Pi started go with it
+// - A read-only session's process is bwrap with Pi as its child in the same group (`launch.ts`): it exits with Pi. One
+//   killed by a signal leaves its Pi running, writing a session the service holds for closed, so the rest of the group
+//   is killed then
 // - `exited` resolves once the process exited and every record it wrote was handed on: the child's `exit` can come
 //   before its stdout is read to the end, so stdout's close is awaited, at most `STDOUT_DRAIN_MS`, since a grandchild
 //   that inherited stdout may keep it open for good. Open requests are rejected only then, so a response already
@@ -62,8 +65,9 @@ export class PiProcess {
         this.finish();
         resolve(null);
       });
-      this.child.once("exit", async (code) => {
+      this.child.once("exit", async (code, signal) => {
         this.hasExited = true;
+        if (signal !== null) this.signalGroup("SIGKILL");
         await Promise.race([stdoutClosed, Bun.sleep(STDOUT_DRAIN_MS)]);
         stdout.destroy();
         this.finish();

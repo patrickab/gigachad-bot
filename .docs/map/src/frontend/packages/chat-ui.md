@@ -34,6 +34,7 @@ Chats, agent threads, the editor and the factory views all show model output and
 - [`src/frontend/features/factory/`](../features/factory.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
+- [`src/frontend/lib/`](../lib.md)
 
 ## Interfaces
 

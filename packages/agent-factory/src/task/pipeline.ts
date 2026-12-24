@@ -172,7 +172,7 @@ export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promis
     if (conflicts) return problem("conflict", conflictFeedback(round, task.mainBranch, conflicts, true));
     const roundGates = task.settings.lane === "fast" ? [] : config.gates;
     if (roundGates.length > 0) steps.status(`round ${round}: gates`);
-    // The round's gates are all of `config.gates`: every step takes the gates queue.
+    // The round's gates are all of `config.gates`: every step books its cores as a check.
     const { wave, plan, task: taskKey } = await steps.scope();
     const recordAs: GateRecord = { kind: "task", wave, plan, task: taskKey };
     const gateRun = await runGates(roundGates, { ...steps.checkout, recordAs, gatesQueue: roundGates, stop: steps.cancelled });

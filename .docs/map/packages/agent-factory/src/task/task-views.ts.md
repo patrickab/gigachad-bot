@@ -5,7 +5,8 @@ Builds the view of a task that clients see: state, usage, timeline and the actio
 Listings, dashboards and agents ask what a task is doing. The answer is read from the task's session log, its live runners and its scouts (read-only helper agents), and includes which actions the factory would accept. The same check that lists an action also refuses it when someone tries it.
 
 Consumes:
-- The task's session log, transcripts of engine threads, scout records and the slot queues
+- The task's session log, transcripts of engine threads and scout records
+- The core budget and the pi-slot queue, for what the task's runner waits for
 - What the caller read of the task's wave: stage, whether it is final and its review usage
 
 Provides:
@@ -47,8 +48,8 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/pool/test-slots.ts`](../pool/test-slots.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](gates.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)

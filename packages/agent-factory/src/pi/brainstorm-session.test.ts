@@ -4,10 +4,11 @@
  * without session, adopted by a session's edit when older than the field (`plan/brainstorm.ts`, `plan/plan-approval.ts`).
  */
 import { beforeEach, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { brainstormDiffMessage } from "./brainstorm-session.ts";
+import { git } from "../task/core-test-kit.ts";
+import { brainstormDiffMessage, supervisorBrainstormTool } from "./brainstorm-session.ts";
 import { markBrainstormSession, openBrainstorm, sessionsOf, type Brainstorm } from "../plan/brainstorm.ts";
 import { performUserCall } from "../plan/plan-approval.ts";
 import type { BrainstormRecordName } from "../answers.ts";
@@ -127,6 +128,18 @@ test("the factory's writes are counted for the session's own plans only", async 
   const diffOfA = await turnDiff(SESSION_A);
   expect(diffOfA).toContain("plan-of-a: point 1");
   expect(diffOfA).not.toContain("plan-of-b");
+});
+
+test("the tool's approval of a plan behind another one names the plan it waits for", async () => {
+  git(repo, "init", "--quiet", "-b", "main");
+  writeFileSync(join(repo, "factory.yaml"), "gates: []\n");
+  git(repo, "add", "-A");
+  git(repo, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "init");
+  const awaited = await sessionA.logs.plan.add({ plan_name: "awaited", approved: "no" }, "supervisor");
+  await sessionA.logs.specification.add({ plan_name: "behind", title: "feat: s" }, "supervisor");
+  const data = { plan_name: "behind", approved: "yes", after: [awaited.id] };
+  const answer = await supervisorBrainstormTool(sessionA, SESSION_A).execute("call", { record: "plan", op: "add", data });
+  expect(answer.content.at(-1)!.text).toContain(awaited.id);
 });
 
 test("the tool's explicit list shows every record, other sessions' and ownerless ones too", async () => {

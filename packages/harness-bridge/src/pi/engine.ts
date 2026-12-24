@@ -73,7 +73,7 @@ import { PI_BARE_CAPABILITIES, type WireHarness } from "./service/sessionMethods
 import type { CreateSessionInput, ListOptions } from "./service/sessions";
 import { MOVE_SESSION_METHODS, type MoveSessionInput } from "./service/moveSession";
 import { SET_AGENT_METHODS } from "./service/setAgent";
-import { TURN_CONTROL_METHODS, type SendInput as WireSendInput } from "./service/turnControl";
+import { TURN_CONTROL_METHODS, type PendingInput, type SendInput as WireSendInput } from "./service/turnControl";
 import { USAGE_METER_METHODS, type UsageInput } from "./service/usageMeters";
 
 type SendInput = {
@@ -231,6 +231,16 @@ export class PiEngine implements Engine {
     return this.connection.call<PendingMessage[]>(TURN_CONTROL_METHODS.pendingMessages, { id });
   }
 
+  takeBackPending(id: SessionId, message: string): Promise<UserContent[]> {
+    const input: PendingInput = { id, message };
+    return this.connection.call<UserContent[]>(TURN_CONTROL_METHODS.takeBackPending, input);
+  }
+
+  steerPending(id: SessionId, message: string): Promise<void> {
+    const input: PendingInput = { id, message };
+    return this.connection.call<void>(TURN_CONTROL_METHODS.steerPending, input);
+  }
+
   removeTurn(
     id: SessionId,
     turn: TurnId,
@@ -248,9 +258,10 @@ export class PiEngine implements Engine {
     return this.connection.call<void>(SET_AGENT_METHODS.setAgent, { id, agent });
   }
 
-  moveSession(id: SessionId, workspace: string): Promise<SessionSummary> {
+  moveSession(id: SessionId, workspace: string, opts: { readOnly?: boolean } = {}): Promise<SessionSummary> {
     const input: MoveSessionInput = { id, workspace };
-    return this.connection.call<SessionSummary>(MOVE_SESSION_METHODS.moveSession, input);
+    const method = opts.readOnly === true ? MOVE_SESSION_METHODS.moveSessionReadOnly : MOVE_SESSION_METHODS.moveSession;
+    return this.connection.call<SessionSummary>(method, input);
   }
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {

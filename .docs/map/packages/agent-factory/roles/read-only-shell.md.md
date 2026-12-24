@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - The statement that writing commands are refused before they run, with examples of what counts as writing
+- How to run a command that needs installed dependencies: `factory borrow`, since these agents' folders hold none
 
 Facts:
 - This text only informs the agent: the refusal itself is done elsewhere, so editing the fragment changes no permission

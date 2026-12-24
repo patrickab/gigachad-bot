@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { ORCHESTRATION_DONE_TOOL, ORCHESTRATOR_TURN_LOCK, orchestrationClosing, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
 import { caseDir, caseTests, commitSettings, fakePiEngine, git, makeRepo, noted, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
-import { lookPiSlots } from "../pool/pi-slots.ts";
+import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { lockFile, lockHeld } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -287,7 +287,7 @@ test("a wave's orchestrating turn does not wait for another wave's running turn"
 }, 30_000);
 /** The system prompt file of the orchestrator of wave `id`. */
 const systemPromptFile = (id: string): string => join(orchestratorHome(id).dir, "system-prompt.md");
-test("two waves of one repository from the same base run in its pi-slot with byte-identical system prompt files", async () => {
+test("two waves of one repository from the same base run in its reading folder with byte-identical system prompt files", async () => {
   const first = await orchestrateableWave("GOAL", []);
   const { fold } = await readWave(first.id);
   const secondId = crypto.randomUUID();
@@ -299,7 +299,7 @@ test("two waves of one repository from the same base run in its pi-slot with byt
     const { dir } = orchestratorHome(id);
     const session = readdirSync(dir).find((name) => name.endsWith(".jsonl")) as string;
     const header = JSON.parse(readFileSync(join(dir, session), "utf8").split("\n")[0]);
-    expect((await lookPiSlots()).slots.map((entry) => entry.slot.dir)).toEqual([readlinkSync(header.cwd)]);
+    expect((await lookReadingFolders()).slots.map((entry) => entry.slot.dir)).toEqual([readlinkSync(header.cwd)]);
     expect(files.at(-1)?.startsWith(dir)).toBe(true);
   }
   expect(readFileSync(files[0], "utf8")).toContain("## The map's index");
@@ -319,6 +319,12 @@ test("the brief puts the parts shared by the plan's waves first and the wave's o
   expect(sharedOrder.every((position, index) => position >= 0 && (index === 0 || position > sharedOrder[index - 1]))).toBe(true);
   for (const text of ["plan/w2", repo, "The wave serves the specifications"]) expect(shared).not.toContain(text);
   for (const text of ["OWN-GOAL", "The wave serves the specifications: g1", "## What runs now", "## The plan's scouts", "The wave's own contract"]) expect(brief.indexOf(text)).toBeGreaterThan(waveStart);
+}, 30_000);
+test("the brief's free pi-slots count no slot for the orchestrator's own turn", async () => {
+  process.env.FACTORY_PI_SLOTS = "3";
+  const { id, repo } = await orchestrateableWave("GOAL", []);
+  await orchestrate(id, repo);
+  expect(briefOf(id)).toContain("Free pi-slots: 3 of 3.\n");
 }, 30_000);
 test("the changelog turn answers the orchestrator's text as the entry", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);

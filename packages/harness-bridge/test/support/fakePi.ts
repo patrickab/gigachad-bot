@@ -218,7 +218,16 @@ export type FakePiUsage = {
 
 /** One tool call, played as the agent's own call or as a call a codemode script makes. */
 type ToolStep =
-  | { kind: "tool"; name: string; input: Record<string, unknown>; output: string; isError?: boolean }
+  | {
+      kind: "tool";
+      name: string;
+      input: Record<string, unknown>;
+      output: string;
+      isError?: boolean;
+      details?: PiRecord;
+      inputPauseMs?: number;
+      partialOutputs?: string[];
+    }
   | { kind: "writeFile"; path: string; content: string }
   | { kind: "readFile"; path: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } };
@@ -293,12 +302,19 @@ export function reasoning(text: string): string {
   return directive({ kind: "reasoning", text });
 }
 
-/** A tool call with its result; `isError` makes Pi report the execution as failed. */
+/**
+ * A tool call with its result; `isError` makes Pi report the execution as failed, `details` is the result's own data.
+ * With `inputPauseMs` the arguments stream in two halves, that long apart; `partialOutputs` are what the running tool
+ * reports so far, one every `PARTIAL_OUTPUT_PAUSE_MS`.
+ */
 export function toolCall(call: {
   name: string;
   input: Record<string, unknown>;
   output: string;
   isError?: boolean;
+  details?: PiRecord;
+  inputPauseMs?: number;
+  partialOutputs?: string[];
 }): string {
   return directive({ kind: "tool", ...call, isError: call.isError ?? false });
 }
@@ -416,6 +432,10 @@ export function revealSteer(options: { unreadMs?: number } = {}): string {
 
 /** How long `holdSteer` leaves its steer unread: long enough for a test to see it pending. */
 export const STEER_UNREAD_MS = 3_000;
+/** How long a step of the agent lasts while `revealSteer` waits for a steer. */
+const STEP_MS = 50;
+/** Longer than the engine's interval between two outputs of one call, so each is announced. */
+const PARTIAL_OUTPUT_PAUSE_MS = 400;
 
 /** Its first assistant message: once it shows, the turn runs at the harness and a steer reaches it. */
 const HOLD_STEER_READY_TEXT = "waiting for a steer";
@@ -723,13 +743,21 @@ type TurnSetup = {
 };
 
 /** A tool call ready to play: the tool's name and arguments as Pi shows them, and what running it answers. */
-type ToolInvocation = { toolName: string; args: Record<string, unknown>; run: () => Promise<McpToolResult> };
+type ToolInvocation = {
+  toolName: string;
+  args: Record<string, unknown>;
+  run: () => Promise<McpToolResult>;
+  details?: PiRecord;
+  inputPauseMs?: number;
+  partialOutputs?: string[];
+};
 
 function toolInvocationOf(step: ToolStep, launchArguments: string[]): ToolInvocation {
   switch (step.kind) {
     case "tool": {
       const result = { text: step.output, isError: step.isError ?? false };
-      return { toolName: step.name, args: step.input, run: async () => result };
+      const { details, inputPauseMs, partialOutputs } = step;
+      return { toolName: step.name, args: step.input, run: async () => result, details, inputPauseMs, partialOutputs };
     }
     case "writeFile": {
       const args = { path: step.path, content: step.content };
@@ -1016,11 +1044,16 @@ abstract class TurnPlayer {
   }
 
   /** As Pi: the assistant message ends on the tool call, the tool runs, its result is a message of its own. */
-  private async executeTool({ toolName, args, run }: ToolInvocation): Promise<void> {
-    const toolCallId = await this.startToolCall(toolName, args);
+  private async executeTool({ toolName, args, run, details, inputPauseMs, partialOutputs = [] }: ToolInvocation): Promise<void> {
+    const toolCallId = await this.startToolCall(toolName, args, inputPauseMs);
     const blockReason = await this.toolCallBlockReason({ toolCallId, toolName, input: args });
+    for (const text of partialOutputs) {
+      const partialResult = { content: [{ type: "text", text }] };
+      this.emit({ type: "tool_execution_update", toolCallId, toolName, args, partialResult });
+      await pause(PARTIAL_OUTPUT_PAUSE_MS, this.signal);
+    }
     const outcome = blockReason === undefined ? await run() : { text: blockReason, isError: true };
-    await this.endToolCall(toolCallId, toolName, outcome);
+    await this.endToolCall(toolCallId, toolName, outcome, details && { result: { details }, message: { details } });
   }
 
   /**
@@ -1107,14 +1140,20 @@ abstract class TurnPlayer {
   }
 
   /** The assistant message ends on a tool call, which starts executing; answers the call's id. */
-  private async startToolCall(toolName: string, args: Record<string, unknown>): Promise<string> {
+  private async startToolCall(toolName: string, args: Record<string, unknown>, inputPauseMs = 0): Promise<string> {
     // Unique as Pi's are: the Pi engine keys its tool items by this id across all threads.
     const toolCallId = `fake-tool-call-${crypto.randomUUID()}`;
     this.toolCallIds.push(toolCallId);
     const contentIndex = this.openMessage().length;
     const toolCall = { type: "toolCall", id: toolCallId, name: toolName, arguments: args };
     this.emitDelta({ type: "toolcall_start", contentIndex, id: toolCallId, toolName });
-    this.emitDelta({ type: "toolcall_delta", contentIndex, delta: JSON.stringify(args) });
+    const input = JSON.stringify(args);
+    const firstLength = inputPauseMs > 0 ? Math.ceil(input.length / 2) : input.length;
+    this.emitDelta({ type: "toolcall_delta", contentIndex, delta: input.slice(0, firstLength) });
+    if (inputPauseMs > 0) {
+      await pause(inputPauseMs, this.signal);
+      this.emitDelta({ type: "toolcall_delta", contentIndex, delta: input.slice(firstLength) });
+    }
     this.emitDelta({ type: "toolcall_end", contentIndex, toolCall });
     this.openMessage().push(toolCall);
     await this.endMessage({ stopReason: "toolUse" });
@@ -1511,15 +1550,14 @@ type QueueBehavior = "steer" | "followUp";
 class MessageQueues {
   private readonly steering: QueuedMessage[] = [];
   private readonly followUp: QueuedMessage[] = [];
-  private onSteer: (() => void) | null = null;
 
   queue(behavior: QueueBehavior, queued: QueuedMessage): void {
     (behavior === "steer" ? this.steering : this.followUp).push(queued);
     if (queued.isUserInput) this.emitUpdate();
-    if (behavior !== "steer") return;
-    const onSteer = this.onSteer;
-    this.onSteer = null;
-    onSteer?.();
+  }
+
+  get hasSteer(): boolean {
+    return this.steering.length > 0;
   }
 
   get pendingCount(): number {
@@ -1551,18 +1589,6 @@ class MessageQueues {
     return this.take(this.steering) ?? this.take(this.followUp);
   }
 
-  /** Resolves once a steer is queued (`true`), or `false` when `signal` aborts first. */
-  steerArrival(signal: AbortSignal): Promise<boolean> {
-    if (this.steering.length > 0) return Promise.resolve(true);
-    return new Promise((resolveArrival) => {
-      this.onSteer = () => resolveArrival(true);
-      void untilAborted(signal).then(() => {
-        this.onSteer = null;
-        resolveArrival(false);
-      });
-    });
-  }
-
   private take(queue: QueuedMessage[]): QueuedMessage | undefined {
     const queued = queue.shift();
     if (queued?.isUserInput) this.emitUpdate();
@@ -1583,6 +1609,10 @@ type NativeTurnHost = {
   conversationLength(): number;
   /** Runs the `message_end` handlers, emits the message's end and appends its entry. */
   finishMessage(message: PiRecord): Promise<void>;
+  /** Runs the `agent_start` handlers, which Pi awaits before the run's first message. */
+  beginRun(): Promise<void>;
+  /** Runs the `turn_end` handlers, which Pi awaits right before it reads steers. */
+  endStep(message: PiRecord | null): Promise<void>;
   /** Runs the `context` handlers, as Pi does before a model call. */
   requestModel(): Promise<void>;
   settle(isAborted: boolean, settledHeldBy: string | undefined): Promise<void>;
@@ -1601,6 +1631,7 @@ class NativeTurnPlayer extends TurnPlayer {
   }
 
   async play(steps: FakePiStep[]): Promise<void> {
+    await this.host.beginRun();
     this.emit({ type: "agent_start" });
     for (const message of this.host.firstMessages) await this.readMessage(message);
     await this.host.requestModel();
@@ -1608,6 +1639,7 @@ class NativeTurnPlayer extends TurnPlayer {
     while (ending.kind === "completed") {
       await this.endMessage({ stopReason: "stop" });
       if (!this.isAnswered()) await this.answerNothing();
+      await this.host.endStep(this.lastFinishedMessage);
       // Pi calls the model again for every steer or follow-up still queued, one at a time.
       const queued = this.host.queues.takeNext();
       if (queued === undefined) return this.settle();
@@ -1632,8 +1664,12 @@ class NativeTurnPlayer extends TurnPlayer {
   }
 
   protected async readRevealedSteer(unreadMs: number): Promise<string | undefined> {
-    if (!(await this.host.queues.steerArrival(this.signal))) return undefined;
     if (unreadMs > 0) await pause(unreadMs, this.signal);
+    // Stands for an agent working on step by step: at each step's end it asks for steers.
+    while (!this.signal.aborted && !this.host.queues.hasSteer) {
+      await this.host.endStep(this.lastFinishedMessage);
+      if (!this.host.queues.hasSteer) await pause(STEP_MS, this.signal);
+    }
     if (this.signal.aborted) return undefined;
     await this.endMessage({ stopReason: "stop" });
     const queued = this.host.queues.takeSteer();
@@ -1644,6 +1680,7 @@ class NativeTurnPlayer extends TurnPlayer {
 
   /** Pi reads one steer after a tool's result, before the next model call. */
   protected async afterToolResult(): Promise<void> {
+    await this.host.endStep(this.lastFinishedMessage);
     const queued = this.host.queues.takeSteer();
     if (queued !== undefined) await this.readMessage(queued.message);
   }
@@ -2024,6 +2061,8 @@ class NativeFakePi {
       firstMessages: [...toolDeclarations, firstMessage, ...this.nextTurnMessages.splice(0)],
       conversationLength: () => this.session.messages().filter((message) => message.role !== "system").length,
       finishMessage: (message) => this.finishMessage(message),
+      beginRun: () => this.runHandlers("agent_start", { type: "agent_start" }),
+      endStep: (message) => this.runHandlers("turn_end", { type: "turn_end", message, toolResults: [] }),
       requestModel: () => this.runContextHandlers(),
       settle: (isAborted, settledHeldBy) => this.settle(run, isAborted, settledHeldBy),
       compact: (summary) => this.compact(summary),
@@ -2044,6 +2083,7 @@ class NativeFakePi {
     emitRecord({ type: "agent_end", messages: [], willRetry: false });
     for (const message of this.pendingCustomMessages.splice(0)) this.appendCustomMessage(message);
     if (this.run === run) this.run = null;
+    await this.runHandlers("agent_settled", { type: "agent_settled", aborted: isAborted });
     if (settledHeldBy !== undefined) await untilFileExists(settledHeldBy);
     emitRecord({ type: "agent_settled", aborted: isAborted });
   }

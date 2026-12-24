@@ -56,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:140-271` |
+| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:143-274` |
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:140-271` · constant · ×3 files · ×3 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:143-274` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const ToolCallRow

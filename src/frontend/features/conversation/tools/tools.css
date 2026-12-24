@@ -533,10 +533,13 @@
 }
 
 .pi-tool-call-live-tail {
+  margin: 0;
   padding: 0 0.5rem 0.25rem 1.75rem;
   overflow: hidden;
   color: var(--ink-subtle);
+  font-family: var(--pi-mono);
   font-size: 0.75rem;
+  line-height: 1.45;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre;
 }

@@ -1,24 +1,28 @@
 /**
- * The brainstorm answer of `waves.list` and `brainstorm.get` (`brainstormAnswer`): its logs and the relation graph
- * (`plan/brainstorm-graph.ts`) over its plans' waves, tasks and agents.
+ * The brainstorm answer of `waves.list` and `brainstorm.get` (`brainstormAnswer`): its logs, the relation graph
+ * (`plan/brainstorm-graph.ts`) over its plans' waves, tasks and agents, and the work graph (`plan/work-graph.ts`) over
+ * the same looks.
  * - Every wave of every plan store a plan record claims (`planNamesByStore`), whatever its age or stage
  * - A standalone task joins when it comes from a brainstorm record (`from`)
- * - A plan reads cancelled when every store has waves, all of them cancelled, and none landed
+ * - A plan's status in the relation graph is `planStatusOf`'s, its state in the work graph `planStandings`'
+ *   (`plan/plan-standing.ts`), both over the waves read once (`planStoreWaves`)
  * - Timeline facts come from records already kept: a wave's span from its look (`began`, `ended`), a task's from its
  *   view (`taskSpan`), an agent's last fact from the looks' `lastFacts`, merged tasks' commit titles from one git call per repository
  */
 import { ANSWER_VERSIONS, type BrainstormAnswer, type BrainstormLook } from "../answers.ts";
 import { commitTitlesIfPresent } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { brainstormGraph, type GraphAgentInput, type GraphPlanInput, type GraphTaskInput, type GraphWaveInput, type PlanStatus } from "../plan/brainstorm-graph.ts";
-import { isPlanLanded, planNamesByStore } from "../plan/plan-store.ts";
-import type { WaveFile } from "../wave/wave-record.ts";
+import { brainstormGraph, type GraphAgentInput, type GraphPlanInput, type GraphTaskInput, type GraphWaveInput } from "../plan/brainstorm-graph.ts";
+import { requireBrainstorm } from "../plan/brainstorm.ts";
+import { planStandings, planStatusOf, planStoreWaves } from "../plan/plan-standing.ts";
+import { planNamesByStore } from "../plan/plan-store.ts";
 import { servedSpecifications } from "./plan-answer.ts";
 import { planLook } from "../plan/plan-views.ts";
 import { taskLastFacts, taskLook, taskSpan, type TaskView } from "../task/task-views.ts";
 import { listTasks } from "../task/tasks.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { lookWave, taskWave } from "../wave/wave-views.ts";
+import { workGraph, type OtherWave, type WorkWaveInput } from "../plan/work-graph.ts";
 import { taskAgents } from "./tree-input.ts";
 
 /** The plan stores of each brainstorm plan name (`planNamesByStore`); a name without a store has none. */
@@ -26,17 +30,6 @@ function factoryStoresByPlanName(look: BrainstormLook, planNames: string[]): Map
   const stores = new Map(planNames.map((planName) => [planName, [] as string[]]));
   for (const [store, planName] of planNamesByStore(look.logs.plan.items)) stores.get(planName)?.push(store);
   return stores;
-}
-
-async function planStatusOf(stores: readonly string[], wavesOfStore: Map<string, WaveFile[]>): Promise<PlanStatus> {
-  if (stores.length === 0) return "planned";
-  const isStoreLanded = await Promise.all(stores.map(isPlanLanded));
-  if (isStoreLanded.every(Boolean)) return "landed";
-  const isStoreAbandoned = (store: string, index: number) => {
-    const waves = wavesOfStore.get(store)!;
-    return !isStoreLanded[index] && waves.length > 0 && waves.every((wave) => wave.fold.stage === "cancelled");
-  };
-  return stores.every(isStoreAbandoned) ? "cancelled" : "building";
 }
 
 type CommitTitles = Map<string, { hash: string; title: string }>;
@@ -63,9 +56,7 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   const planNames = [...new Set(planItems.map((item) => String(item.plan_name)))];
   const storesOf = factoryStoresByPlanName(look, planNames);
   const specificationsOf = (planName: string) => look.logs.specification.items.filter((item) => item.plan_name === planName);
-  // Every wave of every store, whatever its age or stage; looked at in parallel.
-  const allStores = [...storesOf.values()].flat();
-  const wavesOfStore = new Map(await Promise.all(allStores.map(async (store) => [store, await listWaves({ plan: store })] as const)));
+  const wavesOfStore = await planStoreWaves(look);
   const planWaveFiles = [...storesOf].flatMap(([planName, stores]) => stores.flatMap((store) => wavesOfStore.get(store)!.map((file) => ({ planName, file }))));
   const waveFiles = planWaveFiles.sort((a, b) => a.file.declaration.createdAt.localeCompare(b.file.declaration.createdAt));
   const openWaves = await listWaves();
@@ -78,7 +69,8 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
     const specifications = servedSpecifications(file.declaration.specifications, specificationsOf(planName));
     const span = began === null ? null : { start: began, end: ended };
     const wave = { id: view.id, tag: view.tag, title: view.title, planName, stage: view.stage, specifications, span };
-    return { wave, taskEntries, agents: waveAgents };
+    const work: WorkWaveInput = { ...view, isStarted: began !== null, tasks: taskEntries.map(({ task, started }) => ({ ...task, failure: started?.failure ?? null })) };
+    return { wave, taskEntries, agents: waveAgents, work };
   }));
   const agents = waveLooks.flatMap((waveLook) => waveLook.agents);
   const plans: GraphPlanInput[] = await Promise.all([...storesOf].map(async ([planName, stores]) => ({ planName, status: await planStatusOf(stores, wavesOfStore) })));
@@ -103,5 +95,9 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
       for (const run of plan.view.agents) agents.push({ run, lastFact: plan.lastFacts.get(run.id) ?? null, planName });
     }
   }
-  return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph: brainstormGraph({ logs: look.logs, plans, waves, tasks, agents }) };
+  const graph = brainstormGraph({ logs: look.logs, plans, waves, tasks, agents });
+  const standings = await planStandings(requireBrainstorm(look.repo), look, wavesOfStore);
+  const otherWaves = new Map<string, OtherWave>(openWaves.map(({ fold }) => [fold.id, fold]));
+  const work = workGraph({ logs: look.logs, standings, waves: waveLooks.map((waveLook) => waveLook.work), otherWaves });
+  return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }

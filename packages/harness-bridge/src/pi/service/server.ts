@@ -16,7 +16,7 @@
 import { chmodSync, mkdirSync, rmSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 
-import { EngineError, type SessionId } from "harness-bridge";
+import { EngineError, type LiveEvent, type SessionId } from "harness-bridge";
 
 import { EventLog, type LoggedEvent } from "./eventLog";
 import { servicePaths, type ServicePaths } from "./paths";
@@ -60,6 +60,10 @@ export type ServiceApi = ServiceSettings & {
   registerMethod<Input, Output>(name: string, handler: MethodHandler<Input, Output>): void;
   /** Stores `event` durably and delivers it to every subscriber of its scopes. */
   appendEvent(event: LoggedEvent): void;
+  /** Delivers the live value `event` to the session's subscribers, now and as they join; never stored. */
+  publishLive(session: SessionId, event: LiveEvent): void;
+  /** Ends every live value of the session. */
+  clearLive(session: SessionId): void;
   /**
    * Runs `write` holding the session's writer lock: the one way session code writes a session file. A session on disk
    * is first checked for a Pi outside the service holding it; a bare id (file not written yet) is not.
@@ -129,6 +133,8 @@ class PiService {
       ...settings,
       registerMethod: (name, handler) => this.registerMethod(name, handler as MethodHandler<unknown, unknown>),
       appendEvent: (event) => this.eventLog.append(event),
+      publishLive: (session, event) => this.eventLog.publish(session, event),
+      clearLive: (session) => this.eventLog.clearLive(session),
       withSessionWriter: (session, write) => this.writerLocks.withWriter(session, write),
       addBusyCheck: (isBusy) => this.busyChecks.push(isBusy),
       onStop: (cleanup) => this.stopCallbacks.push(cleanup),

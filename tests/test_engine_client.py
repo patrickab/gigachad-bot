@@ -93,6 +93,7 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
         "status": status,
         "archived": False,
         "pinned": True,
+        "isReadOnly": False,
         "parentThreadId": "thread-0",
         "harnessSessionId": "pi-session-1",
         "imported": None,
@@ -278,6 +279,19 @@ def _harness(capabilities: list[str]) -> dict:
     return {"id": "pi", "label": "Pi", "capabilities": capabilities, "models": []}
 
 
+@pytest.mark.parametrize("trailing_turn", ["crashed-turn", ""], ids=["of-an-older-turn", "raised-while-idle"])
+@pytest.mark.parametrize("trailing_type", ["notice", "status"])
+async def test_the_latest_turn_is_the_conversations_not_a_trailing_notices(monkeypatch, trailing_type, trailing_turn):
+    stored = [
+        {"id": "1", "type": "user", "turn": "crashed-turn"},
+        {"id": "2", "type": "user", "turn": "last-turn"},
+        {"id": "3", "type": trailing_type, "turn": trailing_turn},
+    ]
+    _fake(monkeypatch, {"transcript": {"items": stored, "nextCursor": None}})
+
+    assert await engine.latest_turn("thread-1") == "last-turn"
+
+
 async def test_items_reads_the_whole_transcript_in_one_call(monkeypatch):
     stored = [{"id": "1", "type": "user"}, {"id": "2", "type": "assistant"}]
     calls: list[list] = []
@@ -314,6 +328,19 @@ async def test_each_error_code_raises_its_exception(monkeypatch, code, exception
 
     if isinstance(raised.value, engine.EngineRejected):
         assert (raised.value.status, raised.value.code) == (status, code)
+
+
+async def test_a_read_only_move_needs_an_answer_that_says_so(monkeypatch, tmp_path):
+    fake = _fake(monkeypatch, {"moveSession": SESSION | {"status": "idle", "isReadOnly": True}})
+    moved = await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
+    fake.answers["moveSession"] = SESSION | {"status": "idle"}  # an engine that ignores the option
+    with pytest.raises(engine.EngineOutdated):
+        await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
+    await engine.move_thread(THREAD_ID, tmp_path)
+
+    assert moved.is_read_only
+    read_only_call = [THREAD_ID, str(tmp_path), {"readOnly": True}]
+    assert fake.args_of("moveSession") == [read_only_call, read_only_call, [THREAD_ID, str(tmp_path)]]
 
 
 async def test_an_engine_that_can_move_threads_passes_the_check(monkeypatch):
@@ -641,3 +668,13 @@ async def test_the_skill_library_is_read_from_genai_host_and_an_unknown_skill_is
     # Never asked for: as path segments they would reach another route
     assert await engine.skill(".") is None
     assert await engine.skill("..") is None
+
+
+async def test_a_message_taken_back_answers_its_text_and_images(monkeypatch):
+    parts = [{"type": "text", "text": "look"}, {"type": "image", "mimeType": "image/png", "data": "AQID"}]
+    fake = _fake(monkeypatch, {"takeBackPending": parts})
+
+    message = await engine.take_back_pending(THREAD_ID, "p1")
+
+    assert message == engine.TakenBackMessage(text="look", images=[engine.MessageImage(mime_type="image/png", data="AQID")])
+    assert fake.args_of("takeBackPending") == [[THREAD_ID, "p1"]]

@@ -40,6 +40,10 @@ Facts:
 
 ## Imported by
 
+- [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](../checks/check-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/checks/records.ts`](../checks/records.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/coupling.ts`](../explore/coupling.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
 - [`packages/memory-store/ts/repo_map/render/render.ts`](../render/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
@@ -48,13 +52,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRepository`](#interface-readRepository) | function | ×6 | ×10 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
-| [`readDirectories`](#interface-readDirectories) | function | ×3 | ×6 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
+| [`readRepository`](#interface-readRepository) | function | ×7 | ×11 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
+| [`readDirectories`](#interface-readDirectories) | function | ×6 | ×10 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
 | [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:27-32` |
 
 <a id="interface-readRepository"></a>
 
-**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×6 files · ×10 uses
+**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×7 files · ×11 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>
@@ -64,7 +68,7 @@ Every file of the module tree and every directory holding one, both sorted by pa
 
 <a id="interface-readDirectories"></a>
 
-**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` · function · ×3 files · ×6 uses
+**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` · function · ×6 files · ×10 uses
 
 ```ts
 export async function readDirectories(repositoryDir: string, options: NotesReadOptions = {}): Promise<DirectoriesRead>

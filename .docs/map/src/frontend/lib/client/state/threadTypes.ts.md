@@ -40,7 +40,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Transcript`](#interface-Transcript) | interface | ×9 | ×14 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
-| [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×18 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:27-48` |
+| [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×22 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:27-50` |
 | [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`CheckpointId`](../../domain/threads.ts.md#interface-CheckpointId) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`Dialog`](#interface-Dialog) | type | ×1 | ×1 | An open request for the user's answer: an extension dialog (select, confirm, input). | `src/frontend/lib/client/state/threadTypes.ts:15` |
@@ -49,8 +49,8 @@ Facts:
 | [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×22 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadSearchResult`](../../domain/threads.ts.md#interface-ThreadSearchResult) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`ThreadUsage`](../../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
-| [`TimedStatusText`](#interface-TimedStatusText) | interface | ×1 | ×2 |  | `src/frontend/lib/client/state/threadTypes.ts:50-53` |
-| [`ToolCallPair`](#interface-ToolCallPair) | interface | ×1 | ×3 |  | `src/frontend/lib/client/state/threadTypes.ts:55-61` |
+| [`TimedStatusText`](#interface-TimedStatusText) | interface | ×1 | ×2 |  | `src/frontend/lib/client/state/threadTypes.ts:52-55` |
+| [`ToolCallPair`](#interface-ToolCallPair) | interface | ×1 | ×3 |  | `src/frontend/lib/client/state/threadTypes.ts:57-65` |
 | [`Capability`](../../domain/threads.ts.md#interface-Capability) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`Checkpoint`](../../domain/threads.ts.md#interface-Checkpoint) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ContextBreakdown`](../../domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
@@ -67,7 +67,9 @@ Facts:
 | [`PendingMessage`](../../domain/threads.ts.md#interface-PendingMessage) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`SendMode`](../../domain/threads.ts.md#interface-SendMode) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`SkillSummary`](../../domain/threads.ts.md#interface-SkillSummary) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
+| [`TakenBackMessage`](../../domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThinkingLevel`](../../domain/threads.ts.md#interface-ThinkingLevel) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
+| [`ThreadActivity`](../../domain/threads.ts.md#interface-ThreadActivity) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadCommand`](../../domain/threads.ts.md#interface-ThreadCommand) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadContextFold`](../../domain/threads.ts.md#interface-ThreadContextFold) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadId`](../../domain/threads.ts.md#interface-ThreadId) | re-export | ×0 | ×0 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
@@ -88,7 +90,7 @@ export interface Transcript
 
 <a id="interface-ThreadState"></a>
 
-**`ThreadState`** · `src/frontend/lib/client/state/threadTypes.ts:27-48` · interface · ×2 files · ×18 uses
+**`ThreadState`** · `src/frontend/lib/client/state/threadTypes.ts:27-50` · interface · ×2 files · ×22 uses
 
 ```ts
 export interface ThreadState
@@ -150,7 +152,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#int
 
 <a id="interface-TimedStatusText"></a>
 
-**`TimedStatusText`** · `src/frontend/lib/client/state/threadTypes.ts:50-53` · interface · ×1 files · ×2 uses
+**`TimedStatusText`** · `src/frontend/lib/client/state/threadTypes.ts:52-55` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface TimedStatusText
@@ -158,7 +160,7 @@ export interface TimedStatusText
 
 <a id="interface-ToolCallPair"></a>
 
-**`ToolCallPair`** · `src/frontend/lib/client/state/threadTypes.ts:55-61` · interface · ×1 files · ×3 uses
+**`ToolCallPair`** · `src/frontend/lib/client/state/threadTypes.ts:57-65` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ToolCallPair
@@ -260,11 +262,23 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#int
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-SkillSummary)
 
+<a id="interface-TakenBackMessage"></a>
+
+**`TakenBackMessage`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-TakenBackMessage)
+
 <a id="interface-ThinkingLevel"></a>
 
 **`ThinkingLevel`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ThinkingLevel)
+
+<a id="interface-ThreadActivity"></a>
+
+**`ThreadActivity`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ThreadActivity)
 
 <a id="interface-ThreadCommand"></a>
 

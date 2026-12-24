@@ -3,19 +3,21 @@
 The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
 Entry: Checks and tests, run by hand and by the factory
 
-Developers, the agent factory (which runs coding agents and merges their work) and pre-deploy checks all use this script, so they judge a change the same way. It decides which steps a change needs, runs them in parallel in a clean environment and prints a short verdict with the commands that repeat only what failed. The factory hands that output to the coding agent.
+Developers, the agent factory (which runs coding agents and merges their work) and pre-deploy checks all use this script, so they judge a change the same way. It decides which steps a change needs, runs them in parallel in a clean environment and prints a short verdict with the commands that repeat only what failed. The factory hands that output to the coding agent. Full runs also keep the time of every test.
 
 Consumes:
 - A .venv here or in the main checkout, and node_modules at the root and in src/frontend
 - The import graph of packages/memory-store/ts/repo_map, to find the tests a change affects
 - Docker with the postgres image compose.yaml names, for a PostgreSQL container per run; POSTGRES_TEST_DATABASE_URL replaces it
 - The factory's test slots and job limits, when the `factory` command offers them
+- factory/suite_times.py, which wraps the test command of a suite that runs in full and prints the --times report
 - The network, mise and the WebKitGTK headers, for the desktop build only
 
 Provides:
 - Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
 - `rerun:` lines at the end of a failed run
-- Full logs of the last 20 runs under check-logs in the shared git directory
+- Full logs of the last 20 runs, and of the last 20 runs with test times, under check-logs in the shared git directory
+- The time of every test of a suite that ran in full, beside its log, and a report of them with --times
 - A run's temp folder, processes and container are gone when it ends, and within seconds after it is killed
 
 Invariants:
@@ -24,7 +26,8 @@ Invariants:
 - Only the owner starts the container: a `docker run` killed with the run could create one after the clean-up
 - A path no rule knows runs every step but desktop, and an unjudgeable import graph runs the reached steps in full
 - A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly
-- A pass of a narrowed run never counts for the whole step under --reuse
+- A pass of a narrowed run never counts for the whole step under --reuse, and a narrowed suite records no test times
+- The time measurement sits inside `factory slot`, so waiting for a slot is not counted
 - The main checkout's packages are never installed or changed here, only a worktree's own
 
 State:
@@ -39,6 +42,7 @@ Facts:
 - Bun suites get a limit of 60 s per test here instead of bun's 5 s; a setDefaultTimeout in a preload or test file and a test's own limit win over it, so agent-factory keeps the limit of its preload
 - A plain `bun test` in a package has bun's 5 s limit and can fail on a loaded machine where this script passes
 - A suite runs on at most 10 workers, fewer on small machines, unless a test slot's FACTORY_TEST_JOBS says otherwise
+- The packages suite records times only when every package runs in full
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
 - Desktop starts after all other steps

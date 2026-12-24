@@ -53,7 +53,7 @@ describe("acquireSlot on temp git repositories", () => {
     expect(look.slots.map(({ slot, owner }) => ({ id: slot.id, owner }))).toEqual([{ id: first.slot.id, owner: { kind: "wave", id: "w1" } }]);
   });
 
-  test("an orchestrator gets the freed slot before a task that queued earlier", async () => {
+  test("a freed slot goes to the task that queued first, before a later orchestrator", async () => {
     process.env.FACTORY_PI_SLOTS = "1";
     const repo = makeRepo(true, "a");
     const holder = (await acquire(repo, { kind: "task", id: "t1" }))!;
@@ -71,7 +71,7 @@ describe("acquireSlot on temp git repositories", () => {
     await holder.release();
     await Promise.all([task, wave]);
 
-    expect(order).toEqual(["w1", "t2"]);
+    expect(order).toEqual(["t2", "w1"]);
   });
 
   test("a child gets a slot above the cap at once, removed again at its release", async () => {

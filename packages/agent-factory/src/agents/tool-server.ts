@@ -205,7 +205,9 @@ async function ensureToolServer(): Promise<void> {
       throw error;
     },
   );
-  if (isStartedHere) await startRunner({ lock: paths.lock, argv: [RUNNER_PATH], env: process.env, log: paths.log, cwd: paths.dir });
+  if (isStartedHere) {
+    await startRunner({ lock: paths.lock, argv: [RUNNER_PATH], env: process.env, log: paths.log, cwd: paths.dir, isStanding: true });
+  }
   await serverReady();
 }
 

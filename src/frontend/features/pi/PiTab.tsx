@@ -106,7 +106,6 @@ export function useLaunchHarness(): LaunchHarness {
 }
 
 const NO_STATUS_LINES = {}
-const EMPTY_QUEUE = { steering: [], followUp: [] }
 const NO_COMMANDS: PiCommand[] = []
 const NO_NOTICES: Notice[] = []
 const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null, brainstorm: null }
@@ -383,7 +382,6 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
           disabled={starting || launch !== null}
           commands={NO_COMMANDS}
           dialog={undefined}
-          queue={EMPTY_QUEUE}
           notices={error ? [{ id: "start", text: error, tone: "error" }] : NO_NOTICES}
           statusLines={NO_STATUS_LINES}
           editorText={null}

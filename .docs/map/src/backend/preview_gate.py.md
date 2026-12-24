@@ -1,9 +1,9 @@
 # `src/backend/preview_gate.py`
 
-Access gate in front of factory previews: lets only the owner's browser reach a task's running app.
+Access gate in front of factory previews: lets only logins with host access reach a preview's running app.
 Entry: Preview gate, run with uvicorn on port 30185
 
-The agent factory runs a copy of the app for each task so that its result can be tried. A preview executes the agent's code as the host user, so this separate server checks the login and then forwards to the right preview by URL path.
+The app's backend starts a copy of the app for a task on demand, so that its result can be tried. A preview executes the agent's code as the host user, so this separate server checks the login and then forwards to the right preview by URL path.
 
 Consumes:
 - Previews on loopback ports reserved for the factory
@@ -14,14 +14,14 @@ Provides:
 - Unbuffered HTTP and WebSocket forwarding
 
 Invariants:
-- Only the development login or a login with the host capability passes; everyone else gets 403
+- Only the development login, given only to a request for a loopback host name, or a login with the host capability passes; everyone else gets 403
 - It runs on an origin of its own, so preview code never shares one with the real backend
 - Identity headers are never forwarded to a preview
 - Only the reserved preview ports are reachable, no other local port
 
 Facts:
 - `Host` and `Origin` are rewritten to the preview's own address, because its servers refuse others
-- The browser's `Origin` is never checked, for HTTP or WebSockets, and the rewrite makes any origin look trusted to the preview's backend, whose own origin check therefore does not protect it behind the gate
+- The rewrite makes any origin look trusted to the preview's backend, so the gate checks the browser's `Origin` itself: a WebSocket needs the gate's own, and an HTTP request another site sent gets 403 unless it is a plain GET or HEAD navigation without `Origin`
 - There is no read timeout: pages compile on first request and chats stream
 
 ## Directory

@@ -30,20 +30,29 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../../features/editor/canvas/camera/useCanvasCamera.ts.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ViewportSize`](#interface-ViewportSize) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
 | [`offsetToCamera`](#interface-offsetToCamera) | function | ×2 | ×4 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
-| [`ViewportSize`](#interface-ViewportSize) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
 | [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×1 | ×1 |  | `src/frontend/lib/domain/viewport.ts:14` |
 | [`cameraToOffset`](#interface-cameraToOffset) | function | ×1 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
 | [`reframeCamera`](#interface-reframeCamera) | function | ×1 | ×1 | Carry a view across a frame resize and an optional host zoom `factor`. The world point at the frame center stays… | `src/frontend/lib/domain/viewport.ts:63-67` |
 | [`zoomCamera`](#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 | [`InfiniteViewportCamera`](#interface-InfiniteViewportCamera) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/viewport.ts:8-12` |
 | [`screenToWorld`](#interface-screenToWorld) | function | ×0 | ×0 |  | `src/frontend/lib/domain/viewport.ts:33-39` |
+
+<a id="interface-ViewportSize"></a>
+
+**`ViewportSize`** · `src/frontend/lib/domain/viewport.ts:3-6` · interface · ×2 files · ×3 uses
+
+```ts
+export interface ViewportSize
+```
 
 <a id="interface-offsetToCamera"></a>
 
@@ -54,14 +63,6 @@ export function offsetToCamera(offset: Point, scale: number, viewport: ViewportS
 ```
 
 Inverse of `cameraToOffset` at a given scale.
-
-<a id="interface-ViewportSize"></a>
-
-**`ViewportSize`** · `src/frontend/lib/domain/viewport.ts:3-6` · interface · ×1 files · ×2 uses
-
-```ts
-export interface ViewportSize
-```
 
 <a id="interface-ZoomAnchor"></a>
 

@@ -2,15 +2,17 @@
 
 Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
 
-A session with an agent definition must run with exactly that definition and nothing from the user's own Pi setup, while a session started in a terminal must keep loading what a terminal Pi loads. This file decides the arguments for both cases and prepares the session's launch files; the caller spawns the process.
+A session with an agent definition must run with exactly that definition and nothing from the user's own Pi setup, while a session started in a terminal must keep loading what a terminal Pi loads. This file decides the arguments for both cases and prepares the session's launch files; the caller spawns the process. For a read-only session it wraps the launch in bubblewrap (`bwrap`, a sandbox tool), so Pi and all its children see the workspace as a read-only mount.
 
 Consumes:
 - The session's stored agent definition, resolved again at every launch
 - Pi's command line flags and its built-in MCP and codemode extensions
+- For a read-only session: `bwrap` and GNU `env` on the launch environment's `PATH`, and unprivileged user namespaces
 
 Provides:
 - A launch description the process wrapper spawns
 - The paths of a session's launch files below `<stateDir>/launch/<sessionId>/`
+- A read-only launch that never runs writable: without a working bubblewrap it rejects `unavailable`, naming it
 
 Invariants:
 - With a definition, call it only while no Pi process of the session runs: the launch files are rebuilt
@@ -19,6 +21,9 @@ Invariants:
 - A session id must be a safe path segment before it names a launch directory
 
 Facts:
+- The process of a read-only session is bwrap, with Pi as its child in the same process group; it ignores SIGTERM so it outlives Pi's own shutdown and its exit still means Pi's exit
+- The workspace is mounted at its real path, since bwrap cannot mount onto a path through a symlink
+- Each read-only launch first runs `true` in the same mount, so a failure has a readable reason instead of an exited process
 - The definition is resolved anew, so changed context files, extensions and settings reach old sessions at their next start
 - The system prompt goes in as a file, since Pi would read prompt text that happens to name an existing file
 - An empty system prompt is sent as one space, because Pi puts its default prompt in place of an empty one
@@ -49,16 +54,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. | `packages/harness-bridge/src/pi/launch.ts:68` |
-| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/launch.ts:70` |
-| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | The launch of the session's Pi process; with a setup it first rebuilds the session's launch files. | `packages/harness-bridge/src/pi/launch.ts:82-99` |
-| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 | The environment without its unset variables, as a Pi process takes it. | `packages/harness-bridge/src/pi/launch.ts:154-157` |
-| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 | Where a session with a setup keeps its launch files below `stateDir`. | `packages/harness-bridge/src/pi/launch.ts:73-79` |
-| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:43-65` |
+| [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. | `packages/harness-bridge/src/pi/launch.ts:80` |
+| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/launch.ts:82` |
+| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | The launch of the session's Pi process; with a setup it first rebuilds the session's launch files. | `packages/harness-bridge/src/pi/launch.ts:94-112` |
+| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 | The environment without its unset variables, as a Pi process takes it. | `packages/harness-bridge/src/pi/launch.ts:190-193` |
+| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 | Where a session with a setup keeps its launch files below `stateDir`. | `packages/harness-bridge/src/pi/launch.ts:85-91` |
+| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:53-77` |
 
 <a id="interface-ToolGate"></a>
 
-**`ToolGate`** · `packages/harness-bridge/src/pi/launch.ts:68` · type · ×4 files · ×6 uses
+**`ToolGate`** · `packages/harness-bridge/src/pi/launch.ts:80` · type · ×4 files · ×6 uses
 
 ```ts
 export type ToolGate
@@ -68,7 +73,7 @@ How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.befor
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:70` · type · ×1 files · ×2 uses
+**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:82` · type · ×1 files · ×2 uses
 
 ```ts
 export type PiLaunch
@@ -76,7 +81,7 @@ export type PiLaunch
 
 <a id="interface-buildPiLaunch"></a>
 
-**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:82-99` · function · ×1 files · ×1 uses
+**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:94-112` · function · ×1 files · ×1 uses
 
 ```ts
 export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch>
@@ -86,7 +91,7 @@ The launch of the session's Pi process; with a setup it first rebuilds the sessi
 
 <a id="interface-definedValues"></a>
 
-**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:154-157` · function · ×1 files · ×1 uses
+**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:190-193` · function · ×1 files · ×1 uses
 
 ```ts
 export function definedValues(environment: Record<string, string | undefined>): Record<string, string>
@@ -96,7 +101,7 @@ The environment without its unset variables, as a Pi process takes it.
 
 <a id="interface-sessionLaunchPaths"></a>
 
-**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:73-79` · function · ×1 files · ×1 uses
+**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:85-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionLaunchPaths(stateDir: string, sessionId: SessionId): { agentDir: string; systemPromptFile: string }
@@ -106,7 +111,7 @@ Where a session with a setup keeps its launch files below `stateDir`.
 
 <a id="interface-PiLaunchInput"></a>
 
-**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:43-65` · type · ×0 files · ×0 uses
+**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:53-77` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiLaunchInput

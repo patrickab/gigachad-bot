@@ -22,6 +22,7 @@ export function threadSummary({ id, cwd, title = null, updatedAt = "2026-01-01T0
     status: "idle",
     archived: false,
     pinned: false,
+    isReadOnly: false,
     parentThreadId: null,
     imported: null,
   }

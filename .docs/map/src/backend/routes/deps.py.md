@@ -114,10 +114,10 @@ Facts:
 | [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign. | `src/backend/routes/deps.py:123-134` |
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×10 | The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there. | `src/backend/routes/deps.py:255-258` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:58` |
-| [`Secrets`](#interface-Secrets) | constant | ×2 | ×4 |  | `src/backend/routes/deps.py:88` |
+| [`Secrets`](#interface-Secrets) | constant | ×2 | ×5 |  | `src/backend/routes/deps.py:88` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:102` |
 | [`UiParts`](#interface-UiParts) | constant | ×2 | ×6 |  | `src/backend/routes/deps.py:95` |
-| [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×16 |  | `src/backend/routes/deps.py:142` |
+| [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×18 |  | `src/backend/routes/deps.py:142` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:265-271` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
 | [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, stem, markdown)` in a project's files. | `src/backend/routes/deps.py:237-245` |
@@ -132,7 +132,7 @@ Facts:
 | [`get_prompt_store`](#interface-get_prompt_store) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:278-284` |
 | [`get_sandbox_service`](#interface-get_sandbox_service) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:190-209` |
 | [`get_share_links`](#interface-get_share_links) | function | ×1 | ×3 |  | `src/backend/routes/deps.py:165-166` |
-| [`get_thread_secrets`](#interface-get_thread_secrets) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:84-85` |
+| [`get_thread_secrets`](#interface-get_thread_secrets) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:84-85` |
 | [`get_thread_tool_status`](#interface-get_thread_tool_status) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:98-99` |
 | [`get_thread_ui_parts`](#interface-get_thread_ui_parts) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:91-92` |
 | [`get_user_scope`](#interface-get_user_scope) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:72-73` |
@@ -250,7 +250,7 @@ ExtractionPublisher
 
 <a id="interface-Secrets"></a>
 
-**`Secrets`** · `src/backend/routes/deps.py:88` · constant · ×2 files · ×4 uses
+**`Secrets`** · `src/backend/routes/deps.py:88` · constant · ×2 files · ×5 uses
 
 ```python
 Secrets
@@ -274,7 +274,7 @@ UiParts
 
 <a id="interface-changes_thread"></a>
 
-**`changes_thread`** · `src/backend/routes/deps.py:142` · constant · ×2 files · ×16 uses
+**`changes_thread`** · `src/backend/routes/deps.py:142` · constant · ×2 files · ×18 uses
 
 ```python
 changes_thread
@@ -428,7 +428,7 @@ def get_share_links(scope: UserScope = Depends(get_user_scope)) -> ShareLinks
 
 <a id="interface-get_thread_secrets"></a>
 
-**`get_thread_secrets`** · `src/backend/routes/deps.py:84-85` · function · ×1 files · ×1 uses
+**`get_thread_secrets`** · `src/backend/routes/deps.py:84-85` · function · ×1 files · ×2 uses
 
 ```python
 def get_thread_secrets() -> ThreadSecrets

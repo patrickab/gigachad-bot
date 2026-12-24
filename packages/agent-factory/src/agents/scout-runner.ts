@@ -1,6 +1,6 @@
 /**
  * `bun scout-runner.ts <scout dir>`: one scout's detached runner (`scouts.ts` spawns it).
- * - Waits while `SCOUT_LIMIT` scouts of its caller run, then runs the scout in a pi-slot at the snapshot of its caller's
+ * - Waits while `SCOUT_LIMIT` scouts of its caller run, then runs the scout in a reading folder at the snapshot of its caller's
  *   folder (`scoutSnapshotRef`, deleted on the way out; `withRoleSlot`, `runRoleChild`): read-only tools, a read-only `git` and the map tools (`context-map.ts`)
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
  * - The brief is the first message itself (the host has no `@file` inlining); `prompt.md` keeps it for the record; the
@@ -40,7 +40,6 @@ import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText, isRecord } from "../base/util.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 import { messageText } from "../task/state.ts";
 import { readTask } from "../task/tasks.ts";
 
@@ -121,7 +120,7 @@ async function main(dir: string): Promise<void> {
   const output = new ScoutOutput();
   const facts = { wave: await callerWave(declaration), plan: declaration.plan };
   const run = await withRoleSlot(
-    { repo: declaration.repo, checkout: { commit: snapshot }, owner: { kind: "scout", id: declaration.id }, child: declaration.caller.kind !== "session", cancelled: () => isStopping, saveDeadHolderWork: saveDeadTaskWork },
+    { repo: declaration.repo, commit: snapshot, owner: { kind: "scout", id: declaration.id }, child: declaration.caller.kind !== "session", cancelled: () => isStopping },
     async (slot) => {
       const brief = await scoutBrief(declaration, slot.dir);
       const sessionId = crypto.randomUUID();

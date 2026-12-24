@@ -10,6 +10,7 @@
  * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
  *   and starts a number of git processes that does not depend on the number of paths
  * - changedPathsSince compares a commit with the working tree (not the index) and adds the untracked files git does not ignore
+ * - changedPathsByCommit reads the history of HEAD without merges, whose changes their own commits already show
  * - fileBytesAt answers regular files only: a symlink's blob is its link text, which the disk read never gives
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -18,6 +19,9 @@ import { basename, dirname, join } from "node:path";
 
 /** The top-level directory an earlier `repo-map init` left a store in; kept out of every file set. */
 const LEFT_OVER_STORE_DIRECTORY = ".repo-map";
+
+/** Stands before the paths of each commit in the output of `git log`. */
+const COMMIT_MARKER = "\x01";
 
 const NEWLINE_BYTE = 0x0a;
 const BATCH_FORMAT = "%(objectmode) %(objecttype) %(objectsize)";
@@ -176,6 +180,20 @@ export async function changedPathsSince(repositoryDir: string, commit: string): 
     runGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]),
   ]);
   return [...new Set([...splitNul(differing), ...splitNul(untracked)])].sort();
+}
+
+/** The paths each commit of HEAD's history changed (added, changed, deleted; a rename is its old and its new path), without merges, in no promised order; relative to the repository root. */
+export async function changedPathsByCommit(repositoryDir: string): Promise<string[][]> {
+  const root = await repositoryRoot(repositoryDir);
+  const format = `--format=tformat:${COMMIT_MARKER}`;
+  const output = await runGit(root, ["-c", "log.showRoot=true", "log", "--no-merges", "--no-renames", "--name-only", "-z", format]);
+  const commits: string[][] = [];
+  for (const entry of splitNul(output)) {
+    if (entry === COMMIT_MARKER) commits.push([]);
+    // git puts a newline between a commit's header and its first path.
+    else commits.at(-1)?.push(entry.replace(/^\n/, ""));
+  }
+  return commits;
 }
 
 /** Full 40-character sha of HEAD. */

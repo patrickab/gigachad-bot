@@ -10,7 +10,7 @@
  *   which holds `<architectDir>/lock`; a job is ended when its latest turn has an `end`
  * - Its records live in `<factory home>/architects/<store URI-encoded>/`: `log.jsonl` (turns and their ends), one
  *   directory per turn (its fresh Pi session and `brief.md`), `lock` and `runner.log`
- * - A turn runs in a pi-slot of its own at the central branch's tip (detached), released after the turn
+ * - A turn runs in a reading folder at the central branch's tip (detached), released after the turn
  */
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -31,7 +31,6 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome, loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
 import { ls } from "../base/store.ts";
 import { ROLES } from "../agents/agent-roles.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 
 export const ARCHITECT_PLAN_ENV = ROLES.architect.planValue;
 export const ARCHITECT_DONE_TOOL = "architect_done";
@@ -148,7 +147,7 @@ function architectDone(events: readonly PiEvent[]): ArchitectDone | null {
 
 type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; origin: string | null };
 
-/** One turn: its directory, pi-slot and child; the done call's details, or why it failed. */
+/** One turn: its directory, reading folder and child; the done call's details, or why it failed. */
 async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void, recordArchitecture: RecordArchitecture): Promise<ArchitectDone | string> {
   const dir = join(architectDir(input.plan), turn);
   await mkdir(dir, { recursive: true });
@@ -158,7 +157,7 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
   const tier = roleTier(settings, "architect");
   const agent: AgentLaunch = { tier, model: settings.models[tier], thinking: "medium" };
   const values = { [ARCHITECT_PLAN_ENV]: input.plan };
-  const slotRequest = { repo: input.repo, checkout: { commit: tip }, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false, saveDeadHolderWork: saveDeadTaskWork };
+  const slotRequest = { repo: input.repo, commit: tip, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false };
   const run = await withRoleSlot(slotRequest, async (slot) => {
     const briefFile = join(dir, "brief.md");
     const sessionId = crypto.randomUUID();
@@ -169,7 +168,7 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });
-  if (run === null) return "the architect got no agent slot";
+  if (run === null) return "the architect got no reading folder";
   if (run.end.kind !== "settled") return `the architect's run ended ${run.end.kind}: ${run.end.error}`;
   if (run.edited.length > 0) return `the architect changed its worktree (${run.edited.join(", ")})`;
   // The thread's handoff is already valid against the role file's schema, which mirrors the tool's parameters.

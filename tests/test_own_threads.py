@@ -91,7 +91,7 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
             return {"merged": 0, "base": "abc", "conflict": None, "reinstalled": []}
         return {
             "id": params["id"],
-            "repo": str(tmp_path),
+            "repo": str(tmp_path / "repo"),
             "title": "work",
             "owner": None,
             "branch": "ws/work",
@@ -113,9 +113,9 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
 
     run_shell = thread_shell.run_shell
 
-    async def recorded_shell(command: str, cwd: Path) -> Any:
+    async def recorded_shell(command: str, cwd: Path, **options: bool) -> Any:
         calls.append("shell")
-        return await run_shell(command, cwd)
+        return await run_shell(command, cwd, **options)
 
     monkeypatch.setattr(thread_shell, "run_shell", recorded_shell)
 

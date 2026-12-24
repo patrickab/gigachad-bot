@@ -40,20 +40,21 @@ Facts:
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](../../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../features/pi/ThreadWorkspaceControls.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../../features/pi/planGraph/PlanGraphDetails.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePillPopover`](#interface-usePillPopover) | function | ×6 | ×6 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:45-64` |
+| [`usePillPopover`](#interface-usePillPopover) | function | ×7 | ×7 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:45-64` |
 | [`PillPopover`](#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:88-158` |
+| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×2 | ×2 |  | `src/frontend/components/ui/PillPopover.tsx:35-42` |
 | [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
-| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×1 | ×1 |  | `src/frontend/components/ui/PillPopover.tsx:35-42` |
 | [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. | `src/frontend/components/ui/PillPopover.tsx:30-33` |
 
 <a id="interface-usePillPopover"></a>
 
-**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:45-64` · function · ×6 files · ×6 uses
+**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:45-64` · function · ×7 files · ×7 uses
 
 ```tsx
 export function usePillPopover(onClose: () => void = closeNothing): PillPopoverState
@@ -105,6 +106,14 @@ align : "start" | "end" | "center"
     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
     "center" -> centred on the trigger, clamped inside the viewport; needs `portal="trigger"`.
 
+<a id="interface-PillPopoverState"></a>
+
+**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:35-42` · interface · ×2 files · ×2 uses
+
+```tsx
+export interface PillPopoverState
+```
+
 <a id="interface-surfaceClass"></a>
 
 **`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:15` · constant · ×2 files · ×2 uses
@@ -114,14 +123,6 @@ export const surfaceClass
 ```
 
 Raised card look shared by the panel and anything shown beside it.
-
-<a id="interface-PillPopoverState"></a>
-
-**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:35-42` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface PillPopoverState
-```
 
 <a id="interface-centredPanelLeft"></a>
 

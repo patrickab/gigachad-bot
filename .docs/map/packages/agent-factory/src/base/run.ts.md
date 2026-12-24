@@ -11,10 +11,12 @@ Provides:
 - A result for every command, also one that was killed or could not start; running a command never rejects
 - A runner whose running commands can all be cancelled at once, with a cleanup path that a cancel neither stops nor prevents
 - One place to record timeouts that end a step
+- A caller may name what to spawn in place of the command (`spawnAs`), which measured commands use to enter a control group
 
 Invariants:
 - The runners' private variables and a sandbox's variables are never passed on
 - Exit code null means killed by a signal or not started: callers check it together with `killed`
+- `spawnAs` is called only when a process is really started, and what it names must exec the command, else signals miss it
 
 State:
 - Per process: where timeouts are recorded, by default nowhere
@@ -45,19 +47,22 @@ Facts:
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](git.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
+- [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/pi/thread-supervisors.ts`](../pi/thread-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
+- [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
+- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/pool/test-slots.ts`](../pool/test-slots.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
@@ -103,22 +108,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×48 | ×230 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
-| [`Exec`](#interface-Exec) | type | ×12 | ×78 |  | `packages/agent-factory/src/base/run.ts:69` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×18 |  | `packages/agent-factory/src/base/run.ts:53-67` |
-| [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:174-204` |
-| [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:74-76` |
+| [`runCommand`](#interface-runCommand) | constant | ×52 | ×242 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:175` |
+| [`Exec`](#interface-Exec) | type | ×14 | ×83 |  | `packages/agent-factory/src/base/run.ts:71` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×8 | ×19 |  | `packages/agent-factory/src/base/run.ts:55-69` |
+| [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:177-207` |
+| [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:76-78` |
 | [`inheritableEnv`](#interface-inheritableEnv) | function | ×2 | ×2 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:32-37` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:27-29` |
-| [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:83-86` |
-| [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:78-80` |
-| [`CommandOptions`](#interface-CommandOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/base/run.ts:44-51` |
+| [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:85-88` |
+| [`CommandOptions`](#interface-CommandOptions) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/run.ts:44-53` |
+| [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:80-82` |
 | [`SANDBOX_ENV`](#interface-SANDBOX_ENV) | constant | ×0 | ×0 | Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. | `packages/agent-factory/src/base/run.ts:24` |
 | [`commandEnv`](#interface-commandEnv) | function | ×0 | ×0 | The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`. | `packages/agent-factory/src/base/run.ts:40-42` |
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×48 files · ×230 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:175` · constant · ×52 files · ×242 uses
 
 ```ts
 export const runCommand: Exec
@@ -128,7 +133,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:69` · type · ×12 files · ×78 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:71` · type · ×14 files · ×83 uses
 
 ```ts
 export type Exec
@@ -136,7 +141,7 @@ export type Exec
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:53-67` · interface · ×7 files · ×18 uses
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:55-69` · interface · ×8 files · ×19 uses
 
 ```ts
 export interface CommandResult
@@ -144,7 +149,7 @@ export interface CommandResult
 
 <a id="interface-CommandRunner"></a>
 
-**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:174-204` · class · ×3 files · ×4 uses
+**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:177-207` · class · ×3 files · ×4 uses
 
 ```ts
 export class CommandRunner
@@ -152,7 +157,7 @@ export class CommandRunner
 
 <a id="interface-recordTimeoutsIn"></a>
 
-**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:74-76` · function · ×3 files · ×4 uses
+**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:76-78` · function · ×3 files · ×4 uses
 
 ```ts
 export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
@@ -182,7 +187,7 @@ Whether a sandbox calls: the call answers from what is recorded and leaves catch
 
 <a id="interface-timedOut"></a>
 
-**`timedOut`** · `packages/agent-factory/src/base/run.ts:83-86` · function · ×2 files · ×3 uses
+**`timedOut`** · `packages/agent-factory/src/base/run.ts:85-88` · function · ×2 files · ×3 uses
 
 ```ts
 export function timedOut(what: string, ms: number): string
@@ -190,20 +195,20 @@ export function timedOut(what: string, ms: number): string
 
 Records that `what` ran into its limit `ms`; answers it as text for the step's error.
 
-<a id="interface-timeoutText"></a>
-
-**`timeoutText`** · `packages/agent-factory/src/base/run.ts:78-80` · function · ×1 files · ×1 uses
-
-```ts
-export function timeoutText({ what, ms }: Timeout): string
-```
-
 <a id="interface-CommandOptions"></a>
 
-**`CommandOptions`** · `packages/agent-factory/src/base/run.ts:44-51` · interface · ×0 files · ×0 uses
+**`CommandOptions`** · `packages/agent-factory/src/base/run.ts:44-53` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface CommandOptions
+```
+
+<a id="interface-timeoutText"></a>
+
+**`timeoutText`** · `packages/agent-factory/src/base/run.ts:80-82` · function · ×1 files · ×1 uses
+
+```ts
+export function timeoutText({ what, ms }: Timeout): string
 ```
 
 <a id="interface-SANDBOX_ENV"></a>

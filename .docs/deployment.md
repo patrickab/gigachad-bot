@@ -213,6 +213,9 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
   - genai-host restart or redeploy: the unit's service keeps running and stays the unit's.
   - Service crash: the keeper starts a new one within 15 s. genai-host starts one itself when it needs the service first; that one lives in genai-host's cgroup and is ended by genai-host's next restart, until the next deploy (below) or a crash hands it back.
   - harness-bridge update: the deferred genai-host job restarts the keeper right before genai-host (`ran pi engine: keeper restarted`). The new keeper replaces the older service once it is idle, from the unit, before genai-host can. A service running a turn refuses and stays: the keeper retries every 15 s, but genai-host, restarted meanwhile, may replace it first once idle (when the new harness-bridge serves a method the old one lacks); that one is genai-host's again.
+- Needs `bwrap` (package `bubblewrap`, Arch: `sudo pacman -S bubblewrap`) on the unit's `PATH`, and a kernel that allows unprivileged user namespaces. A thread that runs during or after its merge gets the main checkout as a read-only mount through it ([Architecture](architecture.md), Reading sessions).
+  - Check as the service user: `bwrap --bind / / --ro-bind "$REPO" "$REPO" true` exits 0.
+  - Without it those turns fail with a message naming bubblewrap; turns in a worktree run as before.
 - Never restarts the service on a deploy or landing: full and landed master runs start the unit only when it is not active (`ran` / `skipped pi engine`); the genai-host job restarts only the keeper.
 - A unit that is not installed or does not come up: `failed pi engine` (a deploy failure).
 - Logs: the keeper to the journal; the service to `service.log` in the state dir.

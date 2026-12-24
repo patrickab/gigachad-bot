@@ -41,7 +41,7 @@ const THREAD = "t1"
 function summary(threadId: string): ThreadSummary {
   return {
     threadId, title: null, cwd: "/repo", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
+    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
 }
 

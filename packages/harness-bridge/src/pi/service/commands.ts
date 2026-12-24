@@ -9,8 +9,8 @@
 // - A name the list does not hold rejects `not_found`; this costs one listing per `runCommand`
 // - A prompt template or skill expands into a user message: it runs as a turn of its own (`Sessions.send`, behind a
 //   turn marker), answers that turn and rejects `conflict` / `running` while a turn runs
-// - An extension command runs at once, also while a turn runs, and answers `null`. Limit: a command whose handler
-//   starts a run of its own (`sendMessage` with `triggerTurn`) runs it without a turn the service tracks
+// - An extension command runs at once, also while a turn runs, and answers `null`. A run its handler starts
+//   (`sendMessage` with `triggerTurn`) is a turn of its own, which `Sessions.takeOwnTurn` tracks
 // - Outside a running turn an extension command runs through `Sessions.writeThroughPi`, since its handler may write
 //   the session file; inside one the running turn holds the lock for that same Pi process
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `COMMAND_METHODS`; builds on `sessions.ts`.

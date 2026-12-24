@@ -33,11 +33,13 @@ export interface GroupPack {
   entryCandidates: string[];
 }
 
-/** One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars: scout.usage.cost of the answer, null when absent. */
+/** One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars: scout.usage.cost of the answer, null when absent. report: the whole report of a scout in state done, else null. mayStillRun: the engine stopped waiting without having seen a final state. */
 export interface ScoutRun {
   scoutId: string | null;
   failure: string | null;
   costDollars: number | null;
+  report: string | null;
+  mayStillRun: boolean;
 }
 
 /** written: the group's files no longer unexplored or stale; missed: those that still are; scoutRuns: first run, then the retry if one was made. */
@@ -48,5 +50,5 @@ export interface GroupOutcome {
   scoutRuns: ScoutRun[];
 }
 
-/** One pass of a run: the notes of files, or the overviews of directories. */
-export type PassName = "notes" | "overviews";
+/** One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or a search for findings about the code (workflows, decoupling) and its judges. */
+export type PassName = "notes" | "overviews" | "check" | "workflows" | "decoupling" | "judge";

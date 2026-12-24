@@ -113,7 +113,7 @@ const pi = vi.hoisted(() => ({
 function piThread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
   return {
     threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false,
+    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false, isReadOnly: false,
     parentThreadId: null, imported: null, ...extra,
   }
 }

@@ -27,6 +27,8 @@
 //   become no ThreadItem either: `liveThread.ts` shows the live ones as toasts
 // - An item type this copy does not know (a newer harness-bridge) is dropped, never failing a load
 // - `transcript.items` stays the same array while no item in it changes, and an unchanged item the same object: views memoize on both
+// - `activity` and a running call's `liveOutput` come from live events only, no read answers them: a reload keeps them
+//   (`withLiveProgress`), and a new subscription starts with the current ones
 // - `pending` is replaced whole by every `pending.updated`; the read beside a reload sets it apart (`liveThread.ts`)
 import { threadImageUrl } from "../api"
 import {
@@ -52,7 +54,16 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
     engineStatusLines: new Map(),
     toolStatusLines: [],
     pending: [],
+    activity: null,
   }
+}
+
+/** `state` read anew, with what only events tell (the activity, a running call's output) kept from `previous`. */
+export function withLiveProgress(state: ThreadState, threadId: string, previous: ThreadState): ThreadState {
+  if (state.transcript.status !== "running") return state
+  const draft = new ThreadDraft(threadId, { ...state, activity: previous.activity })
+  for (const [callId, { liveOutput }] of previous.toolCalls) if (liveOutput !== undefined) draft.setLiveOutput(callId, liveOutput)
+  return draft.finish()
 }
 
 /** The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's `history`. */
@@ -129,16 +140,16 @@ function piExtensionPayload(input: Json, output: string | undefined): Json {
 }
 
 function toolCallItem(
-  callId: string, call: NonNullable<ToolCallPair["call"]>, result: ToolCallPair["result"], nestedCalls: NestedToolCall[],
+  callId: string, { call, result, liveOutput }: ToolCallPair & { call: NonNullable<ToolCallPair["call"]> }, nestedCalls: NestedToolCall[],
 ): ThreadItem {
   const extensionType = piExtensionType(call.name)
   if (extensionType !== null) {
     return { kind: "harness", itemId: call.id, harness: "pi", type: extensionType, payload: piExtensionPayload(call.input, result?.output) }
   }
-  const toolResult = result && { content: result.output, isError: result.isError, images: result.images }
+  const toolResult = result && { content: result.output, isError: result.isError, images: result.images, ...(result.diff !== undefined && { diff: result.diff }) }
   return {
     kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input,
-    ...(toolResult && { result: toolResult }), ...(nestedCalls.length > 0 && { nestedCalls }),
+    ...(toolResult ? { result: toolResult } : liveOutput !== undefined && { liveOutput }), ...(nestedCalls.length > 0 && { nestedCalls }),
   }
 }
 
@@ -267,6 +278,7 @@ class ThreadDraft {
   /** An engine or tool-server line changed: `statusLines` is merged anew in `finish`. */
   private haveStatusLinesChanged = false
   private pending: ThreadState["pending"]
+  private activity: ThreadState["activity"]
 
   constructor(private readonly threadId: string, state: ThreadState) {
     this.previousItems = state.transcript.items
@@ -286,6 +298,7 @@ class ThreadDraft {
     this.engineStatusLines = new Map(state.engineStatusLines)
     this.toolStatusLines = state.toolStatusLines
     this.pending = state.pending
+    this.activity = state.activity
   }
 
   apply(event: EngineEvent): void {
@@ -297,6 +310,7 @@ class ThreadDraft {
         return this.setStatus("running")
       case "turn.ended":
         this.dialog = null
+        this.activity = null
         if (event.result.status === "failed" && !this.hasErrorNotice(event.turn)) {
           this.upsert({ kind: "notice", itemId: `turn-failed:${event.turn}`, level: "error", text: event.result.message }, event.turn, event.at)
         }
@@ -318,6 +332,11 @@ class ThreadDraft {
       case "pending.updated":
         this.pending = event.pending
         return
+      case "activity":
+        this.activity = event.activity
+        return
+      case "tool.output":
+        return this.setLiveOutput(event.callId, event.output ?? undefined)
     }
   }
 
@@ -331,7 +350,8 @@ class ThreadDraft {
         return this.showToolCall(item.callId)
       }
       case "tool_result": {
-        const result = { output: item.output, isError: item.isError, images: (item.images ?? []).map((image) => this.image(image)) }
+        const images = (item.images ?? []).map((image) => this.image(image))
+        const result = { output: item.output, isError: item.isError, images, diff: item.diff }
         this.toolCalls.set(item.callId, { ...this.toolCalls.get(item.callId), result })
         return this.showToolCall(item.callId)
       }
@@ -346,6 +366,11 @@ class ThreadDraft {
         if (mapped !== null) this.upsert(mapped, item.turn, item.at)
       }
     }
+  }
+
+  setLiveOutput(callId: string, liveOutput: string | undefined): void {
+    this.toolCalls.set(callId, { ...this.toolCalls.get(callId), liveOutput })
+    this.showToolCall(callId)
   }
 
   setCheckpoints(checkpoints: Checkpoint[]): void {
@@ -384,6 +409,7 @@ class ThreadDraft {
       engineStatusLines: this.engineStatusLines,
       toolStatusLines: this.toolStatusLines,
       pending: this.pending,
+      activity: this.activity,
     }
   }
 
@@ -453,8 +479,9 @@ class ThreadDraft {
   private showToolCall(callId: string): void {
     const ownCallId = this.ownCallOf(callId)
     if (ownCallId === undefined) return
-    const { call, result } = this.toolCalls.get(ownCallId)!
-    this.upsert(toolCallItem(ownCallId, call!, result, this.nestedCallsOf(ownCallId)), call!.turn, call!.at)
+    const pair = this.toolCalls.get(ownCallId)!
+    const call = pair.call!
+    this.upsert(toolCallItem(ownCallId, { ...pair, call }, this.nestedCallsOf(ownCallId)), call.turn, call.at)
   }
 
   /** The calls `callId`'s tool made, each followed by the calls it made in turn. */

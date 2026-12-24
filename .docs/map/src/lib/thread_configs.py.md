@@ -52,7 +52,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Deviations`](#interface-Deviations) | class | ×4 | ×8 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`ThreadConfig`](#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
-| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×3 | ×7 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-137` |
+| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×3 | ×6 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-137` |
 | [`ROLE_NAME_PATTERN`](#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:29` |
 | [`RoleName`](#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:30` |
 | [`HiddenItems`](#interface-HiddenItems) | class | ×0 | ×0 | What a thread hides of its resolved definition. | `src/lib/thread_configs.py:33-38` |
@@ -79,7 +79,7 @@ A thread's role (file `roles/<role>.role.md`) and its deviations.
 
 <a id="interface-ThreadConfigs"></a>
 
-**`ThreadConfigs`** · `src/lib/thread_configs.py:76-137` · class · ×3 files · ×7 uses
+**`ThreadConfigs`** · `src/lib/thread_configs.py:76-137` · class · ×3 files · ×6 uses
 
 ```python
 class ThreadConfigs

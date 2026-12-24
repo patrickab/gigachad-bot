@@ -136,7 +136,8 @@ export const WORKSPACES = namespace({
         "- Landed: state landed and the workspace released; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
         "- Commits the message workspaces.commitMessage stored; without one the committer writes it from the diff",
         "- `skipGates`: land at once, without any gate and ahead of the merge queue; merges at their gates bring the moved target in and run them again. A conflict still refuses",
-        "- Refused unless the workspace is open",
+        "- Refused unless the workspace is open; busy, with nothing changed: a session's turn runs in the worktree, the caller's own included. Try again once it ended",
+        "- From state landing until the folder is freed no turn begins in the worktree: a run that starts there is ended. After a landing that failed turns begin again",
       ].join("\n"),
       params: { id: WORKSPACE_ID, skipGates: opt(bool({ description: "true: land at once without running any gate. Only when the user asked for it. Default: the gates decide" })) },
       mutates: true,
@@ -200,7 +201,7 @@ export const WORKSPACES = namespace({
       help: [
         "- The branch is kept while it holds commits its target lacks; idempotent: a released workspace answers the same",
         "- Answers the WorkspaceView in state released (landed for one that landed), path null",
-        "- Refused while it lands",
+        "- Refused while it lands; busy, with nothing changed: a session's turn runs in the worktree, the caller's own included. Try again once it ended",
       ].join("\n"),
       params: { id: WORKSPACE_ID },
       mutates: true,

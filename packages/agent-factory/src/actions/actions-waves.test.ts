@@ -21,8 +21,9 @@ import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tas
 import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import { liveWaveRunners, stopWaveRunners, waveLockPath, appendWaveEvent, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
-import { callFactoryTool } from "./factory-tool.ts";
-import type { PlanState, WaveView } from "../answers.ts";
+import { actionView, callFactoryTool } from "./factory-tool.ts";
+import type { PlanState, WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
+import { ANSWER_SAMPLES } from "../answer-samples.ts";
 
 useCoreFixture();
 
@@ -37,6 +38,24 @@ async function landablePlanStore(repo: string): Promise<PlanState> {
 }
 
 describe("waves", () => {
+  test("waves.list's text shows the plans that go on or are stuck with their why, counts the final ones and leaves out drafts", () => {
+    const plan = (title: string, state: WorkState, why: string | null = null): WorkNode => ({ kind: "plan", id: `plan-of-${title}`, title, state, why, progress: null, parent: null, after: [], actions: [] });
+    const nodes = [plan("drafted", "draft"), plan("behind", "waiting", "WAITS-FOR"), plan("due", "ready"), plan("building", "running"), plan("refused", "stuck", "REFUSED-FOR"), plan("shipped", "done"), plan("dropped", "cancelled")];
+    const sample = ANSWER_SAMPLES["waves.list"];
+    const listing: WavesListAnswer = { ...sample, brainstorm: { ...sample.brainstorm!, work: { nodes } } };
+
+    const { card } = actionView("waves.list", {}, listing);
+
+    const planRows = card.rows!.filter((row) => row.label.includes("plan"));
+    expect(planRows).toEqual([
+      { label: "plan behind", text: "plan-of-behind  waiting: WAITS-FOR" },
+      { label: "plan due", text: "plan-of-due  ready" },
+      { label: "plan building", text: "plan-of-building  running" },
+      { label: "plan refused", text: "plan-of-refused  stuck: REFUSED-FOR" },
+      { label: "landed or cancelled plans", text: "2, not shown" },
+    ]);
+  });
+
   test("createPlanStore makes the store, the central branch and its worktree; a wave of the plan targets that branch", async () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });

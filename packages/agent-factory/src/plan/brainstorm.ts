@@ -3,23 +3,28 @@
  * point, feedback), shared by every session of the repository, and the roles that see them. A plan's open points and the
  * agents' feedback come back from its plan stores as `point` and `feedback` records whose `from` is the plan record.
  * The role tables live here, not in memory-store's log: they name this repository's Logs, which the package cannot know
- * `from` is the only link: every `from` id is checked to name a live record when written; a question is answered
+ * `from` is the only link of origin: every `from` id is checked to name a live record when written; a question is answered
  * while a live decision's `from` names it (`brainstorm-graph.ts` derives it), so nothing is kept in step by hand.
+ * A plan's `after` names the plans it waits for (contract plan-links, checked by `plan-links.ts`), not where it comes from.
+ * `withPlanRecordsLock` keeps a plan's start apart from writes of plan links and approvals; such a write takes it itself,
+ * so its holder must make none, only writes of other fields (the approval's `factory_plans`).
  * `sessions` names the factory sessions a record belongs to, set on add: the writing session's own, else the union of
  * its `from` records'; absent on records older than the field until a session's edit adopts them. No role's schema shows
  * or writes it.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
  * wrong format is refused naming the field and one valid call, before memory-store's own check, which names neither.
- * Provides `openBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the session marks `markBrainstormSession`/`brainstormSession`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
+ * Provides `withPlanRecordsLock`, `openBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the session marks `markBrainstormSession`/`brainstormSession`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { choice, line, lines, Log, number, priority, record, Role, schema, text, type Field, type Item, type RecordType } from "memory-store";
+import { choice, line, lines, Log, number, priority, record, Role, schema, text, type Field, type Item, type RecordType, type RecordWrite } from "memory-store";
 import { BRAINSTORM_RECORDS, type BrainstormLog, type BrainstormLook, type BrainstormRecordName, FEEDBACK_KINDS } from "../answers.ts";
+import { withLock } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { factoryHome } from "../base/settings.ts";
 import { FactoryError, writeAtomic } from "../base/util.ts";
+import { requirePlanLinks } from "./plan-links.ts";
 
 /** How a value of `field` is written, e.g. `an array of single-line strings`. */
 function formatOf(field: Field): string {
@@ -59,11 +64,11 @@ function isValidValue(field: Field, value: unknown): boolean {
 }
 
 /** A record whose every field's description starts with its value format. */
-function formattedRecord<F extends Fields>(name: string, definition: { describe: string; fields: F }): RecordType<F> {
+function formattedRecord<F extends Fields>(name: string, definition: { describe: string; fields: F; validate?: RecordType<NoInfer<F>>["validate"] }): RecordType<F> {
   const describedFields = Object.fromEntries(
     Object.entries(definition.fields).map(([fieldName, field]) => [fieldName, { ...field, describe: [formatOf(field), field.describe].filter((part) => part !== "").join(": ") }]),
   ) as F;
-  return record(name, { describe: definition.describe, fields: describedFields });
+  return record(name, { ...definition, fields: describedFields });
 }
 
 /** Each record gets its own `from` field: `record()` names the field object it is given. */
@@ -108,10 +113,21 @@ const decisionRecord = formattedRecord("decision", {
   },
 });
 
+/** Refuses wrong links, and new links or a withdrawn approval of a plan that has started. */
+function validatePlanWrite({ id, changes, items }: Pick<RecordWrite, "id" | "changes" | "items">): void {
+  const after = changes.after as string[] | undefined;
+  const startedStores = (items.find((plan) => plan.id === id)?.factory_plans as string[] | undefined) ?? [];
+  const isHistoryChange = after !== undefined || changes.approved === "no";
+  if (startedStores.length > 0 && isHistoryChange) throw new FactoryError("refused", `${id} has started: its links and its approval can no longer change`);
+  if (after !== undefined) requirePlanLinks(id, after, items);
+}
+
 const planRecord = formattedRecord("plan", {
   describe: "A plan the specifications are sent to once approved.",
+  validate: validatePlanWrite,
   fields: {
     plan_name: line({ describe: "the plan's name" }),
+    after: lines({ describe: "the plans it waits for, one `<plan record id>` or `<plan record id>: <reason>` per line; approved, it starts once all of them landed" }),
     approved: choice(["yes", "no"], { describe: "yes once the user approved the plan" }),
     architect: choice(["yes", "no"], { describe: "yes: the architect writes the contracts between the specifications before their waves start", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),
@@ -233,6 +249,28 @@ class LinkedLog<F extends Fields> extends Log<F> {
   }
 }
 
+/** The log of the plan records: a write of links or of an approval waits for a plan's start, and a start for it. */
+class PlanLog extends LinkedLog<typeof planRecord.fields> {
+  constructor(
+    file: string,
+    logOf: LogOf,
+    origin: string | null,
+    private readonly repo: string,
+  ) {
+    super(planRecord, file, roleSchemas(planRecord), logOf, origin);
+  }
+
+  override add(...write: Parameters<LinkedLog<typeof planRecord.fields>["add"]>) {
+    return withPlanRecordsLock(this.repo, () => super.add(...write));
+  }
+
+  override edit(...write: Parameters<LinkedLog<typeof planRecord.fields>["edit"]>) {
+    const [, changes] = write;
+    const setsStartCondition = "after" in changes || "approved" in changes;
+    return setsStartCondition ? withPlanRecordsLock(this.repo, () => super.edit(...write)) : super.edit(...write);
+  }
+}
+
 export type Brainstorm = {
   repo: string;
   store: string;
@@ -268,6 +306,11 @@ export function brainstormStore(repo: string): string {
 
 const runDirectory = (repo: string): string => join(memoryStoreRoot(), brainstormStore(repo), "run");
 
+/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's links or approval; not reentrant. */
+export function withPlanRecordsLock<T>(repo: string, run: () => Promise<T>): Promise<T> {
+  return withLock(join(runDirectory(repo), "plan-records.lock"), `the plans of ${brainstormStore(repo)} are being changed or started`, Infinity, run);
+}
+
 const brainstorms = new Map<string, Brainstorm>();
 
 export function brainstormOf(repo: string, origin: string | null): Brainstorm {
@@ -282,7 +325,7 @@ export function brainstormOf(repo: string, origin: string | null): Brainstorm {
     idea: linkedLog(ideaRecord),
     question: linkedLog(questionRecord),
     decision: linkedLog(decisionRecord),
-    plan: linkedLog(planRecord),
+    plan: new PlanLog(fileOf("plan"), logOf, origin, repo),
     specification: linkedLog(specificationRecord),
     point: linkedLog(pointRecord),
     feedback: linkedLog(feedbackRecord),

@@ -10,8 +10,12 @@
  * - A watcher outside the run's process group (`REAPER`) ends what the run started and left, then removes the folder,
  *   also when the run was killed (`bun test` runs no exit handler): runners and pi hosts are detached and would go on
  *   for good. It knows them by `FACTORY_TEST_RUN`, so no process of a test may start without it (`withCurrentEnv`)
+ * - No machine sampler (`FACTORY_MACHINE_SAMPLER`): every runner a test starts would start one beside it
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
+ * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
+ *   run itself is one: what it starts books, measures and waits for nothing. A test that needs a real booking deletes
+ *   `FACTORY_SLOT_HELD` in its environment
  */
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
@@ -46,9 +50,9 @@ rm -rf "$2"`;
 
 /**
  * The longest temp dir under which every unix socket of a test fits its limit of 108 bytes, the closing NUL included.
- * The deepest one: `<temp dir>/ft-XXXXXX/factory-scenario-XXXXXX/agent/factory/pi-slots/<12 characters>/host/host.sock`.
+ * The deepest one: `<temp dir>/ft-XXXXXX/factory-scenario-XXXXXX/agent/factory/reading-folders/<12 characters>/host/host.sock`.
  */
-const MAX_TEMP_DIR_BYTES = 22;
+const MAX_TEMP_DIR_BYTES = 15;
 
 /** Makes the run's own folder, in `/tmp` when the temp dir's path is too long for the sockets below it. */
 function makeRunFolder(): string {
@@ -78,6 +82,9 @@ writeFileSync(fakeSystemdRun, '#!/bin/sh\nwhile [ "$#" -gt 0 ] && [ "$1" != "--"
 chmodSync(fakeSystemdRun, 0o755);
 
 process.env.FACTORY_TEST_RUN = runFolder;
+process.env.FACTORY_MACHINE_SAMPLER = "off";
+process.env.FACTORY_SLOT_HELD = "1";
+delete process.env.FACTORY_TEST_JOBS;
 process.env.TMPDIR = runFolder;
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");

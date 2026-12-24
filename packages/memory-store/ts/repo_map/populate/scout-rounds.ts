@@ -1,14 +1,21 @@
 /**
- * The scout engine: starts scouts through the factory command, reads each answer into a ScoutRun, checks every job
- * through its pass and gives every job with missed paths exactly one retry for those paths.
+ * The scout engine: starts scouts through the factory command, waits for each to end, checks every job through its pass
+ * and gives every job with missed paths exactly one retry for those paths.
  *
- * - Consumes `<factoryCommand> scouts.start - --call` (child process, params as JSON on stdin, one JSON line answered
- *   on stdout) and a ScoutPass, whose `prepare` writes the delivery and whose `missedOf` checks through repo-map
- * - Provides `runScoutJobs`, used by the notes pass (./fan-out.ts) and the overviews pass
+ * - Consumes the factory's `--call` interface (child process, params as JSON on stdin, one JSON line answered on stdout)
+ *   and a ScoutPass, whose `prepare` writes the delivery and whose `missedOf` checks through repo-map
+ *   - `scouts.start` without `wait` answers at once; `scouts.get` with `wait` answers after at most 15 minutes, also for
+ *     a scout that still runs, so it is repeated until the scout ended or SCOUT_TIME_LIMIT_MS is over
+ * - Provides `runScoutJobs` to the notes pass (./fan-out.ts), the overviews pass (./overview-pass.ts), the check pass
+ *   (../checks/check-pass.ts) and the exploring passes (through ../explore/recorded-jobs.ts); the last two also use
+ *   `awaitScout` for a scout started earlier, and `mapWithConcurrency` to keep the limit when they await several
  * - Invariants:
- *   - At most MAX_CONCURRENT_SCOUTS factory calls are open at once: the factory's 15-minute wait runs from the call,
- *     so a call queued inside the factory could time out before its scout ran
+ *   - At most MAX_CONCURRENT_SCOUTS scouts run at once, from start to end: a scout queued inside the factory would use up
+ *     its time limit before it ran
  *   - A failed scout run never aborts the others; its job is checked like any other
+ *   - A job whose scout may still run (time limit over, or a failed wait) gets no retry: the factory cannot cancel a
+ *     scout, and two scouts must not write the same paths
+ *     - A wait the factory answers with `not_found` is final: a removed scout runs no more
  *   - Retries start only after every first run returned and was checked; a retry delivers into
  *     `<deliveryDirectory>-retry`; nothing written is ever undone
  *   - Every request of a round is prepared before its first scout starts, so a `prepare` error fails before any scout runs
@@ -17,11 +24,16 @@
 import type { ScoutRun } from "./types.ts";
 
 export const MAX_CONCURRENT_SCOUTS = 4;
+export const SCOUT_TIME_LIMIT_MS = 60 * 60 * 1000;
 
-/** What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. */
+const FINAL_SCOUT_STATES = ["done", "failed", "cancelled"];
+const UNKNOWN_SCOUT_CODE = "not_found";
+
+/** What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. length: of the report, default brief. */
 export interface ScoutRequest {
   concern: string;
   writes?: string[];
+  length?: "brief" | "normal" | "full";
 }
 
 /** What a pass supplies to run its scouts. */
@@ -30,8 +42,10 @@ export interface ScoutPass {
   factoryCommand: string;
   /** Writes what the scout reads for `paths` into `deliveryDirectory` and answers its request. */
   prepare(paths: readonly string[], deliveryDirectory: string): Promise<ScoutRequest>;
-  /** Those of `paths` not written, in the given order; read through repo-map. */
-  missedOf(paths: readonly string[]): Promise<string[]>;
+  /** Called with the id of the scout started for `paths`, before the engine waits for it. */
+  started?(scoutId: string, paths: readonly string[]): Promise<void>;
+  /** Those of `paths` not written, in the given order; read through repo-map. Called once per run, also for a failed one. */
+  missedOf(paths: readonly string[], run: ScoutRun): Promise<string[]>;
 }
 
 /** The paths one scout is asked for (files or directories); deliveryDirectory: absolute, of the first run. */
@@ -53,12 +67,25 @@ interface ScoutAttempt {
   missed: string[];
 }
 
+/** A factory call that answered no scout; code: of the factory's error, null when it answered none. */
+interface FailedCall {
+  failure: string;
+  code: string | null;
+}
+
+/** The parts of the factory's scout this module reads. */
+interface FactoryScout {
+  id: string;
+  state: string;
+  error: string | null;
+  interrupted: boolean;
+  usage: { cost?: number } | null;
+  report: string | null;
+}
+
 /** The parts of the factory's `--call` answer this module reads. */
 interface FactoryAnswer {
-  result?: {
-    scout?: { id: string; state: string; error: string | null; interrupted: boolean; usage: { cost?: number } | null };
-    timedOut: boolean;
-  };
+  result?: { scout?: FactoryScout };
   error?: { code: string; message: string };
 }
 
@@ -66,9 +93,14 @@ interface FactoryAnswer {
 interface ScoutStartParams {
   concern: string;
   repo: string;
-  wait: true;
-  length: "brief";
+  length: "brief" | "normal" | "full";
   writes?: string[];
+}
+
+/** The params of `scouts.get`, sent as JSON on stdin. */
+interface ScoutWaitParams {
+  id: string;
+  wait: true;
 }
 
 interface CommandOutput {
@@ -77,11 +109,12 @@ interface CommandOutput {
   stderr: string;
 }
 
-/** One scout per job, checked; then one retry per job with missed paths, for those paths only, checked again. Outcomes in job order. */
+/** One scout per job, checked; then one retry per job with missed paths whose scout ended, for those paths only, checked again. Outcomes in job order. */
 export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<JobOutcome[]> {
   const firstAttempts = await runScoutRound(pass, jobs);
 
-  const retriedJobIndices = jobs.flatMap((_, jobIndex) => (firstAttempts[jobIndex].missed.length > 0 ? [jobIndex] : []));
+  const needsRetry = (attempt: ScoutAttempt) => attempt.missed.length > 0 && !attempt.run.mayStillRun;
+  const retriedJobIndices = jobs.flatMap((_, jobIndex) => (needsRetry(firstAttempts[jobIndex]) ? [jobIndex] : []));
   const retryJobs = retriedJobIndices.map((jobIndex) => ({
     paths: firstAttempts[jobIndex].missed,
     deliveryDirectory: `${jobs[jobIndex].deliveryDirectory}-retry`,
@@ -97,30 +130,99 @@ export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): 
   });
 }
 
+/** The run of a scout started earlier, once it ended or SCOUT_TIME_LIMIT_MS from now is over. */
+export function awaitScout(factoryCommand: string, scoutId: string): Promise<ScoutRun> {
+  return waitForEnding(factoryCommand, scoutId, Date.now() + SCOUT_TIME_LIMIT_MS);
+}
+
 /** Prepares every job, then runs its scouts at most MAX_CONCURRENT_SCOUTS at once; attempts in job order. */
 async function runScoutRound(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<ScoutAttempt[]> {
   const requests: ScoutRequest[] = [];
   for (const job of jobs) requests.push(await pass.prepare(job.paths, job.deliveryDirectory));
   const jobIndices = jobs.map((_, jobIndex) => jobIndex);
   return mapWithConcurrency(jobIndices, MAX_CONCURRENT_SCOUTS, async (jobIndex) => {
-    const run = await runScout(pass, requests[jobIndex]);
-    const missed = await pass.missedOf(jobs[jobIndex].paths);
+    const { paths } = jobs[jobIndex];
+    const run = await runScout(pass, paths, requests[jobIndex]);
+    const missed = await pass.missedOf(paths, run);
     return { run, missed };
   });
 }
 
-async function runScout(pass: ScoutPass, request: ScoutRequest): Promise<ScoutRun> {
-  const params: ScoutStartParams = { concern: request.concern, repo: pass.repositoryDir, wait: true, length: "brief" };
+async function runScout(pass: ScoutPass, paths: readonly string[], request: ScoutRequest): Promise<ScoutRun> {
+  const params: ScoutStartParams = { concern: request.concern, repo: pass.repositoryDir, length: request.length ?? "brief" };
   if (request.writes !== undefined) params.writes = request.writes;
-  try {
-    return scoutRunOf(await runFactoryCall(pass.factoryCommand, params));
-  } catch (error) {
-    return { scoutId: null, failure: `cannot start ${pass.factoryCommand}: ${(error as Error).message}`, costDollars: null };
-  }
+
+  const scout = await callFactory(pass.factoryCommand, "scouts.start", params);
+  if ("failure" in scout) return failedRun(null, scout.failure, false);
+  const deadlineMs = Date.now() + SCOUT_TIME_LIMIT_MS;
+  await pass.started?.(scout.id, paths);
+  if (hasEnded(scout)) return endedRun(scout);
+  return waitForEnding(pass.factoryCommand, scout.id, deadlineMs);
 }
 
-async function runFactoryCall(factoryCommand: string, params: ScoutStartParams): Promise<CommandOutput> {
-  const factory = Bun.spawn([factoryCommand, "scouts.start", "-", "--call"], {
+/** Waits until the scout ended; gives up once `deadlineMs` (epoch) is over or a wait fails. */
+async function waitForEnding(factoryCommand: string, scoutId: string, deadlineMs: number): Promise<ScoutRun> {
+  const params: ScoutWaitParams = { id: scoutId, wait: true };
+  while (Date.now() < deadlineMs) {
+    const scout = await callFactory(factoryCommand, "scouts.get", params);
+    if ("failure" in scout) {
+      const isUnknownScout = scout.code === UNKNOWN_SCOUT_CODE;
+      return failedRun(scoutId, scout.failure, !isUnknownScout);
+    }
+    if (hasEnded(scout)) return endedRun(scout);
+  }
+  return failedRun(scoutId, `scout ${scoutId} timed out`, true);
+}
+
+function hasEnded(scout: FactoryScout): boolean {
+  return scout.interrupted || FINAL_SCOUT_STATES.includes(scout.state);
+}
+
+function endedRun(scout: FactoryScout): ScoutRun {
+  const failure = failureOf(scout);
+  return {
+    scoutId: scout.id,
+    failure,
+    costDollars: scout.usage?.cost ?? null,
+    report: failure === null ? scout.report : null,
+    mayStillRun: false,
+  };
+}
+
+function failureOf(scout: FactoryScout): string | null {
+  if (scout.interrupted) return `scout ${scout.id} was interrupted`;
+  if (scout.state !== "done") return `scout ${scout.id} ended in state ${scout.state}: ${scout.error ?? "no error given"}`;
+  return null;
+}
+
+function failedRun(scoutId: string | null, failure: string, mayStillRun: boolean): ScoutRun {
+  return { scoutId, failure, costDollars: null, report: null, mayStillRun };
+}
+
+/** The scout a factory call answers, or why it answered none. */
+async function callFactory(
+  factoryCommand: string,
+  action: "scouts.start" | "scouts.get",
+  params: ScoutStartParams | ScoutWaitParams,
+): Promise<FactoryScout | FailedCall> {
+  let output: CommandOutput;
+  try {
+    output = await runFactoryCommand(factoryCommand, action, params);
+  } catch (error) {
+    return { failure: `cannot start ${factoryCommand}: ${(error as Error).message}`, code: null };
+  }
+  const answer = parsedAnswer(output.stdout);
+  if (answer?.error) return { failure: `factory answered ${answer.error.code}: ${answer.error.message}`, code: answer.error.code };
+  if (output.exitCode !== 0) return { failure: `factory exited with ${output.exitCode}: ${output.stderr.trim()}`, code: null };
+  return answer?.result?.scout ?? { failure: `factory printed no parsable answer: ${output.stdout.trim()}`, code: null };
+}
+
+async function runFactoryCommand(
+  factoryCommand: string,
+  action: string,
+  params: ScoutStartParams | ScoutWaitParams,
+): Promise<CommandOutput> {
+  const factory = Bun.spawn([factoryCommand, action, "-", "--call"], {
     // env: the current process.env, so a PATH changed at run time is the one that finds the command
     env: process.env,
     stdin: new Blob([JSON.stringify(params)]),
@@ -135,27 +237,6 @@ async function runFactoryCall(factoryCommand: string, params: ScoutStartParams):
   return { exitCode, stdout, stderr };
 }
 
-/** The run a factory call's output describes; failure null only for a scout answered in state done. */
-function scoutRunOf(output: CommandOutput): ScoutRun {
-  const answer = parsedAnswer(output.stdout);
-  const scout = answer?.result?.scout;
-  const scoutId = scout?.id ?? null;
-  const cost = scout?.usage?.cost;
-  const costDollars = typeof cost === "number" ? cost : null;
-  return { scoutId, failure: failureOf(output, answer), costDollars };
-}
-
-function failureOf(output: CommandOutput, answer: FactoryAnswer | null): string | null {
-  if (answer?.error) return `factory answered ${answer.error.code}: ${answer.error.message}`;
-  if (output.exitCode !== 0) return `factory exited with ${output.exitCode}: ${output.stderr.trim()}`;
-  const scout = answer?.result?.scout;
-  if (!answer?.result || !scout) return `factory printed no parsable answer: ${output.stdout.trim()}`;
-  if (answer.result.timedOut) return `scout ${scout.id} timed out`;
-  if (scout.interrupted) return `scout ${scout.id} was interrupted`;
-  if (scout.state !== "done") return `scout ${scout.id} ended in state ${scout.state}: ${scout.error ?? "no error given"}`;
-  return null;
-}
-
 function parsedAnswer(stdout: string): FactoryAnswer | null {
   try {
     return JSON.parse(stdout) as FactoryAnswer;
@@ -165,7 +246,7 @@ function parsedAnswer(stdout: string): FactoryAnswer | null {
 }
 
 /** `transform` over `items` with at most `concurrency` calls open at once; results in item order. */
-async function mapWithConcurrency<Item, Result>(
+export async function mapWithConcurrency<Item, Result>(
   items: readonly Item[],
   concurrency: number,
   transform: (item: Item) => Promise<Result>,

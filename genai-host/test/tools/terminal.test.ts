@@ -1,6 +1,6 @@
 /**
  * The `terminal` tool (contract gigachad-tool-server) through the MCP endpoint: its ops, exit reports and notify
- * wakes, and secrets injected by name and masked everywhere. Hermetic: a tmux socket and state directory per test,
+ * wakes, its refusals for a session that only reads, and secrets injected by name and masked everywhere. Hermetic: a tmux socket and state directory per test,
  * the tmux server killed afterwards, so no process outlives a test. A `tmux` wrapper on PATH ends a runner at the one
  * moment its output pipe's shell could be left behind. The exit report's cases: processExit.test.ts.
  */
@@ -76,6 +76,34 @@ describe("terminal", () => {
     expect((await callTerminal(harness, { op: "logs", name: "repl", grep: "got" })).text).toBe("got hello");
     await harness.processTools.poll();
     expect(injectionOf(harness, "repl")).toBeUndefined();
+  });
+
+  test("a reading session starts and types into no process, but can read, list and stop those it has", async () => {
+    let isReading = false;
+    const harness = await startTerminal({ isReadOnlySession: async () => isReading });
+    await callTerminal(harness, { op: "start", name: "repl", command: 'echo ready; while read line; do echo "got $line"; done' });
+    await logContaining(harness, "repl", "ready");
+
+    isReading = true;
+    const refusedCalls: Record<string, string>[] = [
+      { op: "start", name: "job", command: "touch started" },
+      { op: "send", name: "repl", text: "typed" },
+      { op: "keys", name: "repl", text: "C-c" },
+    ];
+    for (const refusedCall of refusedCalls) {
+      const refused = await callTerminal(harness, refusedCall);
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain("request_worktree");
+    }
+
+    // Still running: `keys` did not interrupt it; the only one: `start` left no run
+    expect((await callTerminal(harness, { op: "list" })).text).toMatch(/^agent-repl\trunning\t[^\n]*$/);
+    const readLog = await callTerminal(harness, { op: "logs", name: "repl" });
+    expect(readLog.text).toContain("ready");
+    expect(readLog.text).not.toContain("typed");
+    expect((await callTerminal(harness, { op: "stop", name: "repl" })).isError).toBe(false);
+    expect((await callTerminal(harness, { op: "list" })).text).not.toContain("running");
+    expect(await readdir(harness.workspace)).not.toContain("started");
   });
 
   test("an exit is reported to the owning session once and a failed one notifies the user, also across a restart", async () => {

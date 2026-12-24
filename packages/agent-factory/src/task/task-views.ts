@@ -22,7 +22,7 @@ import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
 import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
 import { scoutDirs, scoutFacts, type ScoutView } from "../agents/scouts.ts";
-import { slotWaitingFor } from "../pool/test-slots.ts";
+import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 
 /** A task as every client sees it. `running`: a live runner holds the task. */
@@ -56,12 +56,12 @@ export interface TaskView {
   running: boolean;
   /** No runner lives and the state does not rest: `running` or `merging` (it crashed, the host rebooted), or none yet (its runner died before its first state). */
   interrupted: boolean;
-  /** The queue its runner waits for (`test-slots.ts`) or a pi-slot for its coder; absent otherwise. */
+  /** What its runner waits for: cores for a gate, a pi-slot for its coder; absent otherwise. */
   waitingForSlot?: SlotWait;
   /**
    * While a live runner holds it `running`: the last write of the agent at work, null while none is. The coder works
    * while its turn is open (its session's last entry is no finished assistant message); after the turn the factory's
-   * steps run (gates, hooks, merge), which are no silence. A wait for a slot is no silence either.
+   * steps run (gates, hooks, merge), which are no silence. A wait for cores or a slot is no silence either.
    */
   silentSince: string | null;
   /** The limits its steps ran into, oldest first; absent before the first. */
@@ -323,7 +323,7 @@ export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<Task
   const runners = await liveRunners(record);
   const running = runners.length > 0;
   const isQueuedForPiSlot = running && (await lookPiSlots()).waiting.some((owner) => owner.kind === "task" && owner.id === record.id);
-  const waitingForSlot = (await slotWaitingFor(runners)) ?? (isQueuedForPiSlot ? "pi-slot" : undefined);
+  const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isQueuedForPiSlot ? "pi-slot" : undefined;
   const session = { dir: record.sessionDir, id: record.sessionId };
   const sessionPath = await sessionFile(session);
   const { snapshot, ownUsage: sessionOwnUsage, firstTurnUsage, lastMessage, context, rounds, turnEnded } = await sessionSummary(session);

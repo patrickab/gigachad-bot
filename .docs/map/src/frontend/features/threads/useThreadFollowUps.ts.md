@@ -46,13 +46,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isEngineOutdated`](#interface-isEngineOutdated) | function | ×2 | ×2 | Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. | `src/frontend/features/threads/useThreadFollowUps.ts:24-26` |
-| [`useThreadFollowUps`](#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:184-191` |
-| [`HeldFollowUps`](#interface-HeldFollowUps) | interface | ×0 | ×0 | The shape `ThreadView` takes as `followUps` (`features/pi` may not be imported from here). | `src/frontend/features/threads/useThreadFollowUps.ts:35-45` |
+| [`isEngineOutdated`](#interface-isEngineOutdated) | function | ×2 | ×2 | Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. | `src/frontend/features/threads/useThreadFollowUps.ts:25-27` |
+| [`useThreadFollowUps`](#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:185-192` |
+| [`HeldFollowUps`](#interface-HeldFollowUps) | interface | ×0 | ×0 | The shape `ThreadView` takes as `followUps` (`features/pi` may not be imported from here). | `src/frontend/features/threads/useThreadFollowUps.ts:36-46` |
 
 <a id="interface-isEngineOutdated"></a>
 
-**`isEngineOutdated`** · `src/frontend/features/threads/useThreadFollowUps.ts:24-26` · function · ×2 files · ×2 uses
+**`isEngineOutdated`** · `src/frontend/features/threads/useThreadFollowUps.ts:25-27` · function · ×2 files · ×2 uses
 
 ```ts
 export function isEngineOutdated(reason: unknown): reason is ApiError
@@ -62,7 +62,7 @@ Whether a send failed only because the engine must be replaced first: hold the m
 
 <a id="interface-useThreadFollowUps"></a>
 
-**`useThreadFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:184-191` · function · ×2 files · ×2 uses
+**`useThreadFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:185-192` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadFollowUps(threadId: string): HeldFollowUps
@@ -72,7 +72,7 @@ The thread's held follow-ups for `ThreadView`, shared by every view of the threa
 
 <a id="interface-HeldFollowUps"></a>
 
-**`HeldFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:35-45` · interface · ×0 files · ×0 uses
+**`HeldFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:36-46` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface HeldFollowUps

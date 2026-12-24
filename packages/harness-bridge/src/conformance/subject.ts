@@ -299,3 +299,8 @@ export function readEvents(stream: AsyncIterable<EngineEvent>): EventReader {
     },
   };
 }
+
+/** Whether `event` is one of the contract's live events, which no replay holds. */
+export function isLiveEvent(event: EngineEvent): boolean {
+  return event.type === "activity" || event.type === "tool.output";
+}

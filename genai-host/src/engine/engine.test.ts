@@ -423,7 +423,7 @@ const THREAD_READS = [
 const THREADLESS_READS = ["harnesses", "usage", "list", "search", "awaitTurn"];
 const THREAD_CHANGES = [
   "send", "interrupt", "archive", "pin", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
-  "injectContext", "btw", "handoff",
+  "injectContext", "btw", "handoff", "takeBackPending", "steerPending",
 ];
 const CONNECTION_ONLY_CHANGES = ["setAgent"];
 

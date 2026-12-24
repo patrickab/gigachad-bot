@@ -63,6 +63,7 @@ export type BackendClient = ThreadRecords & {
   mergeWorkspaceNow(threadId: string, changelog: string): Promise<void>;
   holdWorkspaceMerge(threadId: string): Promise<void>;
   resumeWorkspaceMerge(threadId: string): Promise<void>;
+  requestWorktree(threadId: string, task: string): Promise<void>;
 };
 
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient {
@@ -125,6 +126,9 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
     },
     async resumeWorkspaceMerge(threadId) {
       await send("POST", `/threads/${encodeURIComponent(threadId)}/workspace/resume`);
+    },
+    async requestWorktree(threadId, task) {
+      await send("POST", `/threads/${encodeURIComponent(threadId)}/workspace/worktree`, { task });
     },
     async hasPlugins(workspace) {
       const path = `/plugins?${new URLSearchParams({ workspace })}`;

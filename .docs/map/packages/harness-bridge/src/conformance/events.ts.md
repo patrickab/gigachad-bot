@@ -19,7 +19,7 @@ Invariants:
 Facts:
 - Never count item updates: an engine may merge streamed updates of one item, also on a resume
 - A later change of `updatedAt` alone need not be announced, so the last summary may be older there
-- The all-sessions test expects only `session.updated` because it deletes nothing; the scope also carries `session.deleted`, which the deletion suite checks, and by contract no other kind
+- The all-sessions test expects only `session.updated` because it deletes nothing and asks no dialog; by contract the scope also carries `session.deleted`, `dialog.requested` and `dialog.ended`
 
 ## Directory
 
@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:72-292` |
+| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:73-293` |
 
 <a id="interface-registerEventSuite"></a>
 
-**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:72-292` · function · ×1 files · ×1 uses
+**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:73-293` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerEventSuite(subject: ConformanceSubject): void

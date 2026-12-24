@@ -48,6 +48,8 @@ export interface CommandOptions {
   timeoutMs?: number;
   /** How much of stdout to keep from its start. Without it only `output` holds the end. */
   maxStdoutChars?: number;
+  /** What to spawn in place of the command, which it must exec (`machine-usage.ts`); called once, right before the spawn. */
+  spawnAs?: (argv: string[]) => string[];
 }
 
 export interface CommandResult {
@@ -97,7 +99,8 @@ function spawnCommand(argv: string[], options: CommandOptions, kills?: Set<() =>
     let timedOut = false;
     let finished = false;
     let pipesLeftOpen = false;
-    const child = spawn(argv[0], argv.slice(1), {
+    const [file, ...args] = options.spawnAs?.(argv) ?? argv;
+    const child = spawn(file, args, {
       cwd: options.cwd,
       env: commandEnv(process.env, options.env),
       detached: true,

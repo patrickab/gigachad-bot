@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowUp, Square } from "lucide-react"
+import { buildHistory, type ChatHistoryEntry } from "@/lib/chatTurn"
 import { createChatStream } from "@/lib/client"
 import type { ChatRequest } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -56,7 +57,7 @@ export function createFlush(onFlush: () => void) {
 }
 
 /** Request for one stateless reply: `messages` is the history before `userMsg`. */
-function replyRequest(model: string, userMsg: string, systemPrompt: string, messages: AssistantMessage[]): ChatRequest {
+function replyRequest(model: string, userMsg: string, systemPrompt: string, messages: ChatHistoryEntry[]): ChatRequest {
   return { model, chat_id: crypto.randomUUID(), user_msg: userMsg, system_prompt: systemPrompt, messages, img_paths: [] }
 }
 
@@ -116,7 +117,7 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
     setMessages(prev => [...prev, userMsg, assistantMsg])
 
     // Snapshot before the new messages land. `assistantMsg` is mutated per token and copied on flush
-    const history = messages.map(m => ({ role: m.role, content: m.content }))
+    const history = buildHistory(messages)
     await stream(replyRequest(model, trimmed, systemPrompt, history), (t) => { assistantMsg.content += t }, () => {
       setMessages(prev => {
         const copy = [...prev]

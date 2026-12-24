@@ -11,6 +11,8 @@
 // and the switch to live delivery happen in one synchronous step, so no event falls between them or comes twice.
 // Cursors are opaque JSON naming their scope kind (and session), so the other kind is refused `invalid_input`.
 // Items that grow are replayed step by step, not merged.
+// Live events (`LiveEvent`, contract) are delivered and never stored (`publish`): the log keeps in memory the value
+// standing of each, by session and kind, and a session subscription gets them right after its replay.
 import { randomUUID } from "node:crypto";
 import {
   appendFileSync,
@@ -26,17 +28,19 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
-import { EngineError, type Cursor, type EngineEvent, type SessionId } from "harness-bridge";
+import { EngineError, type Cursor, type EngineEvent, type LiveEvent, type SessionId } from "harness-bridge";
 
 import { NEWLINE, readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
 
 export type EventScope = { session: SessionId } | { all: true };
 
 type WithoutCursor<Event> = Event extends unknown ? Omit<Event, "cursor"> : never;
+type StampedEvent = WithoutCursor<EngineEvent>;
 /** An event as session code appends it: the log gives it its cursor. */
-export type LoggedEvent = WithoutCursor<EngineEvent>;
+export type LoggedEvent = Exclude<StampedEvent, LiveEvent>;
+type PublishedEvent = Extract<StampedEvent, LiveEvent>;
 
-type EventRecord = { sequence: number; event: LoggedEvent };
+type EventRecord = { sequence: number; event: StampedEvent };
 type DecodedCursor =
   | { scope: "session"; log: string; session: SessionId; sequence: number }
   | { scope: "all"; log: string; sequence: number };
@@ -54,6 +58,8 @@ const ALL_SCOPE_EVENT_TYPES: ReadonlySet<EngineEvent["type"]> = new Set([
 export class EventLog {
   private readonly subscribers = new Set<Subscriber>();
   private readonly filesWithCheckedEnding = new Set<string>();
+  /** The live values standing now, by session, each under its `liveKeyOf`. */
+  private readonly liveEvents = new Map<SessionId, Map<string, PublishedEvent>>();
   private lastSequence: number;
   private reservedSequence: number;
 
@@ -87,6 +93,26 @@ export class EventLog {
     }
   }
 
+  /** Hands `event` to the session's subscribers and keeps it, in place of its kind's earlier value, for later ones. */
+  publish(session: SessionId, event: LiveEvent): void {
+    const stamped: PublishedEvent = { ...event, session, at: new Date().toISOString() };
+    const standing = this.liveEvents.get(session) ?? new Map<string, PublishedEvent>();
+    const key = liveKeyOf(event);
+    if (liveValueOf(event) === null) {
+      if (!standing.delete(key)) return;
+    } else standing.set(key, stamped);
+    if (standing.size === 0) this.liveEvents.delete(session);
+    else this.liveEvents.set(session, standing);
+    for (const { scope, deliver } of this.subscribers) {
+      if (isInScope(stamped, scope)) deliver(this.withCursor({ sequence: this.lastSequence, event: stamped }, scope));
+    }
+  }
+
+  /** Ends every live value of `session`: its subscribers hear `null` for each. */
+  clearLive(session: SessionId): void {
+    for (const event of [...(this.liveEvents.get(session)?.values() ?? [])]) this.publish(session, endOf(event));
+  }
+
   /**
    * Delivers the scope's events after `from` (none without it), then every new one as it is appended, until the
    * returned function ends the subscription. Throws `invalid_input` / `cursor_expired` for a cursor it cannot resume.
@@ -98,6 +124,8 @@ export class EventLog {
         if (record.sequence > after) deliver(this.withCursor(record, scope));
       }
     }
+    const standing = "session" in scope ? (this.liveEvents.get(scope.session)?.values() ?? []) : [];
+    for (const event of standing) deliver(this.withCursor({ sequence: this.lastSequence, event }, scope));
     const subscriber: Subscriber = { scope, deliver };
     this.subscribers.add(subscriber);
     return () => this.subscribers.delete(subscriber);
@@ -167,11 +195,26 @@ export class EventLog {
   }
 }
 
-function isAllScopeEvent(event: LoggedEvent): boolean {
+/** What names a live value within its session: a new event under the same key replaces it. */
+function liveKeyOf(event: LiveEvent): string {
+  return event.type === "tool.output" ? `${event.type}:${event.callId}` : event.type;
+}
+
+function liveValueOf(event: LiveEvent): unknown {
+  return event.type === "tool.output" ? event.output : event.activity;
+}
+
+function endOf(event: LiveEvent): LiveEvent {
+  return event.type === "tool.output"
+    ? { type: "tool.output", callId: event.callId, output: null }
+    : { type: "activity", activity: null };
+}
+
+function isAllScopeEvent(event: StampedEvent): boolean {
   return ALL_SCOPE_EVENT_TYPES.has(event.type);
 }
 
-function isInScope(event: LoggedEvent, scope: EventScope): boolean {
+function isInScope(event: StampedEvent, scope: EventScope): boolean {
   return "session" in scope ? event.session === scope.session : isAllScopeEvent(event);
 }
 

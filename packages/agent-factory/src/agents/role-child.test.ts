@@ -3,11 +3,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, git, makeRepo, noted, until, useCoreFixture } from "../task/core-test-kit.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
-import { lookPiSlots, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
+import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
+import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
 import { rateLimitError, runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
+import { AGENT_TOOLS } from "../pi/agent-tools.ts";
 
 useCoreFixture();
 
@@ -31,15 +33,15 @@ describe("rateLimitError", () => {
 const HOST_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;
 
-describe("role children in pi-slots, with the host's fake pi", () => {
+describe("role children in reading folders, with the host's fake pi", () => {
   let repo: string;
   beforeEach(() => {
-    process.env.FACTORY_PI_SLOTS = "4";
+    process.env.FACTORY_READING_FOLDERS = "4";
     repo = makeRepo(true, "repo");
   });
 
   const head = () => git(repo, "rev-parse", "HEAD");
-  const slotRequest = (owner: SlotOwner = { kind: "wave", id: "w1" }, cancelled = () => false, session?: { dir: string; id: string }) => ({ repo, checkout: { commit: head() }, owner, child: false, session, cancelled, saveDeadHolderWork: saveDeadTaskWork });
+  const slotRequest = (owner: SlotOwner = { kind: "wave", id: "w1" }, cancelled = () => false, session?: { dir: string; id: string }) => ({ repo, commit: head(), owner, child: false, session, cancelled });
   const roleLaunch = (slot: PiSlot, overrides: Partial<RoleLaunch> = {}): RoleLaunch => ({
     slot,
     dir: join(caseDir, "reviews"),
@@ -55,14 +57,74 @@ describe("role children in pi-slots, with the host's fake pi", () => {
     ...overrides,
   });
 
+  test(
+    "works in a reading folder at the asked commit with every pi-slot held; its slot_wait counts its own folder against the cap",
+    async () => {
+      process.env.FACTORY_PI_SLOTS = "1";
+      const asked = head();
+      git(repo, "commit", "--quiet", "--allow-empty", "-m", "later");
+      const owner = { kind: "wave" as const, id: "w1" };
+      const coder = (await acquireSlot({ repo, checkout: { commit: asked }, owner: { kind: "task", id: "t1" }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
+      const otherReader = (await acquireReadingFolder({ repo, commit: asked, owner: { kind: "plan", id: "p1" }, stop: () => false }))!;
+      try {
+        await withRoleSlot({ ...slotRequest(owner), commit: asked }, async (slot) => {
+          expect(git(slot.dir, "rev-parse", "HEAD")).toBe(asked);
+          expect((await lookReadingFolders()).slots).toContainEqual(expect.objectContaining({ slot, owner }));
+          expect((await lookPiSlots()).slots.map((entry) => entry.owner)).toEqual([coder.owner]);
+          await runRoleChild("reviewer", roleLaunch(slot));
+        });
+      } finally {
+        await otherReader.release();
+        await coder.release();
+      }
+      const { spans } = await readRunFacts({ wave: "w1" });
+      expect(spans.filter((span) => span.kind === "slot_wait")).toMatchObject([{ agent: "reviewer:w1", folders: { inUse: 2, cap: 4 } }]);
+    },
+    HOST_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a session's next run gets its last folder back while another one is free too",
+    async () => {
+      const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
+      const runSession = () =>
+        withRoleSlot(slotRequest(undefined, undefined, session), async (slot) => {
+          await runRoleChild("reviewer", roleLaunch(slot));
+          return slot.dir;
+        });
+      const otherReader = (await acquireReadingFolder({ repo, commit: head(), owner: { kind: "plan", id: "p1" }, stop: () => false }))!;
+      const lastFolder = await runSession();
+      await otherReader.release();
+      expect(lastFolder).not.toBe(otherReader.slot.dir);
+      expect(await runSession()).toBe(lastFolder);
+    },
+    HOST_TEST_TIMEOUT_MS,
+  );
+
+  test("an app claimed from the session's folder serves the reading folder and is freed with it", async () => {
+    const pool = 'echo "$0 $4" >> calls; echo "{\\"url\\": \\"http://127.0.0.1:1/\\"}"';
+    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ app_slots: ["sh", "-c", pool], preview: { apps: { main: { description: "The app" } } } }));
+    git(repo, "commit", "--quiet", "--all", "-m", "apps");
+    const appTool = AGENT_TOOLS.find((tool) => tool.name === "app")!;
+    const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
+    const poolCalls = () => readFileSync(join(repo, "calls"), "utf8").trim().split("\n");
+
+    const folder = await withRoleSlot(slotRequest(undefined, undefined, session), async (slot, sessionFolder) => {
+      const claimed = await appTool.execute({ action: "claim" }, { cwd: sessionFolder, sessionId: session.id, signal: new AbortController().signal });
+      expect(claimed).toMatchObject({ isError: false, text: expect.stringContaining("http://127.0.0.1:1/") });
+      expect(poolCalls()).toEqual([`claim ${slot.dir}`]);
+      return slot.dir;
+    });
+
+    expect(poolCalls()).toEqual([`claim ${folder}`, `release ${folder}`]);
+  });
+
   test("releases the lease whether the run throws or settles", async () => {
     const thrower = { kind: "wave" as const, id: "throws" };
     const settler = { kind: "plan" as const, id: "settles" };
     expect(await withRoleSlot(slotRequest(thrower), async () => Promise.reject(new Error("boom"))).catch((error: Error) => error.message)).toBe("boom");
     expect(await withRoleSlot(slotRequest(settler), async () => "done")).toBe("done");
-    const owners = (await lookPiSlots()).slots.map((entry) => entry.owner);
-    expect(owners).not.toContainEqual(thrower);
-    expect(owners).not.toContainEqual(settler);
+    expect((await lookReadingFolders()).slots.map((entry) => entry.owner)).toEqual([null]);
   });
 
   test(
@@ -72,7 +134,7 @@ describe("role children in pi-slots, with the host's fake pi", () => {
       const gate = join(caseDir, "gate");
       process.env.FAKE_PI_GATE = gate;
       const merged = git(repo, "commit-tree", `${head()}^{tree}`, "-p", head(), "-m", "merged");
-      const run = await withRoleSlot({ ...slotRequest(), checkout: { commit: git(repo, "rev-parse", "B") } }, async (slot) => {
+      const run = await withRoleSlot({ ...slotRequest(), commit: git(repo, "rev-parse", "B") }, async (slot) => {
         const running = runRoleChild("reviewer", roleLaunch(slot));
         await until(() => noted("rpc").some((command) => (command as { type: string }).type === "prompt"));
         git(repo, "update-ref", "refs/heads/B", merged);
@@ -93,7 +155,7 @@ describe("role children in pi-slots, with the host's fake pi", () => {
       process.env.FAKE_PI_GATE = gate;
       const start = head();
       const merged = git(repo, "commit-tree", `${start}^{tree}`, "-p", start, "-m", "merged");
-      const run = await withRoleSlot({ ...slotRequest(), checkout: { commit: git(repo, "rev-parse", "B") } }, async (slot) => {
+      const run = await withRoleSlot({ ...slotRequest(), commit: git(repo, "rev-parse", "B") }, async (slot) => {
         const running = runRoleChild("reviewer", roleLaunch(slot));
         await until(() => noted("rpc").some((command) => (command as { type: string }).type === "prompt"));
         git(repo, "update-ref", "refs/heads/B", merged);

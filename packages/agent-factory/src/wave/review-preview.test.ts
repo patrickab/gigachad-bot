@@ -1,27 +1,31 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReviewPreview } from "../base/config.ts";
 import { runCommand, type Exec } from "../base/run.ts";
+import { lookPiSlots } from "../pool/pi-slots.ts";
+import { caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { isUiCheckDue, recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewRequest } from "./review-preview.ts";
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-review-preview-test-")));
+useCoreFixture();
 const server = Bun.serve({ port: 0, fetch: () => new Response("preview") });
-afterAll(() => {
-  server.stop(true);
-  rmSync(scratch, { recursive: true, force: true });
-});
+afterAll(() => server.stop(true));
 
-let folderCount = 0;
-/** A slot folder with a start script of body `startBody` and a stop script that log their `FACTORY_TASK_ID`. */
-function previewFolder(startBody: string, readyTimeoutSeconds = 60): { folder: string; declaration: ReviewPreview } {
-  const folder = join(scratch, `repo-${++folderCount}`);
-  mkdirSync(folder);
-  writeFileSync(join(folder, "start.sh"), `echo "$FACTORY_TASK_ID" > start.log\n${startBody}\n`);
-  writeFileSync(join(folder, "stop.sh"), `echo "$FACTORY_TASK_ID" >> stop.log\n`);
+type PreviewRepo = { repo: string; commit: string; logs: string; declaration: ReviewPreview };
+/** A repository whose reviewed commit holds a start script of body `startBody` and a stop script; both log their `FACTORY_TASK_ID`, cwd and commit into `logs`. */
+function previewRepo(startBody: string, readyTimeoutSeconds = 60): PreviewRepo {
+  const repo = makeRepo();
+  const logs = join(caseDir, "logs");
+  mkdirSync(logs);
+  const logTo = (name: string) => `{ echo "$FACTORY_TASK_ID"; pwd; git rev-parse HEAD; } >> ${join(logs, name)}`;
+  writeFileSync(join(repo, "start.sh"), `${logTo("start.log")}\n${startBody}\n`);
+  writeFileSync(join(repo, "stop.sh"), `${logTo("stop.log")}\n`);
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "preview scripts");
+  const commit = git(repo, "rev-parse", "HEAD");
+  git(repo, "commit", "--quiet", "--allow-empty", "-m", "later");
   const declaration = { start: ["bash", "start.sh"], stop: ["bash", "stop.sh"], user_visible: ["src/frontend/**"], ready_timeout_s: readyTimeoutSeconds };
-  return { folder, declaration };
+  return { repo, commit, logs, declaration };
 }
 
 /** The real command runner, with agent-browser (a CLI the factory does not own) faked: its closed sessions. */
@@ -35,12 +39,12 @@ function execWithFakeBrowser(): { exec: Exec; closedSessions: string[] } {
   return { exec, closedSessions };
 }
 
-function request(folder: string, declaration: ReviewPreview, changed: string[]): WavePreviewRequest {
-  return { declaration, changed, waveId: "wave-full-id", folder, session: "review-wave-full-id-2", screenshots: join(folder, "..", `shots-${folderCount}`) };
+function request({ repo, commit, declaration }: PreviewRepo, changed: string[]): WavePreviewRequest {
+  return { declaration, changed, waveId: "wave-full-id", repo, commit, session: "review-wave-full-id-2", screenshots: join(caseDir, "shots") };
 }
 
 const log = () => undefined;
-const readLog = (folder: string, name: string) => readFileSync(join(folder, name), "utf8").trim();
+const readLog = ({ logs }: PreviewRepo, name: string) => readFileSync(join(logs, name), "utf8").trim().split("\n");
 
 describe("isUiCheckDue", () => {
   const declaration = { start: ["true"], stop: ["true"], user_visible: ["src/frontend/**"], ready_timeout_s: 60 };
@@ -55,21 +59,22 @@ describe("isUiCheckDue", () => {
 });
 
 describe("withWavePreview", () => {
-  test("a change outside the user-visible globs runs no preview", async () => {
-    const { folder, declaration } = previewFolder(`echo ${server.url.href}`);
+  test("a change outside the user-visible globs runs no preview and leases no pi-slot", async () => {
+    const source = previewRepo(`echo ${server.url.href}`);
     const { exec } = execWithFakeBrowser();
-    const preview = await withWavePreview(request(folder, declaration, ["src/backend/api.ts"]), { exec, log }, async (state) => state);
+    const preview = await withWavePreview(request(source, ["src/backend/api.ts"]), { exec, log }, async (state) => state);
     expect(preview).toBeNull();
-    expect(existsSync(join(folder, "start.log"))).toBe(false);
-    expect(existsSync(join(folder, "stop.log"))).toBe(false);
+    expect(existsSync(join(source.logs, "start.log"))).toBe(false);
+    expect(existsSync(join(source.logs, "stop.log"))).toBe(false);
+    expect((await lookPiSlots()).slots).toEqual([]);
   });
 
   test("a ready preview hands its URL; the browser closes and stop runs after the review; both get the wave's id as FACTORY_TASK_ID", async () => {
-    const { folder, declaration } = previewFolder(`echo "starting"\necho ${server.url.href}`);
+    const source = previewRepo(`echo "starting"\necho ${server.url.href}`);
     const { exec, closedSessions } = execWithFakeBrowser();
     let isStoppedDuringReview = true;
-    const preview = await withWavePreview(request(folder, declaration, ["src/frontend/list.tsx"]), { exec, log }, async (state) => {
-      isStoppedDuringReview = existsSync(join(folder, "stop.log"));
+    const preview = await withWavePreview(request(source, ["src/frontend/list.tsx"]), { exec, log }, async (state) => {
+      isStoppedDuringReview = existsSync(join(source.logs, "stop.log"));
       return state;
     });
     expect(preview?.isReady).toBe(true);
@@ -77,8 +82,24 @@ describe("withWavePreview", () => {
     expect(preview?.isReady && preview.values.FACTORY_REVIEW_PREVIEW_URL).toBe(server.url.href);
     expect(isStoppedDuringReview).toBe(false);
     expect(closedSessions).toEqual(["review-wave-full-id-2"]);
-    expect(readLog(folder, "start.log")).toBe("wave-full-id");
-    expect(readLog(folder, "stop.log")).toBe("wave-full-id");
+    expect(readLog(source, "start.log")[0]).toBe("wave-full-id");
+    expect(readLog(source, "stop.log")[0]).toBe("wave-full-id");
+  });
+
+  test("start and stop run in a pi-slot folder borrowed at the reviewed commit, free again after a review that throws", async () => {
+    const source = previewRepo(`echo ${server.url.href}`);
+    const { exec } = execWithFakeBrowser();
+    let slotsDuringReview: unknown = null;
+    const review = withWavePreview(request(source, ["src/frontend/list.tsx"]), { exec, log }, async () => {
+      slotsDuringReview = (await lookPiSlots()).slots.map(({ slot, owner }) => [slot.dir, owner]);
+      throw new Error("the review broke");
+    });
+    await expect(review).rejects.toThrow("the review broke");
+    const [{ slot, owner }] = (await lookPiSlots()).slots as [Awaited<ReturnType<typeof lookPiSlots>>["slots"][number]];
+    expect(slotsDuringReview).toEqual([[slot.dir, { kind: "wave", id: "wave-full-id" }]]);
+    expect(readLog(source, "start.log")).toEqual(["wave-full-id", slot.dir, source.commit]);
+    expect(readLog(source, "stop.log")).toEqual(["wave-full-id", slot.dir, source.commit]);
+    expect(owner).toBeNull();
   });
 
   const notReadyCases = [
@@ -87,11 +108,11 @@ describe("withWavePreview", () => {
   ];
   for (const { name, startBody, readyTimeoutSeconds, tail } of notReadyCases) {
     test(`${name} still runs stop and records not_checked checks carrying its output tail`, async () => {
-      const { folder, declaration } = previewFolder(startBody, readyTimeoutSeconds);
+      const source = previewRepo(startBody, readyTimeoutSeconds);
       const { exec } = execWithFakeBrowser();
-      const preview = await withWavePreview(request(folder, declaration, ["src/frontend/list.tsx"]), { exec, log }, async (state) => state);
+      const preview = await withWavePreview(request(source, ["src/frontend/list.tsx"]), { exec, log }, async (state) => state);
       expect(preview?.isReady).toBe(false);
-      expect(readLog(folder, "stop.log")).toBe("wave-full-id");
+      expect(readLog(source, "stop.log")[0]).toBe("wave-full-id");
       const checks = recordedUiChecks(preview as PreviewState, ["the list shows every task"], []);
       expect(checks).toHaveLength(1);
       expect(checks?.[0]?.check).toBe("the list shows every task");

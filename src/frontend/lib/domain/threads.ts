@@ -52,6 +52,8 @@ export type Capability =
   /** Injected context reaches an idle thread without starting a turn. */
   | "idleContext"
   | "toolHooks"
+  /** The event stream carries `activity` and `tool.output`. */
+  | "liveProgress"
 
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
 
@@ -148,7 +150,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
    * `output` empty for a success, else the error text; a nested call without a result did not finish.
    */
   | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[]; parentCallId?: string }
+  /** `diff`: the unified patch of the file change the call made. */
+  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; images?: ImageRef[]; parentCallId?: string }
   | { type: "subagent"; session: ThreadId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -216,7 +219,22 @@ export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
   /** The whole list of messages waiting for delivery, oldest first; `[]` once drained. */
   | { type: "pending.updated"; pending: PendingMessage[] }
+  /** What the running thread does right now; replaced whole by the next one, null once nothing. Every subscription starts with the current one. */
+  | { type: "activity"; activity: ThreadActivity | null }
+  /** The end of a running call's output so far, as `activity`; null once the call ended. */
+  | { type: "tool.output"; callId: string; output: string | null }
 )
+
+export type ThreadActivity = { since: string } & (
+  | { kind: "waiting" | "thinking" | "writing" | "compacting" }
+  /** The model writes the input of a call of tool `name`. */
+  | { kind: "calling"; name: string }
+  | { kind: "tools"; callIds: string[] }
+  | { kind: "retrying"; attempt: number; maxAttempts: number; retryAt: string; error: string }
+)
+
+/** A waiting message taken off the queue, to change and send again. */
+export type TakenBackMessage = Schemas["TakenBackMessage"]
 
 /** The model a thread runs: harness, model id and thinking level. */
 export type ModelRef = WithPresent<Schemas["ModelRef"], "thinking">
@@ -239,6 +257,8 @@ export interface ToolResult {
   content: string
   isError: boolean
   images: ThreadImage[]
+  /** The unified patch of the file change the call made. */
+  diff?: string
 }
 
 /** A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. */
@@ -284,10 +304,10 @@ export type ThreadItem = ItemBase & (
   | { kind: "assistant"; text: string }
   | { kind: "reasoning"; text: string }
   /**
-   * `result` is absent until the tool's result arrives. `nestedCalls`: every call the tool made, of all depths, each
+   * `result` is absent until the tool's result arrives; `liveOutput` is what the running tool printed so far, when known. `nestedCalls`: every call the tool made, of all depths, each
    * followed by the calls it made, siblings in start order; absent when it made none.
    */
-  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; nestedCalls?: NestedToolCall[] }
+  | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; liveOutput?: string; nestedCalls?: NestedToolCall[] }
   /** `status` is null until a summary of the child thread is known. */
   | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
   | { kind: "notice"; level: NoticeLevel; text: string }

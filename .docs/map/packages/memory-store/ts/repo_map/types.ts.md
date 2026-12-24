@@ -34,6 +34,8 @@ Facts:
 - [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-tests.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/grammars.ts`](analysis/grammars.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/pool.ts`](analysis/pool.ts.md)
+- [`packages/memory-store/ts/repo_map/checks/records.ts`](checks/records.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/coupling.ts`](explore/coupling.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/index.ts`](module-map/index.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/render.ts`](module-map/render.ts.md)
@@ -58,9 +60,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×57 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:10` |
+| [`DirectoryPath`](#interface-DirectoryPath) | type | ×13 | ×58 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:10` |
 | [`RepoMapError`](#interface-RepoMapError) | class | ×11 | ×27 |  | `packages/memory-store/ts/repo_map/types.ts:129-150` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×10 | ×17 | Root: memory-store root, passed through. | `packages/memory-store/ts/repo_map/types.ts:104-107` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×11 | ×18 | Root: memory-store root, passed through. | `packages/memory-store/ts/repo_map/types.ts:104-107` |
 | [`Overview`](#interface-Overview) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:58-73` |
 | [`Author`](#interface-Author) | interface | ×5 | ×8 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:13-16` |
 | [`StaleReason`](#interface-StaleReason) | type | ×5 | ×9 | Why an overview is stale; `path` is repository-relative. | `packages/memory-store/ts/repo_map/types.ts:22-24` |
@@ -76,7 +78,7 @@ Facts:
 
 <a id="interface-DirectoryPath"></a>
 
-**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:10` · type · ×12 files · ×57 uses
+**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:10` · type · ×13 files · ×58 uses
 
 ```ts
 export type DirectoryPath
@@ -94,7 +96,7 @@ export class RepoMapError extends Error
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:104-107` · interface · ×10 files · ×17 uses
+**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:104-107` · interface · ×11 files · ×18 uses
 
 ```ts
 export interface StoreOptions

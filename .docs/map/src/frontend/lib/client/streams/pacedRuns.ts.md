@@ -1,6 +1,26 @@
 # `src/frontend/lib/client/streams/pacedRuns.ts`
 
-Pacing of a repeated read that notices trigger, for the factory notice stream and the shared factory reads.
+Paces a repeated read that change notices trigger: never two at once, and a rest between them.
+
+The agent factory sends a notice on every change, and each notice makes views read again. This helper keeps a burst of notices from becoming a burst of reads; the factory notice stream and the shared factory reads both use it.
+
+Consumes:
+- A run function that answers a promise when it started work, and undefined when it started none
+
+Provides:
+- Any number of asks during a run become one more run after it and its rest
+- Stopping drops the run that waits and starts none afterwards
+
+Invariants:
+- Two runs of one function never overlap
+
+State:
+- Per paced function: whether it runs, whether another run was asked for, when the last one ended, and the waiting timer
+
+Facts:
+- A run that answers undefined counts as no work and takes no rest
+- The rest is asked anew for each wait, so it can change between runs
+- An ask answers a promise only for a run it started itself; an ask that waits answers undefined
 
 ## Directory
 

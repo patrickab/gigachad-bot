@@ -8,7 +8,7 @@
  *   skill library (`listSkills`, `readSkill`), which needs no engine; `server.ts` mounts them behind the full token and the Origin check
  *
  * Calls pass through unreshaped apart from the contract's JSON
- * forms: base64 image data in, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
+ * forms: base64 image data in and out, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
  * use and again after it failed `unavailable`. It never starts or replaces the engine service, whose turns would end with
  * genai-host's next restart: the keeper (`piService.ts`) does, and a call made while no service runs waits for it.
  * Every method passes through: a harness lacking a capability is refused `unsupported` by the engine itself. An error
@@ -85,7 +85,7 @@ const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectCo
 const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "send", "interrupt",
   "awaitTurn", "sessionUsage", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
-  "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "removeTurn", "contextBreakdown", "moveSession",
+  "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "takeBackPending", "steerPending", "removeTurn", "contextBreakdown", "moveSession",
   "injectContext", "btw", "handoff",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
@@ -582,5 +582,5 @@ function eventScope(url: URL): EventScope | EngineError {
 
 /** JSON with every `Set` as an array. */
 function encodeJson(value: unknown): string {
-  return JSON.stringify(value, (_key, field) => (field instanceof Set ? [...field] : field));
+  return JSON.stringify(value, (_key, field) => (field instanceof Set ? [...field] : field instanceof Uint8Array ? Buffer.from(field).toString("base64") : field));
 }

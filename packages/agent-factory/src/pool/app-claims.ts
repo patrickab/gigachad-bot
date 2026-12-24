@@ -4,8 +4,8 @@
  *   line on stdout and exits non-zero with the reason on stderr
  * - It runs in the main checkout, so one version of the pool's code serves every branch; what an app is, the claimant's
  *   own `factory.yaml` says
- * - A pi-slot folder has one agent at a time, so freeing the pi-slot (`pi-slots.ts`) frees its apps whatever its agent
- *   did, and a dead agent's go with its slot
+ * - A pi-slot or reading folder has one agent at a time, so freeing it (`pi-slots.ts`) frees its apps whatever its agent
+ *   did, and a dead agent's go with its folder. A bare folder serves: the pool runs a commit of its files elsewhere
  * - The holder is the folder with an id of its own per claim: a released holder never gets an app again, so the pool ends a
  *   claim that outlives its agent, and the folder's next agent inherits nothing
  * - A claim leaves a file under `<factory home>/app-claims/`: `release` starts no process for a folder without one, and

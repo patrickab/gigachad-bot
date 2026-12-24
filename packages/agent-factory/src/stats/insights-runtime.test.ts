@@ -30,7 +30,7 @@ function gate(kind: GateFact["kind"], waveId: string | null, plan: string | null
 
 function launch(waveId: string, role: LaunchFact["role"], seconds: number): LaunchFact {
   const chars = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };
-  return { at: at(seconds), agent: `${role}:1`, role, wave: waveId, plan: "p1", model: null, provider: null, chars, session: "s", tier: null, thinking: null, release: null, parts: [], prices: null };
+  return { at: at(seconds), agent: `${role}:1`, role, wave: waveId, plan: "p1", model: null, provider: null, chars, session: "s", tier: null, thinking: null, release: null, parts: [], prices: null, usage: null };
 }
 
 // Wave a (0..100 s): orchestrator 0..30, its first coder launch at 20, coder 25..60, a task gate queued 55 run 65..75,
@@ -54,7 +54,7 @@ const FACTS: RunFacts = {
     gate("plan", null, "p1", [300, 301, 303], [["build", 2]]),
     gate("plan", null, "other", [300, 301, 303], [["build", 2]]),
   ],
-  providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [],
+  providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [],
 };
 const AT = at(260);
 

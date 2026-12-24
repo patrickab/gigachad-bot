@@ -7,16 +7,18 @@ It lets people compare what each agent of a wave (coders, reviewer, orchestrator
 Consumes:
 - Agent sessions found through the agent records; a chat thread's transcript is read as if it were a Pi session file
 - A task session's factory-task, factory-state and factory-gate entries, from which its state spans are rebuilt
-- The wave's events for when tasks were declared, when the first one started and when the review began
+- The wave's events for when tasks were declared, when the first one started, when the review began and each task's verdicts
 
 Provides:
 - The table that wave-kept.ts records when a wave ends, and that answers and insights read
+- Per task agent where its time went and its rounds with their cost, which insights cannot compute once the session files are gone
 
 Invariants:
 - Gate time is a span of its own and never counts as a coder's running time
 - No agent's brief or notice gets this table
 
 Facts:
+- A table kept before a figure existed lacks it, so a new figure must be an optional field
 - Gate entries of one round are written together at its end: entries of one timestamp are one batch, and their summed durations are laid out backwards from it
 - Token counts of tool arguments, tool results and text are estimates from character counts; the table carries a note saying so
 - A coder's time waiting for an answer comes from its task's state times and is added to the session's own waiting time
@@ -53,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`computeWaveTable`](#interface-computeWaveTable) | function | ×2 | ×2 | The table of the wave as `look` shows it, computed now. | `packages/agent-factory/src/wave/wave-table.ts:52-81` |
-| [`waveTable`](#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:35-38` |
+| [`computeWaveTable`](#interface-computeWaveTable) | function | ×2 | ×2 | The table of the wave as `look` shows it, computed now. | `packages/agent-factory/src/wave/wave-table.ts:54-84` |
+| [`waveTable`](#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:36-39` |
 
 <a id="interface-computeWaveTable"></a>
 
-**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:52-81` · function · ×2 files · ×2 uses
+**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:54-84` · function · ×2 files · ×2 uses
 
 ```ts
 export async function computeWaveTable(look: WaveLook): Promise<WaveTable>
@@ -68,7 +70,7 @@ The table of the wave as `look` shows it, computed now.
 
 <a id="interface-waveTable"></a>
 
-**`waveTable`** · `packages/agent-factory/src/wave/wave-table.ts:35-38` · function · ×1 files · ×1 uses
+**`waveTable`** · `packages/agent-factory/src/wave/wave-table.ts:36-39` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveTable(waveId: string): Promise<WaveTable>

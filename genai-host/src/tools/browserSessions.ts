@@ -4,7 +4,8 @@
 // - A thread's agent-browser session is named from a hash of its id, so a restarted genai-host finds a running daemon
 //   again; its persistent Chrome profile lives under `$GIGACHAD_TOOLS_STATE_DIR/browser/<session name>`
 // - Every CLI call runs in its own systemd scope (as process.ts's tmux server): the daemon and Chrome it may start
-//   outlive a restart of genai-host's service. Where no scope can be had (a preview), `releaseAll` ends them at shutdown
+//   outlive a restart of genai-host's service. The scope is limited to 2 cores and lies in the slice whose browsers the
+//   agent factory counts against the machine's cores. Where no scope can be had (a preview), `releaseAll` ends them at shutdown
 // - The browser starts lazily on any command; a release, agent-browser's idle shutdown or a crash only means the next
 //   command starts it again, so the stream port is read anew on every `streamPort` call
 // - Idle release: `releaseIdle` closes every browser nobody used for `idleReleaseMs` while no Browser panel watched it,
@@ -19,7 +20,7 @@ import { accessSync, constants, existsSync, readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { childEnv, inUserScope } from "./childEnv";
+import { childEnv, inBrowserScope } from "./childEnv";
 import { toolsStateDir } from "./process";
 
 export type BrowserControl = {
@@ -125,10 +126,10 @@ export function gpuSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<stri
   return hasGpu ? { AGENT_BROWSER_ARGS: GPU_CHROME_ARGS.join(",") } : {};
 }
 
-/** Runs `binary` in its own systemd user scope where available, with the child allowlist plus agent-browser's settings. */
+/** Runs `binary` in its own scope of the browser slice where available, with the child allowlist plus agent-browser's settings. */
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner {
   return async (args, signal) => {
-    const child = Bun.spawn(inUserScope([binary, ...args]), { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...gpuSettings() }, stdout: "pipe", stderr: "pipe", signal });
+    const child = Bun.spawn(inBrowserScope([binary, ...args]), { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...gpuSettings() }, stdout: "pipe", stderr: "pipe", signal });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     return { stdout, stderr, exitCode };
   };

@@ -16,7 +16,7 @@ Invariants:
 - Imports only `answers.ts`; `answers.test.ts` holds it to that closed set
 
 Facts:
-- About 3,500 lines of literal data: read the answer types for the contract, and this file only for an example value
+- Thousands of lines of literal data: read the answer types for the contract, and this file only for an example value
 - The samples are not one consistent snapshot: the same workspace is `open` in the list and `conflict` in the single answer
 
 ## Directory
@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-3475` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-4192` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-3475` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-4192` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {

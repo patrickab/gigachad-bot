@@ -32,17 +32,26 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/wave/role-figures.ts`](../wave/role-figures.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FlowTask`](#interface-FlowTask) | interface | ×2 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:14-19` |
 | [`FlowState`](#interface-FlowState) | type | ×1 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:13` |
-| [`FlowTask`](#interface-FlowTask) | interface | ×1 | ×2 |  | `packages/agent-factory/src/agents/wave-flow.ts:14-19` |
 | [`Span`](#interface-Span) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/wave-flow.ts:12` |
 | [`waveFlow`](#interface-waveFlow) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/wave-flow.ts:30-39` |
 | [`FlowInput`](#interface-FlowInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/wave-flow.ts:20-26` |
+
+<a id="interface-FlowTask"></a>
+
+**`FlowTask`** · `packages/agent-factory/src/agents/wave-flow.ts:14-19` · interface · ×2 files · ×3 uses
+
+```ts
+export interface FlowTask
+```
 
 <a id="interface-FlowState"></a>
 
@@ -50,14 +59,6 @@ Facts:
 
 ```ts
 export type FlowState
-```
-
-<a id="interface-FlowTask"></a>
-
-**`FlowTask`** · `packages/agent-factory/src/agents/wave-flow.ts:14-19` · interface · ×1 files · ×2 uses
-
-```ts
-export interface FlowTask
 ```
 
 <a id="interface-Span"></a>

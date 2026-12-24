@@ -1,8 +1,10 @@
 /**
  * The running preview around a wave's final review, its one UI check (contracts review-preview, review-ui-checks,
  * review-scheduling): when the wave's change against its target touches a `review_preview.user_visible` path, `start`
- * runs in the reviewer's slot folder at the wave branch's reviewed commit before the review and `stop` after it; the
- * reviewer gets the browser values only while the preview is ready. Task reviews run none.
+ * runs before the review and `stop` after it, both in a prepared folder borrowed at the wave branch's reviewed commit
+ * for as long as the preview runs (`pool/borrowed-folder.ts`), never in the reviewer's own folder, which is bare; the
+ * reviewer gets the browser values only while the preview is ready. Task reviews run none, and a review without a due UI check
+ * borrows nothing.
  * - `start` and `stop` get `FACTORY_TASK_ID` = the wave's id: a repository's script may rely only on it being unique
  *   to the reviewed checkout
  * - `stop` runs after every `start`, also a failed or timed-out one; the review's browser is closed before it
@@ -18,8 +20,11 @@ import type { UiCheck } from "../answers.ts";
 import type { ReviewPreview } from "../base/config.ts";
 import type { Exec } from "../base/run.ts";
 import { errorText, oneLine } from "../base/util.ts";
-import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
+import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
+import { refreshSlotPackages, type SlotDependencies } from "../pool/pi-slots-folder.ts";
+import type { SlotOwner } from "../pool/pi-slots.ts";
 import { closeBrowser } from "../pool/app-claims.ts";
+import { saveDeadTaskWork } from "../task/merge.ts";
 import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE } from "../task/review-browser.ts";
 
 const READY_REQUEST_TIMEOUT_MS = 30_000;
@@ -34,8 +39,10 @@ export interface WavePreviewRequest {
   /** The paths of the wave's whole change against its target. */
   changed: readonly string[];
   waveId: string;
-  /** The reviewer's slot folder: cwd of `start` and `stop`. */
-  folder: string;
+  /** The repository, reviewed commit and `.deps` links of the folder borrowed as cwd of `start` and `stop`. */
+  repo: string;
+  commit: string;
+  dependencies?: SlotDependencies;
   /** This review's agent-browser session. */
   session: string;
   /** This review's screenshot directory, created once the preview is ready. */
@@ -76,10 +83,10 @@ async function unservedReason(url: URL): Promise<string | null> {
   }
 }
 
-async function startPreview(exec: Exec, request: WavePreviewRequest, declaration: ReviewPreview, env: Record<string, string>): Promise<PreviewState> {
-  await refreshSlotPackages(request.folder);
+async function startPreview(exec: Exec, request: WavePreviewRequest, declaration: ReviewPreview, folder: string, env: Record<string, string>): Promise<PreviewState> {
+  await refreshSlotPackages(folder);
   const timeoutMs = declaration.ready_timeout_s * 1000;
-  const result = await exec(declaration.start, { cwd: request.folder, env, timeoutMs, maxStdoutChars: START_STDOUT_KEEP_CHARS });
+  const result = await exec(declaration.start, { cwd: folder, env, timeoutMs, maxStdoutChars: START_STDOUT_KEEP_CHARS });
   const tail = tailOf(result.output);
   if (result.timedOut) return { isReady: false, reason: `review_preview start timed out after ${declaration.ready_timeout_s} s: ${tail}` };
   if (result.exitCode !== 0) return { isReady: false, reason: `review_preview start exited ${result.exitCode}: ${tail}` };
@@ -100,15 +107,19 @@ export async function withWavePreview<T>(request: WavePreviewRequest, deps: { ex
   const { declaration } = request;
   if (!isUiCheckDue(declaration, request.changed)) return review(null);
   const env = { FACTORY_TASK_ID: request.waveId };
-  try {
-    const preview = await startPreview(deps.exec, request, declaration, env);
-    deps.log(preview.isReady ? `review preview ready at ${preview.url}` : `review preview not ready: ${oneLine(preview.reason)}`);
-    return await review(preview);
-  } finally {
-    await closeBrowser(deps.exec, request.session).catch((error: unknown) => deps.log(`closing the review browser: ${errorText(error)}`));
-    const stopped = await deps.exec(declaration.stop, { cwd: request.folder, env, timeoutMs: STOP_TIMEOUT_MS });
-    if (stopped.exitCode !== 0) deps.log(`review_preview stop exited ${stopped.exitCode}: ${oneLine(tailOf(stopped.output))}`);
-  }
+  const { repo, commit, dependencies } = request;
+  const owner: SlotOwner = { kind: "wave", id: request.waveId };
+  return withBorrowedFolder({ repo, commit, dependencies, owner, saveDeadHolderWork: saveDeadTaskWork }, async (folder) => {
+    try {
+      const preview = await startPreview(deps.exec, request, declaration, folder, env);
+      deps.log(preview.isReady ? `review preview ready at ${preview.url}` : `review preview not ready: ${oneLine(preview.reason)}`);
+      return await review(preview);
+    } finally {
+      await closeBrowser(deps.exec, request.session).catch((error: unknown) => deps.log(`closing the review browser: ${errorText(error)}`));
+      const stopped = await deps.exec(declaration.stop, { cwd: folder, env, timeoutMs: STOP_TIMEOUT_MS });
+      if (stopped.exitCode !== 0) deps.log(`review_preview stop exited ${stopped.exitCode}: ${oneLine(tailOf(stopped.output))}`);
+    }
+  });
 }
 
 /** The reviewer's instruction lines on the preview and the wave's UI checks (`uiChecks`); none when no preview applies. */

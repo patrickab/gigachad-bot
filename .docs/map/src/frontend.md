@@ -33,7 +33,7 @@ A page in `app/` gives an address its screen and first sets up access to the bac
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
 | [`app/`](frontend/app.md)                              | The web frontend's pages by address: the main app, the phone UI, the presentation window and share links. |
-| [`components/`](frontend/components.md)                | Building blocks shared by all screens of the web app: general interface parts and viewers for content such as PDFs. |
+| [`components/`](frontend/components.md)                | Building blocks shared by all screens of the web app: general interface parts, content viewers and diagram groundwork. |
 | [`contexts/`](frontend/contexts.md)                    | State every part of the web frontend can ask for: projects, settings, the current tab and undoable deletions. |
 | [`features/`](frontend/features.md)                    | The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more. |
 | [`hooks/`](frontend/hooks.md)                          | Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen |

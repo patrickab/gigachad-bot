@@ -57,7 +57,6 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
       disabled={props.disabled}
       commands={[]}
       dialog={undefined}
-      queue={{ steering: [], followUp: [] }}
       notices={[]}
       statusLines={{}}
       editorText={null}
@@ -314,7 +313,7 @@ describe("PiComposer", () => {
 describe("a composer notice", () => {
   afterEach(cleanup)
   const renderNotices = (notices: Notice[]) => render(
-    <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled commands={[]} dialog={undefined} queue={{ steering: [], followUp: [] }}
+    <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled commands={[]} dialog={undefined}
       notices={notices} statusLines={{}} editorText={null} onSubmit={() => {}} onAbort={async () => []} onAnswerDialog={() => {}} />,
   )
 

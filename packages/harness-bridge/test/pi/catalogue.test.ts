@@ -133,6 +133,7 @@ test("every session file is listed with the facts it alone tells; other files ar
     id: "named" as SessionId,
     file: named,
     workspace: "/work/named",
+    isReadOnly: false,
     createdAt: "2026-01-01T10:00:00.000Z",
     updatedAt: "2026-01-01T10:05:00.000Z",
     title: "Chosen name",

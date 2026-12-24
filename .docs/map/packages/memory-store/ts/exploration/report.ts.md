@@ -18,11 +18,11 @@ The report of an exploration: its confirmed findings as Markdown by rank and are
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added. | `packages/memory-store/ts/exploration/report.ts:122-131` |
+| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added. | `packages/memory-store/ts/exploration/report.ts:160-174` |
 
 <a id="interface-reportMarkdown"></a>
 
-**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:122-131` · function · ×1 files · ×1 uses
+**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:160-174` · function · ×1 files · ×1 uses
 
 ```ts
 export function reportMarkdown(exploration: Exploration, findings: readonly Finding[]): string

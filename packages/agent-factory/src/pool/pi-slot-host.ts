@@ -22,7 +22,7 @@ import { factoryExtensions } from "../base/settings.ts";
 import { onPath, stopProcesses } from "../base/spawn.ts";
 import type { AgentLaunch, AgentType } from "../answers.ts";
 import type { ProviderEventKind } from "../answers.ts";
-import { recordRunFact, type PromptPartInput } from "../base/run-facts.ts";
+import { recordRunFact, type PromptPartInput, type RuntimeSpan } from "../base/run-facts.ts";
 import { FactoryError, type FactoryErrorCode } from "../base/util.ts";
 
 export interface Assignment {
@@ -318,10 +318,11 @@ export interface LaunchSubject {
   plan: string | null;
 }
 
-/** When a launch asked for its pi-slot and when it got it, ISO. */
+/** When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role. */
 export interface SlotWait {
   askedAt: string;
   gotAt: string;
+  folders?: RuntimeSpan["folders"];
 }
 
 /** A recorded launch: give it every event of the agent, then its exit. */
@@ -374,10 +375,10 @@ export async function recordLaunch(subject: LaunchSubject, assignment: Assignmen
   const { tier, thinking } = assignment.agent;
   await recordRunFact({ fact: "launch", at: launchedAt, ...subject, session: assignment.session.id, model, provider, tier, thinking, release: factoryRelease(), parts });
   const writes: Promise<void>[] = [];
-  const recordSpan = (kind: "slot_wait" | "agent", startedAt: string, endedAt: string) => {
-    if (wave !== null) writes.push(recordRunFact({ fact: "span", wave, kind, agent, startedAt, endedAt }));
+  const recordSpan = (kind: "slot_wait" | "agent", startedAt: string, endedAt: string, folders?: RuntimeSpan["folders"]) => {
+    if (wave !== null) writes.push(recordRunFact({ fact: "span", wave, kind, agent, startedAt, endedAt, folders }));
   };
-  if (slotWait !== null) recordSpan("slot_wait", slotWait.askedAt, slotWait.gotAt);
+  if (slotWait !== null) recordSpan("slot_wait", slotWait.askedAt, slotWait.gotAt, slotWait.folders);
   let requestStartedAt: number | null = null;
   const observe = (event: PiEvent) => {
     const now = Date.now();

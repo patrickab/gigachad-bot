@@ -28,6 +28,7 @@ Facts:
 - A break in the brainstorm answer also raises the version of the waves listing, which nests it
 - Tests, test kits, scenarios and `scripts/` are exempt from the import order check
 - Plain `bun test` output is rewritten to a wrong summary by an output filter on some machines: single files are run with `env bun test <file>`
+- A module that imports a further function of Pi's library as a value must list it in `src/pi/test-preload.ts`, or tests fail on a missing export
 - An app preview with scratch state names its own variables in `FACTORY_SANDBOX_ENV`; its calls answer from recorded state and start no catch-up work
 
 ## Directory

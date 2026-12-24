@@ -38,7 +38,6 @@ A message starts in the message box (`composer/`), which hands text and attachme
 | [`ComposerDock.tsx`](chat/ComposerDock.tsx.md)               | Positions the floating message composer: at the bottom of a conversation, or lifted under a greeting when it is empty. |
 | [`ContextUsage.tsx`](chat/ContextUsage.tsx.md)               | Shows in the top bar how much of the model's context window the chat's last turn used. |
 | [`EnabledToolsContext.tsx`](chat/EnabledToolsContext.tsx.md) | Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats. |
-| [`answerSegments.ts`](chat/answerSegments.ts.md)             | Splits a chat answer into its reasoning and its text, in the order the model wrote them. |
 | [`attachToComposer.ts`](chat/attachToComposer.ts.md)         | Attaches an existing file to the chat composer as a live reference to its source. |
 | [`attachments.ts`](chat/attachments.ts.md)                   | The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to. |
 | [`chatStore.ts`](chat/chatStore.ts.md)                       | Holds one tab's chat messages and usage, and streams the model's reply into them. |

@@ -4,6 +4,7 @@ Their items leave out what the fork inherited from its parent.
 """
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -106,6 +107,29 @@ def test_a_side_question_is_owned_readable_by_id_and_absent_from_every_list(fake
     assert listed_ids == [PARENT]
     assert searched_ids == [PARENT]
     assert side_question_ids == [SIDE_QUESTION]
+
+
+def test_a_side_question_of_a_reading_thread_without_a_checkpoint_is_reading_too(fake, client, monkeypatch):
+    async def no_checkpoints(thread_id: str) -> list[engine.Checkpoint]:
+        return []
+
+    async def reading_parent(thread_id: str) -> engine.ThreadSummary:
+        return _summary(thread_id).model_copy(update={"is_read_only": True})
+
+    async def create_thread(cwd: Path, deviations, role: str) -> engine.ThreadSummary:
+        return _summary(SIDE_QUESTION)
+
+    async def move_thread(thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
+        return _summary(thread_id).model_copy(update={"cwd": str(folder), "is_read_only": read_only})
+
+    monkeypatch.setattr(engine, "checkpoints", no_checkpoints)
+    monkeypatch.setattr(engine, "get_thread", reading_parent)
+    monkeypatch.setattr(engine, "create_thread", create_thread)
+    monkeypatch.setattr(engine, "move_thread", move_thread)
+
+    created = client.post(f"/api/threads/{PARENT}/side-questions").json()
+
+    assert (created["threadId"], created["cwd"], created["isReadOnly"]) == (SIDE_QUESTION, "/repo", True)
 
 
 def test_only_a_side_questions_items_leave_out_what_its_fork_inherited(fake, client, monkeypatch):

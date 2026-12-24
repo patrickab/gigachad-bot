@@ -10,7 +10,7 @@
 //   writer"): the fork reads it under its writer lock, whose check decides that. Not while a turn runs here: the turn
 //   holds that lock until it ends, and the service is then the source's one writer. No Pi process is started
 // - The fork gets a fresh id and the source's stored setup; workspace, model and thinking level are what its copied
-//   entries name, i.e. those at the cut: no `model_change` is appended
+//   entries name, i.e. those at the cut: no `model_change` is appended. The fork of a read-only session is read-only
 // - Not copied: the source's marks (they are keyed by session id, a fork starts unmarked)
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `FORK_METHODS`. The cut is `checkpoints.ts`'s.
 import { writeFile } from "node:fs/promises";
@@ -75,6 +75,7 @@ async function writeFork(
     id,
     timestamp: createdAt,
     cwd: sourceHeader.cwd,
+    readOnly: sourceHeader.readOnly,
     parentSession: source.file,
   };
   const setup = await sessions.setupOf(input.id);

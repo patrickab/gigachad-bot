@@ -53,20 +53,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](#interface-Log) | class | ×6 | ×15 |  | `packages/memory-store/ts/log/records.ts:307-647` |
-| [`record`](#interface-record) | function | ×5 | ×7 |  | `packages/memory-store/ts/log/records.ts:134-150` |
+| [`Log`](#interface-Log) | class | ×8 | ×18 |  | `packages/memory-store/ts/log/records.ts:307-647` |
+| [`record`](#interface-record) | function | ×7 | ×9 |  | `packages/memory-store/ts/log/records.ts:134-150` |
+| [`line`](#interface-line) | constant | ×6 | ×19 |  | `packages/memory-store/ts/log/records.ts:73` |
 | [`text`](#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:74` |
 | [`Item`](#interface-Item) | type | ×4 | ×7 |  | `packages/memory-store/ts/log/records.ts:107` |
-| [`line`](#interface-line) | constant | ×4 | ×15 |  | `packages/memory-store/ts/log/records.ts:73` |
 | [`Action`](#interface-Action) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:160` |
+| [`json`](#interface-json) | function | ×3 | ×5 | Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. | `packages/memory-store/ts/log/records.ts:87` |
 | [`Field`](#interface-Field) | type | ×2 | ×2 |  | `packages/memory-store/ts/log/records.ts:37-48` |
+| [`lines`](#interface-lines) | constant | ×2 | ×6 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:77-78` |
 | [`Change`](#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:650-655` |
 | [`RecordTool`](#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:284-290` |
 | [`RecordWrite`](#interface-RecordWrite) | type | ×1 | ×1 | An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. | `packages/memory-store/ts/log/records.ts:121-130` |
 | [`Role`](#interface-Role) | class | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:747-813` |
 | [`choice`](#interface-choice) | function | ×1 | ×3 |  | `packages/memory-store/ts/log/records.ts:81-84` |
-| [`json`](#interface-json) | function | ×1 | ×1 | Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. | `packages/memory-store/ts/log/records.ts:87` |
-| [`lines`](#interface-lines) | constant | ×1 | ×5 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:77-78` |
 | [`number`](#interface-number) | constant | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:75` |
 | [`schema`](#interface-schema) | function | ×1 | ×3 | What one audience sees and may edit. The owning record is known once a Log binds the schema. | `packages/memory-store/ts/log/records.ts:207-273` |
 | [`Fold`](#interface-Fold) | type | ×0 | ×0 | A consumer's reduction of a log's actions into one state, kept in `&lt;base>.fold` beside the log. | `packages/memory-store/ts/log/records.ts:163-169` |
@@ -82,7 +82,7 @@ Facts:
 
 <a id="interface-Log"></a>
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:307-647` · class · ×6 files · ×15 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:307-647` · class · ×8 files · ×18 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
@@ -90,10 +90,18 @@ export class Log<F extends Fields = Fields, S = unknown>
 
 <a id="interface-record"></a>
 
-**`record`** · `packages/memory-store/ts/log/records.ts:134-150` · function · ×5 files · ×7 uses
+**`record`** · `packages/memory-store/ts/log/records.ts:134-150` · function · ×7 files · ×9 uses
 
 ```ts
 export function record<F extends Fields>(name: string, definition: RecordDefinition<F>): RecordType<F>
+```
+
+<a id="interface-line"></a>
+
+**`line`** · `packages/memory-store/ts/log/records.ts:73` · constant · ×6 files · ×19 uses
+
+```ts
+export const line
 ```
 
 <a id="interface-text"></a>
@@ -112,14 +120,6 @@ export const text
 export type Item<F extends Fields = Fields>
 ```
 
-<a id="interface-line"></a>
-
-**`line`** · `packages/memory-store/ts/log/records.ts:73` · constant · ×4 files · ×15 uses
-
-```ts
-export const line
-```
-
 <a id="interface-Action"></a>
 
 **`Action`** · `packages/memory-store/ts/log/records.ts:160` · type · ×3 files · ×5 uses
@@ -128,6 +128,16 @@ export const line
 export type Action
 ```
 
+<a id="interface-json"></a>
+
+**`json`** · `packages/memory-store/ts/log/records.ts:87` · function · ×3 files · ×5 uses
+
+```ts
+export function json<T = unknown>(options: FieldOptions & { nullable: true }): Field<T | null>
+```
+
+Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused.
+
 <a id="interface-Field"></a>
 
 **`Field`** · `packages/memory-store/ts/log/records.ts:37-48` · type · ×2 files · ×2 uses
@@ -135,6 +145,16 @@ export type Action
 ```ts
 export type Field<Value = unknown>
 ```
+
+<a id="interface-lines"></a>
+
+**`lines`** · `packages/memory-store/ts/log/records.ts:77-78` · constant · ×2 files · ×6 uses
+
+```ts
+export const lines
+```
+
+A list of one-line strings.
 
 <a id="interface-Change"></a>
 
@@ -179,26 +199,6 @@ export class Role
 ```ts
 export function choice<const Options extends readonly string[], O extends FieldOptions = {}>(options: Options, fieldOptions = {} as O): Field<Typed<Options[number], O>>
 ```
-
-<a id="interface-json"></a>
-
-**`json`** · `packages/memory-store/ts/log/records.ts:87` · function · ×1 files · ×1 uses
-
-```ts
-export function json<T = unknown>(options: FieldOptions & { nullable: true }): Field<T | null>
-```
-
-Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused.
-
-<a id="interface-lines"></a>
-
-**`lines`** · `packages/memory-store/ts/log/records.ts:77-78` · constant · ×1 files · ×5 uses
-
-```ts
-export const lines
-```
-
-A list of one-line strings.
 
 <a id="interface-number"></a>
 

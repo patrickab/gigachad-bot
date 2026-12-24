@@ -8,6 +8,8 @@
  *   a scout started before the listing window)
  * - A third plan: a store in a second repository named like the landed plan's (`plan-landed`) but claimed by the
  *   plan record `plan-other`, with a building wave: its own plan row, keyed by its brainstorm plan
+ * - The task times a wave keeps have a wave of their own (`timedWave`): a two-round session with message times, whose
+ *   figures the test takes from the file
  * - A wave task's handed review entry is the wave reviewer's call, never the task's: the ledger leaves it out
  */
 import { expect } from "bun:test";
@@ -20,13 +22,13 @@ import { callAction } from "../core.ts";
 import { git, TASK_ENTRY, writeSession, type Listing } from "../task/core-test-kit.ts";
 import { planCard } from "../views/plan-card.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import type { State, TaskRole, TreeRow, Unknown, WaveView } from "../answers.ts";
+import type { Insights, State, TaskRole, TreeRow, Unknown, WaveView } from "../answers.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { writeTask } from "../task/tasks.ts";
 import { caseDir, commit, endedScout, seedAgentRecord, seedOrchestratorRecord, sessionCall, useWaveFixture, writeJsonl } from "../wave/wave-test-kit.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
-import { appendWaveEvent, createWave, rebuildWaveState, RECENT_WAVES_MS, wavePath, waveReviewsDir } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave, readWave, rebuildWaveState, RECENT_WAVES_MS, wavePath, waveReviewsDir } from "../wave/wave-store.ts";
 
 const test = useWaveFixture();
 
@@ -43,15 +45,17 @@ const entriesOf = (path: string): Entry[] =>
     .filter((line) => line !== "")
     .map((line) => JSON.parse(line) as Entry);
 
-/** The dollars of the session file's own model calls: assistant messages and `usage` entries. */
-function fileCost(path: string): number {
+/** The dollars of the entries' own model calls: assistant messages and `usage` entries. */
+function entriesCost(entries: readonly Entry[]): number {
   const callCost = (entry: Entry) => {
     if (entry.type === "usage") return entry.usage!.cost.total;
     const isAssistantCall = entry.type === "message" && entry.message!.role === "assistant" && entry.message!.usage !== undefined;
     return isAssistantCall ? entry.message!.usage!.cost.total : 0;
   };
-  return entriesOf(path).reduce((sum, entry) => sum + callCost(entry), 0);
+  return entries.reduce((sum, entry) => sum + callCost(entry), 0);
 }
+
+const fileCost = (path: string): number => entriesCost(entriesOf(path));
 
 const usageOf = (cost: number) => ({ input: 10, output: 1, cacheRead: 5, cacheWrite: 0, cost });
 
@@ -373,4 +377,80 @@ test("a removed session file is an unknown named in every answer, its run left o
     ["header cost", tree.header.cost, remaining],
   ];
   expect(checks.filter((check) => !isClose(check))).toEqual([]);
+});
+
+/** A merged wave of one task that a review sent back once, recorded as kept; its id and the task's session file. */
+async function timedWave(): Promise<{ wave: string; path: string }> {
+  const repo = join(caseDir, `timed-${crypto.randomUUID().slice(0, 8)}`);
+  mkdirSync(repo);
+  git(repo, "init", "--quiet", "-b", "main");
+  commit(repo, "factory.yaml", "gates: []\n", "init");
+  const startMs = Date.now() - 60 * MINUTE_MS;
+  const at = (seconds: number) => new Date(startMs + seconds * 1000).toISOString();
+  const custom = (seconds: number, customType: string, data: object) => ({ type: "custom", customType, timestamp: at(seconds), data });
+  const user = (seconds: number) => ({ type: "message", timestamp: at(seconds), message: { role: "user", content: [{ type: "text", text: "go" }] } });
+  const call = (from: number, to: number, cost: number, toolCallIds: string[]) => ({
+    type: "message",
+    timestamp: at(to),
+    message: { role: "assistant", timestamp: Date.parse(at(from)), content: toolCallIds.map((id) => ({ type: "toolCall", id, name: "bash", arguments: {} })), usage: { input: 10, output: 1, cacheRead: 5, cacheWrite: 0, cost: { total: cost } } },
+  });
+  const result = (seconds: number, toolCallId: string) => ({ type: "message", timestamp: at(seconds), message: { role: "toolResult", toolCallId, toolName: "bash", content: [], isError: false } });
+  const entries = [
+    { ...TASK_ENTRY, timestamp: at(0) },
+    custom(0, "factory-round", { round: 1, trigger: "start" }), custom(0, "factory-state", { state: "running", round: 1, reason: "" }),
+    // Two calls side by side: 7 s of tool time.
+    user(1), call(2, 10, 0.25, ["a", "b"]), result(13, "a"), result(17, "b"), call(18, 20, 0.5, []), sessionCall(at(22), 0.0625, "cache_warm"),
+    custom(30, "factory-state", { state: "reviewing", round: 1, reason: "" }),
+    custom(50, "factory-round", { round: 2, trigger: "review" }), custom(50, "factory-state", { state: "running", round: 2, reason: "" }),
+    // A call its turn's end cut off counts no time.
+    user(51), call(52, 60, 0.125, ["c"]),
+    custom(70, "factory-state", { state: "reviewing", round: 2, reason: "" }), custom(100, "factory-state", { state: "done", round: 2, reason: "" }),
+  ];
+  const wave = crypto.randomUUID();
+  await createWave({ id: wave, repo, tag: "truth/timed", plan: null, title: "feat: timed", request: "r", branch: "main-timed", target: "main", base: "abc", origin: "s", createdAt: at(0), overrides: {} });
+  await appendWaveEvent(wave, { at: at(0), kind: "stage", stage: "building", reason: null });
+  const record = { id: crypto.randomUUID(), repo, branch: "task-t", title: "feat: t", sessionId: `session-${crypto.randomUUID()}`, sessionDir: join(caseDir, "sessions"), createdAt: at(0), tag: "truth/t", plan: null, wave, origin: "s", start: "" };
+  await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "do t", after: [], id: record.id }] });
+  await writeTask(record);
+  const path = writeSession(record, entries);
+  await appendWaveEvent(wave, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+  for (const [round, seconds] of [[1, 45], [2, 80]] as const) {
+    await appendWaveEvent(wave, { kind: "task_review", round, at: at(seconds), sessionId: wave, agent: REVIEWER, verdict: round === 1 ? "rejected" : "approved", status: "ok", findings: [], usage: usageOf(0.01), wallMs: 1000, key: "t", taskId: record.id, tree: "tree", base: "abc", change: "change", contracts: null });
+  }
+  await appendWaveEvent(wave, { at: at(110), kind: "stage", stage: "merged", reason: null });
+  await recordWaveKept(wave);
+  return { wave, path };
+}
+
+test("the task times a wave keeps equal its session file's, and a table kept without them still reads", async () => {
+  const { wave, path } = await timedWave();
+  type TimedEntry = Entry & { timestamp: string; message?: { timestamp?: number; toolCallId?: string; content: { id?: string }[] } };
+  const entries = entriesOf(path) as TimedEntry[];
+  const endOf = (entry: TimedEntry) => Date.parse(entry.timestamp);
+  const calls = entries.filter((entry) => entry.message?.role === "assistant");
+  const modelMs = calls.reduce((sum, call) => sum + endOf(call) - call.message!.timestamp!, 0);
+  const toolsMs = calls.reduce((sum, call) => {
+    const callIds = call.message!.content.map((part) => part.id);
+    const results = entries.filter((entry) => entry.message?.role === "toolResult" && callIds.includes(entry.message.toolCallId));
+    return sum + Math.max(endOf(call), ...results.map(endOf)) - endOf(call);
+  }, 0);
+  const [firstStart, secondStart] = entries.flatMap((entry, index) => (entry.customType === "factory-round" ? [index] : [])) as [number, number];
+  const [firstAt, secondAt] = [entries[firstStart]!.timestamp, entries[secondStart]!.timestamp];
+  const times = async () => ((await callAction("insights", { wave })) as Insights).taskTimes[0]!;
+
+  expect(await times()).toMatchObject({
+    modelMs,
+    toolsMs,
+    reviewMs: (45 - 30 + 80 - 70) * 1000,
+    rounds: [
+      { round: 1, cause: "start", startedAt: firstAt, endedAt: secondAt, cost: entriesCost(entries.slice(firstStart, secondStart)), discarded: true },
+      { round: 2, cause: "review", startedAt: secondAt, endedAt: entries.at(-1)!.timestamp, cost: entriesCost(entries.slice(secondStart)), discarded: false },
+    ],
+  });
+
+  const withoutTime = (line: string) => (line.includes('"kind":"kept"') ? JSON.stringify(JSON.parse(line, (key, value) => (key === "time" && value?.rounds !== undefined ? undefined : value))) : line);
+  writeFileSync(wavePath(wave), readFileSync(wavePath(wave), "utf8").split("\n").map(withoutTime).join("\n"));
+  await rebuildWaveState(wave);
+  const unknown = { startedAt: null, endedAt: null, cost: null };
+  expect(await times()).toMatchObject({ modelMs: null, toolsMs: null, reviewMs: null, rounds: [{ round: 1, cause: "start", ...unknown }, { round: 2, cause: "review", ...unknown }] });
 });

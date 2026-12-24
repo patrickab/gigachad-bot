@@ -34,7 +34,7 @@ const repositories = [{ name: "proj", path: "/git/proj" }, { name: "proj-two", p
 function thread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
   return {
     threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false,
+    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false, isReadOnly: false,
     parentThreadId: null, imported: null, ...extra,
   }
 }
@@ -52,10 +52,11 @@ describe("Pi sidebar grouping", () => {
     expect(piSessionRepository(row("x", "/git/proj-two"), repositories)?.name).toBe("proj-two")
   })
 
-  it("shows a worktree session under its main checkout's path and never names a factory slot", () => {
+  it("shows a worktree session under its main checkout's path and never names a factory slot or reading folder", () => {
     const slot = row("s", "/git/worktrees/proj/slot-4")
     expect(piSessionFolder(slot, repositories)).toBe("/git/proj")
     expect(piSessionWorktree(slot, repositories[0])).toBeNull()
+    expect(piSessionWorktree(row("r", "/git/worktrees/proj/read-3"), repositories[0])).toBeNull()
     expect(piSessionFolder(row("sub", "/git/proj/src"), repositories)).toBe("/git/proj/src")
   })
 

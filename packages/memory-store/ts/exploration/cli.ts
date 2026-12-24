@@ -20,7 +20,7 @@ Findings of a search through a repository, by convention at <repository>/explora
   --data <json>   start, add, judge: one JSON object (default: stdin, best as a quoted heredoc) with
                     start: goal, yardstick, repository
                     add:   title, kind, area, file, line, evidence, proposed_change, expected_gain,
-                           added_complexity, rank
+                           added_complexity, rank, and for a finding about a boundary: boundary
                     judge: status with status_reason, rank, duplicate_of
   --seq <n>       judge: the seq the finding was last seen at, as list shows it
 `;

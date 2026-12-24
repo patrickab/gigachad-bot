@@ -36,7 +36,9 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
+- [`packages/agent-factory/src/plan/plan-startable.ts`](plan-startable.ts.md)
+- [`packages/agent-factory/src/plan/work-graph.ts`](work-graph.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
@@ -47,11 +49,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`GraphAgentInput`](#interface-GraphAgentInput) | type | ×2 | ×3 | An agent's run belongs to its plan (`planName`) or to the wave or task `parentId`. `lastFact`: the time of the last… | `packages/agent-factory/src/plan/brainstorm-graph.ts:38` |
 | [`GraphTaskInput`](#interface-GraphTaskInput) | type | ×2 | ×2 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
-| [`brainstormGraph`](#interface-brainstormGraph) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:57-195` |
-| [`recordGraph`](#interface-recordGraph) | function | ×2 | ×2 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:198-200` |
+| [`brainstormGraph`](#interface-brainstormGraph) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:60-198` |
+| [`recordGraph`](#interface-recordGraph) | function | ×2 | ×2 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:201-203` |
 | [`GraphPlanInput`](#interface-GraphPlanInput) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:33` |
 | [`GraphWaveInput`](#interface-GraphWaveInput) | type | ×1 | ×1 | `span` null before the wave started. | `packages/agent-factory/src/plan/brainstorm-graph.ts:27` |
 | [`PlanStatus`](#interface-PlanStatus) | type | ×1 | ×1 | A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,… | `packages/agent-factory/src/plan/brainstorm-graph.ts:32` |
+| [`waveTitle`](#interface-waveTitle) | constant | ×1 | ×1 | A wave's title, alike in the relation graph and the work graph (`work-graph.ts`). | `packages/agent-factory/src/plan/brainstorm-graph.ts:58` |
 | [`BrainstormGraphInput`](#interface-BrainstormGraphInput) | type | ×0 | ×0 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:39` |
 
 <a id="interface-GraphAgentInput"></a>
@@ -77,7 +80,7 @@ export type GraphTaskInput
 
 <a id="interface-brainstormGraph"></a>
 
-**`brainstormGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:57-195` · function · ×2 files · ×2 uses
+**`brainstormGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:60-198` · function · ×2 files · ×2 uses
 
 ```ts
 export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph
@@ -85,7 +88,7 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph
 
 <a id="interface-recordGraph"></a>
 
-**`recordGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:198-200` · function · ×2 files · ×2 uses
+**`recordGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:201-203` · function · ×2 files · ×2 uses
 
 ```ts
 export function recordGraph(logs: BrainstormLook["logs"]): BrainstormGraph
@@ -121,6 +124,16 @@ export type PlanStatus
 
 A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,
 `cancelled` every store has waves, all cancelled, and none landed.
+
+<a id="interface-waveTitle"></a>
+
+**`waveTitle`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:58` · constant · ×1 files · ×1 uses
+
+```ts
+export const waveTitle
+```
+
+A wave's title, alike in the relation graph and the work graph (`work-graph.ts`).
 
 <a id="interface-BrainstormGraphInput"></a>
 

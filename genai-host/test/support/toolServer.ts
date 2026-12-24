@@ -80,7 +80,7 @@ export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets" | "widgets" | "
 /**
  * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
  * test passes replaces the default.
- * Defaults: no known session (`sessionWorkspace` undefined, `listSessions` empty), secrets reject as not faked.
+ * Defaults: no known session (`sessionWorkspace` undefined, not read-only, `listSessions` empty), secrets reject as not faked.
  */
 export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const wakes: FakeToolDeps["wakes"] = [];
@@ -96,6 +96,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     errorNotices,
     statuses,
     sessionWorkspace: async () => undefined,
+    isReadOnlySession: async () => false,
     listSessions: async () => [],
     wake: async (session, line) => {
       wakes.push({ session, line });
@@ -134,6 +135,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
       mergeNow: async () => notFaked("workspaces.mergeNow"),
       holdMerge: async () => notFaked("workspaces.holdMerge"),
       resumeMerge: async () => notFaked("workspaces.resumeMerge"),
+      requestWorktree: async () => notFaked("workspaces.requestWorktree"),
       ...workspaceOverrides,
     },
   };

@@ -54,6 +54,9 @@ const CATEGORY_ICONS: Record<ToolCategory, LucideIcon> = {
   other: Wrench,
 }
 
+/** The lines of a running tool's output a closed row shows. */
+const LIVE_TAIL_LINES = 5
+
 /** What the preview text does when activated: open a workspace file, open a web page, or nothing. */
 type PreviewTarget = { kind: "file"; path: string } | { kind: "web"; url: string } | null
 
@@ -152,7 +155,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
 
   const content = run?.result?.content ?? []
   const resultText = run?.result ? content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n") : null
-  const lastLine = isRunning ? (resultText ?? "").trimEnd().split("\n").at(-1)?.trim() : undefined
+  const liveTail = isRunning ? (resultText ?? "").trimEnd().split("\n").slice(-LIVE_TAIL_LINES).join("\n") : ""
   // Images are not shown here: the thread transcript (`lib/client/state/transcript.ts`) carries tool images as result images, shown outside the fold
   const hasImages = content.some((block) => block.type === "image")
   const resultIsEmpty = resultText !== null && (resultText.trim() === "" || resultText.trim() === "(no output)")
@@ -213,7 +216,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
         )}
         <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-activity-row-chevron" data-expanded={isOpen || undefined} />
       </div>
-      {!isOpen && isRunning && lastLine && <div className="pi-tool-call-live-tail" data-tool-live-tail="true">{lastLine}</div>}
+      {!isOpen && liveTail && <pre className="pi-tool-call-live-tail" data-tool-live-tail="true">{liveTail}</pre>}
       <Collapse open={isOpen} id={detailsId} className="pi-tool-call-details" data-error={isError || undefined}>
         {code ? <InputCode code={code} /> : (
           <>

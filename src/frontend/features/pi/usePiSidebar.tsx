@@ -48,8 +48,8 @@ export function piSessionRepository(session: { cwd: string }, repositories: read
   return best
 }
 
-/** The factory's numbered worktrees, which sessions take in turns: their name says nothing about a session. */
-const SLOT_NAME = /^slot-\d+$/
+/** The factory's numbered worktrees (pi-slots, reading folders), which sessions take in turns: their name says nothing about a session. */
+const FACTORY_FOLDER_NAME = /^(slot|read)-\d+$/
 
 function worktreeName(cwd: string, repository: PiRepository | undefined): string | null {
   if (!repository || !isInside(cwd, worktreeHome(repository.path))) return null
@@ -59,7 +59,7 @@ function worktreeName(cwd: string, repository: PiRepository | undefined): string
 /** Branch folder of a session that ran in a worktree of its own name, else null. */
 export function piSessionWorktree(session: { cwd: string }, repository: PiRepository | undefined): string | null {
   const name = worktreeName(session.cwd, repository)
-  return name === null || SLOT_NAME.test(name) ? null : name
+  return name === null || FACTORY_FOLDER_NAME.test(name) ? null : name
 }
 
 /** The folder a session is shown under: the main checkout for one in a worktree, else its cwd. */

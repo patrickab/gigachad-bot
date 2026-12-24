@@ -1,9 +1,9 @@
 /**
  * Small helpers every factory module shares: the error clients see, error text, record check, the end of a command's
- * output or the line of it that states the error (`errorLine`), usage sums, units and text forms (cents, durations, titles), the id lookup (`byId`), absolute paths
- * scrubbed from text (`withoutPaths`), reading the factory's own files, and `checked`, the one formatter of a schema
- * check's errors; the file helpers are memory-store's. Imports only `node:`, memory-store and pi-schema, so every
- * module may import it.
+ * output or the line of it that states the error (`errorLine`), usage sums, the `quantile` of numbers, units and text
+ * forms (cents, durations, titles), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
+ * the factory's own files, and `checked`, the one formatter of a schema check's errors; the file helpers are
+ * memory-store's. Imports only `node:`, memory-store and pi-schema, so every module may import it.
  */
 import { statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -77,6 +77,15 @@ export function errorLine(output: string): string {
 /** A cost in dollars as whole cents, the unit of `FactoryCard.cost`; undefined while unknown. */
 export function toCents(dollars: number | null | undefined): number | undefined {
   return dollars === null || dollars === undefined ? undefined : Math.round(dollars * 100);
+}
+
+/** The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. */
+export function quantile(sorted: readonly number[], share: number): number | null {
+  if (sorted.length === 0) return null;
+  const position = (sorted.length - 1) * share;
+  const lower = sorted[Math.floor(position)]!;
+  const upper = sorted[Math.ceil(position)]!;
+  return lower + (upper - lower) * (position - Math.floor(position));
 }
 
 /** Milliseconds as whole minutes, rounded: `41m`, `1h06m`. */

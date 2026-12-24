@@ -33,7 +33,7 @@ const fake = vi.hoisted(() => ({
   command: vi.fn(async () => {}),
 }))
 vi.mock("@/features/threads/useThread", () => {
-  const actions = { send: fake.send, interrupt: async () => {}, setModel: async () => {}, command: fake.command }
+  const actions = { send: fake.send, interrupt: async () => ({ returned: [], error: null }), setModel: async () => {}, command: fake.command }
   const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: "idle", dialog: null })
   const state = () => ({
     summary: null,
@@ -266,7 +266,7 @@ describe("ThreadView", () => {
       expect(screen.getByText("compiling")).toBeTruthy()
     })
 
-    it("shows pending steers as steering and pending follow-ups after the held ones", () => {
+    it("shows waiting steers apart from follow-ups, those the browser holds first", () => {
       fake.pending = [
         { id: "p1", delivery: "queue", text: "then write tests", at: "2025-01-01T00:00:00Z" },
         { id: "p2", delivery: "steer", text: "use vitest", at: "2025-01-01T00:00:01Z" },
@@ -274,8 +274,9 @@ describe("ThreadView", () => {
       const followUps = { texts: ["held follow-up"], waiting: null, isSending: false, hold: () => {}, takeBack: () => [] }
       render(<ThreadView threadId="t1" cwd="/work/pdf" followUps={followUps} />)
 
-      const queued = screen.getAllByText(/^(Steer|Follow-up)$/).map((label) => label.parentElement?.textContent)
-      expect(queued).toEqual(["Steer use vitest", "Follow-up held follow-up", "Follow-up then write tests"])
+      const textsIn = (name: string) => within(screen.getByRole("region", { name })).getAllByRole("listitem").map((row) => row.textContent)
+      expect(textsIn("Steering")).toEqual(["use vitest"])
+      expect(textsIn("Follow-ups")).toEqual(["held follow-up", "then write tests"])
     })
 
     it("holds a message the outdated engine refused, and takes it back into the draft", async () => {

@@ -1,17 +1,24 @@
+// The camera of a diagram drawn with React Flow. React Flow keeps the viewport;
+// this decides when to refit, zoom and re-centre it. The host passes the zoom
+// limits here to its ReactFlow and reports every camera move through takeCamera.
 import { useCallback, useEffect, useRef, type RefObject, type WheelEvent as ReactWheelEvent } from "react"
-import type { NodeChange } from "@xyflow/react"
-import type { GraphFlowInstance, GraphFlowNode } from "@/features/editor/architecture/architectureFlow"
+import type { Edge, Node, NodeChange, ReactFlowInstance } from "@xyflow/react"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 
+/** The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`. */
+export const MIN_ZOOM = 0.2
+export const MAX_ZOOM = 2
+
 /**
  * The surface's camera: fitting, wheel and pinch zoom, and keeping the view
- * steady while the frame resizes or the host canvas zooms.
+ * steady while the frame resizes or the host canvas zooms. Read-only leaves the
+ * pinch to React Flow (`zoomOnPinch`).
  */
-export function useSurfaceCamera({ flow, viewportRef, onNodesChange, autoFit, hostScale, readOnly }: {
-  flow: GraphFlowInstance | null
+export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ flow, viewportRef, onNodesChange, autoFit, hostScale, readOnly }: {
+  flow: ReactFlowInstance<FlowNode, FlowEdge> | null
   viewportRef: RefObject<HTMLDivElement | null>
-  onNodesChange: (changes: NodeChange<GraphFlowNode>[]) => void
+  onNodesChange: (changes: NodeChange<FlowNode>[]) => void
   autoFit: boolean
   hostScale: number
   readOnly: boolean
@@ -23,7 +30,7 @@ export function useSurfaceCamera({ flow, viewportRef, onNodesChange, autoFit, ho
   const followTimerRef = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(followTimerRef.current), [])
   const takeCamera = useCallback(() => { followFitRef.current = false }, [])
-  const handleNodesChange = useCallback((changes: NodeChange<GraphFlowNode>[]) => {
+  const handleNodesChange = useCallback((changes: NodeChange<FlowNode>[]) => {
     onNodesChange(changes)
     if (!followFitRef.current || !changes.some((change) => change.type === "dimensions")) return
     window.clearTimeout(followTimerRef.current)
@@ -51,8 +58,7 @@ export function useSurfaceCamera({ flow, viewportRef, onNodesChange, autoFit, ho
     enabled: !readOnly && !!flow,
     begin: () => { takeCamera(); return flow!.getViewport() },
     update: (start, { ratio, cx, cy, mx, my }) => {
-      // Same range as the ReactFlow minZoom/maxZoom props.
-      const zoom = Math.min(2 * hostScale, Math.max(0.2 * hostScale, start.zoom * ratio))
+      const zoom = Math.min(MAX_ZOOM * hostScale, Math.max(MIN_ZOOM * hostScale, start.zoom * ratio))
       flow!.setViewport({ x: mx - (cx - start.x) / start.zoom * zoom, y: my - (cy - start.y) / start.zoom * zoom, zoom })
     },
   })

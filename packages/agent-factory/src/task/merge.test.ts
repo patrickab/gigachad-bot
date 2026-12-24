@@ -17,7 +17,7 @@ import { pool, type Pool } from "../pool/pool.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { caseSerial, caseTests, restoreEnv, TASK_AGENTS, until } from "./core-test-kit.ts";
 import { CommandRunner, type Exec } from "../base/run.ts";
-import { slotPool, withSlot } from "../pool/test-slots.ts";
+import { runBooked } from "../pool/core-budget.ts";
 import type { MergeData, Settings } from "../answers.ts";
 import type { Task } from "./state.ts";
 
@@ -921,12 +921,17 @@ describe("merge queue", () => {
   });
 });
 
-describe("mergeTask's gate queues", () => {
-  /** Runs `body` with the machine's queues in a fresh agent dir of one test slot, the test process holding none. */
-  async function withOwnQueues(body: () => Promise<void>): Promise<void> {
+describe("the cores of mergeTask's gates", () => {
+  /**
+   * Runs `body` with a core budget of its own, the test process holding none: six cores, of which a check books 2, a
+   * probe 4. A suite would book all six, so the machine's real browsers count nothing.
+   */
+  async function withOwnBudget(body: () => Promise<void>): Promise<void> {
     const saved = { ...process.env };
-    process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${caseSerial()}`);
-    process.env.FACTORY_SLOTS = "1";
+    const agentDir = join(scratch, `agent-${caseSerial()}`);
+    mkdirSync(join(agentDir, "factory"), { recursive: true });
+    writeFileSync(join(agentDir, "factory", "machine.yaml"), "cores: 6\nreserved: 0\nsuiteCores: 6\n");
+    process.env.PI_CODING_AGENT_DIR = agentDir;
     delete process.env.FACTORY_SLOT_HELD;
     try {
       await body();
@@ -944,34 +949,28 @@ describe("mergeTask's gate queues", () => {
     return { worktree, task };
   }
 
-  test("a command of `gates` runs while another holder keeps the only test slot", async () => {
-    await withOwnQueues(async () => {
+  test("a command of `gates` runs while a holder leaves no cores for a test run", async () => {
+    await withOwnBudget(async () => {
       const { worktree, task } = await movedTask("task-q1");
       const ran = join(scratch, `ran-${caseSerial()}`);
       const typeCheck = ["touch", ran];
-      let release = () => {};
-      let holding = () => {};
-      const held = new Promise<void>((resolve) => (holding = resolve));
-      const holder = withSlot(slotPool(), () => false, async () => {
-        holding();
-        await new Promise<void>((resolve) => (release = resolve));
-        return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
-      });
-      await held;
+      const mergeWhileHeld: Exec = async (argv, options) => {
+        const outcome = await mergeTask({ ...input(worktree, task, gated([typeCheck])), gates: [typeCheck] });
+        expect(mergeData(outcome).ok).toBe(true);
+        expect(existsSync(ran)).toBe(true);
+        return runner.run(argv, options);
+      };
 
-      const outcome = await mergeTask({ ...input(worktree, task, gated([typeCheck])), gates: [typeCheck] });
+      const holder = await runBooked(["true"], { use: "probe", by: "agent" }, { cwd: scratch, exec: mergeWhileHeld });
 
-      expect(mergeData(outcome).ok).toBe(true);
-      expect(existsSync(ran)).toBe(true);
-      release();
-      await holder;
+      expect(holder.exitCode).toBe(0);
     });
   });
 
-  test("a command of `gates` gets no test slot env, every other command does", async () => {
-    await withOwnQueues(async () => {
+  test("a command of `gates` gets the cores of a check, every other command those of a probe", async () => {
+    await withOwnBudget(async () => {
       const { worktree, task } = await movedTask("task-q2");
-      const record = (name: string) => ["sh", "-c", `echo "\${FACTORY_SLOT_HELD:-none}" > ${join(scratch, `${name}-${caseSerial()}`)}`];
+      const record = (name: string) => ["sh", "-c", `echo "$FACTORY_SLOT_HELD $FACTORY_TEST_JOBS" > ${join(scratch, `${name}-${caseSerial()}`)}`];
       const typeCheck = record("types");
       const suite = record("suite");
 
@@ -979,7 +978,7 @@ describe("mergeTask's gate queues", () => {
 
       expect(mergeData(outcome).ok).toBe(true);
       const seen = (name: string) => readFileSync(join(scratch, `${name}-${caseSerial()}`), "utf8").trim();
-      expect([seen("types"), seen("suite")]).toEqual(["none", "1"]);
+      expect([seen("types"), seen("suite")]).toEqual(["1 2", "1 4"]);
     });
   });
 });

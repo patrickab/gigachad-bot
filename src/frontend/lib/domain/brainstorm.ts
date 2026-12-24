@@ -8,12 +8,14 @@
 // - An item's record fields are optional (`BrainstormItem`): items written before a field existed lack it; readers default it
 // - A graph node's cache token kinds are optional (`BrainstormGraphTokens`): an older factory sends only input and output;
 //   readers take an absent kind as unknown
+// - `work` (./workGraph.ts) and a plan's `after` are absent from an older factory's answer
 
 import type {
   BrainstormAnswer, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphNode,
   GraphStatus, GraphTokens,
 } from "agent-factory/answers"
 import type { FactoryVersioned } from "./factory"
+import type { WorkGraph } from "./workGraph"
 
 /** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
 export type PlanNoteRecord = "point" | "feedback"
@@ -21,11 +23,12 @@ export type PlanNoteRecord = "point" | "feedback"
 export type EditableRecordKind = Exclude<BrainstormRecordName, PlanNoteRecord>
 
 /**
- * The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids) is the
- * only link between records. Extends the record names so a record the factory adds fails the type check until it is named here.
+ * The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids) links
+ * records, only a plan's `after` orders plans. Extends the record names so a record the factory adds fails the type check until it is named here.
  *
  * - decision: answers the questions its `from` names
- * - plan: `factory_plans` non-empty once its approval started the plan
+ * - plan: `factory_plans` non-empty once the plan started; `after` one line per plan it waits for (contract plan-links);
+ *   write it, but read links from `Brainstorm.work`
  * - specification: `repo` empty = the brainstorm's repo
  */
 export interface BrainstormFields extends Record<BrainstormRecordName, object> {
@@ -34,6 +37,7 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   decision: { title: string; text: string; priority: number; from: string[] }
   plan: {
     plan_name: string; approved: "yes" | "no"; architect: "yes" | "no"; factory_plans: string[]; priority: number; from: string[]
+    after: string[]
   }
   specification: {
     plan_name: string; title: string; repo: string; today: string[]; requirements: string[]; constraints: string[]
@@ -71,6 +75,8 @@ export type BrainstormGraphNode = Omit<GraphNode, "tokens"> & { tokens: Brainsto
 export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "graph"> & {
   logs: { [R in BrainstormRecordName]: Omit<BrainstormLog, "items"> & { items: BrainstormItem<R>[] } }
   graph: Omit<BrainstormGraph, "nodes"> & { nodes: BrainstormGraphNode[] }
+  /** The plans, waves and tasks with their dependencies; absent from an older factory. */
+  work?: WorkGraph
 }
 /** The repository and store of a session's brainstorm. */
 export type BrainstormRef = Pick<BrainstormAnswer, "repo" | "store">

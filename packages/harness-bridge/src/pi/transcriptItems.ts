@@ -299,13 +299,15 @@ export class Conversation {
         const output = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
         const images = this.#imageRefsOf(id, message.content);
         const imageField = images.length === 0 ? {} : { images };
+        const patch = isPlainObject(message.details) ? message.details.patch : undefined;
+        const diffField = typeof patch === "string" && patch !== "" ? { diff: patch } : {};
         const nestedCalls = message.nestedCalls?.calls ?? [];
         const nestedItems = nestedCalls.flatMap((record) =>
           nestedCallItems(placement.key, record, message.toolCallId, turn, at),
         );
         return [
           ...nestedItems,
-          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...imageField },
+          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...diffField, ...imageField },
         ];
       }
       case "custom": {

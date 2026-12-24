@@ -126,6 +126,18 @@ def test_a_pi_file_maps_its_active_branch_to_items(tmp_path):
     assert transcript == pi_session_files.SessionTranscript(items=EXPECTED_PI_ITEMS, is_complete=True)
 
 
+def test_an_edits_result_carries_its_patch(tmp_path):
+    result = _message(
+        "r1", "a1", role="toolResult", toolCallId="call-1", toolName="edit", isError=False,
+        content=[{"type": "text", "text": "Replaced"}], details={"patch": "@@ -1 +1 @@", "firstChangedLine": 1},
+    )  # fmt: skip
+    path = _write(tmp_path / "pi.jsonl", [*PI_ENTRIES[:6], result])
+
+    items = pi_session_files.read_transcript(path, SESSION_ID).items
+
+    assert items[-1]["result"] == {"content": "Replaced", "isError": False, "images": [], "diff": "@@ -1 +1 @@"}
+
+
 def test_an_omp_file_skips_its_own_entry_types(tmp_path):
     path = _write(tmp_path / "omp.jsonl", OMP_ENTRIES)
 

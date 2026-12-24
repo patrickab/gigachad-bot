@@ -47,7 +47,7 @@ let stop: () => void = () => {}
 function thread(threadId: string, status: ThreadStatus): ThreadSummary {
   return {
     threadId, title: threadId, cwd: "/git/proj", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status, archived: false, pinned: false, parentThreadId: null, imported: null,
+    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status, archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
 }
 

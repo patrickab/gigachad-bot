@@ -164,7 +164,7 @@ test("a factory agent's session records its model's prices once and a prune's co
 
   const facts = await readRunFacts("all");
   expect(facts.launches.map((launch) => launch.prices)).toEqual([prices]);
-  expect(facts.contextChanges.map(({ at: _at, ...change }) => change)).toEqual([{ session, tool: "context_prune", beforeTokens: 1000, afterTokens: 400 }]);
+  expect(facts.contextChanges.map(({ at: _at, machine: _machine, ...change }) => change)).toEqual([{ session, tool: "context_prune", beforeTokens: 1000, afterTokens: 400 }]);
 });
 
 test("a reviewer without a plan records its failure in the factory home", async () => {

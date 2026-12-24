@@ -123,9 +123,9 @@ describe("the size rule", () => {
     { rule: "pi-slots", size: piSlotCap, memoryBytes: 16 * GIB, env: {}, expected: 2 },
     { rule: "pi-slots", size: piSlotCap, memoryBytes: 24 * GIB, env: {}, expected: 10 },
     { rule: "pi-slots", size: piSlotCap, memoryBytes: 47 * GIB, env: {}, expected: 10 },
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: {}, expected: 30 },
+    { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: {}, expected: 40 },
     { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: { FACTORY_PI_SLOTS: "3" }, expected: 3 },
-    { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: { FACTORY_PI_SLOTS: "0" }, expected: 30 },
+    { rule: "pi-slots", size: piSlotCap, memoryBytes: 48 * GIB, env: { FACTORY_PI_SLOTS: "0" }, expected: 40 },
   ];
   for (const { rule, size, memoryBytes, env, expected } of cases) {
     test(`${rule} ${memoryBytes} bytes ${JSON.stringify(env)} -> ${expected}`, () => {

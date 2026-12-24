@@ -9,7 +9,7 @@
  *   schema. The log refuses a missing required field itself, a blank one passes it
  * - Works with the log primitive through `ts/plugin-kit.ts`; `report.ts` renders the items
  */
-import { choice, line, MemoryStoreError, number, record, text, type Field, type Item, type RecordWrite } from "../plugin-kit.ts";
+import { choice, line, lines, MemoryStoreError, number, record, text, type Field, type Item, type RecordWrite } from "../plugin-kit.ts";
 
 export const FINDING_KINDS = ["bug", "security", "performance", "structure", "map error"] as const;
 /** From the highest impact to the lowest, the order of the report. */
@@ -36,6 +36,10 @@ const FINDING_FIELDS = {
   expected_gain: text({ required: true, describe: "what gets better, measured against the exploration's yardstick" }),
   added_complexity: text({ required: true, describe: "what the change costs in code, concepts or upkeep" }),
   rank: choice(RANKS, { required: true, describe: `impact, one of ${RANKS.join(", ")}; a finding of low impact is not recorded` }),
+  boundary: lines({
+    describe:
+      "only for a finding of kind structure about a line to draw between parts: the folders on its sides, at least two, relative to the repository's root; left out for every other finding",
+  }),
   status: choice(STATUSES, {
     initial: "proposed",
     describe: `one of ${STATUSES.join(", ")}; a finding starts as proposed, the others are verdicts`,
@@ -55,10 +59,19 @@ function refuseBlankRequired(fields: Record<string, Field>, values: Record<strin
   if (blank !== undefined) refuse(blank, "must not be blank");
 }
 
+/** `boundary` is undefined for a finding stored before the field existed. */
+function refuseWrongBoundary(kind: string, boundary: readonly string[] | undefined = []): void {
+  if (boundary.length === 0) return;
+  if (kind !== "structure") refuse("boundary", `belongs only to a finding of kind structure, got kind ${kind}`);
+  if (boundary.some(isBlank)) refuse("boundary", "must not name a blank folder");
+  if (new Set(boundary).size < 2) refuse("boundary", `must name at least two different folders, got ${JSON.stringify(boundary)}`);
+}
+
 function validateFinding({ id, values, changes, items }: RecordWrite<typeof FINDING_FIELDS>): void {
   refuseBlankRequired(FINDING_FIELDS, values);
   const isLineNumber = Number.isInteger(values.line) && values.line >= 1;
   if (!isLineNumber) refuse("line", `must be a whole number from 1, got ${values.line}`);
+  refuseWrongBoundary(values.kind, values.boundary);
 
   const isEdit = items.some((item) => item.id === id);
   const isEditOfStatus = isEdit && changes.status !== undefined;

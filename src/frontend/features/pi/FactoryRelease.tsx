@@ -75,7 +75,7 @@ export function FactoryReleaseRow({ isShown, children }: {
   return (
     <>
       <div data-release-behind={isBehind || undefined}
-        className={cn("flex shrink-0 items-center gap-1 px-2 pb-2", isBehind && "bg-warning/10 pt-2")}>
+        className={cn("flex shrink-0 flex-wrap items-center gap-1 px-2 pb-2", isBehind && "bg-warning/10 pt-2")}>
         {isBehind && <PromoteButton status={status} isStarting={promotion.pending || isStatusOutdated} onPromote={() => void promotion.run()} />}
         {children}
       </div>

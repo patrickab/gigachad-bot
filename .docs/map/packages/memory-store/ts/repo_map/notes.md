@@ -49,7 +49,9 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
 - [`packages/memory-store/ts/repo_map/analysis/`](analysis.md)
 - [`packages/memory-store/ts/repo_map/analysis/languages/`](analysis/languages.md)
+- [`packages/memory-store/ts/repo_map/checks/`](checks.md)
 - [`packages/memory-store/ts/repo_map/cli/`](cli.md)
+- [`packages/memory-store/ts/repo_map/explore/`](explore.md)
 - [`packages/memory-store/ts/repo_map/module-map/`](module-map.md)
 - [`packages/memory-store/ts/repo_map/pages/`](pages.md)
 - [`packages/memory-store/ts/repo_map/populate/`](populate.md)
@@ -60,46 +62,53 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FileView`](notes/types.ts.md#interface-FileView) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`FileState`](notes/types.ts.md#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
-| [`FileView`](notes/types.ts.md#interface-FileView) | interface | ×8 | ×11 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
-| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | interface | ×6 | ×24 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:121-147` |
-| [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | function | ×6 | ×10 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
-| [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | interface | ×5 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
+| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | interface | ×7 | ×25 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:121-147` |
+| [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | function | ×7 | ×11 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
+| [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | interface | ×6 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
+| [`readDirectories`](notes/snapshot.ts.md#interface-readDirectories) | function | ×6 | ×10 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
 | [`FileEntry`](notes/types.ts.md#interface-FileEntry) | interface | ×5 | ×7 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
 | [`FileStatus`](notes/types.ts.md#interface-FileStatus) | type | ×5 | ×5 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
 | [`InterfaceKind`](notes/types.ts.md#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `packages/memory-store/ts/repo_map/notes/types.ts:118` |
 | [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | interface | ×5 | ×18 |  | `packages/memory-store/ts/repo_map/notes/types.ts:155-163` |
+| [`FileNote`](notes/types.ts.md#interface-FileNote) | interface | ×4 | ×3 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
 | [`NoteRead`](notes/types.ts.md#interface-NoteRead) | interface | ×4 | ×3 | One file read whole. | `packages/memory-store/ts/repo_map/notes/types.ts:84-87` |
-| [`FileNote`](notes/types.ts.md#interface-FileNote) | interface | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
-| [`readDirectories`](notes/snapshot.ts.md#interface-readDirectories) | function | ×3 | ×6 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
+| [`noteLines`](notes/render.ts.md#interface-noteLines) | function | ×3 | ×3 | The note's text alone as lines: summary, entry, description, each non-empty list under its heading. | `packages/memory-store/ts/repo_map/notes/render.ts:38-48` |
+| [`noteStates`](notes/read.ts.md#interface-noteStates) | function | ×3 | ×2 | The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out. | `packages/memory-store/ts/repo_map/notes/read.ts:129-131` |
 | [`readEntries`](notes/read.ts.md#interface-readEntries) | function | ×3 | ×3 | The entries of those `paths` that are files of the tree, sorted by path, each once; reads only those files and what… | `packages/memory-store/ts/repo_map/notes/read.ts:142-147` |
 | [`stateMarker`](notes/render.ts.md#interface-stateMarker) | function | ×3 | ×3 | The marker of a state: `?` unexplored, `!` stale, `~` check, empty for current. | `packages/memory-store/ts/repo_map/notes/render.ts:33-35` |
 | [`ContentHash`](notes/types.ts.md#interface-ContentHash) | type | ×2 | ×1 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
 | [`NotesReadOptions`](notes/types.ts.md#interface-NotesReadOptions) | type | ×2 | ×5 | `commit`: the tree read; omitted = the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:90` |
-| [`noteLines`](notes/render.ts.md#interface-noteLines) | function | ×2 | ×2 | The note's text alone as lines: summary, entry, description, each non-empty list under its heading. | `packages/memory-store/ts/repo_map/notes/render.ts:38-48` |
-| [`noteStates`](notes/read.ts.md#interface-noteStates) | function | ×2 | ×1 | The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out. | `packages/memory-store/ts/repo_map/notes/read.ts:129-131` |
-| [`readWriterGuidance`](notes/guidance.ts.md#interface-readWriterGuidance) | function | ×2 | ×1 | What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has… | `packages/memory-store/ts/repo_map/notes/guidance.ts:108-115` |
+| [`readNotes`](notes/read.ts.md#interface-readNotes) | function | ×2 | ×2 | Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are… | `packages/memory-store/ts/repo_map/notes/read.ts:94-97` |
+| [`readWriterGuidance`](notes/guidance.ts.md#interface-readWriterGuidance) | function | ×2 | ×1 | What a note writer of this repository receives: NOTE_WRITER_GUIDANCE, then the repository's instructions when it has… | `packages/memory-store/ts/repo_map/notes/guidance.ts:110-117` |
 | [`renderNote`](notes/render.ts.md#interface-renderNote) | function | ×2 | ×1 | One file read whole as markdown: path, state with reason, content hash, note, imports and importers. | `packages/memory-store/ts/repo_map/notes/render.ts:88-96` |
 | [`DirectoriesRead`](notes/snapshot.ts.md#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:27-32` |
-| [`NOTE_READER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 | How to read file notes: their authority and what each state means. | `packages/memory-store/ts/repo_map/notes/guidance.ts:79-85` |
-| [`NOTE_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked. | `packages/memory-store/ts/repo_map/notes/guidance.ts:43-63` |
+| [`NOTE_READER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 | How to read file notes: their authority and what each state means. | `packages/memory-store/ts/repo_map/notes/guidance.ts:81-87` |
+| [`NOTE_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a file note: its reader, its parts, what belongs in it, and how writes and confirms are checked. | `packages/memory-store/ts/repo_map/notes/guidance.ts:49-67` |
 | [`NoteText`](notes/types.ts.md#interface-NoteText) | interface | ×1 | ×0 | The text of a note as its writer supplies it. | `packages/memory-store/ts/repo_map/notes/types.ts:48-61` |
 | [`NoteVersion`](notes/types.ts.md#interface-NoteVersion) | type | ×1 | ×0 | Opaque; compare for equality only. | `packages/memory-store/ts/repo_map/notes/types.ts:22` |
 | [`NoteWrite`](notes/types.ts.md#interface-NoteWrite) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/types.ts:92-98` |
 | [`NoteWriteResult`](notes/types.ts.md#interface-NoteWriteResult) | type | ×1 | ×0 | The entry of an accepted note, or what `writeNote` throws for a refused one. | `packages/memory-store/ts/repo_map/notes/types.ts:109` |
 | [`NotesConfirm`](notes/types.ts.md#interface-NotesConfirm) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/types.ts:111-115` |
 | [`NotesWrite`](notes/types.ts.md#interface-NotesWrite) | interface | ×1 | ×0 | Many notes of one author, checked against one read of the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:101-106` |
-| [`OVERVIEW_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a directory overview: its reader, its parts, and what it never holds. | `packages/memory-store/ts/repo_map/notes/guidance.ts:66-76` |
+| [`OVERVIEW_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 | How to write a directory overview: its reader, its parts, and what it never holds. | `packages/memory-store/ts/repo_map/notes/guidance.ts:70-78` |
 | [`SnapshotDiagnostics`](notes/types.ts.md#interface-SnapshotDiagnostics) | interface | ×1 | ×0 | What the reads of a snapshot could not parse cleanly. | `packages/memory-store/ts/repo_map/notes/types.ts:166-169` |
 | [`confirmNotes`](notes/write.ts.md#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of its note against the content now; answers the entries sorted by path. | `packages/memory-store/ts/repo_map/notes/write.ts:64-83` |
+| [`readCurrentBaselines`](notes/read.ts.md#interface-readCurrentBaselines) | function | ×1 | ×1 | The baseline of each of `paths` that is a file of the working tree, as it is now; null when the file has no content. | `packages/memory-store/ts/repo_map/notes/read.ts:204-222` |
 | [`readNote`](notes/read.ts.md#interface-readNote) | function | ×1 | ×0 | One file whole, with `importedBy` and its content hash; `no_such_file` when `path` is no file of the read's tree. | `packages/memory-store/ts/repo_map/notes/read.ts:86-91` |
 | [`readNoteVersions`](notes/read.ts.md#interface-readNoteVersions) | function | ×1 | ×0 | Every stored version of the note of `path`, oldest first; reads the store only, so it answers for a file that is gone. | `packages/memory-store/ts/repo_map/notes/read.ts:134-139` |
-| [`readNotes`](notes/read.ts.md#interface-readNotes) | function | ×1 | ×1 | Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are… | `packages/memory-store/ts/repo_map/notes/read.ts:94-97` |
 | [`readNotesWithInterfaces`](notes/read.ts.md#interface-readNotesWithInterfaces) | function | ×1 | ×1 | `readNotes` plus the interface rows of the files in `notes` only. | `packages/memory-store/ts/repo_map/notes/read.ts:102-110` |
 | [`readTreeAnalyses`](notes/read.ts.md#interface-readTreeAnalyses) | function | ×1 | ×1 | The analysis of every file of the tree with a grammar and content, and the files of the tree that have content. | `packages/memory-store/ts/repo_map/notes/read.ts:185-196` |
-| [`readWriterInstructions`](notes/guidance.ts.md#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, trimmed; null when it has none. | `packages/memory-store/ts/repo_map/notes/guidance.ts:88-105` |
+| [`readWriterInstructions`](notes/guidance.ts.md#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, trimmed; null when it has none. | `packages/memory-store/ts/repo_map/notes/guidance.ts:90-107` |
 | [`writeNote`](notes/write.ts.md#interface-writeNote) | function | ×1 | ×0 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:33-38` |
 | [`writeNotes`](notes/write.ts.md#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note; answers one result per element of `write.notes`, in the given order. | `packages/memory-store/ts/repo_map/notes/write.ts:45-61` |
+
+**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×9 files · ×13 uses
+
+```ts
+export interface FileView extends FileEntry
+```
 
 **`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:10` · type · ×8 files · ×19 uses
 
@@ -107,13 +116,7 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 export type FileState
 ```
 
-**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×8 files · ×11 uses
-
-```ts
-export interface FileView extends FileEntry
-```
-
-**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:121-147` · interface · ×6 files · ×24 uses
+**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:121-147` · interface · ×7 files · ×25 uses
 
 ```ts
 export interface FileInterface
@@ -121,7 +124,7 @@ export interface FileInterface
 
 One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers.
 
-**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×6 files · ×10 uses
+**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×7 files · ×11 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>
@@ -129,11 +132,19 @@ export async function readRepository(repositoryDir: string, options: NotesReadOp
 
 Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map.
 
-**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-153` · interface · ×5 files · ×7 uses
+**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-153` · interface · ×6 files · ×8 uses
 
 ```ts
 export interface DirectoryView
 ```
+
+**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` · function · ×6 files · ×10 uses
+
+```ts
+export async function readDirectories(repositoryDir: string, options: NotesReadOptions = {}): Promise<DirectoriesRead>
+```
+
+The directories of `readRepository` and every file's header comment, without reading notes or analysing source.
 
 **`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:64-76` · interface · ×5 files · ×7 uses
 
@@ -163,6 +174,12 @@ What an interface row offers, by the export or definition keyword; "interface" i
 export interface RepositorySnapshot
 ```
 
+**`FileNote`** · `packages/memory-store/ts/repo_map/notes/types.ts:27-45` · interface · ×4 files · ×3 uses
+
+```ts
+export interface FileNote
+```
+
 **`NoteRead`** · `packages/memory-store/ts/repo_map/notes/types.ts:84-87` · interface · ×4 files · ×3 uses
 
 ```ts
@@ -171,19 +188,21 @@ export interface NoteRead extends FileView
 
 One file read whole.
 
-**`FileNote`** · `packages/memory-store/ts/repo_map/notes/types.ts:27-45` · interface · ×3 files · ×2 uses
+**`noteLines`** · `packages/memory-store/ts/repo_map/notes/render.ts:38-48` · function · ×3 files · ×3 uses
 
 ```ts
-export interface FileNote
+export function noteLines(note: FileNote): string[]
 ```
 
-**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` · function · ×3 files · ×6 uses
+The note's text alone as lines: summary, entry, description, each non-empty list under its heading.
+
+**`noteStates`** · `packages/memory-store/ts/repo_map/notes/read.ts:129-131` · function · ×3 files · ×2 uses
 
 ```ts
-export async function readDirectories(repositoryDir: string, options: NotesReadOptions = {}): Promise<DirectoriesRead>
+export async function noteStates(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<FileEntry[]>
 ```
 
-The directories of `readRepository` and every file's header comment, without reading notes or analysing source.
+The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out.
 
 **`readEntries`** · `packages/memory-store/ts/repo_map/notes/read.ts:142-147` · function · ×3 files · ×3 uses
 
@@ -217,23 +236,15 @@ export type NotesReadOptions
 
 `commit`: the tree read; omitted = the working tree.
 
-**`noteLines`** · `packages/memory-store/ts/repo_map/notes/render.ts:38-48` · function · ×2 files · ×2 uses
+**`readNotes`** · `packages/memory-store/ts/repo_map/notes/read.ts:94-97` · function · ×2 files · ×2 uses
 
 ```ts
-export function noteLines(note: FileNote): string[]
+export async function readNotes(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<Map<string, NoteRead>>
 ```
 
-The note's text alone as lines: summary, entry, description, each non-empty list under its heading.
+Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are left out.
 
-**`noteStates`** · `packages/memory-store/ts/repo_map/notes/read.ts:129-131` · function · ×2 files · ×1 uses
-
-```ts
-export async function noteStates(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<FileEntry[]>
-```
-
-The entries of those `paths` that are files of the read's tree, sorted by path, each once; other paths are left out.
-
-**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:108-115` · function · ×2 files · ×1 uses
+**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:110-117` · function · ×2 files · ×1 uses
 
 ```ts
 export async function readWriterGuidance(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<string>
@@ -255,7 +266,7 @@ One file read whole as markdown: path, state with reason, content hash, note, im
 export interface DirectoriesRead
 ```
 
-**`NOTE_READER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:79-85` · constant · ×1 files · ×0 uses
+**`NOTE_READER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:81-87` · constant · ×1 files · ×0 uses
 
 ```ts
 export const NOTE_READER_GUIDANCE
@@ -263,7 +274,7 @@ export const NOTE_READER_GUIDANCE
 
 How to read file notes: their authority and what each state means.
 
-**`NOTE_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:43-63` · constant · ×1 files · ×0 uses
+**`NOTE_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:49-67` · constant · ×1 files · ×0 uses
 
 ```ts
 export const NOTE_WRITER_GUIDANCE
@@ -315,7 +326,7 @@ export interface NotesWrite extends Partial<StoreOptions>
 
 Many notes of one author, checked against one read of the working tree.
 
-**`OVERVIEW_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:66-76` · constant · ×1 files · ×0 uses
+**`OVERVIEW_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:70-78` · constant · ×1 files · ×0 uses
 
 ```ts
 export const OVERVIEW_WRITER_GUIDANCE
@@ -339,6 +350,21 @@ export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]>
 
 Store for each path one confirmation of its note against the content now; answers the entries sorted by path.
 
+**`readCurrentBaselines`** · `packages/memory-store/ts/repo_map/notes/read.ts:204-222` · function · ×1 files · ×1 uses
+
+```ts
+export async function readCurrentBaselines(
+  repositoryDir: string,
+  paths: readonly string[],
+  storeDirectory: string | null = null,
+): Promise<Map<string, NoteBaseline | null>>
+```
+
+The baseline of each of `paths` that is a file of the working tree, as it is now; null when the file has no content.
+
+- An import without content has no hash to store and is left out, so the file stays `check` until it has content again
+- `storeDirectory`: where the parse cache lives; null uses none
+
 **`readNote`** · `packages/memory-store/ts/repo_map/notes/read.ts:86-91` · function · ×1 files · ×0 uses
 
 ```ts
@@ -354,14 +380,6 @@ export async function readNoteVersions(repositoryDir: string, path: string, opti
 ```
 
 Every stored version of the note of `path`, oldest first; reads the store only, so it answers for a file that is gone.
-
-**`readNotes`** · `packages/memory-store/ts/repo_map/notes/read.ts:94-97` · function · ×1 files · ×1 uses
-
-```ts
-export async function readNotes(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<Map<string, NoteRead>>
-```
-
-Those of `paths` that are files of the read's tree, each read whole as by `readNote`, keyed by path; other paths are left out.
 
 **`readNotesWithInterfaces`** · `packages/memory-store/ts/repo_map/notes/read.ts:102-110` · function · ×1 files · ×1 uses
 
@@ -389,7 +407,7 @@ The analysis of every file of the tree with a grammar and content, and the files
 - Reads no note; the store's directory holds the parse cache
 - A file without grammar is read up to HEADER_READ_BYTES only, enough to tell whether it has content
 
-**`readWriterInstructions`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:88-105` · function · ×1 files · ×0 uses
+**`readWriterInstructions`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:90-107` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readWriterInstructions(

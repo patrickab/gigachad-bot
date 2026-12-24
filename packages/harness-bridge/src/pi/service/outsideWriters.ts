@@ -6,7 +6,8 @@
 //   -> no; argv naming a session (`--session <path|id>`, `--session-id <id>`) -> that session only; `--mode rpc` ->
 //   only the session it created (same cwd, header timestamp at or just after its start); any other Pi (a terminal)
 //   -> a session in its cwd whose file another writer wrote after that Pi started
-// - A Pi process is one whose argv starts with the service's `piCommand` or whose program is named `pi`
+// - A Pi process is one whose argv starts with the service's `piCommand` or whose program is named `pi`; a read-only
+//   session's bwrap is none, its child is, and descends from the service through it
 // - A session whose file does not exist yet is held by nobody: nothing outside can have written it
 // - Trap: start times come from `/proc/<pid>/stat` and `/proc/uptime`; a wall clock moved since boot shifts them,
 //   hence `START_TIME_TOLERANCE_MS`

@@ -1,6 +1,7 @@
 /**
  * The notes pass's scouts: packs each group, runs one scout per group through the scout engine, checks the group's
- * files through repo-map, and gives every group with missed files exactly one retry for those files.
+ * files through repo-map, and gives every group with missed files exactly one retry for those files, unless its scout
+ * may still run.
  *
  * - Consumes `runScoutJobs` of ./scout-rounds.ts (factory call, concurrency, rounds), `writeGroupPack` of ./pack.ts,
  *   `needsNote` of ./measure.ts and `noteStates` of repo-map

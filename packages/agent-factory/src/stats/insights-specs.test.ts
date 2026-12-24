@@ -39,7 +39,7 @@ function wave(id: string, plan: string, specifications: string[], began: string,
 }
 
 function facts(specInputs: PlanSpecInputs[]): RunFacts {
-  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs, merges: [], waves: [], contextChanges: [] };
+  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs, merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
 }
 
 test("specifications: counts, cost, duration and inputs per specification served by the scope's waves", () => {

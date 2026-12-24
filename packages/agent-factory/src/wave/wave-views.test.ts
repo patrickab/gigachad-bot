@@ -3,14 +3,17 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseTests, commitSettings, fakeRecord, makeRepo, taskId, TASK_AGENTS, TASK_ENTRY, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, commitSettings, fakeRecord, getWave, makeRepo, runnerHolding, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
-import { tasksDir, writeTask } from "../task/tasks.ts";
-import { waveReviewsDir, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { taskLockPath, tasksDir, writeTask } from "../task/tasks.ts";
+import type { TaskView } from "../task/task-views.ts";
+import { isWaitingForCores, runBooked } from "../pool/core-budget.ts";
+import { taskCard, waveCard } from "../views/cards.ts";
+import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { seedAgentRecord, seedOrchestratorRecord, writeScoutSession } from "./wave-test-kit.ts";
 
 useCoreFixture();
@@ -166,5 +169,51 @@ describe("waves", () => {
     const { view, unknown } = await lookWave(id);
     expect(view.tasks.map((task) => task.state)).toEqual(["done", "cancelled", "cancelled"]);
     expect(unknown).toHaveLength(2);
+  });
+
+  test("a task or wave whose runner waits for cores says so in its view and on its card, the other does not", async () => {
+    const repo = makeRepo();
+    const id = waveId(7, 8);
+    const record = { ...fakeRecord(taskId(1), repo), wave: id };
+    await createWave({ id, repo, tag: "plan/w8", plan: null, title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id }] });
+    await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+    await writeTask(record);
+    writeSession(record, [TASK_ENTRY]);
+
+    // As many cores as a suite books: the machine's live browsers take none of them.
+    writeFileSync(join(caseDir, "agent", "factory", "machine.yaml"), "cores: 4\nreserved: 0\nsuiteCores: 4\n");
+    delete process.env.FACTORY_SLOT_HELD;
+    const request = { use: "measurement", by: "agent" } as const;
+    const bookingRunner = `import { runBooked } from ${JSON.stringify(join(import.meta.dir, "..", "pool", "core-budget.ts"))};
+      await runBooked(["true"], ${JSON.stringify(request)}, { cwd: "/" });`;
+    const shownWaits = async () => {
+      const task = (await callAction("tasks.get", { id: record.id })) as TaskView;
+      const wave = await getWave(id);
+      const cards = [taskCard(task, "task"), waveCard(wave, "wave")];
+      const cardTexts = cards.map(({ rows }) => rows?.find(({ label }) => label === "now")?.text);
+      return { task: [task.waitingForSlot, cardTexts[0]], wave: [wave.waitingForSlot, cardTexts[1]] };
+    };
+    /** What the views show while the runner holding `lock` waits for the cores this process holds. */
+    const shownWhileWaiting = async (lock: string, runnerId: string) => {
+      const { promise: shown, resolve } = Promise.withResolvers<Awaited<ReturnType<typeof shownWaits>>>();
+      let runner: Bun.Subprocess | undefined;
+      const exec = async () => {
+        runner = await runnerHolding(lock, runnerId, process.env, bookingRunner);
+        const { pid } = runner;
+        await until(() => isWaitingForCores([pid]));
+        resolve(await shownWaits());
+        return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
+      };
+      await runBooked(["holder"], request, { cwd: caseDir, exec });
+      await runner?.exited;
+      return shown;
+    };
+
+    const waiting = ["cores", "waits for cores"];
+    const none = [undefined, undefined];
+    expect(await shownWhileWaiting(taskLockPath(record.id), record.sessionId)).toEqual({ task: waiting, wave: none });
+    expect(await shownWhileWaiting(waveLockPath(id), id)).toEqual({ task: none, wave: waiting });
+    expect(await shownWaits()).toEqual({ task: none, wave: none });
   });
 });

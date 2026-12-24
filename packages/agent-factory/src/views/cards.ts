@@ -18,12 +18,15 @@ import type { Promotion, ReleaseStatus } from "../wave/release-promotion.ts";
 import {
   CONTEXT_PART_KINDS,
   RUNTIME_PARTS,
+  type CommandInsight,
   type LaunchComposition,
   type ErrorLog,
   type Finding,
   type FiveNumbers,
+  type FolderWaits,
   type InsightOutlier,
   type Insights,
+  type MachineInsight,
   type MinorFinding,
   type OrchestrationOverhead,
   type ParallelismInsight,
@@ -34,10 +37,13 @@ import {
   type SessionFigures,
   type SlotWait,
   type SpecificationOutcome,
+  type Spread,
+  type TaskTime,
   type Timeout,
   type ToolFailures,
   type ToolProbes,
   type ToolInputShare,
+  type UsageSum,
   type WaveTable,
   type WaveTableRow,
   type WaveUpdate,
@@ -63,7 +69,7 @@ export function fenced(text: string | null | undefined, lang = ""): string | und
 
 const row = (label: string, text: string | null | undefined | false): CardRow[] => (typeof text === "string" && text !== "" ? [{ label, text }] : []);
 /** What a runner waits for (`waitingForSlot`), empty when nothing. */
-export const slotWait = (kind: SlotWait | undefined): string => (kind === undefined ? "" : kind === "pi-slot" ? "waits for a pi-slot" : `waits for a ${kind} slot`);
+export const slotWait = (kind: SlotWait | undefined): string => (kind === undefined ? "" : kind === "cores" ? "waits for cores" : "waits for a pi-slot");
 
 /** The actions valid now, the last row of a card an agent acts on. */
 const next = (actions: readonly string[]): CardRow => ({ label: "next", text: actions.length === 0 ? "none, it runs" : actions.join(", ") });
@@ -113,7 +119,7 @@ export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet"
       ...row("review", review !== null && `${review.round}: ${review.status === "ok" ? "rejected" : `failed (${review.status})`}`),
       ...row("merged", task.merged !== null && short(task.merged)),
       ...row("push", task.push),
-      ...row("slot", slotWait(task.waitingForSlot)),
+      ...row("now", slotWait(task.waitingForSlot)),
       ...row("flaky", task.flaky.join(", ")),
       ...row("tests", task.testSelection && selectionText(task.testSelection)),
       ...timeoutsRow(task.timeouts),
@@ -299,7 +305,7 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
       ...row("gates failed", failedGate?.phase),
       ...row("merged", view.merge !== null && `${short(view.merge.from)}..${short(view.merge.to)} into ${view.target}`),
       ...row("history", view.merge?.ref !== undefined && `${view.merge.ref} (${plural(view.merge.commits ?? 0, "commit")})`),
-      ...row("slot", slotWait(view.waitingForSlot)),
+      ...row("now", slotWait(view.waitingForSlot)),
       ...row("flaky", [...new Set(view.gates.flatMap((gate) => gate.flaky ?? []))].join(", ")),
       ...row("updated", updated(view.updates)),
       ...(view.feedback ?? []).map((entry) => ({
@@ -616,7 +622,7 @@ function outlierLines(roles: Insights["roles"]): string[] {
   );
 }
 
-/** The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a line per landed plan. */
+/** The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a line per landed plan; then a block per section. */
 export function insightsCard(answer: Insights): FactoryCard {
   const { scope, totals } = answer;
   const roleLines = Object.entries(answer.roles).map(([role, insight]) => {
@@ -643,8 +649,11 @@ export function insightsCard(answer: Insights): FactoryCard {
     ...failureLines(answer.failures),
     ...probeLines(answer.probes),
     ...waitingLines(answer.waiting),
+    ...folderWaitLines(answer.folderWaits),
     ...errorLines(answer.errors),
     ...specificationOutcomeLines(answer.specifications),
+    ...machineLines(answer.machine),
+    ...discardedWorkLines(answer),
   ];
   const title = scope.kind === "wave" ? `insights of wave ${scope.tag}` : "insights of all waves";
   return card("action", "quiet", title, {
@@ -760,6 +769,19 @@ export function waitingLines(waiting: Partial<Record<string, RoleWaiting>>): str
   return lines.length === 0 ? [] : ["Waiting per role:", ...lines];
 }
 
+/** `duration`, in seconds below a minute: most waits for a folder are that short. */
+const waitDuration = (ms: number): string => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : duration(ms));
+
+/** Per role: how long its launches waited for their folder and, for a reading role, whether the cap on reading folders was reached. */
+function folderWaitLines(folderWaits: FolderWaits): string[] {
+  const lines = Object.entries(folderWaits).map(([role, { waits, totalMs, medianMs, longestMs, peakInUse, cap }]) => {
+    const waitText = `${role}: ${plural(waits, "wait")}, total ${waitDuration(totalMs)}, median ${waitDuration(medianMs)}, longest ${waitDuration(longestMs)}`;
+    if (peakInUse === null || cap === null) return waitText;
+    return `${waitText}; at most ${peakInUse} of ${cap} reading folders in use, cap ${peakInUse >= cap ? "reached" : "not reached"}`;
+  });
+  return lines.length === 0 ? [] : ["Waits for a folder per role:", ...lines];
+}
+
 /** Provider events: counts by kind, incidents by provider, then the latest events. */
 export function errorLines(errors: ErrorLog | null): string[] {
   if (errors === null) return [`Provider errors: ${PREDATES_RUN_FACTS}`];
@@ -790,6 +812,78 @@ export function specificationOutcomeLines(specifications: readonly Specification
     return `${plan} ${id}: ${plural(requirements, "requirement")}, ${textChars} chars, estimate ${estimate ?? "?"}, repo ${plural(repo.sourceFiles, "source file")} ${kiloTokens(repo.sourceChars)} chars, ${map} -> ${outcome}`;
   });
   return ["Specifications (inputs -> outcome):", ...lines];
+}
+
+const SHOWN_DIGITS = 3;
+const MS_PER_SECOND = 1000;
+const BYTES_PER_GIB = 1024 ** 3;
+const orUnknown = <Value>(value: Value | null, shown: (value: Value) => string): string => (value === null ? "unknown" : shown(value));
+/** By digits, not decimals: a small figure (one run a week, a share of 0.2%) must not read as 0. */
+const figure = (value: number): string => String(Number(value.toPrecision(SHOWN_DIGITS)));
+const seconds = (ms: number | null): string => orUnknown(ms, (known) => `${figure(known / MS_PER_SECOND)}s`);
+const gibibytes = (bytes: number | null): string => orUnknown(bytes, (known) => `${figure(known / BYTES_PER_GIB)} GiB`);
+const stalledShare = (fraction: number | null): string => orUnknown(fraction, (known) => `${figure(known * PERCENT)}%`);
+const rate = (value: number | null): string => orUnknown(value, figure);
+const spreadText = ({ median, p95 }: Spread, shown: (value: number | null) => string): string => (median === null ? "unknown" : `${shown(median)} / ${shown(p95)}`);
+const unmeasuredText = (count: number): string => (count === 0 ? "" : ` (${count} unmeasured)`);
+const cpuText = (userMs: number | null, systemMs: number | null): string => `CPU user ${seconds(userMs)}, system ${seconds(systemMs)}`;
+const peaksText = (memoryBytes: number | null, processes: number | null): string => `peak memory ${gibibytes(memoryBytes)}, peak processes ${orUnknown(processes, String)}`;
+
+/** Per machine of the window: its costliest commands, usage per role, stalled shares and the sampler's own CPU time. */
+function machineLines({ from, to, machines }: Insights["machine"]): string[] {
+  const span = `${from} to ${to}`;
+  // Facts without a machine name predate the machine facts: only they are no figures.
+  const hasMachineFacts = machines.some(({ machine }) => machine !== null);
+  if (!hasMachineFacts) return [`Machine figures, ${span}: unknown: no machine facts recorded`];
+  return machines.flatMap((machine) => [`Machine ${machine.machine ?? "unknown"}, ${span}:`, ...machineFigureLines(machine).map((line) => `  ${line}`)]);
+}
+
+function machineFigureLines({ commands, roles, stalled, pressure, samples, recorderCpuMs }: MachineInsight): string[] {
+  const roleLines = Object.entries(roles).map(([role, usage]) => `  ${role}: ${agentUsageText(usage!)}`);
+  const availableBytes = pressure.flatMap(({ memoryAvailableBytes }) => memoryAvailableBytes ?? []);
+  const lowestAvailable = availableBytes.length === 0 ? null : Math.min(...availableBytes);
+  return [
+    ...(commands.length === 0 ? ["Commands: none measured"] : ["Commands by CPU time (cores used, core wait: median / 95th percentile):"]),
+    ...commands.slice(0, SHOWN_ITEMS).map((command) => `  ${commandText(command)}`),
+    ...moreThanShown(commands.length).map((more) => `  ${more}`),
+    ...(roleLines.length === 0 ? [] : ["Agents by role:", ...roleLines]),
+    `Stalled for a core: machine ${stalledShare(stalled.cpu)}, heavy commands ${stalledShare(stalled.heavyCpu)}, agents ${stalledShare(stalled.agentsCpu)}; for memory: ${stalledShare(stalled.memory)}, lowest available ${gibibytes(lowestAvailable)} (${plural(samples, "sample")})`,
+    `Sampler's own CPU: ${seconds(recorderCpuMs)}`,
+  ];
+}
+
+function commandText({ use, command, runs, unmeasured, runsPerHour, cpuUserMs, cpuSystemMs, coresUsed, coreWaitMs, memoryPeakBytes, pidsPeak }: CommandInsight): string {
+  const runsText = `${plural(runs, "run")}${unmeasuredText(unmeasured)}, ${rate(runsPerHour)}/h`;
+  const coresText = `cores used ${spreadText(coresUsed, rate)}, core wait ${spreadText(coreWaitMs, seconds)}`;
+  return `${use ?? "unknown use"} ${oneLine(command)}: ${runsText}, ${cpuText(cpuUserMs, cpuSystemMs)}, ${coresText}, ${peaksText(memoryPeakBytes, pidsPeak)}`;
+}
+
+function agentUsageText({ count, unmeasured, usage }: UsageSum): string {
+  const launches = `${count} ${count === 1 ? "launch" : "launches"}${unmeasuredText(unmeasured)}`;
+  return `${launches}, ${cpuText(usage.cpuUserMs, usage.cpuSystemMs)}, stalled for a core ${seconds(usage.cpuStalledMs)}, ${peaksText(usage.memoryPeakBytes, usage.pidsPeak)}`;
+}
+
+/** The tasks whose discarded rounds cost most (an unknown cost last), with where their time went. */
+function discardedWorkLines({ taskTimes, runtime }: Insights): string[] {
+  if (taskTimes.length === 0) return [];
+  const tagByWave = new Map(runtime.waves.map(({ wave, tag }) => [wave, tag]));
+  const unknownCount = taskTimes.filter(({ rounds }) => rounds.length === 0).length;
+  const unknownText = unknownCount === 0 ? "" : ` (${plural(unknownCount, "task")} unknown)`;
+  const discarding = taskTimes.filter(({ discarded }) => discarded.rounds > 0);
+  if (discarding.length === 0) return [`Discarded work: ${unknownCount === taskTimes.length ? "unknown" : `none${unknownText}`}`];
+  const costliest = discarding.toSorted(({ discarded: first }, { discarded: second }) => (second.cost ?? -1) - (first.cost ?? -1) || second.rounds - first.rounds);
+  return [
+    `Tasks with the most discarded work${unknownText}:`,
+    ...costliest.slice(0, SHOWN_ITEMS).map((task) => `  ${tagByWave.get(task.wave)} ${taskTimeText(task)}`),
+    ...moreThanShown(costliest.length).map((more) => `  ${more}`),
+  ];
+}
+
+function taskTimeText({ key, rounds, discarded, queuedMs, modelMs, toolsMs, testsMs, reviewMs }: TaskTime): string {
+  const time = (ms: number | null) => orUnknown(ms, duration);
+  const discardedText = `cost ${orUnknown(discarded.cost, dollars)}, agent CPU ${seconds(discarded.agentCpuMs)}, commands CPU ${seconds(discarded.commandCpuMs)}`;
+  const split = `queued ${time(queuedMs)}, model ${time(modelMs)}, tools ${time(toolsMs)}, tests ${time(testsMs)}, review ${time(reviewMs)}`;
+  return `${key}: ${discarded.rounds} of ${plural(rounds.length, "round")} discarded: ${discardedText}; time: ${split}`;
 }
 
 /** The row naming a changed part: added, removed or changed, by path and section. */

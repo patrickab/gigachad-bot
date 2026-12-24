@@ -4,7 +4,7 @@ The repository map: describes what each file and directory of a repository is fo
 
 The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, one store per repository shared by all its worktrees, and are marked stale when the code they describe changes.
 
-A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, which the text output, the markdown pages in `.docs` and the browser viewer all build on. Texts are written through the library, or for a whole repository by the populate command, which has agents write them; a text based on an outdated read is refused. The same import analysis also selects the tests a change can affect and answers "all" whenever it cannot tell.
+A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, which the text output, the markdown pages in `.docs` and the browser viewer all build on. Texts are written through the library, or for a whole repository by the populate command, which has agents write them and other agents check them against the source; a text based on an outdated read is refused. The same import analysis also selects the tests a change can affect and answers "all" whenever it cannot tell.
 
 ## Boundaries
 
@@ -31,12 +31,14 @@ A read takes the files from git, analyses their source and attaches the stored n
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
 | [`analysis/`](repo_map/analysis.md)                  | Source code analysis of repo-map: finds what each file defines, what it imports and which files those imports mean. |
+| [`checks/`](repo_map/checks.md)                      | Has agents check the map's notes and overviews against the source, and remembers what they checked and corrected. |
 | [`cli/`](repo_map/cli.md)                            | The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests. |
 | [`deploy/`](repo_map/deploy.md)                      | Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale. |
+| [`explore/`](repo_map/explore.md)                    | Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts. |
 | [`module-map/`](repo_map/module-map.md)              | Builds the module map, a repository's file tree with one line per file, and decides which files belong to it. |
 | [`notes/`](repo_map/notes.md)                        | Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid. |
 | [`pages/`](repo_map/pages.md)                        | Reads, checks and stores the overview of each directory, and decides when an overview is out of date. |
-| [`populate/`](repo_map/populate.md)                  | The `repo-map populate` command: has agents write the missing file notes and directory overviews of a repository's map. |
+| [`populate/`](repo_map/populate.md)                  | The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code. |
 | [`render/`](repo_map/render.md)                      | Writes a repository's map as linked markdown pages into its `.docs` folder. |
 | [`views/`](repo_map/views.md)                        | Computes what the map shows for the whole repository, a directory or a file, and formats it as text. |
 | [`visualize/`](repo_map/visualize.md)                | The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk. |

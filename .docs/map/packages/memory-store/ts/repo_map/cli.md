@@ -24,7 +24,7 @@ Each command parses its arguments, calls the repo-map module that does the work,
 | ----------------------------------------------- | --- |
 | [`affected-tests.ts`](cli/affected-tests.ts.md) | The `repo-map affected-tests` command: prints which test files a set of changed files can affect. |
 | [`guidance.ts`](cli/guidance.ts.md)             | The `repo-map guidance` command: prints the instructions someone writing map notes for a repository receives. |
-| [`populate.ts`](cli/populate.ts.md)             | The `repo-map populate` command: has agents write the map's file notes and directory overviews. |
+| [`populate.ts`](cli/populate.ts.md)             | The `repo-map populate` command: has agents write and check the map's pages and, on request, explore the code. |
 | [`render.ts`](cli/render.ts.md)                 | The `repo-map render` command: writes a repository's map as markdown files. |
 | [`repository.ts`](cli/repository.ts.md)         | Decides which repository a repo-map command means when given a name or a path. |
 | [`visualize.ts`](cli/visualize.ts.md)           | The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy. |

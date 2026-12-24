@@ -43,7 +43,7 @@ class FakeSocket {
 function runningSummary(threadId: string): ThreadSummary {
   return {
     threadId, title: null, cwd: "/w", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "running", archived: false, pinned: false, parentThreadId: null, imported: null,
+    createdAt: at, updatedAt: at, status: "running", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
 }
 

@@ -27,6 +27,7 @@ import injectedContext from "./injectedContext";
 import lifecycle from "./lifecycle";
 import marks from "./marks";
 import { ModelList } from "./models";
+import liveProgress from "./liveProgress";
 import modelSwitch from "./modelSwitch";
 import { SESSION_METHODS } from "./protocol";
 import moveSession from "./moveSession";
@@ -59,6 +60,7 @@ export type OperationGroup = {
 
 const OPERATION_GROUPS: readonly OperationGroup[] = [
   turnControl,
+  liveProgress,
   dialogs,
   commands,
   modelSwitch,

@@ -28,6 +28,14 @@ describe("routeEdges", () => {
     expect(route[0].y === 100 || route[0].x === 0 || route[0].x === 200).toBe(true)
   })
 
+  it("leaves right and enters left in the rightward style, also around a tall card in between", () => {
+    const cards = [card("source", 0, 200), card("between", 300, -200, { height: 900 }), card("target", 600, 200)]
+    const style = { sides: "rightward", clearance: 10, nudgeGap: 6 } as const
+    const route = routeEdges(cards, [{ id: "e", source: "source", target: "target", bend: 0 }], style)!.get("e")!
+    expect([route[0].x, route[route.length - 1].x]).toEqual([200, 600])
+    expect(crosses(route, cards[1])).toBe(false)
+  })
+
   it("never runs two connections along the same stretch, even when they cross different frames", () => {
     // The canvas sync view as LikeC4 lays it out: three frames, nine connections.
     const at = (id: string, x: number, y: number, width: number, height: number, compound = false): RouteCard =>

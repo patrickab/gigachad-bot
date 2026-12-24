@@ -3,7 +3,8 @@
 // `session.deleted`, `dialog.requested` and `dialog.ended`, never items or turns, a cursor resumes only its own scope
 // kind, and leaving the loop or closing the engine ends an iteration.
 // Item events carry whole items: replacing by id over them ends with exactly the transcript's items of the turns.
-// Never counts item updates: an engine may merge streamed updates of one item.
+// Never counts item updates: an engine may merge streamed updates of one item. Live events (`liveProgress`) are left
+// out: they are in no replay and carry the cursor of the stored event before them.
 import { describe, expect, test } from "bun:test";
 import type {
   AgentDefinition,
@@ -16,7 +17,7 @@ import type {
   TurnId,
 } from "harness-bridge";
 
-import { rejectionOf, useEngine, type ConformanceSubject } from "./subject";
+import { isLiveEvent, rejectionOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -89,7 +90,7 @@ export function registerEventSuite(subject: ConformanceSubject): void {
       const collecting = collectUntil(stream, (events) => hasTurnSettled(events, () => turn));
       turn = await engine().send(session, message(subject.scenarios.slowReply()));
       const result = await engine().awaitTurn(turn);
-      return { turn, result, events: await collecting };
+      return { turn, result, events: (await collecting).filter((event) => !isLiveEvent(event)) };
     }
 
     test(

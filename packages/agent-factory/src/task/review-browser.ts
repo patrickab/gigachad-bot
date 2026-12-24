@@ -9,11 +9,13 @@
  *   agent-browser's default viewport width of 1280 px, which no allowed command changes
  * - Pages are asked to hold their animations (`prefers-reduced-motion`): Chrome draws on the CPU here, and a page
  *   that animates nonstop costs several cores for the whole review
+ * - Every run goes through `browserScope`: whichever command comes first starts the browser, which stays in its scope
  * - The tool (`src/pi/agent-tools.ts`) reads the values at each call; the factory sets them per review
  */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Exec } from "../base/run.ts";
+import { browserScope } from "../base/spawn.ts";
 import { AGENT_BROWSER } from "../pool/app-claims.ts";
 import { FactoryError } from "../base/util.ts";
 
@@ -133,7 +135,7 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
     command,
     ...commandArgs,
   ];
-  const result = await exec(argv, { cwd, timeoutMs: COMMAND_TIMEOUT_MS });
+  const result = await exec(browserScope(argv), { cwd, timeoutMs: COMMAND_TIMEOUT_MS });
   const isError = result.exitCode !== 0;
   const output = result.output.trim().slice(-MAX_OUTPUT_CHARS);
   const text = screenshotPath !== undefined && !isError ? `Screenshot: ${screenshotPath}` : output;

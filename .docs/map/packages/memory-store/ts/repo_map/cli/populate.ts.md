@@ -1,19 +1,26 @@
 # `packages/memory-store/ts/repo_map/cli/populate.ts`
 
-The `repo-map populate` command: has agents write the map's file notes and directory overviews.
+The `repo-map populate` command: has agents write and check the map's pages and, on request, explore the code.
 
-It turns the command line into options for the populate run, which sends scouts (read-only agents of the agent factory) over the repository: first a note per file, then the directory overviews. This file parses arguments and maps the outcome to an exit code.
+It turns the command line into options for the populate run, which sends scouts (read-only agents of the agent factory) over the repository to write missing pages, check existing ones and, with a named exploration, search the code for findings. This file parses arguments, refuses contradictory ones and maps the outcome to an exit code.
 
 Consumes:
-- Exactly one repository, with optional path limits, token targets, a single pass, a rewrite and a dry-run switch
+- Exactly one repository, with optional path limits, single pages, token targets, one pass, an exploration name, a rewrite and a dry-run switch
 
 Provides:
 - The run's report on stdout
-- Exit 0 when complete, 1 when a file or directory was still missed after its retry or the run failed, 2 for usage and preflight errors
+- Exit 0 when complete, 1 when something was missed, left unchecked or left over after its retry or the run failed, 2 for usage and preflight errors
+
+Invariants:
+- `--page` is accepted together with `--only check` and without `--path`
+- `--rewrite` is refused with every `--only` that writes no page
+- `--explore` is refused with `--only notes` and `--only overviews`, and required by `--only workflows`, `decoupling` and `judge`
 
 Facts:
-- `--path` limits both passes and `--rewrite` applies to both
-- Files the packing tool skipped do not make a run fail
+- `--path` limits every pass with everything below a directory; `--page` names exact pages, `.` being the root overview
+- An empty `--page` is refused, because an empty path is the root overview inside the run
+- An exploration name that is no single path part is refused by the run's preflight, not here
+- Files the packing tool skipped and pages no scout can check do not make a run fail
 
 ## Directory
 
@@ -34,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/populate.ts:69-85` |
+| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/populate.ts:103-119` |
 
 <a id="interface-run"></a>
 
-**`run`** · `packages/memory-store/ts/repo_map/cli/populate.ts:69-85` · function · ×0 files · ×0 uses
+**`run`** · `packages/memory-store/ts/repo_map/cli/populate.ts:103-119` · function · ×0 files · ×0 uses
 
 ```ts
 export async function run(argv: readonly string[]): Promise<number>

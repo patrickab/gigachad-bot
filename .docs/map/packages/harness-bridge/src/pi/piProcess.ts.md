@@ -20,6 +20,7 @@ State:
 - The child process, its open requests by id and the event listeners
 
 Facts:
+- For a read-only session the child is bwrap and Pi runs below it in the same group; when a signal kills the child, the rest of the group is killed, else that Pi would go on writing the session
 - The process can exit before its stdout is read to the end, so the exit waits for stdout, at most 500 ms, as a grandchild may keep it open
 - Closing ends stdin first, then sends SIGTERM and SIGKILL to the group, each after one second
 - Requests have no timeout of their own; only an answer or the exit settles them
@@ -40,6 +41,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/contextUsage.ts`](service/contextUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/dialogs.ts`](service/dialogs.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
+- [`packages/harness-bridge/src/pi/service/liveProgress.ts`](service/liveProgress.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](service/models.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
@@ -50,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRecord`](#interface-PiRecord) | type | ×7 | ×19 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:23` |
-| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:31-159` |
+| [`PiRecord`](#interface-PiRecord) | type | ×8 | ×22 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:26` |
+| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:34-163` |
 
 <a id="interface-PiRecord"></a>
 
-**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:23` · type · ×7 files · ×19 uses
+**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:26` · type · ×8 files · ×22 uses
 
 ```ts
 export type PiRecord
@@ -65,7 +67,7 @@ A record Pi writes on stdout: an event, or a response to a command.
 
 <a id="interface-PiProcess"></a>
 
-**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:31-159` · class · ×2 files · ×3 uses
+**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:34-163` · class · ×2 files · ×3 uses
 
 ```ts
 export class PiProcess

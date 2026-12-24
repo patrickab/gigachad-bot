@@ -6,11 +6,13 @@
  *   resolves it; changed files its work touches are told with the next step
  * - Once it rests it catches up on what the turn missed (`catchUp`): an aborted step syncs nothing, nor does one beside
  *   another session's turn. The sync is a detached runner's, so settling does not wait for it
- * - A failure is logged and leaves the turn as it is
+ * - A run that starts while the workspace lands, or before the landed folder is freed, is ended before its first model
+ *   request: its files would be merged and deleted under it
+ * - Any other failure is logged and leaves the turn as it is
  */
 import { realpathSync } from "node:fs";
 import type { ExtensionContext, TurnEndEvent, TurnEndEventResult } from "@earendil-works/pi-coding-agent";
-import { errorText } from "../base/util.ts";
+import { errorText, FactoryError } from "../base/util.ts";
 import { SYNC_MESSAGE_TYPE } from "../task/worktree-sync.ts";
 import { catchUp, syncAtStep } from "../workspace/workspace-sync.ts";
 import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "../workspace/workspace-turns.ts";
@@ -21,6 +23,14 @@ export interface WorkspaceSession {
   turnEnd(event: TurnEndEvent, ctx: ExtensionContext): Promise<TurnEndEventResult | undefined>;
   /** The run settled or the session goes. */
   rest(): Promise<void>;
+}
+
+/** Pi awaits `agent_start` before the first request, so the abort comes before any tool call. */
+function endRefusedRun(ctx: ExtensionContext, refusal: FactoryError): void {
+  ctx.abort();
+  const text = `factory: this run was ended: ${refusal.message}`;
+  if (ctx.hasUI) ctx.ui.notify(text, "warning");
+  else console.error(text);
 }
 
 export function createWorkspaceSession(): WorkspaceSession {
@@ -49,7 +59,12 @@ export function createWorkspaceSession(): WorkspaceSession {
         const workspace = await workspaceOfRoot(realpathSync(ctx.cwd));
         if (workspace === undefined) return;
         const session = ctx.sessionManager.getSessionId();
-        await beginTurn(workspace.id, session);
+        try {
+          await beginTurn(workspace.id, session);
+        } catch (error) {
+          if (!(error instanceof FactoryError && error.code === "refused")) throw error;
+          return endRefusedRun(ctx, error);
+        }
         turn = { workspace: workspace.id, session };
         await announceSession(workspace);
       });

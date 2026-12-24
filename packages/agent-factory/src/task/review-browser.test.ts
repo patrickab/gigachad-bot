@@ -1,5 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandOptions, CommandResult } from "../base/run.ts";
@@ -8,7 +8,17 @@ import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSH
 const PREVIEW_URL = "http://127.0.0.1:5173/app/";
 const SESSION = "review-task1-2";
 const screenshots = mkdtempSync(join(tmpdir(), "review-screenshots-"));
-afterAll(() => rmSync(screenshots, { recursive: true, force: true }));
+const host = mkdtempSync(join(tmpdir(), "review-host-"));
+const { PATH: savedPath, XDG_RUNTIME_DIR: savedRuntimeDirectory } = process.env;
+// Without a user manager: no test reaches the one of the machine it runs on.
+beforeEach(() => {
+  delete process.env.XDG_RUNTIME_DIR;
+});
+afterAll(() => {
+  process.env.PATH = savedPath;
+  if (savedRuntimeDirectory !== undefined) process.env.XDG_RUNTIME_DIR = savedRuntimeDirectory;
+  for (const dir of [screenshots, host]) rmSync(dir, { recursive: true, force: true });
+});
 
 /** A faked agent-browser: records each argv and answers success. */
 function fakeAgentBrowser() {
@@ -53,6 +63,22 @@ describe("runReviewBrowser", () => {
     const { runs, exec } = fakeAgentBrowser();
     await runReviewBrowser({ command: "open", args: ["settings?tab=2"] }, reviewValues(PREVIEW_URL), exec, process.cwd());
     expect(runs[0]).toContain("http://127.0.0.1:5173/app/settings?tab=2");
+  });
+
+  test("a call reaches agent-browser through the browser scope", async () => {
+    const systemdRun = join(host, "systemd-run");
+    writeFileSync(systemdRun, "#!/bin/sh\n", { mode: 0o755 });
+    mkdirSync(join(host, "systemd"));
+    writeFileSync(join(host, "systemd", "private"), "");
+    process.env.PATH = host;
+    process.env.XDG_RUNTIME_DIR = host;
+    const { runs, exec } = fakeAgentBrowser();
+    await runReviewBrowser({ command: "snapshot" }, reviewValues(PREVIEW_URL), exec, process.cwd());
+    process.env.PATH = savedPath;
+    const [argv] = runs;
+    expect(argv[0]).toBe(systemdRun);
+    expect(argv).toContain("--slice=factory-browsers.slice");
+    expect(argv[argv.indexOf("--") + 1]).toBe("agent-browser");
   });
 
   test("every run carries the review's session and the preview host as allowed domain", async () => {

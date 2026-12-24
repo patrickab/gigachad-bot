@@ -10,10 +10,12 @@
 - `review`, `land` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
   answer 409; a factory refusal on any route answers as `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
 - `review` has the thread's agent start review, fixes and merge with its own brief (its tool `review_fix_merge`,
-  `routes.tool_server`), 409 unless the workspace is open; `review` and `land` answer 409 while a follow-up is pending on the workspace
-- `land` merges without review and gates, at once or when the thread's running turn ends, and has the landing watched: one
-  that fails on a conflict goes to the agent (`follow_up` kind `fix`) and starts again by itself, so it counts as pending
-  from the click until it is settled
+  `routes.tool_server`), 409 unless the workspace is open or while a reading turn runs; an idle
+  reading session is moved back into its worktree first; `review` and `land` answer 409 while a follow-up is pending on the workspace
+- `land` merges without review and gates, at once or as soon as no session works in the worktree (contract
+  central-worktree-rule), and has the landing watched: one that fails on a conflict goes to the agent (`follow_up` kind
+  `fix`) and starts again by itself, so it counts as pending from the click until it is settled
+- A shown `follow_up` names in `waits_for` the sessions that work in the worktree now; only then the engine is asked for them
 - Every read reconciles the stored workspace with the factory's (`thread_workspaces.workspace_of`)
 - Outcomes of a review or landing are not pushed: the browser polls `GET`
 - `GET .../diff` answers the workspace's code (its worktree, uncommitted changes included) against where its branch left
@@ -60,50 +62,50 @@ class ThreadWorkspaceState(BaseModel):
     preview: WorkspacePreview | None
 
 
-async def _state_of(workspace: ThreadWorkspace | None) -> ThreadWorkspaceState:
-    """*workspace* with its preview's status."""
+async def _state_of(pool: ConnectionPool, workspace: ThreadWorkspace | None) -> ThreadWorkspaceState:
+    """*workspace* with the sessions its follow-up waits for and its preview's status."""
     if workspace is None or workspace.is_ended:
         return ThreadWorkspaceState(workspace=workspace, preview=None)
     preview = await asyncio.to_thread(workspace_preview.status, workspace.id)
-    return ThreadWorkspaceState(workspace=workspace, preview=preview)
+    return ThreadWorkspaceState(workspace=await thread_workspaces.with_working_sessions(pool, workspace), preview=preview)
 
 
 @router.get("/{thread_id}/workspace")
 async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
-    return await _state_of(await factory_result(thread_workspaces.workspace_of(pool, thread_id)))
+    return await _state_of(pool, await factory_result(thread_workspaces.workspace_of(pool, thread_id)))
 
 
 @router.post("/{thread_id}/workspace/review", dependencies=[changes_thread])
 async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
         workspace = await factory_result(thread_workspaces.request_review(pool, thread_id))
-    return await _state_of(workspace)
+    return await _state_of(pool, workspace)
 
 
 @router.post("/{thread_id}/workspace/land", dependencies=[changes_thread])
 async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
         workspace = await factory_result(thread_workspaces.land(pool, thread_id))
-    return await _state_of(workspace)
+    return await _state_of(pool, workspace)
 
 
 @router.post("/{thread_id}/workspace/rename", dependencies=[changes_thread])
 async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
         workspace = await factory_result(thread_workspaces.rename(pool, thread_id, body.branch.strip()))
-    return await _state_of(workspace)
+    return await _state_of(pool, workspace)
 
 
 @router.post("/{thread_id}/workspace/preview/select")
 async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     workspace = await factory_result(thread_workspaces.workspace_of(pool, thread_id))
     if workspace is None or workspace.is_ended or workspace.path is None:
-        return await _state_of(workspace)
+        return await _state_of(pool, workspace)
     if await asyncio.to_thread(is_foreign_thread, thread_id):
-        return await _state_of(workspace)
+        return await _state_of(pool, workspace)
     with http_errors((PreviewError, 503, None)):
         preview = await asyncio.to_thread(workspace_preview.select, workspace.id, Path(workspace.repo), Path(workspace.path))
-    return ThreadWorkspaceState(workspace=workspace, preview=preview)
+    return ThreadWorkspaceState(workspace=await thread_workspaces.with_working_sessions(pool, workspace), preview=preview)
 
 
 @router.get("/{thread_id}/workspace/diff")

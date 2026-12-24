@@ -1,7 +1,18 @@
-/** `plans.get`'s agent text (`actions-plans.ts`): one line per specification by default, the whole plan document with `full`. */
-import { expect, test } from "bun:test";
+/**
+ * `plans.get` (`actions-plans.ts`): its agent text, one line per specification by default and the whole plan document
+ * with `full`, and the plan's standing in its answer and in the error for a plan without a store.
+ */
+import { expect } from "bun:test";
+import { basename } from "node:path";
 import { actionView } from "./factory-tool.ts";
 import { ANSWER_VERSIONS, type PlanAnswer } from "../answers.ts";
+import { callAction } from "../core.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
+import { caseTests, failure, registeredRepo, useCoreFixture } from "../task/core-test-kit.ts";
+
+useCoreFixture();
+const test = caseTests();
 
 const SPECIFICATION_COUNT = 12;
 const DEFAULT_TEXT_LIMIT_CHARS = 3000;
@@ -28,7 +39,7 @@ function planWithLongSpecifications(): PlanAnswer {
     cost: 1.5,
     tasks: [{ key: "build", title: specification.title, state: "done" as const, commit: null, files: ["src/a.ts"] }],
   }));
-  return { version: ANSWER_VERSIONS["plans.get"], plan: "/home/me/git/app/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], specifications, waves, unknown: [] };
+  return { version: ANSWER_VERSIONS["plans.get"], plan: "/home/me/git/app/plan", stage: "open", landed: null, landingFailure: null, minorsWaves: [], standing: { state: "running", why: null, after: [] }, specifications, waves, unknown: [] };
 }
 
 test("plans.get's text lists each specification on one line by default and the whole plan document with full", () => {
@@ -42,4 +53,34 @@ test("plans.get's text lists each specification on one line by default and the w
   expect(defaultText.length).toBeLessThan(DEFAULT_TEXT_LIMIT_CHARS);
   for (const specification of plan.specifications) expect(fullText).toContain(`## ${specification.id}: ${specification.title}`);
   expect(fullText).toContain(LONG_REQUIREMENT.trim());
+});
+
+test("plans.get answers a started plan's standing, and its error for an approved plan without a store says what holds it back", async () => {
+  const repo = await registeredRepo();
+  const { logs } = await openBrainstorm(repo);
+  const storeOf = (planName: string) => `${basename(repo)}/${planName}`;
+  const addPlan = async (planName: string, record: { after?: string[]; factory_plans?: string[] } = {}) => {
+    await logs.specification.add({ plan_name: planName, title: `feat: ${planName}` }, "user");
+    return logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user");
+  };
+  const addStartedPlan = async (planName: string, after: string[] = []) => {
+    const plan = await addPlan(planName, { after });
+    await logs.plan.edit(plan.id, { factory_plans: [storeOf(planName)] }, "factory", plan.seq);
+    await appendPlanEvent(storeOf(planName), { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+    return plan;
+  };
+  const landed = await addStartedPlan("base");
+  await appendPlanEvent(storeOf("base"), { kind: "landed", target: "main", commit: "abc" });
+  const running = await addStartedPlan("engine", [`${landed.id}: it needs the base`]);
+  await addPlan("view", { after: [running.id] });
+  await logs.plan.add({ plan_name: "empty", approved: "yes" }, "user");
+
+  const answer = (await callAction("plans.get", { plan: storeOf("engine") })) as PlanAnswer;
+  expect(answer.standing).toEqual({ state: "running", why: null, after: [{ id: landed.id, reason: "it needs the base", fulfilled: true }] });
+
+  const waiting = await failure(callAction("plans.get", { plan: storeOf("view") }));
+  expect(waiting.code).toBe("not_found");
+  expect(waiting.message).toContain(`${running.id} (engine)`);
+  const refused = await failure(callAction("plans.get", { plan: storeOf("empty") }));
+  expect(refused.message).toContain("has no specification");
 });

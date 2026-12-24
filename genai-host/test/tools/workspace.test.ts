@@ -1,10 +1,10 @@
-// The `review_fix_merge`, `merge_now`, `hold_merge` and `resume_merge` tools (src/tools/workspace.ts), and which roles offer them.
+// The `review_fix_merge`, `merge_now`, `hold_merge`, `resume_merge` and `request_worktree` tools (src/tools/workspace.ts), and which roles offer them.
 import { afterEach, expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { resolveThreadPlace } from "../../src/engine/roleDefinition";
-import { BackendError } from "../../src/tools/backend";
+import { BackendError, createBackendClient } from "../../src/tools/backend";
 import type { WorkspaceActions } from "../../src/tools/deps";
 import { workspaceTools } from "../../src/tools/workspace";
 import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer } from "../support/toolServer";
@@ -53,6 +53,37 @@ test("resume_merge lifts the hold of the calling thread", async () => {
 test("merge_now answers a refusal of the backend as an error", async () => {
   const { callTool } = await start({ mergeNow: () => Promise.reject(new BackendError(409, "still busy")) });
   expect(await callTool("merge_now")).toEqual({ isError: true, text: "still busy" });
+});
+
+/** The backend's worktree route as contract reading-session gives it, answering `response`; `requests` holds path and body of each call. */
+function fakeWorktreeRoute(response: () => Response) {
+  const requests: unknown[] = [];
+  const backend = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: async (request) => {
+      requests.push([request.method, new URL(request.url).pathname, await request.json()]);
+      return response();
+    },
+  });
+  const { requestWorktree } = createBackendClient("token", `http://127.0.0.1:${backend.port}`);
+  return { requests, requestWorktree, [Symbol.asyncDispose]: () => backend.stop(true) };
+}
+
+test("request_worktree passes the task to the backend for the calling thread and refuses an empty one", async () => {
+  await using route = fakeWorktreeRoute(() => new Response(null, { status: 204 }));
+  const { callTool } = await start({ requestWorktree: route.requestWorktree });
+  expect((await callTool("request_worktree", { task: " Add a form. " })).isError).toBeFalsy();
+  expect(await callTool("request_worktree", { task: " " })).toMatchObject({ isError: true });
+  expect(route.requests).toEqual([["POST", `/api/internal/tools/threads/${TEST_SESSION}/workspace/worktree`, { task: "Add a form." }]]);
+});
+
+test("request_worktree answers a refusal of the backend as an error", async () => {
+  await using route = fakeWorktreeRoute(() => Response.json({ detail: "not reading" }, { status: 409 }));
+  const { callTool } = await start({ requestWorktree: route.requestWorktree });
+  const answer = await callTool("request_worktree", { task: "Add a form." });
+  expect(answer.isError).toBe(true);
+  expect(answer.text).toContain("not reading");
 });
 
 test("exactly the roles that work in a workspace offer the tools", async () => {

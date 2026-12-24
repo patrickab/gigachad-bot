@@ -1,3 +1,8 @@
+// One element card of the architecture diagram: a hand-drawn box with editable
+// title, kind and bullets, connection handles and resizing. useCardText holds the
+// text drafts, useCardFit the smallest size. Edits leave as patches through the
+// node's data, with positions relative to the parent node. The content wrapper
+// must not clip: the kind list opens past the card's edge.
 "use client"
 
 import { useMemo, useRef, useState, type CSSProperties } from "react"
@@ -8,7 +13,8 @@ import { nodeSketchPaths, roughSeed } from "@/features/editor/architecture/archi
 import { cn } from "@/lib/utils"
 import { useElementSize } from "@/hooks/useElementSize"
 import { StyledSelect } from "@/components/ui/StyledSelect"
-import { FALLBACK_SIZE, snapToGrid, type GraphFlowNode } from "./architectureFlow"
+import { FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
+import { snapToGrid, type GraphFlowNode } from "./architectureFlow"
 import { useCardFit } from "./useCardFit"
 import { useCardText } from "./useCardText"
 

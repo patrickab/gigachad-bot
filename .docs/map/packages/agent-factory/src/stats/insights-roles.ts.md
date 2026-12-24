@@ -2,25 +2,29 @@
 
 Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting.
 
-These figures show where tokens, money and time go between the agents that write code and those that coordinate them, and how much really runs in parallel. A wave is one batch of tasks that the factory builds and merges together.
+These figures show where tokens, money and time go between the agents that write code and those that coordinate them, how much really runs in parallel, and what holds the launches up. A wave is one batch of tasks that the factory builds and merges together.
 
 Consumes:
 - The waves' tables with one row per agent, as insights.ts passes them
 - The launch facts, for what an agent's starting context is made of
+- The slot_wait spans of the run facts, for how long launches waited for a work folder
 
 Provides:
 - Token use, cache share and launch composition per role
 - Each tool's share of the tokens a role reads
 - Cost and output share of orchestrator, architect and scouts, and each wave's time to its first task
 - Agent time over wall time per wave, and the agents that waited longest per role
+- Waits for a folder per role, and for reading roles how full the reading folders were against their cap
 
 Invariants:
 - Null means unknown, never 0; tool input and waiting leave out a role without the figures they need
-- Launch facts count only for waves that are both in scope and covered by the run facts
+- Launch facts count only for waves that are both in scope and covered by the run facts; folder waits need only a wave in scope
 
 Facts:
 - A running wave's wall time runs to the time of the answer
 - Time to the first task comes from the orchestrator's row, so it is unknown when that row lacks it
+- A folder wait's role is the part of the span's agent handle before the first colon; spans without folders leave peak and cap null
+- The folder cap is the one of the wait that ended last, the peak the highest of all waits, so a peak can come from a time with another cap
 
 ## Directory
 
@@ -41,15 +45,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`contextOf`](#interface-contextOf) | function | ×1 | ×1 | Context cost per role: tokens of its rows with figures, launch composition of its launches in covered scope waves. | `packages/agent-factory/src/stats/insights-roles.ts:20-24` |
-| [`overheadOf`](#interface-overheadOf) | function | ×1 | ×1 | Cost and output of the orchestrating roles against every row, and each wave's time to its first task. | `packages/agent-factory/src/stats/insights-roles.ts:41-54` |
-| [`parallelismOf`](#interface-parallelismOf) | function | ×1 | ×1 | Per wave, its rows' known agent time over its wall time (a live wave's runs to `at`), with the box over the known… | `packages/agent-factory/src/stats/insights-roles.ts:57-60` |
-| [`toolInputOf`](#interface-toolInputOf) | function | ×1 | ×1 | Per role, its tools' summed result tokens and their share of the role's, most first; a role that read no tool result is… | `packages/agent-factory/src/stats/insights-roles.ts:27-38` |
-| [`waitingOf`](#interface-waitingOf) | function | ×1 | ×1 | Per role, waiting time over wall time of its rows with both known, and its 3 rows of highest share; a role without such… | `packages/agent-factory/src/stats/insights-roles.ts:63-76` |
+| [`contextOf`](#interface-contextOf) | function | ×1 | ×1 | Context cost per role: tokens of its rows with figures, launch composition of its launches in covered scope waves. | `packages/agent-factory/src/stats/insights-roles.ts:21-25` |
+| [`folderWaitsOf`](#interface-folderWaitsOf) | function | ×1 | ×1 | Per role, how long its launches waited for their folder and, for a reading role, how full the reading folders were. | `packages/agent-factory/src/stats/insights-roles.ts:80-85` |
+| [`overheadOf`](#interface-overheadOf) | function | ×1 | ×1 | Cost and output of the orchestrating roles against every row, and each wave's time to its first task. | `packages/agent-factory/src/stats/insights-roles.ts:42-55` |
+| [`parallelismOf`](#interface-parallelismOf) | function | ×1 | ×1 | Per wave, its rows' known agent time over its wall time (a live wave's runs to `at`), with the box over the known… | `packages/agent-factory/src/stats/insights-roles.ts:58-61` |
+| [`toolInputOf`](#interface-toolInputOf) | function | ×1 | ×1 | Per role, its tools' summed result tokens and their share of the role's, most first; a role that read no tool result is… | `packages/agent-factory/src/stats/insights-roles.ts:28-39` |
+| [`waitingOf`](#interface-waitingOf) | function | ×1 | ×1 | Per role, waiting time over wall time of its rows with both known, and its 3 rows of highest share; a role without such… | `packages/agent-factory/src/stats/insights-roles.ts:64-77` |
 
 <a id="interface-contextOf"></a>
 
-**`contextOf`** · `packages/agent-factory/src/stats/insights-roles.ts:20-24` · function · ×1 files · ×1 uses
+**`contextOf`** · `packages/agent-factory/src/stats/insights-roles.ts:21-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function contextOf(waves: readonly InsightWave[], facts: RunFacts): Partial<Record<AgentType, RoleContext>>
@@ -57,9 +62,19 @@ export function contextOf(waves: readonly InsightWave[], facts: RunFacts): Parti
 
 Context cost per role: tokens of its rows with figures, launch composition of its launches in covered scope waves.
 
+<a id="interface-folderWaitsOf"></a>
+
+**`folderWaitsOf`** · `packages/agent-factory/src/stats/insights-roles.ts:80-85` · function · ×1 files · ×1 uses
+
+```ts
+export function folderWaitsOf(waves: readonly InsightWave[], facts: RunFacts): FolderWaits
+```
+
+Per role, how long its launches waited for their folder and, for a reading role, how full the reading folders were.
+
 <a id="interface-overheadOf"></a>
 
-**`overheadOf`** · `packages/agent-factory/src/stats/insights-roles.ts:41-54` · function · ×1 files · ×1 uses
+**`overheadOf`** · `packages/agent-factory/src/stats/insights-roles.ts:42-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function overheadOf(waves: readonly InsightWave[]): OrchestrationOverhead
@@ -69,7 +84,7 @@ Cost and output of the orchestrating roles against every row, and each wave's ti
 
 <a id="interface-parallelismOf"></a>
 
-**`parallelismOf`** · `packages/agent-factory/src/stats/insights-roles.ts:57-60` · function · ×1 files · ×1 uses
+**`parallelismOf`** · `packages/agent-factory/src/stats/insights-roles.ts:58-61` · function · ×1 files · ×1 uses
 
 ```ts
 export function parallelismOf(waves: readonly InsightWave[], at: string): ParallelismInsight
@@ -79,7 +94,7 @@ Per wave, its rows' known agent time over its wall time (a live wave's runs to `
 
 <a id="interface-toolInputOf"></a>
 
-**`toolInputOf`** · `packages/agent-factory/src/stats/insights-roles.ts:27-38` · function · ×1 files · ×1 uses
+**`toolInputOf`** · `packages/agent-factory/src/stats/insights-roles.ts:28-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function toolInputOf(waves: readonly InsightWave[]): Partial<Record<AgentType, ToolInputShare[]>>
@@ -89,7 +104,7 @@ Per role, its tools' summed result tokens and their share of the role's, most fi
 
 <a id="interface-waitingOf"></a>
 
-**`waitingOf`** · `packages/agent-factory/src/stats/insights-roles.ts:63-76` · function · ×1 files · ×1 uses
+**`waitingOf`** · `packages/agent-factory/src/stats/insights-roles.ts:64-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function waitingOf(waves: readonly InsightWave[]): Partial<Record<AgentType, RoleWaiting>>

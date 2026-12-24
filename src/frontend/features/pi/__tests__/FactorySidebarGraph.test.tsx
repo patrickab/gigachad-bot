@@ -1,0 +1,153 @@
+// Tests of the Plans tab's Tree/Graph switch and of what the factory panel hands to the plan graph: which plans, and the owner's changes.
+// - Only the drawing surface is faked (React Flow lays nothing out in jsdom); the details strip and the edit behind it are real
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import type { WorkGraph, WorkNode } from "@/lib/domain/workGraph"
+
+const api = vi.hoisted(() => {
+  class ApiError extends Error {
+    constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
+  }
+  return { callFactory: vi.fn(), listDecided: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
+})
+
+vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
+vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
+vi.mock("../planGraph/PlanGraphSurface", () => ({
+  PlanGraphSurface: ({ work, shownPlanIds, onSelect }: { work: WorkGraph; shownPlanIds: ReadonlySet<string>; onSelect: (id: string) => void }) => (
+    <div role="group" aria-label="Plan graph">
+      {work.nodes.filter((node) => shownPlanIds.has(node.id)).map((node) => (
+        <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.title}</button>
+      ))}
+    </div>
+  ),
+}))
+
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { FactorySidebar } from "../FactorySidebar"
+
+const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
+const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
+const [SAMPLE_PLAN] = SAMPLE.logs.plan.items
+const EMPTY_LOG = { seq: 0, items: [] }
+
+const planItem = (id: string, seq: number, sessions: string[]) =>
+  ({ ...SAMPLE_PLAN, id, seq, plan_name: id, approved: "no" as const, architect: "no" as const, factory_plans: [], from: [], sessions })
+const planWork = (id: string): WorkNode =>
+  ({ kind: "plan", id, title: id, state: "draft", why: null, progress: null, parent: null, after: [], actions: ["approve", "edit_links"] })
+
+const WITHOUT_WORK: Brainstorm = {
+  ...SAMPLE, ...REF, work: undefined,
+  logs: {
+    ...SAMPLE.logs, idea: EMPTY_LOG, question: EMPTY_LOG, decision: EMPTY_LOG, specification: EMPTY_LOG,
+    plan: { seq: 8, items: [planItem("my-plan", 7, ["mine"]), planItem("other-plan", 8, ["other"])] },
+  },
+  graph: {
+    nodes: ["my-plan", "other-plan"].map((id) => ({ ...SAMPLE.graph.nodes[0], kind: "plan", id, title: id, state: null, status: "planned", from: [], missing: [] })),
+    roots: ["my-plan", "other-plan"],
+  },
+}
+const WITH_WORK: Brainstorm = { ...WITHOUT_WORK, work: { nodes: [planWork("my-plan"), planWork("other-plan")] } }
+
+let storedEntries: Map<string, string>
+let refusal: string | null
+
+beforeEach(() => {
+  storedEntries = new Map()
+  refusal = null
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storedEntries.get(key) ?? null,
+    setItem: (key: string, value: string) => { storedEntries.set(key, value) },
+    removeItem: (key: string) => { storedEntries.delete(key) },
+  })
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+})
+afterEach(() => {
+  cleanup()
+  api.callFactory.mockReset()
+  vi.unstubAllGlobals()
+})
+
+const renderPlans = (answer: Brainstorm) => {
+  api.callFactory.mockImplementation(async (action: string) => {
+    if (action === "brainstorm.get") return answer
+    if (action === "brainstorm.call" && refusal === null) return {}
+    throw new api.ApiError(refusal ?? "unknown", 409, "refused")
+  })
+  render(
+    <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
+      <FilePanelProvider>
+        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} origin="mine" />
+        <FilePanelSlot />
+      </FilePanelProvider>
+    </TabContext.Provider>,
+  )
+}
+const viewSwitch = () => screen.queryByRole("group", { name: "Show plans as" })
+const findGraph = () => screen.findByRole("group", { name: "Plan graph" })
+const findList = () => screen.findByRole("region", { name: "Planning" })
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+const sentEdits = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
+
+it("shows the graph first; the switch leads to the list and is remembered", async () => {
+  renderPlans(WITH_WORK)
+  await findGraph()
+  expect(screen.queryByRole("region", { name: "Planning" })).toBeNull()
+
+  press("Tree")
+  await findList()
+  expect(screen.queryByRole("group", { name: "Plan graph" })).toBeNull()
+  cleanup()
+
+  renderPlans(WITH_WORK)
+  await findList()
+  expect(screen.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true")
+})
+
+it("shows the list and no switch for an answer without `work`", async () => {
+  renderPlans(WITHOUT_WORK)
+  await findList()
+  expect(viewSwitch()).toBeNull()
+  expect(screen.getByRole("group", { name: "Plans of" })).toBeInTheDocument()
+  expect(screen.queryByRole("group", { name: "Plan graph" })).toBeNull()
+})
+
+it("draws only the session's plans in Local and every plan in Global", async () => {
+  renderPlans(WITH_WORK)
+  const planNames = () => within(screen.getByRole("group", { name: "Plan graph" })).getAllByRole("button").map((button) => button.textContent)
+  await findGraph()
+  expect(planNames()).toEqual(["my-plan"])
+
+  press("Global")
+  expect(planNames()).toEqual(["my-plan", "other-plan"])
+})
+
+it("sends an approval as an edit of the plan's item", async () => {
+  renderPlans(WITH_WORK)
+  await findGraph()
+  press("my-plan")
+  press("Approve")
+
+  await waitFor(() => expect(sentEdits()).toEqual([
+    { repo: REF.repo, record: "plan", op: "edit", id: "my-plan", based_on_seq: 7, data: { approved: "yes" } },
+  ]))
+})
+
+it("holds a running change's lock and its refusal while another card is selected", async () => {
+  refusal = "An open question holds the plan"
+  renderPlans(WITH_WORK)
+  await findGraph()
+  press("Global")
+  press("my-plan")
+  press("Approve")
+  press("other-plan")
+  press("my-plan")
+  expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled()
+
+  expect(await screen.findByText(refusal)).toBeVisible()
+  expect(sentEdits()).toHaveLength(1)
+})

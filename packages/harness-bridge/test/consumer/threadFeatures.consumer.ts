@@ -84,6 +84,8 @@ function describeEvent(event: EngineEvent): string {
     case "context.usage":
     case "dialog.requested":
     case "dialog.ended":
+    case "activity":
+    case "tool.output":
       return event.type;
     case "item.added":
     case "item.updated":

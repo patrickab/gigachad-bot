@@ -4,6 +4,9 @@
  * - Serves the caller protocol of `pi-slot-host.ts` on `host.sock`; a second connection gets `busy`
  * - Ends on SIGTERM, after `HOST_IDLE_MS` without a connection, or when its pi exits: `host.json` first, so no caller
  *   takes it for a running host, then pi, the lock last
+ * - Measures each assignment (`agent-usage.ts`): this process's control group holds pi and all it starts, so between an
+ *   assignment's start and end it is that launch. A reading at each `agent_end`, since a round its checks reject goes on
+ *   into the next without the agent going idle, and one whenever it goes idle
  */
 import { rmSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
@@ -16,6 +19,7 @@ import { codeStamp, hostPaths, readLines, type Assignment, type CallerLine, type
 import { AGENT_ROLE_ENV, CACHE_RETENTION, extensionArgs } from "../agents/agent-roles.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { FactoryError, writeAtomic } from "../base/util.ts";
+import { measureAgent, type AgentMeasurement } from "./agent-usage.ts";
 
 const HOST_IDLE_MS = 30 * 60_000;
 const PI_STOP_GRACE_MS = 3_000;
@@ -36,6 +40,8 @@ const requests = new Map<string, (response: PiEvent) => void>();
 let idleWaiters: (() => void)[] = [];
 let nextId = 0;
 let connection: Connection | null = null;
+/** The latest assignment's, kept once ended: `stop` waits for its writes. */
+let measurement: AgentMeasurement | null = null;
 let idleTimer: Timer | null = null;
 let isStopping = false;
 
@@ -104,6 +110,7 @@ function handlePi(record: PiEvent): void {
     else if (data?.disposition === "started") run.isRunning = true;
   }
   if (record.type === "agent_start") run.isRunning = true;
+  if (record.type === "agent_end") measurement?.read();
   if (record.type === "agent_settled") {
     run.isRunning = false;
     if (record.aborted === true) run.isAborted = true;
@@ -116,6 +123,7 @@ function settleIfIdle(): void {
   if (!run.isBusy || promptIds.size > 0 || run.isRunning) return;
   const end: RunEnd = run.failure !== null ? { kind: "failed", error: run.failure } : { kind: run.isAborted ? "cancelled" : "settled", error: null };
   Object.assign(run, { isBusy: false, isAborted: false, failure: null });
+  measurement?.read();
   connection?.send({ type: "end", end, handled: run.handled });
   for (const waiter of idleWaiters.splice(0)) waiter();
 }
@@ -152,6 +160,7 @@ async function applyAssignment(assignment: Assignment): Promise<void> {
 
 async function handleCaller(own: Connection, line: CallerLine): Promise<void> {
   if (line.type === "assign") {
+    measurement = measureAgent(line.assignment.session.id);
     await applyAssignment(line.assignment);
     own.send({ type: "accepted" });
     run.handled = 1;
@@ -181,6 +190,7 @@ async function closeAssignment(own: Connection): Promise<void> {
     if (!hasSettled) return stop(`pi did not settle ${PI_SETTLE_MS} ms after the abort`);
   }
   await rm(paths.assignment, { force: true });
+  await measurement?.end();
   connection = null;
   armIdleTimer();
 }
@@ -223,6 +233,7 @@ async function stop(reason: string): Promise<void> {
   pi.kill("SIGTERM");
   const hasExited = await Promise.race([pi.exited.then(() => true), Bun.sleep(PI_STOP_GRACE_MS).then(() => false)]);
   if (!hasExited) pi.kill("SIGKILL");
+  await measurement?.end();
   for (const path of [paths.socket, paths.assignment]) await rm(path, { force: true });
   await unlockFile(hostLock);
   process.exit(0);

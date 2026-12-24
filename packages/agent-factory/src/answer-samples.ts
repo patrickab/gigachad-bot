@@ -568,7 +568,7 @@ export const ANSWER_SAMPLES: {
           "count": null,
           "type": null,
           "prefix": "",
-          "description": "1 ideas · 1 questions (0 open) · 1 decisions · 1 plans · 1 specifications",
+          "description": "1 ideas · 1 questions (0 open) · 1 decisions · 2 plans · 2 specifications",
           "step": "",
           "facts": [],
           "cost": null,
@@ -679,6 +679,49 @@ export const ANSWER_SAMPLES: {
                           "count": null,
                           "type": null,
                           "prefix": "",
+                          "description": "wave-graph",
+                          "step": "",
+                          "facts": [],
+                          "cost": null,
+                          "status": "planned",
+                          "open": false,
+                          "detail": null,
+                          "map": null,
+                          "rows": [
+                            {
+                              "mark": null,
+                              "time": null,
+                              "context": null,
+                              "tier": null,
+                              "count": null,
+                              "type": null,
+                              "prefix": "",
+                              "description": "feat(waves): draw the waves",
+                              "step": "",
+                              "facts": [],
+                              "cost": null,
+                              "status": "planned",
+                              "open": false,
+                              "detail": null,
+                              "map": null,
+                              "rows": [],
+                              "id": "plans/brainstorm/idea-1/question-1/decision-1/plan-2/specification-2",
+                              "kind": "brainstorm-item",
+                              "name": "specification-2"
+                            }
+                          ],
+                          "id": "plans/brainstorm/idea-1/question-1/decision-1/plan-2",
+                          "kind": "brainstorm-item",
+                          "name": "plan-2"
+                        },
+                        {
+                          "mark": null,
+                          "time": null,
+                          "context": null,
+                          "tier": null,
+                          "count": null,
+                          "type": null,
+                          "prefix": "",
                           "description": "feat(waves): declare a wave",
                           "step": "",
                           "facts": [],
@@ -691,6 +734,27 @@ export const ANSWER_SAMPLES: {
                           "id": "plans/brainstorm/idea-1/question-1/decision-1/specification-1",
                           "kind": "brainstorm-item",
                           "name": "specification-1"
+                        },
+                        {
+                          "mark": null,
+                          "time": null,
+                          "context": null,
+                          "tier": null,
+                          "count": null,
+                          "type": null,
+                          "prefix": "",
+                          "description": "feat(waves): draw the waves",
+                          "step": "",
+                          "facts": [],
+                          "cost": null,
+                          "status": "planned",
+                          "open": false,
+                          "detail": null,
+                          "map": null,
+                          "rows": [],
+                          "id": "plans/brainstorm/idea-1/question-1/decision-1/specification-2",
+                          "kind": "brainstorm-item",
+                          "name": "specification-2"
                         }
                       ],
                       "id": "plans/brainstorm/idea-1/question-1/decision-1",
@@ -1415,7 +1479,7 @@ export const ANSWER_SAMPLES: {
           ]
         },
         "plan": {
-          "seq": 1,
+          "seq": 2,
           "items": [
             {
               "seq": 1,
@@ -1432,11 +1496,28 @@ export const ANSWER_SAMPLES: {
               "factory_plans": [
                 "agent-factory/waves"
               ]
+            },
+            {
+              "seq": 2,
+              "at": "2025-01-02T09:00:00.000Z",
+              "by": "user",
+              "priority": 0,
+              "from": [
+                "decision-1"
+              ],
+              "id": "plan-2",
+              "plan_name": "wave-graph",
+              "approved": "yes",
+              "architect": "no",
+              "factory_plans": [],
+              "after": [
+                "plan-1: it draws the waves"
+              ]
             }
           ]
         },
         "specification": {
-          "seq": 1,
+          "seq": 2,
           "items": [
             {
               "seq": 1,
@@ -1460,6 +1541,29 @@ export const ANSWER_SAMPLES: {
               "plan_name": "waves",
               "repo": "",
               "estimate": "two days"
+            },
+            {
+              "seq": 2,
+              "at": "2025-01-02T09:00:00.000Z",
+              "by": "user",
+              "priority": 0,
+              "from": [
+                "decision-1"
+              ],
+              "id": "specification-2",
+              "title": "feat(waves): draw the waves",
+              "today": [
+                "Every task merges on its own."
+              ],
+              "requirements": [
+                "A wave's tasks merge once, reviewed together."
+              ],
+              "constraints": [
+                "No second way onto a branch."
+              ],
+              "plan_name": "wave-graph",
+              "repo": "",
+              "estimate": "one day"
             }
           ]
         },
@@ -1546,6 +1650,20 @@ export const ANSWER_SAMPLES: {
             "needsOwner": false
           },
           {
+            "kind": "plan",
+            "id": "plan-2",
+            "title": "wave-graph",
+            "state": null,
+            "status": "planned",
+            "cost": null,
+            "tokens": null,
+            "from": [
+              "decision-1"
+            ],
+            "missing": [],
+            "needsOwner": false
+          },
+          {
             "kind": "specification",
             "id": "specification-1",
             "title": "feat(waves): declare a wave",
@@ -1560,6 +1678,21 @@ export const ANSWER_SAMPLES: {
             },
             "from": [
               "plan-1",
+              "decision-1"
+            ],
+            "missing": [],
+            "needsOwner": false
+          },
+          {
+            "kind": "specification",
+            "id": "specification-2",
+            "title": "feat(waves): draw the waves",
+            "state": null,
+            "status": "planned",
+            "cost": null,
+            "tokens": null,
+            "from": [
+              "plan-2",
               "decision-1"
             ],
             "missing": [],
@@ -1862,6 +1995,106 @@ export const ANSWER_SAMPLES: {
         "roots": [
           "idea-1"
         ]
+      },
+      "work": {
+        "nodes": [
+          {
+            "kind": "plan",
+            "id": "plan-1",
+            "title": "waves",
+            "state": "running",
+            "why": null,
+            "progress": {
+              "done": 0,
+              "total": 1
+            },
+            "parent": null,
+            "after": [],
+            "actions": []
+          },
+          {
+            "kind": "plan",
+            "id": "plan-2",
+            "title": "wave-graph",
+            "state": "waiting",
+            "why": "it waits for plan-1 (waves)",
+            "progress": {
+              "done": 0,
+              "total": 1
+            },
+            "parent": null,
+            "after": [
+              {
+                "id": "plan-1",
+                "reason": "it draws the waves",
+                "fulfilled": false
+              }
+            ],
+            "actions": [
+              "withdraw",
+              "edit_links"
+            ]
+          },
+          {
+            "kind": "wave",
+            "id": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "title": "factory/w1: the wave mechanism",
+            "state": "running",
+            "why": null,
+            "progress": {
+              "done": 1,
+              "total": 3
+            },
+            "parent": "plan-1",
+            "after": [],
+            "actions": []
+          },
+          {
+            "kind": "task",
+            "id": "record00-1111-4222-8333-944445555666",
+            "title": "the record",
+            "state": "done",
+            "why": null,
+            "progress": null,
+            "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "after": [],
+            "actions": []
+          },
+          {
+            "kind": "task",
+            "id": "actions0-1111-4222-8333-944445555666",
+            "title": "the actions",
+            "state": "running",
+            "why": null,
+            "progress": null,
+            "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "after": [
+              {
+                "id": "record00-1111-4222-8333-944445555666",
+                "reason": null,
+                "fulfilled": true
+              }
+            ],
+            "actions": []
+          },
+          {
+            "kind": "task",
+            "id": "docs0000-1111-4222-8333-944445555666",
+            "title": "the docs",
+            "state": "waiting",
+            "why": "it waits for the task \"the actions\"",
+            "progress": null,
+            "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+            "after": [
+              {
+                "id": "actions0-1111-4222-8333-944445555666",
+                "reason": null,
+                "fulfilled": false
+              }
+            ],
+            "actions": []
+          }
+        ]
       }
     },
     "workspaces": [
@@ -1982,7 +2215,7 @@ export const ANSWER_SAMPLES: {
         ]
       },
       "plan": {
-        "seq": 1,
+        "seq": 2,
         "items": [
           {
             "seq": 1,
@@ -1999,11 +2232,28 @@ export const ANSWER_SAMPLES: {
             "factory_plans": [
               "agent-factory/waves"
             ]
+          },
+          {
+            "seq": 2,
+            "at": "2025-01-02T09:00:00.000Z",
+            "by": "user",
+            "priority": 0,
+            "from": [
+              "decision-1"
+            ],
+            "id": "plan-2",
+            "plan_name": "wave-graph",
+            "approved": "yes",
+            "architect": "no",
+            "factory_plans": [],
+            "after": [
+              "plan-1: it draws the waves"
+            ]
           }
         ]
       },
       "specification": {
-        "seq": 1,
+        "seq": 2,
         "items": [
           {
             "seq": 1,
@@ -2027,6 +2277,29 @@ export const ANSWER_SAMPLES: {
             "plan_name": "waves",
             "repo": "",
             "estimate": "two days"
+          },
+          {
+            "seq": 2,
+            "at": "2025-01-02T09:00:00.000Z",
+            "by": "user",
+            "priority": 0,
+            "from": [
+              "decision-1"
+            ],
+            "id": "specification-2",
+            "title": "feat(waves): draw the waves",
+            "today": [
+              "Every task merges on its own."
+            ],
+            "requirements": [
+              "A wave's tasks merge once, reviewed together."
+            ],
+            "constraints": [
+              "No second way onto a branch."
+            ],
+            "plan_name": "wave-graph",
+            "repo": "",
+            "estimate": "one day"
           }
         ]
       },
@@ -2113,6 +2386,20 @@ export const ANSWER_SAMPLES: {
           "needsOwner": false
         },
         {
+          "kind": "plan",
+          "id": "plan-2",
+          "title": "wave-graph",
+          "state": null,
+          "status": "planned",
+          "cost": null,
+          "tokens": null,
+          "from": [
+            "decision-1"
+          ],
+          "missing": [],
+          "needsOwner": false
+        },
+        {
           "kind": "specification",
           "id": "specification-1",
           "title": "feat(waves): declare a wave",
@@ -2127,6 +2414,21 @@ export const ANSWER_SAMPLES: {
           },
           "from": [
             "plan-1",
+            "decision-1"
+          ],
+          "missing": [],
+          "needsOwner": false
+        },
+        {
+          "kind": "specification",
+          "id": "specification-2",
+          "title": "feat(waves): draw the waves",
+          "state": null,
+          "status": "planned",
+          "cost": null,
+          "tokens": null,
+          "from": [
+            "plan-2",
             "decision-1"
           ],
           "missing": [],
@@ -2429,6 +2731,106 @@ export const ANSWER_SAMPLES: {
       "roots": [
         "idea-1"
       ]
+    },
+    "work": {
+      "nodes": [
+        {
+          "kind": "plan",
+          "id": "plan-1",
+          "title": "waves",
+          "state": "running",
+          "why": null,
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "parent": null,
+          "after": [],
+          "actions": []
+        },
+        {
+          "kind": "plan",
+          "id": "plan-2",
+          "title": "wave-graph",
+          "state": "waiting",
+          "why": "it waits for plan-1 (waves)",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "parent": null,
+          "after": [
+            {
+              "id": "plan-1",
+              "reason": "it draws the waves",
+              "fulfilled": false
+            }
+          ],
+          "actions": [
+            "withdraw",
+            "edit_links"
+          ]
+        },
+        {
+          "kind": "wave",
+          "id": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "title": "factory/w1: the wave mechanism",
+          "state": "running",
+          "why": null,
+          "progress": {
+            "done": 1,
+            "total": 3
+          },
+          "parent": "plan-1",
+          "after": [],
+          "actions": []
+        },
+        {
+          "kind": "task",
+          "id": "record00-1111-4222-8333-944445555666",
+          "title": "the record",
+          "state": "done",
+          "why": null,
+          "progress": null,
+          "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "after": [],
+          "actions": []
+        },
+        {
+          "kind": "task",
+          "id": "actions0-1111-4222-8333-944445555666",
+          "title": "the actions",
+          "state": "running",
+          "why": null,
+          "progress": null,
+          "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "after": [
+            {
+              "id": "record00-1111-4222-8333-944445555666",
+              "reason": null,
+              "fulfilled": true
+            }
+          ],
+          "actions": []
+        },
+        {
+          "kind": "task",
+          "id": "docs0000-1111-4222-8333-944445555666",
+          "title": "the docs",
+          "state": "waiting",
+          "why": "it waits for the task \"the actions\"",
+          "progress": null,
+          "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+          "after": [
+            {
+              "id": "actions0-1111-4222-8333-944445555666",
+              "reason": null,
+              "fulfilled": false
+            }
+          ],
+          "actions": []
+        }
+      ]
     }
   },
   "plans.get": {
@@ -2438,6 +2840,11 @@ export const ANSWER_SAMPLES: {
     "landed": null,
     "landingFailure": null,
     "minorsWaves": [],
+    "standing": {
+      "state": "running",
+      "why": null,
+      "after": []
+    },
     "specifications": [
       {
         "id": "specification-1",
@@ -2926,12 +3333,12 @@ export const ANSWER_SAMPLES: {
         },
         "cacheShare": 0.8,
         "launch": {
-          "launches": 1,
+          "launches": 2,
           "chars": {
-            "systemPrompt": 10000,
-            "brief": 2000,
-            "map": 5000,
-            "contracts": 3000,
+            "systemPrompt": 20000,
+            "brief": 4000,
+            "map": 10000,
+            "contracts": 6000,
             "other": 0
           },
           "share": {
@@ -3300,6 +3707,24 @@ export const ANSWER_SAMPLES: {
         ]
       }
     },
+    "folderWaits": {
+      "coder": {
+        "waits": 1,
+        "totalMs": 60000,
+        "medianMs": 60000,
+        "longestMs": 60000,
+        "peakInUse": null,
+        "cap": null
+      },
+      "reviewer": {
+        "waits": 1,
+        "totalMs": 30000,
+        "medianMs": 30000,
+        "longestMs": 30000,
+        "peakInUse": 20,
+        "cap": 20
+      }
+    },
     "errors": {
       "rows": [
         {
@@ -3359,6 +3784,298 @@ export const ANSWER_SAMPLES: {
         "rounds": 3,
         "cost": 7.499999999999998,
         "durationMs": 1800000
+      }
+    ],
+    "machine": {
+      "from": "2025-01-02T09:00:00.000Z",
+      "to": "2025-01-02T11:00:00.000Z",
+      "machines": [
+        {
+          "machine": "workstation",
+          "commands": [
+            {
+              "use": "probe",
+              "command": "bun test",
+              "runs": 2,
+              "unmeasured": 0,
+              "runsPerHour": 1,
+              "cpuUserMs": 146000,
+              "cpuSystemMs": 28000,
+              "cpuStalledMs": 15000,
+              "memoryPeakBytes": 750000000,
+              "pidsPeak": 27,
+              "coresUsed": {
+                "median": 1.4500000000000002,
+                "p95": 1.585
+              },
+              "coreWaitMs": {
+                "median": 20000,
+                "p95": 29000
+              }
+            },
+            {
+              "use": "check",
+              "command": "bun run types",
+              "runs": 1,
+              "unmeasured": 0,
+              "runsPerHour": 0.5,
+              "cpuUserMs": 78000,
+              "cpuSystemMs": 9000,
+              "cpuStalledMs": 4000,
+              "memoryPeakBytes": 1600000000,
+              "pidsPeak": 41,
+              "coresUsed": {
+                "median": 2.289473684210526,
+                "p95": 2.289473684210526
+              },
+              "coreWaitMs": {
+                "median": 2000,
+                "p95": 2000
+              }
+            }
+          ],
+          "roles": {
+            "orchestrator": {
+              "count": 1,
+              "unmeasured": 0,
+              "usage": {
+                "cpuUserMs": 40000,
+                "cpuSystemMs": 8000,
+                "cpuStalledMs": 500,
+                "memoryPeakBytes": 420000000,
+                "pidsPeak": 14
+              }
+            },
+            "coder": {
+              "count": 2,
+              "unmeasured": 0,
+              "usage": {
+                "cpuUserMs": 210000,
+                "cpuSystemMs": 36000,
+                "cpuStalledMs": 5000,
+                "memoryPeakBytes": 950000000,
+                "pidsPeak": 32
+              }
+            }
+          },
+          "tasks": [
+            {
+              "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+              "task": "record0000-1111-4222-8333-944445555666",
+              "key": "record",
+              "agents": {
+                "count": 1,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 90000,
+                  "cpuSystemMs": 15000,
+                  "cpuStalledMs": 2000,
+                  "memoryPeakBytes": 900000000,
+                  "pidsPeak": 30
+                }
+              },
+              "commands": {
+                "count": 1,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 78000,
+                  "cpuSystemMs": 9000,
+                  "cpuStalledMs": 4000,
+                  "memoryPeakBytes": 1600000000,
+                  "pidsPeak": 41
+                }
+              }
+            },
+            {
+              "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+              "task": "store0000-1111-4222-8333-944445555666",
+              "key": "store",
+              "agents": {
+                "count": 1,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 120000,
+                  "cpuSystemMs": 21000,
+                  "cpuStalledMs": 3000,
+                  "memoryPeakBytes": 950000000,
+                  "pidsPeak": 32
+                }
+              },
+              "commands": {
+                "count": 2,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 146000,
+                  "cpuSystemMs": 28000,
+                  "cpuStalledMs": 15000,
+                  "memoryPeakBytes": 750000000,
+                  "pidsPeak": 27
+                }
+              }
+            }
+          ],
+          "waves": [
+            {
+              "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+              "tag": "factory/w1",
+              "agents": {
+                "count": 3,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 250000,
+                  "cpuSystemMs": 44000,
+                  "cpuStalledMs": 5500,
+                  "memoryPeakBytes": 950000000,
+                  "pidsPeak": 32
+                }
+              },
+              "commands": {
+                "count": 3,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 224000,
+                  "cpuSystemMs": 37000,
+                  "cpuStalledMs": 19000,
+                  "memoryPeakBytes": 1600000000,
+                  "pidsPeak": 41
+                }
+              }
+            }
+          ],
+          "stalled": {
+            "cpu": 0.09999999999999999,
+            "heavyCpu": 0.16666666666666666,
+            "agentsCpu": 0.04,
+            "memory": 0.004666666666666667
+          },
+          "pressure": [
+            {
+              "at": "2025-01-02T10:10:00.000Z",
+              "cpuStalledShare": 0.12,
+              "heavyCpuStalledShare": 0.2,
+              "agentsCpuStalledShare": 0.05,
+              "memoryStalledShare": 0.004,
+              "memoryAvailableBytes": 18000000000,
+              "agentsRunning": 3,
+              "heavyCommands": 1
+            },
+            {
+              "at": "2025-01-02T10:20:00.000Z",
+              "cpuStalledShare": 0.18,
+              "heavyCpuStalledShare": 0.3,
+              "agentsCpuStalledShare": 0.07,
+              "memoryStalledShare": 0.01,
+              "memoryAvailableBytes": 15000000000,
+              "agentsRunning": 3,
+              "heavyCommands": 1
+            },
+            {
+              "at": "2025-01-02T10:35:00.000Z",
+              "cpuStalledShare": 0,
+              "heavyCpuStalledShare": 0,
+              "agentsCpuStalledShare": 0,
+              "memoryStalledShare": 0,
+              "memoryAvailableBytes": 24000000000,
+              "agentsRunning": 1,
+              "heavyCommands": 0
+            }
+          ],
+          "samples": 3,
+          "recorderCpuMs": 120
+        }
+      ]
+    },
+    "taskTimes": [
+      {
+        "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+        "key": "record",
+        "queuedMs": 122000,
+        "modelMs": 600000,
+        "toolsMs": 420000,
+        "testsMs": 60000,
+        "reviewMs": 60000,
+        "rounds": [
+          {
+            "round": 1,
+            "cause": "start",
+            "startedAt": "2025-01-02T10:05:00.000Z",
+            "endedAt": "2025-01-02T10:26:00.000Z",
+            "agentCpuMs": 105000,
+            "commandCpuMs": 87000,
+            "cost": 2.5,
+            "discarded": false
+          }
+        ],
+        "discarded": {
+          "rounds": 0,
+          "agentCpuMs": 0,
+          "commandCpuMs": 0,
+          "cost": 0
+        }
+      },
+      {
+        "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+        "key": "store",
+        "queuedMs": 40000,
+        "modelMs": 540000,
+        "toolsMs": 320000,
+        "testsMs": 120000,
+        "reviewMs": 120000,
+        "rounds": [
+          {
+            "round": 1,
+            "cause": "start",
+            "startedAt": "2025-01-02T10:05:00.000Z",
+            "endedAt": "2025-01-02T10:15:00.000Z",
+            "agentCpuMs": 59000,
+            "commandCpuMs": 78000,
+            "cost": 1.5,
+            "discarded": true
+          },
+          {
+            "round": 2,
+            "cause": "review",
+            "startedAt": "2025-01-02T10:15:00.000Z",
+            "endedAt": "2025-01-02T10:25:00.000Z",
+            "agentCpuMs": 82000,
+            "commandCpuMs": 96000,
+            "cost": 1,
+            "discarded": false
+          }
+        ],
+        "discarded": {
+          "rounds": 1,
+          "agentCpuMs": 59000,
+          "commandCpuMs": 78000,
+          "cost": 1.5
+        }
+      },
+      {
+        "wave": "77b0c2e1-0000-4000-8000-000000000000",
+        "key": "fold",
+        "queuedMs": null,
+        "modelMs": null,
+        "toolsMs": null,
+        "testsMs": null,
+        "reviewMs": null,
+        "rounds": [
+          {
+            "round": 1,
+            "cause": "start",
+            "startedAt": null,
+            "endedAt": null,
+            "agentCpuMs": null,
+            "commandCpuMs": null,
+            "cost": null,
+            "discarded": false
+          }
+        ],
+        "discarded": {
+          "rounds": 0,
+          "agentCpuMs": 0,
+          "commandCpuMs": 0,
+          "cost": 0
+        }
       }
     ]
   },
