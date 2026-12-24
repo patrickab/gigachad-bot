@@ -40,6 +40,7 @@ import "@/features/conversation/tools/CodemodeTool"
 import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/ProcessDetails"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
+import { splitSkill, type SkillBlock } from "@/features/threads/skillText"
 import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } from "@/features/threads/renderers"
 import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/lib/client"
 import "./BrainstormDiffNotice"
@@ -59,6 +60,7 @@ import "./VideoPreview"
 import { isSilentShellNotice } from "./ShellNotices"
 import { piCustomText } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
+import { useSmoothText } from "@/hooks/useSmoothText"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
 import { isRecord } from "@/lib/utils"
 import type { CustomMessage, ToolCall, ToolRun } from "./types"
@@ -93,28 +95,6 @@ interface ThreadTurn extends ConversationTurn {
 function clip(text: string): string {
   const firstLine = text.trim().split("\n")[0] ?? ""
   return firstLine.length <= MAX_LABEL_LENGTH ? firstLine : `${firstLine.slice(0, MAX_LABEL_LENGTH)}\u2026`
-}
-
-/** A skill file a prompt loaded, as the harness expanded it at the prompt's start. */
-interface SkillBlock {
-  name: string
-  body: string
-  /** The block as sent, what an edit sends again before the new text. */
-  raw: string
-}
-
-const SKILL_BLOCK = /^(<skill name="([^"]*)"[^>]*>\n([\s\S]*?)\n<\/skill>)(?:\n\n([\s\S]*))?$/
-
-/** A prompt's text split into the skill block it opens with, if any, and the text after it. */
-function splitSkill(text: string): { skill?: SkillBlock; text: string } {
-  const match = SKILL_BLOCK.exec(text)
-  return match ? { skill: { raw: match[1], name: match[2], body: match[3] }, text: match[4] ?? "" } : { text }
-}
-
-/** A prompt as the user typed it: a skill it loaded as its call. */
-export function typedPrompt(sent: string): string {
-  const { skill, text } = splitSkill(sent)
-  return skill ? `/skill:${skill.name} ${text}`.trimEnd() : text
 }
 
 function turnLabel(prompt: UserItem): string {
@@ -171,8 +151,12 @@ function toolCallOf(item: ToolCallItem): ToolCall {
 }
 
 function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefined {
-  if (!item.result) return isTurnRunning ? { isError: false, running: true } : undefined
-  return { result: { content: [{ type: "text", text: item.result.content }] }, isError: item.result.isError, running: false }
+  if (!item.result) {
+    const output = item.liveOutput === undefined ? undefined : { content: [{ type: "text" as const, text: item.liveOutput }] }
+    return isTurnRunning ? { result: output, isError: false, running: true } : undefined
+  }
+  const { content, diff } = item.result
+  return { result: { content: [{ type: "text", text: content }], ...(diff !== undefined && { details: { diff } }) }, isError: item.result.isError, running: false }
 }
 
 /** A background session that ended well stays out of the transcript, as in the Pi tab. */
@@ -315,10 +299,14 @@ interface ItemContext {
   openFile: (path: string, line?: number) => void
 }
 
+function AnswerText({ text, live, fileLinks }: { text: string; live: boolean; fileLinks: FileLinks }) {
+  return <LaTeXMarkdown outline content={useSmoothText(text)} streaming={live} fileLinks={fileLinks} />
+}
+
 function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext): ReactNode {
   switch (item.kind) {
     // The wrapper lets the turn's actions sit on the answer's last line (chat-ui turn.css matches a markdown root inside the content's last child)
-    case "assistant": return <div key={item.itemId} className="contents"><LaTeXMarkdown outline content={item.text} streaming={live} fileLinks={fileLinks} /></div>
+    case "assistant": return <div key={item.itemId} className="contents"><AnswerText text={item.text} live={live} fileLinks={fileLinks} /></div>
     case "reasoning": return <ReasoningFold key={item.itemId} text={item.text} />
     case "toolCall": {
       const call = toolCallOf(item)

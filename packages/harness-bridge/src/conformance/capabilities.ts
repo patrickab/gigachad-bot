@@ -37,8 +37,8 @@ type GatedCallContext = { engine: Engine; session: SessionId; subject: Conforman
 type GatedCall = (context: GatedCallContext) => Promise<unknown>;
 
 /**
- * Every operation a capability gates; `statusItems`, `contextFold` and `contextPrune` gate transcript item kinds, no
- * operation.
+ * Every operation a capability gates; `statusItems`, `contextFold` and `contextPrune` gate transcript item kinds and
+ * `liveProgress` event kinds, no operation.
  * `idleContext` gates one case of `injectContext`.
  * `fileRestore` gates the file-restoring case of `rewind` and `removeTurn` (checked by their suites, so the
  * `checkpoints` rewind here restores no files).
@@ -95,6 +95,7 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   ],
   injectContext: [({ engine, session }) => engine.injectContext(session, INJECTED_CONTEXT)],
   idleContext: [],
+  liveProgress: [],
 };
 
 export function registerCapabilitySuite(subject: ConformanceSubject): void {

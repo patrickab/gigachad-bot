@@ -15,6 +15,7 @@ import { promisify } from "node:util";
 import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId, SessionSummary, TurnId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
+import { isLiveEvent } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { decodeTurnId } from "../../src/pi/ids";
 import {
@@ -179,7 +180,7 @@ test("one turn runs end to end, live and stored alike", async () => {
   expect(statuses.indexOf("running")).toBeLessThan(statuses.indexOf("idle"));
   expect((await engine.getSession(session.id)).status).toBe("idle");
 
-  await expectResumedOnSecondConnection(streamed);
+  await expectResumedOnSecondConnection(streamed.filter((event) => !isLiveEvent(event)));
 });
 
 test("a message Pi handles without a run ends its turn, and the session takes the next one", async () => {

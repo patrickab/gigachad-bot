@@ -275,8 +275,13 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - What the backend tells an agent by itself is injected context (`engine.inject`), never a user message: the agent must be able to tell what the user said. `thread_sends.send` is for user messages only, since a merge that did not start yet waits for the turn they start, and they reset a used-up review limit.
 - A landing, archiving or deleting the opening thread, or parking ends a workspace. An ended one gives its folder back to the factory's pool, where another session may get it.
 - **Parking**: a workspace unused for one hour gives its slot back, its open work committed to its branch (`park_unused`). Never with a turn, review, merge, conflict or process in it. Files git ignores are lost.
+<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
 - A thread goes on after the end in a fresh workspace, and its engine session moves there, so one conversation spans many merges. After a landing only a worktree request opens it, from the target; after a release the next message does too, on the same branch. The binding changes last: a failure in between leaves the ended one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
 - An engine older than the code cannot move sessions or cannot make them read-only (`EngineOutdated`), and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it, as it does held follow-ups.
+=======
+- The next message after the end opens a fresh workspace, from the target after a landing, on the same branch after a release, and moves the engine session there (`workspace_for_turn`, `moveSession`), so one conversation spans many merges. The binding changes last: a failure in between leaves the ended one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
+- An engine older than the code cannot move sessions, and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it. Messages sent while the agent works wait in the engine instead: they survive a reload, but not a crash of the Pi service or of the session's own Pi process.
+>>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
 - A workspace the factory no longer knows counts as released, but is not gone on with: nothing tells what its branch held.
 
 #### Reading sessions

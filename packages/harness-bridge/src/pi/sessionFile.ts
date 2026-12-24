@@ -64,7 +64,8 @@ export type PiNestedCallRecord = {
 };
 /**
  * `nestedCalls`: the calls the tool made, of all depths in start order, set only when one ran. `usage`: what the tool
- * used (a script's nested calls and `models.*`), counted once as Pi counts it.
+ * used (a script's nested calls and `models.*`), counted once as Pi counts it. `details`: the tool's own data beside its
+ * output; the `edit` tool's `patch` is a unified patch.
  */
 export type PiToolResultMessage = {
   role: "toolResult";
@@ -72,6 +73,7 @@ export type PiToolResultMessage = {
   toolName: string;
   content: (PiTextBlock | PiImageBlock)[];
   isError: boolean;
+  details?: Json;
   nestedCalls?: { calls: PiNestedCallRecord[]; complete: boolean };
   usage?: PiUsage;
   timestamp: number;

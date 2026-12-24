@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import type { EngineEvent, Json, TranscriptItem, UiPart } from "@/lib/domain/threads"
 import type { ThreadItem, ThreadState } from "../threadTypes"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withUiParts } from "../transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withLiveProgress, withUiParts } from "../transcript"
 
 const THREAD = "t1"
 const base = { turn: "turn-1", at: "2026-01-01T00:00:00Z" }
@@ -30,6 +30,14 @@ describe("mapping engine items", () => {
       kind: "toolCall", itemId: "call-item", callId: "k1", toolName: "bash", args: { command: "ls" },
       result: { content: "file.txt", isError: false, images: [{ url: expect.stringMatching(/\/threads\/t1\/images\/img1\?mime=image%2Fpng$/), mimeType: "image/png" }] },
     })
+  })
+
+  it("keeps the patch of a result that changed a file", () => {
+    const state = loadThreadState(THREAD, [
+      { ...base, id: "c", type: "tool_call", callId: "k", name: "edit", input: { path: "a.txt" } },
+      { ...base, id: "r", type: "tool_result", callId: "k", output: "Replaced", isError: false, images: [], diff: "@@ -1 +1 @@" },
+    ], "idle")
+    expect(state.transcript.items[0]).toMatchObject({ result: { content: "Replaced", diff: "@@ -1 +1 @@" } })
   })
 
   it("leaves a tool call without result until the result arrives", () => {
@@ -88,6 +96,35 @@ describe("mapping engine items", () => {
     }], "idle")
 
     expect(state.transcript.items[0]).toMatchObject({ kind: "user", text: "Fix this  please", contextLabels: ["main.py"], images: [{ mimeType: "image/jpeg" }] })
+  })
+})
+
+describe("live progress", () => {
+  const call: TranscriptItem = { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: { command: "make" } }
+  const result: TranscriptItem = { ...base, id: "r", type: "tool_result", callId: "k", output: "all", isError: false }
+  const event = (body: object) => ({ cursor: "c", session: THREAD, at: base.at, ...body }) as EngineEvent
+  const activity = { kind: "tools" as const, callIds: ["k"], since: base.at }
+  const running = applyThreadEvents(emptyThreadState("running"), THREAD, [
+    itemEvent("item.added", call), event({ type: "activity", activity }), event({ type: "tool.output", callId: "k", output: "half" }),
+  ])
+
+  it("shows a running call's output until its result, and the activity until the turn ends", () => {
+    expect(running.activity).toEqual(activity)
+    expect(running.transcript.items).toMatchObject([{ callId: "k", liveOutput: "half" }])
+
+    const ended = applyThreadEvents(running, THREAD, [
+      itemEvent("item.added", result), event({ type: "turn.ended", turn: "turn-1", result: { status: "completed", usage: null } }),
+    ])
+    expect(ended.activity).toBeNull()
+    expect(ended.transcript.items[0]).toMatchObject({ result: { content: "all" } })
+    expect(ended.transcript.items[0]).not.toHaveProperty("liveOutput")
+  })
+
+  it("survives a reload while the thread runs, not one that finds it idle", () => {
+    const reread = (status: "running" | "idle") => withLiveProgress(loadThreadState(THREAD, [call], status), THREAD, running)
+
+    expect(reread("running")).toMatchObject({ activity, transcript: { items: [{ liveOutput: "half" }] } })
+    expect(reread("idle").activity).toBeNull()
   })
 })
 

@@ -121,7 +121,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×38 | ×61 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×19 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
@@ -135,7 +135,7 @@ Render markdown with KaTeX math, diagrams and optional editing via `onContentCha
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×10 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×10 files · ×19 uses
 
 ```tsx
 export interface FileLinks

@@ -24,7 +24,7 @@ import type { EventScope } from "./eventLog";
  * Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
  * method needs no raise.
  */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const CORE_METHODS = {
   /** Answers `ServiceInfo`. */

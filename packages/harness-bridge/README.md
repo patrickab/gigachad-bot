@@ -605,7 +605,8 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 
 | Capability | Group | Operations |
 | --- | --- | --- |
-| `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages` (and the ungated `send`, `interrupt`, `awaitTurn`, `sessionUsage`) |
+| `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages`, `takeBackPending`, `steerPending` (and the ungated `send`, `interrupt`, `awaitTurn`, `sessionUsage`) |
+| `liveProgress` | `liveProgress.ts` | The live events `activity` and `tool.output` of `events`: never stored, a subscription starts with the current values |
 | `images` | `images.ts` | images in `send`, `image` |
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |

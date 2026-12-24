@@ -120,6 +120,7 @@ export default defineConfig([
           crossFeature("pi", "conversation"),
           crossFeature("pi", "threads"),
           crossFeature("chat", "conversation"),
+          crossFeature("threads", "conversation"),
           crossFeature("mobile", "threads"),
         ],
       }],

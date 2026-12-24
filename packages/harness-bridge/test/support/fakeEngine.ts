@@ -145,6 +145,8 @@ export class FakeEngine implements Engine {
   deleteSession = unsupported<Engine["deleteSession"]>("deleteSession");
   attachHooks = unsupported<Engine["attachHooks"]>("attachHooks");
   pendingMessages = unsupported<Engine["pendingMessages"]>("pendingMessages");
+  takeBackPending = unsupported<Engine["takeBackPending"]>("takeBackPending");
+  steerPending = unsupported<Engine["steerPending"]>("steerPending");
   removeTurn = unsupported<Engine["removeTurn"]>("removeTurn");
   contextBreakdown = unsupported<Engine["contextBreakdown"]>("contextBreakdown");
   setAgent = unsupported<Engine["setAgent"]>("setAgent");

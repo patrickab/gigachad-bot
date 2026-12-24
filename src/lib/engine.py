@@ -227,6 +227,27 @@ class PendingMessage(ContractModel):
     at: str
 
 
+class _MessagePart(ContractModel):
+    """harness-bridge's `UserContent`."""
+
+    type: Literal["text", "image"]
+    text: str = ""
+    mime_type: str = ""
+    data: str = ""
+
+
+class MessageImage(ContractModel):
+    """An image of a message: its bytes as base64."""
+
+    mime_type: str
+    data: str
+
+
+class TakenBackMessage(ContractModel):
+    text: str
+    images: list[MessageImage]
+
+
 class TokenCount(ContractModel):
     tokens: int
     estimated: bool
@@ -815,11 +836,15 @@ async def inject(thread_id: ThreadId, text: str, summary: str, outcome: Injectio
 
 
 async def latest_turn(thread_id: ThreadId) -> str:
-    """The id of the thread's latest turn: the running one while a turn runs."""
-    transcript = await items(thread_id)
-    if not transcript:
-        raise ThreadNotFound(f"thread {thread_id} has no turn")
-    return str(transcript[-1]["turn"])
+    """The id of the thread's latest turn: the running one while a turn runs.
+
+    Notices and status lines do not count: the engine lists them after the whole conversation, with the turn they were
+    raised in, which may be long over, or none.
+    """
+    for item in reversed(await items(thread_id)):
+        if item["type"] not in ("notice", "status") and item["turn"]:
+            return str(item["turn"])
+    raise ThreadNotFound(f"thread {thread_id} has no turn")
 
 
 async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None:
@@ -948,6 +973,18 @@ async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -
 async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]:
     """The messages waiting for delivery, oldest first."""
     return await _call_as(list[PendingMessage], "pendingMessages", thread_id)
+
+
+async def take_back_pending(thread_id: ThreadId, message_id: str) -> TakenBackMessage:
+    """Remove a message still waiting and answer its content; one the agent took is refused 409, an unknown one 404."""
+    parts = await _call_as(list[_MessagePart], "takeBackPending", thread_id, message_id)
+    images = [MessageImage(mime_type=part.mime_type, data=part.data) for part in parts if part.type == "image"]
+    return TakenBackMessage(text="\n".join(part.text for part in parts if part.type == "text"), images=images)
+
+
+async def steer_pending(thread_id: ThreadId, message_id: str) -> None:
+    """Give a waiting follow-up to the running turn; refused as `take_back_pending`."""
+    await _call("steerPending", thread_id, message_id)
 
 
 async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_files: bool) -> list[str]:

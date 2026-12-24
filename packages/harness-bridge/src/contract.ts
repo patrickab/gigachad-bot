@@ -63,7 +63,9 @@ export type Capability =
   /** `injectContext` works on the harness's sessions. */
   | "injectContext"
   /** `injectContext` with `react: false` adds context to an idle session without starting a turn. */
-  | "idleContext";
+  | "idleContext"
+  /** The session's event stream carries the live events: `activity` and `tool.output`. */
+  | "liveProgress";
 
 /** A top-level field of an agent definition that a harness cannot apply. */
 export type UnappliedDefinitionField = {
@@ -285,8 +287,26 @@ export type NoticeAction = { label: string } & (
 );
 export type Notice = { origin: ItemOrigin; level: "info" | "warning" | "error"; text: string; action?: NoticeAction };
 
-/** A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up. */
+/**
+ * A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up.
+ * Until the agent takes it, it can be taken back (`takeBackPending`) and a follow-up made a steer (`steerPending`).
+ */
 export type PendingMessage = { id: string; delivery: "steer" | "queue"; text: string; at: string };
+
+/** What a running session does right now; `since` is when it began. */
+export type SessionActivity = { since: string } & (
+  /** The model was asked and has not answered yet. */
+  | { kind: "waiting" }
+  | { kind: "thinking" }
+  | { kind: "writing" }
+  /** The model writes the input of a call of tool `name`. */
+  | { kind: "calling"; name: string }
+  /** The calls running, oldest first; same `callId` as their `tool_call` items. */
+  | { kind: "tools"; callIds: string[] }
+  /** The provider failed; the harness asks it again at `retryAt`. */
+  | { kind: "retrying"; attempt: number; maxAttempts: number; retryAt: string; error: string }
+  | { kind: "compacting" }
+);
 
 /** Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself. */
 export type InjectionSource =
@@ -389,10 +409,22 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
    * the `tool_call` whose tool made it; absent on every call the agent made itself. A nested call's items lie after its
    * parent's `tool_call` and before its parent's `tool_result`, carry the same `parentCallId`, and may keep less than the
    * agent's own: `input` is `null` when its arguments are not kept. A nested call without a `tool_result` did not finish.
+   * While the agent still writes the call, `input` holds what reads of it so far: fields may be missing or cut off.
    */
   | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
-  /** A nested call's `output` is empty when its result is not kept. */
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; images?: ImageRef[]; parentCallId?: string }
+  /**
+   * A nested call's `output` is empty when its result is not kept. `diff`: the unified patch of the file change the call
+   * made, for people only, never part of what the agent read; absent when the harness reports none.
+   */
+  | {
+      type: "tool_result";
+      callId: string;
+      output: string;
+      isError: boolean;
+      diff?: string;
+      images?: ImageRef[];
+      parentCallId?: string;
+    }
   | { type: "subagent"; session: SessionId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -456,7 +488,21 @@ export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
   /** The whole list after every change, oldest first; `[]` when drained. */
   | { type: "pending.updated"; pending: PendingMessage[] }
+  | LiveEvent
 );
+
+/**
+ * What a session shows only while it happens (capability `liveProgress`). Each kind (a `tool.output` per call) is one
+ * value that every event replaces whole; `null` says there is none any more.
+ * - Never stored: no replay holds an older value. A subscription starts with the values standing at that moment, right
+ *   after what its cursor replays, so a client that (re)connects knows them without a read
+ * - Its cursor is that of the last stored event, so resuming from it misses nothing
+ * - Every value is `null` once the turn ended
+ */
+export type LiveEvent =
+  | { type: "activity"; activity: SessionActivity | null }
+  /** The output so far of a call still running, cut to its end. The call's `tool_result` holds the whole one. */
+  | { type: "tool.output"; callId: string; output: string | null };
 
 /** A tool call of a gated session, put to `RunHooks.beforeTool` before it runs. */
 export type ToolCallRequest = {
@@ -561,8 +607,9 @@ export interface Engine {
   /**
    * Answers the turn the message is part of. While a turn runs:
    * - default delivery `send` rejects `conflict`
-   * - `steer` answers the running turn, and its text is a `user` item of that turn; accepted as soon as the `send` that
-   *   started the turn has resolved
+   * - `steer` answers the running turn, and its text is in a `user` item of that turn; accepted as soon as the `send` that
+   *   started the turn has resolved. Every steer still unread when the agent takes the next one reaches it in the same
+   *   `user` item, oldest first, a blank line between them. Steers the turn ended without reading start the next turn
    * - `queue` answers a turn of its own that runs after the active one, also when that one fails
    * On an idle session `steer` and `queue` start a turn of their own, as `send` does.
    */
@@ -630,6 +677,17 @@ export interface Engine {
   deleteSession(id: SessionId): Promise<void>;
   /** Unread steer and follow-up messages, oldest first. Capability `steer` or `queue`. */
   pendingMessages(id: SessionId): Promise<PendingMessage[]>;
+  /**
+   * Removes one unread message and answers its content, so it can be changed and sent again; a follow-up's turn awaits
+   * `interrupted`. Rejects `not_found` for a message that is not pending (any more), `conflict` for one the agent is
+   * already taking. Capability `steer` or `queue`.
+   */
+  takeBackPending(id: SessionId, message: string): Promise<UserContent[]>;
+  /**
+   * Makes a follow-up a steer of the running turn: it keeps its id, and its turn awaits what the running turn gives.
+   * Rejects as `takeBackPending`; a steer stays as it is. Needs the capabilities `steer` and `queue`.
+   */
+  steerPending(id: SessionId, message: string): Promise<void>;
   /**
    * Rewinds to the checkpoint before `turn` (for the first turn: the session's start) and answers the turns it drops:
    * `turn` and every later one, oldest first; afterwards the transcript ends before `turn`. `dryRun: true` answers the

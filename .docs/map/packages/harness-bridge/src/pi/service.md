@@ -40,6 +40,7 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`images.ts`](service/images.ts.md)                     | Returns an image of a session's conversation by its id, and declares image support for messages. |
 | [`injectedContext.ts`](service/injectedContext.ts.md)   | Puts information from outside, such as a finished background process, into a running or idle session. |
 | [`lifecycle.ts`](service/lifecycle.ts.md)               | Closes Pi processes that sit idle and cleans up after a crash of a Pi process or of the service. |
+| [`liveProgress.ts`](service/liveProgress.ts.md)         | Operation group of the live events (capability `liveProgress`, contract `LiveEvent`): what a running session does right… |
 | [`liveSession.ts`](service/liveSession.ts.md)           | Runs one session's Pi process: feeds it turns and turns its event stream into transcript events. |
 | [`main.ts`](service/main.ts.md)                         | Starts the background service that runs Pi sessions, as a process of its own. |
 | [`marks.ts`](service/marks.ts.md)                       | Archives and pins sessions, or takes the mark off again. |
@@ -91,25 +92,26 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`CORE_METHODS`](service/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/protocol.ts:29-36` |
 | [`CheckpointsInput`](service/checkpoints.ts.md#interface-CheckpointsInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:41` |
 | [`ClientFrame`](service/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/protocol.ts:64-67` |
-| [`CreateSessionInput`](service/sessions.ts.md#interface-CreateSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:88-97` |
-| [`DIALOG_METHODS`](service/dialogs.ts.md#interface-DIALOG_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. | `packages/harness-bridge/src/pi/service/dialogs.ts:42-45` |
+| [`CreateSessionInput`](service/sessions.ts.md#interface-CreateSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:90-99` |
+| [`DIALOG_METHODS`](service/dialogs.ts.md#interface-DIALOG_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. | `packages/harness-bridge/src/pi/service/dialogs.ts:43-46` |
 | [`DecideInput`](service/toolHooks.ts.md#interface-DecideInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:64` |
 | [`DeleteSessionInput`](service/sessionDeletion.ts.md#interface-DeleteSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:24` |
-| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:33` |
+| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:35` |
 | [`FORK_METHODS`](service/fork.ts.md#interface-FORK_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/fork.ts:30-32` |
 | [`ForkInput`](service/fork.ts.md#interface-ForkInput) | type | ×1 | ×1 | Without `checkpoint` the fork is of the whole session. | `packages/harness-bridge/src/pi/service/fork.ts:35` |
 | [`IMAGE_METHODS`](service/images.ts.md#interface-IMAGE_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id }` (the `ImageId`). | `packages/harness-bridge/src/pi/service/images.ts:14-16` |
 | [`INJECTED_CONTEXT_METHODS`](service/injectedContext.ts.md#interface-INJECTED_CONTEXT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, ...InjectedContext }`. | `packages/harness-bridge/src/pi/service/injectedContext.ts:45-47` |
 | [`IsGatedInput`](service/toolHooks.ts.md#interface-IsGatedInput) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:56` |
-| [`ListOptions`](service/sessions.ts.md#interface-ListOptions) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:99` |
+| [`ListOptions`](service/sessions.ts.md#interface-ListOptions) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:101` |
 | [`MARK_METHODS`](service/marks.ts.md#interface-MARK_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name. | `packages/harness-bridge/src/pi/service/marks.ts:13-16` |
 | [`MODEL_SWITCH_METHODS`](service/modelSwitch.ts.md#interface-MODEL_SWITCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. | `packages/harness-bridge/src/pi/service/modelSwitch.ts:27-29` |
 | [`MOVE_SESSION_METHODS`](service/moveSession.ts.md#interface-MOVE_SESSION_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/moveSession.ts:21-23` |
 | [`MoveSessionInput`](service/moveSession.ts.md#interface-MoveSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:25` |
 | [`NextCall`](service/toolHooks.ts.md#interface-NextCall) | type | ×1 | ×1 | A call waiting for its decision; `null` when none came within the long poll. | `packages/harness-bridge/src/pi/service/toolHooks.ts:62` |
 | [`NextCallInput`](service/toolHooks.ts.md#interface-NextCallInput) | type | ×1 | ×1 | `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/service/toolHooks.ts:59` |
-| [`PI_BARE_CAPABILITIES`](service/sessionMethods.ts.md#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:85` |
+| [`PI_BARE_CAPABILITIES`](service/sessionMethods.ts.md#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:87` |
 | [`PROTOCOL_VERSION`](service/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new… | `packages/harness-bridge/src/pi/service/protocol.ts:27` |
+| [`PendingInput`](service/turnControl.ts.md#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:77` |
 | [`PinInput`](service/marks.ts.md#interface-PinInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/marks.ts:20` |
 | [`RUN_USAGE_METHODS`](service/runUsage.ts.md#interface-RUN_USAGE_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/runUsage.ts:33` |
 | [`RemoveTurnInput`](service/checkpoints.ts.md#interface-RemoveTurnInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:45` |
@@ -122,22 +124,22 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`SESSION_METHODS`](service/protocol.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×5 | The session methods (`sessionMethods.ts`); their inputs and outputs are the `Engine` operations' of the same name. | `packages/harness-bridge/src/pi/service/protocol.ts:39-45` |
 | [`SET_AGENT_METHODS`](service/setAgent.ts.md#interface-SET_AGENT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, agent }`. | `packages/harness-bridge/src/pi/service/setAgent.ts:20-22` |
 | [`SearchInput`](service/search.ts.md#interface-SearchInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:38` |
-| [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:55-61` |
+| [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:68-74` |
 | [`ServiceFrame`](service/protocol.ts.md#interface-ServiceFrame) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/protocol.ts:69-72` |
 | [`ServiceInfo`](service/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/protocol.ts:47-53` |
 | [`ServiceLaunch`](service/server.ts.md#interface-ServiceLaunch) | type | ×1 | ×3 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:45-53` |
 | [`ServicePaths`](service/paths.ts.md#interface-ServicePaths) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/paths.ts:17-26` |
 | [`TOOL_HOOK_METHODS`](service/toolHooks.ts.md#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×4 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` |
-| [`TURN_CONTROL_METHODS`](service/turnControl.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×5 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:43-49` |
+| [`TURN_CONTROL_METHODS`](service/turnControl.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:54-62` |
 | [`USAGE_METER_METHODS`](service/usageMeters.ts.md#interface-USAGE_METER_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/usageMeters.ts:12-14` |
 | [`UsageInput`](service/usageMeters.ts.md#interface-UsageInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/usageMeters.ts:16` |
-| [`WireHarness`](service/sessionMethods.ts.md#interface-WireHarness) | type | ×1 | ×1 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:88` |
+| [`WireHarness`](service/sessionMethods.ts.md#interface-WireHarness) | type | ×1 | ×1 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:90` |
 | [`decodeEngineError`](service/protocol.ts.md#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/protocol.ts:112-116` |
 | [`decodeFrameOrNull`](service/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/service/protocol.ts:81-88` |
 | [`defaultStateDir`](service/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 | The state dir a Pi service uses for `agentDir` when the consumer names none. | `packages/harness-bridge/src/pi/service/paths.ts:29-31` |
 | [`encodeFrame`](service/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/protocol.ts:76-78` |
-| [`loadExtraModules`](service/sessionMethods.ts.md#interface-loadExtraModules) | function | ×1 | ×1 | Loads extra modules by absolute path: a default export function is a service module, an object an operation group. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:100-109` |
-| [`servedMethods`](service/sessionMethods.ts.md#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:94-97` |
+| [`loadExtraModules`](service/sessionMethods.ts.md#interface-loadExtraModules) | function | ×1 | ×1 | Loads extra modules by absolute path: a default export function is a service module, an object an operation group. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:102-111` |
+| [`servedMethods`](service/sessionMethods.ts.md#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:96-99` |
 | [`servicePaths`](service/paths.ts.md#interface-servicePaths) | function | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/paths.ts:33-42` |
 
 **`LineSplitter`** · `packages/harness-bridge/src/pi/service/protocol.ts:122-131` · class · ×2 files · ×2 uses
@@ -219,13 +221,13 @@ export type CheckpointsInput
 export type ClientFrame
 ```
 
-**`CreateSessionInput`** · `packages/harness-bridge/src/pi/service/sessions.ts:88-97` · type · ×1 files · ×1 uses
+**`CreateSessionInput`** · `packages/harness-bridge/src/pi/service/sessions.ts:90-99` · type · ×1 files · ×1 uses
 
 ```ts
 export type CreateSessionInput
 ```
 
-**`DIALOG_METHODS`** · `packages/harness-bridge/src/pi/service/dialogs.ts:42-45` · constant · ×1 files · ×2 uses
+**`DIALOG_METHODS`** · `packages/harness-bridge/src/pi/service/dialogs.ts:43-46` · constant · ×1 files · ×2 uses
 
 ```ts
 export const DIALOG_METHODS
@@ -245,7 +247,7 @@ export type DecideInput
 export type DeleteSessionInput
 ```
 
-**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:33` · type · ×1 files · ×3 uses
+**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:35` · type · ×1 files · ×3 uses
 
 ```ts
 export type EventScope
@@ -289,7 +291,7 @@ The service method of the `Engine` operation of the same name; input `{ id, ...I
 export type IsGatedInput
 ```
 
-**`ListOptions`** · `packages/harness-bridge/src/pi/service/sessions.ts:99` · type · ×1 files · ×1 uses
+**`ListOptions`** · `packages/harness-bridge/src/pi/service/sessions.ts:101` · type · ×1 files · ×1 uses
 
 ```ts
 export type ListOptions
@@ -341,7 +343,7 @@ export type NextCallInput
 
 `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again.
 
-**`PI_BARE_CAPABILITIES`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:85` · constant · ×1 files · ×1 uses
+**`PI_BARE_CAPABILITIES`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:87` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PI_BARE_CAPABILITIES: readonly Capability[]
@@ -357,6 +359,14 @@ export const PROTOCOL_VERSION
 
 Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
 method needs no raise.
+
+**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:77` · type · ×1 files · ×2 uses
+
+```ts
+export type PendingInput
+```
+
+`message`: the id of a pending message.
 
 **`PinInput`** · `packages/harness-bridge/src/pi/service/marks.ts:20` · type · ×1 files · ×1 uses
 
@@ -442,7 +452,7 @@ The service method of the `Engine` operation of the same name; input `{ id, agen
 export type SearchInput
 ```
 
-**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:55-61` · type · ×1 files · ×1 uses
+**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:68-74` · type · ×1 files · ×1 uses
 
 ```ts
 export type SendInput
@@ -482,7 +492,7 @@ export const TOOL_HOOK_METHODS
 
 The service methods `runHooks.ts` calls for `beforeTool`.
 
-**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:43-49` · constant · ×1 files · ×5 uses
+**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:54-62` · constant · ×1 files · ×7 uses
 
 ```ts
 export const TURN_CONTROL_METHODS
@@ -506,7 +516,7 @@ The service method of the `Engine` operation of the same name.
 export type UsageInput
 ```
 
-**`WireHarness`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:88` · type · ×1 files · ×1 uses
+**`WireHarness`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:90` · type · ×1 files · ×1 uses
 
 ```ts
 export type WireHarness
@@ -542,7 +552,7 @@ The state dir a Pi service uses for `agentDir` when the consumer names none.
 export function encodeFrame(frame: ClientFrame | ServiceFrame): string
 ```
 
-**`loadExtraModules`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:100-109` · function · ×1 files · ×1 uses
+**`loadExtraModules`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:102-111` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadExtraModules(paths: readonly string[]): Promise<ExtraModules>
@@ -550,7 +560,7 @@ export async function loadExtraModules(paths: readonly string[]): Promise<ExtraM
 
 Loads extra modules by absolute path: a default export function is a service module, an object an operation group.
 
-**`servedMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:94-97` · function · ×1 files · ×1 uses
+**`servedMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:96-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function servedMethods(extraGroups: readonly OperationGroup[] = []): string[]

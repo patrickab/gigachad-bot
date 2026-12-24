@@ -60,10 +60,44 @@ async def send(
         return await _send_from(place, pool, thread_id, text, images, mode, skill_block=skill_block)
 
 
+<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
 async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
     """Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded` after a release."""
     async with thread_workspaces.place_for_turn(pool, thread_id, "command"):
         await engine.command(thread_id, name, args)
+=======
+async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
+    """A message still waiting, taken off the queue, to be changed and sent again: without the merge note `send` adds anew.
+
+    The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
+    """
+    turn = None
+    # Paused before the message is taken: the merge must not read its turn's end as the agent's.
+    is_merge_to_follow = await thread_workspaces.pause_merge(pool, thread_id)
+    try:
+        # Read before too: once the message is off the queue, a failure would lose it.
+        latest_turn = await engine.latest_turn(thread_id) if is_merge_to_follow else None
+        message = await engine.take_back_pending(thread_id, message_id)
+        turn = latest_turn
+    finally:
+        await thread_workspaces.resume_merge(pool, thread_id, turn)
+    return message.model_copy(update={"text": without_merge_note(message.text)})
+
+
+def without_merge_note(text: str) -> str:
+    """A sent message as the user knows it, without the note on the merge that follows."""
+    return text.removesuffix(f"\n\n{MERGE_FOLLOWS}")
+
+
+async def _workspace_for_message(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
+    """The workspace the message's turn runs in; the turn planned after a landing is called off."""
+    # Dropped also when the send is refused: the user may object to the planned work.
+    await thread_workspaces.drop_planned_turn(pool, thread_id)
+    try:
+        return await thread_workspaces.workspace_for_turn(pool, thread_id)
+    finally:  # again: this send may have been the first to notice the landing
+        await thread_workspaces.drop_planned_turn(pool, thread_id)
+>>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
 
 
 async def _send_from(

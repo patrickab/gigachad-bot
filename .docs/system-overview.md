@@ -72,7 +72,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 6. Keep writing in the same thread while it merges and after: the agent answers questions from the main checkout, which it can read but not change, and the merge does not wait for it. Until the merge is through, that checkout does not hold it yet. The composer row, also on the phone, says where the thread is: "Worktree" or "Read-only".
 7. Ask for the next change in the same thread: the agent requests a worktree by itself, ends its turn and goes on there with the task. After a merge that is a fresh workspace, after a merge that failed for good the one still open. When none can be opened, the thread tells you.
 
-- While the agent runs you can steer it, hold a follow-up until the turn ends, or interrupt.
+- While the agent runs you can steer it, queue a follow-up for after the turn, or interrupt. The engine holds both until the agent reads them, so you can still edit or remove them, and several steers reach the agent as one message.
 - Fork a thread at any turn, or edit a turn to rewind there. Rewinding restores the files.
 - `/` lists the session's commands and your own skills (`/skill:<name>`). A skill costs no context until you call it.
 - `/btw` asks a side question without touching the thread. `!` runs a shell command and shows the agent its output, `!!` keeps it to yourself.

@@ -65,6 +65,7 @@ import {
   type TurnResult,
   type TurnUsage,
   type UsageMeter,
+  type UserContent,
 } from "harness-bridge";
 import type { FrozenHarness, FrozenIndex, ThreadsStore } from "./threadsStore.ts";
 
@@ -265,6 +266,14 @@ export class PiThreadsEngine implements Engine {
     return this.readable(id, (session) => this.pi.pendingMessages(session), async () => []);
   }
 
+  takeBackPending(id: SessionId, message: string): Promise<UserContent[]> {
+    return this.onPi(id, (session) => this.pi.takeBackPending(session, message));
+  }
+
+  steerPending(id: SessionId, message: string): Promise<void> {
+    return this.onPi(id, (session) => this.pi.steerPending(session, message));
+  }
+
   removeTurn(id: SessionId, turn: TurnId, opts?: { dryRun?: boolean; restoreFiles?: boolean }): Promise<TurnId[]> {
     return this.onPi(id, (session) => this.pi.removeTurn(session, turn, opts));
   }
@@ -442,7 +451,20 @@ function threadEvent(directory: ThreadDirectory, event: EngineEvent): EngineEven
   }
 }
 
-async function* noEvents(): AsyncIterable<EngineEvent> {}
+/** A frozen thread's stream: silent and open until it is returned, since a session's stream ends only with its deletion. */
+function noEvents(): AsyncIterable<EngineEvent> {
+  const ended = Promise.withResolvers<IteratorResult<EngineEvent>>();
+  return {
+    [Symbol.asyncIterator]: () => ({
+      next: () => ended.promise,
+      async return() {
+        const end = { value: undefined, done: true } as const;
+        ended.resolve(end);
+        return end;
+      },
+    }),
+  };
+}
 
 /**
  * Events of a stream `open` picks once iterated, each passed through `toThread`. `return` reaches the opened stream at

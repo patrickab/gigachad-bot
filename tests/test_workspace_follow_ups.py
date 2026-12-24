@@ -133,6 +133,7 @@ class FakeFactory:
 
 
 USER_TURN = "user-turn"
+QUEUED_TURN = "queued-turn"
 
 
 class FakeEngine:
@@ -150,7 +151,13 @@ class FakeEngine:
         self.outcome: engine.TurnOutcome | None = None
         self.stuck_thread: str | None = None
         self.user_outcome: engine.TurnOutcome | None = None  # how the turn of the user's message ended
+<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
         self.reading: set[str] = set()
+=======
+        self.latest = TURN
+        self.pending: list[engine.PendingMessage] = []
+        self.queued_outcome: engine.TurnOutcome | None = None  # how the turn of a queued message ended, unknown when None
+>>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         if thread_id in self.unreadable:
@@ -189,13 +196,26 @@ class FakeEngine:
         self.messages.append(text)
         return USER_TURN
 
+<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
     async def command(self, thread_id: str, name: str, args: str) -> None:
         self.commands.append(name)
+=======
+    async def take_back_pending(self, thread_id: str, message_id: str) -> engine.TakenBackMessage:
+        self.user_outcome = engine.TurnOutcome("interrupted")
+        return engine.TakenBackMessage(text=self.messages.pop(), images=[])
+>>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
 
     async def latest_turn(self, thread_id: str) -> str:
-        return TURN
+        return self.latest
+
+    async def pending_messages(self, thread_id: str) -> list[engine.PendingMessage]:
+        return self.pending
 
     async def turn_outcome(self, thread_id: str, turn_id: str) -> engine.TurnOutcome | None:
+        if turn_id == QUEUED_TURN and self.queued_outcome is None:
+            raise engine.ThreadNotFound(turn_id)
+        if turn_id == QUEUED_TURN:
+            return self.queued_outcome
         assert turn_id in (TURN, USER_TURN)
         await asyncio.sleep(0)
         return self.outcome if turn_id == TURN else self.user_outcome
@@ -218,7 +238,11 @@ def factory(monkeypatch) -> FakeFactory:
 @pytest.fixture
 def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
+<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
     for name in ("get_thread", "require_move", "move_thread", "inject", "send", "command", "latest_turn", "turn_outcome"):
+=======
+    for name in ("get_thread", "inject", "send", "take_back_pending", "latest_turn", "pending_messages", "turn_outcome"):
+>>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -840,6 +864,53 @@ def test_a_scheduled_merge_waits_for_the_answer_to_a_message(client, pool, facto
     asyncio.run(thread_sends.send(pool, THREAD, "thanks"))
     assert fake_engine.reading == {THREAD}
     assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "landing"
+
+
+def test_a_scheduled_merge_outlives_a_follow_up_taken_back(client, pool, factory, fake_engine):
+    fake_engine.status = "running"
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    asyncio.run(thread_sends.send(pool, THREAD, "and the docs", mode="followUp"))
+    taken = asyncio.run(thread_sends.take_back(pool, THREAD, "p1"))
+    _advance(pool)
+    landings_while_the_turn_runs = factory.landing_count
+    fake_engine.status, fake_engine.outcome = "idle", FIXED
+    _advance(pool, rounds=2)
+
+    assert taken.text == "and the docs"
+    assert (landings_while_the_turn_runs, factory.landing_count) == (0, 1)
+    assert not any("called off" in str(notice) for notice in _notices(pool))
+
+
+@pytest.mark.parametrize("is_steered", [False, True], ids=["follow-up-taken-back", "steer-sent"])
+@pytest.mark.parametrize(
+    ("queued_outcome", "landing_count"),
+    [(engine.TurnOutcome("interrupted"), 0), (engine.TurnOutcome("failed"), 0), (FIXED, 1), (None, 1)],
+    ids=["stopped", "failed", "completed", "no-turn"],
+)
+def test_a_scheduled_merge_heeds_the_turn_of_a_message_still_queued(
+    client, pool, factory, fake_engine, monkeypatch, is_steered, queued_outcome, landing_count
+):
+    async def send_to_the_running_turn(*_args: object) -> str:
+        return TURN
+
+    fake_engine.status = "running"
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    asyncio.run(thread_sends.send(pool, THREAD, "first", mode="followUp"))
+    if is_steered:
+        monkeypatch.setattr(engine, "send", send_to_the_running_turn)
+        asyncio.run(thread_sends.send(pool, THREAD, "now", mode="steer"))
+    else:
+        asyncio.run(thread_sends.send(pool, THREAD, "second", mode="followUp"))
+        asyncio.run(thread_sends.take_back(pool, THREAD, "p2"))
+    fake_engine.status, fake_engine.outcome = "idle", FIXED
+    fake_engine.pending = [engine.PendingMessage(id="p1", delivery="queue", text="first", at="2026-11-19T10:06:00Z")]
+    _advance(pool)
+    landings_before_the_queued_turn = factory.landing_count
+    fake_engine.pending, fake_engine.latest, fake_engine.queued_outcome = [], QUEUED_TURN, queued_outcome
+    _advance(pool, rounds=2)
+
+    assert (landings_before_the_queued_turn, factory.landing_count) == (0, landing_count)
+    assert any("called off" in str(notice) for notice in _notices(pool)) is (landing_count == 0)
 
 
 def test_no_merge_starts_under_the_turn_of_a_message_sent_while_it_was_about_to(client, pool, factory, fake_engine, monkeypatch):

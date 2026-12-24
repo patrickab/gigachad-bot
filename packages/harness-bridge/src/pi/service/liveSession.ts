@@ -18,7 +18,7 @@
 // - Live previews: Pi's RPC wire sends no message so far with `message_update`, only its delta by `contentIndex`
 //   (Pi's `toJsonEvent`), so the streaming assistant message is rebuilt from its `message_start` message (whose
 //   `timestamp` is the final message's, so previews carry the stored `at`) and each delta: text and thinking grow by
-//   `delta`, a tool call starts with its id and name and empty arguments, each `*_end` replaces its block with Pi's
+//   `delta`, a tool call starts with its id and name and its arguments grow as far as their JSON reads so far, each `*_end` replaces its block with Pi's
 //   final content. Every `message_update` announces the items the rebuilt message gives (`Conversation.previewMessage`,
 //   which commits nothing, so its `stopReason` and `usage` never reach the turn): an id's first announcement is
 //   `item.added`, every change after it `item.updated`, its `message_end` too. A text or thinking block still empty
@@ -34,6 +34,8 @@
 //   extension's input handler took) starts no run and gets no `agent_settled`: the turn-handled record is appended
 //   (`TURN_HANDLED_COMMAND`, still under the turn's writer lock), then the turn ends in event order once Pi is idle,
 //   `TURN_HANDLED_WITHOUT_RUN` as the stored reading gives it
+// - A run Pi started by itself opens with a marker the engine's extension wrote (`piExtension.ts`): with no turn active,
+//   `takeOwnTurn` asks the owner for a listener and the run is a turn like any other
 // - Operation groups: `observe` hands them every Pi event after this session took it, `inEventOrder` runs a step of
 //   theirs between two events (a steer is sent there, so it never races the settle check), `request` sends Pi a
 //   command, `activeTurnKey` names the running turn, `abortTurn` stops it (also one whose prompt is still on its way)
@@ -50,13 +52,15 @@ import { stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
+import { parseStreamingJson } from "@earendil-works/pi-ai";
+
 import type { AgentDefinition, ModelId, SessionId, ThinkingLevel, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { NEWLINE, readBytes } from "../files";
 import { encodeTurnId } from "../ids";
 import { buildPiLaunch, type ToolGate } from "../launch";
-import { REWIND_RECORD_TYPE, TURN_HANDLED_COMMAND, TURN_MARKER_COMMAND } from "../piExtension";
+import { REWIND_RECORD_TYPE, TURN_HANDLED_COMMAND, TURN_MARKER_COMMAND, TURN_REFUSED_COMMAND } from "../piExtension";
 import { PiProcess, type PiRecord } from "../piProcess";
 import {
   activeBranch,
@@ -120,8 +124,8 @@ type PiState = { isStreaming: boolean; isCompacting: boolean; pendingMessageCoun
 /** The shortest time between two previews of a streaming message that only change items already announced. */
 export const PREVIEW_INTERVAL_MS = 250;
 
-/** The latest preview of the streaming message not announced yet, with the timer that announces it. */
-type HeldPreview = { items: TranscriptItem[]; timer: ReturnType<typeof setTimeout> };
+/** The rate at which a tool call's growing arguments are announced whole: the event log keeps every step. */
+const ARGUMENT_PREVIEW_CHARS_PER_MS = 40;
 
 type PiAssistantBlock = PiAssistantMessage["content"][number];
 
@@ -147,7 +151,10 @@ export class LiveSession {
   private readonly streamingItems = new Map<string, TranscriptItem>();
   /** When the streaming message's last preview was announced, in ms since the epoch; 0 before its first. */
   private lastPreviewAt = 0;
-  private heldPreview: HeldPreview | null = null;
+  /** The timer that announces the streaming message as it reads then; `null` when nothing is held back. */
+  private heldPreview: ReturnType<typeof setTimeout> | null = null;
+  /** The JSON so far of each tool call's arguments still streaming, by content index. */
+  private readonly streamingArguments = new Map<number, string>();
   private readonly exitListeners: (() => void | Promise<void>)[] = [];
   /** Whether the file holds what this Pi does not: it must be restarted to continue the session. */
   private hasOutsideEntries = false;
@@ -169,6 +176,8 @@ export class LiveSession {
     private fileBytesTaken: number,
     /** The newest entry this Pi holds as of the last look, in Pi's order; `null` for none. */
     private newestPiEntryId: string | null,
+    /** Takes over the turn of a run Pi started by itself; `null` when the session's owner already runs a turn. */
+    private readonly takeOwnTurn: (live: LiveSession, key: string) => TurnListener | null,
   ) {
     piProcess.onEvent((event) => this.queueEvent(() => this.takeEvent(event)));
     void piProcess.exited.then(() => this.queueEvent(() => this.takeExit()));
@@ -180,6 +189,7 @@ export class LiveSession {
     sessionFiles: SessionFileCache,
     session: CatalogueEntry,
     setup: AgentDefinition | undefined,
+    takeOwnTurn: (live: LiveSession, key: string) => TurnListener | null,
   ): Promise<LiveSession> {
     const { entries, wholeLineBytes } = await sessionFiles.read(session.file);
     const branch = activeBranch(entries);
@@ -212,6 +222,7 @@ export class LiveSession {
       branch.at(-1)?.id ?? null,
       wholeLineBytes,
       newestEntryId,
+      takeOwnTurn,
     );
   }
 
@@ -319,6 +330,8 @@ export class LiveSession {
       else if (turn.isAbortRequested) await this.request({ type: "abort" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      // The refusal is the turn's result, also when Pi is gone and cannot take this
+      await this.request({ type: "prompt", message: `/${TURN_REFUSED_COMMAND}` }).catch(() => undefined);
       this.queueEvent(() => this.endTurn({ status: "failed", reason: "error", message }));
       throw error;
     }
@@ -387,14 +400,21 @@ export class LiveSession {
       return;
     }
     this.announceItems(this.conversation.addEntry(entry));
+    const markedTurn = markedTurnOf(entry);
+    if (markedTurn === undefined) return;
+    if (this.activeTurn === null) this.openOwnTurn(markedTurn);
     const turn = this.activeTurn;
-    const isActiveTurnMarker =
-      entry.type === "custom" &&
-      entry.customType === TURN_MARKER_TYPE &&
-      (entry.data as { turn?: unknown } | undefined)?.turn === turn?.key;
-    if (!isActiveTurnMarker || turn === null) return;
+    if (turn?.key !== markedTurn) return;
     this.appendEvent({ type: "turn.started", turn: encodeTurnId(this.id, turn.key) });
     await turn.listener.started();
+  }
+
+  /** Makes the run Pi started by itself behind the marker `key` the active turn, unless the owner refuses it. */
+  private openOwnTurn(key: string): void {
+    const listener = this.takeOwnTurn(this, key);
+    if (listener === null) return;
+    const ended = Promise.withResolvers<TurnResult>();
+    this.activeTurn = { key, listener, ended, isPromptAccepted: true, isAbortRequested: false };
   }
 
   /** The conversation of the file's active branch as it reads now. */
@@ -405,6 +425,7 @@ export class LiveSession {
 
   private startStreamingMessage(message: PiMessage): void {
     this.streamingMessage = message.role === "assistant" ? { ...message, content: [...message.content] } : null;
+    this.streamingArguments.clear();
   }
 
   private async takeMessage(message: PiMessage): Promise<void> {
@@ -431,19 +452,40 @@ export class LiveSession {
   private takeMessageDelta(event: PiAssistantMessageEvent): void {
     const message = this.streamingMessage;
     if (message === null) return;
+    if (event.type === "toolcall_delta") return this.takeArgumentsDelta(event.contentIndex, event.delta);
+    if (event.type === "toolcall_end") this.streamingArguments.delete(event.contentIndex);
     const block = blockAfter(message.content[event.contentIndex], event);
     if (block !== undefined) message.content[event.contentIndex] = block;
     this.previewMessage(message);
   }
 
-  /** Announces the items of an assistant message still streaming. */
-  private previewMessage(message: PiAssistantMessage): void {
+  /** Adds to a tool call's arguments; they are parsed only when a preview is due. */
+  private takeArgumentsDelta(contentIndex: number, delta: string): void {
+    const json = (this.streamingArguments.get(contentIndex) ?? "") + delta;
+    this.streamingArguments.set(contentIndex, json);
+    const intervalMs = Math.max(PREVIEW_INTERVAL_MS, json.length / ARGUMENT_PREVIEW_CHARS_PER_MS);
+    const sinceLastPreviewMs = Date.now() - this.lastPreviewAt;
+    if (sinceLastPreviewMs >= intervalMs) this.announceStreamingMessage();
+    else this.holdPreview(intervalMs - sinceLastPreviewMs);
+  }
+
+  /** The items of an assistant message still streaming, its tool calls' arguments as far as they read. */
+  private previewItems(message: PiAssistantMessage): TranscriptItem[] {
+    for (const [contentIndex, json] of this.streamingArguments) {
+      const block = message.content[contentIndex];
+      if (block?.type === "toolCall") message.content[contentIndex] = { ...block, arguments: parseStreamingJson(json) };
+    }
     const preview = this.conversation.previewMessage(message, messageAt(message));
-    const items = preview.filter((item) => !isEmptyTextItem(item));
+    return preview.filter((item) => !isEmptyTextItem(item));
+  }
+
+  /** Announces the items of an assistant message still streaming, at once or when the interval is over. */
+  private previewMessage(message: PiAssistantMessage): void {
+    const items = this.previewItems(message);
     const hasNewItem = items.some((item) => !this.streamingItems.has(item.id));
     const sinceLastPreviewMs = Date.now() - this.lastPreviewAt;
     if (hasNewItem || sinceLastPreviewMs >= PREVIEW_INTERVAL_MS) return this.announcePreview(items);
-    this.holdPreview(items, PREVIEW_INTERVAL_MS - sinceLastPreviewMs);
+    this.holdPreview(PREVIEW_INTERVAL_MS - sinceLastPreviewMs);
   }
 
   private announcePreview(items: readonly TranscriptItem[]): void {
@@ -452,21 +494,21 @@ export class LiveSession {
     this.announceItems(items);
   }
 
-  /** Keeps `items` as the latest preview, announced in event order after `delayMs` unless a later one comes first. */
-  private holdPreview(items: TranscriptItem[], delayMs: number): void {
-    const timer = this.heldPreview?.timer ?? setTimeout(() => this.queueEvent(async () => this.announceHeldPreview()), delayMs);
-    this.heldPreview = { items, timer };
+  /** Announces the streaming message in event order after `delayMs`, unless a preview comes first. */
+  private holdPreview(delayMs: number): void {
+    this.heldPreview ??= setTimeout(
+      () => this.queueEvent(async () => void (this.heldPreview !== null && this.announceStreamingMessage())),
+      delayMs,
+    );
   }
 
-  private announceHeldPreview(): void {
-    const held = this.heldPreview;
-    if (held === null) return;
-    this.announcePreview(held.items);
+  private announceStreamingMessage(): void {
+    if (this.streamingMessage !== null) this.announcePreview(this.previewItems(this.streamingMessage));
   }
 
   private dropHeldPreview(): void {
     if (this.heldPreview === null) return;
-    clearTimeout(this.heldPreview.timer);
+    clearTimeout(this.heldPreview);
     this.heldPreview = null;
   }
 
@@ -554,11 +596,18 @@ function selectionPiWouldDrop(branch: PiEntry[]): { model?: ModelId; thinking?: 
   };
 }
 
+/** The key of the turn that starts behind `entry`; `undefined` for an entry that is no turn marker. */
+function markedTurnOf(entry: PiEntry): string | undefined {
+  if (entry.type !== "custom" || entry.customType !== TURN_MARKER_TYPE) return undefined;
+  const turn = (entry.data as { turn?: unknown } | undefined)?.turn;
+  return typeof turn === "string" ? turn : undefined;
+}
+
 function isRewindRecord(entry: PiEntry): boolean {
   return entry.type === "custom" && entry.customType === REWIND_RECORD_TYPE;
 }
 
-/** A streaming message's block at `event.contentIndex` after `event`; a tool call's arguments show at its end only. */
+/** A streaming message's block at `event.contentIndex` after `event`; a tool call's arguments grow in `takeArgumentsDelta`. */
 function blockAfter(block: PiAssistantBlock | undefined, event: PiAssistantMessageEvent): PiAssistantBlock | undefined {
   switch (event.type) {
     case "text_start":

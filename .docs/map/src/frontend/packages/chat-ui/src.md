@@ -68,6 +68,7 @@ A host view assembles a card for one question and its answer and keeps the open 
 - [`src/frontend/features/factory/`](../../features/factory.md)
 - [`src/frontend/features/pi/`](../../features/pi.md)
 - [`src/frontend/features/workbench/`](../../features/workbench.md)
+- [`src/frontend/lib/`](../../lib.md)
 
 ## Interfaces
 

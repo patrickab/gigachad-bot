@@ -41,7 +41,7 @@ export const IDLE_PROCESS_CLOSE_MS = 30 * 60_000;
 const RUNNING_TURNS_FILE = "running-turns.json";
 const LEFTOVER_PI_GRACE_MS = 1000;
 const PROCESS_POLL_INTERVAL_MS = 25;
-const PI_CRASHED_TEXT = "The Pi process of this session ended during the turn, so the turn failed; send again to continue";
+const PI_CRASHED_TEXT = "The Pi process of this session ended during the turn, so the turn failed and any message still waiting was dropped; send again to continue";
 const SERVICE_CRASHED_TEXT = "The Pi service stopped during the turn, so the turn failed; send again to continue";
 
 /** A turn handed to a Pi process: its id, that process and the session file it named. */

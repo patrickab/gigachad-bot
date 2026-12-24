@@ -212,4 +212,68 @@ def test_a_change_reaches_the_sockets_subscribed_to_the_thread_as_secrets_change
         secrets.open("other", "TOKEN", "unsubscribed thread")
         secrets.open("mine", "TOKEN", "use it")
 
-        assert socket.receive_json() == {"type": "secrets_changed", "threadId": "mine"}
+        # Both threads are alice's: their summaries changed, only the subscribed one's requests are announced.
+        frames = [socket.receive_json() for _ in range(3)]
+        assert {"type": "secrets_changed", "threadId": "mine"} in frames
+        assert {"type": "secrets_changed", "threadId": "other"} not in frames
+        announced = [set(frame["threadIds"]) for frame in frames if frame["type"] == "threads_changed"]
+        assert set().union(*announced) == {"mine", "other"}
+
+
+def test_a_running_thread_waits_while_its_secret_request_is_open(secrets, pool, alice):
+    running_ids = ["mine", "other"]
+    request_id = secrets.open("mine", "TOKEN", "use it")
+    abandoned_id = secrets.open("other", "TOKEN", "its waiter is long gone")
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE thread_secret_requests SET created_at = now() - interval '2 hours' WHERE request_id = %s", (abandoned_id,)
+        )
+
+    assert secrets.threads_with_open_requests(running_ids) == {"mine"}
+    secrets.decline("mine", request_id)
+    assert secrets.threads_with_open_requests(running_ids) == set()
+
+
+def test_a_secret_shows_as_waiting_in_the_list_but_not_in_the_status_an_open_view_follows(secrets, alice, monkeypatch):
+    running = engine.ThreadSummary(
+        thread_id="mine",
+        title=None,
+        cwd="/w",
+        harness="pi",
+        model=engine.ModelRef(harness="pi", model="sonnet"),
+        created_at="2026-11-19T10:00:00Z",
+        updated_at="2026-11-19T10:00:00Z",
+        status="running",
+        archived=False,
+        pinned=False,
+    )
+
+    async def list_threads(_thread_ids) -> list[engine.ThreadSummary]:
+        return [running]
+
+    async def get_thread(_thread_id) -> engine.ThreadSummary:
+        return running
+
+    monkeypatch.setattr(engine, "list_threads", list_threads)
+    monkeypatch.setattr(engine, "get_thread", get_thread)
+    secrets.open("mine", "TOKEN", "use it")
+    client = _client(alice)
+
+    [listed] = client.get("/api/threads").json()
+    assert listed["status"] == "waiting"
+    assert client.get("/api/threads/mine").json()["status"] == "running"
+
+
+def test_stopping_the_turn_declines_what_it_asked_for(secrets, alice, monkeypatch):
+    async def interrupt(_thread_id) -> None:
+        return None
+
+    monkeypatch.setattr(engine, "interrupt", interrupt)
+    secrets.open("mine", "TOKEN", "use it")
+    secrets.open("other", "TOKEN", "another thread")
+
+    identity = RequestIdentity(alice, "alice@example.test", None, has_host_access=True)
+    client = route_client(threads.router, overrides={get_request_identity: identity})
+    assert client.post("/api/threads/mine/interrupt").status_code == 204
+
+    assert secrets.threads_with_open_requests(["mine", "other"]) == {"other"}
