@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { readdir, readlink } from "node:fs/promises";
 import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "@earendil-works/pi-schema";
 import { MODEL_ROLES, type ModelRole, type Roles, type SettingsSource, type StoredSettings, type TaskRole, type Tier, type TierModels, TIERS } from "../answers.ts";
 import { defaultBranch, piAgentDir, readCommittedFile } from "harness-bridge";
@@ -235,10 +235,11 @@ export function factoryExtensions(): string[] {
 }
 
 // An `npm:` source is passed as its installed directory: pi would install it again at every start.
+// It is looked up beside the user's factory folder: a launched session's own agent dir has no `npm`.
 function installedExtension(source: string): string {
   if (source.startsWith("builtin:")) return source;
   const isNpm = source.startsWith("npm:");
-  const path = isNpm ? join(piAgentDir(), "npm", "node_modules", source.slice("npm:".length)) : source;
+  const path = isNpm ? join(dirname(factoryHome()), "npm", "node_modules", source.slice("npm:".length)) : source;
   if (!existsSync(path)) throw new FactoryError("failed", `the configured extension ${source} (${agentConfigPath()}) ${isNpm ? `is not installed at ${path}` : "does not exist"}`);
   return path;
 }

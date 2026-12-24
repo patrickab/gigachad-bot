@@ -41,9 +41,10 @@ import {
   type BrowserStreamSessions,
   type BrowserStreamSocketData,
 } from "./tools/browserStream.ts";
-import { childEnv } from "./tools/childEnv.ts";
+import { canUseUserScope, childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
 import { createBackendClient } from "./tools/backend.ts";
+import { endTerminals } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
@@ -74,6 +75,8 @@ const LOOP_TICK_MS = 500;
 const LOOP_STALL_MS = 1_000;
 /** How often idle session browsers are looked for; a browser lives at most this long past its idle window. */
 const BROWSER_IDLE_CHECK_INTERVAL_MS = 60_000;
+/** How long a shutdown waits for browsers and terminals to end; a preview is killed 5 s after its SIGTERM. */
+const UNSCOPED_END_LIMIT_MS = 3_000;
 
 /**
  * Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a
@@ -175,8 +178,14 @@ if (import.meta.main) {
       console.error(`genai-host: closing the browser of deleted thread ${session} failed: ${String(error)}`);
     });
   });
-  /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
+  /**
+   * Stop the tool server, the engine connection and what the completion bridge started, then exit. Browsers and terminals
+   * live on in their systemd scopes; without scopes (a preview) nobody would end them, so they go first.
+   */
   async function shutdown(): Promise<never> {
+    if (!canUseUserScope()) {
+      await Promise.race([Promise.allSettled([browserSessions.releaseAll(), endTerminals()]), Bun.sleep(UNSCOPED_END_LIMIT_MS)]);
+    }
     await tools.close();
     await engine.close();
     completionBridge.close();

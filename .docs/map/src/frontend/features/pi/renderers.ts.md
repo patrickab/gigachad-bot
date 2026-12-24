@@ -16,6 +16,8 @@ Invariants:
 - Message renderers are registered for the harness `pi` only: another harness's custom items never reach them
 
 Facts:
+- The harness name `pi` here is that of session files read from disk and of old transcripts; running threads have the harness `pi-bare`
+- The Pi engine makes no item of an extension's custom message, so these renderers draw only session files and old transcripts, never a running engine thread
 - A payload that is no object is rendered as an empty, displayed message with timestamp 0 instead of failing
 - `display` counts as true unless the payload says exactly false
 - The payload's `content` is cast, not validated: a renderer can receive a malformed shape

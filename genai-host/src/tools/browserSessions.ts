@@ -4,7 +4,7 @@
 // - A thread's agent-browser session is named from a hash of its id, so a restarted genai-host finds a running daemon
 //   again; its persistent Chrome profile lives under `$GIGACHAD_TOOLS_STATE_DIR/browser/<session name>`
 // - Every CLI call runs in its own systemd scope (as process.ts's tmux server): the daemon and Chrome it may start
-//   outlive a restart of genai-host's service
+//   outlive a restart of genai-host's service. Where no scope can be had (a preview), `releaseAll` ends them at shutdown
 // - The browser starts lazily on any command; a release, agent-browser's idle shutdown or a crash only means the next
 //   command starts it again, so the stream port is read anew on every `streamPort` call
 // - Idle release: `releaseIdle` closes every browser nobody used for `idleReleaseMs` while no Browser panel watched it,
@@ -19,7 +19,7 @@ import { accessSync, constants, existsSync, readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { childEnv } from "./childEnv";
+import { childEnv, inUserScope } from "./childEnv";
 import { toolsStateDir } from "./process";
 
 export type BrowserControl = {
@@ -68,6 +68,8 @@ export type AgentBrowser = BrowserSessions & {
    * it when none runs. An action command is refused while a human holds control and counts as the agent acting.
    */
   run(session: SessionId, args: string[], options: { isAction: boolean; signal?: AbortSignal }): Promise<BrowserCommandOutput>;
+  /** Close every running browser of this genai-host, watched or not, keeping the profiles. */
+  releaseAll(): Promise<void>;
 };
 
 export type BrowserSessionsOptions = {
@@ -126,9 +128,7 @@ export function gpuSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<stri
 /** Runs `binary` in its own systemd user scope where available, with the child allowlist plus agent-browser's settings. */
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner {
   return async (args, signal) => {
-    const systemdRun = Bun.which("systemd-run");
-    const argv = systemdRun ? [systemdRun, "--user", "--scope", "--quiet", "--collect", binary, ...args] : [binary, ...args];
-    const child = Bun.spawn(argv, { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...gpuSettings() }, stdout: "pipe", stderr: "pipe", signal });
+    const child = Bun.spawn(inUserScope([binary, ...args]), { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...gpuSettings() }, stdout: "pipe", stderr: "pipe", signal });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     return { stdout, stderr, exitCode };
   };
@@ -299,6 +299,11 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     return [...idleSessions.map(sessionName), ...idleLeftovers];
   }
 
+  async function releaseAll(): Promise<void> {
+    await trackLeftovers();
+    await Promise.all([...[...lastUsedAtMs.keys()].map(release), ...[...leftoverSeenAtMs.keys()].map(closeBrowser)]);
+  }
+
   async function close(session: SessionId): Promise<void> {
     await release(session);
     controlStates.delete(session);
@@ -321,6 +326,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     viewerClosed,
     release,
     releaseIdle,
+    releaseAll,
     close,
     run,
   };

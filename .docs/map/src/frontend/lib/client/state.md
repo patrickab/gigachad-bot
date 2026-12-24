@@ -35,7 +35,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`resource.ts`](state/resource.ts.md)               | The shared cache for a value read from the backend, so many views share one copy and one request. |
 | [`resources.ts`](state/resources.ts.md)             | Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current. |
 | [`sessionRows.ts`](state/sessionRows.ts.md)         | Provides the rows of every agent session list, with status dots, unread marks, forks and search. |
-| [`threadLists.ts`](state/threadLists.ts.md)         | Shares the catalogue of agent engines and their models, and starts or forks agent threads. |
+| [`threadLists.ts`](state/threadLists.ts.md)         | Shares the user's agent thread lists and the catalogue of agent engines and models, and starts or forks threads. |
 | [`threadTypes.ts`](state/threadTypes.ts.md)         | Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread. |
 | [`threadUsage.ts`](state/threadUsage.ts.md)         | Shares an agent thread's token and cost sums between views and adds each ended turn to them. |
 | [`threadWorkspace.ts`](state/threadWorkspace.ts.md) | Shares and polls the state of an agent thread's code workspace and preview while a view watches it. |

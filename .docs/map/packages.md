@@ -23,4 +23,4 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`agent-factory/`](packages/agent-factory.md)         | The agent factory: runs coding agents in the background, checks their work and merges it into a repository. |
 | [`completion-bridge/`](packages/completion-bridge.md) | Package that runs the app's chat completions, model list and provider quota, through either Pi or OMP. |
 | [`harness-bridge/`](packages/harness-bridge.md)       | Package through which apps configure, run and follow coding agents without depending on one agent program. |
-| [`memory-store/`](packages/memory-store.md)           | Package for what agents remember: file-based memory, the repository map and long-term memory about the user. |
+| [`memory-store/`](packages/memory-store.md)           | Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings. |

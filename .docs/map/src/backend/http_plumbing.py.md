@@ -18,6 +18,7 @@ Invariants:
 Facts:
 - Event streams send `X-Accel-Buffering: no` and `no-transform`: some proxies otherwise hold a small reply back until it is complete
 - A failure during a stream arrives as an `error` event, because the status 200 is already sent
+- An event stream cut by a backend shutdown ends cleanly with neither `done` nor `error`: sse-starlette cancels it and closes the body, so a reader must take the missing `done` as a cut
 - Bodies from 256 KB are hashed and compressed in a thread so that running streams do not stall
 - Gzip level 1 is deliberate: higher levels cost several times the time for little gain
 - Error rules match in order, so a subclass must come before its base class

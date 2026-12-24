@@ -40,7 +40,7 @@ import { EngineError, type InjectedContext, type Json, type SessionId } from "ha
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { stateDir } from "../auth";
 import { readIfPresent } from "../json";
-import { childEnv } from "./childEnv";
+import { childEnv, inUserScope } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
 export type ProcessToolsOptions = {
@@ -98,6 +98,11 @@ const execFileAsync = promisify(execFile);
 
 /** The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. */
 export const processTools: ToolFactory = (deps) => createProcessTools(deps, DEFAULT_OPTIONS).tools;
+
+/** End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. */
+export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void> {
+  await execFileAsync("tmux", ["-S", tmuxSocketPath, "kill-server"], { env: childEnv([]) }).catch(() => undefined);
+}
 
 type RunRecord = {
   session: SessionId;
@@ -244,8 +249,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     }
     await mkdir(dirname(options.tmuxSocketPath), { recursive: true, mode: 0o700 });
     const newSession = ["tmux", "-S", options.tmuxSocketPath, "new-session", "-d", "-s", tmuxSession, "-n", `${WINDOW_PREFIX}${name}`, "-c", cwd, ...runner];
-    const systemdRun = options.isolateFromService ? Bun.which("systemd-run") : null;
-    const command = systemdRun ? [systemdRun, "--user", "--scope", "--quiet", "--collect", ...newSession] : newSession;
+    const command = options.isolateFromService ? inUserScope(newSession) : newSession;
     // The tmux server and every shell in it get the child allowlist, never genai-host's tokens and provider keys
     await execFileAsync(command[0], command.slice(1), { env: childEnv([]) });
   }

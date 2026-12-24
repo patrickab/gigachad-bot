@@ -8,6 +8,7 @@ Consumes:
 - The shared queue and pid locks of pool.ts
 - Folder preparation and removal by pi-slots-folder.ts
 - A callback from the acquirer that saves the work a dead holder left behind
+- The machine's total memory, or `FACTORY_PI_SLOTS`, for the cap
 
 Provides:
 - A lease on a folder at the wanted checkout, or nothing when the caller stopped waiting
@@ -17,8 +18,7 @@ Provides:
 Invariants:
 - Every choice, eviction and shrink happens under the pool lock; folder preparation runs outside it while the lease is held
 - A dead holder's work is saved before its folder is reset or evicted
-- A slot pinned to an owner counts in the cap but is never chosen, evicted, reset or removed
-- A leased slot carries no pin; only pinning sets one, else the slot would be lost once its holder dies
+- A pinned slot counts in the cap but is never chosen, evicted, reset or removed
 - A new slot's state is written before its folder exists, so folders never pass the cap unnoticed
 - The pin is written and the lease unlocked under the pool lock, since a chooser reads states before it takes a lease
 
@@ -26,14 +26,14 @@ State:
 - Per slot a folder under `<factory home>/pi-slots/` with `slot.json`, the `lease` lock and the host's files, beside the pool's lock and queue
 
 Facts:
+- The cap is 2, 10 or 30 by memory (from 24 and 48 GiB) unless `FACTORY_PI_SLOTS` is a positive integer
+- The cap is worked out by each process from its own environment: processes with different `FACTORY_PI_SLOTS` apply different caps to the same pool, and a release under the smaller one removes slots
 - A child agent, whose parent waits for it while holding a slot, never queues and may get a slot above the cap: queueing could deadlock
 - Releasing a slot removes it when the pool is above the cap and nobody waits
 - An owner still written in an unheld, unpinned slot means its holder died without releasing
-- A slot recorded as pinned without an owner counts as free: unpinning finds a slot by its owner, so nobody could free it
 - Without a preferred folder the first free slot of the repository is taken, whether or not its Pi process is still warm
 - A failed preparation removes the slot, so the next acquirer starts from a new folder
 - A pin can take a just-freed slot ahead of waiters
-- The cap is 2, 10 or 20 by memory (from 24 and 48 GiB) unless `FACTORY_PI_SLOTS` is set
 - Freeing a slot also releases the apps its agent claimed; a failure there is only logged
 
 ## Directory

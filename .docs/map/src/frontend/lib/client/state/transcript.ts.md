@@ -10,23 +10,22 @@ Consumes:
 Provides:
 - The same transcript whether items were read whole, streamed or delivered twice
 - Tool calls merged with their results and nested calls, and items carrying their turn's checkpoint
-- The very same items array while no item in it changes, so views can memoize on it
 
 Invariants:
 - An item is replaced by its id and never appended twice
 - A result or nested call stays hidden until the call it belongs to is known, so arrival order does not matter
 - Imported history leads the items; its ids are prefixed so that events never touch it
-- Any change of an item gives a new array with a new object for that item only
-- Every item except imported history has its turn recorded: adding an item searches for its id only when a turn is recorded for it
 
 Facts:
-- A UI-only part's item is cached per part object and index: a re-read of the parts brings new part objects and so new items
+- A fold's nested `children` are passed on unmapped with the engine's `from` / `to`, while the views read `fromItemId` / `toItemId`: they drop every child fold, and the mapping test hides it by feeding children in the views' shape
+- No event removes an item: turns dropped by a rewind go only when the items are loaded anew
+- A loaded state starts without an open dialog; only a dialog event sets one
 - While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
 - UI-only parts are taken out and placed again on every change: after their tool call, else by time
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown
 - Engine notices become no transcript item, except a failed turn's error, which is added only if the turn shows no error yet
 - Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls
-- Unknown item types are dropped so a newer engine never breaks loading
+- Unknown item and event types are dropped without a warning, so a newer engine never breaks loading and a gap in the copied types stays unnoticed
 - When the engine and a tool server set the same status key, the later one wins
 
 ## Directory

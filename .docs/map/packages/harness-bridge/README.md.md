@@ -12,7 +12,7 @@ Provides:
 - The two checks a change of the external API has to pass, and the accepted exception for Pi extras
 - The file formats and merge rules of role files and place files, with their validation errors
 - The consumer's duties: re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
-- Who may start the Pi service: a consumer whose restart ends its child processes connects with `runningServiceOnly` and leaves the start to a long-lived process
+- Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process
 - When to use a side question (`btw`) instead of a message: only for output the agent need not remember
 - The list of what the Pi engine cannot do or forgets when its service restarts
 
@@ -20,6 +20,7 @@ Facts:
 - It contradicts itself on session files: one line says they are only appended to and never rewritten, while `moveSession` is described as rewriting the `cwd` in the file's header
 - It contradicts itself on `setAgent`: the setup section says an idle process keeps its old setup until it ends, the Pi engine section says `setAgent` closes an idle process at once
 - Its claim that only the `tools` entry loads the MCP SDK is wrong: the Pi engine's structured output imports the SDK's JSON Schema validator at runtime
+- Its limits do not mention that an interrupt waits without a bound for a Pi process that does not answer
 - A project's place file counts only as committed on the default branch: uncommitted edits and other branches have no effect
 - `worktree` in a role or place is only reported; harness-bridge never creates a worktree
 - `agentDirCopies` of a role file is not resolved by `runRole`: the caller reads the files and passes them as `agentDirFiles`

@@ -7,35 +7,35 @@ A thread is one agent conversation, run by the engine behind the separate genai-
 Consumes:
 - genai-host's engine routes: POST /engine/call runs one engine method, WS /engine/events streams events, plus resolve, skills and images
 - genai-host's URL, bearer token and HTTP plumbing from the shared genai-host client
-- The engine's own token and cost sums per session, which it adds up over the ended turns
 
 Provides:
 - Thread operations in the client's own shapes; transcript items and events pass through as plain JSON
 - Errors mapped by the code in the error body, never by HTTP status
 - EngineUnreached tells callers that a request had no effect and may be repeated
-- Token and cost sums over a thread's ended turns, read in one engine call
+- Token and cost sums over a thread's completed turns, added up by the engine itself
 - Transcripts with the unread output of extension records emptied, which is most of a long thread's bytes
 
 Invariants:
 - Thread ownership is never checked here: every caller must check it, also for images, whose route serves any id
 - The directory's event stream is opened before any summary is fetched, and an event outranks a fetch still in flight
 - A thread counts as waiting only while it runs and a dialog is pending
-- A turn's outcome is awaited in the engine only once the thread runs no turn: an abandoned wait stays open in genai-host until the turn ends, so polling a running turn with it piles them up
+- A turn's result is awaited only once the thread runs no turn: genai-host keeps an abandoned wait open until the turn ends, so polling a running turn piles them up
 
 State:
 - In-memory directory of thread summaries per backend process, filled lazily and kept current by the all-threads event stream
 
 Facts:
-- While the thread runs any turn, the outcome of an earlier, already ended turn is not answered either, and an unknown turn is not refused
-- Asking for the outcome gives up after 2 seconds in total; for a turn still queued on an idle thread the engine call it leaves behind stays open in genai-host
+- An event stream that genai-host closes normally ends without an exception, whatever the reason: the caller has to tell that from the end after a deletion
+- A single thread's stream connects only when iterated, the all-threads stream before it is returned
+- A turn's outcome reads as still open while the thread runs any turn, also when the asked turn ended before; for a turn queued on an idle thread the question gives up after 2 seconds
+- An unknown turn raises not found only once the thread runs none
 - Finding the latest turn reads the whole transcript
-- The all-threads stream carries only session.updated and session.deleted, so the directory's handling of dialog and turn events never runs: a listed thread shows a new dialog only after its summary was fetched alone
-- Listing every session follows pages of 50, and genai-host reads the engine's whole listing again for each page
+- The all-threads stream carries session updates, deletions and dialog starts and ends, so a listed thread turns waiting without a new fetch; it carries no turn event
+- An engine too old to sum a thread's usage raises EngineOutdated; there is no fallback
 - When the event stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost
 - Without the started directory (tests, scripts) a list asks the engine once per thread
 - List calls run in bounded numbers: hundreds at once block the event loop and time out
 - A resume cursor goes in the first socket frame: in the URL a long thread's cursor makes genai-host answer 431
-- Usage sums have no fallback: an older running engine without the operation raises EngineOutdated, a frozen thread CapabilityUnsupported
 - The transcript is read without a page limit because the engine rebuilds it whole for every page
 - A null role would start a thread without tools, extensions or gateway, so a role is always sent
 - Listing all sessions never reports a thread as waiting, because no dialogs are asked

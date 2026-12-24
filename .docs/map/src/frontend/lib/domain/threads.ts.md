@@ -15,10 +15,12 @@ Provides:
 
 Invariants:
 - A change to harness-bridge's event or item types must be repeated here by hand: those routes declare loose JSON, so no type check notices
-- The copy differs from the contract only where JSON forces it: ids are plain strings, capabilities an array
 - Nested calls are listed parent before child: the depth computation relies on that order
 
 Facts:
+- The nested `children` of a `context_folded` wire item are typed as `ThreadContextFold` (`fromItemId`, `toItemId`), but the engine sends them as its own folds (`from`, `to`): the copy is wrong there, not only incomplete
+- The copy lacks parts of the contract although the header says only JSON forces differences: the `session.deleted` event, the session summary's `thinking` and `harnessSessionId`, and the capabilities btw, handoff, modelSwitch, commands, dialogs and delete
+- harness-bridge's `contract.ts` imports nothing and compiles under the frontend's compiler options, and its branded ids are assignable to the plain strings here
 - After a `resync` frame the cursor is expired: read the items again and subscribe without a cursor
 - A `tool_notice` is shown live and never stored, so a reload loses it
 - A stored model choice on the retired Claude harness maps to Pi's `anthropic/<model>`, or to null when Pi does not list it

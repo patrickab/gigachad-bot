@@ -12,17 +12,17 @@ Consumes:
 Provides:
 - One observable state per thread, shared by all its views
 - A re-read on request, which a caller needs after a rewind because the engine announces no removed items
-- Current usage sums in `threadUsage.ts`: each ended turn is handed over once, and the sums are read again after every load but the first
+- A revision that counts loads and ended turns, on which derived reads such as usage are read again
 
 Invariants:
 - Events that arrive during a reload are held and applied after it, so none is lost or doubled
 - Each kind of read has a generation counter, and an outdated answer is dropped
-- An ended turn's usage is counted when its event arrives, not when its batch is applied, so it is never added to sums read in between
 
 State:
 - A module-level registry of threads; entries stay registered after release, with their state reset
 
 Facts:
+- An open dialog is not among the reads of a reload: a view opened or reloaded while an extension waits for an answer shows the status `waiting` without the question
 - Events are applied in one batch per display frame, so a burst of deltas renders once
 - 409 from checkpoints or pending messages means the harness lacks them and reads as none; a failed context-usage read is ignored
 - Notices show for 6 s and come only from live events, so a reload never repeats them

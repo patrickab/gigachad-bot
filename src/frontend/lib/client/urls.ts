@@ -64,6 +64,11 @@ export function latexPreviewUrl(theme: string, id: string, version: number): str
   return `${getApiBase()}/latex/templates/${encodeURIComponent(theme)}/previews/${encodePath(id)}.png${toQuery({ v: version })}`
 }
 
+/** The repo-map explorer's page on `repository`, by its name in the repo map. */
+export function repoMapExplorerUrl(repository: string): string {
+  return `${getApiBase()}/repo-map/explorer/#/${encodeURIComponent(repository)}`
+}
+
 export function sandboxAssetUrl(assetPath: string): string {
   return `${getApiBase()}/assets/${encodePath(assetPath)}`
 }
