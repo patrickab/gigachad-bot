@@ -19,7 +19,7 @@ Invariants:
 Facts:
 - Pruning skips rows another transaction holds, so several rows per resource can exist and readers must still collapse them
 - The version is empty for deletes, vacated rename sources and vault roots
-- A rename records the new key, so devices showing the resource can follow it
+- The new key of a moved resource is recorded only when the caller passes it: renames within one folder do, project renames and moves to another folder do not, so other devices cannot follow those
 
 ## Directory
 

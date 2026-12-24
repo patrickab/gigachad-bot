@@ -1106,12 +1106,12 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   ├── factory/                          Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
 │   │   │   │   ├── AgentWindow.tsx               Floating window that shows one factory agent: its overview, and on request its session transcripts
-│   │   │   │   ├── ChangelogView.tsx             ?
+│   │   │   │   ├── ChangelogView.tsx             Shows a repository's changelog: what each merge into its default branch changed, newest first.
 │   │   │   │   ├── ConfigDraft.tsx               Editor for the generated factory.yaml of a repository that does not have one yet
 │   │   │   │   ├── FactoryBoard.tsx              Board of a repository's factory tasks and waves in the columns Working, Merging and Finished
 │   │   │   │   ├── FactorySettingsDialog.tsx     Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role
 │   │   │   │   ├── FactorySurface.tsx            The factory tab of a repository: shows its task board, or one task's screen when the tab names a task
-│   │   │   │   ├── LazyFactory.ts                Loads the factory tab and the agent window only when first shown, keeping them out of the start page
+│   │   │   │   ├── LazyFactory.ts                Loads the factory tab, the changelog and the agent window only when first shown, outside the start page's bundle
 │   │   │   │   ├── NewTaskDialog.tsx             Dialog that starts a single factory task from a title, a request, images and an optional model choice
 │   │   │   │   ├── PreviewPane.tsx               Pane that starts, stops and shows a running preview of the app as a factory task changed it
 │   │   │   │   ├── ReviewStep.tsx                One code review as a timeline row with its findings, plus the row styles the factory timelines share
@@ -1580,7 +1580,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       ├── chat_cleanup.py                       Cleans up after deleted chats: their uploads, derived data and sandbox state.
 │       ├── chat_store.py                         Stores all chats and does everything to them: save, delete, move, branch, merge, list and search.
 │       ├── clock.py                              Gives the current UTC time as an ISO 8601 text.
-│       ├── completions.py                        Sends every model call of the backend through the local model gateway, streaming or not.
+│       ├── completions.py                        Sends the backend's own model calls through the local model gateway, streaming or not.
 │       ├── data_store.py                         Defines the storage contract for the app's files: what a store must offer, its errors and its key rules.
 │       ├── database_copy.py                      Copies a PostgreSQL database under a new name on the same server, for previews that work on real data.
 │       ├── db_schema.py                          Brings the PostgreSQL schema up to date by applying the numbered SQL files in `db/schema`.

@@ -21,6 +21,7 @@ Invariants:
 
 Facts:
 - `Host` and `Origin` are rewritten to the preview's own address, because its servers refuse others
+- The browser's `Origin` is never checked, for HTTP or WebSockets, and the rewrite makes any origin look trusted to the preview's backend, whose own origin check therefore does not protect it behind the gate
 - There is no read timeout: pages compile on first request and chats stream
 
 ## Directory

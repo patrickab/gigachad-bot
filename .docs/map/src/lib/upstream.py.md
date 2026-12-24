@@ -55,14 +55,15 @@ Facts:
 - [`src/lib/provider_usage.py`](provider_usage.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/web_search.py`](web_search.py.md)
+- [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×12 | ×22 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×10 | ×16 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×10 | ×24 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
-| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×9 | ×15 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/upstream.py:52-60` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
@@ -84,6 +85,16 @@ class UpstreamUnavailable(Exception)
 
 The upstream service does not answer.
 
+<a id="interface-UpstreamContractError"></a>
+
+**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×10 files · ×16 uses
+
+```python
+class UpstreamContractError(Exception)
+```
+
+The upstream service answered with a shape the adapter does not know.
+
 <a id="interface-UpstreamRequestFailed"></a>
 
 **`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×10 files · ×24 uses
@@ -93,16 +104,6 @@ class UpstreamRequestFailed(Exception)
 ```
 
 The upstream service refused the request, `status` and `message` are its own.
-
-<a id="interface-UpstreamContractError"></a>
-
-**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×9 files · ×15 uses
-
-```python
-class UpstreamContractError(Exception)
-```
-
-The upstream service answered with a shape the adapter does not know.
 
 <a id="interface-tls_context"></a>
 

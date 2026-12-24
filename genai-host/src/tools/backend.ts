@@ -59,7 +59,7 @@ export type BackendClient = ThreadRecords & {
   /** The plugins of the workspace's project with their actions, which starts their servers. */
   pluginActions(workspace: string): Promise<WorkspacePlugin[]>;
   callPlugin(call: PluginCall, signal: AbortSignal): Promise<unknown>;
-  reviewWorkspace(threadId: string, brief: string, changelog: string): Promise<{ number: number; limit: number }>;
+  reviewWorkspace(threadId: string, brief: string, afterMerge: string, changelog: string): Promise<{ number: number; limit: number }>;
   mergeWorkspaceNow(threadId: string, changelog: string): Promise<void>;
   holdWorkspaceMerge(threadId: string): Promise<void>;
 };
@@ -112,8 +112,9 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
       const { result } = (await (await send("POST", "/plugins/call", call, signal)).json()) as { result: unknown };
       return result;
     },
-    async reviewWorkspace(threadId, brief, changelog) {
-      const response = await send("POST", `/threads/${encodeURIComponent(threadId)}/workspace/review`, { brief, changelog });
+    async reviewWorkspace(threadId, brief, afterMerge, changelog) {
+      const body = { brief, afterMerge, changelog };
+      const response = await send("POST", `/threads/${encodeURIComponent(threadId)}/workspace/review`, body);
       return (await response.json()) as { number: number; limit: number };
     },
     async mergeWorkspaceNow(threadId, changelog) {

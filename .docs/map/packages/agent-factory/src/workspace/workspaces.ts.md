@@ -12,12 +12,13 @@ Provides:
 - Locked read and write of a workspace record, and lookup by id or unique prefix
 - The published view of a workspace, with its branch position, summed cost and full-run state
 - The branches a workspace can fork from and land on, and whether a landing on its target is pushed
+- Storage of the commit message, the changelog entry and the thread to ask, for the coming landing
 
 Invariants:
 - A record is written only under its lock; steps that must not meet a starting landing or review hold the lock throughout
 - A release without a landing first commits all open work onto the branch, then frees the slot
 - The branch is deleted only when the target holds every commit of it
-- The commit message cannot change while the workspace lands or after it ended
+- The commit message and changelog entry cannot change while the workspace lands or after it ended
 - A failed open unpins the slot and deletes the new branch
 
 State:

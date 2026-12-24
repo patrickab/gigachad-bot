@@ -8,6 +8,7 @@
   - No sync while the thread runs: a merge would change the folder under the running turn
   - A merge that is to follow by itself waits for the message's turn, and a note of how to hold it leads the text
   - While a merge starts or runs the send is refused (`MergeUnderway`)
+  - After a landing it takes the place of the turn that would wake the agent for its planned work or report
 - The output of every `!` run since the last send (`lib.thread_shell`) goes before the text, once
 - A text opening with `/skill:<name>` of the user's skill library gets the skill itself, before everything else: the
   transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
@@ -51,7 +52,12 @@ async def send(
     """Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn."""
     # Before anything is changed: a library that cannot be read refuses the send.
     skill_block, text = await _expanded_skill(text)
-    workspace = await thread_workspaces.workspace_for_turn(pool, thread_id)
+    # Dropped also when the send is refused below: the user may object to the planned work.
+    await thread_workspaces.drop_planned_turn(pool, thread_id)
+    try:
+        workspace = await thread_workspaces.workspace_for_turn(pool, thread_id)
+    finally:  # again: this send may have been the first to notice the landing
+        await thread_workspaces.drop_planned_turn(pool, thread_id)
     if workspace is None:
         return await _send_in_folder(pool, thread_id, text, images, mode, None, skill_block=skill_block)
     async with thread_workspaces.awaited_folder_lock(pool, workspace.id):

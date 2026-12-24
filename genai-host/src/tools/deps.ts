@@ -49,8 +49,9 @@ export type PluginStore = {
 
 /** Review and merge of the workspace the session's thread works in; a refusal rejects with `BackendError`. */
 export type WorkspaceActions = {
-  /** Start a review, whose approval leads to the merge, which `changelog` ("": none) then describes; its `number` since the user last had a say, of `limit` allowed. */
-  review(session: SessionId, brief: string, changelog: string): Promise<{ number: number; limit: number }>;
+  /** Start a review, whose approval leads to the merge, which `changelog` ("": none) then describes; its `number` since the user last had a say, of `limit` allowed.
+   * Once merged, the session is woken to go on with `afterMerge`, or to report when that is empty. */
+  review(session: SessionId, brief: string, afterMerge: string, changelog: string): Promise<{ number: number; limit: number }>;
   /** Merge without review and gates once the session's running turn ended. */
   mergeNow(session: SessionId, changelog: string): Promise<void>;
   /** Hold the merge that is to follow by itself: a scheduled one, or the one after a review under way. */

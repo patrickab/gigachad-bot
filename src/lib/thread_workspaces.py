@@ -7,7 +7,8 @@
   same workspace; only the opener's row (`is_opener`) releases it
 - Once-only across the production workers, both settled in the database, which picks one winner:
   - the end notice: setting `ended_state` from NULL wins the thread's transcript notice and the preview's `forget`;
-    a failure in either resets the claim, so a later read retries. It also drops the workspace's follow-up
+    a failure in either resets the claim, so a later read retries. It also ends the workspace's follow-up, or turns
+    it into the one that wakes the agent after the landing
   - the conflict message: adding a file to `told_conflict` under the row's lock wins telling it, fewer files tell
     nothing; a sync without conflict clears it, so a resolved conflict that recurs is told again; a send the engine
     refuses untells it
@@ -20,6 +21,9 @@
     itself (`merge_after_review`), with the gates
   - `merge_now` (the agent's tool) and `land` (a click) merge without review and gates
   - No landing starts under a running turn, for it deletes the folder the agent works in: it waits for the turn's end
+  - Work the agent planned for after the merge (`start_review`'s *after_merge*, empty when none is left) goes along. `_claim_end`
+    turns the landed merge's follow-up into a `continue` one, which wakes the agent for that work or its report.
+    It outlives the move to the fresh workspace, a message of the user takes its place (`drop_planned_turn`)
 - The agent may start `MAX_REVIEWS` reviews (`review_rounds`) before the user has a say again: a click, a held merge or a
   message after the last one counts from zero
 - A message only pauses a merge that did not start yet (`pause_merge`, step `answering`): it waits for the turn the message
@@ -105,7 +109,8 @@ REVIEW_REQUEST = (
 # review: `starting` -> `reviewing` (until it ends) -> `telling` (its result is being handed to the agent)
 # fix: `starting` (the landing) -> `landing` (until it ends) -> `asking` -> `waiting` (for the turn) -> `starting` again
 #   A scheduled merge begins in `waiting`, for the turn after which it lands
-FollowUpStep = Literal["starting", "reviewing", "telling", "landing", "asking", "waiting", "answering"]
+# continue: `landed` (opening the fresh workspace, may be repeated) -> `telling` (the agent is being woken)
+FollowUpStep = Literal["starting", "reviewing", "telling", "landing", "asking", "waiting", "answering", "landed"]
 _LOCK_PREFIX = "workspace_follow_ups."
 # Told apart from the thread's follow-up, whose lock takes the bare thread id.
 _CONTINUATION_LOCK_SUFFIX = ".continuation"
@@ -211,14 +216,17 @@ class PendingFollowUp(BaseModel):
     - `fix`: stored from the start of the merge on; `attempt` is None until a landing failed
     - `skips_gates`: its landings run no gates, the ones after a fix included
     - `is_merge_called_off`: the agent held the merge during the review, so none follows it by itself
+    - `continue`: `attempt` counts the failed tries to wake the agent
+    - `after_merge`: what the agent goes on with once the merge landed; empty: it reports to the user; None: it is not woken
     """
 
-    kind: Literal["review", "fix"]
+    kind: Literal["review", "fix", "continue"]
     attempt: int | None
     step: FollowUpStep
     turn: str | None = None
     skips_gates: bool = False
     is_merge_called_off: bool = False
+    after_merge: str | None = None
 
     @property
     def is_scheduled_merge(self) -> bool:
@@ -439,6 +447,17 @@ def awaited_folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyn
     return _awaited_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
 
 
+def continuation_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncContextManager[bool]:
+    """Keep the landed thread from being moved to another folder; never waits: False while it is being moved."""
+    return follow_up_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}")
+
+
+async def drop_context_file(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> None:
+    """Take the deleted context file of the *ended* workspace off the thread: the engine refuses a turn that names it."""
+    contexts = str(_context_file_of(ended.id).parent)
+    await asyncio.to_thread(ThreadConfigs(pool).replace_context_file, thread_id, contexts, None)
+
+
 def folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
     """The same lock for telling a conflict, which never waits: False when another holds it."""
     return follow_up_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
@@ -568,8 +587,10 @@ async def request_review(pool: ConnectionPool, thread_id: str) -> ThreadWorkspac
     return workspace
 
 
-async def start_review(pool: ConnectionPool, thread_id: str, brief: str) -> int:
+async def start_review(pool: ConnectionPool, thread_id: str, brief: str, after_merge: str = "") -> int:
     """Start the review of the thread's workspace with the agent's *brief*, its result handed to the agent; its number.
+
+    Once the merge that follows landed, the agent is woken to go on with *after_merge*, or to report when that is empty.
 
     `ReviewLimitReached` once the agent used up its reviews, `FollowUpPending` while a review or merge is under way.
     """
@@ -577,7 +598,8 @@ async def start_review(pool: ConnectionPool, thread_id: str, brief: str) -> int:
     number = await asyncio.to_thread(_review_rounds, pool, thread_id) + 1
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
-    async with _starting_follow_up(pool, thread_id, PendingFollowUp(kind="review", attempt=number, step="starting")):
+    follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge)
+    async with _starting_follow_up(pool, thread_id, follow_up):
         await factory_cli.factory_call("workspaces.review", {"id": binding.workspace_id, "brief": brief})
         await asyncio.to_thread(_store_review_rounds, pool, thread_id, number)
         await move_follow_up(pool, thread_id, "starting", "reviewing")
@@ -599,9 +621,9 @@ async def _store_wording(workspace_id: str, wording: dict[str, str]) -> None:
         log.exception("Storing the wording of workspace %s's landing failed", workspace_id)
 
 
-async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str) -> bool:
+async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str, after_merge: str | None) -> bool:
     """Land the approved workspace, with its gates, once *turn* completed; False when the merge was held."""
-    merge = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn)
+    merge = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn, after_merge=after_merge)
     return await asyncio.to_thread(_replace_told_review, pool, thread_id, merge)
 
 
@@ -628,6 +650,11 @@ async def pause_merge(pool: ConnectionPool, thread_id: str) -> bool:
     if follow_up.kind == "fix" and follow_up.step in ("starting", "landing"):
         raise MergeUnderway
     return not follow_up.is_merge_called_off
+
+
+async def drop_planned_turn(pool: ConnectionPool, thread_id: str) -> bool:
+    """The agent is not woken after the landing, e.g. as a message of the user starts that turn; whether it was to be."""
+    return await asyncio.to_thread(_delete_planned_turn, pool, thread_id)
 
 
 async def resume_merge(pool: ConnectionPool, thread_id: str, turn: str | None) -> None:
@@ -914,7 +941,7 @@ async def _return_to_repository(pool: ConnectionPool, thread_id: str, ended: Thr
 
 def _shown_follow_up(workspace: ThreadWorkspace, stored: PendingFollowUp | None) -> FollowUp | None:
     """What the UI shows of the *stored* follow-up of a workspace that neither lands nor is reviewed."""
-    if stored is None or stored.kind == "review":  # a review that ended shows its result
+    if stored is None or stored.kind != "fix":  # a review that ended shows its result, a planned turn itself
         return None
     if stored.is_scheduled_merge:
         return FollowUp(kind="merge", attempt=None)
@@ -1020,14 +1047,14 @@ def _insert_binding(pool: ConnectionPool, thread_id: str, workspace: ThreadWorks
 
 
 def _rebind(pool: ConnectionPool, thread_id: str, landed_id: str, workspace: ThreadWorkspace) -> None:
-    """Make the thread the opener of *workspace*, with nothing told or pending, in place of the landed one.
+    """Make the thread the opener of *workspace*, with nothing told, in place of the landed one; a planned turn stays pending.
 
     `WorkspaceEnded` when its row is gone: nothing would ever release a workspace no thread is bound to.
     """
     with pool.connection() as connection:
         cursor = connection.execute(
             "UPDATE thread_workspaces SET workspace_id = %s, is_opener = true, ended_state = NULL, told_conflict = NULL,"
-            " follow_up = NULL, review_rounds = 0, continuation_untold = true,"
+            " review_rounds = 0, continuation_untold = true,"
             " title = %s, repo = %s, branch = %s, target = %s"
             " WHERE thread_id = %s AND workspace_id = %s",
             (workspace.id, workspace.title, workspace.repo, workspace.branch, workspace.target, thread_id, landed_id),
@@ -1175,8 +1202,18 @@ def _delete_follow_up(pool: ConnectionPool, thread_id: str) -> None:
         connection.execute("UPDATE thread_workspaces SET follow_up = NULL WHERE thread_id = %s", (thread_id,))
 
 
+def _delete_planned_turn(pool: ConnectionPool, thread_id: str) -> bool:
+    with pool.connection() as connection:
+        cursor = connection.execute(
+            "UPDATE thread_workspaces SET follow_up = NULL WHERE thread_id = %s AND follow_up->>'kind' = 'continue'", (thread_id,)
+        )
+    return cursor.rowcount == 1
+
+
 def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> bool:
-    """Record that the thread learns its workspace ended, which has no follow-up then; whether this call was the first to.
+    """Record that the thread learns its workspace ended; whether this call was the first to.
+
+    Its follow-up ends too, but one whose agent is to be woken after the landing becomes that turn.
 
     Not for a thread that was moved to another workspace since *ended* was read.
     """
@@ -1186,8 +1223,19 @@ def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> 
             " WHERE thread_id = %s AND workspace_id = %s AND ended_state IS NULL",
             (ended.state, thread_id, ended.id),
         )
+        if ended.state == "landed":
+            planned_turn = PendingFollowUp(kind="continue", attempt=None, step="landed").model_dump(
+                mode="json", exclude={"after_merge"}
+            )
+            connection.execute(
+                "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE workspace_id = %s"
+                " AND follow_up->>'kind' = 'fix' AND follow_up->>'after_merge' IS NOT NULL",
+                (Jsonb(planned_turn), ended.id),
+            )
         connection.execute(
-            "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL", (ended.id,)
+            "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL"
+            " AND (%s OR follow_up->>'kind' <> 'continue')",
+            (ended.id, ended.state != "landed"),
         )
     return cursor.rowcount == 1
 

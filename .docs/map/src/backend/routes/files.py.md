@@ -13,7 +13,8 @@ Invariants:
 - A filename that would leave the chat's upload prefix answers 400.
 
 Facts:
-- Deleting an upload also deletes its library PDF copy, extraction and annotations, unless something else still uses them.
+- Deleting an upload deletes its markdown sidecar too, and its library PDF copy and annotations unless something else still uses them; the library's MinerU extraction stays, although the handler's docstring names it.
+- The parse route runs MinerU within the request, not through the background extraction queue, so it can run beside a queued extraction.
 - The `/api/files` prefix is shared with the file-change WebSocket, which concerns mounted host files instead.
 
 ## Directory

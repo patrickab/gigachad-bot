@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - The stage change that follows a review or a merge, for the runner to record
 - The landed commit's message and the git ref that keeps the wave's individual task commits
+- The changelog entry of a wave without a plan; a plan's waves are entered when the plan lands
 - The failing tests and the path of the full output of a failed suite, for whoever rules on it
 
 Invariants:

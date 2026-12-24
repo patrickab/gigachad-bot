@@ -45,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:35-38` |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:44-58` |
+| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:36-39` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:45-64` |
 
 <a id="interface-MERGE_FOLLOWS"></a>
 
-**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:35-38` · constant · ×0 files · ×0 uses
+**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:36-39` · constant · ×0 files · ×0 uses
 
 ```python
 MERGE_FOLLOWS
@@ -58,7 +58,7 @@ MERGE_FOLLOWS
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/thread_sends.py:44-58` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/thread_sends.py:45-64` · function · ×0 files · ×0 uses
 
 ```python
 async def send(

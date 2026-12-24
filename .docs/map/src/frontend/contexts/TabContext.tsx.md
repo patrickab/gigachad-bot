@@ -2,7 +2,7 @@
 
 Defines what a workspace tab is and can show, and hands the current tab to the components inside it.
 
-A tab always holds a chat and can hold one item over it, such as a canvas, document, agent thread or factory board. Every surface reads its tab here, and code that opens something builds the item with the helpers of this file. The app's chrome (sidebar, top bar) gets the tab in front through a context of its own.
+A tab always holds a chat and can hold one item over it, such as a canvas, document, agent thread, factory board or plugin page. Every surface reads its tab here, and code that opens something builds the item with the helpers of this file. The app's chrome (sidebar, pickers) gets the tab in front through a context of its own.
 
 Consumes:
 - Tab values and actions supplied by the tab manager
@@ -19,7 +19,7 @@ Invariants:
 - Tabs stay mounted in the background, so key listeners must check that their tab is active
 
 Facts:
-- The meaning of an item's `path` depends on its kind: a `plugin` item keeps its plugin's name in `projectSlug`, a `factory` item holds `<repo>` or `<repo>/<task id>`
+- The meaning of an item's `path` depends on its kind: a `plugin` item holds its plugin's name and the project in `projectSlug`, a `factory` item `<repo>` or `<repo>/<task id>`, a `diff` or `changelog` item a mounted directory
 - A hidden item is still held: the chat merely covers it
 - An agent item with a session id instead of a thread is a legacy form that its surface imports and rewrites
 - A renamed workbench file keeps its original path as `sessionKey`, so its editor session goes on

@@ -44,7 +44,9 @@ export const workspaceTools: ToolFactory = (deps) => {
       "Have this session's finished work reviewed by an independent reviewer and then merged into its target branch; a merge " +
       "may deploy. Commit first. The review's result " +
       "arrives by itself: end your turn, do not poll. Changes requested: fix the valid findings and call this again, up to the " +
-      "limit of reviews. Approved: the merge runs the gates and follows by itself after your next turn.",
+      "limit of reviews. Approved: the merge runs the gates and follows by itself after your next turn. " +
+      "A task the user wants merged in several steps is one request for all of its merges: call this after each step and name " +
+      "the rest in `after_merge`. Once a step landed you are woken in a fresh worktree to go on with it, after the last one to report to the user.",
     inputSchema: {
       type: "object",
       properties: {
@@ -54,16 +56,24 @@ export const workspaceTools: ToolFactory = (deps) => {
             "For a reviewer who has not seen this conversation: what the user wanted and which choices were deliberate. " +
             "After a review also what you fixed, and which findings you reject and why.",
         },
+        after_merge: {
+          type: "string",
+          description:
+            "The work the user already asked for that is left once this merged, as a plan for yourself: the next steps and whether " +
+            "each is to be merged too. You are woken with it after the merge. Empty when the user asked for nothing more: you are then woken to summarize the session. " +
+            "Pass it again with every further review of the same step.",
+        },
         changelog: CHANGELOG_INPUT,
       },
-      required: ["brief", "changelog"],
+      required: ["brief", "after_merge", "changelog"],
       additionalProperties: false,
     },
     call: async (input, { session }: { session: SessionId }) => {
       const brief = typeof input.brief === "string" ? input.brief.trim() : "";
       if (!brief) return { text: "Pass a non-empty `brief`.", isError: true };
+      const afterMerge = typeof input.after_merge === "string" ? input.after_merge.trim() : "";
       return answered(async () => {
-        const { number, limit } = await deps.workspaces.review(session, brief, changelogOf(input));
+        const { number, limit } = await deps.workspaces.review(session, brief, afterMerge, changelogOf(input));
         return `Review ${number} of ${limit} started. Its result arrives by itself: end your turn now.`;
       });
     },

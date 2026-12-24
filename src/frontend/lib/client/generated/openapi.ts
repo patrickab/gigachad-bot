@@ -6443,6 +6443,11 @@ export interface components {
             changelog: string;
             /** Brief */
             brief: string;
+            /**
+             * Aftermerge
+             * @default
+             */
+            afterMerge: string;
         };
         /**
          * WorkspaceTargets

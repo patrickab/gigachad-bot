@@ -204,6 +204,7 @@ class WorkspaceMergeBody(ContractModel):
 
 class WorkspaceReviewBody(WorkspaceMergeBody):
     brief: str = Field(min_length=1)
+    after_merge: str = ""
 
 
 class StartedReview(ContractModel):
@@ -217,7 +218,7 @@ class StartedReview(ContractModel):
 async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> StartedReview:
     """Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`)."""
     with http_errors(*WORKSPACE_REFUSALS):
-        number = await thread_workspaces.start_review(get_postgres_pool(), thread_id, body.brief)
+        number = await thread_workspaces.start_review(get_postgres_pool(), thread_id, body.brief, body.after_merge)
         await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog)
     return StartedReview(number=number, limit=thread_workspaces.MAX_REVIEWS)
 

@@ -5,8 +5,9 @@ Lands a workspace's work on its target branch: checks, commit message, merge, pu
 A workspace is a worktree an agent outside the factory works in; this is how its work reaches the target branch. The request marks the workspace as landing and starts a background job, which can be resumed after a crash. The job lets the repository's checks repair the worktree, gets a commit message, merges as a factory task does, and for the default branch pushes and starts the after-land hook. A refused landing returns the workspace to its open state with the reason and the way out.
 
 Consumes:
-- The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `hooks.after_land`
-- The commit message stored in the record; without one the committer agent writes it from the diff in a slot of its own
+- The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `changelog`, `hooks.after_land`
+- The commit message stored in the record; without one the thread that did the work is asked outside its conversation, else the committer agent writes it from the diff in a slot of its own
+- The changelog entry stored in the record by the workspace's agent
 
 Provides:
 - `lastLand` in the record: the landed commit, or a refusal with reason (empty, conflict, gates, moved, failed) and a hint for the caller
@@ -25,6 +26,8 @@ Facts:
 - The first run of `gates` exists for its repairs: its failure is only logged, the merge's own gates decide
 - A landing that skips gates also skips the merge queue, but keeps the conflict and marker checks, the push and the hook; the choice is stored for a resume
 - Push and after-land hook run only when the target is the default branch, and their failure never undoes the landing
+- A thread idle for over 30 minutes is not asked for the message: its whole context would be paid in full, the committer reads only the diff
+- With `changelog: true` a missing entry has the message written anew even when one was agreed; the agreed message still wins
 - Stale map notes never refuse a workspace landing, because outside agents have no map tools
 - An unexpected error keeps the recorded conflict, since the markers were not necessarily checked
 

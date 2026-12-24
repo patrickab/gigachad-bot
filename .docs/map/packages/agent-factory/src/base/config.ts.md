@@ -10,7 +10,7 @@ Consumes:
 - repo-map's rule for which paths are rendered map files
 
 Provides:
-- A checked configuration with defaults: a missing or empty file means no hooks and no gates, with push, map rendering and gates at the task merge on
+- A checked configuration with defaults: a missing or empty file means no hooks and no gates, with push, map rendering and gates at the task merge on and the committed changelog off
 - The verdict which changed paths are protected
 - Running of the `after_create` hooks in a new worktree, stopping at the first failure or timeout
 

@@ -29,7 +29,8 @@ Facts:
 - A failed run is recorded too, so repeating its tool call returns the failure instead of trying again
 - A run that could not be stored has no record, so repeating it runs again
 - A cancelled caller does not stop the sandbox run: it finishes and is released in the background
-- A failed run leaves the active snapshot as it was
+- A run whose runner raised (timeout, container error, bad manifest) leaves the active snapshot as it was; a run the runner returned with status `failed` carries a manifest, so its workspace becomes the active one
+- The active snapshot is read before the runner is called, so two processes running one scope both start from the same snapshot and the last to finish wins
 - The result lists at most 20 outputs, and inline text is cut at 8000 characters while the stored asset is whole
 - A plot.json in the workspace is attached as a chart to every run that has one
 

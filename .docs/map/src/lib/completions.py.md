@@ -1,6 +1,6 @@
 # `src/lib/completions.py`
 
-Sends every model call of the backend through the local model gateway, streaming or not.
+Sends the backend's own model calls through the local model gateway, streaming or not.
 
 The gateway is the OpenAI-compatible interface of genai-host, a separate service. This module turns a stored model choice into the gateway's id, makes the call, and prepares messages and images for it.
 
@@ -15,13 +15,13 @@ Provides:
 - Images shrunk to a token budget as JPEG data URIs
 
 Invariants:
-- Every backend model call takes this path
 - A model the gateway lacks and a gateway that does not answer raise distinct errors, the first naming the stored selector
 
 State:
 - One cached SDK client, replaced when the gateway's URL or token changes
 
 Facts:
+- Two model users bypass this module although its docstring calls it the one path: deep research (GPT-Researcher calls the gateway itself, and Ollama for embeddings) and the Pi inside a sandbox container
 - The OpenAI package is imported on the first call because loading it takes about half a second
 - Text stream consumers must tell text from the final usage dict by type
 - Errors are translated when the call starts; one raised while a stream is read reaches the caller untranslated

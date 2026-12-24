@@ -9,12 +9,14 @@ Consumes:
 
 Provides:
 - Starting a review whose approval leads to the merge, and a direct merge without review and gates
+- The agent's changelog entry of its work, handed over with either call
 
 Invariants:
 - Both tool descriptions open with the rule to act only on the user's explicit request, since a merge may deploy
 
 Facts:
 - That rule is only text for the model: the code does not check that the user asked
+- The input schema requires a changelog entry, but a call without one still goes through
 - The merge waits for the end of the turn because it deletes the folder the agent works in
 - A refusal by the backend becomes the tool's error result; other errors are thrown
 
@@ -35,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workspaceTools`](#interface-workspaceTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/workspace.ts:39-99` |
+| [`workspaceTools`](#interface-workspaceTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/workspace.ts:39-109` |
 
 <a id="interface-workspaceTools"></a>
 
-**`workspaceTools`** · `genai-host/src/tools/workspace.ts:39-99` · constant · ×1 files · ×1 uses
+**`workspaceTools`** · `genai-host/src/tools/workspace.ts:39-109` · constant · ×1 files · ×1 uses
 
 ```ts
 export const workspaceTools: ToolFactory

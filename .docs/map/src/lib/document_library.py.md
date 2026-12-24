@@ -16,7 +16,7 @@ Invariants:
 - Must not import routes: both the files and the documents routes import it
 
 Facts:
-- The Documents folder on disk is only a mirror the app never reads back; the stored copy in Postgres is the source
+- The stored copy in Postgres is the source and the Documents folder on disk a mirror; the file's docstring says the app never reads the mirror back, but missing MinerU images are restored from it and PDF chats read the extracted text there
 - None means a live reference to an external file without a database copy, not an error
 
 ## Directory

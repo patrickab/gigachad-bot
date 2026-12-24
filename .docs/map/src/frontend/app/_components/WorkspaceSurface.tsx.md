@@ -9,6 +9,7 @@ Consumes:
 - The chat, already rendered, from the tab's content
 - The platform's features, which say whether LaTeX and notebooks can be hosted
 - The user's host access, which decides between a Pi chat and the PDF's local assistant
+- The table of item kinds, for the input that marks a tab as worked in
 
 Provides:
 - Named places in the top bar into which the views render their own controls
@@ -26,6 +27,7 @@ State:
 Facts:
 - When the bar's controls cover the chat column it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
 - A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
+- A notebook is a document item yet opens in the notebook workbench, without the prepare step LaTeX and Markdown items go through
 - A canvas screenshot opens the canvas chat and lands in its draft; the scratch canvas has no chat
 - The chat and the harness choice share one model dropdown, so switching the harness inside it keeps it open
 

@@ -2,7 +2,7 @@
 
 Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file.
 
-One table keeps the per-kind rules that the tab manager, tab strip and pickers would otherwise branch on: canvas, document, workbench file, agent session, factory board, plugin and so on.
+One table keeps the per-kind rules that the tab manager, tab strip and pickers would otherwise branch on: canvas, document, workbench file, agent session, factory board, changelog, plugin and so on.
 
 Consumes:
 - The workspace item kinds defined with the tab context
