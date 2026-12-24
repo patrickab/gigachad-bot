@@ -33,6 +33,8 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/base/release-users.ts`](../base/release-users.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
@@ -50,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:27-94` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:37-107` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:27-94` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:37-107` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

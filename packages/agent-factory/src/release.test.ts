@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -155,6 +156,41 @@ test("a promotion removes a release older than previous once it is 30 days old, 
   await publish(repo, fourth);
   expect(existsSync(join(releases(), first))).toBe(false);
   expect(existsSync(join(releases(), second))).toBe(true);
+});
+
+/** A living process that marked `release` as the plugin does; its command line, like a Pi session's, does not name it. */
+async function startReleaseUser(release: string) {
+  const script = `import { markReleaseUse } from ${JSON.stringify(join(import.meta.dirname, "base", "release-users.ts"))};
+await markReleaseUse(process.env.TEST_RELEASE);
+console.log("marked");
+process.stdin.resume();`;
+  const user = spawn("bun", ["-e", script], { env: { ...process.env, TEST_RELEASE: release }, stdio: ["pipe", "pipe", "inherit"] });
+  const [firstOutput] = await Promise.race([once(user.stdout, "data"), once(user, "exit")]);
+  expect(String(firstOutput)).toBe("marked\n");
+  return user;
+}
+
+test("a promotion keeps an old release while a living process marked it, and the next one removes it with its marks", async () => {
+  const first = initialCommit();
+  await publish(repo, first);
+  const release = join(releases(), first);
+  const marks = join(releases(), "users", first);
+  const user = await startReleaseUser(release);
+  try {
+    await publish(repo, commit({ "app.txt": "second\n" }));
+    const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+    utimesSync(release, old, old);
+    await publish(repo, commit({ "app.txt": "third\n" }));
+    expect(existsSync(release)).toBe(true);
+    expect(existsSync(join(marks, String(user.pid)))).toBe(true);
+  } finally {
+    const ended = once(user, "exit");
+    user.kill("SIGKILL");
+    await ended;
+  }
+  await publish(repo, commit({ "app.txt": "fourth\n" }));
+  expect(existsSync(release)).toBe(false);
+  expect(existsSync(marks)).toBe(false);
 });
 
 test("status names the current release and the commits waiting for a promotion", async () => {

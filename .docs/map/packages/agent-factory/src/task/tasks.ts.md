@@ -92,7 +92,7 @@ Facts:
 | [`ContractStamp`](#interface-ContractStamp) | type | ×2 | ×5 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:53` |
 | [`lockTask`](#interface-lockTask) | function | ×2 | ×3 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:155-157` |
 | [`taskLockPath`](#interface-taskLockPath) | function | ×2 | ×5 |  | `packages/agent-factory/src/task/tasks.ts:91-93` |
-| [`taskLogPath`](#interface-taskLogPath) | function | ×2 | ×3 | Where the detached runner of a task writes its stdout and stderr. | `packages/agent-factory/src/task/tasks.ts:87-89` |
+| [`taskLogPath`](#interface-taskLogPath) | function | ×2 | ×4 | Where the detached runner of a task writes its stdout and stderr. | `packages/agent-factory/src/task/tasks.ts:87-89` |
 | [`tasksDir`](#interface-tasksDir) | function | ×2 | ×3 |  | `packages/agent-factory/src/task/tasks.ts:78-80` |
 | [`isTaskTag`](#interface-isTaskTag) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:59-61` |
 | [`removeTask`](#interface-removeTask) | function | ×1 | ×2 | Removes the record, its runner log and its lock. The branch and session file stay. | `packages/agent-factory/src/task/tasks.ts:148-152` |
@@ -195,7 +195,7 @@ export function taskLockPath(id: string): string
 
 <a id="interface-taskLogPath"></a>
 
-**`taskLogPath`** · `packages/agent-factory/src/task/tasks.ts:87-89` · function · ×2 files · ×3 uses
+**`taskLogPath`** · `packages/agent-factory/src/task/tasks.ts:87-89` · function · ×2 files · ×4 uses
 
 ```ts
 export function taskLogPath(id: string): string

@@ -271,17 +271,17 @@ Facts:
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`Json`](../domain/threads.ts.md#interface-Json) | re-export | ×5 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×5 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`OutgoingImage`](../domain/threads.ts.md#interface-OutgoingImage) | re-export | ×5 | ×9 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`PiRepository`](api/pi.ts.md#interface-PiRepository) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | re-export | ×5 | ×11 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×5 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | re-export | ×4 | ×6 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
-| [`OutgoingImage`](../domain/threads.ts.md#interface-OutgoingImage) | re-export | ×4 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`attachReference`](api/references.ts.md#interface-attachReference) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 | [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`configureClient`](setup.ts.md#interface-configureClient) | re-export | ×4 | ×4 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`factoryRead`](state/factoryReads.ts.md#interface-factoryRead) | re-export | ×4 | ×4 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | re-export | ×4 | ×7 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`sendToThread`](api/threads.ts.md#interface-sendToThread) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`sendToThread`](api/threads.ts.md#interface-sendToThread) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`writeDocument`](api/documents.ts.md#interface-writeDocument) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`CheckpointId`](../domain/threads.ts.md#interface-CheckpointId) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
@@ -417,7 +417,7 @@ Facts:
 | [`deleteProject`](api/projects.ts.md#interface-deleteProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteProjectCard`](api/projects.ts.md#interface-deleteProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deletePrompt`](api/models.ts.md#interface-deletePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
-| [`deleteThread`](api/threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`deleteThread`](api/threads.ts.md#interface-deleteThread) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteWorktreeBranch`](api/git.ts.md#interface-deleteWorktreeBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deviceHeaders`](http/deviceId.ts.md#interface-deviceHeaders) | re-export | ×1 | ×1 | from src/frontend/lib/client/http/deviceId.ts | `src/frontend/lib/client/index.ts:8` |
 | [`editTopics`](api/memory.ts.md#interface-editTopics) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
@@ -658,6 +658,12 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ModelRef)
 
+<a id="interface-OutgoingImage"></a>
+
+**`OutgoingImage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×5 files · ×9 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-OutgoingImage)
+
 <a id="interface-PiRepository"></a>
 
 **`PiRepository`** · `src/frontend/lib/client/index.ts:11` · re-export · ×5 files · ×16 uses
@@ -681,12 +687,6 @@ Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#
 **`ConnectionState`** · `src/frontend/lib/client/index.ts:15` · re-export · ×4 files · ×6 uses
 
 Defined in [`src/frontend/lib/client/streams/connection.ts`](streams/connection.ts.md#interface-ConnectionState)
-
-<a id="interface-OutgoingImage"></a>
-
-**`OutgoingImage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×4 files · ×6 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-OutgoingImage)
 
 <a id="interface-attachReference"></a>
 
@@ -720,7 +720,7 @@ Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interfac
 
 <a id="interface-sendToThread"></a>
 
-**`sendToThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×4 uses
+**`sendToThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×5 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-sendToThread)
 
@@ -1536,7 +1536,7 @@ Defined in [`src/frontend/lib/client/api/models.ts`](api/models.ts.md#interface-
 
 <a id="interface-deleteThread"></a>
 
-**`deleteThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+**`deleteThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-deleteThread)
 

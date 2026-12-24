@@ -4,20 +4,23 @@
  * - Sequential: one call at a time. Every failure is an `isError` result without details
  * - It offers the actions the caller's role declares (`toolRole`; the child lists them)
  * - A call passes the session's id as `origin`: `tasks.start` and `waves.start` record it, notifications go there
- * - Every call runs in a child, `bun <checkout>/src/cli.ts <action> - --tool`: a session (and genai-host) keeps the modules
- *   it loaded, the child loads the checkout as it is on disk, so an updated factory needs no reload
+ * - Every call runs in a child, `bun <root>/src/cli.ts <action> - --tool` (`runCliChild` in `base/release-call.ts`), from
+ *   the factory root this module was loaded from: a session stays on its release, only a starting action goes on into
+ *   the release its start runs on (`startInRelease`). In a checkout the child loads the code as it is on disk
  * - `factoryCall`: the plugin's own action calls through the same spawn (`--call`: no role check, no view), so no
  *   module under `src/pi/` runs an action in process
  */
 import type { ExtensionAPI, ToolExposure } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { agentError, factoryToolError } from "../views/agent-view.ts";
+import { factoryToolError } from "../views/agent-view.ts";
 import type { FactoryCard } from "../base/card.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import type { ToolRole } from "../agents/agent-roles.ts";
 import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
 import type { ActionName, ActionResult } from "../core.ts";
-import { FactoryError, type FactoryErrorCode, type FactoryErrorDetail } from "../base/util.ts";
+import { callCli, CLI_ENTRY, runCliChild } from "../base/release-call.ts";
+import { ownFactoryRoot } from "../base/settings.ts";
+import { FactoryError } from "../base/util.ts";
 import { agentChildEnv, agentValue } from "./agent-values.ts";
 import { onPath } from "../base/spawn.ts";
 import type { ScoutTracker } from "./scout-tool.ts";
@@ -29,84 +32,46 @@ export const toolError = (text: string) => ({ ...toolText(text), isError: true }
 
 export const FACTORY_TOOL_NAME = "factory";
 
-const CLI_PATH = join(import.meta.dirname, "..", "cli.ts");
 const STDERR_TAIL_CHARS = 500;
 
-/** A failed child call; its message is already the agent's line. */
+/** A failed call the child answered; its message is already the agent's line. */
 class ToolCallFailure extends Error {}
 
 /** The agent's line for a failure of a factory tool call. */
 export const toolFailureLine = (error: unknown) => (error instanceof ToolCallFailure ? error.message : factoryToolError(error));
 
-const childFailure = (message: string) => new ToolCallFailure(agentError({ code: "failed", message }));
-
 export type FactoryToolCall = { params: Record<string, unknown>; role: ToolRole; cwd: string; origin: string; signal?: AbortSignal };
 
-type CliChild = { cwd: string; env: Record<string, string | undefined>; signal?: AbortSignal };
-
-/**
- * Runs `bun <checkout>/src/cli.ts <action> - <mode>` with `params` on stdin and answers the JSON object it prints;
- * `failure` builds the error of a child that could not run or printed none. An abort sends SIGINT.
- */
-async function runCliChild(action: string, mode: "--tool" | "--call" | "--view", params: Record<string, unknown>, child: CliChild, failure: (message: string) => Error): Promise<object> {
-  const bun = onPath("bun");
-  if (bun === null) throw failure("bun is not on PATH: the factory tool runs its calls with it");
-  const cliProcess = Bun.spawn([bun, CLI_PATH, action, "-", mode], { cwd: child.cwd, env: child.env, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
-  const interrupt = () => cliProcess.kill("SIGINT");
-  if (child.signal?.aborted) interrupt();
-  child.signal?.addEventListener("abort", interrupt, { once: true });
-  try {
-    cliProcess.stdin.write(JSON.stringify(params));
-    await cliProcess.stdin.end();
-    const [stdout, stderr, exitCode] = await Promise.all([new Response(cliProcess.stdout).text(), new Response(cliProcess.stderr).text(), cliProcess.exited]);
-    let answer: unknown;
-    try {
-      answer = JSON.parse(stdout);
-    } catch {
-      throw failure(`the factory CLI exited ${exitCode} without an answer: ${stderr.trim().slice(-STDERR_TAIL_CHARS)}`);
-    }
-    if (typeof answer !== "object" || answer === null) throw failure(`the factory CLI exited ${exitCode} with a non-object answer`);
-    return answer;
-  } finally {
-    child.signal?.removeEventListener("abort", interrupt);
-  }
-}
-
-/** Runs one factory tool call (`{action, ...}`) in the checkout's CLI; throws a `ToolCallFailure`. */
+/** Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot run a `FactoryError`. */
 export async function callFactoryToolChild(call: FactoryToolCall): Promise<{ text: string; result: unknown; card: FactoryCard }> {
   const { action, ...params } = call.params;
   const env = { ...agentChildEnv(), PI_SESSION_ID: call.origin, [AGENT_ROLE_ENV]: call.role };
-  const answer = (await runCliChild(String(action), "--tool", params, { cwd: call.cwd, env, signal: call.signal }, childFailure)) as { text: string; result: unknown; card: FactoryCard } | { error: string };
+  const answer = (await runCliChild(ownFactoryRoot, String(action), "--tool", params, { cwd: call.cwd, env, signal: call.signal })) as { text: string; result: unknown; card: FactoryCard } | { error: string };
   if ("error" in answer) throw new ToolCallFailure(answer.error);
   return answer;
 }
 
-/** The card and the agent's text of `action`'s `result`, rendered by the checkout's CLI (`--view`); throws a `ToolCallFailure`. */
+/** The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as `callFactoryToolChild`. */
 export async function factoryView(action: string, params: unknown, result: unknown, cwd: string): Promise<{ card: FactoryCard; text: string }> {
-  const answer = (await runCliChild(action, "--view", { params, result }, { cwd, env: agentChildEnv() }, childFailure)) as { card: FactoryCard; text: string } | { error: string };
+  const answer = (await runCliChild(ownFactoryRoot, action, "--view", { params, result }, { cwd, env: agentChildEnv() })) as { card: FactoryCard; text: string } | { error: string };
   if ("error" in answer) throw new ToolCallFailure(answer.error);
   return answer;
 }
 
-/** Runs the checkout's CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs. */
+/** Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs. */
 export function cliJsonSync<Answer extends object>(args: string[], env: Record<string, string | undefined>): Answer {
   const bun = onPath("bun");
   if (bun === null) throw new FactoryError("failed", "bun is not on PATH: the factory tool reads its actions with it");
-  const { stdout, stderr, exitCode } = Bun.spawnSync([bun, CLI_PATH, ...args], { env });
+  const { stdout, stderr, exitCode } = Bun.spawnSync([bun, join(ownFactoryRoot, CLI_ENTRY), ...args], { env });
   if (exitCode !== 0) throw new FactoryError("failed", `the factory CLI exited ${exitCode}: ${stderr.toString().trim().slice(-STDERR_TAIL_CHARS)}`);
   return JSON.parse(stdout.toString());
 }
 
-type CallAnswer = { result: unknown } | { error: { code: FactoryErrorCode; message: string; detail?: FactoryErrorDetail } };
-
-/** Runs one core action in the checkout's CLI (`--call`); throws the core's `FactoryError`. */
+/** Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. */
 export async function factoryCall<N extends ActionName>(action: N, params: Record<string, unknown>, options: { cwd: string; origin?: string; signal?: AbortSignal }): Promise<ActionResult<N>> {
   // Without an origin the child must not inherit this session's id as one.
   const env = { ...agentChildEnv(), PI_SESSION_ID: options.origin };
-  const failure = (message: string) => new FactoryError("failed", message);
-  const answer = (await runCliChild(action, "--call", params, { cwd: options.cwd, env, signal: options.signal }, failure)) as CallAnswer;
-  if ("error" in answer) throw new FactoryError(answer.error.code, answer.error.message, answer.error.detail);
-  return answer.result as ActionResult<N>;
+  return callCli<ActionResult<N>>(ownFactoryRoot, action, params, { cwd: options.cwd, env, signal: options.signal });
 }
 
 /** Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a `factory-task` entry. */

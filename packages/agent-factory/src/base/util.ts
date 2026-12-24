@@ -1,6 +1,6 @@
 /**
  * Small helpers every factory module shares: the error clients see, error text, record check, the end of a command's
- * output, usage sums, units and text forms (cents, durations, titles), the id lookup (`byId`), absolute paths
+ * output or the line of it that states the error (`errorLine`), usage sums, units and text forms (cents, durations, titles), the id lookup (`byId`), absolute paths
  * scrubbed from text (`withoutPaths`), reading the factory's own files, and `checked`, the one formatter of a schema
  * check's errors; the file helpers are memory-store's. Imports only `node:`, memory-store and pi-schema, so every
  * module may import it.
@@ -61,6 +61,17 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 /** The trimmed end of a command's output, `"killed"` when it printed nothing. */
 export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string {
   return output.trim().slice(-chars) || "killed";
+}
+
+/** How a crash of Bun states its error: `error: …`, `TypeError: …`, `ENOENT: …`; never a source or stack line. */
+const ERROR_STATEMENT = /^(?:error|\w*Error|E[A-Z0-9]+)(?::|$)/;
+const ERROR_LINE_MAX_CHARS = 300;
+
+/** The line of a failed command's output that states its error (of several the first: a cause follows its error), else its last line; "" without output. */
+export function errorLine(output: string): string {
+  const lines = output.trim().split("\n").map((line) => line.trimEnd());
+  const line = lines.find((candidate) => ERROR_STATEMENT.test(candidate)) ?? lines.at(-1) ?? "";
+  return line.trim().slice(0, ERROR_LINE_MAX_CHARS);
 }
 
 /** A cost in dollars as whole cents, the unit of `FactoryCard.cost`; undefined while unknown. */

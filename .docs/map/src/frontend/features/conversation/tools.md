@@ -62,7 +62,7 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | [`ToolCall`](tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
 | [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
-| [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:5` |
+| [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:140-271` |
 | [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | Plain tool output text, red when the tool failed. | `src/frontend/features/conversation/tools/DiffView.tsx:81-87` |
@@ -109,7 +109,7 @@ export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallbac
 
 `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one.
 
-**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×3 uses
+**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ImageContent

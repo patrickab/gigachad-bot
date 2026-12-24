@@ -69,8 +69,8 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`factoryToolError`](views/agent-view.ts.md#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:52-55` |
 | [`lineNotice`](views/cards.ts.md#interface-lineNotice) | function | ×4 | ×9 | `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. | `packages/agent-factory/src/views/cards.ts:967-971` |
 | [`TreeInput`](views/view-rows.ts.md#interface-TreeInput) | type | ×3 | ×5 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:497-509` |
-| [`agentError`](views/agent-view.ts.md#interface-agentError) | function | ×3 | ×3 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:47-49` |
 | [`decision`](views/cards.ts.md#interface-decision) | function | ×3 | ×13 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:814-817` |
+| [`agentError`](views/agent-view.ts.md#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:47-49` |
 | [`fenced`](views/cards.ts.md#interface-fenced) | function | ×2 | ×3 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:59-62` |
 | [`planStageText`](views/plan-answer.ts.md#interface-planStageText) | function | ×2 | ×3 | The plan's stage in one line, alike in `plans.get`, `plans.report` and `run/report.md`. | `packages/agent-factory/src/views/plan-answer.ts:27-31` |
 | [`present`](views/cards.ts.md#interface-present) | function | ×2 | ×2 | The card `build` makes (the first of several: the others are its subjects, `tasks.wait`'s) and the agent's text of… | `packages/agent-factory/src/views/cards.ts:891-900` |
@@ -167,14 +167,6 @@ left out of `waves`; `unknown`: those of them whose record could not be read or 
 by plan store, every store of `waves`, `ended` and `plans` has its identity; `others`: the agents outside the waves and plans (`sessionAgents`);
 `workspaces`: the open workspaces of the listing; `window`: which agents the table's rows are; `at`: ISO, when it was read.
 
-**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:47-49` · function · ×3 files · ×3 uses
-
-```ts
-export function agentError(error: { code: string; message: string; detail?: { force?: boolean } }): string
-```
-
-An error as one line: `code: message · next: the way out`.
-
 **`decision`** · `packages/agent-factory/src/views/cards.ts:814-817` · function · ×3 files · ×13 uses
 
 ```ts
@@ -182,6 +174,14 @@ export function decision(subject: FactoryCard, title: string, text?: string, row
 ```
 
 A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given) instead of the subject's.
+
+**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:47-49` · function · ×2 files · ×2 uses
+
+```ts
+export function agentError(error: { code: string; message: string; detail?: { force?: boolean } }): string
+```
+
+An error as one line: `code: message · next: the way out`.
 
 **`fenced`** · `packages/agent-factory/src/views/cards.ts:59-62` · function · ×2 files · ×3 uses
 

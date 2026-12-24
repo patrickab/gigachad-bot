@@ -179,18 +179,18 @@ export async function pokeWaveOf(record: TaskRecord, env?: RunnerEnv): Promise<v
 
 /**
  * `tasks.retry` but the poke of its wave: the checks (blocked, cancelled or interrupted, continuable),
- * `/factory retry` to its session, and for an interrupted task the wait until its runner started. Throws the refusal
- * as a `FactoryError`. `waves.retry` retries its interrupted tasks through it and pokes the wave once.
+ * `/factory retry` to its session and the wait until its runner started. Throws the refusal, or that the runner did not
+ * start, as a `FactoryError`. `waves.retry` retries its interrupted tasks through it and pokes the wave once.
  */
 export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv): Promise<void> {
   // An interrupted task is set right by the session's start (`resumeTask`) before the retry runs; one without a state
   // never started: it gets its start command again.
-  const sent = await withTaskLock(record, (view) => requireAction(record, view, "tasks.retry"), async (view) => {
-    const statesBefore = (await readFactoryStates(record.sessionDir, record.sessionId)).count;
+  const statesBefore = await withTaskLock(record, (view) => requireAction(record, view, "tasks.retry"), async (view) => {
+    const { count } = await readFactoryStates(record.sessionDir, record.sessionId);
     await sendToRestingTask(record, view.state === null ? record.start : "/factory retry", env);
-    return { interrupted: view.interrupted, statesBefore };
+    return count;
   });
-  if (sent.interrupted) await requireRunnerStarted(record, sent.statesBefore);
+  await requireRunnerStarted(record, statesBefore);
 }
 
 /** Who sent a task a message: the orchestrator through its `factory` tool, the supervisor through any other call. */
@@ -249,11 +249,10 @@ async function tellOrchestrator(record: TaskRecord, text: string): Promise<void>
   });
 }
 
-/** `tasks.retry`: the checked retry, then `message` sent as `tasks.message` sends it, else its wave poked. */
-export async function retryTask(record: TaskRecord, message: string | undefined, env: RunnerEnv | undefined, sender: MessageSender): Promise<void> {
+/** `tasks.retry` but its message: the checked retry, then its wave poked. */
+export async function retryTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void> {
   await retryRestingTask(record, env);
-  if (message === undefined) await pokeWaveOf(record, env);
-  else await messageTask(record, message, env, sender);
+  await pokeWaveOf(record, env);
 }
 
 /** `tasks.cancel` of a started task: its refusal, else cancelled. */

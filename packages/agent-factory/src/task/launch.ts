@@ -4,6 +4,10 @@
  *   wrote its first state. A failing or aborted step undoes the earlier ones, through git only
  * - `sendCommand` and `messageTask` reach the session through a new runner that takes over the task lock, or through
  *   the inbox of a live one
+ * - A task's runner starts from `taskFactoryRoot`, whichever release this process runs; a start that fails names that
+ *   root and with it the release's commit (`runnerStartFailure`, also for a wave's runner)
+ * - A runner's log is appended to across runs: `startLoggedRunner` heads each start's output with a line of its own, so a
+ *   failed start never reports an older one's error
  * - `deleteTask` removes through git only the task's own branch, never another
  */
 import { appendFile, mkdir, readFile, rm, stat } from "node:fs/promises";
@@ -15,13 +19,13 @@ import type { Settings, State, StoredSettings, TaskRole, ThinkingLevel, Tier } f
 import { git, mergeTrees, primaryCheckout, removeWorktree, worktreePath } from "../base/git.ts";
 import { inboxReadPath, lastFactoryState, readFactoryStates, readInboxOffset, takeInboxLine, withdrawInboxLine } from "./session-inbox.ts";
 import { runCommand, type Exec } from "../base/run.ts";
-import { factoryHome, loadSettings, repoDirName, resolveSettings, roleTier, taskCoderTier } from "../base/settings.ts";
+import { factoryHome, loadSettings, repoDirName, resolveSettings, roleTier, taskCoderTier, taskFactoryRoot } from "../base/settings.ts";
 import { isFinal, type StartPayload, type TaskAgents } from "./state.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
 import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { FactoryError, isBusy, outputTail, short } from "../base/util.ts";
+import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
 
 /** A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own sessions. */
 export const DEFAULT_CODER_THINKING: ThinkingLevel = "medium";
@@ -31,12 +35,12 @@ export const TASK_WAVE_ENV = "FACTORY_TASK_WAVE";
 /** The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`. */
 export const TASK_ID_VALUE = "FACTORY_TASK_ID";
 
-// `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory, and a runner would not start.
-const RUNNER_PATH = join(import.meta.dirname, "runner.ts");
+/** The entry of a task's runner below its factory root. */
+const RUNNER_ENTRY = "src/task/runner.ts";
 const SLUG_MAX_CHARS = 40;
 const INBOX_POLL_MS = 100;
-/** How long a start, or a cancel or retry of an interrupted task, waits for its runner to write a state or end. */
-const RUNNER_START_WAIT_MS = 15_000;
+/** How long a start, or a cancel or retry of an interrupted task, waits for its runner to write a state or end; a wave's start for its runner to look at it. */
+export const RUNNER_START_WAIT_MS = 15_000;
 
 export type { RunnerEnv };
 
@@ -250,44 +254,74 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
   }
 }
 
+/** Starts the line that heads a start's output in a runner's log. */
+const START_HEADING = "--- runner started ";
+
+/** `startRunner` with this start's output under a heading of its own in the log. */
+export async function startLoggedRunner(runner: Parameters<typeof startRunner>[0]): Promise<void> {
+  try {
+    await appendFile(runner.log, `${START_HEADING}${new Date().toISOString()}\n`);
+  } catch (error) {
+    await unlockFile(runner.lock);
+    throw error;
+  }
+  await startRunner(runner);
+}
+
+/** What the latest start wrote to the runner's log at `logPath`, "" without a log. */
+async function latestStartOutput(logPath: string): Promise<string> {
+  const log = await readFile(logPath, "utf8").catch(() => "");
+  const latestStart = log.split(START_HEADING).at(-1) ?? "";
+  return latestStart.split("\n").slice(1).join("\n");
+}
+
+/** A runner of `what` that did not start from the factory root `root`: `reason`, else the error its latest start logged at `logPath`. */
+export async function runnerStartFailure(what: string, root: string, logPath: string, reason?: string): Promise<FactoryError> {
+  const cause = reason ?? errorLine(await latestStartOutput(logPath));
+  return new FactoryError("failed", `the runner of ${what} did not start from ${root}${cause === "" ? "" : ` (${cause})`}`);
+}
+
 /**
  * After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`
- * entries (the runner runs) or the runner ended without one (`failed`, naming the last line of its log). A runner still
+ * entries (the runner runs) or the runner ended without one (`failed`, `runnerStartFailure`). A runner still
  * alive after `RUNNER_START_WAIT_MS` or waiting for a pi-slot counts as started; `signal` ends the wait.
  */
 export async function requireRunnerStarted(record: TaskRecord, statesBefore: number, signal?: AbortSignal): Promise<void> {
   const deadline = Date.now() + RUNNER_START_WAIT_MS;
+  const root = await taskFactoryRoot(record.wave);
   const wroteState = async () => (await readFactoryStates(record.sessionDir, record.sessionId)).count > statesBefore;
   while (Date.now() < deadline && signal?.aborted !== true) {
     if ((await wroteState()) || (await waitsForAgent(record))) return;
     if ((await liveRunners(record)).length === 0) {
       if (await wroteState()) return;
-      const log = await readFile(taskLogPath(record.id), "utf8").catch(() => "");
-      const last = log.trim().split("\n").at(-1)?.trim().slice(0, 300) ?? "";
-      throw new FactoryError("failed", `the runner of task ${short(record.id)} ended before it ran${last === "" ? "" : ` (${last})`}`);
+      throw await runnerStartFailure(`task ${short(record.id)}`, root, taskLogPath(record.id));
     }
     await Bun.sleep(100);
   }
 }
 
 /**
- * Starts `bun runner.ts` for `message` (`startRunner`), output appended to the task's log, with `env` (default
- * `process.env`) plus the lock path, the task's wave (`TASK_WAVE_ENV`, which the runner pokes when it ends with the
- * task at rest). The caller holds the task lock
- * (`lockTask`): it passes to the runner, which removes it when it exits.
+ * Starts `bun runner.ts` of the task's factory root (`taskFactoryRoot`) for `message` (`startLoggedRunner`), output appended
+ * to the task's log, with `env` (default `process.env`) plus the lock path, the task's wave (`TASK_WAVE_ENV`, which the
+ * runner pokes when it ends with the task at rest). The caller holds the task lock (`lockTask`): it passes to the
+ * runner, which removes it when it exits.
  */
 export async function sendCommand(record: TaskRecord, message: string, env: RunnerEnv = process.env): Promise<void> {
   await mkdir(record.sessionDir, { recursive: true });
-  await startRunner({
+  const root = await taskFactoryRoot(record.wave);
+  const entry = join(root, RUNNER_ENTRY);
+  await startLoggedRunner({
     lock: taskLockPath(record.id),
-    argv: [RUNNER_PATH, record.id, record.sessionDir, record.sessionId, taskInboxPath(record.id), record.role ?? "coder", message],
+    argv: [entry, record.id, record.sessionDir, record.sessionId, taskInboxPath(record.id), record.role ?? "coder", message],
     env,
     vars: {
       FACTORY_TASK_LOCK: taskLockPath(record.id),
       ...(record.wave === null ? {} : { [TASK_WAVE_ENV]: record.wave }),
     },
     log: taskLogPath(record.id),
-    cwd: dirname(RUNNER_PATH),
+    cwd: dirname(entry),
+  }).catch(async (error: unknown) => {
+    throw await runnerStartFailure(`task ${short(record.id)}`, root, taskLogPath(record.id), oneLine(errorText(error)));
   });
 }
 

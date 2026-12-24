@@ -34,6 +34,7 @@ Facts:
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
+- [`packages/agent-factory/src/base/release-call.ts`](../base/release-call.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -61,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:68-328` |
+| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:71-340` |
 
 <a id="interface-TASKS"></a>
 
-**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:68-328` · constant · ×1 files · ×1 uses
+**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:71-340` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASKS

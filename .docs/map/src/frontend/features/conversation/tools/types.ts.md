@@ -37,7 +37,7 @@ Facts:
 | [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×10 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`ToolRun`](#interface-ToolRun) | interface | ×6 | ×8 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-21` |
 | [`TextContent`](#interface-TextContent) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:4` |
-| [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:5` |
+| [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`MediaImage`](#interface-MediaImage) | interface | ×0 | ×0 | A tool-result image stored under the sha256 of its bytes. | `src/frontend/features/conversation/tools/types.ts:7` |
 | [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 | An image block of a tool result: a stored one, or inline base64 when genai-host could not store it. | `src/frontend/features/conversation/tools/types.ts:9` |
 
@@ -71,7 +71,7 @@ export interface TextContent
 
 <a id="interface-ImageContent"></a>
 
-**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×3 uses
+**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ImageContent

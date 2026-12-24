@@ -44,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ComposerAction`](#interface-ComposerAction) | type | ×1 | ×1 | What a Pi composer send means, and the composer's `/` and `@` suggestions. | `src/frontend/features/pi/composerInput.ts:16-19` |
+| [`ComposerAction`](#interface-ComposerAction) | type | ×1 | ×3 | What a Pi composer send means, and the composer's `/` and `@` suggestions. | `src/frontend/features/pi/composerInput.ts:16-19` |
 | [`commandNames`](#interface-commandNames) | function | ×1 | ×1 | The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:&lt;name>`), plus… | `src/frontend/features/pi/composerInput.ts:38-41` |
 | [`composerAction`](#interface-composerAction) | function | ×1 | ×1 | The action of a send of `sent` with `chipTexts` staged. | `src/frontend/features/pi/composerInput.ts:52-62` |
 | [`piCompletions`](#interface-piCompletions) | function | ×1 | ×1 | The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. The builtins act on a… | `src/frontend/features/pi/composerInput.ts:97-102` |
@@ -54,7 +54,7 @@ Facts:
 
 <a id="interface-ComposerAction"></a>
 
-**`ComposerAction`** · `src/frontend/features/pi/composerInput.ts:16-19` · type · ×1 files · ×1 uses
+**`ComposerAction`** · `src/frontend/features/pi/composerInput.ts:16-19` · type · ×1 files · ×3 uses
 
 ```ts
 export type ComposerAction

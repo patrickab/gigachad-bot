@@ -42,7 +42,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`factoryToolError`](#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:52-55` |
-| [`agentError`](#interface-agentError) | function | ×3 | ×3 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:47-49` |
+| [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:47-49` |
 | [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:18-21` |
 
 <a id="interface-factoryToolError"></a>
@@ -57,7 +57,7 @@ A failed tool call as the agent's one line; an error that is not a `FactoryError
 
 <a id="interface-agentError"></a>
 
-**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:47-49` · function · ×3 files · ×3 uses
+**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:47-49` · function · ×2 files · ×2 uses
 
 ```ts
 export function agentError(error: { code: string; message: string; detail?: { force?: boolean } }): string

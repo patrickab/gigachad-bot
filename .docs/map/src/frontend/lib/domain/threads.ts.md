@@ -82,9 +82,9 @@ Facts:
 | [`ModelRef`](#interface-ModelRef) | type | ×9 | ×17 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:222` |
 | [`Json`](#interface-Json) | type | ×8 | ×16 |  | `src/frontend/lib/domain/threads.ts:29` |
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:168` |
+| [`OutgoingImage`](#interface-OutgoingImage) | type | ×7 | ×10 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:337` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×8 |  | `src/frontend/lib/domain/threads.ts:24` |
 | [`Harness`](#interface-Harness) | type | ×6 | ×8 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:61` |
-| [`OutgoingImage`](#interface-OutgoingImage) | type | ×6 | ×7 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:337` |
 | [`ThreadImage`](#interface-ThreadImage) | interface | ×6 | ×9 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:233-236` |
 | [`NestedToolCall`](#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:245-253` |
 | [`ThreadId`](#interface-ThreadId) | type | ×5 | ×46 |  | `src/frontend/lib/domain/threads.ts:22` |
@@ -216,6 +216,16 @@ export type ContextBreakdown
 
 Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured.
 
+<a id="interface-OutgoingImage"></a>
+
+**`OutgoingImage`** · `src/frontend/lib/domain/threads.ts:337` · type · ×7 files · ×10 uses
+
+```ts
+export type OutgoingImage
+```
+
+An image the user attaches to a message, its bytes base64-encoded.
+
 <a id="interface-CheckpointId"></a>
 
 **`CheckpointId`** · `src/frontend/lib/domain/threads.ts:24` · type · ×6 files · ×8 uses
@@ -233,16 +243,6 @@ export type Harness
 ```
 
 An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it cannot start threads now.
-
-<a id="interface-OutgoingImage"></a>
-
-**`OutgoingImage`** · `src/frontend/lib/domain/threads.ts:337` · type · ×6 files · ×7 uses
-
-```ts
-export type OutgoingImage
-```
-
-An image the user attaches to a message, its bytes base64-encoded.
 
 <a id="interface-ThreadImage"></a>
 

@@ -7,10 +7,11 @@
  * orchestrator's own wave comes from `ORCHESTRATOR_WAVE_ENV`, an agent value its pi passes on.
  * `--view` answers `{card, text}` for `{params, result}` on stdin, `--tool-spec` the `factory` tool's description and
  * schema for the role: the plugin renders and registers through them, importing no core module.
- * `--call` answers as `callAction` for the plugin (`factoryCall`): no role check, no view; one JSON line,
- * `{result}` or `{error: {code, message, detail?}}`. Exit codes of both: 0, 1, and 2 for `invalid`. Also
- * `factory actions`, `factory <action> --help`, `--help`, `--core-path` and `factory slot -- <command...>` (a command
- * holding a test slot, `test-slots.ts`).
+ * `--call` answers as `callAction` for the plugin (`factoryCall`) and for a start from another release
+ * (`startInRelease`, contract release-starts): no role check, no view; one JSON line, `{result}` or
+ * `{error: {code, message, detail?}}`. Exit codes of both: 0, 1, and 2 for `invalid`. Also `factory actions`,
+ * `factory <action> --help`, `--help`, `--core-path` and `factory slot -- <command...>` (a command holding a test slot,
+ * `test-slots.ts`).
  *
  * - A `FactoryError` goes to stderr as `factory: <code>: <message>`, exit 1 (`invalid`: exit 2)
  */

@@ -1,0 +1,226 @@
+/**
+ * Which release a wave's and a task's runner starts from, and that a start from an older release does its work there
+ * (contract release-starts), over releases with the package's real code.
+ */
+import { describe, expect } from "bun:test";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { callAction } from "../core.ts";
+import { ASSIGNMENT_ENV } from "../pi/agent-values.ts";
+import {
+  caseTests,
+  failure,
+  getWave,
+  git,
+  makeCurrentRelease,
+  prompts,
+  recordById,
+  registeredRepo,
+  restingTask,
+  reviewGate,
+  spec,
+  startTask,
+  startWave,
+  taskOf,
+  until,
+  useCoreFixture,
+} from "../task/core-test-kit.ts";
+import { liveRunners, stopRunners } from "../task/launch.ts";
+import { listTasks, type TaskRecord } from "../task/tasks.ts";
+import { listWaves, liveWaveRunners, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
+
+useCoreFixture();
+
+// Coders hold their run, so their runners and the wave's stay alive to be looked at. A suite that runs inside a factory
+// pi would give the chats its role.
+const test = caseTests(() => {
+  delete process.env[ASSIGNMENT_ENV];
+  process.env.FAKE_PI_HOLD = "1";
+});
+
+const COMMIT_A = "a".repeat(40);
+const COMMIT_B = "b".repeat(40);
+
+/** The release commits the command lines of the processes `pids` name. */
+const releasesOf = (pids: number[]): (string | undefined)[] => pids.map((pid) => readFileSync(`/proc/${pid}/cmdline`, "utf8").match(/\/releases\/([0-9a-f]{40})\//)?.[1]);
+
+/** The record of the wave's task `key` once its runner runs. */
+async function runningTask(wave: string, key: string): Promise<TaskRecord> {
+  await until(async () => taskOf(await getWave(wave), key).state === "running");
+  return recordById(taskOf(await getWave(wave), key).taskId);
+}
+
+const WAVE_RUNNER = "src/wave/wave-runner.ts";
+const TASK_RUNNER = "src/task/runner.ts";
+
+const CHAT = "chat-session";
+
+type ToolAnswer = { content: { text: string }[]; isError?: boolean };
+type Execute = (id: string, params: unknown, signal: undefined, onUpdate: undefined, context: unknown) => Promise<ToolAnswer>;
+
+/** What a chat in `repo` that loaded the plugin from the release at `root` calls: its `factory` and `brainstorm` tools, answering their text. */
+async function openChat(root: string, repo: string) {
+  const { registerFactoryTool } = (await import(join(root, "src/pi/tool.ts"))) as typeof import("../pi/tool.ts");
+  const { supervisorBrainstormTool } = (await import(join(root, "src/pi/brainstorm-session.ts"))) as typeof import("../pi/brainstorm-session.ts");
+  const { openBrainstorm } = (await import(join(root, "src/plan/brainstorm.ts"))) as typeof import("../plan/brainstorm.ts");
+  let execute: Execute | undefined;
+  registerFactoryTool({ registerTool: (tool: { execute: Execute }) => (execute = tool.execute) } as unknown as ExtensionAPI);
+  const context = { cwd: repo, sessionManager: { getSessionId: () => CHAT, getBranch: () => [] } };
+  const brainstormTool = supervisorBrainstormTool(await openBrainstorm(repo, CHAT), CHAT);
+  const text = (answer: ToolAnswer) => answer.content.map((part) => part.text).join("\n");
+  return {
+    factory: async (params: Record<string, unknown>) => text(await execute!("call", params, undefined, undefined, context)),
+    brainstorm: async (params: Record<string, unknown>) => text((await brainstormTool.execute("call", params)) as ToolAnswer),
+  };
+}
+
+/** Replaces `text`, which the file `path` of the release at `root` holds, by `replacement`. */
+function changeSource(root: string, path: string, text: string, replacement: string): void {
+  const source = readFileSync(join(root, path), "utf8");
+  if (!source.includes(text)) throw new Error(`${path} does not hold ${text}`);
+  writeFileSync(join(root, path), source.replace(text, replacement));
+}
+
+/** A key of `factory.yaml` only a changed release knows. */
+const NEW_KEY = "known_to_b_only";
+
+function commitNewKey(repo: string): void {
+  appendFileSync(join(repo, "factory.yaml"), `${NEW_KEY}: true\n`);
+  git(repo, "commit", "--quiet", "--all", "-m", "chore: use the new key");
+}
+
+/** Replaces the `entry` of the release at `root` by `script`. */
+const breakRunner = (root: string, entry: string, script: string): void => writeFileSync(join(root, entry), script);
+
+describe("the release a start runs on", () => {
+  test("a live wave keeps its release and its tasks follow it; every new start runs from the current one", async () => {
+    const repo = await registeredRepo();
+    makeCurrentRelease(COMMIT_A);
+    const wave = await startWave(repo, [spec("a")]);
+    const taskA = await runningTask(wave.id, "a");
+    const waveRunner = await liveWaveRunners(wave.id);
+    expect(releasesOf(waveRunner)).toEqual([COMMIT_A]);
+
+    makeCurrentRelease(COMMIT_B);
+    // Started by the wave itself, and by this process, which runs neither release.
+    await callAction("waves.add", { id: wave.id, tasks: [spec("b")] });
+    expect(releasesOf(await liveRunners(await runningTask(wave.id, "b")))).toEqual([COMMIT_A]);
+    await stopRunners(taskA);
+    process.env.FAKE_PI_SCRIPT = JSON.stringify(["answer", "run", "running:retry", "hold"]);
+    await callAction("tasks.retry", { id: taskA.id });
+    delete process.env.FAKE_PI_SCRIPT;
+    expect(releasesOf(await liveRunners(taskA))).toEqual([COMMIT_A]);
+    expect(await liveWaveRunners(wave.id)).toEqual(waveRunner);
+
+    const laterWave = await startWave(repo, [spec("c")], { tag: "factory/w2" });
+    expect(releasesOf(await liveWaveRunners(laterWave.id))).toEqual([COMMIT_B]);
+    expect(releasesOf(await liveRunners(await startTask(repo)))).toEqual([COMMIT_B]);
+
+    await stopWaveRunners(wave.id);
+    expect(await pokeWave(wave.id)).toBe(true);
+    expect(releasesOf(await liveWaveRunners(wave.id))).toEqual([COMMIT_B]);
+  }, 60_000);
+
+  test("a current release whose runners cannot run fails the start naming its commit, leaves nothing, and a live wave goes on", async () => {
+    const repo = await registeredRepo();
+    makeCurrentRelease(COMMIT_A);
+    const wave = await startWave(repo, [spec("a")]);
+    await runningTask(wave.id, "a");
+    const waveRunner = await liveWaveRunners(wave.id);
+    const branches = git(repo, "branch", "--list");
+
+    const broken = makeCurrentRelease(COMMIT_B);
+    breakRunner(broken, WAVE_RUNNER, 'throw new Error("broken release");\n');
+    breakRunner(broken, TASK_RUNNER, 'console.error("broken release");\nprocess.exit(1);\n');
+    for (const start of [() => startWave(repo, [spec("c")], { tag: "factory/w2" }), () => startTask(repo)]) {
+      const error = await failure(start());
+      expect(error.code).toBe("failed");
+      expect(error.message).toContain(COMMIT_B);
+      // The cause as the runner stated it, ending the message: neither Bun's stack nor its version line.
+      expect(error.message).toMatch(/\((error: )?broken release\)$/);
+    }
+    expect(git(repo, "branch", "--list")).toBe(branches);
+    expect((await listWaves({ scope: "all" })).map((file) => file.declaration.id)).toEqual([wave.id]);
+    expect((await listTasks()).map((record) => record.wave)).toEqual([wave.id]);
+
+    await callAction("waves.add", { id: wave.id, tasks: [spec("b")] });
+    await runningTask(wave.id, "b");
+    expect(await liveWaveRunners(wave.id)).toEqual(waveRunner);
+  }, 60_000);
+
+  test("a failed start names its own error, never that of an earlier start in the same log", async () => {
+    const repo = await registeredRepo();
+    const root = makeCurrentRelease(COMMIT_A);
+    const wave = await startWave(repo, [spec("a")]);
+    await stopWaveRunners(wave.id);
+    breakRunner(root, WAVE_RUNNER, 'throw new Error("older failure");\n');
+    expect((await failure(pokeWaveRunner(wave.id))).message).toContain("older failure");
+    breakRunner(root, WAVE_RUNNER, "process.exit(1);\n");
+    expect((await failure(pokeWaveRunner(wave.id))).message).not.toContain("older failure");
+  }, 60_000);
+});
+
+describe("a start from an older release", () => {
+  test("a chat starts a wave, a lone task and an approved plan in the current release as their origin, its reads stay on its own", async () => {
+    process.env.FAKE_REVIEW_GATE = reviewGate();
+    const repo = await registeredRepo();
+    const chatRoot = makeCurrentRelease(COMMIT_A);
+    changeSource(chatRoot, "src/actions/actions-tasks.ts", '"no tasks"', '"no tasks, says A"');
+    const chat = await openChat(chatRoot, repo);
+    changeSource(makeCurrentRelease(COMMIT_B), "src/base/config.ts", "const KNOWN_KEYS = [", `const KNOWN_KEYS = ["${NEW_KEY}", `);
+    commitNewKey(repo);
+
+    expect(await chat.factory({ action: "tasks.list" })).toContain("no tasks, says A");
+
+    await chat.factory({ action: "waves.start", tag: "factory/w1", title: "feat: Wave one", request: "review the wave", tasks: [spec("a")] });
+    await chat.factory({ action: "tasks.start", title: "feat: add b", request: "add b.txt" });
+    await chat.brainstorm({ record: "specification", op: "add", data: { plan_name: "p", title: "feat: c", today: [], requirements: ["REQ c"], constraints: [] } });
+    const approval = await chat.brainstorm({ record: "plan", op: "add", data: { plan_name: "p", approved: "yes" } });
+    expect(approval).toContain("declared waves p/");
+
+    const waves = (await listWaves()).map((file) => file.declaration);
+    expect(waves.map(({ plan, origin }) => ({ isPlanned: plan !== null, origin })).sort((left, right) => Number(left.isPlanned) - Number(right.isPlanned))).toEqual([
+      { isPlanned: false, origin: CHAT },
+      { isPlanned: true, origin: CHAT },
+    ]);
+    for (const wave of waves) expect(releasesOf(await liveWaveRunners(wave.id))).toEqual([COMMIT_B]);
+    const [loneTask] = (await listTasks()).filter((record) => record.wave === null);
+    expect(loneTask.origin).toBe(CHAT);
+    expect(releasesOf(await liveRunners(loneTask))).toEqual([COMMIT_B]);
+  }, 60_000);
+
+  test("a refusal reaches the chat as the action made it, a CLI that cannot run with its release and cause", async () => {
+    const repo = await registeredRepo();
+    const chat = await openChat(makeCurrentRelease(COMMIT_A), repo);
+    const root = makeCurrentRelease(COMMIT_B);
+    const params = { action: "tasks.start", title: "no conventional title", request: "add b.txt" };
+    const refusal = await failure(callAction("tasks.start", { title: params.title, request: params.request }, { cwd: repo }));
+    expect(await chat.factory(params)).toStartWith(`${refusal.code}: ${refusal.message}`);
+
+    breakRunner(root, "src/cli.ts", 'throw new Error("broken release");\n');
+    const answer = await chat.factory({ ...params, title: "feat: add b" });
+    expect(answer).toStartWith("failed: ");
+    expect(answer).toContain(COMMIT_B);
+    expect(answer).toContain("(error: broken release)");
+    expect(await listTasks()).toEqual([]);
+  }, 60_000);
+
+  test("a blocked task's retry fails naming the release whose runner cannot run; one that runs passes on the orchestrator's message as its own", async () => {
+    delete process.env.FAKE_PI_HOLD;
+    const repo = await registeredRepo();
+    makeCurrentRelease(COMMIT_A);
+    const record = await restingTask(repo);
+    const root = makeCurrentRelease(COMMIT_B);
+    const runner = readFileSync(join(root, TASK_RUNNER), "utf8");
+    breakRunner(root, TASK_RUNNER, 'throw new Error("broken release");\n');
+    const error = await failure(callAction("tasks.retry", { id: record.id }));
+    expect(error.code).toBe("failed");
+    expect(error.message).toContain(COMMIT_B);
+    expect(error.message).toContain("broken release");
+
+    writeFileSync(join(root, TASK_RUNNER), runner);
+    await callAction("tasks.retry", { id: record.id, message: "try the other way" }, { sender: "orchestrator" });
+    await until(() => prompts().includes("From your orchestrator:\ntry the other way"));
+  }, 60_000);
+});

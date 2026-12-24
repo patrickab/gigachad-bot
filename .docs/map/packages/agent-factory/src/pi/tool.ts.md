@@ -35,6 +35,8 @@ Facts:
 
 - [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
+- [`packages/agent-factory/src/base/release-call.ts`](../base/release-call.ts.md)
+- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/core.ts`](../core.ts.md)
@@ -62,22 +64,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolError`](#interface-toolError) | constant | ×7 | ×15 |  | `packages/agent-factory/src/pi/tool.ts:28` |
-| [`toolText`](#interface-toolText) | constant | ×6 | ×17 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/pi/tool.ts:27` |
-| [`factoryCall`](#interface-factoryCall) | function | ×4 | ×12 | Runs one core action in the checkout's CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/pi/tool.ts:103-110` |
-| [`FACTORY_TOOL_NAME`](#interface-FACTORY_TOOL_NAME) | constant | ×2 | ×6 |  | `packages/agent-factory/src/pi/tool.ts:30` |
-| [`callFactoryToolChild`](#interface-callFactoryToolChild) | function | ×2 | ×3 | Runs one factory tool call (`{action, ...}`) in the checkout's CLI; throws a `ToolCallFailure`. | `packages/agent-factory/src/pi/tool.ts:76-82` |
-| [`cliJsonSync`](#interface-cliJsonSync) | function | ×2 | ×3 | Runs the checkout's CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions'… | `packages/agent-factory/src/pi/tool.ts:92-98` |
-| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×2 | ×8 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/tool.ts:128-168` |
-| [`toolFailureLine`](#interface-toolFailureLine) | constant | ×2 | ×4 | The agent's line for a failure of a factory tool call. | `packages/agent-factory/src/pi/tool.ts:39` |
-| [`factoryView`](#interface-factoryView) | function | ×1 | ×1 | The card and the agent's text of `action`'s `result`, rendered by the checkout's CLI (`--view`); throws a… | `packages/agent-factory/src/pi/tool.ts:85-89` |
-| [`isTaskSession`](#interface-isTaskSession) | function | ×1 | ×2 | Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a… | `packages/agent-factory/src/pi/tool.ts:113-117` |
+| [`toolError`](#interface-toolError) | constant | ×7 | ×15 |  | `packages/agent-factory/src/pi/tool.ts:31` |
+| [`toolText`](#interface-toolText) | constant | ×6 | ×17 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/pi/tool.ts:30` |
+| [`factoryCall`](#interface-factoryCall) | function | ×4 | ×12 | Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/pi/tool.ts:71-75` |
+| [`FACTORY_TOOL_NAME`](#interface-FACTORY_TOOL_NAME) | constant | ×2 | ×6 |  | `packages/agent-factory/src/pi/tool.ts:33` |
+| [`callFactoryToolChild`](#interface-callFactoryToolChild) | function | ×2 | ×3 | Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot… | `packages/agent-factory/src/pi/tool.ts:46-52` |
+| [`cliJsonSync`](#interface-cliJsonSync) | function | ×2 | ×3 | Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs. | `packages/agent-factory/src/pi/tool.ts:62-68` |
+| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×2 | ×8 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/tool.ts:93-133` |
+| [`toolFailureLine`](#interface-toolFailureLine) | constant | ×2 | ×4 | The agent's line for a failure of a factory tool call. | `packages/agent-factory/src/pi/tool.ts:41` |
+| [`factoryView`](#interface-factoryView) | function | ×1 | ×1 | The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as… | `packages/agent-factory/src/pi/tool.ts:55-59` |
+| [`isTaskSession`](#interface-isTaskSession) | function | ×1 | ×2 | Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a… | `packages/agent-factory/src/pi/tool.ts:78-82` |
 | [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/tool.ts:43` |
-| [`toolRole`](#interface-toolRole) | function | ×0 | ×0 | The caller's role: the assigned one in a factory pi, else coder in a session holding a task, else the supervisor. | `packages/agent-factory/src/pi/tool.ts:120-124` |
+| [`toolRole`](#interface-toolRole) | function | ×0 | ×0 | The caller's role: the assigned one in a factory pi, else coder in a session holding a task, else the supervisor. | `packages/agent-factory/src/pi/tool.ts:85-89` |
 
 <a id="interface-toolError"></a>
 
-**`toolError`** · `packages/agent-factory/src/pi/tool.ts:28` · constant · ×7 files · ×15 uses
+**`toolError`** · `packages/agent-factory/src/pi/tool.ts:31` · constant · ×7 files · ×15 uses
 
 ```ts
 export const toolError
@@ -85,7 +87,7 @@ export const toolError
 
 <a id="interface-toolText"></a>
 
-**`toolText`** · `packages/agent-factory/src/pi/tool.ts:27` · constant · ×6 files · ×17 uses
+**`toolText`** · `packages/agent-factory/src/pi/tool.ts:30` · constant · ×6 files · ×17 uses
 
 ```ts
 export const toolText
@@ -95,17 +97,17 @@ A Pi tool's text result, and its error form.
 
 <a id="interface-factoryCall"></a>
 
-**`factoryCall`** · `packages/agent-factory/src/pi/tool.ts:103-110` · function · ×4 files · ×12 uses
+**`factoryCall`** · `packages/agent-factory/src/pi/tool.ts:71-75` · function · ×4 files · ×12 uses
 
 ```ts
 export async function factoryCall<N extends ActionName>(action: N, params: Record<string, unknown>, options: { cwd: string; origin?: string; signal?: AbortSignal }): Promise<ActionResult<N>>
 ```
 
-Runs one core action in the checkout's CLI (`--call`); throws the core's `FactoryError`.
+Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`.
 
 <a id="interface-FACTORY_TOOL_NAME"></a>
 
-**`FACTORY_TOOL_NAME`** · `packages/agent-factory/src/pi/tool.ts:30` · constant · ×2 files · ×6 uses
+**`FACTORY_TOOL_NAME`** · `packages/agent-factory/src/pi/tool.ts:33` · constant · ×2 files · ×6 uses
 
 ```ts
 export const FACTORY_TOOL_NAME
@@ -113,27 +115,27 @@ export const FACTORY_TOOL_NAME
 
 <a id="interface-callFactoryToolChild"></a>
 
-**`callFactoryToolChild`** · `packages/agent-factory/src/pi/tool.ts:76-82` · function · ×2 files · ×3 uses
+**`callFactoryToolChild`** · `packages/agent-factory/src/pi/tool.ts:46-52` · function · ×2 files · ×3 uses
 
 ```ts
 export async function callFactoryToolChild(call: FactoryToolCall): Promise<{ text: string; result: unknown; card: FactoryCard }>
 ```
 
-Runs one factory tool call (`{action, ...}`) in the checkout's CLI; throws a `ToolCallFailure`.
+Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot run a `FactoryError`.
 
 <a id="interface-cliJsonSync"></a>
 
-**`cliJsonSync`** · `packages/agent-factory/src/pi/tool.ts:92-98` · function · ×2 files · ×3 uses
+**`cliJsonSync`** · `packages/agent-factory/src/pi/tool.ts:62-68` · function · ×2 files · ×3 uses
 
 ```ts
 export function cliJsonSync<Answer extends object>(args: string[], env: Record<string, string | undefined>): Answer
 ```
 
-Runs the checkout's CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs.
+Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs.
 
 <a id="interface-registerFactoryTool"></a>
 
-**`registerFactoryTool`** · `packages/agent-factory/src/pi/tool.ts:128-168` · function · ×2 files · ×8 uses
+**`registerFactoryTool`** · `packages/agent-factory/src/pi/tool.ts:93-133` · function · ×2 files · ×8 uses
 
 ```ts
 export function registerFactoryTool(
@@ -149,7 +151,7 @@ export function registerFactoryTool(
 
 <a id="interface-toolFailureLine"></a>
 
-**`toolFailureLine`** · `packages/agent-factory/src/pi/tool.ts:39` · constant · ×2 files · ×4 uses
+**`toolFailureLine`** · `packages/agent-factory/src/pi/tool.ts:41` · constant · ×2 files · ×4 uses
 
 ```ts
 export const toolFailureLine
@@ -159,17 +161,17 @@ The agent's line for a failure of a factory tool call.
 
 <a id="interface-factoryView"></a>
 
-**`factoryView`** · `packages/agent-factory/src/pi/tool.ts:85-89` · function · ×1 files · ×1 uses
+**`factoryView`** · `packages/agent-factory/src/pi/tool.ts:55-59` · function · ×1 files · ×1 uses
 
 ```ts
 export async function factoryView(action: string, params: unknown, result: unknown, cwd: string): Promise<{ card: FactoryCard; text: string }>
 ```
 
-The card and the agent's text of `action`'s `result`, rendered by the checkout's CLI (`--view`); throws a `ToolCallFailure`.
+The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as `callFactoryToolChild`.
 
 <a id="interface-isTaskSession"></a>
 
-**`isTaskSession`** · `packages/agent-factory/src/pi/tool.ts:113-117` · function · ×1 files · ×2 uses
+**`isTaskSession`** · `packages/agent-factory/src/pi/tool.ts:78-82` · function · ×1 files · ×2 uses
 
 ```ts
 export function isTaskSession(branch: Iterable<{ type: string }>): boolean
@@ -187,7 +189,7 @@ export type FactoryToolCall
 
 <a id="interface-toolRole"></a>
 
-**`toolRole`** · `packages/agent-factory/src/pi/tool.ts:120-124` · function · ×0 files · ×0 uses
+**`toolRole`** · `packages/agent-factory/src/pi/tool.ts:85-89` · function · ×0 files · ×0 uses
 
 ```ts
 export function toolRole(branch: Iterable<{ type: string }>): ToolRole
