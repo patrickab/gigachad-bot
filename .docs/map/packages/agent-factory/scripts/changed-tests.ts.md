@@ -16,16 +16,16 @@ The test gate (`task_gates`, `merge_gates`): runs the test files repo-map says t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileResult`](#interface-FileResult) | interface | ×0 | ×0 | `leftProcess`: a process the file's run left behind still held its output when the run exited. | `packages/agent-factory/scripts/changed-tests.ts:65` |
-| [`allTests`](#interface-allTests) | function | ×0 | ×0 |  | `packages/agent-factory/scripts/changed-tests.ts:39-41` |
-| [`firstErrorLines`](#interface-firstErrorLines) | function | ×0 | ×0 | The first failure's opening lines in one file's `bun test` output, blank lines dropped; from the output's start when no… | `packages/agent-factory/scripts/changed-tests.ts:102-111` |
-| [`gateMarks`](#interface-gateMarks) | function | ×0 | ×0 | The gate helper's trailer (`innerReruns`): the files that passed only alone (`flaky`) and those that failed alone too… | `packages/agent-factory/scripts/changed-tests.ts:114-116` |
-| [`jobCount`](#interface-jobCount) | function | ×0 | ×0 | How many test files run at once: `FACTORY_TEST_JOBS`, else every core (a single test slot by default on small machines,… | `packages/agent-factory/scripts/changed-tests.ts:59-62` |
-| [`runFiles`](#interface-runFiles) | function | ×0 | ×0 | Runs `files`, one `bun test` process per file, `jobs` at once and at low priority, the larger files first. A file that… | `packages/agent-factory/scripts/changed-tests.ts:73-99` |
+| [`FileResult`](#interface-FileResult) | interface | ×0 | ×0 | `leftProcess`: a process the file's run left behind still held its output when the run exited. | `packages/agent-factory/scripts/changed-tests.ts:68` |
+| [`allTests`](#interface-allTests) | function | ×0 | ×0 |  | `packages/agent-factory/scripts/changed-tests.ts:40-42` |
+| [`firstErrorLines`](#interface-firstErrorLines) | function | ×0 | ×0 | The first failure's opening lines in one file's `bun test` output, blank lines dropped; from the output's start when no… | `packages/agent-factory/scripts/changed-tests.ts:105-114` |
+| [`gateMarks`](#interface-gateMarks) | function | ×0 | ×0 | The gate helper's trailer (`innerReruns`): the files that passed only alone (`flaky`) and those that failed alone too… | `packages/agent-factory/scripts/changed-tests.ts:117-119` |
+| [`jobCount`](#interface-jobCount) | function | ×0 | ×0 | How many test files run at once: `FACTORY_TEST_JOBS`, else every core (a single test slot by default on small machines,… | `packages/agent-factory/scripts/changed-tests.ts:62-65` |
+| [`runFiles`](#interface-runFiles) | function | ×0 | ×0 | Runs `files`, one `bun test` process per file, `jobs` at once and at low priority, the larger files first. A file that… | `packages/agent-factory/scripts/changed-tests.ts:76-102` |
 
 <a id="interface-FileResult"></a>
 
-**`FileResult`** · `packages/agent-factory/scripts/changed-tests.ts:65` · interface · ×0 files · ×0 uses
+**`FileResult`** · `packages/agent-factory/scripts/changed-tests.ts:68` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FileResult
@@ -35,7 +35,7 @@ export interface FileResult
 
 <a id="interface-allTests"></a>
 
-**`allTests`** · `packages/agent-factory/scripts/changed-tests.ts:39-41` · function · ×0 files · ×0 uses
+**`allTests`** · `packages/agent-factory/scripts/changed-tests.ts:40-42` · function · ×0 files · ×0 uses
 
 ```ts
 export function allTests(root: string): string[]
@@ -43,7 +43,7 @@ export function allTests(root: string): string[]
 
 <a id="interface-firstErrorLines"></a>
 
-**`firstErrorLines`** · `packages/agent-factory/scripts/changed-tests.ts:102-111` · function · ×0 files · ×0 uses
+**`firstErrorLines`** · `packages/agent-factory/scripts/changed-tests.ts:105-114` · function · ×0 files · ×0 uses
 
 ```ts
 export function firstErrorLines(output: string): string[]
@@ -53,7 +53,7 @@ The first failure's opening lines in one file's `bun test` output, blank lines d
 
 <a id="interface-gateMarks"></a>
 
-**`gateMarks`** · `packages/agent-factory/scripts/changed-tests.ts:114-116` · function · ×0 files · ×0 uses
+**`gateMarks`** · `packages/agent-factory/scripts/changed-tests.ts:117-119` · function · ×0 files · ×0 uses
 
 ```ts
 export function gateMarks(results: readonly FileResult[], flaky: readonly string[]): string | null
@@ -63,7 +63,7 @@ The gate helper's trailer (`innerReruns`): the files that passed only alone (`fl
 
 <a id="interface-jobCount"></a>
 
-**`jobCount`** · `packages/agent-factory/scripts/changed-tests.ts:59-62` · function · ×0 files · ×0 uses
+**`jobCount`** · `packages/agent-factory/scripts/changed-tests.ts:62-65` · function · ×0 files · ×0 uses
 
 ```ts
 export function jobCount(env: Record<string, string | undefined>, cores: number): number
@@ -73,7 +73,7 @@ How many test files run at once: `FACTORY_TEST_JOBS`, else every core (a single 
 
 <a id="interface-runFiles"></a>
 
-**`runFiles`** · `packages/agent-factory/scripts/changed-tests.ts:73-99` · function · ×0 files · ×0 uses
+**`runFiles`** · `packages/agent-factory/scripts/changed-tests.ts:76-102` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runFiles(root: string, files: string[], jobs: number): Promise<{ results: FileResult[]; flaky: string[] }>

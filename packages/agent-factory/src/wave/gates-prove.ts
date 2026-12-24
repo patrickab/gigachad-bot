@@ -11,11 +11,12 @@
  * - The worktree is removed (forced: gate output is scratch) before the `end` is written
  * - Its end, failing too, pokes the ended wave of a plan on its branch: a landing waits for it (`landPlan`)
  * - A passing end pokes the repository's waves blocked by gates: their runner retries one whose target tip it proved
+ * - A passing end syncs the worktrees that land on its branch (`pokeDependents`)
  * - A proof of a plan's central branch records the plan's cross-repository dependencies with its declaration and links
  *   them into its worktree before the gates (contract dependency-checkouts); a proof without them links none
  */
 import { existsSync } from "node:fs";
-import { readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadTaskFiles, runAfterCreate } from "../base/config.ts";
 import { runGates, type GateStep } from "../task/gates.ts";
@@ -23,11 +24,13 @@ import { git, removeWorktree, worktreePath } from "../base/git.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { CommandRunner, runCommand, type CommandResult, type Exec } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { withLock } from "../base/lock.ts";
+import { factoryHome, repoDirName } from "../base/settings.ts";
 import { jobsOf, readJob, runJob, startJob, type Job, type JobKind } from "../base/job.ts";
 import { json, line, Log, record } from "memory-store";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { requireTarget } from "../task/launch.ts";
+import { pokeDependents } from "../task/target-moved.ts";
 import { INFRA_EXIT } from "../task/state.ts";
 import { gateStepPassed, isBlockedByGates, waveFinal, type WaveFile } from "./wave-record.ts";
 import { pokeWave, listWaves } from "./wave-store.ts";
@@ -211,7 +214,14 @@ export async function proveBranch(repo: string, branch: string, origin: string |
  */
 export async function baseProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv): Promise<string | null> {
   if (!(await needsProof(repo, commit))) return null;
-  return (await usableProof(repo, commit)) ?? startProof(repo, branch, commit, origin, dependencies, env);
+  return sharedProof(repo, branch, commit, origin, dependencies, env);
+}
+
+/** The passed, flaky or running proof of `commit`, else a new one (`startProof`); one lock per commit, so callers at the same moment share it. */
+export async function sharedProof(...[repo, branch, commit, ...start]: Parameters<typeof startProof>): Promise<string> {
+  await mkdir(proofsDir(), { recursive: true });
+  const lock = join(proofsDir(), `${repoDirName(repo)}.${commit}.start.lock`);
+  return withLock(lock, `a proof of ${commit} is starting`, Infinity, async () => (await usableProof(repo, commit)) ?? startProof(repo, branch, commit, ...start));
 }
 
 /** Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it. */
@@ -321,6 +331,7 @@ export async function runProof(id: string): Promise<void> {
     if (waitsForProof || mayBeCured) await pokeFromProof(id, wave.fold.id);
   }
   await pokeEndedPlans(id, declaration.branch, waves);
+  if (isPassed) await pokeDependents(declaration.repo, declaration.branch);
 }
 
 /**

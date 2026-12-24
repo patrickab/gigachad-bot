@@ -5,11 +5,12 @@
   through `lib.workspace_preview`
 - The only writer of `thread_workspaces`: one row per bound thread. Forks and side questions get a row naming the
   same workspace; only the opener's row (`is_opener`) releases it
-- Once-only across the production workers, both settled by one conditional UPDATE whose row count picks one winner:
+- Once-only across the production workers, both settled in the database, which picks one winner:
   - the end notice: setting `ended_state` from NULL wins the thread's transcript notice and the preview's `forget`;
     a failure in either resets the claim, so a later read retries. It also drops the workspace's follow-up
-  - the conflict message: replacing `told_conflict` by a different conflict wins telling it; a sync without conflict
-    clears it, so a resolved conflict that recurs is told again; a send the engine refuses untells it
+  - the conflict message: adding a file to `told_conflict` under the row's lock wins telling it, fewer files tell
+    nothing; a sync without conflict clears it, so a resolved conflict that recurs is told again; a send the engine
+    refuses untells it
 - A follow-up (contract workspace-follow-ups) is what the backend still does by itself after a review or merge was asked
   for: at most one per workspace (a unique index), on the row of the thread that asked. This module stores it and moves
   its step by a conditional UPDATE that one caller wins; `lib.workspace_follow_ups` decides and runs the steps
@@ -72,6 +73,7 @@ if TYPE_CHECKING:
 
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
+    from pydantic import JsonValue
 
     from lib.thread_configs import Deviations
     from lib.workspace_preview import WorkspacePreview
@@ -106,6 +108,7 @@ FollowUpStep = Literal["starting", "reviewing", "telling", "landing", "asking", 
 _LOCK_PREFIX = "workspace_follow_ups."
 # Told apart from the thread's follow-up, whose lock takes the bare thread id.
 _CONTINUATION_LOCK_SUFFIX = ".continuation"
+_FOLDER_LOCK_PREFIX = "folder."
 # How long a message waits while the thread moves back to the repository or into a fresh workspace.
 CONTINUATION_WAIT_SECONDS = 10.0
 _CONTINUATION_RETRY_SECONDS = 0.1
@@ -154,6 +157,13 @@ class WorkspaceConflict(BaseModel):
 
     files: list[str]
     target: str
+
+
+class _RecordedConflict(WorkspaceConflict):
+    """A conflict as the factory records it and `told_conflict` keeps it."""
+
+    # The target commit it was found with: another one is another conflict, whatever its files.
+    since: str | None = None
 
 
 class WorkspaceLanding(BaseModel):
@@ -400,7 +410,7 @@ async def workspace_for_turn(pool: ConnectionPool, thread_id: str) -> ThreadWork
         return workspace
     if workspace.state != "landed":
         raise WorkspaceEnded(f"{_end_reason(workspace)} {_way_on(workspace)}")
-    async with _awaited_continuation_lock(pool, thread_id) as is_locked:
+    async with _awaited_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}") as is_locked:
         if not is_locked:
             raise WorkspaceEnded("This session is being moved to another folder. Send again in a moment.")
         binding = await _require_binding(pool, thread_id)
@@ -416,12 +426,22 @@ async def _refuse_while_merging(pool: ConnectionPool, workspace: ThreadWorkspace
         raise MergeUnderway
 
 
+def awaited_folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
+    """Keep a conflict from being told while a message starts its turn in the folder; waits as `_awaited_lock`."""
+    return _awaited_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
+
+
+def folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
+    """The same lock for telling a conflict, which never waits: False when another holds it."""
+    return follow_up_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
+
+
 @asynccontextmanager
-async def _awaited_continuation_lock(pool: ConnectionPool, thread_id: str) -> AsyncIterator[bool]:
-    """Hold the lock on the thread's folder; False when another still holds it after `CONTINUATION_WAIT_SECONDS`."""
+async def _awaited_lock(pool: ConnectionPool, key: str) -> AsyncIterator[bool]:
+    """Hold the lock *key*; False when another still holds it after `CONTINUATION_WAIT_SECONDS`."""
     deadline = asyncio.get_running_loop().time() + CONTINUATION_WAIT_SECONDS
     while True:
-        async with follow_up_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}") as is_locked:
+        async with follow_up_lock(pool, key) as is_locked:
             if is_locked or asyncio.get_running_loop().time() >= deadline:
                 yield is_locked
                 return
@@ -473,14 +493,28 @@ async def conflict_to_tell(pool: ConnectionPool, thread_id: str, workspace: Thre
     if workspace.state not in SYNCABLE_STATES:
         return None
     sync = await factory_cli.factory_call("workspaces.sync", {"id": workspace.id})
-    conflict = _sorted_conflict(sync.get("conflict"))
-    is_new = await asyncio.to_thread(_mark_told, pool, thread_id, conflict)
+    return await untold_conflict(pool, thread_id, sync.get("conflict"))
+
+
+async def untold_conflict(pool: ConnectionPool, thread_id: str, recorded: JsonValue) -> WorkspaceConflict | None:
+    """The conflict the factory *recorded* when it holds a file the thread's agent was not told yet, now marked told.
+
+    `toldFiles` of the record are those the factory told a running agent itself.
+    """
+    conflict = _sorted_conflict(recorded)
+    told_by_factory = recorded.get("toldFiles", []) if isinstance(recorded, dict) else []
+    if conflict is None:
+        await untell_conflict(pool, thread_id)
+        return None
+    since = recorded.get("since") if isinstance(recorded, dict) else None
+    found = _RecordedConflict(files=conflict.files, target=conflict.target, since=since)
+    is_new = await asyncio.to_thread(_mark_told, pool, thread_id, found, told_by_factory)
     return conflict if is_new else None
 
 
-async def untell_conflict(pool: ConnectionPool, thread_id: str, conflict: WorkspaceConflict) -> None:
-    """Forget that *conflict* was told: the send carrying it did not reach the agent."""
-    await asyncio.to_thread(_unmark_told, pool, thread_id, conflict)
+async def untell_conflict(pool: ConnectionPool, thread_id: str) -> None:
+    """Forget what was told of the conflict: it is resolved, or the send carrying it did not reach the agent."""
+    await asyncio.to_thread(_clear_told, pool, thread_id)
 
 
 async def is_continuation_untold(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> bool:
@@ -506,8 +540,9 @@ def conflict_message(conflict: WorkspaceConflict) -> str:
     """The note that tells the agent to resolve the conflict, put before the user's message."""
     files = ", ".join(f"`{file}`" for file in conflict.files)
     return (
-        f"Merging `{conflict.target}` into this worktree left conflicts in {files}. "
-        "Resolve the conflict markers in these files and commit the merge before you continue."
+        f"This worktree conflicts with `{conflict.target}` in {files}. "
+        "Resolve the conflict markers in these files and commit before you continue. If there are none, commit your work, run "
+        f"`git merge {conflict.target}` in this worktree and resolve what it reports."
     )
 
 
@@ -660,6 +695,28 @@ def pending_follow_ups(pool: ConnectionPool) -> dict[str, PendingFollowUp]:
     with pool.connection() as connection:
         rows = connection.execute("SELECT thread_id, follow_up FROM thread_workspaces WHERE follow_up IS NOT NULL").fetchall()
     return {thread_id: PendingFollowUp.model_validate(follow_up) for thread_id, follow_up in rows}
+
+
+@dataclass(frozen=True)
+class RestingWorkspace:
+    """An open workspace without a follow-up; `thread_ids` are all threads working in its folder, `opener` among them."""
+
+    workspace_id: str
+    opener: str
+    thread_ids: list[str]
+    repo: str
+    target: str
+
+
+def resting_workspaces(pool: ConnectionPool) -> list[RestingWorkspace]:
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT opener.workspace_id, opener.thread_id, array_agg(member.thread_id), opener.repo, opener.target"
+            " FROM thread_workspaces opener JOIN thread_workspaces member USING (workspace_id)"
+            " WHERE opener.is_opener AND opener.ended_state IS NULL"
+            " GROUP BY opener.thread_id HAVING count(member.follow_up) = 0"
+        ).fetchall()
+    return [RestingWorkspace(*row) for row in rows]
 
 
 def follow_up_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncContextManager[bool]:
@@ -1103,21 +1160,28 @@ def _unclaim_end(pool: ConnectionPool, thread_id: str, workspace_id: str) -> Non
         )
 
 
-def _mark_told(pool: ConnectionPool, thread_id: str, conflict: WorkspaceConflict | None) -> bool:
-    """Record *conflict* as the one told (None: no conflict left); whether it is one the thread was not told yet."""
-    told = None if conflict is None else Jsonb(conflict.model_dump())
-    with pool.connection() as connection:
-        cursor = connection.execute(
-            "UPDATE thread_workspaces SET told_conflict = %s"
-            " WHERE thread_id = %s AND told_conflict IS DISTINCT FROM %s::jsonb",
-            (told, thread_id, told),
-        )
-    return conflict is not None and cursor.rowcount == 1
-
-
-def _unmark_told(pool: ConnectionPool, thread_id: str, conflict: WorkspaceConflict) -> None:
+def _clear_told(pool: ConnectionPool, thread_id: str) -> None:
     with pool.connection() as connection:
         connection.execute(
-            "UPDATE thread_workspaces SET told_conflict = NULL WHERE thread_id = %s AND told_conflict = %s",
-            (thread_id, Jsonb(conflict.model_dump())),
+            "UPDATE thread_workspaces SET told_conflict = NULL WHERE thread_id = %s AND told_conflict IS NOT NULL",
+            (thread_id,),
         )
+
+
+def _mark_told(pool: ConnectionPool, thread_id: str, conflict: _RecordedConflict, told_by_factory: list[str]) -> bool:
+    """Add *conflict*'s files to the ones told of it; whether one was not told yet."""
+    with pool.connection() as connection:
+        row = connection.execute(
+            "SELECT told_conflict FROM thread_workspaces WHERE thread_id = %s FOR UPDATE", (thread_id,)
+        ).fetchone()
+        if row is None:
+            return False
+        before = None if row[0] is None else _RecordedConflict.model_validate(row[0])
+        known = set(told_by_factory)
+        if before is not None and (before.target, before.since) == (conflict.target, conflict.since):
+            known.update(before.files)
+        told = conflict.model_copy(update={"files": sorted(known.union(conflict.files))})
+        connection.execute(
+            "UPDATE thread_workspaces SET told_conflict = %s WHERE thread_id = %s", (Jsonb(told.model_dump()), thread_id)
+        )
+    return not known.issuperset(conflict.files)

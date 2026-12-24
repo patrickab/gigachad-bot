@@ -38,8 +38,8 @@ gates:
 merge_gates:
   - [bash, factory/gates.sh]
   - [bash, factory/gates.sh, --changed, --reuse, desktop]
-# What blocks a wave's task from merging into the wave's branch, and a session from landing: type checks, openapi and the
-# tests the change affects, on the rebased branch. No lint: `gates` had its say before, and does not run again here.
+# What blocks a session from landing: type checks, openapi and the tests the change affects, on the rebased branch. A
+# wave's task merges into the wave's branch on the test files it changed alone (FACTORY_OWN_TESTS, set by the factory). No lint: `gates` had its say before, and does not run again here.
 gates_at_task_merge: false
 task_gates:
   - [bash, factory/gates.sh, --affected, --reuse]

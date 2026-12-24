@@ -8,9 +8,9 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
 
 - **A task** is one request carried out by a Pi coding session in its own git worktree: code, check, merge. One task
   is one commit.
-- **A wave** is a set of tasks declared together. They build on one branch, are each reviewed in a run of their own (in parallel), then, with two or more tasks or a due UI check, once as a whole, and merge
+- **A wave** is a set of tasks declared together. They build on one branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
   into the target branch as a whole.
-- **Nothing merges unchecked**: quick checks after every coder turn, tests at every merge, a reviewer per task and, with two or more tasks or a due UI check, one for the wave.
+- **Nothing merges unchecked**: quick checks after every coder turn, a task's own tests at its merge, and before a wave lands the whole suite and one review of its whole change.
 - **gigachad is a thin client.** The factory is a package of its own and runs with or without gigachad. gigachad adds
   the board, the settings dialog, previews and a revert on removal.
 - **No CI server.** The checks a CI would run are `factory/gates.sh`, and the factory runs them before every merge
@@ -53,7 +53,7 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with a review per task, one final review and one merge · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
+| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (genai-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
@@ -85,7 +85,7 @@ sequenceDiagram
   loop per task, per round
     C->>C: coder turn, then gates (lint, types)
   end
-  C->>F: task merges into the wave branch (task_gates)
+  C->>F: task merges into the wave branch (its own tests)
   F->>F: all tasks done: rebase on target, merge_gates (full suite, once)
   F->>R: whole diff, each task's request and last message
   alt approved
@@ -98,7 +98,7 @@ sequenceDiagram
   end
 ```
 
-- **Declared once**: `waves.start {repo, tag, title, request, tasks: [{key, title, request, after?, model?}]}`. The
+- **Declared once**: `waves.start {repo, tag, title, request, tasks: [{key, title, request, after?, model?, review?}]}`. The
   wave's branch is named from the supervisor's branch and the tag.
 - **The reviewer only judges.** Findings go to the supervisor, who decides and adds fix tasks. The factory never
   creates fix tasks and never talks back to a finished coder.
@@ -119,14 +119,14 @@ fails and its summary goes back to the coder.
 | List in `factory.yaml` | When | Here |
 |---|---|---|
 | `gates` | after every coder turn; on a session's uncommitted worktree before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
-| `task_gates` | what blocks a merge: a wave's task into the wave's branch, a session's landing | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests |
+| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's branch | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
 | `merge_gates` | the one full run: once per wave before its review (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
   T[coder turn] --> G[gates<br/>lint, types]
   G -- fail --> T
-  G -- pass --> Q[merge into wave branch<br/>task_gates]
+  G -- pass --> Q[merge into wave branch<br/>its own tests]
   Q -- fail --> T
   Q --> A{all tasks done?}
   A -- yes --> MG[merge_gates<br/>on the rebased wave]
@@ -319,11 +319,11 @@ One per repository, shared by every task's session through ticket files in `<git
 
 ## Review
 
-- **Per task**: each task's review runs in a reviewer run of its own (own pi-slot, own session), at the same time as
-  the reviews of the other tasks; only the pi-slot pool queues them. A task's later rounds resume its own session.
+- **Per task, only when declared with `review: true`** (the orchestrator's or supervisor's choice for work others build
+  on): it runs in a reviewer run of its own (own pi-slot, own session), at the same time as the other ones; only the pi-slot pool queues them. A task's later rounds resume its own session.
 - **Per wave (final review)**: on the whole diff since the target, in a worktree on the wave's branch, after the
-  `merge_gates` passed. It runs when the wave was given two or more tasks (fix, conflict and minors tasks do not
-  count) or when its UI check is due; its prompt carries the earlier verdicts as text, it shares no session with the
+  `merge_gates` passed. It judges the tasks without a review of their own in full, and how all fit together. Only a wave
+  whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
   task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
@@ -332,7 +332,7 @@ One per repository, shared by every task's session through ticket files in `<git
   task review starts no preview.
 - **Minor findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open minor
   points go into the plan's next wave, and the plan's last wave gets a closing minors task after its final review
-  approved, then merges after its gates without a second final review. Points still open at a plan's end stay on
+  approved (reviewed on its own, as no final review follows it), then merges after its gates. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
   its list.
 - **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
 - **After a rejection** the wave rests `blocked` with reason `rejected` until the supervisor acts: `waves.add` (builds, then reviews again)
@@ -490,9 +490,21 @@ thread-workspaces).
     cannot be selected; a workspace opened for a start that failed is released again
   - Forks and side questions share their origin's workspace; only the thread it was opened for releases it
   - The binding of thread to workspace lives in the backend's database, never in the factory
-- **Keeping up with the target**: a send that starts a turn on an idle thread first merges the target into the
-  workspace; no sync while a turn runs
-  - A conflict reaches the agent in that turn's prompt once; told again only when it comes back after being resolved
+- **Keeping up with the target**: the factory keeps every worktree up to the branch it lands on, whichever branch that is
+  (`syncDependents` in `packages/agent-factory/src/workspace/`). A merge, never a rebase: commits the agent knows keep their ids
+  - Only a commit whose gates passed is merged, and only a conflict with such a commit is told to an agent
+  - Started by a wave's, plan's or task's landing and by a passed proof (`pokeDependents`), which a session's landing gets
+    from its full run. The backend reports a target that moved otherwise, e.g. by
+    a commit in the main checkout, within about 30 seconds (`report_moved_targets` in `src/lib/workspace_follow_ups.py`)
+  - A resting workspace is synced at once, one in a turn by its own session at the end of a step: never while a tool runs,
+    nor while changes are staged.
+    A turn holds a lock for that (`workspace-turns.ts`), taken by the factory's Pi extension
+  - A move while it was busy (a turn, a review) is caught up once it rests (`catchUp`)
+  - A session without that extension, or started before a release with it, is synced only when a message starts its turn
+  - A conflict goes to the agent: between two steps of its turn, in the next prompt or, on an idle thread, as a turn of its
+    own that only resolves it (`tell_conflicts`); told again only for
+    a further file or when it comes back after being resolved
+  - Further commits of the target wait while conflict markers are left in the worktree
 - **Review and merge on request** (`src/lib/workspace_follow_ups.py`): the user says so in the chat, and the agent calls its
   tools `review_fix_merge` and `merge_now` (`genai-host/src/tools/workspace.ts`), or clicks the popover's buttons. The backend
   carries on with no browser open and after a restart

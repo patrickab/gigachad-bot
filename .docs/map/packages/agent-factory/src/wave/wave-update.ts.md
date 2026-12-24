@@ -38,17 +38,17 @@ A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handOver`](#interface-handOver) | function | ×2 | ×2 | A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its… | `packages/agent-factory/src/wave/wave-update.ts:255-280` |
-| [`updateWave`](#interface-updateWave) | function | ×2 | ×2 | `waves.update`: title, request, goal and `after` checked and appended under the log lock as one `update` event. | `packages/agent-factory/src/wave/wave-update.ts:193-236` |
+| [`handOver`](#interface-handOver) | function | ×2 | ×2 | A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its… | `packages/agent-factory/src/wave/wave-update.ts:256-281` |
+| [`updateWave`](#interface-updateWave) | function | ×2 | ×2 | `waves.update`: title, request, goal and `after` checked and appended under the log lock as one `update` event. | `packages/agent-factory/src/wave/wave-update.ts:194-237` |
 | [`launchSpec`](#interface-launchSpec) | function | ×1 | ×1 | The runner is about to launch the pending task `key`: records a `launch` event and resolves with its spec as folded… | `packages/agent-factory/src/wave/wave-update.ts:34-45` |
-| [`updateTask`](#interface-updateTask) | function | ×1 | ×1 | `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and… | `packages/agent-factory/src/wave/wave-update.ts:72-132` |
+| [`updateTask`](#interface-updateTask) | function | ×1 | ×1 | `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and… | `packages/agent-factory/src/wave/wave-update.ts:72-133` |
 | [`TaskUpdate`](#interface-TaskUpdate) | type | ×0 | ×0 | A task's change: the task by `id` or by `wave` and `key`, the fields that replace its own whole. | `packages/agent-factory/src/wave/wave-update.ts:60` |
 | [`TaskUpdated`](#interface-TaskUpdated) | interface | ×0 | ×0 | What `tasks.update` answers: `told` when a coder was sent the change, `request` the task's markdown after a body change. | `packages/agent-factory/src/wave/wave-update.ts:63-69` |
-| [`WaveUpdate`](#interface-WaveUpdate) | interface | ×0 | ×0 | A wave's change: `after` names waves by tag or id, `specifications` replaces the ids it serves. | `packages/agent-factory/src/wave/wave-update.ts:183-190` |
+| [`WaveUpdate`](#interface-WaveUpdate) | interface | ×0 | ×0 | A wave's change: `after` names waves by tag or id, `specifications` replaces the ids it serves. | `packages/agent-factory/src/wave/wave-update.ts:184-191` |
 
 <a id="interface-handOver"></a>
 
-**`handOver`** · `packages/agent-factory/src/wave/wave-update.ts:255-280` · function · ×2 files · ×2 uses
+**`handOver`** · `packages/agent-factory/src/wave/wave-update.ts:256-281` · function · ×2 files · ×2 uses
 
 ```ts
 export async function handOver(waveId: string, fromTaskId: string, key: string, text: string): Promise<string>
@@ -59,7 +59,7 @@ A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key`
 
 <a id="interface-updateWave"></a>
 
-**`updateWave`** · `packages/agent-factory/src/wave/wave-update.ts:193-236` · function · ×2 files · ×2 uses
+**`updateWave`** · `packages/agent-factory/src/wave/wave-update.ts:194-237` · function · ×2 files · ×2 uses
 
 ```ts
 export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined, planSteps: Pick<WavePlanSteps, "requireSpecifications">): Promise<{ wave: WaveView; changed: boolean }>
@@ -81,7 +81,7 @@ is no longer the one (`after`) the scheduler found done.
 
 <a id="interface-updateTask"></a>
 
-**`updateTask`** · `packages/agent-factory/src/wave/wave-update.ts:72-132` · function · ×1 files · ×1 uses
+**`updateTask`** · `packages/agent-factory/src/wave/wave-update.ts:72-133` · function · ×1 files · ×1 uses
 
 ```ts
 export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<TaskUpdated>
@@ -111,7 +111,7 @@ What `tasks.update` answers: `told` when a coder was sent the change, `request` 
 
 <a id="interface-WaveUpdate"></a>
 
-**`WaveUpdate`** · `packages/agent-factory/src/wave/wave-update.ts:183-190` · interface · ×0 files · ×0 uses
+**`WaveUpdate`** · `packages/agent-factory/src/wave/wave-update.ts:184-191` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface WaveUpdate

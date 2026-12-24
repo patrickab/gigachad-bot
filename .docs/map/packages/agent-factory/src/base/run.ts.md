@@ -46,6 +46,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
+- [`packages/agent-factory/src/task/target-moved.ts`](../task/target-moved.ts.md)
 - [`packages/agent-factory/src/task/task-steps.ts`](../task/task-steps.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
@@ -68,6 +69,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 - [`packages/agent-factory/src/wave/wave-runner.ts`](../wave/wave-runner.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-start.ts`](../wave/wave-task-start.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/workspace/sync-dependents.ts`](../workspace/sync-dependents.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
@@ -79,14 +81,14 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×46 | ×216 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
-| [`Exec`](#interface-Exec) | type | ×12 | ×74 |  | `packages/agent-factory/src/base/run.ts:69` |
+| [`runCommand`](#interface-runCommand) | constant | ×48 | ×223 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
+| [`Exec`](#interface-Exec) | type | ×12 | ×75 |  | `packages/agent-factory/src/base/run.ts:69` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:53-67` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:174-204` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:74-76` |
+| [`inheritableEnv`](#interface-inheritableEnv) | function | ×2 | ×2 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:32-37` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:27-29` |
 | [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:83-86` |
-| [`inheritableEnv`](#interface-inheritableEnv) | function | ×1 | ×1 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:32-37` |
 | [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:78-80` |
 | [`CommandOptions`](#interface-CommandOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/base/run.ts:44-51` |
 | [`SANDBOX_ENV`](#interface-SANDBOX_ENV) | constant | ×0 | ×0 | Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. | `packages/agent-factory/src/base/run.ts:24` |
@@ -94,7 +96,7 @@ Commands of the pipeline (hooks, gates, git, the reviewer child), each in its ow
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×46 files · ×216 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×48 files · ×223 uses
 
 ```ts
 export const runCommand: Exec
@@ -104,7 +106,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:69` · type · ×12 files · ×74 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:69` · type · ×12 files · ×75 uses
 
 ```ts
 export type Exec
@@ -136,6 +138,16 @@ export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
 
 Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner).
 
+<a id="interface-inheritableEnv"></a>
+
+**`inheritableEnv`** · `packages/agent-factory/src/base/run.ts:32-37` · function · ×2 files · ×2 uses
+
+```ts
+export function inheritableEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
+```
+
+`env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables.
+
 <a id="interface-isSandboxCall"></a>
 
 **`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:27-29` · function · ×2 files · ×2 uses
@@ -155,16 +167,6 @@ export function timedOut(what: string, ms: number): string
 ```
 
 Records that `what` ran into its limit `ms`; answers it as text for the step's error.
-
-<a id="interface-inheritableEnv"></a>
-
-**`inheritableEnv`** · `packages/agent-factory/src/base/run.ts:32-37` · function · ×1 files · ×1 uses
-
-```ts
-export function inheritableEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
-```
-
-`env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables.
 
 <a id="interface-timeoutText"></a>
 

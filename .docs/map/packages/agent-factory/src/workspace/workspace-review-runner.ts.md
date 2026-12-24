@@ -23,4 +23,5 @@
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](workspace-review.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-sync.ts`](workspace-sync.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](workspaces.ts.md)

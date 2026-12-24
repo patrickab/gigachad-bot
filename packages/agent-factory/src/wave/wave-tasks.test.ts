@@ -68,10 +68,27 @@ describe("scheduling", () => {
     expect(stackOf(cycle, "c", states({}))).toEqual(["a", "b"]);
   });
 
+  test("passedReview: a task without a review of its own goes on with its last pass", async () => {
+    const pass = (round: number): WaveEvent => ({ at: "t3", kind: "task_pass", key: "a", taskId: "id-a", round, tree: `t${round}`, base: "b" });
+    const wave = (review: boolean, passes: WaveEvent[]) => read([{ at: "t1", kind: "tasks", tasks: [{ ...spec("a"), review }, spec("b", ["a"])] }, { at: "t2", kind: "task", key: "a", taskId: "id-a", sessionId: "s-a" }, ...passes]);
+    const cases: [boolean, WaveEvent[], State, string | null][] = [
+      [false, [pass(1), pass(2)], "merging", "t2"],
+      [false, [pass(1)], "reviewing", "t1"],
+      [false, [pass(1)], "running", null],
+      [false, [], "reviewing", null],
+      [true, [pass(1)], "reviewing", null],
+    ];
+    for (const [review, passes, state, tree] of cases) {
+      const fold = await wave(review, passes);
+      expect(passedReview(fold, fold.tasks[0]!, states({ a: state }))?.tree ?? null).toBe(tree);
+      expect(startableKeys(fold, states({ a: state })).includes("b")).toBe(tree !== null);
+    }
+  });
+
   test("passedReview: merging or reviewing with the last review approved", async () => {
     const review = (verdict: "approved" | "rejected"): WaveEvent => ({ at: "t3", kind: "task_review", key: "a", taskId: "id-a", round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict, status: "ok", findings: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0 });
     const wave = (started: boolean, verdicts: ("approved" | "rejected")[]) => {
-      const events: WaveEvent[] = [{ at: "t1", kind: "tasks", tasks: [spec("a")] }];
+      const events: WaveEvent[] = [{ at: "t1", kind: "tasks", tasks: [{ ...spec("a"), review: true }] }];
       if (started) events.push({ at: "t2", kind: "task", key: "a", taskId: "id-a", sessionId: "s-a" });
       return read([...events, ...verdicts.map(review)]);
     };
@@ -87,14 +104,14 @@ describe("scheduling", () => {
     for (const [started, verdicts, state, passes] of cases) {
       const fold = await wave(started, verdicts);
       const passed = passedReview(fold, fold.tasks[0]!, states({ a: state }));
-      expect(passed === null ? null : passed.verdict).toEqual(passes ? "approved" : null);
+      expect(passed === null ? null : "verdict" in passed && passed.verdict).toEqual(passes ? "approved" : null);
     }
   });
 
   test("startableKeys: unstarted tasks whose stack has passed its review", async () => {
     const approved = (key: string): WaveEvent => ({ at: "t3", kind: "task_review", key, taskId: `id-${key}`, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0 });
     const started = (key: string): WaveEvent => ({ at: "t2", kind: "task", key, taskId: `id-${key}`, sessionId: `s-${key}` });
-    const pair = (reviewed: boolean) => read([{ at: "t1", kind: "tasks", tasks: [spec("a"), spec("b", ["a"])] }, started("a"), ...(reviewed ? [approved("a")] : [])]);
+    const pair = (reviewed: boolean) => read([{ at: "t1", kind: "tasks", tasks: [{ ...spec("a"), review: true }, spec("b", ["a"])] }, started("a"), ...(reviewed ? [approved("a")] : [])]);
     const pairCases: [State, boolean, boolean][] = [
       ["done", false, true],
       ["merging", true, true],
@@ -106,7 +123,7 @@ describe("scheduling", () => {
     for (const [state, reviewed, startable] of pairCases) {
       expect(startableKeys(await pair(reviewed), states({ a: state })).includes("b")).toBe(startable);
     }
-    const chain = await read([{ at: "t1", kind: "tasks", tasks: [spec("a"), spec("b", ["a"]), spec("c", ["b"])] }, started("a"), started("b"), approved("a"), approved("b")]);
+    const chain = await read([{ at: "t1", kind: "tasks", tasks: [{ ...spec("a"), review: true }, { ...spec("b", ["a"]), review: true }, spec("c", ["b"])] }, started("a"), started("b"), approved("a"), approved("b")]);
     expect(startableKeys(chain, states({ a: "merging", b: "reviewing" }))).toEqual(["c"]);
     expect(startableKeys(chain, states({ a: "running", b: "reviewing" }))).toEqual([]);
   });

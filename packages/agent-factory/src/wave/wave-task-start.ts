@@ -37,7 +37,8 @@ import { proofGate } from "./wave-proof-gate.ts";
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]> {
   const { declaration, fold } = await readWave(id);
   if (!startsTasks(fold.stage) || (await proofGate(fold)).state !== "passed") return [];
-  const { states } = await waveTaskViews(fold);
+  const { states, views } = await waveTaskViews(fold);
+  const rounds = new Map([...views].map(([key, view]) => [key, view.round]));
   // The wave's resolved models and roles: stored settings changed since never reach its tasks.
   const { models, roles, maxRounds } = declaration.overrides;
   const overrides: StoredSettings = { models, roles, maxRounds };
@@ -46,7 +47,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
   // Prepared one after another (a conflict task's branch move must not race a worktree branching off it), then launched together.
   const launches: { key: string; launch: () => Promise<TaskRecord> }[] = [];
   const failures: { key: string; error: unknown }[] = [];
-  for (const key of startableKeys(fold, states)) {
+  for (const key of startableKeys(fold, states, rounds)) {
     if (signal?.aborted) break;
     const found = fold.tasks.find((candidate) => candidate.key === key);
     if (found === undefined) continue;
@@ -66,7 +67,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     let base: string | undefined;
     if (conflict === undefined && stack.length > 0) {
       // startableKeys vouches that every stacked task passed its review.
-      const reviews = stack.map((stackedKey) => passedReview(fold, fold.tasks.find((task) => task.key === stackedKey)!, states)!);
+      const reviews = stack.map((stackedKey) => passedReview(fold, fold.tasks.find((task) => task.key === stackedKey)!, states, rounds)!);
       const stackTip = await stackCommit(runCommand, declaration.repo, fold.branch, reviews);
       // The reviewed changes conflict: a later step tries again, at the latest once the stack is merged.
       if (stackTip === null) continue;

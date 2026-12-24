@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseDir, git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { proofView, type ProofView } from "./gates-prove.ts";
+import { baseProof, proofsOfCommit, proofView, type ProofView } from "./gates-prove.ts";
 import { worktreePath } from "../base/git.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import type { WaveView } from "../answers.ts";
@@ -107,3 +107,12 @@ test("waves.start on an unproven tip builds at once: a failing proof blocks it b
   expect(await proofView(fold.proof as string)).toMatchObject({ commit: tip, state: "passed" });
   expect(git(repo, "rev-parse", fold.branch)).toBe(tip);
 });
+
+test("callers that need the same commit proven at the same moment share one proof", async () => {
+  const repo = repoWith('merge_gates:\n  - ["sleep", "1"]\n');
+  const commit = git(repo, "rev-parse", "main");
+  const ids = await Promise.all([1, 2, 3].map(() => baseProof(repo, "main", commit, null, null, process.env)));
+  expect(new Set(ids).size).toBe(1);
+  expect(await proofsOfCommit(repo, commit)).toHaveLength(1);
+  await until(async () => (await proofView(ids[0]!)).state === "passed");
+}, 30_000);

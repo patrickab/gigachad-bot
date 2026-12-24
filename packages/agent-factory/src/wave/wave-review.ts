@@ -2,10 +2,11 @@
  * The wave runner's stages reviewing and merging: the wave review, its gates and suites, the merge as one commit.
  * The runner entry hands down the plan's steps (plan/ lies above wave): the recording of a merged wave's points in its
  * plan (`RecordPoints`) and the closing minors task of a plan's last wave (`ClosingMinorsTask`, contract minors-carry).
- * - The final review (fit pass) runs for a wave given two or more tasks, or whose UI check is due (`isUiCheckDue`: the
+ * - The final review (fit pass) runs for a wave given two or more tasks, with a task no reviewer judged (the default,
+ *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
  *   wave branch's `review_preview` and its change against the target); its `review` event records its UI checks
- * - A wave with its closing minors task passes `reviewing` with its rebase and `merge_gates` only: no final review, no
- *   second closing task
+ * - A wave with its closing minors task passes `reviewing` with its rebase and `merge_gates` only: no second closing
+ *   task, and a final review only when a task no reviewer judged came after the last approval (a conflict or fix task)
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
  */
@@ -90,12 +91,16 @@ export async function suiteRulingDetail(fold: WaveFold): Promise<string> {
 const MIN_TASKS_FOR_FIT_PASS = 2;
 
 /**
- * Whether the wave gets its fit pass: not past its closing minors task, and given enough tasks (the factory's fix,
- * conflict and minors tasks do not count) or due for its UI check.
+ * Whether the wave gets its final review: holding a change no reviewer judged, given enough tasks (the factory's fix,
+ * conflict and minors tasks do not count) or due for its UI check. Past its closing minors task only for a task that
+ * passed unreviewed since the last approving final review.
  */
 function isFitPassWanted(fold: WaveFold, isUiCheckWanted: boolean): boolean {
-  if (hasClosingMinorsTask(fold)) return false;
-  return isUiCheckWanted || givenTaskCount(fold) >= MIN_TASKS_FOR_FIT_PASS;
+  if (hasClosingMinorsTask(fold)) {
+    const approvedAt = fold.reviews.findLast((review) => review.verdict === "approved")?.at ?? "";
+    return fold.taskPasses.some((pass) => pass.at > approvedAt);
+  }
+  return isUiCheckWanted || fold.taskPasses.length > 0 || givenTaskCount(fold) >= MIN_TASKS_FOR_FIT_PASS;
 }
 
 /**
@@ -106,7 +111,7 @@ function isFitPassWanted(fold: WaveFold, isUiCheckWanted: boolean): boolean {
 export type ClosingMinorsTask = (fold: WaveFold, pending: readonly NewWaveEvent[]) => Promise<{ key: string; events: NewWaveEvent[] } | null>;
 
 /**
- * `reviewing`: rebase, `merge_gates` (the full suite, once per wave: its tasks ran only what they reach; a failure
+ * `reviewing`: rebase, `merge_gates` (the full suite, once per wave: its tasks ran only their own tests; a failure
  * blocks, `gates`, before any reviewer starts; an orchestrated wave's orchestrator rules on it, `suiteFailed`), reviewer (the fit
  * pass with the wave's UI check, only when `isFitPassWanted`; without it no review event), then the stage the verdict asks for: an approved wave
  * builds its closing minors task or merges (`closingOrMerging`). The gate event names the commit they passed on: the
@@ -162,13 +167,12 @@ export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTas
       }
       return choice("merged", null);
     }
-    // The reviewer of a wave given one task already judged all of it: the fit pass needs two to fit together, or a
-    // user-visible change, which only the fit pass checks in the preview.
+    // A wave given one task its reviewer judged is judged whole: the final review needs a task without a review, two
+    // that must fit together, or a user-visible change, which only it checks in the preview.
     const { config: waveConfig } = await loadTaskFiles(runner.cleanup, root, gated);
     if (!isFitPassWanted(fold, isUiCheckDue(waveConfig.review_preview, diff.paths))) return closingOrMerging(fold, closingMinorsTask);
     const round = fold.reviews.length + 1;
     log(id, `review round ${round}`);
-    // The wave's reviewer session, which judged each task, passes once on how they fit together.
     const fit = await reviewFit(fold, { root, round, diff, gates: gateRun.steps.map((step): GateData => ({ ...step, round, phase: "merge_gates" })) }, { ...reviewEachDeps, log: (text) => log(id, text) });
     // Cut short: the step runs again (or the stage moved on, or the runner stops).
     if (fit === null) return null;
@@ -215,7 +219,7 @@ async function closingOrMerging(fold: WaveFold, closingMinorsTask: ClosingMinors
  * `building` itself, so no choice is recorded then (`moveStage`).
  */
 function rejectedFit(now: WaveFold, round: number, event: Extract<NewWaveEvent, { kind: "review" }>): StageChoice {
-  const found = `the pass on how the tasks fit together found ${rejecting(event.findings)}`;
+  const found = `the final review found ${rejecting(event.findings)}`;
   const fix = reviewerFixEvents(now, fitFix(round, event.findings));
   if (fix === null) return { to: "blocked", reason: "rejected", detail: `${found}; the wave's ${REVIEWER_FIX_CAP} fix tasks are used up`, events: [event] };
   return { to: "building", reason: null, detail: `${found}: task ${fix.key} fixes it`, events: [event, ...fix.events] };

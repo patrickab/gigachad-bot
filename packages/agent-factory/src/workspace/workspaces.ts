@@ -42,6 +42,8 @@ export interface WorkspaceRecord {
   path: string | null;
   state: WorkspaceState;
   conflict: WorkspaceView["conflict"];
+  /** Every file the set conflict held so far, resolved ones included. */
+  conflictFiles?: string[];
   lastLand: WorkspaceView["lastLand"];
   review: WorkspaceView["review"];
   commitMessage?: WorkspaceView["commitMessage"];
@@ -49,6 +51,8 @@ export interface WorkspaceRecord {
   skipsGates?: boolean;
   /** Set from the start of a landing on; absent before and in a record of an older release. */
   fullRun?: FullRun | null;
+  /** Its agents hold a lock while a turn runs (`workspace-turns.ts`); absent: nobody can tell, so only they sync it. */
+  announcesTurns?: true;
   createdAt: string;
   lastActiveAt: string;
   /** What each agent the workspace caused cost, USD. */
@@ -60,7 +64,7 @@ const OPEN_WORK_MESSAGE = "chore: the workspace's open work at its release";
 /** States whose workspace holds no worktree any more. */
 const ENDED_STATES: readonly WorkspaceState[] = ["landed", "released"];
 
-const workspacesDir = (): string => join(factoryHome(), "workspaces");
+export const workspacesDir = (): string => join(factoryHome(), "workspaces");
 const recordPath = (id: string): string => join(workspacesDir(), `${id}.json`);
 const lockPath = (id: string): string => join(workspacesDir(), `${id}.lock`);
 /** Held by the runner that follows the workspace's full run. */
@@ -119,7 +123,7 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
 
 /** The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
-  const { costs, ...fields } = record;
+  const { costs, announcesTurns: _, conflictFiles: __, ...fields } = record;
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
   return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), releasesAt: null, cost };
 }

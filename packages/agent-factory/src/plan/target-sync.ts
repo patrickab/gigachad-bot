@@ -5,7 +5,7 @@
  * - Every merge is `syncCentral`'s; a conflict or a reset move skips that branch silently (its landing handles it)
  * - Every new wave branch tip (a source merge or a task's merge moved it) gets one `WaveSync`; its message names the
  *   wave's other unmerged tasks the move affects and pokes the wave's runner, null (nobody told) when none is
- * - Runs from every wave runner's step; one sync per (repo, target) at a time, a held lock skips
+ * - Runs from every wave runner's step and from `syncDependents` (a landing, a passed proof, `workspaces.targetMoved`); one sync per (repo, target) at a time, a held lock skips
  */
 import { join } from "node:path";
 import { changedFiles, affectedFiles, syncMessage, targetGate } from "./sync-facts.ts";

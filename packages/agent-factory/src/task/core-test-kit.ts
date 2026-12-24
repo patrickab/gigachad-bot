@@ -221,9 +221,9 @@ const playCoder = async (text, values, session) => {
     start: values.FAKE_PI_HOLD === "1" ? ["task", "running:start", "answer", "run", "hold"] : ["task", "running:start", "answer", "run", "wait", (values.FAKE_PI_START_END ?? "blocked") + ":gates", "settle"],
     retry: ["answer", "wait", "run", "running:retry", "wait", "blocked:gates", "settle"],
     cancel: [...(lastState() === "running" ? ["blocked:interrupted"] : []), "cancelled:cancelled", "answer"],
-    reviewed: reviewed?.review.approved ? merge : ["answer", "run", "running", "fix", "reviewing", "settle"],
+    reviewed: reviewed?.review === null || reviewed?.review.approved ? merge : ["answer", "run", "running", "fix", "reviewing", "settle"],
   };
-  if (reviewed !== null && !reviewed.review.approved) round = reviewed.round + 1;
+  if (reviewed !== null && reviewed.review !== null && !reviewed.review.approved) round = reviewed.round + 1;
   const script = values.FAKE_PI_SCRIPT ? JSON.parse(values.FAKE_PI_SCRIPT) : text.startsWith("/factory ") ? (scripts[text.split(" ")[1]] ?? []) : ["answer:started", "run", "running", "followup", "blocked", "settle"];
   for (const step of script) {
     if (session.isAborted()) return;

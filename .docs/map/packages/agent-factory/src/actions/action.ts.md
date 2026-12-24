@@ -53,30 +53,31 @@ An action as one typed value: `action()` declares its JSON (summary, help, param
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×17 | ×64 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:80-92` |
+| [`action`](#interface-action) | function | ×17 | ×65 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:80-92` |
 | [`namespace`](#interface-namespace) | function | ×17 | ×17 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:104-106` |
-| [`primaryOf`](#interface-primaryOf) | function | ×10 | ×20 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:171-178` |
-| [`REPO`](#interface-REPO) | constant | ×8 | ×17 |  | `packages/agent-factory/src/actions/action.ts:137` |
+| [`primaryOf`](#interface-primaryOf) | function | ×10 | ×21 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:174-181` |
+| [`REPO`](#interface-REPO) | constant | ×8 | ×18 |  | `packages/agent-factory/src/actions/action.ts:137` |
 | [`ActionSpec`](#interface-ActionSpec) | interface | ×3 | ×2 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:45-53` |
 | [`AnyAction`](#interface-AnyAction) | type | ×2 | ×4 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:65` |
-| [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:156` |
+| [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:159` |
 | [`WAVE_ID`](#interface-WAVE_ID) | constant | ×2 | ×9 |  | `packages/agent-factory/src/actions/action.ts:139` |
-| [`agentActions`](#interface-agentActions) | function | ×2 | ×3 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:223-230` |
-| [`repoPath`](#interface-repoPath) | function | ×2 | ×2 | `repo` resolved against `cwd`; a relative one without `cwd` is `invalid`. | `packages/agent-factory/src/actions/action.ts:164-168` |
-| [`tagParam`](#interface-tagParam) | function | ×2 | ×5 | A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). | `packages/agent-factory/src/actions/action.ts:181-184` |
+| [`agentActions`](#interface-agentActions) | function | ×2 | ×3 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:226-233` |
+| [`repoPath`](#interface-repoPath) | function | ×2 | ×2 | `repo` resolved against `cwd`; a relative one without `cwd` is `invalid`. | `packages/agent-factory/src/actions/action.ts:167-171` |
+| [`tagParam`](#interface-tagParam) | function | ×2 | ×5 | A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). | `packages/agent-factory/src/actions/action.ts:184-187` |
 | [`ActionContext`](#interface-ActionContext) | interface | ×1 | ×1 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:33-39` |
 | [`ID`](#interface-ID) | constant | ×1 | ×8 |  | `packages/agent-factory/src/actions/action.ts:138` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×1 | ×5 | A JSON schema as an action's spec holds it: read by the help text and the `factory` tool's merged parameters. | `packages/agent-factory/src/actions/action.ts:42` |
 | [`Namespace`](#interface-Namespace) | interface | ×1 | ×1 | A namespace module's one value: its actions, its notices and its sentences of the `factory` tool's description. | `packages/agent-factory/src/actions/action.ts:95-101` |
 | [`PARAM_DESCRIPTIONS`](#interface-PARAM_DESCRIPTIONS) | constant | ×1 | ×1 | The tool schema's description of each param key two or more offered actions declare: true for every one of them. | `packages/agent-factory/src/actions/action.ts:111-135` |
-| [`TAG_FILTER`](#interface-TAG_FILTER) | constant | ×1 | ×2 |  | `packages/agent-factory/src/actions/action.ts:157` |
-| [`WAIT_TIMEOUT_MS`](#interface-WAIT_TIMEOUT_MS) | constant | ×1 | ×5 |  | `packages/agent-factory/src/actions/action.ts:161` |
-| [`WAVE_TASK_ITEM`](#interface-WAVE_TASK_ITEM) | constant | ×1 | ×2 | One task of `waves.start` / `waves.add`. | `packages/agent-factory/src/actions/action.ts:155` |
+| [`TAG_FILTER`](#interface-TAG_FILTER) | constant | ×1 | ×2 |  | `packages/agent-factory/src/actions/action.ts:160` |
+| [`TASK_REVIEW`](#interface-TASK_REVIEW) | constant | ×1 | ×1 | What a wave task's `review` says, wherever one is written or changed. | `packages/agent-factory/src/actions/action.ts:141` |
+| [`WAIT_TIMEOUT_MS`](#interface-WAIT_TIMEOUT_MS) | constant | ×1 | ×5 |  | `packages/agent-factory/src/actions/action.ts:164` |
+| [`WAVE_TASK_ITEM`](#interface-WAVE_TASK_ITEM) | constant | ×1 | ×2 | One task of `waves.start` / `waves.add`. | `packages/agent-factory/src/actions/action.ts:158` |
 | [`Action`](#interface-Action) | interface | ×0 | ×0 | Methods, so an action of any params and result is an `AnyAction`. | `packages/agent-factory/src/actions/action.ts:56-62` |
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:80-92` · function · ×17 files · ×64 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:80-92` · function · ×17 files · ×65 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>
@@ -96,7 +97,7 @@ export function namespace<const Actions extends Record<string, AnyAction>>(decla
 
 <a id="interface-primaryOf"></a>
 
-**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:171-178` · function · ×10 files · ×20 uses
+**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:174-181` · function · ×10 files · ×21 uses
 
 ```ts
 export async function primaryOf(repo: string, cwd: string | undefined): Promise<string>
@@ -106,7 +107,7 @@ The primary checkout of the repository `repo` is in.
 
 <a id="interface-REPO"></a>
 
-**`REPO`** · `packages/agent-factory/src/actions/action.ts:137` · constant · ×8 files · ×17 uses
+**`REPO`** · `packages/agent-factory/src/actions/action.ts:137` · constant · ×8 files · ×18 uses
 
 ```ts
 export const REPO
@@ -134,7 +135,7 @@ An action as the core and the `factory` tool call it: params checked by the sche
 
 <a id="interface-TAG"></a>
 
-**`TAG`** · `packages/agent-factory/src/actions/action.ts:156` · constant · ×2 files · ×3 uses
+**`TAG`** · `packages/agent-factory/src/actions/action.ts:159` · constant · ×2 files · ×3 uses
 
 ```ts
 export const TAG
@@ -150,7 +151,7 @@ export const WAVE_ID
 
 <a id="interface-agentActions"></a>
 
-**`agentActions`** · `packages/agent-factory/src/actions/action.ts:223-230` · function · ×2 files · ×3 uses
+**`agentActions`** · `packages/agent-factory/src/actions/action.ts:226-233` · function · ×2 files · ×3 uses
 
 ```ts
 export function agentActions(actions: Readonly<Record<string, ActionSpec>>, name?: string): string
@@ -161,7 +162,7 @@ in full (type, bounds, description, nested fields), then its `help` text.
 
 <a id="interface-repoPath"></a>
 
-**`repoPath`** · `packages/agent-factory/src/actions/action.ts:164-168` · function · ×2 files · ×2 uses
+**`repoPath`** · `packages/agent-factory/src/actions/action.ts:167-171` · function · ×2 files · ×2 uses
 
 ```ts
 export function repoPath(repo: string, cwd: string | undefined): string
@@ -171,7 +172,7 @@ export function repoPath(repo: string, cwd: string | undefined): string
 
 <a id="interface-tagParam"></a>
 
-**`tagParam`** · `packages/agent-factory/src/actions/action.ts:181-184` · function · ×2 files · ×5 uses
+**`tagParam`** · `packages/agent-factory/src/actions/action.ts:184-187` · function · ×2 files · ×5 uses
 
 ```ts
 export function tagParam(name: ActionName, tag: string | undefined): string | undefined
@@ -231,15 +232,25 @@ The tool schema's description of each param key two or more offered actions decl
 
 <a id="interface-TAG_FILTER"></a>
 
-**`TAG_FILTER`** · `packages/agent-factory/src/actions/action.ts:157` · constant · ×1 files · ×2 uses
+**`TAG_FILTER`** · `packages/agent-factory/src/actions/action.ts:160` · constant · ×1 files · ×2 uses
 
 ```ts
 export const TAG_FILTER
 ```
 
+<a id="interface-TASK_REVIEW"></a>
+
+**`TASK_REVIEW`** · `packages/agent-factory/src/actions/action.ts:141` · constant · ×1 files · ×1 uses
+
+```ts
+export const TASK_REVIEW
+```
+
+What a wave task's `review` says, wherever one is written or changed.
+
 <a id="interface-WAIT_TIMEOUT_MS"></a>
 
-**`WAIT_TIMEOUT_MS`** · `packages/agent-factory/src/actions/action.ts:161` · constant · ×1 files · ×5 uses
+**`WAIT_TIMEOUT_MS`** · `packages/agent-factory/src/actions/action.ts:164` · constant · ×1 files · ×5 uses
 
 ```ts
 export const WAIT_TIMEOUT_MS
@@ -247,7 +258,7 @@ export const WAIT_TIMEOUT_MS
 
 <a id="interface-WAVE_TASK_ITEM"></a>
 
-**`WAVE_TASK_ITEM`** · `packages/agent-factory/src/actions/action.ts:155` · constant · ×1 files · ×2 uses
+**`WAVE_TASK_ITEM`** · `packages/agent-factory/src/actions/action.ts:158` · constant · ×1 files · ×2 uses
 
 ```ts
 export const WAVE_TASK_ITEM

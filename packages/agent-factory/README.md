@@ -1,13 +1,13 @@
 # agent-factory
 
-Background coding for agents. A **task** is one request in its own git worktree and branch: a coder agent (Pi) works in rounds, gates check them, a passed round lands on the target branch. A **wave** is a planned set of tasks on a branch of its own: each is reviewed in parallel, then how they fit, and the wave lands as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension.
+Background coding for agents. A **task** is one request in its own git worktree and branch: a coder agent (Pi) works in rounds, gates check them, a passed round lands on the target branch. A **wave** is a planned set of tasks on its own branch, reviewed and landed as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension.
 
 ## Concepts
 
 | Term | Meaning |
 |---|---|
 | **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
-| **round** | A coder turn; in a wave, then gates and the reviewer; a failed round returns to the coder, up to `maxRounds`; `outputStopTokens` blocks it |
+| **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds`; `outputStopTokens` blocks it |
 | **gates** | The `factory.yaml` commands a landing must pass |
 | **wave** | Tasks on the branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
@@ -50,7 +50,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 A commit reaches every branch forked from it; each merges its source (target → plan central → wave branch → task worktree; a lone task or workspace its `mainBranch`). A task never merges the target directly, so its diff stays its own.
 
 - **Gate first**: a target commit syncs once its `targetGate` proof is green; central and wave tips merge ungated
-- **Turn boundaries**: a coder merges at turn ends; uncommitted work is kept, conflicts leave markers
+- **Turn boundaries**: coder and workspace merge at turn ends, a resting workspace at once; open work is kept, conflicts leave markers
 - **Landing**: a `keepCommits` merge; uncommitted files in the main checkout make it wait
 
 ## Workspaces
@@ -58,7 +58,7 @@ A commit reaches every branch forked from it; each merges its source (target →
 An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinned pi-slot, set up like a lone task: `WorkspaceView` in `src/answers.ts`.
 
 - `open {repo, title, owner?, target?}`: `owner` an opaque handle; `target` (of `targets {repo}`) the default branch, else landings stay local: no push, `after_land`, fix task
-- `sync`: the host calls it at the agent's turn boundary. Merges the target's green commits (open work kept); markers set state `conflict`, give the answer's `conflict` to the agent. A changed lockfile reinstalls
+- Synced as above by the Pi extension; `targetMoved`: others moved a branch. `sync`: the host's call at a turn boundary. Markers set state `conflict`. A changed lockfile reinstalls
 - `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
 - Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
 - `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof
@@ -95,7 +95,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
 
-Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither); other gate runs run the whole suite.
+Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (passing then: `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
 
 ## Install
 

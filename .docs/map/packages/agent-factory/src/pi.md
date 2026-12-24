@@ -30,6 +30,7 @@
 | [`task-session.ts`](pi/task-session.ts.md)             | A factory task's own session (`pi/index.ts` chooses it): the pipeline of the task, run inside its Pi session, its tools… |
 | [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to bound supervisor threads as one wake line each, from the tool server process. |
 | [`tool.ts`](pi/tool.ts.md)                             | The `factory` tool in Pi: every core action for an agent, one tool call per action. Its name, description, schema and… |
+| [`workspace-session.ts`](pi/workspace-session.ts.md)   | A session working in a workspace (`pi/index.ts` runs its hooks beside the supervisor's): its worktree follows the… |
 
 ## Imports from
 
@@ -44,6 +45,7 @@
 - [`packages/agent-factory/src/task/`](task.md)
 - [`packages/agent-factory/src/views/`](views.md)
 - [`packages/agent-factory/src/wave/`](wave.md)
+- [`packages/agent-factory/src/workspace/`](workspace.md)
 
 ## Imported by
 

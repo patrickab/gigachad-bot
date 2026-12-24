@@ -12,6 +12,7 @@ The workspaces namespace (contract `workspaces`): an outside agent's long-lived 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
+- [`packages/agent-factory/src/task/target-moved.ts`](../task/target-moved.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
@@ -26,11 +27,11 @@ The workspaces namespace (contract `workspaces`): an outside agent's long-lived 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:40-178` |
+| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:41-194` |
 
 <a id="interface-WORKSPACES"></a>
 
-**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:40-178` · constant · ×1 files · ×1 uses
+**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:41-194` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKSPACES

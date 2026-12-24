@@ -40,11 +40,11 @@ def repository_copy(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return copy
 
 
-def gates_result(repository: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+def gates_result(repository: Path, *arguments: str, **variables: str) -> subprocess.CompletedProcess[str]:
     """A finished run with an empty home: no secrets, so no database."""
     home = repository.parent / "home"
     home.mkdir(exist_ok=True)
-    environment = environment_with(home, HOME=str(home), FACTORY_SLOT_HELD="1")
+    environment = environment_with(home, HOME=str(home), FACTORY_SLOT_HELD="1", **variables)
     command = ["bash", "factory/gates.sh", *arguments]
     return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
 
@@ -106,6 +106,26 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
     assert steps["packages"].count("bun run types") == len(list((REPOSITORY / "packages").glob("*/package.json")))
     assert "lint" not in steps
     assert not re.search(r"readme-size|bun run gates", steps["packages"])
+
+
+@pytest.mark.parametrize(
+    ("changed", "steps"),
+    [
+        (["src/lib/git_diff.py", "tests/fakes.py"], set()),
+        (["src/lib/git_diff.py", "tests/test_gates_selection.py", "tests/test_deleted.py"], {"python"}),
+        (["packages/agent-factory/src/task/gates.test.ts"], {"packages"}),
+        (["packages/agent-factory/src/scenarios/scenarios-wave.test.ts"], set()),
+    ],
+)
+def test_a_wave_task_runs_only_the_test_files_it_changed(repository_copy, tmp_path, changed, steps) -> None:
+    changed_list = tmp_path / "changed"
+    changed_list.write_text("".join(f"{path}\n" for path in changed))
+    run = gates_result(repository_copy, "--affected", "--reuse", "--dry-run", FACTORY_OWN_TESTS="1", FACTORY_CHANGED=str(changed_list))
+    assert run.returncode == 0, run.stdout + run.stderr
+    selected = dict(STEP_OUTPUT.findall(run.stdout))
+    assert set(selected) == steps
+    if "python" in steps:
+        assert pytest_files(selected["python"]) == {"tests/test_gates_selection.py"}
 
 
 def test_affected_builds_the_desktop_app_for_a_changed_platform_module(selected_steps) -> None:

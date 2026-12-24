@@ -10,6 +10,11 @@
   - After the last attempt, or a fix turn that did not complete, the user is told what still fails
   - Every other failure ends it silently: the workspace's `last_land` shows it
 - What the agent gets is injected context (`engine.inject`), never a user message
+- Target branches (`follow_targets`, every `FOLLOW_SECONDS`): the factory keeps every worktree up to the branch it lands on.
+  The backend adds what only a host can
+  - `report_moved_targets`: a target branch that moved is reported, since the factory sees only its own landings by itself
+  - `tell_conflicts`: a conflict a sync left goes to the opener's agent once all threads of the folder are idle, each one once.
+    The folder's lock (`thread_workspaces.folder_lock`) keeps it apart from a message being sent
 
 - Provides `start(pool, is_foreign_thread)`/`stop()` for the backend lifespan: `advance` every `POLL_SECONDS` in every
   worker. Without a pending follow-up a round is one indexed query: no factory or engine call. While a review or landing runs
@@ -34,21 +39,37 @@ import asyncio
 from collections.abc import Callable
 import contextlib
 import logging
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Literal
 
-from lib import engine, thread_workspaces
+from lib import engine, factory_cli, thread_workspaces
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.git import git_ok, git_text
 from lib.thread_workspaces import MAX_REVIEWS
 
 if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
+    from pydantic import JsonValue
 
-    from lib.thread_workspaces import PendingFollowUp, ThreadWorkspace, WorkspaceConflict, WorkspaceLanding, WorkspaceReview
+    from lib.thread_workspaces import (
+        PendingFollowUp,
+        RestingWorkspace,
+        ThreadWorkspace,
+        WorkspaceConflict,
+        WorkspaceLanding,
+        WorkspaceReview,
+    )
 
 log = logging.getLogger(__name__)
 
 POLL_SECONDS = 2
+FOLLOW_SECONDS = 30
+CONFLICT_ONLY = (
+    "The user did not write: this is only about the conflict. Keep what both sides intended, run the checks for the files you "
+    "resolved, commit, then end your turn with one short line. Start no other work, and leave open questions to the user open. "
+    "If the two sides contradict each other, change nothing and ask the user."
+)
 _FINDING_SEVERITY = re.compile(r" (blocker|major|minor): ")
 _ENGINE_CONFLICT = "conflict"
 FIX_REQUEST = (
@@ -63,6 +84,12 @@ _ENGINE_FAILURES = (engine.EngineRejected, engine.EngineUnavailable, engine.Engi
 # With `_ENGINE_CONFLICT`, the only failures that prove the engine did not take the text.
 _UNDELIVERED = (engine.EngineUnreached, engine.EngineOutdated)
 _FACTORY_FAILURES = (FactoryCallError, FactoryPluginMissing)
+
+
+def _is_undelivered(exc: Exception) -> bool:
+    """Whether the failed injection certainly gave the agent nothing."""
+    return isinstance(exc, _UNDELIVERED) or getattr(exc, "code", None) == _ENGINE_CONFLICT
+
 
 # Whether this process is a preview that did not create the thread.
 IsForeignThread = Callable[[str], bool]
@@ -125,17 +152,25 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, follow_up: Pe
     if review is None or review.state != "done":
         await thread_workspaces.end_follow_up(pool, thread_id)
         return
+    # The target may have moved during the review: this turn is the agent's next step, so it is told here. Synced before the
+    # step `telling`, which counts as possibly told after a restart: the sync can take long and tells the agent nothing.
+    conflict = await _merge_target_in(pool, thread_id, workspace)
     if not await thread_workspaces.move_follow_up(pool, thread_id, "reviewing", "telling"):
+        if conflict is not None:
+            await thread_workspaces.untell_conflict(pool, thread_id)
         return
     number = follow_up.attempt or 1
     try:
         is_approved = review.verdict == "approve"
         outcome: engine.InjectionOutcome = "success" if is_approved else "warning"
         text = _review_result(review, number, is_merge_called_off=follow_up.is_merge_called_off)
+        if conflict is not None:
+            text = f"{thread_workspaces.conflict_message(conflict)}\n\n{text}"
         turn = await engine.inject(thread_id, text, _review_summary(review, number), outcome)
     except _ENGINE_FAILURES as exc:
-        is_undelivered = isinstance(exc, _UNDELIVERED) or getattr(exc, "code", None) == _ENGINE_CONFLICT
-        if is_undelivered:
+        if _is_undelivered(exc):
+            if conflict is not None:
+                await thread_workspaces.untell_conflict(pool, thread_id)
             await thread_workspaces.move_follow_up(pool, thread_id, "telling", "reviewing")
         else:
             await _leave_review_to_user(pool, thread_id, f"the agent could not be given its result: {exc}")
@@ -260,7 +295,7 @@ async def _ask_for_fix(
         turn = await engine.inject(thread_id, text, "Merge failed, a fix is requested", "error")
     except _ENGINE_FAILURES as exc:
         if conflict is not None:
-            await thread_workspaces.untell_conflict(pool, thread_id, conflict)
+            await thread_workspaces.untell_conflict(pool, thread_id)
         await _give_up_fix(pool, thread_id, f"The agent could not be asked to fix the failed merge: {exc}")
         return
     await thread_workspaces.move_follow_up(pool, thread_id, "asking", "waiting", turn=turn)
@@ -269,12 +304,12 @@ async def _ask_for_fix(
 async def _merge_target_in(
     pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace
 ) -> WorkspaceConflict | None:
-    """Sync the idle thread's worktree so that it holds the conflict's markers; a failure leaves that to the agent."""
+    """Sync the idle thread's worktree so that it holds the conflict's markers; a failure is only logged."""
     try:
         if await _is_idle(thread_id):
             return await thread_workspaces.conflict_to_tell(pool, thread_id, workspace)
     except (*_ENGINE_FAILURES, *_FACTORY_FAILURES) as exc:
-        log.warning("The target of thread %s's workspace was not merged in before the fix: %s", thread_id, exc)
+        log.warning("The target of thread %s's workspace was not merged in: %s", thread_id, exc)
     return None
 
 
@@ -316,6 +351,83 @@ async def _give_up_fix(pool: ConnectionPool, thread_id: str, why: str) -> None:
     await thread_workspaces.end_follow_up(pool, thread_id)
 
 
+# By repository and target branch: the tip last reported to the factory.
+ReportedTips = dict[tuple[str, str], str]
+
+
+async def follow_targets(pool: ConnectionPool, is_foreign_thread: IsForeignThread, reported: ReportedTips) -> None:
+    """One round over the open workspaces of this backend's threads."""
+    open_workspaces = await asyncio.to_thread(thread_workspaces.resting_workspaces, pool)
+    own = [workspace for workspace in open_workspaces if not is_foreign_thread(workspace.opener)]
+    await report_moved_targets(own, reported)
+    await tell_conflicts(pool, own)
+
+
+async def report_moved_targets(workspaces: list[RestingWorkspace], reported: ReportedTips) -> None:
+    """Report each target whose tip is not the last reported one; one that fails is tried again in the next round."""
+    for repo, target in sorted({(workspace.repo, workspace.target) for workspace in workspaces}):
+        ref = f"refs/heads/{target}"
+        if not await asyncio.to_thread(git_ok, Path(repo), "rev-parse", "--verify", "--quiet", ref):
+            continue
+        tip = (await asyncio.to_thread(git_text, Path(repo), "rev-parse", ref)).strip()
+        if reported.get((repo, target)) == tip:
+            continue
+        try:
+            await factory_cli.factory_call("workspaces.targetMoved", {"repo": repo, "target": target})
+        except _FACTORY_FAILURES as exc:
+            log.warning("The move of %s in %s was not reported: %s", target, repo, exc)
+        else:
+            reported[repo, target] = tip
+
+
+async def tell_conflicts(pool: ConnectionPool, workspaces: list[RestingWorkspace]) -> None:
+    """Have each idle agent resolve the conflict the factory recorded; a failure leaves the others alone."""
+    if not workspaces:
+        return
+    answer = await factory_cli.factory_call("workspaces.list", {})
+    conflicts = {view["id"]: view["conflict"] for view in answer["workspaces"] if view["state"] in {"open", "conflict"}}
+    for workspace in workspaces:
+        if workspace.workspace_id not in conflicts:
+            continue
+        recorded = conflicts[workspace.workspace_id]
+        if recorded is None:
+            await thread_workspaces.untell_conflict(pool, workspace.opener)
+            continue
+        try:
+            await _tell_conflict(pool, workspace, recorded)
+        except _ENGINE_FAILURES as exc:
+            log.warning("The conflict of thread %s was not told: %s", workspace.opener, exc)
+
+
+async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, recorded: JsonValue) -> None:
+    async with thread_workspaces.folder_lock(pool, workspace.workspace_id) as is_locked:
+        if not is_locked or not all([await _is_idle(thread_id) for thread_id in workspace.thread_ids]):
+            return
+        conflict = await thread_workspaces.untold_conflict(pool, workspace.opener, recorded)
+        if conflict is None:
+            return
+        text = f"{thread_workspaces.conflict_message(conflict)}\n\n{CONFLICT_ONLY}"
+        try:
+            await engine.inject(workspace.opener, text, f"Conflict with {conflict.target}, a fix is requested", "warning")
+        except _ENGINE_FAILURES as exc:
+            # After any other failure the agent may have the text: telling it again would cost a second turn.
+            if _is_undelivered(exc):
+                await thread_workspaces.untell_conflict(pool, workspace.opener)
+            raise
+
+
+async def _follow_targets_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+    reported: ReportedTips = {}
+    while True:
+        try:
+            await follow_targets(pool, is_foreign_thread, reported)
+        except _FACTORY_FAILURES as exc:
+            log.warning("The workspaces' conflicts were not read: %s", exc)
+        except Exception:
+            log.exception("Following the workspaces' target branches failed")
+        await asyncio.sleep(FOLLOW_SECONDS)
+
+
 async def _advance_quietly(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
     try:
         await advance(pool, is_foreign_thread)
@@ -325,6 +437,7 @@ async def _advance_quietly(pool: ConnectionPool, is_foreign_thread: IsForeignThr
 
 async def _advance_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
     async with asyncio.TaskGroup() as rounds:
+        rounds.create_task(_follow_targets_forever(pool, is_foreign_thread))
         while True:
             rounds.create_task(_advance_quietly(pool, is_foreign_thread))
             await asyncio.sleep(POLL_SECONDS)
@@ -334,7 +447,7 @@ _driver: asyncio.Task[None] | None = None
 
 
 def start(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
-    """Advance the pending follow-ups in the background, for the backend's lifetime."""
+    """Advance the pending follow-ups and follow the target branches in the background, for the backend's lifetime."""
     global _driver
     _driver = asyncio.create_task(_advance_forever(pool, is_foreign_thread), name="workspace-follow-ups")
 

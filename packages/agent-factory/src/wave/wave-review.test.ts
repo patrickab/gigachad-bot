@@ -10,10 +10,14 @@ import { git, noted, until } from "../task/core-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { liveWaveRunners, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { runWave } from "./wave-runner.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, waveHeldSlots, setState, TAG, taskRecord, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState, TAG, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
+import { announceSession } from "../workspace/workspace-turns.ts";
+import { findWorkspace } from "../workspace/workspaces.ts";
+import { proofsOfCommit } from "./gates-prove.ts";
 import { waveCommitsRef } from "./wave-review.ts";
 import { NO_USAGE } from "../base/util.ts";
+import { registerRepo } from "../base/settings.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
@@ -23,14 +27,6 @@ import type { UiCheck, WaveStage } from "../answers.ts";
 const test = useWaveFixture();
 
 describe("the wave runner", () => {
-
-  /** A commit on the wave's branch, made in a worktree of its own. */
-  function waveCommit(repo: string, file: string, text: string, message: string): void {
-    const work = join(caseDir, "work-extra");
-    git(repo, "worktree", "add", "--quiet", work, BRANCH);
-    commit(work, file, text, message);
-    git(repo, "worktree", "remove", work);
-  }
 
   /** The wave's two conflict tasks, used up (their `conflict` events only): the next conflict blocks it. */
   async function usedUpConflicts(): Promise<void> {
@@ -235,6 +231,16 @@ async function doneClosingMinorsTask(repo: string): Promise<void> {
   await appendWaveEvent(WAVE(), { kind: "task", key: "m", taskId: record.id, sessionId: record.sessionId });
 }
 
+test("a landed wave reaches the workspaces on its target without a proof of its commit", async () => {
+  const repo = await waveRepo('gates: []\nmerge_gates:\n  - ["true"]\n');
+  await registerRepo(repo);
+  const { id, path } = await callAction("workspaces.open", { repo, title: "work" });
+  await announceSession(await findWorkspace(id));
+  await runWave(WAVE());
+  await until(() => existsSync(join(path!, "b.txt")));
+  expect(await proofsOfCommit(repo, git(repo, "rev-parse", "main"))).toEqual([]);
+}, 30_000);
+
 describe("the closing minors task of a plan's last wave", () => {
 
   /**
@@ -266,6 +272,22 @@ describe("the closing minors task of a plan's last wave", () => {
     expect(stages).toEqual(["reviewing", "building", "reviewing", "merging", "merged"]);
     expect([wave.reviews.length, wave.minorsTasks]).toEqual([1, [{ key: `minors-${WAVE().slice(0, 8)}`, points: ["m1"], closing: true }]]);
     expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "closed"]]);
+  }, 30_000);
+
+  test("a task that passed unreviewed after the closing one gets the final review, once", async () => {
+    const repo = await eachWave(["a"], "done");
+    waveCommit(repo, "b.txt", "b\n", "feat: add b");
+    await doneClosingMinorsTask(repo);
+    const record = taskRecord(repo, "conflict-1", 3);
+    await writeTask(record);
+    setState("conflict-1", "done");
+    await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "conflict-1", title: "fix: conflict", request: "resolve it", after: [], id: record.id }] });
+    await appendWaveEvent(WAVE(), { kind: "task", key: "conflict-1", taskId: record.id, sessionId: record.sessionId });
+    await appendWaveEvent(WAVE(), { kind: "task_pass", key: "conflict-1", taskId: record.id, round: 1, tree: git(repo, "rev-parse", `${BRANCH}^{tree}`), base: git(repo, "rev-parse", "main") });
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+    await runWave(WAVE());
+    const { fold } = await readWave(WAVE());
+    expect([fold.stage, fold.reviews.map((review) => review.verdict)]).toEqual(["merged", ["approved"]]);
   }, 30_000);
 
   test("the closing task holds the minor finding of the final review that approved", async () => {

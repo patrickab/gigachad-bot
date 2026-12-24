@@ -30,11 +30,11 @@ Starting a wave's tasks (`startWaveTasks`), the wave runner's scheduler: which t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:37-116` |
+| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:37-117` |
 
 <a id="interface-startWaveTasks"></a>
 
-**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:37-116` · function · ×1 files · ×1 uses
+**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:37-117` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]>

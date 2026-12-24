@@ -794,6 +794,15 @@ export interface PerTask {
   throughput: number | null;
 }
 
+export interface WorkspaceConflict {
+  files: string[];
+  target: string;
+  /** The proven target commit it was found with, the same until it is resolved or grows; absent for markers alone. */
+  since?: string;
+  /** The files the factory told a running agent itself, resolved ones included; absent when none. */
+  toldFiles?: string[];
+}
+
 // Workspaces (contract `workspaces`): a long-lived worktree an outside agent works in, landed through the factory.
 
 export type WorkspaceState = "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
@@ -817,7 +826,7 @@ export type WorkspaceView = {
   /** Commits on `target` not yet merged in. */
   behind: number;
   /** Set while the worktree holds conflict markers from a sync, or the branch's commits conflict with `target`. */
-  conflict: { files: string[]; target: string } | null;
+  conflict: WorkspaceConflict | null;
   /** `failed`: any other refusal (a git operation in progress, the primary checkout's files collide); `detail` says what and the way out. */
   lastLand: { ok: true; commit: string } | { ok: false; reason: "conflict" | "gates" | "empty" | "moved" | "failed"; detail: string } | null;
   /** `brief`: the user's intent as the outside agent wrote it for this review; absent when it gave none. */

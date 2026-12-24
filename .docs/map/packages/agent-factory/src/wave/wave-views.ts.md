@@ -40,6 +40,7 @@ The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`,
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
 - [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
+- [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
@@ -60,7 +61,7 @@ The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`,
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`lookWave`](#interface-lookWave) | function | ×18 | ×27 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:170-230` |
-| [`waveTaskViews`](#interface-waveTaskViews) | function | ×10 | ×13 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:71-95` |
+| [`waveTaskViews`](#interface-waveTaskViews) | function | ×11 | ×14 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:71-95` |
 | [`taskView`](#interface-taskView) | function | ×9 | ×19 |  | `packages/agent-factory/src/wave/wave-views.ts:42-44` |
 | [`WaveLook`](#interface-WaveLook) | type | ×6 | ×8 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:134` |
 | [`taskWave`](#interface-taskWave) | function | ×3 | ×3 | What the task's view reads of its wave (`TaskWave`): null outside one, `removed` when its wave is gone. `known`: the… | `packages/agent-factory/src/wave/wave-views.ts:30-40` |
@@ -91,7 +92,7 @@ runs. `all`: every wave, read already (else they are read); `read`: a listing's 
 
 <a id="interface-waveTaskViews"></a>
 
-**`waveTaskViews`** · `packages/agent-factory/src/wave/wave-views.ts:71-95` · function · ×10 files · ×13 uses
+**`waveTaskViews`** · `packages/agent-factory/src/wave/wave-views.ts:71-95` · function · ×11 files · ×14 uses
 
 ```ts
 export async function waveTaskViews(

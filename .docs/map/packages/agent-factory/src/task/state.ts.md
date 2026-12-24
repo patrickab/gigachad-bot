@@ -87,7 +87,7 @@ Factory task state, without Pi, git or I/O.
 | [`customDraft`](#interface-customDraft) | function | ×2 | ×10 |  | `packages/agent-factory/src/task/state.ts:356-358` |
 | [`isFactoryTurn`](#interface-isFactoryTurn) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:29` |
 | [`minorFindings`](#interface-minorFindings) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/state.ts:76-78` |
-| [`stateDraft`](#interface-stateDraft) | function | ×2 | ×21 |  | `packages/agent-factory/src/task/state.ts:360-362` |
+| [`stateDraft`](#interface-stateDraft) | function | ×2 | ×22 |  | `packages/agent-factory/src/task/state.ts:360-362` |
 | [`CommitAskDraft`](#interface-CommitAskDraft) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:229-235` |
 | [`CustomEntry`](#interface-CustomEntry) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:213-217` |
 | [`EntryData`](#interface-EntryData) | interface | ×1 | ×2 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:195-209` |
@@ -355,7 +355,7 @@ export function minorFindings(round: number, findings: readonly Finding[]): Mino
 
 <a id="interface-stateDraft"></a>
 
-**`stateDraft`** · `packages/agent-factory/src/task/state.ts:360-362` · function · ×2 files · ×21 uses
+**`stateDraft`** · `packages/agent-factory/src/task/state.ts:360-362` · function · ×2 files · ×22 uses
 
 ```ts
 export function stateDraft(state: State, round: number, reason: string): CustomEntry<"factory-state">

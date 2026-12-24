@@ -20,16 +20,17 @@ One way to run git: captured output, a timeout, and a locale-independent environ
 - [`src/lib/file_roots.py`](file_roots.py.md)
 - [`src/lib/git_diff.py`](git_diff.py.md)
 - [`src/lib/git_worktree.py`](git_worktree.py.md)
+- [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`GitError`](#interface-GitError) | class | ×9 | ×17 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:32-33` |
-| [`git_text`](#interface-git_text) | function | ×4 | ×14 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:36-45` |
+| [`git_text`](#interface-git_text) | function | ×5 | ×15 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:36-45` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:57-69` |
+| [`git_ok`](#interface-git_ok) | function | ×3 | ×3 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:48-54` |
 | [`run_git`](#interface-run_git) | function | ×3 | ×5 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:16-29` |
-| [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:48-54` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/git.py:13` |
 | [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/git.py:72-77` |
 
@@ -45,7 +46,7 @@ A git command failed, with git's own message (or the timeout/OS error).
 
 <a id="interface-git_text"></a>
 
-**`git_text`** · `src/lib/git.py:36-45` · function · ×4 files · ×14 uses
+**`git_text`** · `src/lib/git.py:36-45` · function · ×5 files · ×15 uses
 
 ```python
 def git_text(
@@ -68,6 +69,16 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 - A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
 - A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
 
+<a id="interface-git_ok"></a>
+
+**`git_ok`** · `src/lib/git.py:48-54` · function · ×3 files · ×3 uses
+
+```python
+def git_ok(directory: Path, *args: str) -> bool
+```
+
+Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
+
 <a id="interface-run_git"></a>
 
 **`run_git`** · `src/lib/git.py:16-29` · function · ×3 files · ×5 uses
@@ -84,16 +95,6 @@ def run_git(
 ```
 
 Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment.
-
-<a id="interface-git_ok"></a>
-
-**`git_ok`** · `src/lib/git.py:48-54` · function · ×2 files · ×2 uses
-
-```python
-def git_ok(directory: Path, *args: str) -> bool
-```
-
-Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
 
 <a id="interface-DEFAULT_TIMEOUT_SECONDS"></a>
 

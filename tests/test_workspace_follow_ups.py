@@ -19,6 +19,7 @@ from backend.routes import thread_workspace, tool_server
 from backend.routes.deps import is_foreign_thread
 from lib import engine, factory_cli, genai_host, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
 from lib.factory_cli import FactoryCallError
+from lib.git import run_git
 from lib.thread_owners import ThreadOwners
 from lib.thread_ui_parts import ThreadUiParts
 from tests.conftest import create_user
@@ -46,6 +47,9 @@ class FakeFactory:
         self.review_refusal: FactoryCallError | None = None
         self.land_refusal: FactoryCallError | None = None
         self.views: dict[str, dict[str, Any]] = {}
+        self.conflict: dict[str, Any] | None = None
+        self.reported: list[str] = []
+        self.report_failure: FactoryCallError | None = None
 
     def view_of(self, workspace_id: str) -> dict[str, Any]:
         opened = {
@@ -65,6 +69,14 @@ class FakeFactory:
 
     async def call(self, action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
         self.calls.append(action)
+        if action == "workspaces.targetMoved":
+            if self.report_failure is not None:
+                raise self.report_failure
+            self.reported.append(params["target"])
+            return params
+        if action == "workspaces.list":
+            view = self.view_of(f"ws-{THREAD}") | {"conflict": self.conflict}
+            return {"workspaces": [view | {"state": "conflict" if self.conflict else view["state"]}]}
         view = self.view_of(params["id"])
         await asyncio.sleep(0)  # a real call lets the other driver run
         if action == "workspaces.review":
@@ -79,7 +91,7 @@ class FakeFactory:
             self.landings.append(params)
             view["state"] = "landing"
         elif action == "workspaces.sync":
-            return {"conflict": None}
+            return {"conflict": self.conflict}
         return dict(view)
 
     def finish_review(self, verdict: str = "changes", findings: list[str] = FINDINGS, thread_id: str = THREAD) -> None:
@@ -237,6 +249,21 @@ def test_the_agent_gets_a_reviews_findings_once_it_ended(client, pool, factory, 
     assert all(finding in fake_engine.texts[0] for finding in FINDINGS)
     assert "call `review_fix_merge` again" in fake_engine.texts[0]
     assert thread_workspaces.pending_follow_ups(pool) == {}
+
+
+def test_a_conflict_found_at_the_reviews_end_is_told_with_its_result(client, pool, factory, fake_engine):
+    _start_review(pool)
+    factory.finish_review()
+    factory.conflict = CONFLICT
+    fake_engine.failure = engine.EngineUnreached("down")
+    _advance(pool, rounds=2)
+    fake_engine.failure = None
+    _advance(pool, rounds=2)
+    _follow(pool)
+
+    [text] = fake_engine.texts
+    assert text.startswith("This worktree conflicts with `master` in `README.md`.")
+    assert all(finding in text for finding in FINDINGS)
 
 
 def test_an_approved_review_merges_with_its_gates_once_the_agents_turn_completed(client, pool, factory, fake_engine):
@@ -831,3 +858,161 @@ def test_an_ended_workspace_has_no_follow_up(client, pool, factory, fake_engine)
 
     assert _workspace(client)["follow_up"] is None
     assert thread_workspaces.pending_follow_ups(pool) == {}
+
+
+CONFLICT = {"files": ["README.md"], "target": "master"}
+
+
+@pytest.fixture
+def moved_target(client, pool, tmp_path) -> Callable[..., str]:
+    """Puts both threads' workspaces on a real repository whose `master` is a commit ahead of `ws/work`; runs git there."""
+
+    def git(*args: str) -> str:
+        return run_git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.test", *args).stdout
+
+    git("init", "-q", "-b", "master")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    git("branch", "ws/work")
+    git("commit", "-q", "--allow-empty", "-m", "landed by another session")
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET repo = %s", (str(tmp_path),))
+        connection.execute("UPDATE thread_workspaces SET ended_state = 'released' WHERE thread_id = %s", (OTHER_THREAD,))
+    return git
+
+
+def _follow(pool, reported: workspace_follow_ups.ReportedTips | None = None) -> None:
+    asyncio.run(workspace_follow_ups.follow_targets(pool, is_foreign_thread, {} if reported is None else reported))
+
+
+def test_a_target_branch_is_reported_once_per_move(moved_target, pool, factory, fake_engine):
+    reported: workspace_follow_ups.ReportedTips = {}
+    _follow(pool, reported)
+    _follow(pool, reported)
+    assert factory.reported == ["master"]
+
+    moved_target("commit", "-q", "--allow-empty", "-m", "another")
+    _follow(pool, reported)
+    assert factory.reported == ["master", "master"]
+    assert fake_engine.told == []
+
+
+def test_the_reported_branch_is_the_workspaces_own_target(moved_target, pool, factory):
+    moved_target("branch", "release")
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET target = 'release' WHERE thread_id = %s", (THREAD,))
+    _follow(pool)
+    assert factory.reported == ["release"]
+
+
+def test_a_move_that_was_not_reported_is_reported_later(moved_target, pool, factory):
+    reported: workspace_follow_ups.ReportedTips = {}
+    factory.report_failure = FactoryCallError("invalid", "unknown action")
+    _follow(pool, reported)
+    factory.report_failure = None
+    _follow(pool, reported)
+    assert factory.reported == ["master"]
+
+
+def test_a_conflict_goes_to_the_idle_agent_once_and_again_when_it_comes_back(moved_target, pool, factory, fake_engine):
+    factory.conflict = CONFLICT
+    _follow(pool)
+    _follow(pool)
+    assert fake_engine.told == [(THREAD, "Conflict with master, a fix is requested")]
+    assert "`README.md`" in fake_engine.texts[0]
+
+    factory.conflict = None
+    _follow(pool)
+    factory.conflict = CONFLICT
+    _follow(pool)
+    assert len(fake_engine.told) == 2
+
+
+def test_a_partly_resolved_conflict_wakes_the_idle_agent_only_for_a_new_file(moved_target, pool, factory, fake_engine):
+    for files in (["a", "b"], ["b"], ["a", "b"]):
+        factory.conflict = {"files": files, "target": "master"}
+        _follow(pool)
+    assert len(fake_engine.told) == 1
+
+    factory.conflict = {"files": ["b", "c"], "target": "master"}
+    _follow(pool)
+    assert len(fake_engine.told) == 2
+
+
+def test_a_later_conflict_in_a_told_file_wakes_the_agent_though_no_round_saw_the_first_one_resolved(
+    moved_target, pool, factory, fake_engine
+):
+    for since in ("commit-1", "commit-1", "commit-2"):
+        factory.conflict = {"files": ["a"], "target": "master", "since": since}
+        _follow(pool)
+    assert len(fake_engine.told) == 2
+
+
+def test_a_round_without_a_conflict_asks_the_engine_nothing(moved_target, pool, factory, fake_engine, monkeypatch):
+    async def get_thread(thread_id: str) -> engine.ThreadSummary:
+        raise AssertionError(f"asked for the status of {thread_id}")
+
+    monkeypatch.setattr(engine, "get_thread", get_thread)
+    factory.conflict = None
+    _follow(pool)
+    assert fake_engine.told == []
+
+
+def test_a_conflict_the_running_agent_was_told_does_not_wake_it_again(moved_target, pool, factory, fake_engine):
+    factory.conflict = {"files": ["b"], "target": "master", "toldFiles": ["a", "b"]}
+    _follow(pool)
+    assert fake_engine.told == []
+
+
+def test_a_conflict_that_did_not_reach_the_agent_is_told_later(moved_target, pool, factory, fake_engine):
+    factory.conflict = CONFLICT
+    fake_engine.failure = engine.EngineUnreached("down")
+    _follow(pool)
+    fake_engine.failure = None
+    _follow(pool)
+    assert len(fake_engine.told) == 1
+
+
+def test_a_conflict_the_agent_may_have_got_is_not_told_twice(moved_target, pool, factory, fake_engine):
+    """A timeout does not prove the engine dropped the text."""
+    factory.conflict = CONFLICT
+    fake_engine.failure = engine.EngineUnavailable("timed out")
+    _follow(pool)
+    fake_engine.failure = None
+    _follow(pool)
+    assert fake_engine.told == []
+
+
+def test_no_conflict_is_told_under_a_running_turn_a_follow_up_or_a_message_being_sent(moved_target, pool, factory, fake_engine):
+    factory.conflict = CONFLICT
+    fake_engine.status = "running"
+    _follow(pool)
+    fake_engine.status = "idle"
+
+    async def follow_while_a_message_is_sent() -> None:
+        async with thread_workspaces.awaited_folder_lock(pool, f"ws-{THREAD}"):
+            await workspace_follow_ups.follow_targets(pool, is_foreign_thread, {})
+
+    asyncio.run(follow_while_a_message_is_sent())
+    told_before_the_review = list(fake_engine.told)
+    _start_review(pool)
+    _follow(pool)
+    assert told_before_the_review == []
+    assert "Conflict with master, a fix is requested" not in [summary for _, summary in fake_engine.told]
+
+
+def test_a_running_fork_in_the_same_folder_holds_the_conflict_back(moved_target, pool, factory, fake_engine, monkeypatch):
+    factory.conflict = CONFLICT
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE thread_workspaces SET workspace_id = %s, is_opener = false, ended_state = NULL WHERE thread_id = %s",
+            (f"ws-{THREAD}", OTHER_THREAD),
+        )
+    summary_of = fake_engine.get_thread
+
+    async def get_thread(thread_id: str) -> engine.ThreadSummary:
+        fake_engine.status = "running" if thread_id == OTHER_THREAD else "idle"
+        return await summary_of(thread_id)
+
+    monkeypatch.setattr(engine, "get_thread", get_thread)
+    _follow(pool)
+    assert fake_engine.told == []

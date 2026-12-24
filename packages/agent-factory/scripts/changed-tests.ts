@@ -3,10 +3,11 @@
  * The test gate (`task_gates`, `merge_gates`): runs the test files repo-map says the change can affect (contract
  * repo-map-affected-tests), one `bun test` process per file, several at once. The change is the list of paths in
  * `$FACTORY_CHANGED` (contract task-gate-env); `--all`, unset variables, repo-map's `all` or a repo-map failure run
- * every test file, an empty answer none. The end-to-end scenarios (`src/scenarios/`) run in neither: they start the
+ * every test file, an empty answer none. With `$FACTORY_OWN_TESTS` (a wave task's merge) only the changed test files run,
+ * repo-map is not asked. The end-to-end scenarios (`src/scenarios/`) run in neither: they start the
  * real `pi` and take as long as the rest together, so they are the release's check: `bun run promote` runs them, by hand `bun run scenarios`.
  * - Prints the selection line (`factory-tests: <selected>/<total>` or `factory-tests: all <reason>`) before the trailer
- * - Neither FACTORY_BASE nor FACTORY_CHANGED reaches the tests: tests that check a command's environment would see them
+ * - None of FACTORY_BASE, FACTORY_CHANGED and FACTORY_OWN_TESTS reaches the tests: tests that check a command's environment would see them
  * - A failed file runs once more alone and passes as flaky; every rerun file is named in the gate helper's trailer
  *   (the output's last line), so the helper does not run the whole step again
  * - A failing run prints only each failed file's first error lines: the factory keeps just the output's tail
@@ -47,6 +48,8 @@ async function selectTests(root: string): Promise<AffectedTests> {
   const changedList = process.env.FACTORY_CHANGED;
   if (changedList === undefined || process.env.FACTORY_BASE === undefined) return runEverything("FACTORY_BASE and FACTORY_CHANGED are unset");
   const changedPaths = readFileSync(changedList, "utf8").split("\n").filter((path) => path !== "");
+  // `main` keeps the ones that are test files on disk.
+  if (process.env.FACTORY_OWN_TESTS === "1") return { all: false, reason: null, tests: changedPaths };
   try {
     return await affectedTests(root, { changedPaths });
   } catch (error) {
@@ -134,6 +137,7 @@ if (import.meta.main) {
   console.log(`changed-tests: ${tests.length} test file(s)${selection.all ? ` (all: ${selection.reason})` : " affected by the change"}, ${jobs} at once`);
   delete process.env.FACTORY_BASE;
   delete process.env.FACTORY_CHANGED;
+  delete process.env.FACTORY_OWN_TESTS;
   const started = Date.now();
   const { results, flaky } = await runFiles(root, tests, jobs);
   const failed = results.filter((result) => !result.passed);

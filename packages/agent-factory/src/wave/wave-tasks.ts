@@ -8,7 +8,7 @@ import { isFactoryTurn, isFinal, isResting } from "../task/state.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { checkTaskBody } from "../task/task-shape.ts";
 import { FactoryError, isRecord } from "../base/util.ts";
-import type { FoldedTask, WaveFold, WaveTaskEntry, WaveTaskReview } from "./wave-record.ts";
+import type { FoldedTask, WaveFold, WaveTaskEntry, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 
 const TASK_KEY = /^[A-Za-z0-9._-]+$/;
 
@@ -16,6 +16,9 @@ const TASK_KEY = /^[A-Za-z0-9._-]+$/;
 
 /** Task states by wave task key; a key missing or null means no state is known yet. */
 export type TaskStates = ReadonlyMap<string, State | null>;
+
+/** The current round of each started task by wave task key; a key missing or null means it is not known. */
+export type TaskRounds = ReadonlyMap<string, number | null>;
 
 /** A wave task's state: `pending` before it started (`cancelled` when dropped), `running` once started but before its first state. */
 export function waveTaskState(task: FoldedTask, states: TaskStates): State | "pending" {
@@ -27,21 +30,31 @@ export function waveTaskState(task: FoldedTask, states: TaskStates): State | "pe
 export const startsTasks = (stage: WaveStage): boolean => stage === "building" || stage === "orchestrating";
 
 /** The keys of tasks not yet started (nor dropped) whose stack has passed its review, in declaration order. */
-export function startableKeys(fold: WaveFold, states: TaskStates): string[] {
+export function startableKeys(fold: WaveFold, states: TaskStates, rounds?: TaskRounds): string[] {
   const byKey = new Map(fold.tasks.map((task) => [task.key, task]));
   const passed = (key: string) => {
     const task = byKey.get(key);
-    return task !== undefined && passedReview(fold, task, states) !== null;
+    return task !== undefined && passedReview(fold, task, states, rounds) !== null;
   };
   return fold.tasks.filter((task) => !task.started && !task.dropped && stackOf(fold, task.key, states).every(passed)).map((task) => task.key);
 }
 
-/** The approved review of a task that passed its review: `merging` or `reviewing`, its last review approved; else null. */
-export function passedReview(fold: WaveFold, task: FoldedTask, states: TaskStates): WaveTaskReview | null {
+/**
+ * What a task that passed goes on with, `merging` or `reviewing`: its last review when that approved, for a task without
+ * a review of its own its last `task_pass`; else null. With `rounds`, one of an earlier round than the task's current one
+ * does not count: its tree is outdated.
+ */
+export function passedReview(fold: WaveFold, task: FoldedTask, states: TaskStates, rounds?: TaskRounds): WaveTaskReview | WaveTaskPass | null {
   const state = waveTaskState(task, states);
   if (state !== "merging" && state !== "reviewing") return null;
+  const round = rounds?.get(task.key) ?? null;
+  const isCurrent = (passed: { round: number }) => round === null || passed.round === round;
+  if (!task.review) {
+    const pass = fold.taskPasses.findLast((candidate) => candidate.taskId === task.id);
+    return pass !== undefined && isCurrent(pass) ? pass : null;
+  }
   const last = fold.taskReviews.findLast((review) => review.taskId === task.id);
-  return last?.verdict === "approved" ? last : null;
+  return last?.verdict === "approved" && isCurrent(last) ? last : null;
 }
 
 /**
@@ -143,7 +156,7 @@ export function validateTaskSpecs(raw: unknown, existing: readonly { key: string
   const specs: WaveTaskEntry[] = [];
   for (const [index, item] of raw.entries()) {
     if (!isRecord(item)) throw invalid(`tasks[${index}] must be an object`);
-    const { key, title, after = [], model = null, role, files } = item;
+    const { key, title, after = [], model = null, role, files, review } = item;
     if (typeof key !== "string" || !TASK_KEY.test(key)) throw invalid(`tasks[${index}].key must be a string of A-Z a-z 0-9 . _ -`);
     if (keys.has(key)) throw invalid(`task key ${key} is not unique in the wave`);
     if (typeof title !== "string" || title.trim() === "") throw invalid(`tasks[${index}].title must be a non-empty string`);
@@ -156,11 +169,12 @@ export function validateTaskSpecs(raw: unknown, existing: readonly { key: string
     if (files !== undefined && !(Array.isArray(files) && files.every((path) => typeof path === "string" && path.trim() !== ""))) {
       throw invalid(`tasks[${index}].files must be an array of repository paths (a directory ends in /)`);
     }
+    if (review !== undefined && typeof review !== "boolean") throw invalid(`tasks[${index}].review must be true or false`);
     keys.add(key);
     if (role !== undefined && !TASK_ROLES.includes(role as TaskRole)) {
       throw invalid(`tasks[${index}].role must be one of ${TASK_ROLES.join(", ")}`);
     }
-    specs.push({ key, title, ...body, after: [...new Set(after as string[])], ...(model === null ? {} : { model: model as Tier }), ...(role === undefined ? {} : { role: role as TaskRole }), ...(files === undefined ? {} : { files: files as string[] }), id: crypto.randomUUID() });
+    specs.push({ key, title, ...body, after: [...new Set(after as string[])], ...(model === null ? {} : { model: model as Tier }), ...(role === undefined ? {} : { role: role as TaskRole }), ...(files === undefined ? {} : { files: files as string[] }), ...(review === undefined ? {} : { review }), id: crypto.randomUUID() });
   }
   checkTaskGraph([...specs, ...existing]);
   return specs;

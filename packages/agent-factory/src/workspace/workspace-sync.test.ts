@@ -53,7 +53,7 @@ test("a file both sides changed holds markers and sets the conflict, which a syn
 
   const conflicted = await sync(workspace.id);
 
-  expect(conflicted.conflict).toEqual({ files: ["a.txt"], target: "main" });
+  expect(conflicted.conflict).toEqual({ files: ["a.txt"], target: "main", since: git(repo, "rev-parse", "main") });
   expect(readFileSync(join(path, "a.txt"), "utf8")).toContain("<<<<<<<");
   expect((await view(workspace.id)).state).toBe("conflict");
 

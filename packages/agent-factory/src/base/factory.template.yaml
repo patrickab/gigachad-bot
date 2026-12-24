@@ -31,6 +31,8 @@ gates: []
 #   FACTORY_BASE     the full sha the change is measured against (its branch point; at the merge, what it is rebased on)
 #   FACTORY_CHANGED  a file outside the worktree: the changed paths (committed, staged, unstaged, untracked; a rename
 #                    lists both, a deleted path too), one per line, sorted; empty when nothing changed
+# At the merge of a wave's task, whose wave runs merge_gates before it lands, a third one asks for less:
+#   FACTORY_OWN_TESTS  1: run only the test files among the changed paths. A command that ignores it runs as ever
 # merge_gates, gates.prove, a plan branch's gates and a landing get neither and run the whole suite: a reduced run
 # never decides what a wave or plan lands. Unset variables (the factory could not list the change): run everything.
 # A step may print one selection line, which the task records; it never changes the verdict (the exit code's):
@@ -51,6 +53,10 @@ task_gates: []
 #     - |
 #       run() { exec bun test "$@"; }       # pytest: exec pytest "$@"
 #       pattern='*.test.ts'                 # pytest: '*test_*.py'
+#       if [ "$FACTORY_OWN_TESTS" = 1 ]; then
+#         mapfile -t own < <(git ls-files -co --exclude-standard "$pattern" | grep -Fxf "$FACTORY_CHANGED" | sed 's|^|./|')
+#         [ ${#own[@]} -gt 0 ] || exit 0; run "${own[@]}"
+#       fi
 #       everything() { echo "factory-tests: all $1"; run; }
 #       [ -n "$FACTORY_BASE" ] || everything "FACTORY_BASE is unset"
 #       answer=$(repo-map affected-tests . --base "$FACTORY_BASE") || everything "repo-map failed"

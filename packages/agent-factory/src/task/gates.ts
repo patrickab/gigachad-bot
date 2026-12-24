@@ -88,6 +88,8 @@ export interface GateTree {
   cleanup: Exec;
   /** The commit a task's change is measured against: set for a task gate run only, never for `merge_gates`. */
   base?: () => Promise<string>;
+  /** A wave task's merge: steps get `FACTORY_OWN_TESTS=1`, which asks a test gate for the changed test files alone. */
+  ownTests?: boolean;
   /** Steps equal to one of these take the gates queue, every other step a test slot. */
   gatesQueue: readonly string[][];
   /** The worktree was clean before: untracked files after the steps are their output and are removed. */
@@ -280,5 +282,5 @@ async function taskGateEnv(tree: GateTree, base: () => Promise<string>, file: st
   const commit = await git(tree.exec, tree.root, ["rev-parse", "--verify", `${await base()}^{commit}`]);
   const paths = await worktreeChangedPaths(tree.exec, tree.root, commit);
   await writeFile(file, paths.map((path) => `${path}\n`).join(""));
-  return { FACTORY_BASE: commit, FACTORY_CHANGED: file };
+  return { FACTORY_BASE: commit, FACTORY_CHANGED: file, ...(tree.ownTests ? { FACTORY_OWN_TESTS: "1" } : {}) };
 }

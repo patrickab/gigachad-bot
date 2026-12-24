@@ -30,6 +30,7 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { pushLanded, startLandHook } from "../task/land-hook.ts";
 import { mergeTask, moveBranch, type FailedGateRun, type MergeResult } from "../task/merge.ts";
 import { passed } from "../task/state.ts";
+import { pokeDependents } from "../task/target-moved.ts";
 import { baseProof, failingProof, proofView, redProof } from "../wave/gates-prove.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
@@ -149,6 +150,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
       // The new event covers every wave declared before it: their owner notes are written first.
       await appendOwnerNotes(plan.plan, newlyCoveredWaves(plan, waves));
       await appendPlanEvent(plan.plan, { kind: "landed", target, commit: landedTip });
+      await pokeDependents(plan.repo, target);
     }
     return { plan: plan.plan, branch: plan.branch, target, commit: landedTip, alreadyLanded: true };
   }
@@ -200,6 +202,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   // A `merged` result always carries the landed commit (`merge.ts` reads it from the target); `MergeData` types it for every outcome.
   const commit = result.merge.commit as string;
   await appendPlanEvent(plan.plan, { kind: "landed", target, commit });
+  await pokeDependents(plan.repo, target);
   const push = await pushLanded(plan.repo, target, commit, config);
   const hook = { repo: plan.repo, branch: target, commit, plan: plan.plan, origin: origin ?? null, commands: config.hooks.after_land, pushError: push?.error ?? null };
   await startLandHook(hook, env ?? process.env).catch((error: unknown) => {
