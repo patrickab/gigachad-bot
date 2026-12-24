@@ -1,6 +1,22 @@
 # `src/frontend/features/editor/canvas/CanvasTextNote.tsx`
 
-A text note on the desktop canvas: rendered Markdown, a source textarea while edited, with move and resize handles.
+A text note on the canvas: rendered Markdown that turns into its source text while edited.
+
+Consumes:
+- The canvas's zoom and pan, because the note is HTML positioned over the canvas SVG
+- Which note is being edited, decided by the canvas's text note hook
+
+Provides:
+- Clicking the rendered note asks to edit it; clicking a link inside follows the link instead
+- Move and resize grips that hand the drag to the canvas
+
+Invariants:
+- While focused, the textarea owns Escape, so leaving a note does not close an enclosing overlay
+- Key presses in the textarea must not bubble: the canvas turns typed characters into new notes
+
+Facts:
+- Enter without the modifier key ends editing instead of inserting a line break
+- Canvas exports draw the note's source text, not its rendered Markdown
 
 ## Directory
 

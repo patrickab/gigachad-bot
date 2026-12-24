@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/pi/read-only-bash.ts`
 
-The read-only guard of `bash` for the roles that never write (reviewers, orchestrator, architect, scout): a command…
+Keeps the shell of agents that must not change files read-only, by refusing commands that write
+
+Reviewers, orchestrators, architects and scouts need a shell to search, test and type check, but must not edit the work they look at. A command line is checked before it runs and refused with the rule it breaks. On Pi this guards the built-in shell; a thread gets its own shell tool with the same check.
+
+Consumes:
+- The command line as text, and the read-only git rule of the git tool
+
+Provides:
+- The reason a command line is refused, or none when it only reads or checks
+- The guard on Pi's `bash`, and a `bash` tool for threads that have none
+
+Invariants:
+- Every simple command of a line is checked, also behind wrappers such as `env`, `timeout`, `xargs` and `bash -c`, and behind `find -exec`
+
+Facts:
+- It guards against a slip and is no sandbox: scripts and tests it lets through can still write; the check of the worktree after a reviewer's or orchestrator's run is what holds the rule
+- Quotes are not understood: a `>` or a separator inside a quoted argument counts as shell syntax, so an innocent search can be refused
+- A wrapper option that takes a value must be listed with its wrapper, else its value is taken for the command
 
 ## Directory
 

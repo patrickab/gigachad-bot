@@ -1,6 +1,26 @@
 # `src/frontend/features/projects/ProjectDashboard.tsx`
 
-A project's kanban board: cards drag between columns, click to advance, right-click to go back.
+A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
+
+Consumes:
+- The project's board and its card calls (add, move, delete) from the backend
+- The app-wide undo for deletions, which delays the actual delete
+
+Provides:
+- Moving cards by dragging, by click to the next column and by right-click to the previous one, both cycling
+
+Invariants:
+- The board must be remounted per project through its `key`: otherwise a late answer lands on another project's board
+
+State:
+- The board is held in the component, with a reference to its newest version, from which a move takes the card to restore
+
+Facts:
+- A move shows at once and is reverted without a message when the call fails
+- A board that fails to load closes its window
+- A card waiting for its undoable delete is hidden here but still exists on the backend
+- Entering and leaving a column while dragging is counted, because child elements fire leave events of their own
+- A failed add is not handled: the dialog has already closed and nothing tells the user
 
 ## Directory
 

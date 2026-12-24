@@ -1,6 +1,21 @@
 # `src/frontend/features/notebook/NotebookToolbar.tsx`
 
-?
+The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker.
+
+Consumes:
+- Kernel status and cell commands from the global store of `@datalayer/jupyter-react`, addressed by notebook id
+- Kernel environments, chosen kernel and failure flag from its host, the notebook editor
+
+Provides:
+- Kernel selection and restart requests, which it only reports to its host
+
+Invariants:
+- The notebook id must equal the id the notebook component was mounted with, the store is looked up by it
+
+Facts:
+- It renders into the top bar's `center` slot, not where it is placed in the tree
+- Run buttons are enabled only while the kernel is idle, so a second run cannot be queued from here
+- An environment without ipykernel is still offered, marked as needing the install
 
 ## Directory
 

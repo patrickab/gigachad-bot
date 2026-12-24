@@ -1,6 +1,12 @@
 # `src/frontend/features/factory/LazyFactory.ts`
 
-The factory's client-only entry points for the app shell: the factory surface (board, task view) and the floating agent…
+Loads the factory tab and the agent window only when first shown, keeping them out of the start page
+
+Provides:
+- Client-only versions of the factory tab and the floating agent window for the app shell
+
+Invariants:
+- The app shell must import the two screens through this file: a static import pulls the board, task view and dialogs into the start page's bundle
 
 ## Directory
 
@@ -9,6 +15,7 @@ The factory's client-only entry points for the app shell: the factory surface (b
 ## Imports
 
 - [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
+- [`src/frontend/features/factory/ChangelogView.tsx`](ChangelogView.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](FactorySurface.tsx.md)
 
 ## Imported by
@@ -20,6 +27,7 @@ The factory's client-only entry points for the app shell: the factory surface (b
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LazyAgentWindow`](#interface-LazyAgentWindow) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:14-17` |
+| [`LazyChangelogView`](#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:19-22` |
 | [`LazyFactorySurface`](#interface-LazyFactorySurface) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's… | `src/frontend/features/factory/LazyFactory.ts:9-12` |
 
 <a id="interface-LazyAgentWindow"></a>
@@ -28,6 +36,14 @@ The factory's client-only entry points for the app shell: the factory surface (b
 
 ```ts
 export const LazyAgentWindow
+```
+
+<a id="interface-LazyChangelogView"></a>
+
+**`LazyChangelogView`** · `src/frontend/features/factory/LazyFactory.ts:19-22` · constant · ×1 files · ×1 uses
+
+```ts
+export const LazyChangelogView
 ```
 
 <a id="interface-LazyFactorySurface"></a>

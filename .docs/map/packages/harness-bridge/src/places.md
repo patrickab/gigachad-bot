@@ -10,13 +10,13 @@
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
-| [`layer.ts`](places/layer.ts.md)               | `PlaceLayer`: one place file's (or the thread deviations') contribution with every path resolved (contract… |
-| [`layerFile.ts`](places/layerFile.ts.md)       | Place files and role files read into `PlaceLayer` values (contract `places-internals`, format of contract `places`).… |
-| [`merge.ts`](places/merge.ts.md)               | Merges place layers (global, role, project, thread) into one agent definition with provenance. |
-| [`piAgentDir.ts`](places/piAgentDir.ts.md)     | The user's Pi agent dir (contract `places`): where Pi keeps its settings, extensions and prompts. Pure apart from… |
-| [`projectFile.ts`](places/projectFile.ts.md)   | The project place (contract `places`): which `.agents/place.md` applies to a cwd, read as committed on the default… |
-| [`resolvePlace.ts`](places/resolvePlace.ts.md) | `resolvePlace` (contract `places`): gathers a thread's layers, merges them and stamps the result with its config… |
-| [`types.ts`](places/types.ts.md)               | Public types and `PlaceError` of contract `places`: place layers, thread deviations, the resolved place with its… |
+| [`layer.ts`](places/layer.ts.md)               | Defines the common in-memory shape every source of agent settings is read into before the sources are merged. |
+| [`layerFile.ts`](places/layerFile.ts.md)       | Reads and validates place files and role files, including the base roles a role file includes. |
+| [`merge.ts`](places/merge.ts.md)               | Merges the layered agent settings into one agent definition and records which layer set each value. |
+| [`piAgentDir.ts`](places/piAgentDir.ts.md)     | Finds the user's Pi agent folder, where Pi keeps its settings, extensions and prompts. |
+| [`projectFile.ts`](places/projectFile.ts.md)   | Finds the project's agent settings file for a folder and reads it as committed on the default branch. |
+| [`resolvePlace.ts`](places/resolvePlace.ts.md) | Works out the full agent setup for a folder from the global, role, project and per-thread settings. |
+| [`types.ts`](places/types.ts.md)               | Public types of layered agent settings: a thread's deviations, the resolved result, its origins and errors. |
 
 ## Imports from
 

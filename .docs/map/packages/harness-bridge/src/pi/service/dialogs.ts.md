@@ -1,6 +1,30 @@
 # `packages/harness-bridge/src/pi/service/dialogs.ts`
 
-Operation group of Pi's extension UI: the dialogs an extension asks as `DialogRequest`s and their answers (capability…
+Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers.
+
+Pi extensions can ask the user something or show a short message while they work. This module turns those requests into engine events and transcript items, and hands an answer back to the waiting extension.
+
+Consumes:
+- The extension UI requests among Pi's events of every live session
+- The end of turns and of Pi processes, which leave open dialogs without an asker
+
+Provides:
+- Open dialogs per session, each ended by exactly one event: answered, cancelled or timed out
+- One status item per key, updated in place, and one item per notice, appended after the conversation in the transcript
+
+Invariants:
+- An answer that does not fit the dialog's kind is rejected and leaves the dialog open
+- Tool approval requests of a gated session are skipped here: they belong to the tool hooks
+
+State:
+- Open dialogs, status lines and notices, all in the service's memory; a restart forgets them
+
+Facts:
+- Pi confirms no dialog answer, so the dialog counts as ended before the answer is written to Pi
+- The service runs its own timer for a dialog's timeout, because Pi resolves the dialog itself then
+- A Pi process's status lines are cleared when it ends; a line since taken over by a newer process stays
+- A cleared key keeps its item, so setting it again updates the same item id
+- An item that arrives between turns carries an empty turn key
 
 ## Directory
 

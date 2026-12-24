@@ -10,7 +10,7 @@ import { bool, opt, str } from "@earendil-works/pi-schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
 import { pokeDependents } from "../task/target-moved.ts";
-import { COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
+import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
 import { workspaceCard, workspaceSyncCard, workspacesCard } from "../views/cards.ts";
 import { resumeWorkspaceJob, startLand } from "../workspace/workspace-land.ts";
 import { startReview } from "../workspace/workspace-review.ts";
@@ -21,6 +21,7 @@ import {
   openWorkspace,
   releaseWorkspace,
   renameWorkspaceBranch,
+  storeChangelog,
   storeCommitMessage,
   updateWorkspace,
   workspaceView,
@@ -164,6 +165,19 @@ export const WORKSPACES = namespace({
       mutates: true,
       run: async (params) => workspaceView(await renameWorkspaceBranch((await touchWorkspace(params.id)).id, params.branch.trim())),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} renamed to ${workspace.branch}`),
+    }),
+    "workspaces.changelog": action({
+      summary: "Store the changelog entry of the workspace's landing, or the thread that did the work and can write it",
+      help: [
+        "- Answers the WorkspaceView; a later call replaces what it passes, a refused landing keeps it",
+        "- What the landing still misses, message or entry, `thread` is asked for outside its conversation while its context is cached; else the committer writes it from the diff",
+        "- The entry is recorded only when the workspace lands on the repository's default branch",
+        "- Refused while it lands and once it ended; invalid: an empty or overlong entry, neither `text` nor `thread`",
+      ].join("\n"),
+      params: { id: WORKSPACE_ID, text: opt(str({ description: `The entry, as markdown:\n${CHANGELOG_FORMAT}` })), thread: opt(str({ description: "The engine thread that did the work" })) },
+      mutates: true,
+      run: async (params) => workspaceView(await storeChangelog((await touchWorkspace(params.id)).id, params)),
+      view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} has its changelog entry`),
     }),
     "workspaces.commitMessage": action({
       summary: "Store the commit message the user agreed to: the workspace's landing commits exactly it",

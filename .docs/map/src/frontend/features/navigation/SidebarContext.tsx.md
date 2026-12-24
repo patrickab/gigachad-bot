@@ -1,6 +1,17 @@
 # `src/frontend/features/navigation/SidebarContext.tsx`
 
-?
+Shares whether the sidebar is open and how wide it is, remembered on this device.
+
+Besides the sidebar itself, background reads such as usage polling and git status use the open state to pause while nothing shows them.
+
+Consumes:
+- The device settings for the collapsed flag and the width
+
+Provides:
+- One collapsed flag and width shared by every tab
+
+State:
+- Collapsed flag and width in the device settings
 
 ## Directory
 

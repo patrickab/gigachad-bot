@@ -1,6 +1,17 @@
 # `src/frontend/features/mobile/workbench/WorkbenchList.tsx`
 
-The phone's workbench channel list (`/m/workbench`): each project's workbench documents (Markdown and LaTeX), grouped…
+The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
+
+Consumes:
+- The shared project and document lists of the data layer, kept current while the list is shown
+- The rule deciding which documents open in the workbench, shared with the desktop
+
+Provides:
+- The files inside a promoted LaTeX project folder as entries of their own, by their paths on disk
+
+Facts:
+- Loose notes are left out because the backend refuses to prepare them for the workbench
+- Archived projects and projects without workbench documents show no group
 
 ## Directory
 

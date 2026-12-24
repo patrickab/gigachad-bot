@@ -1,6 +1,29 @@
 # `src/frontend/features/pi/FoldedContext.tsx`
 
-Folded context: ranges of the conversation a harness folded out of what the model sees, from the neutral…
+Works out which conversation turns an agent folded out of its context and draws the row that stands in for them
+
+An agent harness (the program running the model) can replace a range of older conversation with a summary to save context. The transcript mirrors this: a closed fold hides its turns behind one row, and opening it brings them back, so a person sees what the model still sees.
+
+Consumes:
+- `contextFolded` thread items naming an inclusive range by first and last item id, with summary, ledger and nested child folds
+- A map from item id to turn index, built by the transcript
+- Token label and scroll-holding helpers shared with the pruned-context rows
+
+Provides:
+- Placement of folds on turns, the set of hidden turns, and where each fold's row goes
+- The folds to open, outermost first, so a given turn becomes visible
+- The fold row itself, with summary and ledger when open
+
+Invariants:
+- A fold is identified by its range: a later fold of the same range replaces the earlier one
+- A fold whose range names an unknown item is left out, never placed approximately
+- A fold never lists itself as a child, else it would become its own parent
+
+Facts:
+- No harness is named here: any harness that emits the neutral items gets folds
+- A child's row shows only while its parent is open, and comes before the parent's row
+- Freed characters are the folded items' text minus summary and ledger; items that are no model context count zero
+- Open state is not kept here: the caller passes the set of open fold ids
 
 ## Directory
 

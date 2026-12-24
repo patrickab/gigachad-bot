@@ -10,16 +10,16 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`CodemodeTool.tsx`](tools/CodemodeTool.tsx.md)     | The `codemode` tool's row (contract codemode-calls): the default tool row with the script as highlighted JavaScript in… |
-| [`DiffView.tsx`](tools/DiffView.tsx.md)             | Ported from kahme247/ompweb components/MessageView-diff-view.tsx (MIT, Copyright (c) 2026 agegr). |
-| [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr). |
-| [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr). The default tool row of the Pi… |
-| [`format.ts`](tools/format.ts.md)                   | Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr). |
-| [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Registers a text/html tool-output renderer that shows HTML documents or ```html fences in a sandboxed frame. |
-| [`patch.ts`](tools/patch.ts.md)                     | Ported from kahme247/ompweb lib/patch.ts (MIT, Copyright (c) 2026 agegr). |
-| [`renderers.ts`](tools/renderers.ts.md)             | Extension points of tool rows shared by thread transcript and chat: per-tool renderers and per-kind output renderers. |
-| [`tools.css`](tools/tools.css.md)                   | Ported from kahme247/ompweb app/globals.css (MIT, Copyright (c) 2026 agegr). |
-| [`types.ts`](tools/types.ts.md)                     | A tool call and its run as a tool row reads them: Pi's protocol shapes (`features/pi/types.ts` re-exports them), which… |
+| [`CodemodeTool.tsx`](tools/CodemodeTool.tsx.md)     | Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript. |
+| [`DiffView.tsx`](tools/DiffView.tsx.md)             | Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise. |
+| [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts. |
+| [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | The default row for one tool call in a conversation: status and preview, expandable to its input and output. |
+| [`format.ts`](tools/format.ts.md)                   | Turns a tool call's name and arguments into the category, preview, command and duration texts its row shows. |
+| [`htmlOutput.tsx`](tools/htmlOutput.tsx.md)         | Shows tool output that is HTML in a sandboxed frame instead of as text; the app does not load it at present. |
+| [`patch.ts`](tools/patch.ts.md)                     | Parses diff text from tool results into paired left and right lines for the side-by-side diff view. |
+| [`renderers.ts`](tools/renderers.ts.md)             | The registry through which a feature gives a tool its own display in chat and agent transcripts. |
+| [`tools.css`](tools/tools.css.md)                   | Styles for tool call rows, their expanded details and diffs, and the folded "Process details" line. |
+| [`types.ts`](tools/types.ts.md)                     | Defines the shape of a tool call and its result that tool rows in the chat and agent transcripts read. |
 
 ## Imports from
 

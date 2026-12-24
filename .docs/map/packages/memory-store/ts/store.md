@@ -10,11 +10,11 @@
 
 | Name                              | Description |
 | --------------------------------- | --- |
-| [`index.ts`](store/index.ts.md)   | Store surface: wave ts/store exports the memory store API here. |
-| [`memory.ts`](store/memory.ts.md) | The memory file on disk. |
-| [`paths.ts`](store/paths.ts.md)   | Path validation and resolution: segments, root, memory_stores, declared targets of reads and writes. |
-| [`read.ts`](store/read.ts.md)     | Listing and reading of memory_stores; takes no lock and writes nothing. |
-| [`write.ts`](store/write.ts.md)   | Mutating operations of the memory store: create a memory_store and apply add/update/retire ops under the root lock. |
+| [`index.ts`](store/index.ts.md)   | Public surface of the memory store: which reading, listing and writing operations the rest of the package may use. |
+| [`memory.ts`](store/memory.ts.md) | Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live. |
+| [`paths.ts`](store/paths.ts.md)   | Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root. |
+| [`read.ts`](store/read.ts.md)     | Lists and reads memory stores: their memories, documents and logs, as data or as text for agents. |
+| [`write.ts`](store/write.ts.md)   | Changes memory stores: creates them and applies batches of fact and document edits under one lock. |
 
 ## Imports from
 
@@ -29,15 +29,16 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | function | ×3 | ×3 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:87-102` |
-| [`resolveRoot`](store/paths.ts.md#interface-resolveRoot) | function | ×3 | ×3 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
+| [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | function | ×4 | ×4 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:87-102` |
+| [`resolveRoot`](store/paths.ts.md#interface-resolveRoot) | function | ×4 | ×4 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
+| [`splitPath`](store/paths.ts.md#interface-splitPath) | function | ×3 | ×2 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
 | [`LOCKS_DIR`](store/paths.ts.md#interface-LOCKS_DIR) | constant | ×2 | ×1 |  | `packages/memory-store/ts/store/paths.ts:8` |
 | [`insideRoot`](store/paths.ts.md#interface-insideRoot) | function | ×2 | ×1 | `path` unchanged; refuses it when symlinks take it out of the (resolved) root. | `packages/memory-store/ts/store/paths.ts:99-105` |
 | [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
 | [`shown`](store/paths.ts.md#interface-shown) | function | ×2 | ×10 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:47-49` |
-| [`splitPath`](store/paths.ts.md#interface-splitPath) | function | ×2 | ×1 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
 | [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:9` |
 | [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | type | ×1 | ×1 |  | `packages/memory-store/ts/store/write.ts:41-43` |
+| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | interface | ×1 | ×3 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
 | [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:5` |
 | [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | function | ×1 | ×1 | One result per op, in the order of `ops`; `ops` is unvalidated input. | `packages/memory-store/ts/store/write.ts:270-278` |
 | [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:6` |
@@ -49,7 +50,7 @@
 | [`renderList`](store/read.ts.md#interface-renderList) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:16` |
 | [`renderList`](store/read.ts.md#interface-renderList) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:143-170` |
 
-**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×3 files · ×3 uses
+**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×4 files · ×4 uses
 
 ```ts
 export async function createMemoryStore(
@@ -63,11 +64,19 @@ Idempotent: creates the memory_store with its parents, declares `directories` in
 
 - `brainstorm: true` marks the store in its marker; the mark is sticky, a later create without it keeps it
 
-**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:42-44` · function · ×3 files · ×3 uses
+**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:42-44` · function · ×4 files · ×4 uses
 
 ```ts
 export function resolveRoot(root: string | undefined): string
 ```
+
+**`splitPath`** · `packages/memory-store/ts/store/paths.ts:52-64` · function · ×3 files · ×2 uses
+
+```ts
+export function splitPath(path: unknown): string[]
+```
+
+Split a relative `/` path into validated segments; leading-dot segments cannot be addressed.
 
 **`LOCKS_DIR`** · `packages/memory-store/ts/store/paths.ts:8` · constant · ×2 files · ×1 uses
 
@@ -97,14 +106,6 @@ export function shown(value: unknown): string
 
 A value as an error message shows it: JSON, `undefined` when absent.
 
-**`splitPath`** · `packages/memory-store/ts/store/paths.ts:52-64` · function · ×2 files · ×1 uses
-
-```ts
-export function splitPath(path: unknown): string[]
-```
-
-Split a relative `/` path into validated segments; leading-dot segments cannot be addressed.
-
 **`MemoryOpResult`** · `packages/memory-store/ts/store/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/store/write.ts`](store/write.ts.md#interface-MemoryOpResult)
@@ -114,6 +115,14 @@ Defined in [`packages/memory-store/ts/store/write.ts`](store/write.ts.md#interfa
 ```ts
 export type MemoryOpResult
 ```
+
+**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×1 files · ×3 uses
+
+```ts
+export interface StoreOptions
+```
+
+Options of every store call.
 
 **`applyMemoryOps`** · `packages/memory-store/ts/store/index.ts:5` · re-export · ×1 files · ×1 uses
 

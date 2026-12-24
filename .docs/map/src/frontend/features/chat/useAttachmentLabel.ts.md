@@ -1,6 +1,15 @@
 # `src/frontend/features/chat/useAttachmentLabel.ts`
 
-?
+Decides the name shown for a chat attachment, preferring the display name its project gave the file.
+
+Consumes:
+- The tab's project and the project list's display names
+
+Provides:
+- One consistent attachment label for chips, messages and previews
+
+Facts:
+- Only references to files on disk can have a display name; uploads show their own name
 
 ## Directory
 

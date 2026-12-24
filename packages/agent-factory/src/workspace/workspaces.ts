@@ -25,6 +25,7 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { pinSlot, unpinSlot, piSlotCap, type SlotOwner } from "../pool/pi-slots.ts";
+import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
@@ -47,6 +48,10 @@ export interface WorkspaceRecord {
   lastLand: WorkspaceView["lastLand"];
   review: WorkspaceView["review"];
   commitMessage?: WorkspaceView["commitMessage"];
+  /** The changelog entry the workspace's agent wrote for its landing (`workspaces.changelog`). */
+  changelog?: string;
+  /** The engine thread that did the work: its landing asks it for the commit message (`workspaces.changelog`). */
+  thread?: string;
   /** The last landing started runs no gates (`workspaces.land`); absent before one and in a record of an older release. */
   skipsGates?: boolean;
   /** Set from the start of a landing on; absent before and in a record of an older release. */
@@ -278,6 +283,23 @@ export async function storeCommitMessage(id: string, message: string): Promise<W
       throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: its commit message is set before it lands`);
     }
     return { ...record, commitMessage };
+  });
+}
+
+/**
+ * Stores who words the workspace's landing: the changelog entry `text`, `thread` to ask for what is not written yet. Each
+ * replaces an earlier one. Refused while it lands and once it ended.
+ */
+export async function storeChangelog(id: string, { text, thread }: { text?: string; thread?: string }): Promise<WorkspaceRecord> {
+  const { id: exactId } = await findWorkspace(id);
+  const changelog = text === undefined ? undefined : entryText(text);
+  if (changelog === undefined && thread === undefined) throw new FactoryError("invalid", "pass `text`, `thread` or both");
+  if (changelog === "") throw new FactoryError("invalid", `a changelog entry holds 1 to ${ENTRY_MAX_CHARS} characters`);
+  return updateWorkspace(exactId, (record) => {
+    if (record.state === "landing" || isEnded(record)) {
+      throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: its changelog entry is set before it lands`);
+    }
+    return { ...record, ...(changelog === undefined ? {} : { changelog }), ...(thread === undefined ? {} : { thread }) };
   });
 }
 

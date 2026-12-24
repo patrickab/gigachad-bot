@@ -1,19 +1,23 @@
 # `src/frontend/features/navigation/TopBarSlots.tsx`
 
-Named places in a tab's top bar that surfaces render their controls into by portal.
+Named places in the top bar into which a chat, editor or agent view renders its own controls.
 
-A TopBarSlotProvider (one per tab, mounted in TabContent) holds the registered elements; TopBarSlot registers an element under a name, useTopBarSlot/InTopBar read or render into it.
-
-Consumes:
-- react createPortal
+The bar and the surface below it are separate parts of the page, so a surface's controls reach the bar through portals: the bar registers an element per slot, the surface renders into it by name.
 
 Provides:
-- TopBarSlotName union (wideToggle, pdf, drawing, view, reasoning, model, usage, brainstorm, workbenchStatus, center, title)
-- TopBarSlotProvider, TopBarSlot, useTopBarSlot, useHasTopBarSlot, InTopBar
+- Rendering into a named slot, and nothing while that slot is not mounted
+- A check whether given slots exist, for layouts that place their controls elsewhere without them
 
 Invariants:
-- A nested provider hides the outer provider's slots
-- Adding a slot name means adding it to the union and to NO_SLOTS
+- A slot's cleanup clears it only while its own element is still registered, so a replacement mounted earlier survives
+- A new slot name goes into both the name type and the empty slot table
+
+State:
+- The registered elements per provider
+
+Facts:
+- A nested provider hides the outer slots completely, there is no fallback to them
+- Without a provider every slot reads as absent and registration does nothing
 
 ## Directory
 

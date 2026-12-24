@@ -1,18 +1,31 @@
 # `packages/harness-bridge/src/tools/toolServer.ts`
 
-The harness-bridge tool server kit: one loopback MCP server with bearer-token grants, and wake of bound sessions.
+Runs the local HTTP server through which every agent thread reaches the consumer's own tools.
 
-wake of a session with a bound issued token calls engine.getSession and engine.harnesses to see whether its harness declares injectContext, then injectContext(react true) else a steer send; so a wake needs an engine that knows the bound session id.
+A consumer gives it a set of tools, and threads of any harness call them over MCP, each with its own access token. It also carries messages the other way: a tool can wake the session that called it, or show a status line or notice in the UI.
 
 Consumes:
-- Engine.getSession, harnesses, injectContext, send
+- The engine, to wake the sessions it runs
+- The consumer's tools and its callbacks for UI-only output, status lines and notices
 
 Provides:
-- createToolServer(options): ToolServer with issue, revoke, wake, status, notice, close
+- `/mcp` for tool calls and `/sessions/<id>/events` as an event stream for fixed-token clients
+- A grant per thread: an MCP entry to add to its agent definition, to bind and to revoke
 
 Invariants:
-- A wake line is one line of 1 to 500 characters
-- Tokens and their bound sessions persist in statePath
+- It listens on loopback only, and every request needs a valid bearer token before anything else
+- How a session is woken depends on its harness's capabilities, never on the harness's name
+- Sessions without a bound issued token get wakes, UI output, status lines and notices through the event stream
+- A wake line is one line of at most 500 characters
+
+State:
+- Open event streams and running calls live in memory; bound tokens stay in the state file after closing
+
+Facts:
+- There is no idle or request timeout on purpose: a tool call may block as long as its tool waits
+- A wake injects context where the harness supports it, so it survives an interrupt and is no user message; else it is sent as a steering message
+- The event stream refuses issued tokens with 401; an expired cursor answers 410
+- Duplicate tool names, equal fixed tokens and grants naming unknown tools are refused
 
 ## Directory
 

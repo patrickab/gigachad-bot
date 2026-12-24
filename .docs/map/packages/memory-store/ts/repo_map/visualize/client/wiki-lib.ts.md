@@ -1,6 +1,29 @@
 # `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts`
 
-The wiki panel's pure logic: the HTML of a node's page (contract explorer-api `NodePage`) and of the stand-in the panel…
+Builds the HTML of a file's or directory's page in the explorer: state, note or overview, imports and interfaces.
+
+The explorer's right panel shows the map's page of the selected node. This file turns that page into HTML, and also builds the shorter stand-in shown from the graph while the page loads or after its load failed. It has no access to the browser, so it is tested alone.
+
+Consumes:
+- A node's page read at detail full, or its graph node for the stand-in
+- A markdown renderer from the caller that must return safe HTML
+- A lookup of graph nodes, which decides whether a path becomes a link
+
+Provides:
+- Links as buttons with `data-id`, which the panel turns into selections
+- Page and stand-in from the same section functions, so both show content alike
+
+Invariants:
+- Text reaches the HTML either escaped or through the caller's sanitising markdown renderer, never raw
+- Code spans of one-line strings become `<code>` only after escaping
+- A path is a link exactly when the graph holds its node; else it is plain text
+
+Facts:
+- A page not read at detail full throws
+- Inline code is resolved relative to the page's directory first, then from the root, each also as a directory
+- Code blocks and code inside a link are never turned into node links
+- A file without a note shows its header comment's line instead
+- Interface names are used by wiki.ts to restore open rows after a refresh, so their class names are a contract between the two
 
 ## Directory
 

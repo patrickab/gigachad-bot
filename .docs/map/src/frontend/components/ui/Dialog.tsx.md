@@ -1,6 +1,18 @@
 # `src/frontend/components/ui/Dialog.tsx`
 
-?
+The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header.
+
+Consumes:
+- The shared backdrop, which centers it on the content area
+- The app's stack of Escape handlers, joined only while open
+
+Provides:
+- Closing by Escape or a backdrop click, both reported to the owner, who holds the open state
+
+Facts:
+- Initial focus waits 50 ms, because the field mounts with the enter animation
+- The card does not clip its content, so a select's list may reach past its edge
+- The card has no dialog role or accessible name of its own
 
 ## Directory
 

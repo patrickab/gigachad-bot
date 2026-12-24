@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/stats/insights.ts`
 
-The `insights` answer (contract insights-answer): what the waves' tables hold, aggregated per role, per task and per…
+Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
+
+It covers either every finished wave (one batch of tasks each) or a single wave, which may still run. A thin reading part gathers records, facts and failure logs; a pure core turns them into the answer and hands the special sections to the neighbouring files.
+
+Consumes:
+- Kept records of finished waves; a wave without one is computed now from its live state
+- The run facts, read once per answer, and the tool-failure logs of the plans in scope
+- Plan states, for when a plan landed
+
+Provides:
+- The versioned `insights` answer, with values in dollars and milliseconds, unrounded
+- A core free of file access that also builds the answer's sample
+
+Invariants:
+- Null means unknown, never 0
+- Over all waves only kept records are used and no session file is read: this keeps the answer fast over the whole history
+
+Facts:
+- A running or unrecorded wave is missing from the answer over all waves
+- Lanes exist only for one wave; trend and specifications only over all waves
+- An outlier lies strictly above the third quartile plus 1.5 times the interquartile range of its role
+- A single wave's tool failures are those of its launched sessions, so a wave without run facts has them as null
 
 ## Directory
 

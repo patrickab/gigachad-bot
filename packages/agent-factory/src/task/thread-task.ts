@@ -10,6 +10,8 @@
  *   task's harness, model and thinking win, the `factory` grant stays the role file's. A message to an existing
  *   thread is never resolved again. A place or role error fails the start like the engine's: the task blocks
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
+ * - A passed round's commit message is asked outside the conversation (`askThread`), so no later round pays for it; the
+ *   ask runs as a turn of the thread only when that gives no answer
  * - The task log (the session file: Pi's header and the factory's entries) has one writer, this process; no transcript
  *   item goes there
  * - What a message does by the task's state is `routeMessage`'s (`ops.ts`); this host refuses with an `OpResult`.
@@ -37,13 +39,14 @@ import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent
 import { threadBriefing } from "../agents/context-launcher.ts";
 import { ROLES_DIR } from "../agents/prompts.ts";
 import { rateLimitError, rateLimitWaitMs, RATE_LIMIT_RETRIES, recordingToolServer, threadPlaces, waitUnlessCancelled } from "../agents/role-child.ts";
-import { agentSessionEntries, piEvents, piMessages, transcriptItems } from "../agents/thread-transcript.ts";
+import { agentSessionEntries, askThread, piEvents, piMessages, transcriptItems } from "../agents/thread-transcript.ts";
 import { threadRecordPath, TOOL_SERVER_NAME, type ThreadRecord } from "../agents/tool-server.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { threadHarness } from "../base/settings.ts";
 import { errorText, jsonLines, writeAtomic } from "../base/util.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
+import { COMMIT_MESSAGE_PROMPT } from "./commitmsg.ts";
 import { DONE_REFUSAL, MERGING_REFUSAL, TASK_ID_VALUE } from "./launch.ts";
 import {
   askSupervisor,
@@ -67,7 +70,7 @@ import {
 } from "./ops.ts";
 import { readFactoryStates, readInboxOffset, sessionEntries, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
 import { isOutputStopped, isStopDue, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft, type SessionEntry } from "./output-limits.ts";
-import { isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
+import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { readTask } from "./tasks.ts";
 import { drainOutbox } from "./tool-outbox.ts";
 import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal, type SyncFacts } from "./worktree-sync.ts";
@@ -322,7 +325,15 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
     if (current.state === "running" && !isAborted) {
       const stopReason = stoppedRound === current.round ? OUTPUT_LIMIT_REASON : run.result.status === "failed" ? "agent_error" : null;
       const asked = commitAsk;
-      const { result, commitAsk: nextAsk } = await endRound(deps, current, { stopReason, answer: run.finalText ?? "" }, asked);
+      let { result, commitAsk: nextAsk } = await endRound(deps, current, { stopReason, answer: run.finalText ?? "" }, asked);
+      // A message that came meanwhile goes to the coder before the merge: the ask is then a turn of its own with it, and a
+      // change the coder makes there gets its round.
+      const isAskedAside = nextAsk !== undefined && outgoing.length === 0;
+      const answer = isAskedAside ? await askThread(engine, session, COMMIT_MESSAGE_PROMPT, console.error) : null;
+      if (answer !== null && outgoing.length === 0 && taskSession.snapshot?.state === "running") {
+        recordRoundDrafts(result.entries.filter((draft) => draft.customType !== COMMIT_ASK_TYPE));
+        ({ result, commitAsk: nextAsk } = await endRound(deps, taskSession.snapshot, { stopReason: null, answer }, nextAsk));
+      }
       commitAsk = nextAsk;
       recordRoundDrafts(result.entries);
       if (result.continue) return { action: "continue", message: await nextMessage() };

@@ -1,23 +1,27 @@
 # `packages/harness-bridge/src/conformance/subject.ts`
 
-What a conformance suite is run against, plus the engine connection, event reader and helpers every suite file shares.
+Defines what an engine adapter must supply to be conformance-tested, plus helpers all the suites share.
 
-Defines ConformanceSubject and ConformanceScenarios (the prompt texts that make a harness run each turn shape). A helper two suite files need lives here as the one definition, so copies cannot drift. Suites use only the Engine contract.
+The suites know no adapter; they drive it only through this description, the subject. Its scenarios are messages that make the adapter's harness, typically a fake one, play a given turn shape such as a slow reply or a failing tool call.
 
 Consumes:
-- Engine contract types and EngineError from harness-bridge
-- bun:test hooks and expect
+- The engine contract of harness-bridge, never anything of an adapter
 
 Provides:
-- ConformanceSubject, ConformanceScenarios, LoadedDefinition
-- useEngine, useHarnessCapabilities, transcriptWhen, readEvents, conversationOnlyUnlessFileRestore
-- Shared suite helpers: rejectionOf, textMessage, pause, transcriptOf, turnsOfTranscript, itemEventsUntilEnded, isAssistantItemAdded
+- The contract between the suites and an adapter's tests: connection, workspaces, scenarios, tool names and expected meters
+- One engine connection per suite, opened before its tests and closed after them
+- The harness's declared capabilities, on which suites gate
+- Helpers to read events, await transcripts and catch expected rejections
 
 Invariants:
-- Suites gate on the capabilities of the subject's harness as harnesses() lists it, never the engine's whole set
-- An optional subject field or scenario must be read by some suite; revealPrompt and revealSteer are read by the injected context suite
-- rejectionOf fails the test when the operation resolves or rejects with anything but an EngineError; call sites rely on that check
-- The public entry index.ts re-exports only the subject types, not the helpers
+- Suites gate on the capabilities of the subject's harness, never on the engine's whole set
+- The engine and capability helpers must be called inside a `describe`, engine first; their getters work only once its setup ran
+
+Facts:
+- The event reader's `until` first searches the events already read and answers the earliest match, so waiting for a repeated event returns the old one
+- Transcript items and tool outputs can land after a turn ended, so checks on them poll with `transcriptWhen`
+- Optional scenarios behave differently per suite when missing: some suites throw where the capability is declared, others skip silently
+- A helper two suites need belongs here, not copied into each
 
 ## Directory
 
@@ -25,6 +29,7 @@ Invariants:
 
 ## Imported by
 
+- [`packages/harness-bridge/src/conformance/btw.ts`](btw.ts.md)
 - [`packages/harness-bridge/src/conformance/capabilities.ts`](capabilities.ts.md)
 - [`packages/harness-bridge/src/conformance/checkpoints.ts`](checkpoints.ts.md)
 - [`packages/harness-bridge/src/conformance/commands.ts`](commands.ts.md)
@@ -57,9 +62,9 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConformanceSubject`](#interface-ConformanceSubject) | type | ×27 | ×38 |  | `packages/harness-bridge/src/conformance/subject.ts:194-227` |
-| [`useEngine`](#interface-useEngine) | function | ×26 | ×29 | Connects once before the enclosing `describe`'s tests and closes after them. Call inside a `describe`; read the engine… | `packages/harness-bridge/src/conformance/subject.ts:233-245` |
-| [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×21 | ×21 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `packages/harness-bridge/src/conformance/subject.ts:258-272` |
+| [`ConformanceSubject`](#interface-ConformanceSubject) | type | ×28 | ×39 |  | `packages/harness-bridge/src/conformance/subject.ts:194-227` |
+| [`useEngine`](#interface-useEngine) | function | ×27 | ×30 | Connects once before the enclosing `describe`'s tests and closes after them. Call inside a `describe`; read the engine… | `packages/harness-bridge/src/conformance/subject.ts:233-245` |
+| [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×22 | ×22 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `packages/harness-bridge/src/conformance/subject.ts:258-272` |
 | [`rejectionOf`](#interface-rejectionOf) | function | ×10 | ×26 | The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. | `packages/harness-bridge/src/conformance/subject.ts:55-64` |
 | [`ConformanceScenarios`](#interface-ConformanceScenarios) | type | ×5 | ×6 | The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that… | `packages/harness-bridge/src/conformance/subject.ts:91-153` |
 | [`readEvents`](#interface-readEvents) | function | ×4 | ×13 |  | `packages/harness-bridge/src/conformance/subject.ts:282-301` |
@@ -80,7 +85,7 @@ Invariants:
 
 <a id="interface-ConformanceSubject"></a>
 
-**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/subject.ts:194-227` · type · ×27 files · ×38 uses
+**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/subject.ts:194-227` · type · ×28 files · ×39 uses
 
 ```ts
 export type ConformanceSubject
@@ -88,7 +93,7 @@ export type ConformanceSubject
 
 <a id="interface-useEngine"></a>
 
-**`useEngine`** · `packages/harness-bridge/src/conformance/subject.ts:233-245` · function · ×26 files · ×29 uses
+**`useEngine`** · `packages/harness-bridge/src/conformance/subject.ts:233-245` · function · ×27 files · ×30 uses
 
 ```ts
 export function useEngine(subject: ConformanceSubject): () => Engine
@@ -99,7 +104,7 @@ Call inside a `describe`; read the engine from the returned getter inside tests.
 
 <a id="interface-useHarnessCapabilities"></a>
 
-**`useHarnessCapabilities`** · `packages/harness-bridge/src/conformance/subject.ts:258-272` · function · ×21 files · ×21 uses
+**`useHarnessCapabilities`** · `packages/harness-bridge/src/conformance/subject.ts:258-272` · function · ×22 files · ×22 uses
 
 ```ts
 export function useHarnessCapabilities(

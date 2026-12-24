@@ -1,6 +1,29 @@
 # `src/frontend/features/editor/diff/useRootDiff.ts`
 
-Polls the changed files of a root and fetches each file's patch whenever its stamp changes.
+Keeps the changed files and patches of a git checkout up to date by polling the backend
+
+Data source of the folder diff: it asks for the list of changed files regularly and fetches a file's patch only when that file's stamp says it changed.
+
+Consumes:
+- The backend's changed-files list with one stamp per file, and its patch per file
+- Whether the surrounding tab is in front or previewed
+
+Provides:
+- The changes: undefined while loading, null when the directory cannot be read
+- Parsed patches by path, each with the stamp it belongs to
+
+Invariants:
+- `root` must stay constant for one mount: old changes and patches are not reset
+- An unchanged answer keeps the previous object, so patches are not queued again and the view does not re-render
+- A patch keeps its lines array until its stamp changes; the memoized rendering relies on it
+
+State:
+- Changes and patches in the component; patches of files that left the diff are kept
+
+Facts:
+- It polls every 2 seconds only while shown, and loads at most 4 patches at a time
+- A patch that failed to load is not retried until the file's stamp changes, because the failure is stored under the current stamp
+- After a first success, a failing poll keeps the last known changes and reports no error
 
 ## Directory
 

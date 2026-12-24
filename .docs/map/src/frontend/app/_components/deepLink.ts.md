@@ -1,6 +1,19 @@
 # `src/frontend/app/_components/deepLink.ts`
 
-?
+Reads the `?open=` link parameter that tells the app which chat, canvas or document to show at startup.
+
+Factory previews use such links to open the chat or file they want to show. The app shell reads the link once at startup and then removes the parameter from the address.
+
+Consumes:
+- The `open` parameter: base64url-encoded JSON with a `kind`, and `history_file` for a chat or `path` and `project_slug` for an item
+
+Provides:
+- A checked target, or nothing when the parameter is absent or malformed; it never throws
+- The address without the parameter, with the rest of the query and the hash kept
+
+Facts:
+- Only canvases, documents and architecture diagrams can be opened as items; any other kind is ignored
+- Plain base64 is accepted too: the query parser turns its `+` into a space, which is turned back
 
 ## Directory
 

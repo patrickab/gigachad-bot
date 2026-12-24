@@ -1,6 +1,17 @@
 # `src/frontend/features/navigation/useFileRename.ts`
 
-?
+Renames a file from its sidebar row, whether it belongs to a project or lies in a mounted folder.
+
+Consumes:
+- The project context's document rename, which also updates references
+- A lookup for the file's present path, since opening a stored file can move it to disk after the row was drawn
+
+Provides:
+- A rename that rejects with the reason, e.g. a taken name, for the row to show
+- A call with the project scope after a rename that changed the path, so its list can be read again
+
+Facts:
+- An empty scope means a mounted file outside any project
 
 ## Directory
 

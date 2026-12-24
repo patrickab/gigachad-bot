@@ -11,24 +11,28 @@
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
 | [`service/`](pi/service.md)                          | ? |
-| [`agentDir.ts`](pi/agentDir.ts.md)                   | Builds the Pi agent dir of one session with a setup, from scratch at every start of its Pi process. |
-| [`catalogue.ts`](pi/catalogue.ts.md)                 | Session catalogue: the one place that maps a Pi `SessionId` to its session file and answers what each session file… |
-| [`client.ts`](pi/client.ts.md)                       | Client of the Pi service over a unix socket; starts the service detached when none runs. |
-| [`contextEdits.ts`](pi/contextEdits.ts.md)           | Maps pi-context-prune fold and prune custom messages of a Pi session file into context_folded and context_pruned items. |
-| [`definition.ts`](pi/definition.ts.md)               | Validates a definition for pi-bare and resolves it into the prompt, tools, skills, MCP servers and extras for a launch. |
-| [`engine.ts`](pi/engine.ts.md)                       | The Engine of the Pi engine: every operation is one named call to the Pi service over a connection. |
-| [`files.ts`](pi/files.ts.md)                         | File handling shared by the Pi engine's state files (in `stateDir`) and its readers of JSONL files. |
-| [`ids.ts`](pi/ids.ts.md)                             | The Pi engine's ids: `TurnId`, `CheckpointId`, transcript item ids and `ImageId`, encoded and decoded only here. |
-| [`index.ts`](pi/index.ts.md)                         | Entry harness-bridge/pi: connectPi, the Pi engine's constructor. |
-| [`launch.ts`](pi/launch.ts.md)                       | Describes how to start the Pi process of one session: command, argv, environment and working directory. |
-| [`marks.ts`](pi/marks.ts.md)                         | A session's marks (archived, pinned): their storage in `stateDir`, the read side the service lays over the catalogue's… |
-| [`piExtension.ts`](pi/piExtension.ts.md)             | The Pi engine's own Pi extension, loaded into every Pi process the service starts (`--extension &lt;this file>`). |
-| [`piProcess.ts`](pi/piProcess.ts.md)                 | One Pi process in RPC mode (`pi --mode rpc`): LF-delimited JSON commands on its stdin, responses and events on its… |
-| [`runHooks.ts`](pi/runHooks.ts.md)                   | Client-side run hooks of one Pi engine connection, built on the engine's own events, transcript and service long polls. |
-| [`sessionFile.ts`](pi/sessionFile.ts.md)             | Reading a Pi session file: its header, its entries and the active branch, as Pi 1.11 writes them (contract pi-facts). |
-| [`structuredOutput.ts`](pi/structuredOutput.ts.md)   | Structured output of the Pi engine, pure: how a turn asks the agent for a JSON value and how the turn's result is read… |
-| [`toolHookExtension.ts`](pi/toolHookExtension.ts.md) | Pi extension file loaded into gated Pi-engine sessions that puts each tool call to the service for a decision. |
-| [`transcriptItems.ts`](pi/transcriptItems.ts.md)     | The one mapping of a Pi conversation to turns and transcript items, shared by the stored path (a session file's active… |
+| [`agentDir.ts`](pi/agentDir.ts.md)                   | Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows. |
+| [`catalogue.ts`](pi/catalogue.ts.md)                 | Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state. |
+| [`client.ts`](pi/client.ts.md)                       | Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events. |
+| [`contextEdits.ts`](pi/contextEdits.ts.md)           | Turns Pi's records of folded or pruned context into transcript items that show what was summarized away. |
+| [`definition.ts`](pi/definition.ts.md)               | Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs. |
+| [`engine.ts`](pi/engine.ts.md)                       | The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service. |
+| [`files.ts`](pi/files.ts.md)                         | File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files. |
+| [`ids.ts`](pi/ids.ts.md)                             | The only place that encodes and decodes the Pi engine's ids for turns, checkpoints, transcript items and images. |
+| [`index.ts`](pi/index.ts.md)                         | Public entry of the Pi engine: checks the given directories and connects a program to the Pi service. |
+| [`launch.ts`](pi/launch.ts.md)                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
+| [`marks.ts`](pi/marks.ts.md)                         | Stores which Pi sessions are archived or pinned, in one file of the service's state dir. |
+| [`piExtension.ts`](pi/piExtension.ts.md)             | Pi extension the service loads into its Pi processes to mark turns, inject context and rewind conversations. |
+| [`piProcess.ts`](pi/piProcess.ts.md)                 | Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down. |
+| [`runHooks.ts`](pi/runHooks.ts.md)                   | Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call. |
+| [`sessionFile.ts`](pi/sessionFile.ts.md)             | Parses a Pi session file into its header and entries and picks out the conversation branch that is active. |
+| [`structuredOutput.ts`](pi/structuredOutput.ts.md)   | Lets a program get JSON of a given schema from a Pi turn: writes the request into the prompt and checks the answer. |
+| [`toolHookExtension.ts`](pi/toolHookExtension.ts.md) | Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook. |
+| [`transcriptItems.ts`](pi/transcriptItems.ts.md)     | Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming. |
+
+## Entry points
+
+- [`packages/harness-bridge/src/pi/index.ts`](pi/index.ts.md) — Package entry `harness-bridge/pi`: `connectPi` opens the Pi engine
 
 ## Imports from
 

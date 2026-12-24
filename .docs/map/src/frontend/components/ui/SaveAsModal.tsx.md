@@ -1,6 +1,18 @@
 # `src/frontend/components/ui/SaveAsModal.tsx`
 
-?
+Small dialog asking for one name, e.g. to save a chat; Enter submits.
+
+Consumes:
+- The shared dialog shell
+
+Provides:
+- The trimmed name; blank names are ignored
+
+State:
+- The typed name, emptied on each opening
+
+Facts:
+- Saving does not close the dialog, the owner does; there is no submit button, only Enter
 
 ## Directory
 

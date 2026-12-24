@@ -1,6 +1,25 @@
 # `src/frontend/features/pi/FactoryCard.tsx`
 
-?
+Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan.
+
+The factory computes such a card (contract `cards`) and sends it with its notices. This component is the shared look for all of them: title with state, progress, cost and time, and when opened the tasks, specifications, changes, findings and text.
+
+Consumes:
+- A card already parsed and validated by the factory card model, which also splits its body into changes and rows and counts its points
+
+Provides:
+- The one rendering of factory cards, with optional title row actions and opening of a finding's file at its line
+- A two-cell layout for commit titles that aligns their conventional prefixes across a list
+
+Invariants:
+- Nothing is derived about the work here: states and numbers show as the factory computed them
+- A card with attention tone starts open, every other one closed
+- A card without any body is a plain row that does not expand
+
+Facts:
+- A card's cost is in cents while a specification's cost is in dollars; only the first is divided by 100
+- Older wave-merge cards carry their commits as separate `commit` rows; consecutive ones are still merged into one commit list
+- The specification list relies on CSS subgrid through every wrapper, so an added element between list and cells breaks the alignment
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/plan/owner-notes.ts`
 
-The plan's owner notes (contract `owner-notes`): `owner-notes.md` in the plan's store, what the owner of the change…
+Writes a plan's owner notes: what the person who asked for the change can now do, should know and must decide.
+
+Each wave's closing holds entries meant for the owner of the change. When a plan lands on its target branch, the entries of the newly landed waves are added to one Markdown file that the supervisor also edits by hand.
+
+Consumes:
+- The owner entries of a wave's last `orchestrated` event, which restates the whole closing
+
+Provides:
+- Entries sorted under four fixed sections, and the number appended
+- The path of the notes file, for the plan's card
+
+Invariants:
+- Existing lines are never rewritten: the file holds hand edits
+- The caller passes each wave to exactly one landing: nothing here detects an entry that was added before
+
+State:
+- `owner-notes.md` in the plan's store, created with the first entry
+
+Facts:
+- Sections are found by their exact heading line: a heading edited by hand counts as removed and is written again
+- A wave closed before entries carried an audience contributes nothing
 
 ## Directory
 

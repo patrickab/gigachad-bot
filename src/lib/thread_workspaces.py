@@ -576,6 +576,21 @@ async def start_review(pool: ConnectionPool, thread_id: str, brief: str) -> int:
     return number
 
 
+async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None:
+    """Hand the agent's changelog entry to the factory for the coming merge; a failure is logged, never in the merge's way."""
+    if not text.strip():
+        return
+    binding = await _require_binding(pool, thread_id)
+    await _store_wording(binding.workspace_id, {"text": text})
+
+
+async def _store_wording(workspace_id: str, wording: dict[str, str]) -> None:
+    try:
+        await factory_cli.factory_call("workspaces.changelog", {"id": workspace_id} | wording)
+    except (factory_cli.FactoryCallError, factory_cli.FactoryPluginMissing):
+        log.exception("Storing the wording of workspace %s's landing failed", workspace_id)
+
+
 async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str) -> bool:
     """Land the approved workspace, with its gates, once *turn* completed; False when the user called the merge off."""
     merge = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn)
@@ -646,6 +661,8 @@ async def start_landing(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace
     binding = await _require_binding(pool, thread_id)
     follow_up = await asyncio.to_thread(_follow_up_of, pool, binding.workspace_id)
     skips_gates = follow_up is not None and follow_up.skips_gates
+    # The landing asks this thread for the commit message and entry nobody wrote yet.
+    await _store_wording(binding.workspace_id, {"thread": thread_id})
     params = {"id": binding.workspace_id} | ({"skipGates": True} if skips_gates else {})
     view = await factory_cli.factory_call("workspaces.land", params)
     await move_follow_up(pool, thread_id, "starting", "landing")

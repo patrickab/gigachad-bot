@@ -69,6 +69,11 @@
 //   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset,
 //   with `PI_CODING_AGENT_DIR` set from `--agent-dir` as Pi sets it.
 //   A throwing command handler is an `extension_error` (`extensionPath: "command:<name>"`) and its prompt `handled`
+// - Each run fires `context` once, after its first messages, with the branch's messages; what a handler returns goes to
+//   the next one only (the fake's turns read no context)
+// - `modelRegistry.streamSimple` answers one request outside the session, played from the first directive of its last
+//   message: `reply`, `toolCall` (as a tool call), `failingTurn`, `revealConversation` (the texts of the request's messages
+//   before it), else the last `outsideReply` of the conversation (a turn plays it as nothing), else the echo
 // - Gating: the `tool_call` handlers run for every tool step after `tool_execution_start`, as in Pi; their `ui.input`
 //   is an `extension_ui_request` (`input`) answered like a dialog's, undefined when cancelled. A blocked call does
 //   not run: its result is an error holding the block reason
@@ -240,6 +245,7 @@ type FakePiStep =
   | { kind: "busy" }
   | { kind: "reportUsage"; totalTokens: number[]; pauseMs: number }
   | { kind: "reply"; text: string }
+  | { kind: "outsideReply"; text: string; heldBy?: string }
   | { kind: "loadedDefinition" }
   | { kind: "listServerTools"; server: string }
   | { kind: "revealPrompt" }
@@ -367,6 +373,14 @@ export function callServerTool(server: string, tool: string, input: { [key: stri
 /** One assistant message holding the whole prompt text this turn received. */
 export function revealPrompt(): string {
   return directive({ kind: "revealPrompt" });
+}
+
+/**
+ * Nothing in the turn; what a later request outside the session without directives of its own is answered with.
+ * `heldBy`: a path; the request writes `<path>.asked` and is answered once the file `<path>` exists.
+ */
+export function outsideReply(text: string, options: { heldBy?: string } = {}): string {
+  return directive({ kind: "outsideReply", text, ...options });
 }
 
 /** One assistant message holding the JSON array of the conversation's texts before this turn; see the header. */
@@ -855,6 +869,8 @@ abstract class TurnPlayer {
       case "reply":
         if (step.text === "") return;
         return this.streamText([step.text], 0);
+      case "outsideReply":
+        return;
       case "loadedDefinition": {
         const loaded = await readLoadedDefinition(this.setup.launchArguments);
         return this.streamText([JSON.stringify(loaded)], 0);
@@ -1555,6 +1571,8 @@ type NativeTurnHost = {
   conversationLength(): number;
   /** Runs the `message_end` handlers, emits the message's end and appends its entry. */
   finishMessage(message: PiRecord): Promise<void>;
+  /** Runs the `context` handlers, as Pi does before a model call. */
+  requestModel(): Promise<void>;
   settle(isAborted: boolean): void;
   compact(summary: string): void;
 };
@@ -1573,6 +1591,7 @@ class NativeTurnPlayer extends TurnPlayer {
   async play(steps: FakePiStep[]): Promise<void> {
     this.emit({ type: "agent_start" });
     for (const message of this.host.firstMessages) await this.readMessage(message);
+    await this.host.requestModel();
     let ending = await this.playSteps(steps);
     while (ending.kind === "completed") {
       await this.endMessage({ stopReason: "stop" });
@@ -1633,6 +1652,36 @@ class NativeTurnPlayer extends TurnPlayer {
   }
 }
 
+/** The answer to a request made outside the session; see the header. */
+async function outsideAnswerOf(model: PiModel, messages: PiRecord[]): Promise<PiRecord> {
+  const answer = (content: PiRecord[], ending: AssistantEnding): PiRecord => ({
+    role: "assistant",
+    content,
+    provider: model.provider,
+    model: model.id,
+    usage: { ...FAKE_PI_MESSAGE_USAGE, cost: FAKE_PI_MESSAGE_COST },
+    ...ending,
+  });
+  const answerText = (text: string) => answer([{ type: "text", text }], { stopReason: "stop" });
+  const question = contentText(messages.at(-1)?.content);
+  const [step] = stepsOf(question);
+  if (step?.kind === "reply") return answerText(step.text);
+  if (step?.kind === "fail") return answer([], { stopReason: "error", errorMessage: step.message });
+  if (step?.kind === "tool") {
+    return answer([{ type: "toolCall", id: "outside-call", name: step.name, arguments: step.input }], { stopReason: "toolUse" });
+  }
+  if (step?.kind !== "revealConversation") {
+    const scripted = messages.slice(0, -1).flatMap((message) => stepsOf(contentText(message.content))).findLast((earlierStep) => earlierStep.kind === "outsideReply");
+    if (scripted?.heldBy !== undefined) {
+      await writeFile(`${scripted.heldBy}.asked`, "");
+      while (!existsSync(scripted.heldBy)) await Bun.sleep(20);
+    }
+    return answerText(scripted?.text ?? `${FAKE_PI_REPLY_PREFIX}${question}`);
+  }
+  const earlier = messages.slice(0, -1).filter((message) => message.role !== "system");
+  return answerText(JSON.stringify(earlier.map((message) => contentText(message.content))));
+}
+
 /** The usage of an assistant message answering `conversationLength` messages: `FAKE_PI_MESSAGE_USAGE` for one. */
 function usageAnswering(conversationLength: number): typeof FAKE_PI_MESSAGE_USAGE {
   const extraInputTokens = Math.max(0, conversationLength - 1) * FAKE_PI_INPUT_TOKENS_PER_MESSAGE;
@@ -1654,7 +1703,11 @@ type ExtensionContext = {
     getEntries(): SessionEntry[];
     getBranch(): SessionEntry[];
     getLeafId(): string | null;
+    buildSessionProjection(): { entries: { sourceEntry: SessionEntry }[]; messages: PiRecord[] };
   };
+  model: PiModel;
+  modelRegistry: { streamSimple(model: PiModel, request: { messages: PiRecord[] }): { result(): Promise<PiRecord> } };
+  getSystemPrompt(): string;
   ui: {
     input(title: string, placeholder?: string): Promise<string | undefined>;
     notify(message: string, notifyType?: string): void;
@@ -1675,6 +1728,7 @@ type ExtensionApi = {
   registerCommand(name: string, command: ExtensionCommand): void;
   appendEntry(customType: string, data?: unknown): void;
   sendMessage(message: CustomMessageInput, options?: SendMessageOptions): void;
+  getThinkingLevel(): string;
   getActiveTools(): string[];
   setActiveTools(toolNames: string[]): void;
 };
@@ -1958,6 +2012,7 @@ class NativeFakePi {
       firstMessages: [...toolDeclarations, firstMessage, ...this.nextTurnMessages.splice(0)],
       conversationLength: () => this.session.messages().filter((message) => message.role !== "system").length,
       finishMessage: (message) => this.finishMessage(message),
+      requestModel: () => this.runContextHandlers(),
       settle: (isAborted) => this.settle(run, isAborted),
       compact: (summary) => this.compact(summary),
     };
@@ -2048,6 +2103,7 @@ class NativeFakePi {
         emitRecord({ type: "entry_appended", entry });
       },
       sendMessage: (message, options) => this.sendMessage(message, options),
+      getThinkingLevel: () => this.thinkingLevel,
       getActiveTools: () => [...this.activeTools],
       setActiveTools: (toolNames) => {
         this.activeTools = this.registeredOnly(toolNames);
@@ -2063,6 +2119,14 @@ class NativeFakePi {
       } catch (error) {
         emitRecord({ type: "extension_error", extensionPath: UNKNOWN_EXTENSION_PATH, event: eventName, error: errorText(error) });
       }
+    }
+  }
+
+  private async runContextHandlers(): Promise<void> {
+    let messages = structuredClone(this.session.messages().filter((message) => message.role !== "system"));
+    for (const handler of this.handlersByEvent.get("context") ?? []) {
+      const outcome = (await handler({ type: "context", messages }, this.extensionContext())) as { messages?: PiRecord[] } | undefined;
+      messages = outcome?.messages ?? messages;
     }
   }
 
@@ -2095,7 +2159,16 @@ class NativeFakePi {
         getEntries: () => [...this.session.entries],
         getBranch: () => this.session.branch(),
         getLeafId: () => this.session.leafId,
+        buildSessionProjection: () => ({
+          entries: this.session.branch().map((sourceEntry) => ({ sourceEntry })),
+          messages: this.session.messages(),
+        }),
       },
+      model: this.model,
+      modelRegistry: {
+        streamSimple: (model, { messages }) => ({ result: async () => outsideAnswerOf(model, messages) }),
+      },
+      getSystemPrompt: () => "",
       ui: {
         input: (title, placeholder) => askInput(emitRecord, this.dialogs, signal, title, placeholder),
         notify: (message, notifyType = "info") => uiRequest({ method: "notify", message, notifyType }),

@@ -1,17 +1,23 @@
 # `src/config.py`
 
-Backend settings from the environment: storage roots, state directory, CORS, production and preview checks.
+Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys.
 
 Consumes:
-- environment variables
+- `GIGACHAD_*` variables, `XDG_STATE_HOME`, `OLLAMA_BASE_URL` and `MINERU_SERVER_URL`
 
 Provides:
-- is_development, is_production, is_cors_unsafe_for_production
-- is_preview: true when FACTORY_SANDBOX_ENV is set, even empty; lib.factory_preview sets it for every preview
-- session_owner_login (GIGACHAD_SESSION_OWNER_LOGIN): whose user the session sweep adopts for
-- own_threads_file (GIGACHAD_OWN_THREADS_FILE): the list of threads a preview may change; None when unset or empty, then nothing is restricted
-- state_dir(): <XDG_STATE_HOME or ~/.local/state>/gigachad-bot, the one home of that path; reads the environment on every call and creates nothing
-- storage roots and service URLs
+- Storage roots for documents and workbench files, and the state directory
+- Whether the process runs as production, development or a task preview
+
+Invariants:
+- The allowed-origins list holds only the owner's entries; the desktop app's origin is trusted separately and never listed
+- No production model may be named here: helper models come from `model-defaults.yaml`, chats use the user's last model
+
+Facts:
+- The origin list defaults to `*`, which production counts as unsafe
+- Folders, origins and service URLs are read once at import; mode checks and the state directory are read on every call
+- A preview is recognised by the variable `FACTORY_SANDBOX_ENV` being set, whatever its value
+- Without `MINERU_SERVER_URL` the backend parses PDFs locally, one process per PDF
 
 ## Directory
 

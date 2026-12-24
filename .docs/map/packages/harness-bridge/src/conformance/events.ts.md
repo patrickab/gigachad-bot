@@ -1,6 +1,25 @@
 # `packages/harness-bridge/src/conformance/events.ts`
 
-Conformance suite: live, resumable `events` for both scopes. Turn events and status changes of a turn arrive live, a…
+Conformance tests for the live event stream: order, resuming from a cursor, and ending cleanly.
+
+Consumers follow a session, or all sessions, through an event stream they can resume after a disconnect. The suite checks that what they rebuild from events equals the stored transcript.
+
+Consumes:
+- The subject's `slowReply`, `reasoning` and `toolCall` scenarios; the slow reply must stream in several steps
+
+Provides:
+- Proof that replacing items by id over the item events yields the transcript's items
+- Proof that a cursor resumes only its own scope kind, on any connection
+- Proof that closing the engine ends an open iteration instead of failing it
+
+Invariants:
+- Item events carry whole items, never deltas
+- A stream opened without a cursor yields nothing from before the call
+
+Facts:
+- Never count item updates: an engine may merge streamed updates of one item, also on a resume
+- A later change of `updatedAt` alone need not be announced, so the last summary may be older there
+- The all-sessions test expects only `session.updated` because it deletes nothing; a deletion also shows in that scope, as the session deletion suite requires
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/c4/ops/text.ts`
 
-Pure source-text helpers: edits, offsets, indentation and LikeC4 literals.
+Text helpers for editing diagram source: applying edits, indentation, quoting and block building.
+
+Provides:
+- Application of a set of offset-based edits to the sources, creating files that do not exist yet
+- Quoting and description literals in LikeC4 syntax
+- Deletion spans widened to whole lines when nothing else shares them
+
+Invariants:
+- All edits in one call hold offsets into the same original text
+- Edits in one file must not overlap; overlapping ones throw
+
+Facts:
+- Insertions at the same offset come out in request order
+- An insertion at the start of a replaced span must precede that replacement in the list, or it is taken for an overlap
+- Titles are collapsed to one line because LikeC4 rejects newlines in them
+- A multi-line description loses blank lines and indentation, and a triple quote in it is shortened to two
 
 ## Directory
 

@@ -1,6 +1,34 @@
 # `src/frontend/features/navigation/TabManager.tsx`
 
-The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews.
+Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item.
+
+Every tab stays mounted, so chats and editors keep running in the background, while the app's chrome (sidebar and top bar) is rendered once for the tab in front. The app shell drives it through an imperative handle, and the tab picker through a shared tab strip context.
+
+Consumes:
+- The pure tab rules in the sibling tab logic module for where items go, removals, moves and labels
+- File removal announcements from this or another device
+- A render function for the chrome that places the tab stack
+
+Provides:
+- A stable per-tab context with that tab's state and actions, and a separate one for the chrome bound to the front tab
+- Item placement: switch to a tab already holding the file, else a new tab beside a LaTeX workbench for images, else a buffer of the tab holding that LaTeX project, else the front tab
+- An announcement when the last tab holding a file lets go of it, so state outside the tab such as a notebook's kernel can end
+- Tab shortcuts: Alt+T opens, Alt+W closes, Tab and Shift+Tab cycle outside text fields and file trees
+
+Invariants:
+- The front tab id always names an open tab: tabs and front tab are set in one batch, and a missing one throws
+- At least one tab is always open; closing the last leaves a fresh chat
+- Each tab's action set must stay stable for its lifetime: consumers use the actions as effect dependencies, and fresh closures make two label writers overwrite each other endlessly
+
+State:
+- Open tabs and the front tab in sessionStorage under `gigachad:tabs`, so they survive a reload of the browser tab
+- Mode labels and last activity per tab in memory only
+
+Facts:
+- Saved tabs are restored in a layout effect, not in the initial state, because the server renders the initial tab and would mismatch; a ref keeps Strict Mode's replay from restoring twice
+- Removals work on a ref kept ahead of the state, so several in one tick each see the previous result
+- A tab's subtree is keyed by its chat id: showing another chat in the tab remounts its content
+- A picker preview scales the live background tab over the preview box every animation frame, no copy is rendered
 
 ## Directory
 

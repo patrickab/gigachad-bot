@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/composerInput.ts`
 
-What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/` and `@` suggestions, plus the…
+Decides what a message typed to a Pi agent means and suggests `/` commands and `@` files while typing
+
+The composer sends one string; this file tells whether it is a prompt, a shell command (`!`) or a request to compact the context. It also ranks the suggestions the composer's menu shows.
+
+Consumes:
+- The commands the Pi session offers and the user's skill library
+- The repository's file paths for `@` suggestions
+- The way the chat input joins a draft and its chips: blank-line separated, chips last
+
+Provides:
+- The action behind a send
+- The completion function of the composer and the command names the draft highlights
+
+Invariants:
+- Chips never become part of a shell command: they are cut off the sent text before `!` is checked
+- A skill the session itself offers wins over the library's skill of the same name
+- `compact` is suggested only with a session, because it acts on one
+
+Facts:
+- `!!` runs a command but keeps its output out of the model's context
+- `/compact` is matched on the full sent text, so staged chips end up in its instructions
+- `reload` is highlighted as a command although the menu does not offer it
+- `/` suggestions appear only while the draft is a single word; file suggestions are capped at 50
 
 ## Directory
 

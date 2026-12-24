@@ -1,6 +1,15 @@
 # `src/frontend/features/mobile/chat/ChatModelPicker.tsx`
 
-The phone's model picker of a chat: a native select over the model catalog, one group per provider in the saved order.
+Lets the phone user choose which model answers a chat, grouped by provider.
+
+Consumes:
+- The model catalog with its unavailable models and the saved provider order
+
+Provides:
+- Offers only models the gateway serves
+
+Facts:
+- A current model missing from the catalog still shows but cannot be picked again
 
 ## Directory
 

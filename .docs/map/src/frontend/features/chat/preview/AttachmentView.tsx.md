@@ -1,6 +1,23 @@
 # `src/frontend/features/chat/preview/AttachmentView.tsx`
 
-Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, videos, PDFs) views.
+The ways an attachment can be drawn: its icon, its text as formatted markdown, or the image, video or PDF itself.
+
+The building blocks behind the hover card, the full preview and the attachment chips.
+
+Consumes:
+- Attachment records with their type, content and extracted text
+
+Provides:
+- The markdown to show for any text attachment: code becomes a highlighted block
+- Rendered and raw views
+- The contract for storing an edit, whose rejection means the edit did not happen
+
+Invariants:
+- Text shown with rewritten image paths is read-only, or those paths would be saved into the file
+
+Facts:
+- A failed save of a ticked checkbox is swallowed here
+- Media whose file is gone shows the shared missing state
 
 ## Directory
 

@@ -76,7 +76,7 @@ Return the last segment of a slash-separated path.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×37 | ×50 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`baseName`](#interface-baseName) | function | ×37 | ×51 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`isInside`](#interface-isInside) | function | ×10 | ×18 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`dirName`](#interface-dirName) | function | ×9 | ×12 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
 | [`kindOf`](#interface-kindOf) | function | ×7 | ×10 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
@@ -94,7 +94,7 @@ Return the last segment of a slash-separated path.
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×37 files · ×50 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×37 files · ×51 uses
 
 ```ts
 export function baseName(path: string): string

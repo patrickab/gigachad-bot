@@ -1,6 +1,27 @@
 # `src/frontend/features/pi/BrainstormDocument.tsx`
 
-One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the…
+Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list.
+
+Cards in the list stay short; this page holds the depth: texts, questions with their answers, decisions, points, feedback and the work done. A plan has an overview tab and one tab per specification, and an outline jumps to the sections of the open tab.
+
+Consumes:
+- The document model, which decides the sections of a tab, their order and headings, and which tab is valid
+- The record pieces of the brainstorm cards for every editable part
+- The open tab, held by the caller
+
+Provides:
+- The document view with its header, outline, tabs and sections
+- Edits and refusals reported against the document's card through the caller's actions
+
+Invariants:
+- A section shows only when the model lists a heading for it; content prepared for an unlisted section is never drawn
+- Nothing is keyed by the loaded answer, so tab, drafts and scroll survive a re-read
+- Points and feedback are read only
+
+Facts:
+- The document prop shadows the browser's global document, so DOM access needs globalThis.document
+- A new section needs both a heading in the model and a content entry here; with only the heading it shows an empty section
+- A question on a plan is marked as waiting on the owner only when it is the plan's own open question and the plan's card needs the owner
 
 ## Directory
 

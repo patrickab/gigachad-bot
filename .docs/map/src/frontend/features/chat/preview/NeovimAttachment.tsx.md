@@ -1,6 +1,15 @@
 # `src/frontend/features/chat/preview/NeovimAttachment.tsx`
 
-?
+Opens a text attachment of a chat in Neovim, saving through the chat and closing on `:q`.
+
+Consumes:
+- The attachment's text and the caller's function to store an edit
+
+Provides:
+- An editor whose `:w` stores the text in the attachment
+
+Facts:
+- Without a store function a write is answered with the original text, so nothing is saved
 
 ## Directory
 

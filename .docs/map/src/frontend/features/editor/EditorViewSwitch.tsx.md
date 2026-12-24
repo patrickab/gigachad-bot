@@ -1,6 +1,17 @@
 # `src/frontend/features/editor/EditorViewSwitch.tsx`
 
-?
+The two switches between a document's text and its rendered view, for ordinary notes and for tool artifacts.
+
+Ordinary documents get edit and preview, tool artifacts (plots, mind maps, diagrams) get the rendered view first and their text second. Both drive the same view state.
+
+Consumes:
+- The editor's view state, whose values are edit and preview
+
+Provides:
+- The same two view values under different labels and order
+
+Facts:
+- The switch for ordinary documents is invisible until hovered
 
 ## Directory
 

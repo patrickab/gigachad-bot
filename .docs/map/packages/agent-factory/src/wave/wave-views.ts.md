@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/wave/wave-views.ts`
 
-The wave as clients see it: its look (`lookWave`), its tasks' views (`taskView`, `waveTaskViews`), its agents' rows…
+Builds what clients see of a wave: its stage, tasks, agents, cost, allowed actions and whether it needs attention.
+
+A wave's log alone does not say whether its runner lives, what its tasks are doing or what its agents spent. This file joins those sources into one picture, which the user interface, the notifier, the wait action and the runner's own steps all read, so they agree on when a wave rests or needs the supervisor.
+
+Consumes:
+- The wave's folded state, its task records and sessions, and its scouts
+- Agent records, the only source for which sessions belong to an agent
+- The runner's lock and the slot pools, for whether the wave runs, starts or waits for a slot
+
+Provides:
+- One definition of a wave at rest and of a wave that needs the supervisor
+- One row builder for every kind of agent, so all listings show the same figures
+- The list of actions the wave allows now
+
+Invariants:
+- The runner's liveness is read before the log: the other order would show a wave that just merged as interrupted
+- A lock held before its runner has it counts as alive: the wave is starting, not interrupted
+- The allowed actions repeat the actions' own checks and must change together with them
+- Nothing above wave/ is imported; answers that join plans, brainstorms and the tree live in src/views/
+
+Facts:
+- The client's view is the folded state minus the fields named one by one in lookWave: a new field of that state reaches clients unless it is added there
+- A started task whose record was removed counts as cancelled and its usage as unknown, not zero
+- A queued wave that can still start does not rest: a merge of the waves it waits for starts it
+- The reviewer is one agent over all its sessions: its usage is summed, its context is that of the session launched last
+- Listings pass in the task records and waves they already read, else each wave reads them all again
 
 ## Directory
 

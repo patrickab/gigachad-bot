@@ -1,48 +1,47 @@
 # `src/backend/routes/threads.py`
 
-The browser's /api/threads HTTP routes and sockets over the engine client, incl. old imported threads.
+The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket.
 
-Thread creation, send, archive, delete, configuration, defaults, fork and side questions all pass through here; the thread socket relays engine events to browsers and announces changed summaries. Threads whose resolved place sets `worktree` are started in, guarded by and released from a factory workspace through lib.thread_workspaces.
+A thread is one agent conversation, run by a separate service called genai-host. This file is the browser's only way to it: it checks who owns a thread, adds what the backend stores about threads (role and model record, workspace, secrets, imports) and relays the engine's events to open pages.
 
 Consumes:
-- lib.engine for engine calls, incl. engine.resolve (pi-host POST /engine/resolve) for start, configuration and defaults
-- lib.thread_configs for each thread's config record (role + deviations), through deps.py's Configs dependency
-- deps.py's Secrets, UiParts and ToolStatus dependencies; their provider functions also feed the change relays
-- deps.py's changes_thread, is_foreign_thread and FOREIGN_THREAD: keep a preview from changing a thread it did not create (contract own-threads)
-- lib.thread_owners (register/forget/require), lib.thread_imports (existing import records), lib.pi_session_files (legacy routes)
-- lib.thread_workspaces for workspace open, bind, guard and release; routes.factory.factory_result maps its factory refusals
-- lib.pi_host.open_browser_stream for the /{id}/browser socket relay
-- lib.thread_sends for /{id}/send: workspace guard, sync, conflict note and pending `!` output before engine.send; shared with lib.workspace_follow_ups
+- The engine client for genai-host, which holds transcripts, summaries and events; its failures escape to the app-wide upstream error handlers
+- Postgres records of threads: owner, configuration, imports, workspaces, secret requests, UI-only parts and tool status
+- Postgres notifications for secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
+- Factory workspaces, when the resolved settings of a new thread ask for a worktree
+- Pi and OMP session files on disk, for legacy sessions and read-only imports
 
 Provides:
-- POST '' {cwd, model?, role?, title?}: engine.resolve first; with worktree true workspaces.open (not_found falls back to cwd, other refusals fail), thread created in the workspace folder with a contextFiles deviation, bound as opener; a failure after open releases the workspace
-- GET '' and GET /search: the user's listed threads without import originals their import shows (thread_imports.hidden_original_ids); list_user_threads also feeds /api/pi/repos
-- GET /{id}/items: the engine's whole transcript through without_unread_output; a read-only import answers no items
-- GET /{id}/history: a read-only import's items from its file, none for a continuable import
-- GET /defaults?cwd=&role=: engine.resolve(cwd, role) reduced to harness, model, thinking, model_place
-- GET /{id}/configuration: role, deviations and the resolve answer; 404 without a record
-- POST /{id}/send: lib.thread_sends.send; 409 in an ended workspace
-- POST /{id}/shell and /{id}/command: 409 in an ended workspace
-- POST /{id}/archive (archived true) and DELETE /{id}: release the opener's workspace first; a refused release fails the route
-- POST /{id}/fork and /{id}/side-questions: the new thread is bound to the parent's workspace
-- WS /api/threads/ws: per-socket subscriptions relay engine.events; WS /{id}/browser relays pi-host's browser stream, and closes a preview's foreign thread with 1008 and the refusal text before pi-host is reached
-- announce_changed(user_id, *thread_ids), also handed to the session sweep for adopted threads
+- One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
+- The announcer other parts of the backend use to say that a thread's summary changed
+- The user's thread list in display order, also used to order repositories by recency
+- A relay between the browser panel and genai-host's browser stream of a thread
 
 Invariants:
-- Every HTTP route that changes a thread lists dependencies=[changes_thread], so the refusal comes before any factory, database, shell or engine effect
-- The browser socket checks is_foreign_thread itself, after login and ownership and before opening pi-host's stream: agent-browser sessions are machine-wide and named from the thread id
-- A config record is created only after owners.register (its row references agent_threads)
-- A thread without a thread_workspaces row makes no factory call on any route
-- /defaults, /usage are declared before the /{thread_id} routes
-- _SummaryWatch and the per-socket relays run only while at least one thread socket is open
-- threads_changed reaches only sockets of the process that sends it
-- No route imports a session file or injects context: those engine paths no longer exist
+- Every HTTP route needs host access, and a thread id in the path passes the ownership check; each socket subscribe checks ownership itself
+- A created thread, fork or side question is registered to its user before the answer
+- A model change reaches the stored record only after the engine accepted the switch
+- No default model is resolved or hard-coded here: genai-host's resolve route decides
+- Fixed paths such as `/defaults`, `/usage`, `/skills` are declared before `/{thread_id}`, which would otherwise take them for an id
+- Archiving or deleting the thread a workspace was opened for releases the workspace first; a refused release fails the request
+
+State:
+- Open sockets per user, in this process only: `threads_changed` reaches no socket of another worker directly
+- One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open
 
 Facts:
-- SUMMARY_EVENT_TYPES is session.updated and session.deleted; turn.ended is not a summary event here
-- Whether a send syncs the workspace first is decided in lib.thread_sends, not here
-- The secret answer route does not list changes_thread: contract own-threads leaves it unguarded
-- FOREIGN_THREAD is sent as a WebSocket close reason, so it must stay within MAX_CLOSE_REASON_LENGTH (123 bytes)
+- Socket refusals accept first and then close with a code: a close before the handshake reaches the browser as 1006 for every case
+- A refused resume cursor becomes a `resync` frame, so the browser reloads instead of retrying a cursor that cannot work
+- The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id, so it would steer the real thread's browser
+- A read-only import has no engine thread: engine actions answer 409, its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
+- Listing threads has a side effect: it mounts each thread's repository as a file root with a project, under a process lock so concurrent tabs do not create two
+- Side questions are hidden forks, absent from lists and search and not announced at creation
+- If starting a thread in a new workspace fails at any point, the workspace is released again
+- Secret answers and widget errors do not pass the guard that protects threads a preview did not create, unlike the other changing routes
+- A secret given by value goes to genai-host before the request settles, so a failure there leaves the request open
+- A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
+- A widget page carries a sandbox policy that must match the limits of the panel's frame in the frontend's `HtmlFrame.tsx`
+- Images are served only as `image/*`, so an agent's bytes never run as a page of this origin
 
 ## Directory
 

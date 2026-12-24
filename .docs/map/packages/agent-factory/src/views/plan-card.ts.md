@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/views/plan-card.ts`
 
-The plan's landing card for the supervisor (`planCard`): landing commit, the plan's cost and time, and for the waves…
+Builds the short card that tells the supervisor a plan has landed on its target branch.
+
+It names the landing commit, the plan's cost and time, and only counts of deviations, decisions and open points, pointing to the plan report for the details. A plan can land more than once, so the counts cover just the waves of this landing and the notice stays short.
+
+Consumes:
+- The landing's scope: which waves it covers first and how many owner notes are new
+- The plan report's per-wave facts (runs, time window, deviations, decisions) and the plan's open points
+- Git, for the subject of the landing commit
+
+Provides:
+- The landing card for the supervisor, without any wave tag or id
+
+Invariants:
+- Refused for a plan that has not landed, `not_found` for a store without a plan
+
+Facts:
+- Cost and time cover the whole plan with its own agents, while the counts cover only this landing's waves
+- Decisions are counted distinct across the covered waves
+- The owner notes row holds the file's real path
 
 ## Directory
 

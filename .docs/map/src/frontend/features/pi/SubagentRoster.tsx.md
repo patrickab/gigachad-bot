@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/SubagentRoster.tsx`
 
-The subagent roster above the Pi composer and its roster state (rows, dismissals, the clearing a new run does).
+List of a thread's subagents above the composer: what each is doing, its cost and time, and its output on demand.
+
+Lets the user follow the child agents a thread started without searching the transcript. Finished children stay listed until dismissed or until the thread's next run starts.
+
+Consumes:
+- The current subagent rows, collected from the thread by the caller
+- An inspect call that reads a background child's task, messages and output
+
+Provides:
+- The roster list, which renders nothing without children
+- The roster state: rows merged over time, dismissing one and clearing all finished ones
+
+Invariants:
+- The caller must pass the same rows array while nothing changed: a new array on every render merges and sets state on every render
+
+State:
+- Rows and dismissals live in the roster hook, in memory only
+
+Facts:
+- The roster state is adjusted during render, not in an effect
+- A child that vanishes from its sources while active counts as finished
+- An open row's output is read when opened and again only when the child's status changes; it does not stream
+- Rows without an inspect target show only what their tool call reported
 
 ## Directory
 

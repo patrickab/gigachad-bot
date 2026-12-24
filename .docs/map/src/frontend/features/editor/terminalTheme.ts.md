@@ -1,6 +1,22 @@
 # `src/frontend/features/editor/terminalTheme.ts`
 
-?
+Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals.
+
+Consumes:
+- The app palette's paper and ink colours and the active theme name
+- The computed background of the element the terminal sits on, searched upwards to the first one that is not fully transparent
+
+Provides:
+- Opaque background, text and cursor colours for xterm
+- Whether the background is light, which Neovim gets as its background setting
+- Light text for the shell in light mode, because its panel is black in both modes
+
+Invariants:
+- The element must be attached to the page with its final background, else the wrong colours are read
+
+Facts:
+- Colours pass through a canvas pixel, since xterm only takes opaque colours and the canvas resolves any CSS colour
+- Local Nerd Fonts come first so icons from the user's Neovim config render, in the Mono variant that keeps them one cell wide
 
 ## Directory
 

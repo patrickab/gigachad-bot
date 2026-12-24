@@ -16,10 +16,10 @@
 | [`sessions/`](mobile/sessions.md)                    | ? |
 | [`thread/`](mobile/thread.md)                        | ? |
 | [`workbench/`](mobile/workbench.md)                  | ? |
-| [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone composer (contract mobile-ui): a growing text field with Send, Stop while a run streams, and, where the… |
-| [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of every phone page under `/m` (contract mobile-ui): header with back link, title, actions and the data… |
-| [`PhoneOffer.tsx`](mobile/PhoneOffer.tsx.md)         | The desktop root page's offer of the phone UI: a bottom banner linking to `/m`, shown only on a phone-sized screen… |
-| [`routes.ts`](mobile/routes.ts.md)                   | Href builders of the phone UI's routes under `/m` (contract mobile-ui): the one place that names their paths and query… |
+| [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone's message field with Send and Stop, shared by agent threads and chats. |
+| [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of every phone page: header with back link, title and connection state, scrolling body, bottom navigation. |
+| [`PhoneOffer.tsx`](mobile/PhoneOffer.tsx.md)         | Banner on the desktop start page that offers the phone layout on phone-sized touch screens. |
+| [`routes.ts`](mobile/routes.ts.md)                   | The addresses of the phone UI's pages and the query parameters they carry. |
 
 ## Imports from
 

@@ -1,6 +1,28 @@
 # `packages/harness-bridge/src/pi/service/runUsage.ts`
 
-Operation group of a running turn's live usage, which the client's `onUsage` hook (`../runHooks.ts`) long-polls. No…
+Reports the tokens and cost of a running turn while it runs.
+
+It serves the client's usage hook, which keeps asking for the next change. No engine event carries this, so the numbers are not in the event log.
+
+Consumes:
+- The usage Pi reports with streaming messages, ended assistant messages and tool results
+- The end of turns, which releases waiting callers
+
+Provides:
+- A long poll that answers at once when the usage changed since the caller's version, else at the next change, the turn's end or after 10 seconds
+- The context size the latest assistant message stands for, without the window
+
+Invariants:
+- A tool result's usage is counted once, from its message end only; the tool's own end event is never read for it
+- A call never stays open on an idle session
+
+State:
+- The usage sums, version and waiting callers per session, in memory
+
+Facts:
+- Versions carry a random part per service start, so one of an earlier service always differs
+- The last report outlives its turn until the next turn's first update, so a late poll still gets it
+- The streaming message's usage is zero until the provider reports; an update that changes nothing is not announced
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `src/frontend/features/navigation/itemKinds.ts`
 
-What the workspace knows about each kind of tab item, in one table: whether it holds a file, what counts as work in it,…
+Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file.
+
+One table keeps the per-kind rules that the tab manager, tab strip and pickers would otherwise branch on: canvas, document, workbench file, agent session, factory board, plugin and so on.
+
+Consumes:
+- The workspace item kinds defined with the tab context
+- Factory paths and workbench file kinds, to name those items
+
+Provides:
+- Whether opening an item again switches to its tab, a rename moves it and a deletion closes it
+- Which input counts as working in the tab, for the tab picker's order
+- The category and name shown for an item, and its screen reader label
+
+Invariants:
+- A new kind needs an entry here, a surface in the tab context's `SURFACE_OF` and a body in WorkspaceSurface
+- Imports no components, so the tab logic and its tests stay free of UI
+
+Facts:
+- Pi agent items and plugins do not hold a file, yet reopening one still switches to its tab: the tab logic matches them separately
+- A null label means the tab's latest mode label is shown; a null activity means the surface marks activity itself or never
 
 ## Directory
 
@@ -22,13 +41,13 @@ What the workspace knows about each kind of tab item, in one table: whether it h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×2 | ×8 |  | `src/frontend/features/navigation/itemKinds.ts:33-91` |
+| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×2 | ×8 |  | `src/frontend/features/navigation/itemKinds.ts:33-97` |
 | [`ShownName`](#interface-ShownName) | type | ×1 | ×2 | The display name project `slug` gives its file `path`, if any. | `src/frontend/features/navigation/itemKinds.ts:10` |
 | [`ItemKind`](#interface-ItemKind) | interface | ×0 | ×0 |  | `src/frontend/features/navigation/itemKinds.ts:18-27` |
 
 <a id="interface-ITEM_KINDS"></a>
 
-**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-91` · constant · ×2 files · ×8 uses
+**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-97` · constant · ×2 files · ×8 uses
 
 ```ts
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>

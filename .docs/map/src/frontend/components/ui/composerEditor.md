@@ -10,9 +10,9 @@
 
 | Name                                                                   | Description |
 | ---------------------------------------------------------------------- | --- |
-| [`composerHighlighting.ts`](composerEditor/composerHighlighting.ts.md) | Composer highlighting: colours the markdown draft as typed and marks skill, command and mention tokens. |
-| [`liveMath.ts`](composerEditor/liveMath.ts.md)                         | Composer live math: `$…$` and `$$…$$` render with KaTeX in place while no cursor or selection touches them, and show… |
-| [`markdownEditing.ts`](composerEditor/markdownEditing.ts.md)           | Markdown editing keys and typing aids for the composer's CodeMirror editor. |
+| [`composerHighlighting.ts`](composerEditor/composerHighlighting.ts.md) | Colours the message draft as markdown while typing and marks skills, commands and file mentions in it. |
+| [`liveMath.ts`](composerEditor/liveMath.ts.md)                         | Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them. |
+| [`markdownEditing.ts`](composerEditor/markdownEditing.ts.md)           | Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences. |
 
 ## Imports from
 

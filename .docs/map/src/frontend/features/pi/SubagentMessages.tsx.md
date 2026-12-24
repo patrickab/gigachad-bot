@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/SubagentMessages.tsx`
 
-Renderers of the subagent extension's custom messages (`intercom_message`, `subagent-notify`) as folded cards.…
+Shows messages from subagents and other sessions in the transcript as folded one-line cards.
+
+Pi's subagent and intercom extensions write into a thread when a child or peer session sends a message or a background run ends. Each becomes a quiet line with sender and first line or status, whose full text opens on demand.
+
+Consumes:
+- The intercom_message and subagent-notify custom messages, whose details are read leniently
+
+Provides:
+- The rendering of both message types, registered when the module is imported
+
+Facts:
+- A message whose sender, text or runs cannot be read falls back to the default rendering
+- When an intercom message carries no sender in its details, the sender is parsed from the bold From header of its text
 
 ## Directory
 

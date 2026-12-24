@@ -44,7 +44,9 @@ class FakeFactory:
         self.calls: list[str] = []
         self.reviews: list[dict[str, Any]] = []
         self.landings: list[dict[str, Any]] = []
+        self.changelogs: list[dict[str, Any]] = []
         self.review_refusal: FactoryCallError | None = None
+        self.changelog_refusal: FactoryCallError | None = None
         self.land_refusal: FactoryCallError | None = None
         self.views: dict[str, dict[str, Any]] = {}
         self.conflict: dict[str, Any] | None = None
@@ -90,6 +92,10 @@ class FakeFactory:
                 raise self.land_refusal
             self.landings.append(params)
             view["state"] = "landing"
+        elif action == "workspaces.changelog":
+            if self.changelog_refusal is not None:
+                raise self.changelog_refusal
+            self.changelogs.append(params)
         elif action == "workspaces.sync":
             return {"conflict": self.conflict}
         return dict(view)
@@ -308,6 +314,21 @@ def test_merge_now_skips_the_gates_also_after_a_fix(client, pool, factory, fake_
     _advance(pool, rounds=3)
 
     assert factory.landings == [{"id": f"ws-{THREAD}", "skipGates": True}] * 2
+
+
+@pytest.mark.parametrize("refusal", [None, FactoryCallError("invalid", "an older factory", None)])
+def test_the_agents_changelog_entry_reaches_the_factory_and_never_blocks_the_merge(client, pool, factory, monkeypatch, refusal):
+    monkeypatch.setattr(genai_host, "token", lambda: "token")
+    monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
+    factory.changelog_refusal = refusal
+
+    path = f"/api/internal/tools/threads/{THREAD}/workspace/merge"
+    headers = {"Authorization": "Bearer token"}
+    response = route_client(tool_server.router).post(path, json={"changelog": "- A form"}, headers=headers)
+
+    assert response.status_code == 204, response.text
+    assert factory.changelogs == ([] if refusal else [{"id": f"ws-{THREAD}", "text": "- A form"}])
+    assert THREAD in thread_workspaces.pending_follow_ups(pool)
 
 
 def test_a_merge_click_waits_for_the_running_turn(client, pool, factory, fake_engine):

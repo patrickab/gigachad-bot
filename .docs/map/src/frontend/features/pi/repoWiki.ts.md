@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/repoWiki.ts`
 
-The human pages of a repository's `.docs` folder for the wiki view (./RepoWiki.tsx), read from the mounted file tree.
+Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
+
+The wiki view shows a repository's human-readable documentation as nested pages. This file finds the docs folder in the already loaded file tree and turns its files and folders into navigation rows; it reads no file contents.
+
+Consumes:
+- The mounted file tree: a repository that is not mounted, or holds no `.docs` folder, has no wiki
+- The list of known checkouts, to resolve a repository given by name instead of by path
+
+Provides:
+- Wiki rows with `module-map.md` first, then the other pages, then the folders, each sorted by label
+- A flat, depth-first list of all page paths of the rows
+
+Invariants:
+- A page `X.md` beside a folder `X/` appears only as that folder's own page, never as a second row
+- A folder without any page below it and without an own page is dropped
+
+Facts:
+- Only the `module-map.md` directly inside `.docs` is put first; one in a subfolder sorts by name
+- Only files ending in `.md` count as pages
 
 ## Directory
 

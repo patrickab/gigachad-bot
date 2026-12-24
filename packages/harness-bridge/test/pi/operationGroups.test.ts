@@ -25,6 +25,7 @@ import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
+import btw from "../../src/pi/service/btw";
 import checkpoints from "../../src/pi/service/checkpoints";
 import commands from "../../src/pi/service/commands";
 import contextEdits from "../../src/pi/service/contextEdits";
@@ -75,6 +76,7 @@ const BUILT_IN_GROUPS: OperationGroup[] = [
   sessionDeletion,
   usageMeters,
   structuredOutput,
+  btw,
   toolHooks,
 ];
 
@@ -189,6 +191,8 @@ test("an operation of an unfilled group rejects unsupported with its capability"
     { group: fork, capability: "fork", call: (session) => engine.fork(session) },
     { group: sessionDeletion, capability: "delete", call: (session) => engine.deleteSession(session) },
     { group: usageMeters, capability: "usage", call: () => engine.usage(PI_BARE) },
+    { group: btw, capability: "btw", call: (session) => engine.btw(session, { message: [{ type: "text", text: "hello" }] }) },
+    { group: btw, capability: "handoff", call: (session) => engine.handoff(session, { schema: { type: "object" } }) },
     { group: structuredOutput, capability: "structuredOutput", call: (session) => engine.send(session, schemaMessage) },
   ];
   const unfilled = operations.filter((operation) => !operation.group.capabilities.includes(operation.capability));

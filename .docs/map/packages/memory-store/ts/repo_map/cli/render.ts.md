@@ -1,6 +1,20 @@
 # `packages/memory-store/ts/repo_map/cli/render.ts`
 
-`repo-map render <name or path> [--out <dir>]`: writes the map of one repository as markdown (renderMap of the contract…
+The `repo-map render` command: writes a repository's map as markdown files.
+
+It makes the map readable without repo-map's tools, by default in the repository's `.docs` directory. The rendering itself happens in the render module; this file parses arguments and reports what changed.
+
+Consumes:
+- A known repository name or a directory, and an optional output directory
+
+Provides:
+- One stdout line per file, `written <path>` or `removed <path>`, relative to the output directory
+- Exit 0 also when files parsed with errors; 2 for a usage error
+
+Facts:
+- The render also removes files from the output directory, listed as `removed`
+- Files that parsed with errors are listed on stderr only, so stdout stays machine-readable
+- `--out` is resolved against the current directory, not the repository
 
 ## Directory
 

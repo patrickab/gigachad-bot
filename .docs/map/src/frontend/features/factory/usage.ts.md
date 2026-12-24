@@ -1,18 +1,13 @@
 # `src/frontend/features/factory/usage.ts`
 
-Formats token counts and cost of factory tasks and waves for the timeline, board cards and wave containers.
-
-Consumes:
-- formatCost from lib/domain/factory
+Formats token counts and spend of factory tasks and waves for display
 
 Provides:
-- formatTokens: compact count
-- formatUsage: 'in / out' with input uncached only
-- formatFlow: ↑(input+cacheRead) ↓output · cost
+- Compact token figures, and one line of tokens in, tokens out and cost for cards and wave headers
 
 Facts:
-- formatUsage shows Usage.input, which is uncached input; formatFlow adds cacheRead (not cacheWrite)
-- The brainstorm AgentLine does not use these: it uses formatTokens from pi/subagents
+- The two line formats count input differently: the arrow form on cards adds cache reads, the in/out form of the timeline does not
+- Costs must go through the shared cost formatter of the factory domain, the only one the factory views use
 
 ## Directory
 

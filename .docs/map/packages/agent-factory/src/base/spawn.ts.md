@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/base/spawn.ts`
 
-The detached spawn of a factory runner, in its own process group, its output appended to a log file.
+Starts and stops the factory's background processes so that they survive their caller.
+
+A runner must keep going when the service or terminal that started it restarts. Where possible it is placed in a systemd user scope of its own; otherwise it is started as a plain detached process.
+
+Consumes:
+- `systemd-run` on PATH and a reachable user manager, both optional
+- `/proc` for the command line of a started process
+
+Provides:
+- A pid that is the runner's own, not that of a wrapper
+- Stopping by SIGTERM, then SIGKILL after 10 seconds, with an error after 10 more
+
+Invariants:
+- Nothing but Node built-ins is imported, because a task's runner loads this file
+- A runner leads its own process group
+
+Facts:
+- A scope that fails before running the command is replaced by the plain spawn, so a lock never goes to a dead pid
+- A scope still starting after 250 ms counts as working: falling back then would run the command twice
+- A spawn returns only once the child shows its own command line, because Bun reports the start while it can still show the parent's
+- Stopping lists the processes again on each pass, so one that appears meanwhile is stopped too
+- Commands a runner starts have groups of their own: a runner ended by SIGKILL leaves them running
 
 ## Directory
 

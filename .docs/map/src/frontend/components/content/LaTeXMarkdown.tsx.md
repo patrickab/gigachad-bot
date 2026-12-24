@@ -1,6 +1,36 @@
 # `src/frontend/components/content/LaTeXMarkdown.tsx`
 
-The app's markdown component: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing. Every…
+The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it.
+
+Every surface that shows markdown goes through it, so chat answers, documents and previews look and behave alike. It wires the Streamdown renderer to the app's theme, image and file addresses and to the helpers in `markdown/`. Given a change handler it also turns checkboxes, tables and text blocks into editors that write back to the markdown source.
+
+Consumes:
+- Streamdown's default remark and rehype plugins, among them its sanitize schema, whose allowed tag names decide which raw HTML shows as text
+- The shared chat-ui package for code blocks, diagrams, markdown styles and turning a selection into markdown
+- The backend root and the file API to resolve image paths, and the canvas scale for diagrams shown inside a canvas
+
+Provides:
+- Read-only by default: tables sort by header, a click on a display equation copies its LaTeX
+- With a change handler: each edit reports the whole markdown with that edit applied
+- Copying a selection yields markdown, and the exact source when everything is selected
+- Optional opening of local file links and inline-code paths in the shell instead of navigating
+
+Invariants:
+- The `components` and `remarkPlugins` passed to Streamdown must keep their identity between renders, or it re-parses every block
+- Dollar escaping runs before math delimiter normalization
+- Edits are computed against the latest source held in a ref, never against a source captured at render
+- A checkbox's index among the root's task checkboxes must equal its task index in the source
+
+State:
+- The latest source sits in a ref that an edit updates at once, so two quick edits do not lose the first
+
+Facts:
+- Loading the module throws when Streamdown's sanitize plugin no longer carries a schema with tag names
+- Passing an image directory or file links drops Streamdown's URL hardening, which would remove relative paths and `file:` links; the sanitizer stays
+- Relative images stay blocked unless the document's own directory is given
+- Task indexes are read from the DOM at toggle time, because Streamdown re-renders blocks independently
+- Table and block editing are off while text is streaming; block editing and the outline are also off in the compact form
+- An open cell or block registers an escape layer, so Escape cancels the edit and not the panel around it
 
 ## Directory
 
@@ -47,6 +77,7 @@ The app's markdown component: Streamdown with KaTeX math, code, diagrams, copy-a
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
+- [`src/frontend/features/factory/ChangelogView.tsx`](../../features/factory/ChangelogView.tsx.md)
 - [`src/frontend/features/factory/ReviewStep.tsx`](../../features/factory/ReviewStep.tsx.md)
 - [`src/frontend/features/factory/TaskHandoff.tsx`](../../features/factory/TaskHandoff.tsx.md)
 - [`src/frontend/features/factory/TaskSession.tsx`](../../features/factory/TaskSession.tsx.md)
@@ -81,12 +112,12 @@ The app's markdown component: Streamdown with KaTeX math, code, diagrams, copy-a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×37 | ×60 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×38 | ×61 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
 | [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×37 files · ×60 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×38 files · ×61 uses
 
 ```tsx
 export const LaTeXMarkdown

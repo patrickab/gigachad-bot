@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/agents/tool-server.ts`
 
-The client of the machine-wide tool server (`tool-server-runner.ts`): two MCP servers under the name `factory`, on…
+Client of the machine-wide tool server: starts it when needed and grants or revokes a thread's access to factory tools.
+
+Every engine thread the factory launches needs a grant naming the tools it may call. Launchers and the command line get, bind and revoke such grants here, without caring whether the server process already runs. It also defines the files that say which role a thread has and which threads act as supervisor.
+
+Consumes:
+- The tool server process, over a local control socket with one JSON line each way per connection
+
+Provides:
+- A tool server handle for launching one thread
+- Granting, binding and revoking tool access, and waking a thread
+- The location and shape of thread records and supervisor bindings
+
+Invariants:
+- A grant is obtained from the process before the launch, because the library's issue step is synchronous; the handle issues exactly that grant, once
+- Only one caller starts the process: others who find the lock held wait for it
+- A session has a thread record or a supervisor binding, never both
+
+State:
+- `<factory home>/tool-server/`: socket, kept ports, bound tokens, lock and log
+- `<factory home>/threads/<engine session id>.json`: role, system prompt and values of a thread
+- `<factory home>/supervisors/<session id>.json`: supervisor bindings, keyed by gigachad's thread id
+
+Facts:
+- Every request starts the process when none listens, a revoke included
+- An unbound grant is lost when the process restarts; bound tokens survive
+- The handle cannot set status lines or raise notices: only tools inside the process can
+- A start that fails or exceeds 30 seconds throws with the end of the server's log
 
 ## Directory
 

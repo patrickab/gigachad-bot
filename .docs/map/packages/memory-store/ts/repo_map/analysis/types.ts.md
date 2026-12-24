@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/analysis/types.ts`
 
-The shapes of repo-map's source analysis (contract repo-map-source-analysis): what ts/analysis/index.ts answers per…
+Defines the data shapes in which source analysis reports a file's imports, definitions and uses.
+
+The contract between source analysis and the parts of repo-map that read its results.
+
+Consumes:
+- The kinds of interface that file notes know
+
+Provides:
+- Plain data shapes: no parser object ever reaches a consumer
+
+Invariants:
+- All paths are repository-relative with forward slashes, all lines 1-based
+
+Facts:
+- A definition with `exported` false can still be imported by other files; the flag states the language's privacy rule
+- An outcome of `errors` still carries usable imports and definitions; only `failed` and `no-grammar` carry none
+- The optional fields for imports that open a whole module's names are filled by neither the generic extraction nor the resolution step
 
 ## Directory
 

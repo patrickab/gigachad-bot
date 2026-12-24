@@ -10,42 +10,42 @@
 
 | Name                                                                                             | Description |
 | ------------------------------------------------------------------------------------------------ | --- |
-| [`0001_postgres_storage.sql`](schema/0001_postgres_storage.sql.md)                               | ? |
-| [`0002_change_notify.sql`](schema/0002_change_notify.sql.md)                                     | Publish every committed change-log row so other devices learn about it without polling. The payload is metadata only:… |
-| [`0003_sandbox_asset_kind.sql`](schema/0003_sandbox_asset_kind.sql.md)                           | Allow SandboxService to persist sandbox assets. |
-| [`0004_canvas_mutation_log.sql`](schema/0004_canvas_mutation_log.sql.md)                         | Canvas snapshots remain in documents; this idempotent log orders fine-grained collaboration. A canvas's revision is its… |
-| [`0005_canvas_shares.sql`](schema/0005_canvas_shares.sql.md)                                     | One revocable edit link per canvas. Only the SHA-256 of the link secret is stored; revoking deletes the row, and the… |
-| [`0007_model_reasoning_levels.sql`](schema/0007_model_reasoning_levels.sql.md)                   | Last resolved reasoning levels per LiteLLM model id, served instantly while a live lookup (OMP registry, Ollama… |
-| [`0008_project_rename_events.sql`](schema/0008_project_rename_events.sql.md)                     | ? |
-| [`0009_drop_project_rename_events.sql`](schema/0009_drop_project_rename_events.sql.md)           | ? |
-| [`0010_memory_topics.sql`](schema/0010_memory_topics.sql.md)                                     | Memory "category" becomes "topic": rename storage keys and JSON fields (description -> summary, category -> topic). |
-| [`0011_document_meta_and_hash.sql`](schema/0011_document_meta_and_hash.sql.md)                   | Derived document data next to the content, so hot reads skip parsing or hashing it. Every change is additive: code that… |
-| [`0013_prune_superseded_changes.sql`](schema/0013_prune_superseded_changes.sql.md)               | Sync replay sends only the latest change per resource, so every older row of the same (user, kind, key) is redundant.… |
-| [`0014_change_moved_to.sql`](schema/0014_change_moved_to.sql.md)                                 | A renamed resource's vacated change row names the key it moved to, so devices showing the old key follow it. |
-| [`0015_change_operation.sql`](schema/0015_change_operation.sql.md)                               | A change names its operation (write, move, delete), so devices can tell a deleted resource from a rewritten one. |
-| [`0016_drop_model_reasoning_levels.sql`](schema/0016_drop_model_reasoning_levels.sql.md)         | Effort ladders come from the Pi gateway's `/v1/models`, cached in process, so no stored copy remains. |
-| [`0017_factory_tasks.sql`](schema/0017_factory_tasks.sql.md)                                     | The agent factory on Pi sessions: the repos it serves with their settings, and its tasks. `repo` is the absolute path… |
-| [`0018_repositories.sql`](schema/0018_repositories.sql.md)                                       | Where Pi sessions may start: the folders `pi_host.scan_repositories` finds under `~`, host-wide (no user). A cache of… |
-| [`0019_user_animated_background.sql`](schema/0019_user_animated_background.sql.md)               | ? |
-| [`0020_factory_rows_migrated.sql`](schema/0020_factory_rows_migrated.sql.md)                     | The factory's rows move into the factory core one by one (`lib/factory_migration.py`): `migrated_at` marks a row that… |
-| [`0020_share_links.sql`](schema/0020_share_links.sql.md)                                         | Revocable links granting one stored resource of its owner to whoever holds the secret. Only the secret's SHA-256 is… |
-| [`0021_share_links_derived_access.sql`](schema/0021_share_links_derived_access.sql.md)           | What a link allows follows from its resource (`lib.share_links.ShareTarget.access`), so it is not stored. |
-| [`0022_agent_threads.sql`](schema/0022_agent_threads.sql.md)                                     | The one owner of each agent thread; the engine knows nothing of users. Written only by `lib/thread_owners.py`.… |
-| [`0022_decision_asks.sql`](schema/0022_decision_asks.sql.md)                                     | Decision asks and "Decided for you" entries (`lib/decision_asks.py`), host-wide (no user) like `repositories`. An… |
-| [`0023_imported_threads.sql`](schema/0023_imported_threads.sql.md)                               | Table of threads made from old Pi/OMP session files, continuable or read-only. |
-| [`0023_thread_secret_requests.sql`](schema/0023_thread_secret_requests.sql.md)                   | Secrets an agent thread asked the user for; written only by `lib/thread_secrets.py`. Holds references (`bw://`,… |
-| [`0024_thread_secret_values.sql`](schema/0024_thread_secret_values.sql.md)                       | A secret request may be answered with a literal value: pi-host holds that value in memory, the row records only that it… |
-| [`0025_thread_ui_parts.sql`](schema/0025_thread_ui_parts.sql.md)                                 | Long tool output for people, never model context: pi-host's UI-only parts of agent threads, written only by… |
-| [`0026_thread_side_questions.sql`](schema/0026_thread_side_questions.sql.md)                     | The Pi tab's /btw side questions: each is a hidden fork of a thread (contract thread-tab-parts, "Side-question… |
-| [`0027_thread_tool_status.sql`](schema/0027_thread_tool_status.sql.md)                           | Status lines tool servers set on agent threads (pi-host's tool-server `status` items), written only by… |
-| [`0027_user_settings.sql`](schema/0027_user_settings.sql.md)                                     | Per-user settings (`lib/user_settings.py`): only the settings the user changed, keyed by setting name; the frontend… |
-| [`0028_thread_factory_sessions.sql`](schema/0028_thread_factory_sessions.sql.md)                 | Table of factory agent sessions imported as hidden engine threads (t3 import sweep). |
-| [`0029_usage_records.sql`](schema/0029_usage_records.sql.md)                                     | Token and cost usage read from every harness's session files (Pi, OMP, Claude Code, Codex): the usage dashboard's data.… |
-| [`0030_imported_threads_synced.sql`](schema/0030_imported_threads_synced.sql.md)                 | Adds synced_last_entry to imported_threads: how far an engine copy follows its original file. |
-| [`0031_thread_configs.sql`](schema/0031_thread_configs.sql.md)                                   | Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'… |
-| [`0032_thread_workspaces.sql`](schema/0032_thread_workspaces.sql.md)                             | The factory workspace each agent thread works in (contract thread-workspaces). Written only by… |
-| [`0033_adopted_threads.sql`](schema/0033_adopted_threads.sql.md)                                 | Table of Pi-engine sessions adopted as threads of the owner login. |
-| [`0034_thread_workspace_follow_ups.sql`](schema/0034_thread_workspace_follow_ups.sql.md)         | What the backend still does by itself after a click on Review (contract workspace-follow-ups), on the row of the thread… |
-| [`0035_thread_workspace_continuation.sql`](schema/0035_thread_workspace_continuation.sql.md)     | True from the moment a thread whose work landed was moved to a fresh workspace until a message that says so reached its… |
-| [`0036_thread_workspace_review_rounds.sql`](schema/0036_thread_workspace_review_rounds.sql.md)   | Reviews the thread's agent started since the user last had a say (contract workspace-follow-ups): the backend refuses… |
-| [`0037_thread_workspace_merge_call_off.sql`](schema/0037_thread_workspace_merge_call_off.sql.md) | True from the moment a user's message called off a merge until a message that says so reached the thread's agent… |
+| [`0001_postgres_storage.sql`](schema/0001_postgres_storage.sql.md)                               | Creates the base tables: users, devices, documents, binary assets, vault folders and the change log. |
+| [`0002_change_notify.sql`](schema/0002_change_notify.sql.md)                                     | Announces every new change-log row over PostgreSQL notifications, so devices sync without polling. |
+| [`0003_sandbox_asset_kind.sql`](schema/0003_sandbox_asset_kind.sql.md)                           | Allows files produced by the code sandbox to be stored as assets. |
+| [`0004_canvas_mutation_log.sql`](schema/0004_canvas_mutation_log.sql.md)                         | Adds the ordered log of single canvas edits that lets several devices draw on one canvas together. |
+| [`0005_canvas_shares.sql`](schema/0005_canvas_shares.sql.md)                                     | Superseded table for edit links to single canvases; share links replaced it. |
+| [`0007_model_reasoning_levels.sql`](schema/0007_model_reasoning_levels.sql.md)                   | Superseded table that cached which reasoning levels each model offers; a later step drops it. |
+| [`0008_project_rename_events.sql`](schema/0008_project_rename_events.sql.md)                     | Superseded step that let project renames be written to the change log; the next step takes it back. |
+| [`0009_drop_project_rename_events.sql`](schema/0009_drop_project_rename_events.sql.md)           | Removes project renames from the change log again and restores its three allowed resource kinds. |
+| [`0010_memory_topics.sql`](schema/0010_memory_topics.sql.md)                                     | Rewrites stored memory files from `category` to `topic`: file names and JSON fields. |
+| [`0011_document_meta_and_hash.sql`](schema/0011_document_meta_and_hash.sql.md)                   | Stores derived data beside documents, a content hash and chat tree details, so frequent reads stay cheap. |
+| [`0013_prune_superseded_changes.sql`](schema/0013_prune_superseded_changes.sql.md)               | Trims the change log to the latest entry per resource and adds the index that keeps it trimmed. |
+| [`0014_change_moved_to.sql`](schema/0014_change_moved_to.sql.md)                                 | Records where a renamed resource went, so devices that show the old name follow it. |
+| [`0015_change_operation.sql`](schema/0015_change_operation.sql.md)                               | Adds the kind of operation to change notifications, so devices can tell a deletion from an edit. |
+| [`0016_drop_model_reasoning_levels.sql`](schema/0016_drop_model_reasoning_levels.sql.md)         | Drops the stored cache of model reasoning levels. |
+| [`0017_factory_tasks.sql`](schema/0017_factory_tasks.sql.md)                                     | Creates the first tables for the agent factory's repositories and tasks, kept only as a source to move from. |
+| [`0018_repositories.sql`](schema/0018_repositories.sql.md)                                       | Creates the cached list of code folders on the host in which an agent session can start. |
+| [`0019_user_animated_background.sql`](schema/0019_user_animated_background.sql.md)               | Superseded column for one user preference, the animated background; general user settings replaced it. |
+| [`0020_factory_rows_migrated.sql`](schema/0020_factory_rows_migrated.sql.md)                     | Marks which old factory rows have moved from the database into the factory's own store. |
+| [`0020_share_links.sql`](schema/0020_share_links.sql.md)                                         | Creates revocable links that give whoever holds the secret access to one document or asset. |
+| [`0021_share_links_derived_access.sql`](schema/0021_share_links_derived_access.sql.md)           | Stops storing whether a share link allows viewing or editing; the kind of resource decides it. |
+| [`0022_agent_threads.sql`](schema/0022_agent_threads.sql.md)                                     | Records which user owns each agent thread, which the engine that runs the threads does not know. |
+| [`0022_decision_asks.sql`](schema/0022_decision_asks.sql.md)                                     | Stores questions agents put to the owner, decisions they took for the owner, and the owner's overrules. |
+| [`0023_imported_threads.sql`](schema/0023_imported_threads.sql.md)                               | Records which agent threads were imported from old Pi or OMP session files, and whether they can go on. |
+| [`0023_thread_secret_requests.sql`](schema/0023_thread_secret_requests.sql.md)                   | Stores the secrets an agent thread asked the user for, as password-manager references, never as values. |
+| [`0024_thread_secret_values.sql`](schema/0024_thread_secret_values.sql.md)                       | Lets the user answer an agent's secret request with a typed value, of which only the fact is recorded. |
+| [`0025_thread_ui_parts.sql`](schema/0025_thread_ui_parts.sql.md)                                 | Stores long tool output of agent threads that people see but the model never does. |
+| [`0026_thread_side_questions.sql`](schema/0026_thread_side_questions.sql.md)                     | Marks the hidden threads behind side questions, which a user asks beside a running agent thread (/btw). |
+| [`0027_thread_tool_status.sql`](schema/0027_thread_tool_status.sql.md)                           | Stores the status lines tool servers show on an agent thread, only the latest text of each. |
+| [`0027_user_settings.sql`](schema/0027_user_settings.sql.md)                                     | Gives each user one flexible settings record that holds only what the user changed. |
+| [`0028_thread_factory_sessions.sql`](schema/0028_thread_factory_sessions.sql.md)                 | Marks threads imported from the factory's own agents, kept for later analysis and hidden from the lists. |
+| [`0029_usage_records.sql`](schema/0029_usage_records.sql.md)                                     | Stores token and cost usage of every coding agent on the host, as the data behind the usage dashboard. |
+| [`0030_imported_threads_synced.sql`](schema/0030_imported_threads_synced.sql.md)                 | Records how far an imported agent thread has caught up with its original session file. |
+| [`0031_thread_configs.sql`](schema/0031_thread_configs.sql.md)                                   | Stores each agent thread's role and the settings in which it deviates from the defaults. |
+| [`0032_thread_workspaces.sql`](schema/0032_thread_workspaces.sql.md)                             | Links each agent thread to the factory workspace (a branch in its own worktree) it works in. |
+| [`0033_adopted_threads.sql`](schema/0033_adopted_threads.sql.md)                                 | Marks agent threads that had no owner in the engine and were given to the host's owner login. |
+| [`0034_thread_workspace_follow_ups.sql`](schema/0034_thread_workspace_follow_ups.sql.md)         | Stores what the backend still has to do by itself after a user clicked Review on a thread's workspace. |
+| [`0035_thread_workspace_continuation.sql`](schema/0035_thread_workspace_continuation.sql.md)     | Remembers that a thread moved to a fresh workspace and its agent has not been told yet. |
+| [`0036_thread_workspace_review_rounds.sql`](schema/0036_thread_workspace_review_rounds.sql.md)   | Counts the reviews an agent started on its own, so a review and fix loop always returns to the user. |
+| [`0037_thread_workspace_merge_call_off.sql`](schema/0037_thread_workspace_merge_call_off.sql.md) | Remembers that a user's message called off a merge and the thread's agent has not been told yet. |

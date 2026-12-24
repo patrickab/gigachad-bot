@@ -1,6 +1,25 @@
 # `packages/harness-bridge/src/skills/skills.ts`
 
-The user's own skill library: skills a person calls by name, which no agent session loads and no model is told of.
+Lists the user's personal skills on disk and reads one by name.
+
+These are skills a person calls by name; no agent session loads them and no model is told about them. The library is the source folder of the user's dotfiles manager (chezmoi), one folder per skill with a `SKILL.md`.
+
+Consumes:
+- The skill folders under `~/.os/chezmoi/dot_agents/skills`, or another library folder given by the caller
+- The deployed copies under `~/.agents/skills`
+
+Provides:
+- Skill names and descriptions, sorted by name; an empty list when the library folder is missing
+- One skill's text without its frontmatter and the folder its relative paths refer to
+
+Invariants:
+- Everything is read from disk at each call, so an edit counts at once
+- Of two skills with the same name the first folder in sort order wins
+
+Facts:
+- A skill's `directory` is its deployed copy when one exists: in the source folder chezmoi's helper files carry other names than the skill's text uses
+- A skill without readable frontmatter stays usable, named after its folder
+- A skill that cannot be read is logged and left out; it does not fail the listing
 
 ## Directory
 

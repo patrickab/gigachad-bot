@@ -1,6 +1,25 @@
 # `src/frontend/features/factory/taskReview.ts`
 
-Review comments on a task's diff. Consumes the editor diff's review session (notes, drafts, delivery) and the core's…
+Collects a user's review comments on a factory task's diff and sends them to its coder as one message
+
+Connects the editor's general diff commenting to the factory. The sent review opens a new round in which the coder works on the comments.
+
+Consumes:
+- The editor's review session, which holds notes, drafts and delivery
+- Factory command `tasks.message`
+
+Provides:
+- Pending comments per task that survive moving between board and task
+
+Invariants:
+- Sending is possible only while the factory accepts `tasks.message` for the task
+
+State:
+- Comments are stored by the review session under `factory-task:<taskId>`
+
+Facts:
+- Comments are discarded only when the task finishes while it is shown; a task opened already finished keeps them
+- A failed send keeps the comments
 
 ## Directory
 

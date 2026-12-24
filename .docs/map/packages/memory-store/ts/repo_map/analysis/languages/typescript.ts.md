@@ -1,6 +1,27 @@
 # `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts`
 
-The units typescript (.ts .mts .cts), tsx (.tsx), javascript (.js .mjs .cjs) and jsx (.jsx): one set of queries,…
+Teaches source analysis to read TypeScript and JavaScript, with JSX: exports, imports, doc comments, path aliases.
+
+One set of rules serves four language variants. The queries are generated per grammar dialect because the JavaScript grammar lacks the TypeScript-only syntax nodes.
+
+Consumes:
+- The typescript, tsx and javascript tree-sitter grammars' node names
+- `compilerOptions.paths` and `baseUrl` of the nearest `tsconfig.json`, else `jsconfig.json`
+
+Provides:
+- Candidate files for a relative or aliased import, tried as written, with an added extension, as the TypeScript source of a JavaScript extension, then as an index file
+
+Invariants:
+- VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
+- A query naming a TypeScript-only node must stay out of the JavaScript dialect
+
+Facts:
+- Only the nearest config's own `paths` count: `extends` is not followed
+- A package import such as a workspace package gives no candidate, so edges between workspace packages are missing unless an alias maps them
+- Exported destructuring declarations (`export const { a } = ...`) are not listed as definitions
+- `import()` and `require()` count only with a string literal
+- A config that does not parse only loses its aliases and raises no error
+- The doc comment rules are a copy of the shared comment helper's: change both together
 
 ## Directory
 

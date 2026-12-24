@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/plan/plan-views.ts`
 
-A plan's own agents (architect, plan scouts) as clients see them; the architect's turn sessions from the plan's agent…
+Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost.
+
+Some agents work for a whole plan and not for one of its waves. This read-only view puts their records and sessions together for the plan card, the plan report, the brainstorm graph and the notices to a session.
+
+Consumes:
+- The architect's turn log and whether its job runs
+- The plan's agent records, which tie a turn to its session
+- The sessions' transcripts for usage, context and end times
+
+Provides:
+- A plan's agents with usage, null when it has neither an architect turn nor a scout
+- When each agent last left a recorded fact, by handle
+- The plans a session's architect turns belong to, for its notices
+
+Facts:
+- A turn is matched to its session by time: the launch recorded after the turn's start and before the next turn's
+- A turn without an end reads as running only when it is the latest and the job lives, else as interrupted
+- Time or usage is null for the whole architect as soon as it is unknown for one turn
+- The listing of all plans covers only those with an architect turn: a plan with scouts alone is missing from it
 
 ## Directory
 

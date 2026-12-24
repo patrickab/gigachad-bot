@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/notify/notified.ts`
 
-The sendings of notices so far (invariant 12: once per event, across restarts of the session or of Pi):…
+Remembers which notices were sent, so each event is told once even with several sessions or restarts.
+
+Consumes:
+- memory-store's append log with its compare-and-append
+
+Provides:
+- Claiming of notices: only those not sent by anyone meanwhile are answered back
+- How often and when each notice was sent
+
+Invariants:
+- A notice is recorded before it is sent: a crash can lose one sending but never doubles it
+- A notice that covers others is claimed together with all of them or not at all
+
+State:
+- `<factory home>/notified.jsonl`, one line per sending, shared by all sessions
+
+Facts:
+- A key's first line is its delivery, later ones are reminders; claiming a reminder needs the exact number of sendings so far
 
 ## Directory
 

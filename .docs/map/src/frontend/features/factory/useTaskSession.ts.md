@@ -1,6 +1,26 @@
 # `src/frontend/features/factory/useTaskSession.ts`
 
-A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/<id>/items`…
+Loads a factory agent's session as a read-only transcript and keeps it current while the agent works
+
+Reads the agent's saved session file through the backend, for the task screen and the floating agent window. Unchanged answers are dropped, so a poll without news does not redraw the transcript.
+
+Consumes:
+- The backend's transcript of a stored session, served as thread items
+- The session file being append-only with stable item ids, which the change check relies on
+
+Provides:
+- A transcript that survives failed reads, with the error beside it
+
+Invariants:
+- The session id is fixed at mount: an owner that changes it must remount
+- The change check must cover every way a transcript can change: a tool result fills an existing item, so answered calls are counted separately
+
+State:
+- The mark of the last shown read lives in the reader created at mount
+
+Facts:
+- A read asked for while one is pending is dropped, not queued
+- Polling pauses while the page is hidden or the tab is not in front
 
 ## Directory
 

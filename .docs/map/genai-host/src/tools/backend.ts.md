@@ -1,6 +1,28 @@
 # `genai-host/src/tools/backend.ts`
 
-genai-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,…
+Client through which genai-host's agent tools reach the Python backend: secrets, widgets, plugins, merges, threads.
+
+The agent tools run in genai-host, but threads, secrets, plugins and workspaces belong to the backend. This client is the way there. It also receives the opposite direction for one case: secrets the user typed in as a value, which the backend pushes here and which are kept in memory only.
+
+Consumes:
+- The backend's /api/internal/tools routes at GIGACHAD_BACKEND_URL (default http://127.0.0.1:8001), authorised with genai-host's full token
+
+Provides:
+- Typed calls whose failures carry the backend's HTTP status, so callers can tell the cases apart
+- PUT /tools/secret-values/{requestId}, by which the backend hands over a secret answered by value
+- Thread config lookup and creation for the engine bridge's refresh at turn start
+
+Invariants:
+- No secret value is logged or put into an error message
+- A held secret is given out only for the thread it was answered in
+
+State:
+- Secrets answered by value, by request id, in memory for the process's lifetime: a restart loses them
+
+Facts:
+- A 404 means `none` for a widget or a thread config, and a 409 on creating a config means it already exists; neither is thrown
+- Only the check whether a project has plugins has a timeout of its own (3 s), because every thread start and turn waits for it
+- The secret-values route checks no token itself: server.ts mounts it behind the full token
 
 ## Directory
 

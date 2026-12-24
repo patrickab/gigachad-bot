@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/repo_map/populate/overview-pass.ts`
 
-The overviews pass: writes directory overviews through scouts, depth by depth from the deepest directory up to the root.
+Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up.
+
+This is the second half of filling the map, after the file notes. A directory's overview builds on those of its subdirectories, so each depth starts only when the one below is finished and its texts can be shown to the next writers.
+
+Consumes:
+- The candidates, view texts and grouping of directories
+- The scout engine, which calls the factory and handles concurrency and the retry
+
+Provides:
+- Per group the directories written and missed, in run order
+- An estimate of the groups for a dry run
+
+Invariants:
+- Candidates and views are read anew for each depth, so a parent made stale by a child just written is included and shows the new child text
+- A scout may write only the directories of its group
+- A directory counts as written when the map shows a structured, current overview; in a rewrite it must also have a new version
+
+Facts:
+- The root is the empty path in the map but is sent to the factory as "."
+- Scouts are told to read only the prepared views and no source
+- With a scope, ancestors outside it are not rewritten, even when a written child makes them stale
 
 ## Directory
 

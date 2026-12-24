@@ -1,6 +1,22 @@
 # `src/backend/routes/decisions.py`
 
-`/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract…
+HTTP API for questions agents ask the user and for decisions agents took on the user's behalf.
+
+An ask is a question waiting for the user's answer; a decided entry records a choice already made for the user, which can still be overruled. This is the thin HTTP layer: validation, storage and delivery belong to the decision library.
+
+Consumes:
+- Decision library: owns the asks and entries, and delivers answers.
+- The agent factory's decision list, for decided entries and for overruling entries whose id starts with `factory:`.
+
+Provides:
+- Unknown id 404, an ask or entry settled already 409, an answer that does not fit 422.
+- Factory refusals in the same shape as the factory routes answer them.
+
+Invariants:
+- Every route needs host access, because this state is shared by the whole host and not kept per user.
+
+Facts:
+- Failures of genai-host are not caught here; the app-wide upstream error handling turns them into HTTP.
 
 ## Directory
 

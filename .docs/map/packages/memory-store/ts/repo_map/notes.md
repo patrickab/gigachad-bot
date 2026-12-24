@@ -10,15 +10,15 @@
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`guidance.ts`](notes/guidance.ts.md)     | The texts that tell writers of file notes and directory overviews, and readers of notes, how to use them, for tool… |
-| [`interfaces.ts`](notes/interfaces.ts.md) | The interface rows of a repository: every name each file offers, with the files importing it. |
-| [`read.ts`](notes/read.ts.md)             | Reads of file notes: each file of the module tree with its note, state and import edges, on the working tree or at a… |
-| [`render.ts`](notes/render.ts.md)         | Renders file notes as compact markdown for agents (tool answers, contexts) and people (the CLI). |
-| [`snapshot.ts`](notes/snapshot.ts.md)     | One read of a repository's whole map: every file with its note, state and edges, every directory with its overview. |
-| [`status.ts`](notes/status.ts.md)         | The single state rule of a file of the map, by content only; pure, no I/O. |
-| [`types.ts`](notes/types.ts.md)           | The public shapes of file notes: states, notes, file views, the repository snapshot and write requests. |
-| [`versions.ts`](notes/versions.ts.md)     | Stored versions of file notes: one add-only log per file, confirmations stored without text. |
-| [`write.ts`](notes/write.ts.md)           | The writing of file notes: `writeNote` and `confirmNotes` of the notes contract. |
+| [`guidance.ts`](notes/guidance.ts.md)     | The instruction texts that tell agents how to write and read file notes and directory overviews. |
+| [`interfaces.ts`](notes/interfaces.ts.md) | Works out which names each file offers to others, who imports each one and how often it is used. |
+| [`read.ts`](notes/read.ts.md)             | Reads files of the map with their notes, freshness state and import links, from the working tree or a commit. |
+| [`render.ts`](notes/render.ts.md)         | Turns a file note into compact markdown for agents and for people on the command line. |
+| [`snapshot.ts`](notes/snapshot.ts.md)     | Reads the whole map of a repository in one call: all files with notes, all directories with overviews. |
+| [`status.ts`](notes/status.ts.md)         | The one rule that decides whether a file's note is current, stale, to be checked or missing. |
+| [`types.ts`](notes/types.ts.md)           | The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests. |
+| [`versions.ts`](notes/versions.ts.md)     | Stores every version of each file's note in an append-only log per file, and reads them back. |
+| [`write.ts`](notes/write.ts.md)           | Checks and stores new file notes, and confirms existing ones against a file's present content. |
 
 ## Imports from
 

@@ -1,6 +1,25 @@
 # `src/frontend/components/content/MissingFile.tsx`
 
-The one look for a stored file whose bytes cannot be loaded, and media elements that fall back to it.
+The shared "File missing" placeholder, with image and video elements that fall back to it.
+
+A stored file can be gone while messages, documents or canvases still refer to it. This gives all of them one look for that case instead of a broken image.
+
+Consumes:
+- The browser's load error of an image or video, which carries no status
+
+Provides:
+- A placeholder naming the missing file, scalable as a whole through one font size
+- Image and video elements that switch to the placeholder when their source fails
+- A font size for frames measured in canvas units, so the placeholder reads at the zoom that shows the frame
+
+Invariants:
+- The placeholder uses phrasing content only, because markdown shows it inside a paragraph
+
+State:
+- The source that failed is remembered per element, so a new source is tried again
+
+Facts:
+- Any load failure reads as missing, a network or decoding error included
 
 ## Directory
 

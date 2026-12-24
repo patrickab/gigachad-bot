@@ -1,6 +1,20 @@
 # `packages/agent-factory/src/base/card.ts`
 
-The card model: the one view model of every factory event (contract `cards`), its types and `card()`, which builds one.…
+Defines the card: the one data shape in which every factory event is shown to people and clients.
+
+A card is the readable form of an event such as a finished wave, a blocked task, a landed plan or a decision. This file holds only the shape and its builder; which card an event gets, and its wording, is decided in the factory's views.
+
+Provides:
+- Contract `cards`, version 1: a renderer ignores fields it does not know
+- Cards without undefined, null or empty-text fields and without empty lists, so one survives a JSON round trip unchanged
+
+Invariants:
+- The card's own `cost` is in whole cents; every other cost, such as a specification's, is in unrounded dollars
+- A title is one line without a `factory:` prefix
+- `answers` holds the notice key of the card a decision settles
+
+Facts:
+- Empty fields are stripped at the top level and one level down in specifications only; other nested objects must be built clean by the caller
 
 ## Directory
 
@@ -39,7 +53,7 @@ The card model: the one view model of every factory event (contract `cards`), it
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`card`](#interface-card) | function | ×17 | ×63 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
+| [`card`](#interface-card) | function | ×17 | ×64 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
 | [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×59 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-64` |
 | [`CardRow`](#interface-CardRow) | type | ×3 | ×12 |  | `packages/agent-factory/src/base/card.ts:9` |
 | [`CardFinding`](#interface-CardFinding) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:10` |
@@ -52,7 +66,7 @@ The card model: the one view model of every factory event (contract `cards`), it
 
 <a id="interface-card"></a>
 
-**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×17 files · ×63 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×17 files · ×64 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard

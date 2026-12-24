@@ -1,6 +1,24 @@
 # `src/backend/identity.py`
 
-Trusted Tailnet identity and browser-device registration.
+Works out who sends a request and whether they may act on the host machine.
+
+The app has no login of its own: Tailscale, the private network in front of it, vouches for the user through request headers. This file turns them into a database user and refuses host features, such as terminals and agents, to logins without the host capability.
+
+Consumes:
+- `Tailscale-User-Login` and `Tailscale-App-Capabilities`, injected by Tailscale Serve
+- `GIGACHAD_DEV_USER`, the login of local requests in development only
+
+Provides:
+- The request's identity as a route dependency; no login answers 401
+- A dependency answering 403 to logins without host access
+
+Invariants:
+- The headers are trustworthy only because Serve strips client-sent copies and the backend listens on loopback only
+- Host access requires the capability `gigachad.local/cap/host` granted in the tailnet policy; the development login always has it
+
+Facts:
+- The device id is optional and only labels writes so a device can ignore its own changes; it never grants access
+- A malformed capabilities header counts as not granted
 
 ## Directory
 

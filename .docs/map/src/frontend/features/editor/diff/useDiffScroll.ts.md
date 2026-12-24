@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/diff/useDiffScroll.ts`
 
-?
+Keeps the selected file of a diff in step with scrolling, and jumps to files and review notes
+
+Consumes:
+- The DOM element each file section registers under its path
+- The `data-review-note` markers of the rendered notes
+
+Provides:
+- The file at the top of the viewport, updated at most once per animation frame
+- Jumps to a file, and to the next or previous note
+
+Invariants:
+- Files must be passed in the order their sections are rendered: the search stops at the first section below the top edge or not registered
+
+Facts:
+- Tracking has to be blocked while the diff is hidden behind the editor
+- A note jump leaves 96 pixels above the note for the sticky file header and some code; the header's height and this offset belong together
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/diff/diffTree.tsx`
 
-?
+The changed-files tree of the diff views, with git status, line counts, note counts and totals
+
+Sidebar navigation of both the folder diff and the branch diff. Chains of folders that hold only one folder are shown as a single row.
+
+Consumes:
+- Changed files with status and line counts; null counts mark a file without a text diff
+
+Provides:
+- The `+added −removed` label used across the diff views
+
+Invariants:
+- Folder ids are `dir:<path>` and a merged row keeps the deepest folder's id: the ids passed as initially expanded must follow the same scheme
+
+Facts:
+- The initially expanded folders are computed from the files handed over as the tree's default expansion
+- Files without counts add zero to the totals but still count as files
 
 ## Directory
 

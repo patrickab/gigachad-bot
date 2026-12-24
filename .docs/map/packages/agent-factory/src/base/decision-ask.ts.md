@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/base/decision-ask.ts`
 
-Structured asks to the supervisor (contract decision-ask): the optional params both ask tools add beside `question`…
+Defines how an agent asks its supervisor for a decision: the fields, their validation and the plain-text form.
+
+A coder or a wave's orchestrator that needs a ruling can ask in free text or as a structured ask with problem, implications, options and a default. Both ask tools share these rules so that every ask reads the same to whoever answers it.
+
+Consumes:
+- The parameters an ask tool receives from the model
+
+Provides:
+- Shared parameter schema for the coder's and the orchestrator's ask tools
+- An error naming the first broken rule, meant for the asking agent
+- The one text rendering shown in notices, the orchestrator's answer turn and task detail
+
+Invariants:
+- Any single structured field makes the whole ask structured, and then every rule applies
+- A structured ask has a one-line question, at least two uniquely labelled options and exactly one recommended
+- `default` must equal one option's label
+
+Facts:
+- The rules between fields are enforced only by the validator, not by the schema: all structured fields are optional there
 
 ## Directory
 

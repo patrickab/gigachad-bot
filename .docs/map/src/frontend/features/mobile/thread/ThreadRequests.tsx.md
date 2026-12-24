@@ -1,6 +1,20 @@
 # `src/frontend/features/mobile/thread/ThreadRequests.tsx`
 
-What an agent thread waits on the user for, answerable at phone width: its open extension dialog (select, confirm,…
+Cards on the phone for what an agent is waiting on: its questions to the user and its requests for secrets.
+
+Consumes:
+- The open dialog carried by the thread's transcript
+- Open secret requests, which come from gigachad itself rather than from the transcript
+
+Provides:
+- Answers in the same shapes the desktop sends: a value, a confirmation or a cancellation
+
+Invariants:
+- A secret's value is never shown back, and its input is cleared once the answer was sent
+
+Facts:
+- "No" on a confirmation answers false, which differs from cancelling the dialog
+- A secret can be answered with a reference into a password manager instead of the value
 
 ## Directory
 

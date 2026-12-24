@@ -10,4 +10,8 @@
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`desktop.yml`](workflows/desktop.yml.md) | Builds the Linux desktop app (src/desktop, Tauri 2) as a signed AppImage and publishes it to the one rolling release… |
+| [`desktop.yml`](workflows/desktop.yml.md) | Builds the Linux desktop app as a signed AppImage and publishes it as the update installed apps pick up. |
+
+## Entry points
+
+- [`.github/workflows/desktop.yml`](workflows/desktop.yml.md) — Desktop app release build

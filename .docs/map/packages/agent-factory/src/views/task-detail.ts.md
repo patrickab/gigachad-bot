@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/views/task-detail.ts`
 
-A task for its reader, as markdown: its brief, its final message once it is finished, then what was said to and by its…
+Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect.
+
+A person who opens a row of the factory panel reads this page: what the agent was asked, what was said to and by it, and what came out. Raw session logs would bury that, so only the messages that matter are kept.
+
+Consumes:
+- A task's view and its recorded timeline
+- The orchestrator's view, the wave's reviews and the architect's event log
+
+Provides:
+- For a task: brief, final message, open question, then messages oldest first with failed gates and rejecting reviews
+- For an orchestrator: its contracts, tasks and answered questions; for a reviewer: every review with findings and UI checks; for an architect: its turns, last decisions and contracts per specification
+
+Invariants:
+- Pure: no I/O
+- The first user message in the timeline is the brief and is left out of the messages
+
+Facts:
+- Of several coder messages in a row only the last is shown: it is the one that ended the turn
+- The final message appears only once the task is in a final state
+- The reviewer's cost is the sum over its review records
+- Only the last 15 lines of a failed gate's output are shown
 
 ## Directory
 

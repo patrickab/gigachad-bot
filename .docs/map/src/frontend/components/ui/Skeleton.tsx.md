@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/Skeleton.tsx`
 
-?
+Shimmering placeholder block shown where content is still loading.
+
+Provides:
+- A block sized entirely by the caller's classes; without them it has no height
 
 ## Directory
 

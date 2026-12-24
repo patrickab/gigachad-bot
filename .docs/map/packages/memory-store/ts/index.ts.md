@@ -1,6 +1,16 @@
 # `packages/memory-store/ts/index.ts`
 
-memory-store library entry.
+Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
+Entry: The memory-store library, imported as `memory-store`
+
+Provides:
+- Everything another package may import as `memory-store`
+
+Invariants:
+- Nothing of the repository map or the user memory is exported here; each has its own package entry
+
+Facts:
+- Store and log modules are re-exported whole, so any new export there becomes public API; the other modules are listed name by name
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/architecture/useEdgeGeometry.ts`
 
-?
+Computes where the architecture diagram's connections run, live while cards or bends are dragged.
+
+Consumes:
+- Live card positions from React Flow, not the saved graph, so connections follow a drag
+- The libavoid router, loaded on demand
+
+Provides:
+- Card rectangles, attachment points and routes for every connection
+- The edits a connection may make; absent when read-only
+
+State:
+- The bend being dragged, used for routing before it is saved
+
+Facts:
+- Routes are null until the router has loaded, or when it cannot load; connections then take simple unrouted shapes
+- Any card movement or bend preview reroutes all connections, about 15 ms for some 15 cards
 
 ## Directory
 

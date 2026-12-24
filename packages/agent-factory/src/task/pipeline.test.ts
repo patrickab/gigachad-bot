@@ -14,6 +14,7 @@ const config: FactoryConfig = {
   protected: ["factory.yaml", ...DEFAULT_PROTECTED],
   push: true,
   render_map: true,
+  changelog: false,
   gates_at_task_merge: true,
 };
 

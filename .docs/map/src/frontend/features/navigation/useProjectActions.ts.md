@@ -1,6 +1,22 @@
 # `src/frontend/features/navigation/useProjectActions.ts`
 
-?
+Renames, archives and deletes projects from their sidebar rows.
+
+A rename can change the project's slug, the identifier that prefixes its chats and files. The owner is then told, so open tabs can follow, and the chat list is read again.
+
+Consumes:
+- The project context's rename, archive and delete, the branch context's refresh and the undo-delete scheduler
+
+Provides:
+- A rename that rejects with the reason, e.g. a taken name
+- Delete with undo, and archive or restore with an error text for the sidebar
+
+Invariants:
+- The pending delete key is `project:<slug>`: the sidebar hides the row by that exact key
+
+Facts:
+- An archive change requested while another one runs is ignored
+- A failed chat refresh after a rename is swallowed, the rename itself still counts as done
 
 ## Directory
 

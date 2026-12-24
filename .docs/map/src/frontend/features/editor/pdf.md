@@ -10,12 +10,12 @@
 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
-| [`AnnotatedPdfViewer.tsx`](pdf/AnnotatedPdfViewer.tsx.md)       | PDF viewer with ink and highlighter annotations shared by every copy of the PDF, and the annotated PDF download. |
-| [`LazyAnnotatedPdfViewer.ts`](pdf/LazyAnnotatedPdfViewer.ts.md) | ? |
-| [`LazyPdfAssistant.ts`](pdf/LazyPdfAssistant.ts.md)             | ? |
-| [`PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)                   | The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF. |
-| [`annotatedPdfExport.ts`](pdf/annotatedPdfExport.ts.md)         | Bakes PDF annotation ink into the PDF's pages as vector paths, for the annotated PDF download. |
-| [`pdfInk.ts`](pdf/pdfInk.ts.md)                                 | ? |
+| [`AnnotatedPdfViewer.tsx`](pdf/AnnotatedPdfViewer.tsx.md)       | PDF viewer to draw and highlight on, with annotations shared by all copies of a PDF and an annotated download |
+| [`LazyAnnotatedPdfViewer.ts`](pdf/LazyAnnotatedPdfViewer.ts.md) | Loads the annotatable PDF viewer on demand, in the browser only |
+| [`LazyPdfAssistant.ts`](pdf/LazyPdfAssistant.ts.md)             | Loads the PDF assistant on demand, in the browser only |
+| [`PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)                   | Adds an AI assistant to a PDF: a side chat, questions about selected text, and the extracted text view |
+| [`annotatedPdfExport.ts`](pdf/annotatedPdfExport.ts.md)         | Draws the annotations of a PDF into its pages as vector shapes, for the annotated download |
+| [`pdfInk.ts`](pdf/pdfInk.ts.md)                                 | Coordinates of PDF annotations: which page a stroke belongs to and where on that page |
 
 ## Imports from
 

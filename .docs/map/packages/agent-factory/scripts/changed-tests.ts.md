@@ -1,6 +1,35 @@
 # `packages/agent-factory/scripts/changed-tests.ts`
 
-The test gate (`task_gates`, `merge_gates`): runs the test files repo-map says the change can affect (contract…
+The factory package's test check: runs only the test files a change can affect, several at once.
+Entry: Command that runs the factory package's tests, for gates and by hand
+
+It runs as a gate, a check a change has to pass before it merges, and by hand. The repository map says which tests a list of changed paths can affect; when that is unknown, every test runs. The end-to-end scenarios are always left out, as they take as long as all other tests together and belong to the release check.
+
+Consumes:
+- `FACTORY_CHANGED` (a file listing the changed paths) together with `FACTORY_BASE`, set by the factory for a task's gates
+- `FACTORY_OWN_TESTS`: run only the changed test files and do not ask the map
+- `FACTORY_TEST_JOBS`: how many files run at once, all cores by default
+- The affected-tests answer of the repository map in memory-store
+
+Provides:
+- Exit code 0 when every selected file passed, 1 otherwise
+- A line saying how many tests were selected, or why all ran
+- A last output line naming the rerun files, so the gate helper does not repeat the whole step
+- The first error lines of each failed file, with the full output in a log in the OS temp directory
+
+Invariants:
+- A failure to select tests runs everything, never nothing
+- The rerun trailer is the very last line: the gate helper looks for it only there
+- The factory's selection variables are removed before tests start, as tests that check a command's environment would see them
+
+State:
+- Writes a log of the failed files to the OS temp directory, where it outlives the worktree
+
+Facts:
+- A file that fails is run once more alone and counts as passed but flaky when it then succeeds
+- It works from the current directory, not the git root, so it has to be started in the package's folder
+- A failing run prints only short excerpts because the factory keeps just the tail of the output
+- A file's run ends when its test process exits, even if a process it left behind holds the output; such files are named
 
 ## Directory
 

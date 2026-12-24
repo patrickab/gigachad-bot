@@ -1,6 +1,19 @@
 # `src/backend/routes/dictation.py`
 
-Dictation: a browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription…
+Turns a voice recording from the browser into text, using the speech tool installed on the backend host.
+
+Consumes:
+- `voxtype`, a transcription program on the host's PATH, with the host's own GPU setup.
+- A WAV upload of at most 20 MB, about ten minutes of 16 kHz mono speech.
+
+Provides:
+- The transcript as one paragraph, empty when the recording holds no speech.
+- 503 without voxtype, 413 for a too large recording, 504 after 120 s, 502 when voxtype fails.
+
+Facts:
+- The transcript is whatever follows the first blank line of voxtype's output; a changed output format yields empty text, not an error.
+- Whisper's silence and noise markers such as `[BLANK_AUDIO]` or `(wind)` are stripped, and so are lowercase words in parentheses.
+- The recording exists only in a temporary folder during the request.
 
 ## Directory
 

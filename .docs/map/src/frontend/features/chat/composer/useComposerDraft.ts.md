@@ -1,6 +1,24 @@
 # `src/frontend/features/chat/composer/useComposerDraft.ts`
 
-The composer's unsent text per conversation, persisted in `localStorage` best effort. Used by `ChatInput`.
+Keeps each conversation's unsent message text, so it survives closing the tab or reloading.
+
+Consumes:
+- A key naming the conversation: a chat's history file, a tab's new chat or an agent session
+
+Provides:
+- The draft text, the same in every message box of a conversation and in other browser tabs
+- The key forms for new chats and agent sessions
+- Dropping a conversation's draft together with its staged chips
+
+Invariants:
+- Typing never depends on the browser storage accepting the write, else the text box would snap back
+
+State:
+- `localStorage` under `gigachad:draft:<key>`, in memory for this tab when storage refuses
+
+Facts:
+- An empty draft removes its key
+- A null key keeps the text in the component only
 
 ## Directory
 

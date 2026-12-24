@@ -2,6 +2,7 @@
 // - A test scripts the harnesses it lists and, per `send`, how the turn ends: a `TurnResult`, the assistant texts the
 //   transcript holds for it, or an `EngineError` that `awaitTurn` rejects with
 // - It records every `createSession` and `send` input for the test to observe
+// - `handoff` answers `handoffResult`, or rejects `unsupported` while that is unset; `handoffCalls` records it
 // - Turns end at once; the transcript is paged `transcriptPageSize` items at a time to exercise cursors
 // - Operations a runner never needs reject `unsupported`
 import {
@@ -10,6 +11,7 @@ import {
   type Cursor,
   type Engine,
   type Harness,
+  type HandoffResult,
   type HarnessId,
   type Page,
   type SessionId,
@@ -40,6 +42,8 @@ export class FakeEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability>;
   readonly createSessionCalls: CreateSessionInput[] = [];
   readonly sendCalls: { session: SessionId; input: SendInput }[] = [];
+  readonly handoffCalls: { session: SessionId; input: Parameters<Engine["handoff"]>[1] }[] = [];
+  handoffResult: HandoffResult | undefined;
   transcriptPageSize = 2;
 
   private readonly scriptedTurns: FakeTurn[] = [];
@@ -107,6 +111,12 @@ export class FakeEngine implements Engine {
     return { items: transcript.slice(start, end), nextCursor };
   }
 
+  async handoff(session: SessionId, input: Parameters<Engine["handoff"]>[1]): Promise<HandoffResult> {
+    this.handoffCalls.push({ session, input });
+    if (this.handoffResult === undefined) throw new EngineError("unsupported", "No handoff is scripted", "handoff");
+    return this.handoffResult;
+  }
+
   private requireTranscript(session: SessionId): TranscriptItem[] {
     const transcript = this.transcripts.get(session);
     if (transcript === undefined) throw new EngineError("not_found", `Unknown session ${session}`);
@@ -137,6 +147,7 @@ export class FakeEngine implements Engine {
   contextBreakdown = unsupported<Engine["contextBreakdown"]>("contextBreakdown");
   setAgent = unsupported<Engine["setAgent"]>("setAgent");
   moveSession = unsupported<Engine["moveSession"]>("moveSession");
+  btw = unsupported<Engine["btw"]>("btw");
   injectContext = unsupported<Engine["injectContext"]>("injectContext");
 
   events(): AsyncIterable<never> {

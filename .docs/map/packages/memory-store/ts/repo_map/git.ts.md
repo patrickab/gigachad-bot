@@ -1,6 +1,31 @@
 # `packages/memory-store/ts/repo_map/git.ts`
 
-The git helpers of repo-map: the only place that starts a git process.
+All git access of the repository map: lists files, reads them at a commit and finds what changed.
+
+Keeps every git call in one place, so the rest of the map works with paths and contents and never starts git itself. It serves reads of the working tree as well as reads of an earlier commit.
+
+Consumes:
+- The `git` program on the PATH, started through Bun
+
+Provides:
+- Tracked files of the index or of a commit, without submodules and without a left-over `.repo-map/` directory
+- File contents at a commit, for many paths in one call
+- The name of a repository's store: the directory name of its primary checkout, the same from every linked worktree
+
+Invariants:
+- No helper changes the repository's index, working tree or refs
+- A failing git call throws with the command, directory, exit code and git's own message
+- The number of git processes does not grow with the number of paths
+
+State:
+- Matching ignore patterns at a commit uses a temporary index in the system's temporary directory, removed afterwards
+
+Facts:
+- Symlinks have no content when read at a commit: git stores the link text, which a read from disk never gives
+- Paths containing a newline are skipped when reading at a commit, because they break git's line-based batch protocol
+- The list of tracked files expects the repository's top-level: given a subdirectory, its paths and the `.repo-map/` filter are wrong
+- The comparison with a commit looks at the working tree, not the index, and reports a rename as its old and its new path
+- Two repositories whose primary checkouts have the same directory name get the same store name
 
 ## Directory
 

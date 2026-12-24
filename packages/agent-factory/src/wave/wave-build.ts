@@ -18,7 +18,7 @@
  * The runner entry hands down the plan's document and
  * `orchestration_done`'s effect on a thread's closing (actions/, plan/ and pi/ lie above wave).
  */
-import { answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, type UntoldItems, type OrchestratingSituation, type RecordClosing, type TurnDeps } from "./orchestrator.ts";
+import { answerQuestion, relayChanges, ruleOn, runOrchestrator, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type RecordClosing, type TurnDeps } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { afterLook } from "./wave-queue.ts";
 import { proofGate } from "./wave-proof-gate.ts";
@@ -34,7 +34,7 @@ import { cancelTask } from "./wave-task-steps.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { tasksById } from "../task/tasks.ts";
 import { allCancelled, readyForReview, stackOf, strandedKeys, stuckKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
-import { type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
+import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 
@@ -361,4 +361,23 @@ export async function rule(fold: WaveFold, task: { id: string; key: string } | n
   if (run === null) return;
   const orchestrated: NewWaveEvent[] = run.closing === null ? [] : [{ kind: "orchestrated", ...run.closing, goal: fold.goal as string }];
   await appendWaveEvents(fold.id, [...orchestrated, { kind: "ruling", key: task?.key ?? null }]);
+}
+
+/**
+ * Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to
+ * `waveLanding`'s fallback, it never holds back the merge. Nothing for a wave without an orchestrator, nor where
+ * `factory.yaml` keeps no changelog.
+ */
+export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[], recordClosing: RecordClosing): Promise<void> {
+  const { plan } = fold;
+  if (plan === null || fold.goal === undefined || events.some((event) => event.kind === "changelog")) return;
+  let text: string | null;
+  try {
+    if (!(await targetConfig(fold, fold.repo)).config.changelog) return;
+    text = await writeChangelog({ ...fold, plan }, turnDeps(fold.id, recordClosing));
+  } catch (error) {
+    log(fold.id, `writing the changelog entry failed: ${errorText(error)}`);
+    text = "";
+  }
+  if (text !== null) await appendWaveEvents(fold.id, [{ kind: "changelog", text }]);
 }

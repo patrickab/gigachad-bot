@@ -1,6 +1,20 @@
 # `src/frontend/features/editor/DocumentEditor.tsx`
 
-?
+Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text.
+
+The single place that decides how an opened document shows. Notebooks do not pass through here: the tab opens them in their own workbench.
+
+Consumes:
+- Path conventions: file kind by extension, architecture paths, and a leading slash meaning a file on disk
+
+Provides:
+- One set of props for every document type, so callers need not know which editor opens
+
+Invariants:
+- A canvas with an absolute path goes to the file-based canvas editor: the collaborative store only serves stored keys
+
+Facts:
+- Images are read-only here and get only the path and the close handler
 
 ## Directory
 

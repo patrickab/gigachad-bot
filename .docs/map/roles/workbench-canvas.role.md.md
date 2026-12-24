@@ -1,19 +1,21 @@
 # `roles/workbench-canvas.role.md`
 
-Role of the canvas workbench chat: includes coding, adds the kind's prompt as a context file, hides user memory.
-
-Opened by the backend's workbench chat route as role workbench-canvas. The prompt arrives as a role-rooted context file, appended after Pi's default system prompt; it comes after the global place file's context files, since places merge lowest first.
+Role of the chat beside a canvas: a coding thread with the canvas instructions added.
+Entry: Role `workbench-canvas`
 
 Consumes:
-- roles/coding.role.md through include
-- templates/workbench/canvas.md (must exist: loadRole reads role-rooted context files)
+- The `coding` role, which it includes
+- The prompt `templates/workbench/canvas.md`, added as a context file after Pi's system prompt
 
 Provides:
-- contextFiles role:../templates/workbench/canvas.md on every harness
-- hide of the four user memory server tools and pi-host's user memory Pi extension
+- Setup of threads of workbench chat kind `canvas`
 
 Invariants:
-- Differs from coding only by the kind prompt and the hidden memory items (pi-host/test/roles.test.ts)
+- The body stays empty: instructions belong in the prompt template
+
+Facts:
+- Runs in the main checkout, not in a workspace
+- Hides the user memory and the review and merge tools of the coding role
 
 ## Directory
 

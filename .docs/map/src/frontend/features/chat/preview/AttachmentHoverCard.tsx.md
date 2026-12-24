@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/preview/AttachmentHoverCard.tsx`
 
-Hover card previewing an attachment above its chip or history entry, sized against the composer and viewport.
+The peek card shown when hovering an attachment: a small scrollable preview above it.
+
+Used by the chips above the message box, by attachments in sent messages and by staged text.
+
+Consumes:
+- An attachment, or plain text to show instead
+- The message box on the page (marked `data-composer`), whose size sets the card's width and height budget
+
+Provides:
+- Properties for the hovered element and the card to render
+
+Facts:
+- The card is rendered into the page's body, but React events still bubble to where it is placed: do not put it inside the button
+- A short delay before hiding lets the pointer move onto the card to scroll it
+- Space for the scrollbar is always reserved, so content laid out at the measured width never overflows sideways
+- An image or PDF page that would be too tall narrows the card; too little room above the anchor makes it scroll instead
 
 ## Directory
 

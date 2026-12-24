@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/plan/plan-store.ts`
 
-A plan's store: its memory store with its central branch and worktree, its specifications and its sync with its target.…
+Creates and reads a plan's store, branch and specifications, and merges the target branch into the plan's branch.
+
+Each plan has one store per repository, with a central branch and worktree on which its waves build. This file sets them up, answers questions about a plan's specifications and waves, and holds the one way a source branch is merged into a branch forked from it. Approval, landing, wave start and retry, and target sync all build on it.
+
+Consumes:
+- The plan record and the specifications in the brainstorm that the plan names
+- The branch checked out in the repository at creation: it becomes the plan's target
+- The merge step's guarded branch move, which takes the branch's worktree along
+
+Provides:
+- A new plan store named `<repo dir>/<plan name>`, whose branch has the plan's name
+- The order in which a plan's stores land, built-on repositories first
+- The Markdown of a specification that serves as its wave's goal
+- The plan-specific steps that declaring and updating a wave need
+- Whether a plan has landed with no wave declared since
+
+Invariants:
+- The sync of a source into a forked branch lives only here; wave branches use it as well
+- A sync never rewrites the branch: nothing, a fast-forward, or a merge commit with the branch as first parent
+- A branch that moved during a sync is read again, up to a fixed number of attempts
+
+State:
+- The central branch and its worktree in the repository; the plan's identity is in the store's plan log
+
+Facts:
+- Any change of the specification Markdown changes the goal of every open wave at the next approval
+- A failed creation removes its worktree and branch again, because a leftover branch would refuse the retry
+- `map` and `brainstorm` are no valid plan names: stores of these names exist per repository
+- A cycle among specifications written after the approval makes the landing order throw
+- A sync conflict is an answer and not an error: the caller decides what to do with it
 
 ## Directory
 

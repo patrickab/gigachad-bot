@@ -1,6 +1,15 @@
 # `db/schema/0014_change_moved_to.sql`
 
-A renamed resource's vacated change row names the key it moved to, so devices showing the old key follow it.
+Records where a renamed resource went, so devices that show the old name follow it.
+
+Consumes:
+- The change log and its notification function
+
+Provides:
+- The new key in the old key's change row and in the notification
+
+Facts:
+- It replaces the whole notification function; 0015_change_operation.sql replaces it again
 
 ## Directory
 

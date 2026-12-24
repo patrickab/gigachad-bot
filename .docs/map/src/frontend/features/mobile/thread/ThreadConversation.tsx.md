@@ -1,6 +1,24 @@
 # `src/frontend/features/mobile/thread/ThreadConversation.tsx`
 
-One agent thread at phone width (contract mobile-ui): live transcript, open dialog and secret requests, held follow-ups…
+An agent's conversation on the phone: live transcript, questions it asks, message field and model choice.
+
+Used by the phone's thread page and by the chat sheet of a workbench document. It decides whether a message starts a turn, steers the running one or is held until the turn ends.
+
+Consumes:
+- The live thread state and actions shared with the desktop, resumed by the data layer after sleep or network changes
+- The shared store of held follow-ups per thread
+
+Provides:
+- Hooks for the caller to rewrite a message before it is sent and to learn that it went out
+
+Invariants:
+- Thread state is read on every render and never copied, so a resumed thread redraws without loss or repetition
+- It selects only status, model and connection; the transcript list alone re-renders per streamed text
+
+Facts:
+- While an earlier follow-up is stuck, every new message is held behind it, which keeps the order
+- A send refused because the engine is outdated is held as a follow-up instead of failing
+- Stop also takes back every held follow-up into the draft
 
 ## Directory
 

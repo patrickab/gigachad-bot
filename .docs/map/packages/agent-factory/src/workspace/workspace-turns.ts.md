@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/workspace/workspace-turns.ts`
 
-Who works in a workspace right now, so that a sync never changes files under a running tool.
+Tracks which agent sessions are working in a workspace right now, so that a sync never interferes with them.
+
+Agents that work in a workspace run outside the factory, which cannot see on its own whether one is busy. Each session therefore announces itself and holds a lock file for the length of its turn; the sync asks here before it changes files.
+
+Consumes:
+- The workspace records, to find the workspace of a worktree path and to note that its sessions announce turns
+
+Provides:
+- Whether any session, or any other than a given one, is in a turn
+- The start and end marks of a turn
+
+Invariants:
+- Starting a turn takes the record's lock, which every sync holds: a turn that starts during a sync waits for its end
+- Whether a turn runs must be read under the record's lock
+- A lock whose process died counts as no turn
+
+State:
+- One lock file per session under `<workspace id>.turns/` beside the workspace records
+
+Facts:
+- A workspace whose agents never announced themselves is not synced from outside, because nobody could tell whether they run
 
 ## Directory
 

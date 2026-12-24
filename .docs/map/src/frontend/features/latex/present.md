@@ -10,15 +10,19 @@
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`PresentButton.tsx`](present/PresentButton.tsx.md)           | ? |
-| [`PresentationWindow.tsx`](present/PresentationWindow.tsx.md) | ? |
-| [`PresenterView.tsx`](present/PresenterView.tsx.md)           | ? |
-| [`SlideView.tsx`](present/SlideView.tsx.md)                   | ? |
-| [`presentParams.ts`](present/presentParams.ts.md)             | ? |
-| [`slideEmbeds.ts`](present/slideEmbeds.ts.md)                 | Live frames and videos on presentation slides, placed from the PDF's link annotations. |
-| [`slideNotes.ts`](present/slideNotes.ts.md)                   | The fields of a pdf.js annotation that carry a note. |
-| [`useAudienceWindow.ts`](present/useAudienceWindow.ts.md)     | ? |
-| [`useSlidePosition.ts`](present/useSlidePosition.ts.md)       | ? |
+| [`PresentButton.tsx`](present/PresentButton.tsx.md)           | Button that starts presenting a built PDF by opening the presenter window. |
+| [`PresentationWindow.tsx`](present/PresentationWindow.tsx.md) | One window of a PDF presentation, either the audience's full-screen slide or the presenter's view, with its keyboard. |
+| [`PresenterView.tsx`](present/PresenterView.tsx.md)           | The speaker's screen during a presentation: current and next slide, speaker notes, slide count and elapsed time. |
+| [`SlideView.tsx`](present/SlideView.tsx.md)                   | Draws one presentation slide fitted to its box, with live web applets and videos running over it. |
+| [`presentParams.ts`](present/presentParams.ts.md)             | Defines the address of a presentation window: which PDF, which role and which sync channel it carries. |
+| [`slideEmbeds.ts`](present/slideEmbeds.ts.md)                 | Finds the live web applets and videos a presentation PDF links to, and where on each slide they sit. |
+| [`slideNotes.ts`](present/slideNotes.ts.md)                   | Extracts a slide's speaker notes from the PDF page. |
+| [`useAudienceWindow.ts`](present/useAudienceWindow.ts.md)     | Opens the audience's window from the presenter's and tracks whether it is open, closed or blocked. |
+| [`useSlidePosition.ts`](present/useSlidePosition.ts.md)       | Keeps every window of a presentation on the same slide. |
+
+## Entry points
+
+- [`src/frontend/features/latex/present/PresentationWindow.tsx`](present/PresentationWindow.tsx.md) — Presentation popup windows
 
 ## Imports from
 

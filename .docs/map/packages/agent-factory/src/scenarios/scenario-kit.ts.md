@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/scenarios/scenario-kit.ts`
 
-The scenario kit: a factory run end to end in a temp dir of its own. Real git, the real runners, the real `pi` with the…
+Test kit that runs the whole factory end to end in a temporary folder, with only the language model faked.
+
+Scenario tests use real git, the real background runners and the real Pi with the factory plugin; a local server plays the model and answers from the test's script. Each test gets its own home, repository and settings, and everything it started is stopped afterwards.
+
+Consumes:
+- A real `pi` on the user's PATH
+- A script that answers each model request as coder or reviewer
+
+Provides:
+- A case with a registered repository, factory actions, waits bounded by the test's deadline, received notices and recorded model calls
+- Ready replies for writing a file, running a command and giving a review verdict
+
+Invariants:
+- Waits end 15 s before the test's timeout, so the cleanup runs before the timeout cuts it off
+- Wave runners are stopped before task runners: they would start new tasks meanwhile
+- The process environment is restored after each case; it is changed globally while a case runs
+
+State:
+- A temporary directory per case holding home, agent settings, memory stores and repositories
+
+Facts:
+- `pi` is not taken from a version manager's shims, which choose by HOME, nor from `node_modules/.bin`, which holds the version the types are built against
+- agent-worktree is taken off PATH, so worktrees are made with plain git
+- A request counts as the reviewer's when the verdict tool is offered to it
+- A request that ends on a tool result does not reach the script and is not recorded: it is answered `done` unless the setup says otherwise
+- Every model tier is set to the fake model in the repository's factory.yaml, since the defaults cannot be reached offline
 
 ## Directory
 

@@ -1,6 +1,15 @@
 # `src/frontend/features/navigation/useDeleteChat.ts`
 
-?
+Deletes a chat together with all its branches, with time to undo.
+
+Consumes:
+- The branch context's cascade delete and the shared undo-delete scheduler
+
+Provides:
+- A stable delete function; the deletion reaches the backend only when the undo scheduler runs it
+
+Invariants:
+- The pending key is `history:<file>`: the sidebar tree hides rows by that exact key
 
 ## Directory
 

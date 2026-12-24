@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/actions/actions-workspaces.ts`
 
-The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced, landed,…
+Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release
+
+A workspace lets an agent the factory does not run, such as a chat thread, work on its own branch and still land through the factory's checks. Landing and review run in the background; the caller waits for them with the tasks' wait action.
+
+Consumes:
+- Workspace records and the jobs that sync, land and review them
+- A registered repository
+
+Provides:
+- The workspace view after each operation
+- A way to report a target branch moved outside the factory, so dependent worktrees are brought up to it
+
+Invariants:
+- Every call that names a workspace first moves its last activity time
+
+Facts:
+- Reading one or listing restarts a landing or review interrupted by a restart, which is why both count as mutating
+- Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
+- Landing on a branch other than the default neither pushes nor runs the after-landing commands
+- Skipping the gates lands ahead of the merge queue and is meant only for an explicit request of the user
 
 ## Directory
 
@@ -27,11 +46,11 @@ The workspaces namespace (contract `workspaces`): an outside agent's long-lived 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:41-194` |
+| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:42-208` |
 
 <a id="interface-WORKSPACES"></a>
 
-**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:41-194` · constant · ×1 files · ×1 uses
+**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:42-208` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKSPACES

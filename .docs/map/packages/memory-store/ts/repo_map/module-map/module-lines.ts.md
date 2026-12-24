@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/module-map/module-lines.ts`
 
-The line of each file of the module map: the first paragraph of its header comment, joined into one line.
+Reads the comment at the top of a file and shortens it to the one line the map shows.
+
+A file's own header comment describes it where no note exists, so the map is useful before anyone writes notes. This file finds that comment across many file types and cuts its first paragraph to one line.
+
+Consumes:
+- File content, from text or at a commit through git
+
+Provides:
+- The whole header comment, its one-line form, and the same shortening for any other text
+- The 120-character limit that also bounds a note's summary
+
+Invariants:
+- Only the first 16,384 bytes count, on disk and at a commit alike, so the same content always gives the same header
+
+Facts:
+- Comment syntax goes by extension: an unlisted extension means no header, even when the file starts with `#` lines
+- A file without an extension, dotfiles included, is read with `#` comments
+- A block comment that does not close within the read limit counts as no header
+- Only a shebang line and blank lines may precede the header; any code before it hides it
 
 ## Directory
 

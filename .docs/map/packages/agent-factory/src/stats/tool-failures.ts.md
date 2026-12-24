@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/stats/tool-failures.ts`
 
-Tool calls that ended in an error, recorded by every agent's pi (`recordToolFailures`: `pi/factory-agent.ts` for the…
+Records every failed tool call of the factory's agents and the supervisor, and reads those logs back.
+
+It hooks into each agent's Pi and writes one entry per failed call, so reports and statistics can show which tools fail for which role.
+
+Consumes:
+- Pi's tool start and end events
+- An attribution callback that names the role and plan, or nothing to record nothing
+- The failure rules in agents/session-figures.ts and the log format and location in base/run-facts.ts
+
+Provides:
+- Failure entries with role, session, tool, action and error text, oldest first
+- An empty list for a log that does not exist
+
+Invariants:
+- Recording never breaks the agent: an error while recording is only printed
+
+State:
+- `run/tool-failures.jsonl` in the plan's store, or `tool-failures.jsonl` in the factory home when there is no plan or its store is missing
+
+Facts:
+- A shell command that ran and exited non-zero is a result and is not recorded, unless it is a probe (a lookup that fails normally)
+- Probes are stored like failures: readers must separate them with the probe rule
+- Errors are cut at 2000 characters, which can drop the exit status line, so a long probe then reads as a failure
+- The factory home's log also receives failed writes of the run facts
 
 ## Directory
 

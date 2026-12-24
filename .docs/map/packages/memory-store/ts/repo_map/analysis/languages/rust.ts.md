@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/analysis/languages/rust.ts`
 
-The unit rust (.rs).
+Teaches source analysis to read Rust: its items, `use` and `mod` statements, doc comments and module lookup.
+
+Consumes:
+- The Rust tree-sitter grammar's node names, which the queries are written against
+- The position of the nearest `Cargo.toml`, which marks the crate; its content is not used
+
+Provides:
+- Candidate files for a Rust module path within its own crate
+
+Invariants:
+- VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
+
+Facts:
+- The crate's sources are assumed under `src/` beside `Cargo.toml`: a crate with another source path gets no `crate::` edges
+- Paths into another crate give no candidate, so there are no edges between workspace crates
+- Items inside an inline `mod x { }` or an `impl` are not listed as definitions
+- Grouped `use` statements are read one nesting level deep; deeper groups are missed
+- Every top-level item is offered even without `pub`, since child modules reach it through `super::`; `exported` reflects `pub` or `#[macro_export]`
+- `mod x;` counts the members the file reaches through `x::`
 
 ## Directory
 

@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { renderChangelog } from "memory-store/changelog";
 import { readNote, repoStoreName, writeNote } from "memory-store/repo-map";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
 import { abortLeftoverRebase, snapshotTree, taskBase, taskGit, treeDiff } from "../base/git.ts";
@@ -30,7 +31,7 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const runner = new CommandRunner();
 const settings: Settings = { branch: "main", maxRounds: 3 };
-const noGates: FactoryConfig = { hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED, push: true, render_map: true, gates_at_task_merge: true };
+const noGates: FactoryConfig = { hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED, push: true, render_map: true, changelog: false, gates_at_task_merge: true };
 /** `noGates` whose round and merge gates are both `gates`, as a `factory.yaml` without `merge_gates` reads. */
 const gated = (gates: string[][], rest: Partial<FactoryConfig> = {}): FactoryConfig => ({ ...noGates, gates, merge_gates: gates, ...rest });
 
@@ -1000,6 +1001,70 @@ describe("mergeTask: the module map rendered into a landing on the target", () =
     expect(landed).not.toBe(tip);
     expect(gitIn(repo(), "merge-base", "--is-ancestor", tip, landed)).toBe("");
     expect(landedPaths(landed)).toContain(".docs/module-map.md");
+  });
+
+  describe("with changelog entries", () => {
+    const entry = { title: "feat: add app", text: "- You can open the app", origin: "Factory task" };
+    const withChangelog = { ...noGates, render_map: false, changelog: true };
+    const logged = async () => renderChangelog(await repoStoreName(repo()), 10);
+    const landWith = (worktree: string, task: Task, config: FactoryConfig, rest: Partial<MergeInput> = {}) =>
+      mergeTask({ ...input(worktree, task, config), asIs: true, renderFailed: () => undefined, changelog: [entry], ...rest });
+
+    test("the entry lands in the commit's CHANGELOG.md and, with its commit, in the log", async () => {
+      const { worktree, task, tip } = await landingBranch(false);
+
+      const outcome = await landWith(worktree, task, withChangelog);
+
+      const landed = gitIn(repo(), "rev-parse", "main");
+      expect(mergeData(outcome)).toMatchObject({ ok: true, commit: landed });
+      expect(landedFields(landed)).toBe(landedFields(tip));
+      expect(gitIn(repo(), "show", "main:CHANGELOG.md")).toContain("## feat: add app\n\n*Factory task*\n\n- You can open the app");
+      expect(await logged()).toContain(landed.slice(0, 8));
+      expect(gitIn(worktree, "status", "--porcelain")).toBe("");
+    });
+
+    test("a plan landing gets it as a child commit of its central tip", async () => {
+      const { worktree, task, tip } = await landingBranch(false);
+
+      await landWith(worktree, task, withChangelog, { keepCommits: true });
+
+      expect(gitIn(repo(), "rev-parse", "main^")).toBe(tip);
+      expect(gitIn(repo(), "diff", "--name-only", "main^", "main")).toBe("CHANGELOG.md");
+    });
+
+    test("changelog: false commits no file but logs the entry", async () => {
+      const { worktree, task, tip } = await landingBranch(false);
+
+      await landWith(worktree, task, { ...withChangelog, changelog: false });
+
+      expect(gitIn(repo(), "rev-parse", "main")).toBe(tip);
+      expect(await logged()).toContain("- You can open the app");
+    });
+
+    test("a landing on another branch than the default one gets no entry, in no file and no log", async () => {
+      const { worktree, task, tip } = await landingBranch(false);
+      gitIn(repo(), "branch", "develop", "main");
+
+      const outcome = await landWith(worktree, { ...task, mainBranch: "develop" }, withChangelog);
+
+      expect(mergeData(outcome)).toMatchObject({ ok: true, commit: tip });
+      expect(gitIn(repo(), "rev-parse", "develop")).toBe(tip);
+      expect(await logged()).not.toContain("You can open the app");
+    });
+
+    test("a CHANGELOG.md the factory did not start stays as it is and is reported, the change lands", async () => {
+      writeFileSync(join(repo(), "CHANGELOG.md"), "# Ours\n");
+      gitIn(repo(), "add", "-A");
+      gitIn(repo(), "commit", "--quiet", "-m", "docs: changelog");
+      const { worktree, task, tip } = await landingBranch(false);
+      const failures: string[] = [];
+
+      await landWith(worktree, task, withChangelog, { renderFailed: (reason) => failures.push(reason) });
+
+      expect(gitIn(repo(), "rev-parse", "main")).toBe(tip);
+      expect(gitIn(repo(), "show", "main:CHANGELOG.md")).toBe("# Ours");
+      expect(failures).toHaveLength(1);
+    });
   });
 
   for (const [name, config, isTargetLanding] of [

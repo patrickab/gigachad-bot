@@ -1,6 +1,22 @@
 # `src/frontend/features/chat/composer/DrawingCanvas.tsx`
 
-Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment.
+The drawing pad opened from the message box: pen strokes and eraser, confirmed as an uploaded image.
+
+Consumes:
+- Pen and mouse input, and the theme's colors
+- The chat and project the image is uploaded under
+
+Provides:
+- An uploaded JPEG attachment of the drawing
+
+State:
+- Strokes only in the dialog, lost when it closes
+
+Facts:
+- Touch is ignored so a resting palm does not draw; the pen's eraser tip removes whole strokes
+- A click on the backdrop does nothing, because it must not discard the strokes
+- A failed upload shows no error: the dialog stays open with the strokes for another try
+- A stroke keeps the ink color of the theme it was drawn in
 
 ## Directory
 

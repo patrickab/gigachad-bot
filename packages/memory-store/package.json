@@ -9,6 +9,7 @@
   "exports": {
     ".": "./ts/index.ts",
     "./user-memory": "./ts/user_memory/index.ts",
+    "./changelog": "./ts/changelog/index.ts",
     "./repo-map": "./ts/repo_map/index.ts"
   },
   "scripts": {

@@ -10,12 +10,12 @@
 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
-| [`ArchitectureFileView.tsx`](files/ArchitectureFileView.tsx.md) | The phone's read-only view of an architecture window (`graph/&lt;slug>/&lt;source>.c4`): the view the source opens in, drawn… |
-| [`MarkdownFileView.tsx`](files/MarkdownFileView.tsx.md)         | The phone's read-only view of a document file (contract mobile-ui): markdown with math and diagrams through… |
-| [`PdfFileView.tsx`](files/PdfFileView.tsx.md)                   | The phone's view of a PDF file (contract mobile-ui): the shared pdf.js viewer at phone width, zoomed by pinch or by 44… |
-| [`ViewControls.tsx`](files/ViewControls.tsx.md)                 | Floating touch controls of the phone's file views (zoom, fit): a bar in the view's bottom-right corner, above the safe… |
-| [`architectureGeometry.ts`](files/architectureGeometry.ts.md)   | Pure geometry of the phone's read-only architecture diagram: the camera that fits a view, and where connections run. |
-| [`index.ts`](files/index.ts.md)                                 | The phone's full-screen file views (contract mobile-ui), each taking only a path: shared by `/m/file` and `/m/document`. |
+| [`ArchitectureFileView.tsx`](files/ArchitectureFileView.tsx.md) | Shows an architecture diagram read-only on the phone, with touch pan, pinch zoom and a fit button. |
+| [`MarkdownFileView.tsx`](files/MarkdownFileView.tsx.md)         | Shows a document file read-only on the phone: formatted Markdown, or a chart for a saved plot. |
+| [`PdfFileView.tsx`](files/PdfFileView.tsx.md)                   | Shows a PDF on the phone at screen width, zoomed by pinch or touch buttons. |
+| [`ViewControls.tsx`](files/ViewControls.tsx.md)                 | Floating touch buttons, such as zoom and fit, for the phone's file views. |
+| [`architectureGeometry.ts`](files/architectureGeometry.ts.md)   | Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes. |
+| [`index.ts`](files/index.ts.md)                                 | The phone's full-screen file views offered to its pages: architecture, Markdown and PDF. |
 
 ## Imports from
 

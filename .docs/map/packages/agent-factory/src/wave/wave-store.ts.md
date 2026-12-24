@@ -1,6 +1,38 @@
 # `packages/agent-factory/src/wave/wave-store.ts`
 
-A wave's files and runner: its log with the kept fold, the per-repository index, the markers, the plan-store scans and…
+Stores waves on disk: each wave's event log and state, the index of recent waves, and the poke that wakes its runner.
+
+Every part of the factory that reads or changes a wave (a group of tasks built and merged together) goes through this file. A wave is an append-only log of events; its current state is folded from them and kept beside the log, so readers never replay it. After a change, a caller pokes the wave, which starts its background runner or tells the live one to look again.
+
+Consumes:
+- memory-store's log primitive: its lock, compare-and-append and kept fold
+- The event rules of wave-record.ts, which turn events into the wave's state
+- The plan's memory store, when it exists, as the place of the wave's home; else the factory home
+
+Provides:
+- Compare-and-append: a function given to the append sees the state under the log's lock, so its checks cannot be raced
+- Listing without reading every wave ever written: by default open waves plus final ones written to in the last 24 hours
+- Lookup of a wave by id, unique id prefix, or tag (the newest wave of that tag not cancelled)
+- A change marker per wave in the waves directory, rewritten after every append, for the notifier to watch
+
+Invariants:
+- The first log action is the wave's declaration, every later one a wave event
+- The kept fold's version must be raised whenever the event rules or the state's shape change, else waves keep a state folded by the old rules
+- The index is updated after the append under its own lock, never under the log's lock
+- A function given to the append must not append to the same wave: it would wait on the lock it runs inside
+- A poke writes its marker before it tries the lock, so a runner about to end still finds it
+
+State:
+- The wave's home (<plan store>/run/waves/<tag>/<id 8>, or <factory home>/homes/<tag>/<id 8>): log, kept fold, syncs, reviews, sessions
+- The waves directory (<factory home>/waves): a link to each home, the runner's output log, lock, change and poke markers, and index/<repo>.json
+
+Facts:
+- A failing index update makes the append throw although its events are already written
+- Removing a wave deletes only its link, index entry, runner log, lock and markers; its home, tasks and branch stay
+- The link to the home is created last, so a wave becomes visible only once its declaration is written
+- Target syncs lie in syncs.jsonl, not in the wave log: an older release's fold throws on an unknown event kind
+- The runner's output log <id>.log is not the wave's event log wave.jsonl
+- import.meta.dirname is used because import.meta.dir is not this directory inside Pi
 
 ## Directory
 
@@ -83,8 +115,8 @@ A wave's files and runner: its log with the kept fold, the per-repository index,
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`listWaves`](#interface-listWaves) | function | ×27 | ×38 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:280-290` |
-| [`readWave`](#interface-readWave) | function | ×19 | ×37 | The wave's file. A missing wave is a `not_found` `FactoryError`; a log without its declaration an `Error` naming it. | `packages/agent-factory/src/wave/wave-store.ts:269-274` |
-| [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×17 | ×27 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:231-246` |
+| [`readWave`](#interface-readWave) | function | ×20 | ×38 | The wave's file. A missing wave is a `not_found` `FactoryError`; a log without its declaration an `Error` naming it. | `packages/agent-factory/src/wave/wave-store.ts:269-274` |
+| [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×17 | ×28 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:231-246` |
 | [`findWave`](#interface-findWave) | function | ×14 | ×18 | The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not… | `packages/agent-factory/src/wave/wave-store.ts:462-471` |
 | [`planNameOf`](#interface-planNameOf) | function | ×13 | ×20 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:313-315` |
 | [`pokeWave`](#interface-pokeWave) | function | ×9 | ×12 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:101-114` |
@@ -132,7 +164,7 @@ their declaration order), never in the varying order the directories are read in
 
 <a id="interface-readWave"></a>
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:269-274` · function · ×19 files · ×37 uses
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:269-274` · function · ×20 files · ×38 uses
 
 ```ts
 export async function readWave(id: string): Promise<WaveFile>
@@ -142,7 +174,7 @@ The wave's file. A missing wave is a `not_found` `FactoryError`; a log without i
 
 <a id="interface-appendWaveEvents"></a>
 
-**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:231-246` · function · ×17 files · ×27 uses
+**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:231-246` · function · ×17 files · ×28 uses
 
 ```ts
 export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ((fold: WaveFold) => NewWaveEvent[] | null | Promise<NewWaveEvent[] | null>)): Promise<WaveEvent[] | null>

@@ -1,6 +1,28 @@
 # `src/backend/routes/terminal.py`
 
-Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+WebSocket that runs a login shell on the host for the app's terminal tab, or shows a repository's agent processes.
+
+Each connection gets its own shell in the tab's working directory, which ends with the connection. The same socket can show the background agent processes of a repository, which the `agent-proc` tool keeps in tmux, or browse the logs of finished ones.
+
+Consumes:
+- `agent-proc` and tmux on the host; the running view relies on agent-proc naming its tmux session after the git top-level folder
+- The websocket gate that checks origin and host access
+
+Provides:
+- Terminal bytes as binary frames both ways, control messages (open, resize, escape, leave, exit) as JSON text frames
+
+Invariants:
+- This is code execution on the host: the origin and host-access check must run before the socket is accepted
+- The first message must be a valid `open`, otherwise the socket closes with 1003
+- When either direction ends, both relays are cancelled and the shell is closed
+
+State:
+- One shell process per connection, held only by its handler
+
+Facts:
+- Escape is a control message, not a byte: a program in the foreground receives it, at the shell's own prompt the browser is told to leave
+- The running view attaches a grouped tmux session with `destroy-unattached`, so closing the tab ends only the view and not the agents
+- A missing, relative or non-directory working directory silently falls back to the home directory
 
 ## Directory
 

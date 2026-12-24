@@ -20,14 +20,18 @@
 | [`render/`](repo_map/render.md)                      | ? |
 | [`views/`](repo_map/views.md)                        | ? |
 | [`visualize/`](repo_map/visualize.md)                | ? |
-| [`DECISIONS.md`](repo_map/DECISIONS.md.md)           | ? |
-| [`README.md`](repo_map/README.md.md)                 | ? |
-| [`affected-tests.ts`](repo_map/affected-tests.ts.md) | Affected tests: which test files a set of changed paths can affect, or `all` with one reason (contract… |
-| [`cli.ts`](repo_map/cli.ts.md)                       | ★ The command repo-map: `repo-map guidance [&lt;repo-path>]`, `repo-map render &lt;name or path> [--out &lt;dir>]`, `repo-map… |
-| [`git.ts`](repo_map/git.ts.md)                       | The git helpers of repo-map: the only place that starts a git process. |
-| [`index.ts`](repo_map/index.ts.md)                   | repo-map: directory pages with structured overviews, the module map, file notes with entry lines (read, write, confirm,… |
-| [`store.ts`](repo_map/store.ts.md)                   | Locates a repository's repo-map store under the memory-store root and gives the checked read of a store log. |
-| [`types.ts`](repo_map/types.ts.md)                   | The shapes of repo-map's directory pages: data, write request and result, and the error class. |
+| [`DECISIONS.md`](repo_map/DECISIONS.md.md)           | Generated log of design decisions for the repository map, the memory store and the agent factory, with reasons. |
+| [`README.md`](repo_map/README.md.md)                 | Reference manual of the repository map: storage, note and overview rules, library, commands, viewer and setup. |
+| [`affected-tests.ts`](repo_map/affected-tests.ts.md) | Decides which test files a set of changed files can affect, or answers that all tests must run and why. |
+| [`cli.ts`](repo_map/cli.ts.md)                       | Entry point of the `repo-map` command: picks the subcommand to run, or opens the map viewer. |
+| [`git.ts`](repo_map/git.ts.md)                       | All git access of the repository map: lists files, reads them at a commit and finds what changed. |
+| [`index.ts`](repo_map/index.ts.md)                   | Public library surface of the repository map: what other packages can import from it. |
+| [`store.ts`](repo_map/store.ts.md)                   | Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely. |
+| [`types.ts`](repo_map/types.ts.md)                   | Shared data shapes of directory pages and overviews, and the error type the whole repository map throws. |
+
+## Entry points
+
+- [`packages/memory-store/ts/repo_map/cli.ts`](repo_map/cli.ts.md) — The `repo-map` command line
 
 ## Imports from
 

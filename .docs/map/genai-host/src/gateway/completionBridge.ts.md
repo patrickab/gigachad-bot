@@ -1,6 +1,24 @@
 # `genai-host/src/gateway/completionBridge.ts`
 
-This genai-host's one `CompletionBridge`: the only place that chooses completion-bridge's adapters.
+Chooses which coding harness runs model completions here: Anthropic through OMP when installed, the rest through Pi.
+
+genai-host shares this one completion backend between its HTTP routes, the check of the preview model and its shutdown. OMP and Pi are the two agent harnesses the completion-bridge package has adapters for.
+
+Consumes:
+- The completion-bridge package, whose routing decides per request between the two adapters
+
+Provides:
+- One shared bridge instance for completions, model catalogue and provider quota
+
+Invariants:
+- This is the only place in genai-host that picks completion-bridge adapters
+
+State:
+- The bridge instance lives for the process; server.ts closes it at shutdown
+
+Facts:
+- Loading the module starts nothing: Pi's runtime and OMP's services start with the first call that needs them
+- The model catalogue and quota come from Pi only
 
 ## Directory
 

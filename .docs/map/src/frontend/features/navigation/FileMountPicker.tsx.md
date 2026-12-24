@@ -1,6 +1,25 @@
 # `src/frontend/features/navigation/FileMountPicker.tsx`
 
-Picker that mounts a folder or clones a git link as a file root, with path completion.
+Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link.
+
+A file mount is a folder on the backend's disk that the sidebar shows as a file tree. The dialog browses the backend's directories with path completion; the sidebar performs the mount or clone it asks for.
+
+Consumes:
+- The backend's directory listing: resolved path, parent and subdirectory names
+- Mount and clone callbacks that reject with the reason to show
+
+Provides:
+- The typed path without trailing slashes, or a pasted https or ssh git link, to the matching callback; it closes only after success
+
+Invariants:
+- Only the latest directory request applies its result; typing a git link also discards the pending one
+- Every opening starts again at the backend user's home
+
+Facts:
+- Typing within one directory only filters the loaded list; a new request goes out when the part up to the last `/` changes
+- Enter completes the highlighted folder instead of submitting while the typed fragment names no listed folder
+- The link check only recognises the shape of a git link, the backend decides whether it is valid
+- Listings requested by typing keep the user's spelling, opening a directory replaces it with the resolved path
 
 ## Directory
 

@@ -1,6 +1,17 @@
 # `packages/harness-bridge/src/pi/service/images.ts`
 
-Operation group of images: `image` by its `ImageId`, and images in a sent message (capability `images`).
+Returns an image of a session's conversation by its id, and declares image support for messages.
+
+Consumes:
+- The session's conversation, the only place the image bytes are kept: the live one while a turn runs, else its file
+
+Provides:
+- An image's bytes by id
+- The images capability, without which the engine refuses messages with images
+
+Facts:
+- An image id names its session, so there is no index and nothing is stored beside the session file
+- Sending images is not done here: they reach Pi inline with the prompt through turn control
 
 ## Directory
 

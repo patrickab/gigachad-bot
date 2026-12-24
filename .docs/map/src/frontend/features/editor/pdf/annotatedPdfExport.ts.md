@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/pdf/annotatedPdfExport.ts`
 
-Bakes PDF annotation ink into the PDF's pages as vector paths, for the annotated PDF download.
+Draws the annotations of a PDF into its pages as vector shapes, for the annotated download
+
+The viewer keeps ink apart from the PDF, so a downloaded file would lack it. This writes the strokes into a copy so that they appear in any PDF reader where the viewer showed them.
+
+Consumes:
+- Strokes in page units with the number of their page
+- Stroke outlines as SVG paths in one fixed form: a move, one quadratic curve, then smooth quadratics
+
+Provides:
+- The bytes of a PDF with highlights blended under the pen ink
+
+Invariants:
+- The coordinate matrix must match how pdf.js displays a page, including crop box and rotation, otherwise ink lands in the wrong place
+- The highlight opacity mirrors `.ink-highlight` in globals.css
+
+Facts:
+- Outlines are converted to exact cubic curves first, because pdf-lib reflects the control point of smooth quadratics wrongly; a change of the outline form in the drawing library breaks this conversion
+- Strokes without a page or on a missing page are dropped silently
+- A color that is not a six-digit hex value is drawn black
+- Import it lazily: it brings in pdf-lib, which the viewer's bundle leaves out
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/canvas/FileCanvasEditor.tsx`
 
-Full-screen editor of a file-root canvas: loads through the file viewer and autosaves to the same file.
+Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file.
+
+Unlike a database canvas, such a file has no live collaboration: the whole document is read once and written back as text.
+
+Consumes:
+- The root file document hook, which loads, tracks and writes the file's text
+- The root file write API
+
+Provides:
+- Autosave one second after the last edit; the save shortcut (modifier plus S or Enter) writes at once
+
+Invariants:
+- A file that fails to load is never shown as an empty canvas, because autosave could then overwrite its content; only a confirmed-missing file starts blank
+
+Facts:
+- A forced save also writes unchanged text, an autosave skips it
+- Save errors are swallowed here without a message
+- The save shortcut listens on the whole document and is not limited to the frontmost tab
 
 ## Directory
 

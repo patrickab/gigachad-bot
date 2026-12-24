@@ -1,6 +1,17 @@
 # `src/frontend/features/editor/canvas/SharedCanvas.tsx`
 
-A canvas opened through a share link: the owner's collaboration, through the link's routes.
+The canvas a visitor sees and edits after opening a share link.
+
+It joins the same live collaboration as the owner, only through the share link's own routes.
+
+Consumes:
+- The share link's secret, which addresses the canvas instead of its path
+
+Provides:
+- A live, editable view of the owner's canvas
+
+Facts:
+- No project is passed on, so everything that needs one is missing: project images and PDFs, architecture windows and image paste
 
 ## Directory
 

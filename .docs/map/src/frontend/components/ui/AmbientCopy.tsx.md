@@ -1,6 +1,22 @@
 # `src/frontend/components/ui/AmbientCopy.tsx`
 
-?
+Shows the app's animated background inside a floating window, lined up with the background around it.
+
+The picker's preview window uses it as an opaque backing, so no page content shows through while the window still looks like part of the background. It plays a video stream of the background canvas instead of drawing the picture a second time.
+
+Consumes:
+- The app background's canvas, published and announced by the ambient canvas store
+- The window's own left and top in viewport px, passed by the owner
+
+Provides:
+- A viewport-sized picture shifted so it matches what lies behind the window
+
+Invariants:
+- The window it sits in must clip its overflow and have a 1px border: the offset subtracts that pixel
+
+Facts:
+- Renders an empty video, so the window's own colour shows, when there is no background canvas or the browser cannot stream one
+- The viewport size is read during render: after a resize it is right only once the owner re-renders
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/features/factory/WaveTree.tsx`
 
-The tree of factory waves and their tasks: a container per track, milestone and wave.
+Nested containers of a board column: tracks and milestones around waves, waves around their done tasks
+
+Keeps related waves of a larger plan together on the factory board. Each container shows progress and spend, and a wave also its stage, supervisor session and outcome.
+
+Consumes:
+- Waves of one column already grouped by tag prefix
+- How to draw a task card, passed in by the board, so cards are the same inside and outside containers
+
+Facts:
+- A group holding exactly one wave and no subgroup is skipped and the wave drawn directly
+- The counts differ by level: done tasks of all tasks on a wave, merged waves of all waves on a group
 
 ## Directory
 

@@ -5,6 +5,7 @@
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
+import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import type { GateStep } from "../task/gates.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
@@ -125,6 +126,8 @@ export type WaveEvent =
    * every entry's text, owner and internal; `owner_notes` only the owner's (absent in an event written before it: none).
    */
   | { at: string; kind: "orchestrated"; summary: string; goal: string; deviations?: string[]; owner_changes?: string[]; breaking?: string[]; follow_ups?: string[]; limits?: string[]; owner_notes?: OwnerNote[] }
+  /** The wave's changelog entry as its orchestrator wrote it once the review passed, "" when that turn gave none. */
+  | { at: string; kind: "changelog"; text: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
   | ({ kind: "review" } & WaveReview)
@@ -432,6 +435,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     case "note":
     case "ruling":
     case "message":
+    case "changelog":
     case "told":
     case "orchestrator_launch":
       break;
@@ -465,6 +469,19 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
   }
 }
 
+/**
+ * The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do
+ * now, else its tasks' titles.
+ */
+export function waveLanding({ declaration, fold, events }: WaveFile): Landing {
+  const written = events.findLast((event) => event.kind === "changelog");
+  const closing = events.findLast((event) => event.kind === "orchestrated");
+  const canDo = closing?.kind === "orchestrated" ? (closing.owner_notes ?? []).filter((note) => note.section === "can_do").map((note) => note.text) : [];
+  const bullets = canDo.length > 0 ? canDo : fold.tasks.map((task) => task.title);
+  const text = written?.kind === "changelog" && written.text !== "" ? written.text : entryText(bullets.map((bullet) => `- ${bullet}`).join("\n"));
+  return { title: fold.title, text, origin: declaration.plan === null ? "Factory wave" : `Brainstorm plan ${declaration.plan.split("/").at(-1)}` };
+}
+
 /** The goal the orchestrator's last finished turn was given, null before any. */
 export function orchestratedGoal(file: Pick<WaveFile, "declaration" | "events">): string | null {
   const lastOrchestrated = file.events.findLast((event) => event.kind === "orchestrated");
@@ -472,8 +489,8 @@ export function orchestratedGoal(file: Pick<WaveFile, "declaration" | "events">)
   return lastOrchestrated.goal;
 }
 
-/** What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, or a coder's question (`task`: its key). */
-export type OrchestratorTurn = "orchestrating" | "ruling" | "relaying" | { task: string; question: string };
+/** What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, the wave's changelog entry, or a coder's question (`task`: its key). */
+export type OrchestratorTurn = "orchestrating" | "ruling" | "relaying" | "changelog" | { task: string; question: string };
 
 /** The turn recorded by the wave's latest orchestrator launch at or before `at`; null: none, or one launched without a turn. */
 export function orchestratorTurnAt(events: readonly WaveEvent[], at: string): OrchestratorTurn | null {

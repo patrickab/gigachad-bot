@@ -1,6 +1,20 @@
 # `src/c4/ops/pins.ts`
 
-Saved positions: following renames and applying `layout` patches.
+Updates saved diagram positions when elements are renamed or moved and when the user arranges a view.
+
+Consumes:
+- Saved positions per view and the old-to-new names an edit reports
+
+Provides:
+- Saved positions that follow an element and its whole subtree to a new name, in every view
+- Application of position changes to one view
+
+Invariants:
+- Inputs are never mutated; a changed copy is returned
+
+Facts:
+- A bend of zero is stored as no bend
+- Changing any position creates the view's entry, which turns it from automatic into hand-arranged layout
 
 ## Directory
 

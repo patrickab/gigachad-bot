@@ -1,6 +1,27 @@
 # `src/frontend/features/pi/DecidedForYou.tsx`
 
-The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api, `GET…
+List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
+
+Factory agents settle some choices without asking. This list in the factory panel makes them visible with who decided and the rejected alternative, and sends the owner's correction back to the session.
+
+Consumes:
+- `GET /api/decisions/decided` for the session, newest first as the backend orders it
+- The overrule endpoint, which needs the entry's id and its decider
+
+Provides:
+- A polling hook for the entries and the list that draws them; the panel owns the collapsible section around it
+
+Invariants:
+- A failed read keeps the last entries and reports its error beside them
+- A read overtaken by a newer one, also after the session changed, is ignored
+- An entry that already has an overrule offers no further one
+
+State:
+- Entries and read error live in the hook, polled every 30 seconds while mounted
+
+Facts:
+- A stored correction is not necessarily delivered: the row shows sent, pending until the session can receive it, or failed with the reason
+- Without a session only recorded decisions are read
 
 ## Directory
 

@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/conformance/transcript.ts`
 
-Conformance suite: `transcript` reads a session's items oldest first with their turns, tool calls paired with their…
+Conformance tests for reading a session's stored conversation: order, tool results, ids and paging.
+
+Consumes:
+- The subject's `reasoning` and `toolCall` scenarios, the latter also failing
+
+Provides:
+- Proof that items come oldest first and each turn opens with the user's message as sent
+- Proof that a tool call is followed by its result with the same call id and the right error flag
+- Proof that item ids are unique in the session and stable across reads
+- Proof that paging yields every item once in the same order
+
+State:
+- Two sessions played once before the tests and only read by them
+
+Facts:
+- Item kinds the suite does not check, such as `native`, may sit between the checked ones
+- The failing tool call has a session of its own, so each session's tool items belong to one call
 
 ## Directory
 

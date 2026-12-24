@@ -1,6 +1,22 @@
 # `src/frontend/features/notebook/useKernelShutdown.ts`
 
-Shuts a notebook's kernel down when its last tab lets go of it; mounted once for the app.
+Stops a notebook's kernel once its last tab closes, for the whole app.
+
+A kernel (the process that runs a notebook's cells) outlives the editor on purpose, so something must end it. This hook does so when a file is closed, deleted or replaced in its last tab.
+
+Consumes:
+- The client data layer's file-closed event, fired when no tab holds the file any more
+
+Provides:
+- Kernel shutdown for every `.ipynb` path that is closed
+
+Invariants:
+- Mounted once at app level and not in the editor, else it misses notebooks whose editor was already unmounted
+
+Facts:
+- Switching tabs or reloading the page does not stop the kernel, the backend's idle cull ends it then
+- On a rename the backend moves the kernel first, so the shutdown of the old path finds none
+- Shutdown errors are swallowed
 
 ## Directory
 

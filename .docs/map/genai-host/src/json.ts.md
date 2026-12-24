@@ -1,6 +1,22 @@
 # `genai-host/src/json.ts`
 
-JSON value checks and the file handling of genai-host's small state files, shared by every genai-host module.
+Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk.
+
+genai-host keeps several small records on disk, such as tool grants and thread versions. This file gives them one safe way to be read and written, so a crash or a parallel write leaves no half-written file.
+
+Provides:
+- Whole-file writes through a temporary file and rename: a reader sees the old or the new content, never a part
+- State records loaded on first use, written after each change in order, readable by their owner only
+- Reads that treat only a missing file as absent and throw on every other failure
+
+Invariants:
+- The temporary file lies beside its target under a name unique per write, so concurrent writers never share one
+
+Facts:
+- A state record is read from disk once per process: a change another process makes to the file is not seen and gets overwritten
+- A failed first read is kept too: a malformed state file fails every use until genai-host restarts
+- A change stays in memory even when writing it to disk fails
+- Plain atomic writes use default file rights unless a mode is given; only state records are owner-only by themselves
 
 ## Directory
 

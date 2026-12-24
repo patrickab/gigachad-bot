@@ -1,6 +1,23 @@
 # `packages/completion-bridge/src/contract.ts`
 
-The contract every completion adapter fulfils: OpenAI's chat-completions JSON as plain values, the operations and…
+Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type.
+
+It lets genai-host run model calls without knowing which engine (Pi's SDK or the OMP gateway) answers. The shapes follow OpenAI's chat-completions JSON as plain values, with LiteLLM's convention for signed Anthropic thinking added.
+
+Provides:
+- The operations of an adapter (complete, close) and of the full bridge (also model catalogue, model check, provider quota)
+- An error that carries the upstream's HTTP status and JSON body; any other error counts as an internal failure
+
+Invariants:
+- Imports nothing: no Pi or OMP type leaks in, and HTTP, SSE and `[DONE]` stay with the caller
+- A failure before the first chunk rejects, for streams too; a later one is the stream's last value and iterating never throws
+- Only the abort signal cancels the upstream call: a caller that stops iterating early must abort it
+- Closing ends only what the instance itself started, is idempotent and never throws
+
+Facts:
+- The types are not exhaustive: fields they do not name pass through a forwarding adapter and must not be stripped
+- The OMP adapter deviates for refused streams: the refusal arrives as a stream failure without a status, not as a rejection
+- The thinking levels must stay the same values as pi-ai's own ladder
 
 ## Directory
 

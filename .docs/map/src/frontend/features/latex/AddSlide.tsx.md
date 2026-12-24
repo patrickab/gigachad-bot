@@ -1,6 +1,21 @@
 # `src/frontend/features/latex/AddSlide.tsx`
 
-The LaTeX workbench's "Add slide" picker: slide primitives by group, the highlighted one previewed.
+Picker in the LaTeX workbench's top bar for adding a ready-made slide to a presentation, with a rendered preview.
+
+Shown only for LaTeX roots that are presentations. The user filters the theme's slide primitives (ready-made frame snippets) by group, sees the highlighted one rendered, and the picked snippet's text goes to the workbench, which inserts it through Neovim.
+
+Consumes:
+- Slide primitives and theme of the presentation, as the backend's template set lists them
+- Preview images served by the backend per theme, primitive and preview version
+
+Provides:
+- Hands the picked primitive's text to the caller; the list stays open when the caller answers false
+
+Invariants:
+- Groups and primitives keep the order the backend gives
+
+State:
+- Preview URLs that failed to load, in component state; they show no preview window until remount
 
 ## Directory
 

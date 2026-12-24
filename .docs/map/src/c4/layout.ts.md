@@ -1,6 +1,29 @@
 # `src/c4/layout.ts`
 
-Saved positions, stored the LikeC4 way: one `.likec4/<viewId>.likec4.snap` per view, holding the whole laid-out view as…
+Reads and writes hand-arranged diagram positions and merges them over LikeC4's automatic layout.
+
+When a user arranges a view by hand, the positions are kept in LikeC4's own snapshot format, one file per view. This module reduces a snapshot to pins (a rectangle per node, a bend per connection) and applies them to a fresh automatic layout, so arranged nodes stay put and elements added since go beside them.
+
+Consumes:
+- Snapshot files `.likec4/<viewId>.likec4.snap`, JSON5 text holding a whole laid-out view
+- LikeC4's laid-out view, as the base that pins are applied to
+
+Provides:
+- A laid-out view in which pinned nodes keep their place, ready to draw or to store as a snapshot
+- Snapshot text formatted as LikeC4 writes it
+- The stable connection key `source->target` used by pins and the UI payload
+
+Invariants:
+- A pin wins over moves inherited from a parent and over the block move of new elements
+- A compound node only ever grows to contain its children, even when it is pinned
+- Parents are moved before children, compounds are grown innermost first
+
+Facts:
+- A snapshot with a single malformed node or edge is ignored as a whole and its view falls back to automatic layout
+- All connections from one source to the same target share one bend, because the key holds only the two ends
+- The bend is the offset of the point the curve passes through; the quadratic control point sits twice as far out
+- A straight connection between two unmoved nodes keeps LikeC4's own route; any other is redrawn as one curve
+- New elements only move aside as a block when their top-level ancestor is unpinned; inside a pinned parent they follow the parent
 
 ## Directory
 

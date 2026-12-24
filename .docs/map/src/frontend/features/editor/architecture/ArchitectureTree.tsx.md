@@ -1,6 +1,29 @@
 # `src/frontend/features/editor/architecture/ArchitectureTree.tsx`
 
-The architecture window's tree of systems, modules and saved views, with create, rename and delete.
+The architecture window's file tree: lists systems, modules and saved views, creates and deletes them.
+
+It shows a project's LikeC4 files by what they declare: a system as a folder of its modules, then saved views, then other hand-written files. Selecting a row points the window at that file.
+
+Consumes:
+- The workspace's tree entries and their roles as the server classified them
+- The app's undo-delete context, which delays each delete until its undo window closes
+
+Provides:
+- Creation of systems, modules and views, opening the file the server created
+- Deletion of a system together with its modules
+
+Invariants:
+- Undo keys are named after the first path of a delete, so a pending system delete hides its modules through the system's key
+- The current file is read through a ref when a delete commits, since the user may have moved on by then
+
+State:
+- Expanded folders, remembered on the device under the architecture tree setting
+
+Facts:
+- The header comment mentions renaming, but the tree wires only create, open and delete
+- A deleted row disappears at once, while its file and diagram remain until the delete commits
+- A module whose system has no file of its own is listed under "Other files"
+- A refused name throws, which keeps the name field open with the server's reason
 
 ## Directory
 

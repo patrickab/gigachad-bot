@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/places/types.ts`
 
-Public types and `PlaceError` of contract `places`: place layers, thread deviations, the resolved place with its…
+Public types of layered agent settings: a thread's deviations, the resolved result, its origins and errors.
+
+A place is one source of an agent thread's settings: global, role, project or the thread itself. These are the shapes a consumer of the package passes in and gets back when it resolves them.
+
+Consumes:
+- The engine contract's agent definition, harness, model and tool types
+
+Provides:
+- The public contract of place resolution, exported whole from the package entry
+- The error for a missing, invalid or unreadable place, listing every problem
+
+Invariants:
+- Paths in a thread's deviations are absolute, except context files written `workspace:<path>`
+- The resolved definition holds no tool server entries: the caller issues grants and appends their MCP servers after the definition's own
+
+Facts:
+- The config version is opaque: compare it only for equality
+- A provenance entry with `hiddenBy` describes an item that is not in the definition
+- `worktree` only tells the caller to start the thread in a workspace of its own; nothing in place resolution creates one
 
 ## Directory
 

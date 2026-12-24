@@ -1,6 +1,23 @@
 # `src/frontend/features/navigation/useGitStatus.ts`
 
-Git marks of changed files and their folders under the mounted roots, read when the sidebar opens and on focus.
+Tells the sidebar which files in mounted folders have uncommitted git changes, and which folders contain them.
+
+Consumes:
+- The backend's list of changed files per root, with paths relative to that root
+
+Provides:
+- A lookup by absolute path: the change status of a file, `dirty` for a folder above a changed one, undefined when clean
+
+Invariants:
+- Marks keep their identity when a read finds nothing new, so unchanged reads cause no re-render
+
+State:
+- The last read marks, in memory
+
+Facts:
+- Reads happen when the sidebar opens, when the roots change and when the window regains focus, never on a timer
+- A root that is no git repository or cannot be read has no marks and raises no error
+- The root folder itself is never marked, only folders below it
 
 ## Directory
 

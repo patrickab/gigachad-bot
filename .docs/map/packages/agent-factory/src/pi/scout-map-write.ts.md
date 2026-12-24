@@ -1,6 +1,15 @@
 # `packages/agent-factory/src/pi/scout-map-write.ts`
 
-The scout's factory tools in Pi, loaded by the factory entry (`factory-agent.ts`).
+The Pi extension that gives a scout, the read-only exploring agent, its map and git tools and a guarded shell
+
+Consumes:
+- The agent tool table's `git`, `map_read` and `map_write`, the same tools a scout thread gets from the tool server
+
+Provides:
+- A scout's tools in Pi, with Pi's own shell refusing commands that write
+
+Facts:
+- Nothing imports it by name: the factory's first extension loads it through the module path in the scout's role row, so moving the file means changing that row
 
 ## Directory
 

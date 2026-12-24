@@ -1,6 +1,15 @@
 # `packages/memory-store/ts/store/index.ts`
 
-Store surface: wave ts/store exports the memory store API here.
+Public surface of the memory store: which reading, listing and writing operations the rest of the package may use.
+
+Consumes:
+- The read, write, path and memory-file modules beside it, whose public part it selects
+
+Provides:
+- The store API for creating stores, applying ops, listing and reading, with its types
+
+Facts:
+- Path checks, the marker format and the memory-file parser are not exported here: they stay internal to the store
 
 ## Directory
 

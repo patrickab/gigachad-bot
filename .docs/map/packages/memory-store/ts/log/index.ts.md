@@ -1,6 +1,9 @@
 # `packages/memory-store/ts/log/index.ts`
 
-Log surface: the log primitive (records).
+Entry of the append-only log part of memory-store.
+
+Provides:
+- Everything the log records module exports, which the library entry passes on as public API
 
 ## Directory
 

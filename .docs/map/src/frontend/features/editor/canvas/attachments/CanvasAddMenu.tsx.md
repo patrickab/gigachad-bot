@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`
 
-The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it.
+The canvas's plus menu: places pages, project files, architecture diagrams and other canvases on it.
+
+It lists the documents of the open project, or the loose notes without one, from the same shared list as the sidebar. Documents can also be renamed and deleted right in the menu.
+
+Consumes:
+- The shared document list, loaded while the menu is open
+- The app-wide undo for deletions, which delays the real delete
+
+Provides:
+- Tells the canvas about renamed and deleted files, so windows showing them follow or disappear
+
+Invariants:
+- The canvas being edited is left out of the list, so a canvas cannot embed itself
+- Existing canvases are offered only on the outermost canvas
+
+Facts:
+- Images, PDFs, canvases and architecture need a project; without one the menu explains how to get an architecture
+- A deleted document's row hides at once, but file and windows go only when the undo window has passed
+- Blur commits a rename, so Escape sets a cancel flag before it blurs the input
+- Placing something closes the menu, renaming and deleting keep it open
 
 ## Directory
 

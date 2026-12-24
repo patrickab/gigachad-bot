@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/analysis/resolve.ts`
 
-Resolution: extraction + path + context -> FileAnalysis. Runs on every call; reads nothing but its arguments.
+Maps the imports found in a file to files of the repository and builds the file's final analysis.
+
+Parsing yields imports as text; this step decides which file each one means, following the rules of the file's language. Its result feeds the map's dependency edges, re-exports and use counts. It runs on every read because the answer changes when files appear or vanish.
+
+Consumes:
+- The per-file extraction, the language's candidate paths for a specifier, and the set of existing files
+
+Provides:
+- Import records that keep all candidate paths, whether or not they exist, beside the resolved file
+- Which config files a path's import resolution needs
+
+Invariants:
+- It reads nothing but its arguments: a config missing from the context counts as absent
+- The first candidate that exists wins; a file never resolves to itself
+
+Facts:
+- Re-exports and use counts exist only for imports that resolve to a file
+- An imported name that is itself a module (Python `from pkg import a`) becomes its own whole-module record at the same line
+- When a file defines a name twice, only the first definition is kept
 
 ## Directory
 

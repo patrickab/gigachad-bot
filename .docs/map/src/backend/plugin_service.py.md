@@ -1,6 +1,29 @@
 # `src/backend/plugin_service.py`
 
-The plugin service: the one process that runs the servers of the project plugins (`lib.plugins.PluginHost`).
+Separate process that runs the servers of project plugins for all backend workers.
+Entry: Plugin service, started by `run-backend.sh` before the workers
+
+A plugin is a page for one project with an optional Python server. Running those servers in one process outside the workers keeps them alive over a backend reload.
+
+Consumes:
+- The plugin host library, which starts and calls the plugin servers
+- Requests from backend workers over the Unix socket `GIGACHAD_PLUGINS_SOCKET`
+
+Provides:
+- Listing and calling a plugin's actions
+- A WebSocket that reports the plugin's events while its page is open
+
+Invariants:
+- It does no access checks of its own: workers check the browser or genai-host's token, and the socket's folder must be open to the host user only
+
+State:
+- The running plugin servers, in memory; they end with this process
+
+Facts:
+- An unknown plugin answers 404, a failure inside the plugin 422
+- At start it stops plugin servers that a killed earlier service left behind
+- Results skip FastAPI's serialisation because walking large tables is slow; they must already be plain JSON
+- The code that reports events to a page also accepts the workers' remote plugin host
 
 ## Directory
 

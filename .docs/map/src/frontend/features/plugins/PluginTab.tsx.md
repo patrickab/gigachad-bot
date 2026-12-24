@@ -1,6 +1,23 @@
 # `src/frontend/features/plugins/PluginTab.tsx`
 
-A tab showing one plugin's page: loads it, keeps the plugin running while it is open (`watchPlugin`) and loads it again…
+The tab that shows a plugin's page, keeps the plugin running while open and reloads it when its files change.
+
+Plugins are small apps inside a project, often being written while they are shown. The tab loads the page from the backend, runs a React page in the app or an HTML page in a sandboxed frame, and contains whatever goes wrong in it.
+
+Consumes:
+- The plugin's page from the backend: HTML, or compiled React code
+- The plugin's watch stream, which keeps the plugin running and reports `reload` or a data change
+
+Provides:
+- Live reload for plugin authors, and a refresh of the shown data on a change
+- The error text with a retry when the page does not load, an error boundary when it breaks while rendering
+
+Invariants:
+- A failed reload replaces the old page with the error: the author must see that the edit is broken
+- Each load gets a new host and a new key, so no state of the old page survives a reload
+
+Facts:
+- Errors the page's code throws while being loaded are shown the same way as a failed request
 
 ## Directory
 

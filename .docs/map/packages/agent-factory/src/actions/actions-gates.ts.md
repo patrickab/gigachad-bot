@@ -1,6 +1,20 @@
 # `packages/agent-factory/src/actions/actions-gates.ts`
 
-The gates namespace: `gates.prove`, a branch's merge_gates proven in the background (`gates-prove.ts`), and the notices…
+Action that runs a branch's merge checks in the background, and the notice of how that run ended
+
+Such a run is called a gate proof: it shows whether a branch is green before a wave of tasks is declared on it. The call answers at once and the calling session is told when the proof ends or is interrupted.
+
+Consumes:
+- The proof runner, which works on a fresh worktree of the branch's tip
+- The branch checked out in the caller's directory, when none is given
+
+Provides:
+- A started proof
+- Notices per ended or interrupted proof, keyed by proof and event so each is told once
+
+Facts:
+- A failing or interrupted proof makes a notice that needs an answer; a passed or flaky one a quiet line
+- A proof started without a session makes no notice; it is watched with tasks.wait
 
 ## Directory
 

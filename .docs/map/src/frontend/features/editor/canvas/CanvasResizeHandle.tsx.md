@@ -1,6 +1,13 @@
 # `src/frontend/features/editor/canvas/CanvasResizeHandle.tsx`
 
-?
+The corner grip that resizes text notes and attachment windows on the canvas.
+
+Provides:
+- Starts a resize drag with the press position; the canvas's window-level drag does the resizing
+
+Facts:
+- It stops the press from bubbling, otherwise the canvas underneath would start panning
+- Frames do not use it: they live in the SVG and draw their own grip
 
 ## Directory
 

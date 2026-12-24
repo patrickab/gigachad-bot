@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/tools/types.ts`
 
-Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to every…
+Types of the tool server kit: how a consumer defines tools, starts the server and grants threads access.
+
+The kit serves a consumer's tools to every agent thread, whatever harness runs it. These shapes are what a consumer writes its tools against, and what the role runner uses to give a session its tools.
+
+Consumes:
+- The engine contract alone; no engine adapter
+
+Provides:
+- The contract between a consumer's tools, the tool server and the code that starts sessions
+
+Invariants:
+- Only a result's text and images reach the model; UI-only content goes to the consumer
+- A grant's token resolves to nothing until it is bound to a session
+
+Facts:
+- A tool's input schema is only shown to the harness; the kit does not check input against it, so the tool must
+- A tool's context stays usable after the call returned, for work that goes on in the background
+- Status lines and notices never appear in an engine transcript: the consumer gets them through its callback
+- The server's name must match the server name a role file uses
 
 ## Directory
 

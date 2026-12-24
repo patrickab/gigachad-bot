@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/InsightSwimlanes.tsx`
 
-Swimlanes of one wave's agents on a shared time axis, grouped by role, for the Analytics tab's "Where the time went".
+Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role
+
+Part of the factory's Analytics tab. For a single wave (a batch of tasks agents work on) it shows when each agent started and stopped, so gaps and overlaps are visible, and opens an agent's window on click.
+
+Consumes:
+- The lanes of the factory's insights answer, with start and end in milliseconds since the wave began
+- An agent window opener, null where no window host exists
+
+Provides:
+- The swimlane figure of one wave, or a line saying it had no agents
+
+Invariants:
+- An unknown end is drawn as a tick at the start and reads "unknown", never as a finished bar
+- Lanes keep the answer's order and roles appear in the order of their first lane
+
+Facts:
+- The axis ends at the latest known lane end, or start for a lane without one, not at the wave's own end
+- The gate-runs line always reads "not recorded", because the answer holds no gate runs per wave
+- A lane is a button only when a window opener is present
 
 ## Directory
 

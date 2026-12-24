@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/wave/wave-cancel.ts`
 
-A wave cancelled (`cancelWave`, `waves.cancel`) and the clean-up after it: its scouts and tasks cancelled, a conflict…
+Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state
+
+A wave is a group of coding tasks sharing one branch. Behind the waves.cancel action, this stops the wave's runner, tells the waves that wait for it that they can never start, and puts back a branch that a conflict fix had moved. It also frees a branch that a dead runner left checked out in a pooled worktree, which removal and re-declaration of a wave need.
+
+Consumes:
+- The wave's log and task records
+- The worktree pool's slot leases, to tell an abandoned worktree from one in use
+
+Provides:
+- The full cancellation of a wave, ending with its kept record
+- The clean-up alone, for a wave already cancelled; it stops no runner, so the wave's own runner can call it
+- Freeing a wave branch for deletion or renaming, only when the worktree holding it is a pool slot without an owner
+
+Invariants:
+- The cancelled stage is logged before anything is stopped, so a runner or poke that looks then starts nothing
+- A branch checked out in a worktree that is not an ownerless pool slot is left alone
+
+Facts:
+- The clean-up recognises an undo blocked by a worktree by the words "checked out" in the text from wave-fixes.ts: rewording that text hides the failure
+- A clean-up failure is thrown only after the wave is cancelled and its record kept: the error does not mean the cancel failed
+- A waiting wave that already started is only poked; one not started gets the reason it can never start recorded
 
 ## Directory
 

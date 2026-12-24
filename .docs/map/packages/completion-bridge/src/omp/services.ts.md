@@ -1,6 +1,29 @@
 # `packages/completion-bridge/src/omp/services.ts`
 
-The two OMP services completions run through: `omp auth-broker` (holds the credentials) and `omp auth-gateway` (serves…
+Finds the installed OMP tool and starts and stops its two local services: credential broker and gateway.
+
+Completions through OMP need a broker that holds the credentials and a gateway that serves them. Both are started on the first completion, or reused when something already listens on their address.
+
+Consumes:
+- The `omp` binary on `PATH` and its credential store `agent/agent.db` under `PI_CONFIG_DIR` (default `~/.omp`)
+- `GENAI_HOST_OMP_GATEWAY` (`0` switches OMP off) and the bind addresses `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND`
+
+Provides:
+- The gateway's bearer token once both services answer
+
+Invariants:
+- Only services this instance started are stopped; ones already listening are reused and never restarted
+- The broker is up before the gateway starts, which gets the broker's address and token through its environment
+- A failed start is forgotten, so the next call tries again; concurrent calls share one start
+
+State:
+- The started child processes and the pending or resolved token, in memory per instance
+
+Facts:
+- The port is probed after the check for an exited child: a racing instance that won the port makes the own child exit, which is no failure
+- Whatever listens on the address is taken for the OMP service; nothing verifies it
+- A service gets 120 seconds to answer before its start fails
+- The gateway token is read from a file the gateway writes, so it is read only after the gateway answers
 
 ## Directory
 

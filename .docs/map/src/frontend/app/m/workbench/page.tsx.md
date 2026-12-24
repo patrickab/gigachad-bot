@@ -1,6 +1,13 @@
 # `src/frontend/app/m/workbench/page.tsx`
 
-The phone's workbench channel `/m/workbench`: each project's Markdown and LaTeX documents, each opening `/m/document`.
+The phone page `/m/workbench` that lists each project's Markdown and LaTeX documents to open.
+Entry: Phone document list `/m/workbench`
+
+Consumes:
+- The workbench list of the mobile feature
+
+Provides:
+- The way from the phone UI to a single document, `/m/document`
 
 ## Directory
 

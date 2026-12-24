@@ -1,6 +1,22 @@
 # `src/frontend/features/editor/diff/ReviewAnnotations.tsx`
 
-?
+Shows review notes and the note editor below a diff line, with edit and delete
+
+Used wherever a diff displays notes: under their line, above a file for outdated ones, and under the file tree for files no longer in the diff.
+
+Consumes:
+- The review session's actions; the text being typed is handed over only on save
+
+Provides:
+- A `data-review-note` marker on every saved note, which the jump between notes searches for
+- Outdated notes show their original line number and quoted diff context
+
+State:
+- The comment text and focus of the open editor, local to it: unmounting the editor loses unsaved text
+
+Facts:
+- Enter saves, Shift+Enter adds a line, and Enter during input-method composition is ignored
+- Escape discards the draft only while the textarea has focus, ahead of any enclosing overlay
 
 ## Directory
 

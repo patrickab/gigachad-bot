@@ -1,6 +1,31 @@
 # `src/frontend/features/pi/WaveAnalytics.tsx`
 
-The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
+Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
+
+A wave is one batch of tasks the agent factory builds, reviews and merges together. The tab loads the factory's computed insights for the chosen scope and lays them out as charts and tables: cost, time, per-task figures, blockers, specifications, outliers and the trend over plans. With one wave selected, its per-agent table can be opened below.
+
+Consumes:
+- The factory's `insights` answer, checked by the shared factory answer parser; a rejected shape is shown as a problem line
+- The factory's `waves.table` answer for the per-agent drill-down, loaded only when it is opened
+- The agent window host, to open an outlier's or a row's agent; inert without a host
+
+Provides:
+- The analytics view for a list of waves given by its caller
+
+Invariants:
+- Every figure comes from the answer; this file only formats it and maps it to chart rows
+- A null figure reads "unknown" and never 0
+- A result loaded for an earlier scope never shows after the scope changed
+
+State:
+- The selected scope, the last read and the table's sort order are component state; nothing is cached between scopes
+
+Facts:
+- The load function passed to the read hook must be stable (module level): it is an effect dependency
+- `waves.table` is not run through the answer parser, unlike `insights`
+- Reasoning tokens are part of the output tokens, so they are left out of the token stack
+- The per-task bars show the median, because the answer gives no mean
+- Specifications, trend and wall time by role appear only for all waves; swimlanes only for one wave
 
 ## Directory
 

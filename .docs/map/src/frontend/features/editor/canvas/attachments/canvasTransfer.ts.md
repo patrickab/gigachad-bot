@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts`
 
-?
+Lets selected ink be dragged from one canvas into another, such as into or out of a nested canvas window.
+
+Each mounted canvas registers its surface here, so the one being dragged from can find the one under the pointer without knowing it. It also answers which canvas owns an event that landed in an attachment window.
+
+Provides:
+- The innermost canvas under a point, excluding the one the drag started in
+- Conversion of strokes between two canvases that keeps their position and size on screen
+- The check that keeps a canvas from zooming when the pointer is in one of its own windows
+
+Invariants:
+- The conversion scales the stroke width by the zoom ratio, unlike a lasso resize, which leaves it alone
+- The ownership check tests containment: a nested canvas also lies inside a window, its host's, and must still zoom itself
+
+State:
+- A module-level map from mounted canvas elements to their drop handlers; each canvas unregisters on unmount
+
+Facts:
+- The ownership check exists because native listeners run before React's event dispatch, so stopping propagation in JSX comes too late
 
 ## Directory
 

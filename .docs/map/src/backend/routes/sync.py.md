@@ -1,6 +1,26 @@
 # `src/backend/routes/sync.py`
 
-Server-sent delivery of the Postgres change log.
+Live stream that tells a user's open devices which of their documents and other resources changed.
+
+Every device of a user keeps this stream open to learn of writes made elsewhere. It replays what a device missed while disconnected, then passes on changes as they are committed; the device fetches the content through the resource's own API.
+
+Consumes:
+- The Postgres change log, read for the replay and for the current head
+- The process's change broker, which delivers committed changes per user
+
+Provides:
+- Resume after a disconnect: a client sends the highest `seq` it applied as `since`
+- Without `since`, a first `cursor` event with the current head: state read after it misses nothing
+- The writing device's id on each event, so a client can ignore echoes of its own writes
+
+Invariants:
+- The live subscription opens before the replay or head query; the other order loses changes committed in between
+- `seq` only grows within a stream: changes at or below the last delivered one are dropped as overlap
+- Events carry metadata only and only the requesting user's changes
+
+Facts:
+- The replay sends only the latest change of each resource, not every change since the cursor
+- `moved_to` stands on the vacated old key's event, so a device showing the old key can follow a rename
 
 ## Directory
 

@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/wave/wave-update.ts`
 
-A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves.update`), a coder's handover…
+Changes a wave or one of its tasks after it was declared, and passes notes between the coders of a wave.
+
+The supervisor, orchestrator and coders use it to correct a plan in flight instead of cancelling and declaring anew. Changes are stored as events in the wave's log; the coder of a running task is sent the changed parts. The wave's scheduler also fetches a task's final spec here right before it launches it.
+
+Consumes:
+- The wave's log and its lock, under which every change is checked again and appended
+- A check of specification ids handed in by the caller, because the plan area lies above this one
+
+Provides:
+- A pending task can change whole; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
+- A changed goal sends a started wave back to its orchestrator before it is reviewed
+- A handover from one coder to another task: added to its text while pending, sent as a message while it runs, told to the supervisor once it ended
+
+Invariants:
+- Every refusal of a started task's change comes before the message to its coder: a coder that was told must find the change stored
+- The spec for a launch is read and the launch recorded in one append under the log's lock, so no update slips in between
+- The order of waves can change only while none of the wave's tasks has started
+
+Facts:
+- A task counts as started when it has a record even without its start event, since a runner may have died in between; a recorded launch counts only while a runner lives
+- The scheduler gets no spec when the tasks it waits for changed since it was judged startable; the next look judges it again
+- A task with a plain request and one with a structured body take different body fields; a field of the other kind is refused
+- A wave declared with tasks has no orchestrator and cannot get a goal later
 
 ## Directory
 

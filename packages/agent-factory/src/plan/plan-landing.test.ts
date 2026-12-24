@@ -113,6 +113,36 @@ describe("plans.finish on a landing stop", () => {
     expect(git(plan.repo, "show", `${plan.target}:a.txt`)).toBe("planned");
   });
 
+  test("a landing's changelog names each merged wave once with its own commit, in the order they merged", async () => {
+    const { plan } = await approvedPlanStore(await registeredRepo());
+    const mergedWave = async (name: string, at: string) => {
+      const id = await endedWave(plan, name, "merged");
+      const to = commit(plan.worktree, `${name}.txt`, `${name}\n`);
+      await appendWaveEvent(id, { kind: "changelog", text: `- ENTRY-${name}` });
+      await appendWaveEvent(id, { kind: "merge", ok: true, from: headOf(plan, `${to}^`), to, at } as Parameters<typeof appendWaveEvent>[1]);
+      return to;
+    };
+    const markdownOf = async () => (await callAction("repos.changelog", { repo: plan.repo })).markdown;
+    // Declared first, merged last.
+    const late = await mergedWave("w1", "2026-12-24T02:00:00.000Z");
+    const early = await mergedWave("w2", "2026-12-24T01:00:00.000Z");
+    await appendWaveEvent(await endedWave(plan, "w3", "cancelled"), { kind: "changelog", text: "- ENTRY-w3" });
+    await finish(plan);
+
+    const markdown = await markdownOf();
+    expect(markdown).not.toContain("ENTRY-w3");
+    const [newest, oldest] = markdown.split("\n## ").slice(1);
+    expect(newest).toContain("ENTRY-w1");
+    expect(newest).toContain(late.slice(0, 8));
+    expect(oldest).toContain("ENTRY-w2");
+    expect(oldest).toContain(early.slice(0, 8));
+
+    await mergedWave("w4", "2026-12-24T03:00:00.000Z");
+    await finish(plan);
+    const entries = (await markdownOf()).match(/ENTRY-w\d/g);
+    expect(entries).toEqual(["ENTRY-w4", "ENTRY-w1", "ENTRY-w2"]);
+  });
+
   test("past PLAN_FIX_WAVES a stop fails the landing as before", async () => {
     const plan = await conflictingPlan();
     for (let n = 1; n <= PLAN_FIX_WAVES; n++) await endedWave(plan, `fix-${n}`, "cancelled");

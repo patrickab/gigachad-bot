@@ -10,6 +10,10 @@
 
 | Name                              | Description |
 | --------------------------------- | --- |
-| [`main.rs`](src/main.rs.md)       | ! Opens the app's one window in the stored mode and registers the plugins and app commands the frontend's ! platform… |
-| [`mode.rs`](src/mode.rs.md)       | ! The desktop app's two modes and its one stored setting, the server origin (contract desktop-mode). ! ! - prod: the… |
-| [`updates.rs`](src/updates.rs.md) | ! The two app commands through which the frontend updates the app from the rolling GitHub release. ! ! - The one… |
+| [`main.rs`](src/main.rs.md)       | Starts the Linux desktop app: registers native plugins and commands and opens its one window. |
+| [`mode.rs`](src/mode.rs.md)       | Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice. |
+| [`updates.rs`](src/updates.rs.md) | Lets the desktop app check for a newer release and install it, on request of the frontend. |
+
+## Entry points
+
+- [`src/desktop/src/main.rs`](src/main.rs.md) — The Linux desktop app

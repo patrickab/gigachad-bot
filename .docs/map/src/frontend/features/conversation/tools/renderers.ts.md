@@ -1,22 +1,23 @@
 # `src/frontend/features/conversation/tools/renderers.ts`
 
-Extension points of tool rows shared by thread transcript and chat: per-tool renderers and per-kind output renderers.
+The registry through which a feature gives a tool its own display in chat and agent transcripts.
 
-Tool renderers (registerToolRenderer, renderToolCall) are live: used by ToolCallRow, chat toolRenderers, CodemodeTool, FactoryTool, MemoryTool. The output-renderer half (registerOutputRenderer, renderToolOutput) is only reachable from tests.
-
-Consumes:
-- ToolCall and ToolRun types
+Tools such as codemode, factory and memory register a renderer by name, and the transcripts ask the registry before showing the default tool row. A second registry does the same for a tool's text output by kind.
 
 Provides:
-- registerToolRenderer, renderToolCall
-- ToolDisplay
-- registerOutputRenderer, renderToolOutput
+- A tool renderer can replace the default row, wrap it, or pass on a single call by returning next()
+- Output renderers are tried in registration order and end in the caller's fallback
 
 Invariants:
-- Registrations are side effects of importing the registering module
+- Registration happens as a side effect of importing the registering module: a renderer that is not imported does not exist
+- A later registration under the same name or kind replaces the earlier one; an output kind keeps its place in the order
+
+State:
+- Two module-level maps, for tool renderers and for output renderers, that last as long as the page
 
 Facts:
-- renderToolOutput has no caller outside __tests__; the only output renderer, htmlOutput.tsx, is imported by nothing
+- No tool row runs its output through the output renderers: only tests call that half, so registering an output renderer has no visible effect in the app
+- Tool names match exactly, including case
 
 ## Directory
 

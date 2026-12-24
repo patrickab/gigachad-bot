@@ -1,6 +1,10 @@
 # `src/frontend/components/ui/IconButton.tsx`
 
-?
+The app's small square icon-only button with hover, focus and disabled looks.
+
+Provides:
+- A required accessible name, since the button shows no text
+- Caller classes are merged over the default look
 
 ## Directory
 

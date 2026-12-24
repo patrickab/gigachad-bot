@@ -1,6 +1,26 @@
 # `src/frontend/components/content/markdown/math.ts`
 
-Pandoc-style dollar math for the markdown renderer: which `$` open math, `\( \)` delimiters, math inside raw HTML.
+Decides which dollar signs in markdown are math and which are money or shell variables.
+
+The math parser would pair any two dollars, turning "costs $5 and $10" into a formula. These steps run on the text before it is parsed, and one plugin covers math inside raw HTML, which the math parser never sees.
+
+Consumes:
+- Markdown source text, and the raw HTML nodes of the parsed tree
+
+Provides:
+- Escaping of every dollar that does not open or close a formula
+- `\( \)` and `\[ \]` rewritten to dollar delimiters
+- Dollar math inside raw HTML, such as table cells from document OCR, marked as code that KaTeX renders
+
+Invariants:
+- Dollar escaping must run before the delimiter rewrite, or the rewritten formulas would be judged again
+- Code spans, fences and verbatim HTML tags stay untouched
+
+Facts:
+- A closing dollar must not be followed by a letter, digit or `_`, stricter than Pandoc, so `"$HOME" "$PATH"` stays text
+- Text between two HTML tags is skipped by the escaping, because the raw HTML plugin owns it
+- The HTML formulas survive the sanitizer because it keeps `language-*` classes
+- The delimiter rewrite changes text offsets, so block editing is switched off for sources that need it
 
 ## Directory
 

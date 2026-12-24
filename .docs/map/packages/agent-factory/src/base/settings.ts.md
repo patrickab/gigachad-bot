@@ -1,28 +1,38 @@
 # `packages/agent-factory/src/base/settings.ts`
 
-Factory settings: repo model and round settings, the machine's agents.yaml (engine, harnesses), paths, registered repos.
+Defines the factory's settings and resolves them: per repository, per task, and per machine for its agents.
 
-Holds AgentConfig: shipped `agents` keys of defaults.yaml, each replaced whole by the key in <factoryHome>/agents.yaml, whose top level may also carry the machine-only keys `engine` and `harnesses`.
+It answers how many rounds a task gets, which model each role runs on, and which extensions and prompts an agent is launched with. Repository settings come from the committed `factory.yaml`, agent configuration from a file of the machine, both over the shipped defaults. It also fixes where the factory keeps its files.
 
 Consumes:
-- defaults.yaml `agents` section, models and roles
-- <factoryHome>/agents.yaml (Bun.YAML), factoryHome = <piAgentDir>/factory
+- `defaults.yaml` of the package, which must name every tier, every role and all shipped agent keys
+- The `settings` section of `factory.yaml` at the tip of a repository's default branch
+- `<factory home>/agents.yaml`, the machine's agent configuration
+- harness-bridge for the default-branch rule and Pi's agent folder
 
 Provides:
-- AgentConfig, agentConfig(), agentConfigPath()
-- EngineConfig = { agents: boolean; agentDir?; stateDir?; piCommand?: string[] }: connectPi's options
-- threadHarness(tier): configured harnesses[tier], else "pi-bare"
-- tierHarnesses check: map of tier (TIERS) to a non-empty string
-- MODEL_ID_PATTERN: the one `provider/model` pattern text; the settings schema's model pattern and models.ts's MODEL_ID regex both derive from it
+- One table of settings with schema, default and the scopes each may be given in
+- Resolution of a role to its tier and model
+- The list of extensions every factory agent loads, checked to exist before a launch
+- The register of repositories the factory works for
 
 Invariants:
-- An unknown agents.yaml key throws naming file and key
-- engine: agents is a required boolean; any other key than agents/agentDir/stateDir/piCommand (e.g. t3's url, token) throws naming the valid keys; dirs absolute or ~/; piCommand a non-empty string list
-- engine and harnesses are not in SHIPPED_AGENT_KEYS: never required in defaults.yaml
-- The pattern lives here, not in models.ts: models.ts imports settings.ts, so the reverse import would form a cycle
+- Working trees and other branches never supply settings, only the default branch's tip
+- Among layers the last one wins; models and roles merge per name, every other setting is replaced
+- A key set in `agents.yaml` replaces the shipped value whole, it is not merged
+- The factory's own extension loads first, before any that swaps the edit tool
+
+State:
+- `<factory home>/repos/`: one empty file per registered repository, named by its URI-encoded path
+- `<factory home>/releases/`: links `current` and `previous` name the release that runs
+- Shipped model defaults are cached per process; the agent configuration is read on every call
 
 Facts:
-- The Pi engine serves only the pi-bare harness: another configured harness fails the thread start with Pi's error
+- An `npm:` extension is passed as its installed folder, since Pi would otherwise install it again at every start; one not installed fails the launch
+- The `preview` setting is kept for clients and never acted on
+- The `mini` tier cannot be given to a role or a wave's task, only to a lone task or a supervisor's scout
+- The default tier of a coder is the last one in its list
+- This module and the `factory.yaml` parser import each other, so neither may call the other while loading
 
 ## Directory
 

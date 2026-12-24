@@ -1,6 +1,26 @@
 # `src/frontend/features/pi/useThreadPreview.tsx`
 
-A thread's workspace preview in the Pi tab (contract thread-workspaces): the pinned `Preview` panel and "open as app".
+Shows the running preview of a thread's code changes in a panel tab or as a whole-window app.
+
+A thread can work in its own workspace, a separate checkout, of which the backend can run a preview. The backend keeps only recently selected previews alive, so this hook selects the thread's preview when its tab comes to the front and keeps doing so while the user looks at it.
+
+Consumes:
+- The thread's shared workspace state; no polling of its own
+- The backend's preview selection, which runs the two most recently selected per repository and stops one not selected for 15 minutes
+
+Provides:
+- The Preview panel for the thread view, empty without an open workspace or a preview
+
+Invariants:
+- The repeat interval (5 minutes) stays well below the backend's idle limit
+- A background tab or hidden page never selects a preview: it would push out the one in use
+- A failed preview is not selected again by itself, since a selection restarts it
+
+State:
+- Every selection's answer is written into the shared workspace state, so all its readers see it
+
+Facts:
+- The whole-window view closes from sight when the tab goes to the background and returns with it
 
 ## Directory
 

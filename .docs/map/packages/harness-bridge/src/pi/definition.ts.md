@@ -1,22 +1,29 @@
 # `packages/harness-bridge/src/pi/definition.ts`
 
-Validates a definition for pi-bare and resolves it into the prompt, tools, skills, MCP servers and extras for a launch.
+Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs.
 
-createSession and setAgent validate through it before anything changes; launch resolves the stored definition again at every start so both share one rule set.
+An agent definition names a session's prompt, tools, skills, MCP servers and Pi-specific extras. It is checked before a session is created or its agent changes, and resolved again at every process start, so both share one rule set. Refusing early matters because Pi drops some invalid parts silently.
 
 Consumes:
-- agentDirEntryIssue, agentDirFileIssue, overlappingAgentDirEntry from the contract
-- BUILT_AGENT_DIR_NAMES from agentDir.ts
+- The harness-neutral agent definition with its Pi-specific `extras`
+- The context files on disk, read anew at every resolve
+- The names the session agent dir build reserves for itself
 
 Provides:
-- PI_BARE_HARNESS, validatePiDefinition, resolvePiDefinition, labelledContextBlock, ResolvedPiDefinition
+- A resolved definition with the context files appended to the system prompt
+- The labelled block of one context file, which the context breakdown also sizes
+- Refusals: `unsupported` for a built-in tool Pi lacks, `invalid_input` for everything else
 
 Invariants:
+- Settings keys that make Pi load resources (packages, extensions, skills, prompts, themes) are refused, so a session loads only its definition
 - Nothing here writes to the filesystem
-- Unknown extras keys pass
 
 Facts:
-- Refuses agentDirEntries / agentDirFiles at or under names agentDir.ts builds itself (e.g. mcp.json)
+- `web_fetch`, `web_search` and `browser` do not exist in Pi and are refused
+- When `extras` is given, its `extensions` list is required; leaving it out is `invalid_input`
+- MCP server names equal once `-` reads as `_` are refused, because Pi would drop the later server silently
+- A stdio MCP command or argument that is `~` or starts with `~/` is refused, because Pi expands it and has no escape
+- Unknown `extras` keys pass without an error
 
 ## Directory
 

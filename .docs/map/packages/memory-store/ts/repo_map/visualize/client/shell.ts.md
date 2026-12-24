@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/repo_map/visualize/client/shell.ts`
 
-The page's frame around the regions: the top bar's buttons, the left sidebar's collapse and the right page panel's…
+The explorer page's frame: top bar buttons, collapsible sidebar and the closable, resizable page panel.
+
+Consumes:
+- Element ids of the page template (page.ts) for the regions, buttons and splitter
+- The store's selection event, which reopens a closed page panel
+
+Provides:
+- Buttons for home, back, forward and theme
+- Layout preferences that survive a page reload
+
+Invariants:
+- It only sizes and hides regions, never builds their content, and handles no keys
+- During a splitter drag the pointer is captured and `#main` carries `dragging`, so the canvas sees neither the moves nor the release
+
+State:
+- localStorage keys `repo-map-sidebar-collapsed`, `repo-map-wiki-width` and `repo-map-wiki-closed`
+
+Facts:
+- The panel's width limits live in styles.css: while dragging, the width is read back from the layout and that value is stored
+- The page panel reopens on a selection but not on a repository change, so a closed panel stays closed across a page reload
+- Back and forward only step the browser history; the store follows by its own listeners
 
 ## Directory
 

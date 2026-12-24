@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/task/core-test-kit.ts`
 
-What the tests that run the factory's processes share: real git repos in a temp dir and one fake `pi` (never a model,…
+Shared test kit for the factory's process tests: temporary git repos, a scripted fake Pi agent and helpers.
+
+Tests that start real task and wave runners need agents without calling a model. This kit writes a fake `pi` executable that plays each agent role from environment variables, gives every test its own factory home and repositories, and stops every process it started afterwards. The wave and scenario test kits build on it.
+
+Consumes:
+- The test preload set in bunfig.toml: loading throws when the factory home or memory-store root lies outside the temp dir
+- The factory's public actions, called as a client would to start tasks and waves
+- harness-bridge's fake native Pi, for tests that run agents as engine threads
+
+Provides:
+- A per-file fixture: scratch dir, a fresh case dir and environment per test, runners and pi-slot hosts stopped after each
+- A log of what the fake agents received and did, readable by kind from the test
+- Ready-made repositories, tasks, waves, plan stores and session files
+- Ids unique per run and per test, so concurrent test runs never match each other's runners
+
+Invariants:
+- The fixture is set up once at the top of a test file; the helpers are called only inside its tests
+- Wave runners are stopped before task runners, else they would start tasks during the teardown
+
+State:
+- Module variables hold the running file's scratch dir, case dir and PATH
+- The fake agents' log lies in the case dir and is named by `FAKE_PI_LOG`
+
+Facts:
+- The fake `pi` is program text inside a template literal: backslashes, backticks and `${` in it must be escaped
+- The fake `pi` ends itself once the dir of its log is gone, so it cannot outlive its test
+- PATH drops every directory holding `agent-worktree`, so the real tool is never used
+- In host mode one warm fake `pi` serves all roles, so the rate-limit count is shared across assignments: use that knob for one role per host
+- An engine service started for a test outlives the starting process: the test must stop it itself
+- Removing a home first restores write permission, because dependency checkouts are read-only
 
 ## Directory
 

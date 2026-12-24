@@ -1,14 +1,18 @@
 # `src/frontend/features/pi/sortedByValue.ts`
 
-Stable sort of rows by one sortable value with nulls last, shared by the factory sidebar's tables.
+Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables.
+
+Consumes:
+- A function giving each row's sort value; null stands for unknown
 
 Provides:
-- sortedByValue
-- SortDirection type ('asc' | 'desc'), used by waveAnalytics.ts
+- A sorted copy: the given rows are not changed, equal rows keep their order
 
 Invariants:
-- Null values sort last in both directions
-- The sort is stable and returns a new array
+- Null values come last in both directions, so reversing the order never brings unknown values to the top
+
+Facts:
+- Strings are compared with `<`, by character code and not by locale
 
 ## Directory
 

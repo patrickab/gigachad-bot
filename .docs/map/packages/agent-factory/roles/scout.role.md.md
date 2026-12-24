@@ -1,6 +1,26 @@
 # `packages/agent-factory/roles/scout.role.md`
 
-?
+Prompt, tools and report format of the scout, the read-only agent that explores code to answer one question.
+
+Other agents and the supervisor send a scout when neither the repository's map nor the file headers answer something. The scout reports back in fixed sections and also writes down what it learned as map notes, so the next reader does not have to explore the same files again.
+
+Consumes:
+- Model and thinking level from the factory at each run
+- The caller's concern and questions, a report budget and the directories whose overview the scout may write
+- The shared read-only shell rules
+
+Provides:
+- The scout's fixed prompt and granted tools
+- The report's sections in a fixed order, with the result and answers readable on their own
+
+Invariants:
+- A scout changes nothing but the map
+- A scout writes the overview only of directories its caller listed; file notes it may write anywhere
+
+Facts:
+- Designs and proposals are kept out of the map: what the caller has to decide goes into the report
+- The answer schema holds the report as one text, so its sections are fixed by the prompt alone
+- The model named in the file is a placeholder the role file format requires, never the one used
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `packages/harness-bridge/src/pi/service/search.ts`
 
-Operation group of `search` (capability `search`): finds the sessions whose conversation holds a query, newest session…
+Finds the sessions whose conversation contains a text, newest first.
+
+Consumes:
+- The catalogue's list of session files, terminal sessions included
+- The conversation as the transcript shows it, so abandoned branches and internal records never match
+
+Provides:
+- At most one match per session: its first matching user or assistant text, with a snippet and the item's id
+
+Invariants:
+- The raw text check must fold case as the item match does and look for the query as JSON writes it, else it would drop matches
+
+Facts:
+- Nothing is indexed: every search reads the files again and parses only those whose raw text holds the query
+- A search for a text no session holds took about 2.5 s over 4135 files of 2.3 GB, by the file's own measurement
+- A session running a turn here skips the raw check, because its live conversation can be ahead of the file
+- A file that vanishes during the search is no match; any other read error fails the whole search
+- The query is literal, 2 to 200 characters, and at most 50 matches are returned
 
 ## Directory
 

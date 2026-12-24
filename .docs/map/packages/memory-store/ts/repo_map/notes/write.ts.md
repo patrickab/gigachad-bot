@@ -1,6 +1,28 @@
 # `packages/memory-store/ts/repo_map/notes/write.ts`
 
-The writing of file notes: `writeNote` and `confirmNotes` of the notes contract.
+Checks and stores new file notes, and confirms existing ones against a file's present content.
+
+A writer passes back the content hash it read, so a note about an older version of the file is refused. The hashes, version and time that later decide whether the note is stale are computed here and never taken from the writer.
+
+Consumes:
+- The working tree's current content and import hashes of the files
+- The author check shared with overview writes and the map's line cut
+
+Provides:
+- A stored note version, answered as the file's new current entry
+- Confirmations of several files, including notes that follow a moved file
+
+Invariants:
+- All checks run before the first append, so a refusal stores nothing for any path
+- Each success appends exactly one version per path to that file's own log
+- Summary and entry are one line within the line cut; every list item is one non-empty line
+
+Facts:
+- A confirm takes no content hash: it accepts the content as it is at that moment, also for a stale note
+- Confirming a moved file's note stores its text under the new path; the log of the old path is never written
+- A write whose text equals the text in force is stored as a confirmation
+- Notes are checked against the working tree, never against a commit
+- The answered entry is built from what was stored, so an import without content is missing from its import list
 
 ## Directory
 

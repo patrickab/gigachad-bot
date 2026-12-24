@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/conformance/commands.ts`
 
-Conformance suite: listing and running a session's harness commands; runs only when the subject's harness declares…
+Conformance tests for listing and running a harness's own slash commands in a session.
+
+Consumes:
+- Two command names from the subject: one that starts a turn with an assistant message, one that runs without
+
+Provides:
+- Proof that an unknown command rejects `not_found` and a turn-starting command during a running turn rejects `conflict`
+- Proof that a turnless command leaves the session idle
+
+Invariants:
+- A harness that declares `commands` must have `subject.commands` set, else the tests throw instead of skipping
+
+Facts:
+- A turnless command may answer null or a turn that completes: an engine cannot always tell beforehand
+- The allowed command sources are listed by hand here, so a new source in the contract fails the listing test until it is added
 
 ## Directory
 

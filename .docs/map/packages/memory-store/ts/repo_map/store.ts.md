@@ -1,21 +1,32 @@
 # `packages/memory-store/ts/repo_map/store.ts`
 
-Locates a repository's repo-map store under the memory-store root and gives the checked read of a store log.
+Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely.
 
-resolveStore names the store by the primary checkout's directory and leaves a checkout record in it; readStoreLog turns memory-store's corrupt error into store_malformed.
+The map's notes live outside the repository, in one directory per repository under the memory store's root. Every read and write asks this file for that directory first. On the way it leaves a small record of the checkout's path, from which the viewer lists the known repositories.
 
 Consumes:
-- memory-store core via ts/plugin-kit.ts (Log, createMemoryStore, defaultRoot, writeAtomic, ifMissing)
-- repo_map/git.ts
+- The memory store's root, its logs and its atomic file write
+- Git for the repository's name and primary checkout
 
 Provides:
-- resolveStore, listRepositories, prepareStoreForAppend, readStoreLog, ResolvedStore, KnownRepository
+- The same store for every worktree of a repository
+- The list of known repositories, each with whether its checkout still exists
+- Log reads that report a damaged line as `store_malformed`, naming file and line
 
 Invariants:
-- A read creates nothing but the checkout record and its directory
+- Resolving a store creates at most the checkout record and its directory
+- A failure to write the checkout record never changes the answer or fails the caller
+- Every writer prepares the store before its first append
+- A damaged log is reported, never repaired or rewritten by a read
+
+State:
+- `.repo-map-checkout.json` in each store directory holds the absolute path of the primary checkout; it is rewritten only when that path changes
 
 Facts:
-- user_memory/topics.ts separately translates the same corrupt MemoryStoreError into UserMemoryError corrupt
+- An unfinished last line of a log, from a write in progress or a crash, is skipped and not reported as damage
+- The leading dot of the record's name keeps it out of the memory store's own listings
+- A `.repo-map/` directory inside a checkout is never used as a store
+- A repository whose checkout was moved or deleted stays listed, marked as not available
 
 ## Directory
 

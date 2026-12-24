@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/SessionCard.tsx`
 
-A session as the Alt+A panel (`PiSessionPicker`) and the sidebar's inbox (`SessionInbox`) show it.
+Shows one agent session as a compact card: status dot, title, age, folder and worktree.
+
+The common look of a session in the Alt+A session panel and in the sidebar's inbox. In search results the details line is replaced by the text the search found.
+
+Consumes:
+- A session row with its live status, and the repositories that tell its folder and worktree
+- The current time from the caller, so all cards of a list age together
+
+Provides:
+- The card's content only: the caller wraps it in its own button and list row
+
+Facts:
+- The path is measured by writing it into the element, and shortened to its first and last folder only when it overflows; it is measured again on resize
 
 ## Directory
 

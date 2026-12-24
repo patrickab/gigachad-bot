@@ -1,6 +1,38 @@
 # `genai-host/src/tools/browserSessions.ts`
 
-The adapter to agent-browser (contract session-browser): one headless Chrome per agent thread, driven by the `browser`…
+Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up.
+
+Both the agent's browser tool and the user's live Browser panel work on the same browser of a thread. This adapter starts it on first use, tracks whether agent or user is in control, and closes browsers nobody uses, because a rendering headless Chrome costs whole CPU cores.
+
+Consumes:
+- The agent-browser command line, version 0.45.0 or newer, and its JSON answers
+- systemd-run where available, so browsers outlive a restart of genai-host
+- A render device under /dev/dri the user can open; without one Chrome draws on the CPU
+
+Provides:
+- Command execution on a thread's browser, starting it when none runs
+- The port of the browser's live picture stream
+- Control state with change notifications
+- Release of idle browsers: closed after 10 minutes unused and unwatched, logins kept
+
+Invariants:
+- This is the only code that knows agent-browser's command line, session names and stream port
+- An action command is refused while a person holds control
+- A browser with a viewer or a running agent action is not released as idle
+- Releasing keeps the Chrome profile; only closing for a deleted thread removes it
+
+State:
+- Control, viewer counts, viewports and last-use times in memory
+- Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>
+
+Facts:
+- Read the stream port anew for every connection: a restarted browser gets a new one
+- Session names are a hash of the thread id, so a restarted genai-host finds a running browser again
+- Development and production share agent-browser's session list: only a profile under this instance's own root marks a leftover browser as ours to close
+- A browser left by an earlier genai-host counts as used when first seen, so it lives another idle period
+- The idle window starts when the last viewer leaves, not at the last command
+- agent-browser's own idle timer is not enough: a browser ran on for hours with it
+- A failed version check is not remembered, so an upgraded agent-browser works without a restart
 
 ## Directory
 

@@ -1,6 +1,35 @@
 # `packages/harness-bridge/src/pi/transcriptItems.ts`
 
-The one mapping of a Pi conversation to turns and transcript items, shared by the stored path (a session file's active…
+Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming.
+
+Consumers see a session as turns with items such as messages, tool calls and results, while Pi knows only messages and entries. The service feeds this mapping either a session file's active branch or the messages Pi streams, and both must give identical items and ids. It also tells how each turn ended, what it used and how full the context is.
+
+Consumes:
+- Pi's entries and messages in branch order
+- The engine's marker, steer and turn-handled records, which place user messages into turns
+- Time as an input: each item takes the time the caller gives
+
+Provides:
+- Turns with their results, items, context token count and image bytes of a conversation
+- A preview of a message still streaming that changes nothing
+- The fixed results of a turn handled without a run and of one whose process is gone
+
+Invariants:
+- Pure: no process, socket or clock
+- Live and stored paths must feed the same messages in the same order, since item ids count a turn's messages
+- The record type names must equal those repeated in the Pi extension
+
+State:
+- The conversation fed so far, in memory
+
+Facts:
+- The live path must feed a turn marker or steer mark before the user message it places; the stored path reads all steer marks first
+- A user message without marker or steer mark starts a terminal turn and needs its entry id, which only the stored path has
+- A turn without an end has no result here; the service reads it as running or as failed when no process runs it
+- A tool result or steer after the last assistant message reopens the turn's end
+- For a custom message the caller passes the stored entry's time, since Pi stamps the entry anew when appending it
+- A compaction sets the context token count to 0 until the next counted assistant message
+- A successful nested call's result has empty output, because Pi's record does not keep it
 
 ## Directory
 
@@ -17,6 +46,7 @@ The one mapping of a Pi conversation to turns and transcript items, shared by th
 ## Imported by
 
 - [`packages/harness-bridge/src/pi/catalogue.ts`](catalogue.ts.md)
+- [`packages/harness-bridge/src/pi/service/btw.ts`](service/btw.ts.md)
 - [`packages/harness-bridge/src/pi/service/checkpoints.ts`](service/checkpoints.ts.md)
 - [`packages/harness-bridge/src/pi/service/fork.ts`](service/fork.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
@@ -33,10 +63,10 @@ The one mapping of a Pi conversation to turns and transcript items, shared by th
 | [`TURN_LEFT_WITHOUT_END`](#interface-TURN_LEFT_WITHOUT_END) | constant | ×3 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/transcriptItems.ts:89-93` |
 | [`readConversation`](#interface-readConversation) | function | ×3 | ×5 | The conversation of a session file's active branch, root first. | `packages/harness-bridge/src/pi/transcriptItems.ts:377-387` |
 | [`Conversation`](#interface-Conversation) | class | ×2 | ×4 | A session's conversation fed message by message: its turns, items, context tokens and images. | `packages/harness-bridge/src/pi/transcriptItems.ts:122-374` |
+| [`addUsage`](#interface-addUsage) | function | ×2 | ×4 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:467-474` |
 | [`INJECTED_CONTEXT_TYPE`](#interface-INJECTED_CONTEXT_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:79` |
 | [`TURN_HANDLED_TYPE`](#interface-TURN_HANDLED_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:80` |
 | [`TURN_HANDLED_WITHOUT_RUN`](#interface-TURN_HANDLED_WITHOUT_RUN) | constant | ×1 | ×1 | The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. | `packages/harness-bridge/src/pi/transcriptItems.ts:83-86` |
-| [`addUsage`](#interface-addUsage) | function | ×1 | ×3 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:467-474` |
 | [`contextTokensOf`](#interface-contextTokensOf) | function | ×1 | ×1 | The context size a message's usage stands for, as Pi computes it. | `packages/harness-bridge/src/pi/transcriptItems.ts:483-485` |
 | [`messageAt`](#interface-messageAt) | function | ×1 | ×2 | The `at` of a message's items: its own `timestamp` as ISO 8601. | `packages/harness-bridge/src/pi/transcriptItems.ts:390-392` |
 | [`transcriptPage`](#interface-transcriptPage) | function | ×1 | ×1 | One page of `items`; a `Cursor` is the decimal offset of the page's first item. | `packages/harness-bridge/src/pi/transcriptItems.ts:395-400` |
@@ -81,6 +111,16 @@ export class Conversation
 
 A session's conversation fed message by message: its turns, items, context tokens and images.
 
+<a id="interface-addUsage"></a>
+
+**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:467-474` · function · ×2 files · ×4 uses
+
+```ts
+export function addUsage(sum: TurnUsage, usage: PiUsage): void
+```
+
+Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it.
+
 <a id="interface-INJECTED_CONTEXT_TYPE"></a>
 
 **`INJECTED_CONTEXT_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:79` · constant · ×1 files · ×1 uses
@@ -106,16 +146,6 @@ export const TURN_HANDLED_WITHOUT_RUN: TurnResult
 ```
 
 The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used.
-
-<a id="interface-addUsage"></a>
-
-**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:467-474` · function · ×1 files · ×3 uses
-
-```ts
-export function addUsage(sum: TurnUsage, usage: PiUsage): void
-```
-
-Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it.
 
 <a id="interface-contextTokensOf"></a>
 

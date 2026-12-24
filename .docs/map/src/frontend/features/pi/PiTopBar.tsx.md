@@ -1,27 +1,37 @@
 # `src/frontend/features/pi/PiTopBar.tsx`
 
-The Pi tab's top bar pills and composer readouts for model, thinking, context, cost and cache share, plus the panel bar.
+Header controls of an agent thread: harness, model and thinking pickers, context use, cost and running agents
 
-Readouts are PiUsage (context use and active agents in the top bar) and ThreadComposerUsage (a thread's cost and cached share from useThreadUsage, before the composer's dictation button); PiPanelBar is the same controls in a side panel's header.
+A thread's settings and readouts appear in the tab's top bar, or in a compact bar when the thread sits in a side panel. This file holds both forms, the rules for which models a session may pick, and the repository label at the composer that opens the repository's docs.
 
 Consumes:
-- useThreadUsage from features/threads/threadUsage
-- ModelDropdown, ReasoningSelector, PillPopover
-- FactoryAgentRow, formatKnown from lib/domain/factory
-- ContextUsagePopover for the context breakdown
+- The session's or thread's header: model, thinking levels, context use and active factory agents
+- The user's model catalog and the app's model dropdown
+- The thread's usage for cost and cached share
+- The tab bar's slot elements, into which the tab's controls render as portals
 
 Provides:
-- PiTopBar, PiPanelBar, PiTopBarPlaceContext and its hooks
-- PiModelDropdown, PiThinkingSelector, useHarnessModelPicking
-- ThreadComposerUsage, PiUsage, formatSessionCost
-- PiUsageStats, PiPanelHeader, PiTopBarHeader, PiModelControls types
+- The tab's top bar controls and the side panel's bar
+- The translation between a session's models and the catalog's selectors
+- The model picking logic as a hook, so a bar switching between a chat and an agent keeps one open dropdown
+- The composer's cost readout and repository label
 
 Invariants:
-- ThreadComposerUsage shows the sub-cost in brackets only when subCost is a number; null or absent shows the thread's own cost alone
+- A model that a session reaches through the app's own gateway has the same catalog name as the direct one, and the session's own provider wins when both exist
+- Selecting a model the session does not offer does nothing
+- Nothing is shown for figures not yet reported
+
+State:
+- The models a user keeps per single-provider harness, in the per-user `harness_models` setting
 
 Facts:
-- formatSessionCost still accepts a null subCost (unknown mark), but no caller passes null
-- PiPanelHeader.sessionName is set only by tests; production never reads it
+- A comment says the kept models live in the browser; the code stores them in the per-user setting
+- A harness counts as single-provider when all its models name it as their provider; it then gets one tab and its own Manage models
+- With nothing kept yet, a single-provider harness offers all its models, so its list never opens empty
+- The model dropdown stays available without models while a harness choice exists, so a person can still switch away
+- Cost in brackets is that of subagents and factory agents: left out below half a cent, shown as the unknown mark when null, and absent in docked threads
+- Active agents open as a list only with an agent window host; otherwise only the count shows
+- The repository label is a button only when the repository has a docs folder
 
 ## Directory
 

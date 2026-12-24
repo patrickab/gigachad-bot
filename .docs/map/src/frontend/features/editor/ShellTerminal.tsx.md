@@ -1,6 +1,29 @@
 # `src/frontend/features/editor/ShellTerminal.tsx`
 
-Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or…
+Floating terminal windows, one per tab, running a login shell on the backend host.
+
+Lets a user with host access run commands beside a tab, in the folder the tab works in. The same window can show the background processes agents started in the tab's repository instead of a shell. Pressing `t` outside a text field opens it.
+
+Consumes:
+- The backend's terminal socket: binary frames are terminal data, text frames are JSON messages
+- The tab's working directory, read when the shell starts
+- The platform's terminal feature and the login's host access; without either nothing opens
+
+Provides:
+- Hiding the window keeps the shell running; closing the tab or `exit` ends it
+- A function that opens the active tab's terminal on its running or finished agent processes, from anywhere in the app through a window event
+
+Invariants:
+- A new run key, view or tab id starts a new shell and hangs up the old one
+
+State:
+- One shell entry per tab (run number, visibility, view) in the component; entries of closed tabs drop out on the next update
+
+Facts:
+- Esc is decided by the backend: at the prompt it hides the window, while a program runs the program gets it, and a quick second Esc always hides
+- Copying needs a text field fallback, because the browser clipboard API is missing on plain http
+- Programs such as tmux copy through an escape sequence that is decoded here into the browser clipboard
+- The window stays black in light mode, since terminal colours and prompts need a dark background, and the theme is read from it
 
 ## Directory
 

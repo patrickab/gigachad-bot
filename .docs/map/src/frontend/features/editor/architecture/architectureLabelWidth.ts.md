@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/architecture/architectureLabelWidth.ts`
 
-The narrowest card: resize floor and minimum drawn size; a card's labels raise it (`nodeMinWidth`).
+Measures how wide an architecture card must be to show its whole title and kind label.
+
+Consumes:
+- The page's handwriting font and the title and kind CSS classes, which the hidden measuring spans copy
+
+Provides:
+- The narrowest width for a title and kind, never below the general minimum
+- A promise that settles once fonts have loaded, after which callers must measure again
+
+Invariants:
+- The cached widths are dropped when fonts finish loading, since earlier ones were taken in the fallback font
+
+State:
+- Module-wide cache of widths per title and kind, and two hidden spans on the page body
+
+Facts:
+- The font is set on the spans explicitly because they live on the body, outside the surface that sets it
+- Without a document (on the server) it answers the general minimum
 
 ## Directory
 

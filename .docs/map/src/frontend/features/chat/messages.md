@@ -10,9 +10,9 @@
 
 | Name                                                               | Description |
 | ------------------------------------------------------------------ | --- |
-| [`ChatMessage.tsx`](messages/ChatMessage.tsx.md)                   | ? |
-| [`MessageAttachments.tsx`](messages/MessageAttachments.tsx.md)     | The attachments of a sent chat message: image tiles and file chips, each with a hover preview. |
-| [`SandboxOutputElement.tsx`](messages/SandboxOutputElement.tsx.md) | Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links. |
+| [`ChatMessage.tsx`](messages/ChatMessage.tsx.md)                   | Draws one chat message: a question with its attachments, or an answer with its foldable reasoning. |
+| [`MessageAttachments.tsx`](messages/MessageAttachments.tsx.md)     | Shows the attachments of a sent message as image tiles and file chips that open a preview. |
+| [`SandboxOutputElement.tsx`](messages/SandboxOutputElement.tsx.md) | Shows one result of code the chat's tools ran: an interactive figure, image, text or a download link. |
 
 ## Imports from
 

@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/pi/workspace-session.ts`
 
-A session working in a workspace (`pi/index.ts` runs its hooks beside the supervisor's): its worktree follows the…
+Keeps the worktree of a Pi session working in a factory workspace up to date with the branch it lands on
+
+A workspace is a long-lived worktree in which an agent works outside the factory's tasks, while other work keeps landing on the target branch. This module merges that branch in at safe moments and tells the agent when it must resolve a conflict or when files its work touches changed. While a turn runs it holds a lock, so nothing outside changes files under the agent's tools.
+
+Consumes:
+- The workspace whose root is the session's directory, if there is one
+- The workspace sync and turn lock, shared with syncs started from outside the session
+
+Provides:
+- The hooks the extension runs beside the supervisor's; without a workspace they do nothing
+
+Invariants:
+- The turn lock is held from the run's start until Pi settled
+- It syncs only at the end of a completed step, when no tool runs
+
+State:
+- In memory: the workspace and session whose turn lock is held
+
+Facts:
+- A conflict carries the run on so the agent resolves it; other news does so only when the step had tool results
+- An aborted step syncs nothing, so a session that comes to rest catches up through a detached runner, which settling does not wait for
+- A sync failure is only logged and leaves the turn as it is
+- The directory is resolved to its real path before the lookup of its workspace
 
 ## Directory
 

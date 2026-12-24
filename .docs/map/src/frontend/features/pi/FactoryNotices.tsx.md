@@ -1,6 +1,22 @@
 # `src/frontend/features/pi/FactoryNotices.tsx`
 
-The `factory-notice` custom message's renderer: a notice with a card shows as a factory event (./factoryView), others…
+Shows the agent factory's notices in a session's transcript, as a factory event card or as plain text.
+
+The factory sends a notice into the session that declared a task or wave when something happens to it. Without this renderer the user would see the text meant for the agent.
+
+Consumes:
+- The `factory-notice` custom message; its details can carry a card and a key
+
+Provides:
+- A transcript renderer for that message, registered as a side effect of importing the file
+
+Invariants:
+- The notice's key is passed on with the card, since it ties the notice to the decision that answers it
+- A notice with neither a card nor text goes to the next renderer
+
+Facts:
+- The text-only form serves old transcripts: first line as title without its `factory:` prefix, the rest on demand
+- The file exports nothing: dropping its import silently removes the rendering
 
 ## Directory
 

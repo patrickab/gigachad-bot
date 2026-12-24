@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/agents/metrics.ts`
 
-The factory's metrics, their one home (contract `metrics`): what a model call in a Pi session file is, one run per…
+Computes every cost, time and count the factory shows about its agents, tasks, waves and plans.
+
+All views take their sums from here so that the same figure never comes out differently in two places. It also defines what counts as a model call in a session file, which everything about cost rests on.
+
+Consumes:
+- Session entries in Pi's shape
+- Agent runs, task facts, gate runs and review records already collected by callers
+
+Provides:
+- The usage of a session, and cost per agent type, task and plan
+- The per-done-task averages over a window of plans
+- Where a wave's wall time went: coding, gates, review, merge, waiting
+- Quartiles of a set of values
+
+Invariants:
+- No other module adds up costs, times or counts
+- Unknown is null, never 0; runs of unknown usage are named separately
+- Costs are unrounded dollars and times are milliseconds
+- A model call is an assistant message with usage or a separate `usage` entry (cache warming); both count towards cost, only messages count as turns
+- It imports at run time only the base helpers, so modules loaded by detached runners may use it
+
+Facts:
+- Two sums exist on purpose: a displayed total skips unknown members, while a total behind an average turns null when any member is unknown
+- A plan-count window takes the first plans of the list, so callers must pass plans newest first
+- A wave's merge time is what remains of its reviewing and merging stages after its gates and reviews
+- Time a wave spends queued counts nowhere; cancelled tasks are left out of task totals
+- A review entry handed to a task's session is not that session's own model call
 
 ## Directory
 

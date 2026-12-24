@@ -1,18 +1,27 @@
 # `packages/agent-factory/src/pi/thread-supervisors.ts`
 
-Delivers factory notices to bound supervisor threads as one wake line each, from the tool server process.
+Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line
 
-One notifier per supervisor binding file; the wake callback it is given is the tool server's supervisor-kit wake, so the session id is the binding file's name (the id grants.bind received). It never touches an Engine itself.
+A supervisor in Pi watches for notices itself; one that runs as a thread of another engine has no extension to do so. The tool server process therefore runs a notifier for each bound thread supervisor and wakes the thread when there is news.
 
 Consumes:
-- supervisor binding files (tool-server.ts)
-- notifier.ts
+- The directory of supervisor binding files, one per bound session, owned by the tool server
+- From its caller: how to wake a session and where errors go
 
 Provides:
-- startThreadSupervisors({wake, onError})
+- One wake line of limited length per look, with the briefs of all notices claimed in it
 
 Invariants:
-- A wake line is one line of at most 500 chars; a failed wake is not retried
+- A notifier runs exactly while its session's binding file exists; a file rewritten in place keeps it
+- Starts and stops run one after another, so a removal during a start is applied by the next pass
+- Nothing reaches a session whose binding is gone, even when a look had already claimed its notices
+
+State:
+- In memory: one notifier per bound session
+
+Facts:
+- A failed wake is not retried, though its notices are already claimed: they are not delivered again
+- A look sends its notices synchronously, which is why collecting them until the next microtask yields one wake; an asynchronous send would split it
 
 ## Directory
 

@@ -1,6 +1,22 @@
 # `src/frontend/features/editor/architecture/useCardFit.ts`
 
-?
+Keeps an architecture card large enough for its text and sets the smallest size it can be resized to.
+
+Consumes:
+- The card's text drafts and rendered size, measured in the page
+
+Provides:
+- Growth of the card, saved as a size change, while the user types
+- The minimum width and height for resizing, and the autosized height of the bullet fields
+
+Invariants:
+- A card only grows by itself and never shrinks, so a size the user chose stays until the text needs more
+- While a resize is running, overflow of the text does not change the card, so the drag is not fought
+
+Facts:
+- Content height is added up from the rows, because the body stretches to fill the card and its own height says nothing
+- Measuring waits for the next frame, to avoid a forced layout on every keystroke
+- A word too long to wrap widens the card
 
 ## Directory
 

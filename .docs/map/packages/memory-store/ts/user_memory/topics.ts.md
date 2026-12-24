@@ -1,6 +1,28 @@
 # `packages/memory-store/ts/user_memory/topics.ts`
 
-Topics of the user_memory plugin: the entry's data types, its error, where topics live and the reads (contract…
+Defines what a user memory topic is, where it lies on disk and how it is read from its log.
+
+Topics form a tree; each is an append-only log whose replay gives the topic's description, pin and live facts. Reads for tools, prompt and pages come from here, and the editor builds on the same paths and replay.
+
+Consumes:
+- Logs at `<root>/user/<path>.jsonl`; a topic's children lie in the folder of the same name
+- The store library's path rules and log implementation
+
+Provides:
+- The topic tree and single topics, with the plugin's data types and error codes
+- The replayed state the editor checks against, including the number of the next fact id
+
+Invariants:
+- A topic exists only when its log holds a descriptor event; anything else under `user/` is ignored
+- No path segment may end in `.lock`: the topic's folder would collide with a sibling log's lock file
+- Reads take no lock
+
+Facts:
+- The tree walk enters a folder only below an existing topic, so topics under a missing parent are invisible
+- Symlinks are never followed by the tree walk
+- An event with any key other than descriptor and pinned is ignored when replaying, which is how move records stay harmless
+- One corrupt log makes the whole tree read fail with `corrupt`
+- Fact times and authors describe the last change, not the creation
 
 ## Directory
 

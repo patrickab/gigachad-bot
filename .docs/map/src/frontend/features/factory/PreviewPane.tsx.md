@@ -1,6 +1,21 @@
 # `src/frontend/features/factory/PreviewPane.tsx`
 
-A factory task's preview: started on demand, polled until ready and shown in a frame.
+Pane that starts, stops and shows a running preview of the app as a factory task changed it
+
+Lets the user try a task's result before it is merged. The backend serves the task's checkout on request; this pane waits for it and shows it in a frame.
+
+Consumes:
+- The backend's preview routes for a task: read, start, stop
+
+Invariants:
+- Polling runs only while the preview is starting; a ready preview is not checked again
+
+State:
+- The preview's last answer lives in the component; the running preview itself belongs to the backend and outlives the pane
+
+Facts:
+- A failed read during starting does not end the polling: it counts as a poll and the next one follows
+- A preview without a url is treated as failed
 
 ## Directory
 

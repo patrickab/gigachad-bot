@@ -1,6 +1,19 @@
 # `src/frontend/features/mobile/sessions/sessionEntries.ts`
 
-The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,…
+Merges agent sessions, chats and search hits into the one list the phone shows.
+
+Consumes:
+- Agent session rows and chat listings of the data layer
+- The thread search and the chat search of the backend
+
+Provides:
+- One row shape for both kinds of session, sorted newest first
+- A single search that asks both servers' searches at once
+
+Facts:
+- A found chat shows even when the chat list does not have it yet, a found thread only when it is among the listed rows
+- If either of the two searches fails, the whole search fails
+- A chat search asks for 100 hits, the backend's ceiling
 
 ## Directory
 

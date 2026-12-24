@@ -1,6 +1,16 @@
 # `src/frontend/features/latex/present/PresentButton.tsx`
 
-?
+Button that starts presenting a built PDF by opening the presenter window.
+
+Consumes:
+- The URL of the latest built PDF, null while there is none
+
+Provides:
+- A fresh sync channel per presentation, so two talks do not move each other's slides
+
+Facts:
+- The channel name avoids crypto.randomUUID because that exists only in secure contexts
+- A blocked popup shows only as a red button
 
 ## Directory
 

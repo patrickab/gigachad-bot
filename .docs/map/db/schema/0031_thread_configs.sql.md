@@ -1,6 +1,21 @@
 # `db/schema/0031_thread_configs.sql`
 
-Each agent thread's configuration record (contract thread-config): its role name and its deviations from the places'…
+Stores each agent thread's role and the settings in which it deviates from the defaults.
+
+The agent host works out a thread's model, tools and prompts before each turn from its role and its folder. Storing only the deviations lets a changed default reach existing threads.
+
+Consumes:
+- The owner row of 0022_agent_threads.sql
+
+Provides:
+- The role and deviations the agent host resolves before every turn
+
+Invariants:
+- An empty record follows the defaults in everything
+- Written only by the thread configs library
+
+Facts:
+- The deviations are stored word for word and not checked by the database; the known keys are harness, model, thinking and hidden tools
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/pi/agent-values.ts`
 
-The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine…
+Reads what the current factory agent is assigned to: its role, task, wave, plan and system prompt
+
+A factory Pi process stays warm and serves one agent after another, so an agent's identity cannot live in the process environment. It lives in an assignment file that the process's host rewrites, and every tool and hook reads it through this module at the moment it needs a value. A user's own Pi session has no such file and therefore no agent values.
+
+Consumes:
+- The JSON assignment file named by `FACTORY_PI_SLOT_ASSIGNMENT`; for a thread's tool call, the thread record, which has the same shape
+
+Provides:
+- The current value of an agent variable, never one inherited from the process environment
+- The environment for child processes: the process's own with every agent value replaced by the assignment's
+- Whether this process is a factory Pi and whether it runs a scout
+
+Invariants:
+- Values are read at each use, never cached: the host can switch the process to another agent between calls
+- An environment variable read as an agent value must be in the list of agent value names, else a child process inherits a stale one from the environment
+
+Facts:
+- A missing assignment file means no assignment, while an unreadable or malformed one throws
+- A process counts as a factory Pi when the assignment variable is present, even while no agent is assigned
 
 ## Directory
 

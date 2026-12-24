@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/conformance/contextEdits.ts`
 
-Conformance suite: `context_pruned` and `context_folded` items of a harness declaring `contextPrune` / `contextFold`,…
+Conformance tests for transcript entries recording that a harness folded or pruned its context.
+
+A fold replaces a range of turns by a summary; a prune drops tool outputs from the context. The suite checks that both appear as items of their own, the same live and stored, and never as tool calls.
+
+Consumes:
+- The subject's `foldContext` and `pruneContext` scenarios, required where the harness declares `contextFold` or `contextPrune`
+
+Provides:
+- Proof that a fold's range ends point at transcript items of the turns it names
+- Proof that a later fold over an earlier one lists it as a child with its title and ledger
+- Proof that a prune names the pruned calls and frees tokens, marked as estimated
+
+Invariants:
+- The last live version of a fold or prune item equals the stored one
+- A tool item seen live must also be stored as one of the turn's own: an engine may not show the fold or prune record as a tool call first and replace it later
+
+Facts:
+- Fold scenarios count turns from 1 and include the running turn, so the turn that makes the fold can be the end of its range
+- Two folds are requested in one turn by sending one message with several text parts
 
 ## Directory
 

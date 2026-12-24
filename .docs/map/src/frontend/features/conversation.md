@@ -11,12 +11,12 @@
 | Name                                                                   | Description |
 | ---------------------------------------------------------------------- | --- |
 | [`tools/`](conversation/tools.md)                                      | ? |
-| [`ConversationColumn.tsx`](conversation/ConversationColumn.tsx.md)     | The scrolling column of a conversation's turn cards, shared by the chat and Pi (windowing, follow-the-end, keyboard… |
-| [`ConversationTurnCard.tsx`](conversation/ConversationTurnCard.tsx.md) | The one card of a conversation's turn, open or collapsed: the column's turns and the turn rail's scaled-down preview… |
-| [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                 | A conversation turn's question card and answer region with the shared copy, edit, delete and branch actions. |
-| [`TurnRail.tsx`](conversation/TurnRail.tsx.md)                         | The turns of a conversation as ticks at the pane's right edge, in place of a scrollbar: hovering shows a turn's own… |
-| [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)             | ? |
-| [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)         | ? |
+| [`ConversationColumn.tsx`](conversation/ConversationColumn.tsx.md)     | The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads. |
+| [`ConversationTurnCard.tsx`](conversation/ConversationTurnCard.tsx.md) | The card of one conversation turn, open or collapsed to a header with a preview. |
+| [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                 | The question and answer parts of a conversation turn, with their edit, copy and branch actions. |
+| [`TurnRail.tsx`](conversation/TurnRail.tsx.md)                         | Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click. |
+| [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)             | The top bar button that switches a conversation between its set column width and the full pane width. |
+| [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)         | Highlights search hits in a conversation's rendered text and scrolls to the one being shown. |
 
 ## Imports from
 

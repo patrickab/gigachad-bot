@@ -1,6 +1,31 @@
 # `src/frontend/app/_components/useTabChat.ts`
 
-One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
+Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts.
+
+It is called whatever the tab shows, so a chat keeps running while the tab shows a canvas or a document. It joins the chat feature's separate parts and hands the result to the tab's content.
+
+Consumes:
+- The tab's history file, project and model settings from the tab context
+- Saved chats from the data layer
+- The user's last used model, as the start value for a new tab
+
+Provides:
+- The chat's state and every action its view needs
+- Shortcuts for save, reset and open file, only while the tab is active and shows its chat
+- An edited message whose send failed is put back into the composer, ahead of any draft
+
+Invariants:
+- A chat that is saved under a new name or moved keeps its messages: it reloads only when the tab's chat id changes
+- A new tab's model comes from the last used one, never from a name written in the code
+
+State:
+- The messages and the streaming flag, in a chat store created per tab
+
+Facts:
+- A failed history load is swallowed and leaves the chat in its loading state, so its empty messages are not taken for an empty chat
+- The reset shortcut clears the messages without asking
+- The shortcuts listen in the capture phase to win over focused editors, but leave keys typed in a terminal alone
+- A history that arrives after the tab moved to another chat is dropped
 
 ## Directory
 

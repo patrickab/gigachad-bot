@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/useThreadRoster.tsx`
 
-The Pi tab's subagent roster on a thread (contracts thread-tab-parts, pi-tab-threads): rows of `useThreadSubagents.ts`,…
+Shows the subagents an agent thread started and fetches the details of the one the user inspects.
+
+The roster lists a thread's child agents. Depending on how a child was started, its details come from the child's own thread or from a command sent to the subagent extension, whose reply arrives as an item of the parent thread.
+
+Consumes:
+- The thread's live transcript for the rows and for inspect replies
+- The thread command `/subagents-inspect-rpc` of the subagent extension
+- A child thread's items, for children the harness started
+
+Provides:
+- The roster, undefined while there is no subagent to show
+- Inspect answers that carry an error text instead of failing
+
+Invariants:
+- The thread must be held live while a background child is inspected: the reply comes only through its transcript, matched by request id
+
+Facts:
+- An inspect command without an answer gives up after 15 seconds
+- Foreground children cannot be inspected: they have neither an inspect target nor a thread of their own
 
 ## Directory
 

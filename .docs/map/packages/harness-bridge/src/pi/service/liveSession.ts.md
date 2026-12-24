@@ -1,6 +1,37 @@
 # `packages/harness-bridge/src/pi/service/liveSession.ts`
 
-A session whose Pi process the service runs: the process, the session's parsed conversation kept while it lives, and…
+Runs one session's Pi process: feeds it turns and turns its event stream into transcript events.
+
+While a session's Pi process lives, this object keeps the parsed conversation in step with it, streams growing answers to clients and decides when a turn is over. The other parts of the service reach Pi only through it. A closed or crashed process is never revived: the session's next process gets a new object.
+
+Consumes:
+- Pi's RPC event stream and its answers to commands, taken strictly one after another
+- The session file and stored setup at the start, and the stored tool gate, read at every start
+- The engine's own Pi extension, which writes turn markers, handled-turn records and rewind records
+
+Provides:
+- Turn start, end and item events whose items equal the ones later read from the file, ids included
+- Steps run between two Pi events, so a steer or a check never races the end of the turn
+- Aborting a turn, also one whose prompt Pi has not accepted yet
+- Detection of entries another writer appended to the file, after which the process must be restarted
+
+Invariants:
+- A turn ends only when Pi has settled and reports itself idle with nothing pending
+- Exit listeners run before the active turn is ended, so they can still see which turn it was
+- A step run in event order must not wait for a later event: it would block forever
+- The entry last taken must be kept up to date, since custom messages and compactions are looked up after it
+
+State:
+- The kept conversation, the active turn, the streaming message and how far the file was looked at, for the life of the process
+
+Facts:
+- Pi sends only deltas of a streaming message, so the message is rebuilt here from its start and each delta
+- Previews are limited to one per 250 ms unless a new item appears, because the event log stores every step of a growing item
+- A block shown in a preview and missing in the final message stays announced: no event removes an item
+- Pi restores model and thinking level only for a branch that holds a message, so for others they are passed at launch
+- A prompt Pi handles without a run never settles; a record is written for it and the turn is ended explicitly
+- After a rewind the conversation is read anew from the file, so nothing of an abandoned turn stays
+- A compaction arrives without its stored entry, which is therefore fetched from Pi
 
 ## Directory
 
@@ -22,6 +53,7 @@ A session whose Pi process the service runs: the process, the session's parsed c
 
 ## Imported by
 
+- [`packages/harness-bridge/src/pi/service/btw.ts`](btw.ts.md)
 - [`packages/harness-bridge/src/pi/service/commands.ts`](commands.ts.md)
 - [`packages/harness-bridge/src/pi/service/contextUsage.ts`](contextUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/dialogs.ts`](dialogs.ts.md)
@@ -37,7 +69,7 @@ A session whose Pi process the service runs: the process, the session's parsed c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×10 | ×35 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:139-537` |
+| [`LiveSession`](#interface-LiveSession) | class | ×11 | ×36 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:139-537` |
 | [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×12 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:94` |
 | [`piPromptCommand`](#interface-piPromptCommand) | function | ×1 | ×1 | Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field. | `packages/harness-bridge/src/pi/service/liveSession.ts:97-100` |
 | [`PREVIEW_INTERVAL_MS`](#interface-PREVIEW_INTERVAL_MS) | constant | ×0 | ×0 | The shortest time between two previews of a streaming message that only change items already announced. | `packages/harness-bridge/src/pi/service/liveSession.ts:121` |
@@ -46,7 +78,7 @@ A session whose Pi process the service runs: the process, the session's parsed c
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:139-537` · class · ×10 files · ×35 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:139-537` · class · ×11 files · ×36 uses
 
 ```ts
 export class LiveSession

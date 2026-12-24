@@ -1,6 +1,30 @@
 # `src/frontend/features/notebook/NotebookEditor.tsx`
 
-?
+The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar.
+
+It joins the parts a notebook needs: the file hook loads and saves the content, the kernel hook starts the Python (or other) process that runs cells, and the third-party notebook component renders and edits. It also hands the live notebook model to the text store, through which Neovim edits the same notebook.
+
+Consumes:
+- The notebook component and global store of `@datalayer/jupyter-react`, where this notebook is registered under the tab id
+- The backend's Jupyter proxy, through one service manager per editor
+
+Provides:
+- The live notebook model bound into the given text store, with callbacks to save and to run a cell by index
+- Ctrl/Cmd+S inside the editor saves through the app's file API
+
+Invariants:
+- `webpackGlobals` is imported before `@datalayer/jupyter-react`, else loading the library throws under Turbopack
+- The content passed to the library must not change after the first load: it reads it once per model, later disk changes arrive through the bound model
+- The open session is shut down before another kernel is started, because the backend replaces the kernel under it and the server then drops the session
+
+State:
+- The current model, session and file hook result live in refs, so library callbacks keep a stable identity
+
+Facts:
+- The service manager is disposed in a zero-delay timeout, so React's development remount does not kill a manager still in use
+- The library's own save command needs a Jupyter contents API the app does not expose, hence the captured shortcut
+- Restart falls back to starting a new kernel of the same spec when the kernel is dead or unknown to the server, which also happens after a backend restart
+- A chosen kernel is recorded as `kernelspec` metadata in the notebook and reaches the disk with the next save
 
 ## Directory
 

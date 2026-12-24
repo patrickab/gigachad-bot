@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/wave/wave-tasks.ts`
 
-A wave's tasks: when each may start (from the wave's fold and its tasks' states) and the checks of the task specs a…
+Decides which tasks of a wave may start, are stuck or are finished, and validates task specs added to a wave.
+
+Tasks of a wave can wait for each other; the rules for that order live here as pure functions, so the scheduler, the views and the wave declaration judge alike.
+
+Consumes:
+- The wave's folded state and its tasks' states, handed in by the caller
+
+Provides:
+- A pending task may start once every unfinished task it waits for has passed its review; those need not be merged yet
+- Validated specs with unique keys, no waiting cycle, conventional titles and a fresh task id each
+- A refusal of tasks that may change the same files in parallel without one waiting for the other
+
+Invariants:
+- Reads nothing from disk
+- A passed review counts only for the task's current round when rounds are given: an earlier one approved an outdated tree
+- A wave is ready for review only when every task is done or cancelled and at least one is done
+- A task's model must be a tier, never a concrete model: the wave's settings name those
+
+Facts:
+- Validating specs does not check file overlaps: the caller must run that check over the whole wave
+- The file overlap check assumes an acyclic graph and would not end on a cycle, so the graph check comes first
+- In a files list only a path ending in / covers what lies below it
+- The scheduling walks tolerate a cycle, which only a hand-edited log can hold
+- A started task without a known state counts as running; a key no task has counts as cancelled when judging what can never start
 
 ## Directory
 

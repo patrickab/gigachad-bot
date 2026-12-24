@@ -1,6 +1,12 @@
 # `src/desktop/mise.toml`
 
-Pinned build toolchain of the desktop app, installed per user by `mise install` (see .docs/desktop.md).
+Pins the Rust and Tauri CLI versions the desktop app is built with, installed by `mise install`.
+
+Consumes:
+- mise, the per-user tool version manager
+
+Provides:
+- A reproducible toolchain for building the desktop app
 
 ## Directory
 

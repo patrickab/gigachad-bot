@@ -1,6 +1,19 @@
 # `src/frontend/features/chat/useFilePicker.ts`
 
-The mounted-file picker of a chat: listing the roots, opening a file standalone in an empty chat, else staging it.
+Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one.
+
+File roots are host folders the backend makes available. In an empty chat a picked PDF or text file opens on its own over the chat and a notebook opens in a tab.
+
+Consumes:
+- Whether file roots are configured, and their file listing
+
+Provides:
+- Picker state, the file listing and the file opened standalone
+
+Facts:
+- Files are listed only when the picker opens, since listing walks every root; startup needs only whether roots exist
+- In a started chat the file joins the next message, never one already sent
+- A failed listing is swallowed: the previous files stay
 
 ## Directory
 

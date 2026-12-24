@@ -11,19 +11,26 @@
 // - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before
 //   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
 //   `send`, revoked when `createSession` rejects; a server is used only through its `ToolServer` type
+// - The turn's final message is the handoff; only when that is missing or invalid is the agent asked for it again
+//   (`awaitHandoff`), so a slip in the format does not lose the run's work
 // - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
 // Works with `role.ts` (types, `RoleRunError`) and the engine contract; never validates the output again.
 import {
   EngineError,
   type AgentDefinition,
+  type Awaitable,
   type Capability,
   type Engine,
+  type HandoffResult,
   type Harness,
   type HarnessId,
+  type JsonSchema,
   type SessionId,
   type SessionSummary,
   type TranscriptItem,
   type TurnId,
+  type TurnResult,
+  type TurnUsage,
   type UserContent,
 } from "../contract";
 import type { PlaceLayer } from "../places/layer";
@@ -60,7 +67,7 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
     ...(role.handoffSchema === null ? {} : { outputSchema: role.handoffSchema }),
   });
 
-  const handoff = settleHandoff<H>(engine, session.id, turn, role.hasHandoff);
+  const handoff = settleHandoff<H>(engine, session.id, turn, role, run.onHandoffUsage);
   handoff.catch(() => {});
   return { session, handoff };
 }
@@ -129,8 +136,40 @@ function firstTurnMessage(run: RoleRunInput): UserContent[] {
   return texts.map((text) => ({ type: "text", text }));
 }
 
-async function settleHandoff<H>(engine: Engine, session: SessionId, turn: TurnId, hasHandoff: boolean): Promise<H> {
+/**
+ * The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with
+ * the value `Engine.handoff` gives, `usage` null as a failed turn reports none; it stays failed when that gives none
+ * either. `onUsage` gets what asking cost.
+ */
+export async function awaitHandoff(
+  engine: Engine,
+  session: SessionId,
+  turn: TurnId,
+  schema: JsonSchema,
+  onUsage?: (usage: TurnUsage) => Awaitable<void>,
+): Promise<TurnResult> {
   const result = await engine.awaitTurn(turn);
+  if (result.status !== "failed" || result.reason === "error") return result;
+  let asked: HandoffResult;
+  try {
+    asked = await engine.handoff(session, { schema });
+  } catch (error) {
+    // A harness without the capability, a service that went away: the turn's own failure is the answer.
+    if (error instanceof EngineError) return result;
+    throw error;
+  }
+  if (asked.usage !== null) await onUsage?.(asked.usage);
+  return asked.status === "completed" ? { status: "completed", output: asked.output, usage: null } : result;
+}
+
+async function settleHandoff<H>(
+  engine: Engine,
+  session: SessionId,
+  turn: TurnId,
+  { hasHandoff, handoffSchema }: Role<H>,
+  onUsage: RoleRunInput["onHandoffUsage"],
+): Promise<H> {
+  const result = await (handoffSchema === null ? engine.awaitTurn(turn) : awaitHandoff(engine, session, turn, handoffSchema, onUsage));
   if (result.status === "interrupted") {
     throw new RoleRunError("interrupted", session, `Turn ${turn} was interrupted`);
   }

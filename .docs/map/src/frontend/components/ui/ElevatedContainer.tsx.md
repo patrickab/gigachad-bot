@@ -1,6 +1,20 @@
 # `src/frontend/components/ui/ElevatedContainer.tsx`
 
-?
+A surface that gets a brighter fill the deeper it is nested, giving cards and panels consistent depth.
+
+Provides:
+- Fill and shadow chosen from the nesting level, so callers never pick a surface colour by hand
+- A way to restart or shift the level for a subtree, e.g. one already drawn on a raised panel
+
+Invariants:
+- Level one must keep the same fill as the other surface panels (sidebar, composer)
+
+State:
+- The nesting level travels down through React context
+
+Facts:
+- Nesting deeper than the ladder stays at its brightest step
+- Portals keep the level of where they are rendered in React, not in the DOM
 
 ## Directory
 

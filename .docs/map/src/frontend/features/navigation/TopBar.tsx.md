@@ -1,6 +1,26 @@
 # `src/frontend/features/navigation/TopBar.tsx`
 
-The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
+The toolbar floating over the workspace, which shrinks its controls when they would cover the chat.
+
+Content scrolls underneath the bar, so a conversation's bar measures itself against the chat cards. It reports one of three fits: everything shown, names collapsed, or the content starting below the bar.
+
+Consumes:
+- Markup marks in the main area: `[data-turn-key] > .gc-turn` for chat cards, `data-extra-outer` and `data-extra-inner` for collapsible parts, `data-fit-ignore` for controls hidden until hover
+- The current fit through its context, fed back by the owner that receives the reported fit
+
+Provides:
+- The fit to its owner, only when it changes, and as `data-fit` on the header for styling
+- The two containers every control goes in: a solid pill for selectors and readouts, a bare one for icon toggles
+
+Invariants:
+- The fit is computed from the main area's edges and the collapsed widths, never from the current layout, or it would oscillate
+- It must sit inside a `<main>` element for the fit to be measured
+
+Facts:
+- The bar ignores pointer events so clicks between controls reach the content; each container turns them on again
+- A mutation observer covers controls and cards that arrive later without resizing anything; it measures once per frame, since streaming answers mutate the area constantly
+- A second measurement 400 ms after the last change catches cards that were still animating into place
+- The padding and gap constants mirror the `px-3` and `gap-3` classes and must change with them
 
 ## Directory
 

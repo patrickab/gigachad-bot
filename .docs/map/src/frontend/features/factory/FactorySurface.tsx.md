@@ -1,6 +1,22 @@
 # `src/frontend/features/factory/FactorySurface.tsx`
 
-A repo's factory tab: the board, or one task's view when the workspace item names a task.
+The factory tab of a repository: shows its task board, or one task's screen when the tab names a task
+Entry: The factory tab
+
+Connects the factory screens to the app's tabs. Moving between board and task, or opening an agent's session, replaces what the workspace shows instead of keeping its own navigation.
+
+Consumes:
+- A workspace item of kind `factory`, whose path names the repository and optionally a task
+
+Provides:
+- Opens an agent session as its thread, or as a read-only transcript
+
+Invariants:
+- The task screen is keyed by task id: its timeline and session readers are bound to one task per mount
+
+Facts:
+- A failed session lookup still opens the session tab, which retries and shows the error
+- Only the board has its own error boundary here; the task screen has none in this file
 
 ## Directory
 

@@ -1,6 +1,17 @@
 # `src/frontend/features/factory/useTaskDiff.ts`
 
-A task's changes. Consumes the backend's task diff, read from the task's branch (its changed files with line counts and…
+Loads the files a factory task has changed on its branch, ready for the diff view
+
+Consumes:
+- The backend's task diff: changed files with line counts and one unified diff against the task's base
+
+Provides:
+- Parsed diff files that stay on screen until newer ones arrive
+
+Facts:
+- A task without a factory state has no base to compare with: it gives an empty list without asking the backend
+- The caller decides when to read again by changing the revision; nothing is polled
+- A failed first read gives an empty list with an error, not a lasting loading state
 
 ## Directory
 

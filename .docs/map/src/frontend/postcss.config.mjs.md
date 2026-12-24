@@ -1,6 +1,9 @@
 # `src/frontend/postcss.config.mjs`
 
-?
+Turns on Tailwind CSS for the frontend's stylesheets, as the only PostCSS plugin.
+
+Provides:
+- Tailwind processing of the frontend's stylesheets
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/actions/actions-map.ts`
 
-The map namespace: `map.agentView`, what an agent of a role sees of a repository's map (`agentMapView`), part by part…
+Action that previews which parts of a repository's map an agent role gets, with token estimates
+
+The repository map is the set of notes describing a codebase that agents receive at launch. The preview shows what is always in the launch context and what is added on demand per directory.
+
+Consumes:
+- The launch context's own rendering of the map
+
+Provides:
+- The map parts of the orchestrator's or the coder's view, with sums for always and on demand
+
+Facts:
+- Only two views exist: the architect shares the orchestrator's; documenter, reviewer and scout share the coder's
+- Token counts are characters divided by four, not a tokenizer's
+- An unreadable map answers no parts and a note instead of failing
 
 ## Directory
 

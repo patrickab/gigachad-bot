@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/ArchitectureIcon.tsx`
 
-Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons.
+The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style.
+
+Provides:
+- An icon that takes a size class and the current text colour like a lucide icon, hidden from assistive technology
 
 ## Directory
 

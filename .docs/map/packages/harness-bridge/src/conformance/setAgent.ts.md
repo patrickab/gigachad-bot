@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/conformance/setAgent.ts`
 
-Conformance suite: replacing a session's agent definition (`setAgent`).
+Conformance tests for replacing the agent definition of an existing session.
+
+A session's prompt, tools, skills and context files can be swapped after creation. The suite checks when the new definition takes effect and that invalid ones are refused exactly as at creation.
+
+Consumes:
+- The marked definitions, their check and the refused parts of the definitions suite
+- The subject's optional `closeIdleProcess`, which ends an idle harness process as the engine would
+
+Provides:
+- Proof that a refusal has the same code, field, harness and capability as at session creation, and the old definition stays
+- Proof that forks and the context breakdown follow the new definition
+- Proof that a session's tool-call hook survives the replacement
+
+Facts:
+- A running harness process, also an idle one, keeps its old setup until it ends; without `closeIdleProcess` the check on a session that already ran is skipped
+- The new definition must fully replace the old: none of the old markers may remain
 
 ## Directory
 

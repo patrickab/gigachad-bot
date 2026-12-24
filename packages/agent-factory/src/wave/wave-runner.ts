@@ -24,7 +24,7 @@ import { unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
 import { pokeDependents } from "../task/target-moved.ts";
 import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
-import { build, findingLine, rule } from "./wave-build.ts";
+import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
 import { suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan, wavePlanDocument } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
@@ -116,6 +116,7 @@ async function step(id: string): Promise<Next> {
     return isLandingWaiting ? "wait" : "rest";
   }
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, (planned) => wavePlanDocument(planned, callFactoryTool), recordClosing);
+  if (fold.stage === "merging") await recordChangelog(fold, events, recordClosing);
   const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, closingMinorsTask)) : await merge(fold, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") {

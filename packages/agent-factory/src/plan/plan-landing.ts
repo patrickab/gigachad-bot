@@ -10,6 +10,7 @@
  * - The report and the card lie above plan: the caller hands them down (`LandingCaller`)
  * - A target that moved since the sync is merged in, never rebased onto (`keepCommits`): other repositories pin the
  *   central branch's commits
+ * - The landing records one changelog entry per merged wave it covers first (`MergeInput.changelog`)
  * - The landing commit gets the module map rendered into it (`MergeInput.renderFailed`), so the central branch's tip
  *   is the target's; a failed render lands without it and is told in the landing note
  * - The central branch's proof and the central worktree's merge gates see the plan store's cross-repository
@@ -32,7 +33,7 @@ import { mergeTask, moveBranch, type FailedGateRun, type MergeResult } from "../
 import { passed } from "../task/state.ts";
 import { pokeDependents } from "../task/target-moved.ts";
 import { baseProof, failingProof, proofView, redProof } from "../wave/gates-prove.ts";
-import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
+import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
 import { commitSubjects } from "../wave/wave-fixes.ts";
 import { declareWave } from "../wave/wave-declare.ts";
@@ -193,7 +194,10 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   const renderFailed = (reason: string) => {
     renderError = reason;
   };
-  const { result } = await mergeTask({ recordAs, exec: runCommand, cleanup: runCommand, root: plan.worktree, round: 0, task, config, intent: () => undefined, asIs: true, keepCommits: true, gated: tip, renderFailed });
+  const merged = newlyCoveredWaves(plan, waves).filter((wave) => wave.fold.stage === "merged");
+  const mergedAt = (wave: WaveFile): string => wave.fold.merge?.at ?? "";
+  const changelog = merged.toSorted((left, right) => mergedAt(left).localeCompare(mergedAt(right))).map((wave) => ({ ...waveLanding(wave), commit: wave.fold.merge?.to }));
+  const { result } = await mergeTask({ changelog, recordAs, exec: runCommand, cleanup: runCommand, root: plan.worktree, round: 0, task, config, intent: () => undefined, asIs: true, keepCommits: true, gated: tip, renderFailed });
   if (result.kind === "failed" && result.checkoutCollides !== undefined) return waitOnCheckout(plan, waves, tip, result.checkoutCollides);
   if (result.kind === "conflict" && slot !== null) return declareFixWave(plan, slot, await targetConflictFix(plan, tip, await tipOf(plan, target), result.files), caller);
   if (result.kind === "gate_failed" && slot !== null) return declareFixWave(plan, slot, gateFailureFix(plan, tip, await gateFailure(plan, slot, result.run.failing)), caller);

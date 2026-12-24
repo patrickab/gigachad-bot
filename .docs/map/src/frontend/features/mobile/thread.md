@@ -10,11 +10,11 @@
 
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
-| [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | One agent thread at phone width (contract mobile-ui): live transcript, open dialog and secret requests, held follow-ups… |
-| [`ThreadModelPicker.tsx`](thread/ThreadModelPicker.tsx.md)   | The phone's model picker of an agent thread: a native select over the harness catalog's models, grouped by harness. |
-| [`ThreadRequests.tsx`](thread/ThreadRequests.tsx.md)         | What an agent thread waits on the user for, answerable at phone width: its open extension dialog (select, confirm,… |
-| [`TranscriptList.tsx`](thread/TranscriptList.tsx.md)         | The phone's scrolling transcript of one agent thread, smooth on thousands of items without a virtualization library. |
-| [`transcriptParts.tsx`](thread/transcriptParts.tsx.md)       | The phone's transcript building blocks (contract mobile-ui): messages as markdown, folded reasoning, one-line tool… |
+| [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, questions it asks, message field and model choice. |
+| [`ThreadModelPicker.tsx`](thread/ThreadModelPicker.tsx.md)   | Lets the phone user choose the model an agent thread runs on, grouped by harness. |
+| [`ThreadRequests.tsx`](thread/ThreadRequests.tsx.md)         | Cards on the phone for what an agent is waiting on: its questions to the user and its requests for secrets. |
+| [`TranscriptList.tsx`](thread/TranscriptList.tsx.md)         | The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items. |
+| [`transcriptParts.tsx`](thread/transcriptParts.tsx.md)       | How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context. |
 
 ## Imports from
 

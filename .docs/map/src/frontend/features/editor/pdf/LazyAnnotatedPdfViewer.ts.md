@@ -1,6 +1,14 @@
 # `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts`
 
-?
+Loads the annotatable PDF viewer on demand, in the browser only
+
+Keeps the PDF rendering libraries out of the bundle of every page that can show a PDF.
+
+Provides:
+- The annotatable PDF viewer as a separately loaded component without server rendering
+
+Invariants:
+- It must stay a module of its own: a static import of the viewer pulls react-pdf and pdf.js into every importer's bundle
 
 ## Directory
 

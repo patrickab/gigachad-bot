@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/base/session-move.ts`
 
-A pi session works in its own folder: a symlink beside its session file, pointed at the pi-slot it runs in. Pi keeps…
+Lets a Pi agent session resume in another work folder without losing its prompt cache.
+
+Agents run in pi-slot folders and may come back in a different one. Each session therefore works in a symlink beside its session file that points to the current slot: Pi keeps the unresolved path in its prompt, so the prompt and the provider's cache survive the move.
+
+Consumes:
+- Pi's session file, whose first line is a header naming the working folder
+
+Provides:
+- The stable folder path of a session and the slot it last ran in
+- Rewriting of slot paths that are left in an older session file
+
+Invariants:
+- A path is replaced only where it stands as a whole prefix, so `slot-1` never matches inside `slot-10`
+- Both the symlink and the session file are replaced atomically
+
+State:
+- `<session dir>/<session id>.cwd`, a symlink to the current slot
+
+Facts:
+- The path pattern also accepts a match right after a JSON escape such as `\n`, because paths appear inside escaped strings
+- The session file is left untouched when no stale path is in it
 
 ## Directory
 

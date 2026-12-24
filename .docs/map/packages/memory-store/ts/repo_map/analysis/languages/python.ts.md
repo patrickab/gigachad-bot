@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/analysis/languages/python.ts`
 
-The unit python (.py).
+Teaches source analysis to read Python: its definitions, imports, docstrings and module lookup.
+
+Consumes:
+- The Python tree-sitter grammar's node names, which the queries are written against
+
+Provides:
+- Candidate files for a Python import, without reading any project configuration
+
+Invariants:
+- VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
+
+Facts:
+- Every direct top-level binding is offered to other files, private ones marked as not exported, since Python can import any of them
+- Definitions inside a top-level `if` or `try` are not seen; imports are found at any depth
+- Absolute imports try the repository root first, then each directory down to the file's own, then the `src` directory beside each, nearest first
+- The `src` step is what lets tests import `src/lib/x.py` as `lib.x`
+- A from-import both uses its names and hands them on, so the importing module counts as a re-exporter
+- `__all__` counts only as a literal list or tuple of strings
 
 ## Directory
 

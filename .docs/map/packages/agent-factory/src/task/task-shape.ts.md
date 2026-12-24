@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/task/task-shape.ts`
 
-The body of a wave's task: one text, or the fields `change`, `contracts`, `tests`. No I/O.
+Defines, validates and renders what a task asks for: one text, or change, contracts and tests.
+
+Architects, orchestrators and supervisors all write tasks, and coders, reviewers and views all read them. This file is the one definition of a task's body, so every writer is checked the same way and every reader sees the same text.
+
+Consumes:
+- Raw task objects from actions and tools
+
+Provides:
+- A normalised task body or an `invalid` error that names the offending field
+- The markdown text that coder, reviewer and views read
+- The schema properties with the instructions agents see when they write a task
+- The test files a task names, used to check that the change contains them
+
+Invariants:
+- A task has either `request` or `change`, never both; `tests` is required with `change`, an empty list meaning no test
+- `contracts` and `tests` are refused in a task with `request`
+- A test of kind `ui` is never returned as a test file: its `file` is the view's source, checked by the reviewer in the preview
+
+Facts:
+- The schema alone does not enforce the rules across fields; a writer that skips `checkTaskBody` can store an invalid task
+- An `acceptance` test's file is removed before the merge, a `lasting` one stays in the repository
 
 ## Directory
 

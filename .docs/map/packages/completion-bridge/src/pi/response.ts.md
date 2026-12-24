@@ -1,6 +1,24 @@
 # `packages/completion-bridge/src/pi/response.ts`
 
-pi-ai results -> completions and completion chunks.
+Translates the answers of Pi's model library into OpenAI-style completions and stream chunks.
+
+It is the outbound half of the Pi adapter's mapping, for whole answers and for streams, with reasoning text, signed thinking blocks, tool calls and token usage.
+
+Consumes:
+- A finished pi-ai message or a pi-ai event stream
+
+Provides:
+- A completion, or a chunk stream that never throws: a failure is its last value
+- A final usage chunk with empty choices, only when asked for
+
+Invariants:
+- Each signed thinking block is sent once: at its end, or with the final message for providers that settle the signature only there
+- Tool calls are numbered by their own order, not by their position among the content blocks
+
+Facts:
+- A chunk that holds only thinking blocks carries an empty `reasoning_content`, because LiteLLM drops it as empty otherwise
+- Unsigned thinking appears as reasoning text only, without a block
+- Prompt tokens include cache reads and cache writes
 
 ## Directory
 

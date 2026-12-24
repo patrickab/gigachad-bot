@@ -1,6 +1,17 @@
 # `src/frontend/features/chat/ContextUsage.tsx`
 
-The chat's context readout in the top bar: the last turn's tokens against the selected model's context window.
+Shows in the top bar how much of the model's context window the chat's last turn used.
+
+Consumes:
+- The chat's usage and the model catalogue's context window for the selected model
+
+Provides:
+- The chat's context readout
+- Shared formatting and warning tone for token counts
+
+Facts:
+- The tone follows absolute tokens, not the share: long contexts get slow, costly and forgetful whatever the window
+- Only the token count shows when the model's window is unknown, and nothing before the first turn
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/task/commit-writer.ts`
 
-The committer child: a read-only agent that writes the conventional commit message of a change no factory coder made (a…
+Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
+
+When an outside agent's workspace (a long-lived worktree the factory did not build in) lands, there is no coder to ask for a commit message. This starts one fresh committer agent on the diff and returns its message, or nothing, in which case the caller falls back to a plain title.
+
+Consumes:
+- A pi-slot (a leased agent folder) the caller holds, already at a detached checkout of the change
+- The repository's resolved model settings: the committer runs on the scout role's tier, it has no setting of its own
+- The role-child runner for the agent record, the rerun after a rate limit and the thread revoke
+
+Provides:
+- One committer run per call: a validated commit message or null, plus the launch and usage for cost accounting
+
+Invariants:
+- A message is returned only from a run that settled, was not cancelled, edited no file and did not end on a rate limit
+
+Facts:
+- The diff in the prompt is cut at 100,000 characters, so the message for a larger change rests on part of it
+- The answer comes from the thread's handoff when there is one, else from the last non-empty assistant text
+- A null message is a normal outcome, not an error: usage is still reported when a run took place
 
 ## Directory
 
@@ -23,15 +41,27 @@ The committer child: a read-only agent that writes the conventional commit messa
 
 ## Imported by
 
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`lastAssistantText`](#interface-lastAssistantText) | function | ×1 | ×1 | The last text an assistant message of a run holds, "" for none. | `packages/agent-factory/src/task/commit-writer.ts:82-85` |
 | [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:50-73` |
 | [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:28-40` |
 | [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:42-47` |
+
+<a id="interface-lastAssistantText"></a>
+
+**`lastAssistantText`** · `packages/agent-factory/src/task/commit-writer.ts:82-85` · function · ×1 files · ×1 uses
+
+```ts
+export function lastAssistantText(events: readonly PiEvent[]): string
+```
+
+The last text an assistant message of a run holds, "" for none.
 
 <a id="interface-writeCommitMessage"></a>
 

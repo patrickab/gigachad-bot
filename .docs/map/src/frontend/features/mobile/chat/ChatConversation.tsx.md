@@ -1,6 +1,21 @@
 # `src/frontend/features/mobile/chat/ChatConversation.tsx`
 
-One saved chat at phone width: its messages with the thread view's transcript parts, and the composer with the model…
+A saved chat on the phone: its messages, the message field and the choice of model.
+
+Consumes:
+- The chat session state, which loads, sends and saves
+- The phone thread view's message and tool-call pieces, so chats and agent threads look alike
+- The user setting that remembers the last used model
+
+Provides:
+- Follows new text while the reader is at the bottom and leaves the view alone when scrolled up
+
+State:
+- A model picked here, in component state; it becomes the remembered last model only on send
+
+Facts:
+- While a reply streams only Stop is available: chats cannot be steered or take follow-ups
+- Attachments of earlier messages show as name labels only
 
 ## Directory
 

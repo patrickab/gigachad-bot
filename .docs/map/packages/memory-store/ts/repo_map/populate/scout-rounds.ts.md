@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/repo_map/populate/scout-rounds.ts`
 
-The scout engine: starts scouts through the factory command, reads each answer into a ScoutRun, checks every job…
+Starts scouts (read-only agents) through the factory, checks their work and retries once what they missed.
+
+Both halves of a populate run, notes and overviews, share this engine. Each supplies how to prepare a scout's material and how to check the result; the engine handles calls, concurrency, failures and the retry.
+
+Consumes:
+- The factory command's scouts.start call: parameters as JSON on stdin, one JSON answer on stdout
+- A pass that prepares the material and tells which paths are still missing
+
+Provides:
+- Per job the written and missed paths and one or two scout runs, in job order
+
+Invariants:
+- At most four factory calls are open at once: the factory's 15-minute wait counts from the call, so a call queued there could time out before its scout ran
+- A failed scout never stops the others, and its job is still checked, since it may have written part of its work
+- Retries start only after every first run was checked, and ask only for the missed paths
+- All material of a round is prepared before its first scout starts, so a preparation error costs no scout
+
+Facts:
+- A missed path decides on the retry, not a failure: a failed scout that wrote everything is not retried, a successful one that skipped a path is
+- The list of directories a scout may write is sent only when the pass gives one
+- An error in the check itself is not caught and ends the pass
 
 ## Directory
 

@@ -10,13 +10,17 @@
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`app-claims.ts`](pool/app-claims.ts.md)                   | The apps agents claim (contract app-slots): the factory's side of the pool that `factory.yaml`'s `app_slots` command… |
-| [`pi-slot-host-runner.ts`](pool/pi-slot-host-runner.ts.md) | The host of a pi-slot: `bun pi-slot-host-runner.ts &lt;slot dir> &lt;host lock>`, started by `startAgent` with `startRunner`. |
-| [`pi-slot-host.ts`](pool/pi-slot-host.ts.md)               | The caller side of a pi-slot's host: `startAgent` runs one agent in the slot's warm pi (`pi-slot-host-runner.ts`). |
-| [`pi-slots-folder.ts`](pool/pi-slots-folder.ts.md)         | The folder side of the pi-slot pool (`pi-slots.ts` calls it while it holds the slot's lease). |
-| [`pi-slots.ts`](pool/pi-slots.ts.md)                       | The registry side of the pi-slot pool: which pi-slot folders exist, who holds each, the machine-wide cap and the queue. |
-| [`pool.ts`](pool/pool.ts.md)                               | The one slot queue (contract slot-pool): pi-slots and the test and gates queues are built on it. |
-| [`test-slots.ts`](pool/test-slots.ts.md)                   | Queues shared machine-wide by every repository this factory serves, so runs share the machine instead of each taking… |
+| [`app-claims.ts`](pool/app-claims.ts.md)                   | Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool. |
+| [`pi-slot-host-runner.ts`](pool/pi-slot-host-runner.ts.md) | Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it. |
+| [`pi-slot-host.ts`](pool/pi-slot-host.ts.md)               | Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles. |
+| [`pi-slots-folder.ts`](pool/pi-slots-folder.ts.md)         | Creates, resets and removes the reusable git worktrees agents work in, with their installed dependencies. |
+| [`pi-slots.ts`](pool/pi-slots.ts.md)                       | Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict. |
+| [`pool.ts`](pool/pool.ts.md)                               | The shared queue with numbered slots by which separate factory processes take turns on limited resources. |
+| [`test-slots.ts`](pool/test-slots.ts.md)                   | Limits how many test and gate runs execute at once on the machine, across every repository the factory serves. |
+
+## Entry points
+
+- [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](pool/pi-slot-host-runner.ts.md) — Host process of one pi-slot: `bun pi-slot-host-runner.ts <slot dir> <host lock>`
 
 ## Imports from
 
@@ -39,7 +43,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEvent`](pool/pi-slot-host.ts.md#interface-PiEvent) | type | ×9 | ×22 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:38` |
+| [`PiEvent`](pool/pi-slot-host.ts.md#interface-PiEvent) | type | ×9 | ×23 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:38` |
 | [`lookPiSlots`](pool/pi-slots.ts.md#interface-lookPiSlots) | function | ×9 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:299-310` |
 | [`PiSlot`](pool/pi-slots.ts.md#interface-PiSlot) | interface | ×6 | ×8 |  | `packages/agent-factory/src/pool/pi-slots.ts:33-38` |
 | [`SlotDependencies`](pool/pi-slots-folder.ts.md#interface-SlotDependencies) | type | ×3 | ×7 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:28` |
@@ -74,7 +78,7 @@
 | [`visitedApp`](pool/app-claims.ts.md#interface-visitedApp) | function | ×1 | ×1 | The app `folder` has for its browser, null without one. Refused once the pool took it back. | `packages/agent-factory/src/pool/app-claims.ts:100-108` |
 | [`withSlot`](pool/test-slots.ts.md#interface-withSlot) | function | ×1 | ×1 | Runs `run` holding a slot, with the pool's `env` for its command; a wait that `stop()` ends answers as a killed command. | `packages/agent-factory/src/pool/test-slots.ts:73-82` |
 
-**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:38` · type · ×9 files · ×22 uses
+**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:38` · type · ×9 files · ×23 uses
 
 ```ts
 export type PiEvent

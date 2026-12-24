@@ -1,6 +1,26 @@
 # `src/frontend/features/notebook/NotebookDocument.tsx`
 
-The notebook editor's mount point for the notebook workbench and the file panel, keyed so a rename keeps the editor.
+Mount point of the notebook editor in a tab: loads it on demand and keeps it alive when the file is renamed.
+
+The notebook workbench and the file panel show a Jupyter notebook through this component. It decides when an open editor survives a path change (a rename) and when it is replaced (another file opened in the same tab). Where the platform does not host Jupyter it shows a notice instead.
+
+Consumes:
+- File move events from the client data layer: they are the only evidence that a new path is a rename
+- The platform's `jupyter` feature flag
+
+Provides:
+- An editor path with a generation counter, which hosts compute once and pass in as `editor`
+- The boundary behind which the heavy notebook libraries are loaded, client-side only
+
+Invariants:
+- The React key is tab id plus generation, never the path: a path in the key would remount the editor on rename
+- A path change counts as a rename only when a recorded move goes from the shown path to exactly the new one
+
+State:
+- The shown path, its generation and the last 20 file moves, in React state of the hook
+
+Facts:
+- The notebook libraries touch `document` while loading, so a static import of the editor breaks server rendering
 
 ## Directory
 

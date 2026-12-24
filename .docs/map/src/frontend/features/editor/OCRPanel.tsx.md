@@ -1,6 +1,26 @@
 # `src/frontend/features/editor/OCRPanel.tsx`
 
-?
+Full-pane panel that turns an image into LaTeX: streamed text to edit, rendered preview and an AI edit chat.
+
+Opens with an image, streams its LaTeX with a model and hands the text over when the user confirms. The user can correct the text by hand, with inline AI edits or with the chat sidebar, or start again with another pasted image.
+
+Consumes:
+- The OCR stream of the backend, through the stream hook
+- The device's stored sidebar width
+
+Provides:
+- Calls completion once at most with the final text, also on key repeat or click plus shortcut
+
+Invariants:
+- The caller must unmount the panel on completion: a running stream stops only then
+
+State:
+- The image is seeded from the prop once; a later prop change does not replace it
+
+Facts:
+- Clearing the image (Alt+R) aborts its stream, and only then does pasting an image start a new run
+- Edits made while the text still streams are overwritten by the next token
+- The confirm shortcut also works with no text yet, while the confirm button is disabled then
 
 ## Directory
 

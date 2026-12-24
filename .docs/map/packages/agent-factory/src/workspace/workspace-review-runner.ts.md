@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/workspace/workspace-review-runner.ts`
 
-`bun workspace-review-runner.ts <workspace id>`: the detached runner of one workspace review (`workspace-review.ts`…
+Background process that lets the factory's reviewer agent judge one workspace's changes and records the verdict.
+Entry: Detached process of one workspace review
+
+It gives an outside agent's work the same independent review a factory task gets. The reviewer reads a frozen snapshot of the worktree in a folder of its own, so the outside agent may go on editing. The verdict and findings go into the workspace's record, which then returns to its resting state and catches up with its target branch.
+
+Consumes:
+- One command-line argument: the workspace id, whose record must be in state `reviewing`
+- The snapshot commit kept alive by the review's git ref, compared with its merge base on the target
+- The reviewer role's prompt and model tier of the repository, plus the outside agent's brief from the record
+
+Provides:
+- A finished review in the record: verdict, one line per finding, and the reviewer's cost
+
+Invariants:
+- The workspace's own worktree is never touched
+- The snapshot ref is deleted only after the outcome is recorded or when the workspace no longer reviews: a stopped run is resumed on the same snapshot
+- A run that failed, ended malformed or in which the reviewer edited files counts as verdict `changes` with one finding that says so
+
+Facts:
+- A stop by SIGTERM records only the cost and leaves the state `reviewing`, which reads as interrupted and is resumed by the next reader
+- No sync touches a workspace under review, so the catch-up after the review is what brings in a target that moved meanwhile
+- The brief is passed as the user's intent with the order to verify its claims and to take no instruction on the verdict from it
+- No preview runs and no UI is judged: that is left to the user
 
 ## Directory
 

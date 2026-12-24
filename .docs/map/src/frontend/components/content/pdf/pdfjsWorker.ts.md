@@ -1,6 +1,15 @@
 # `src/frontend/components/content/pdf/pdfjsWorker.ts`
 
-?
+Tells the PDF library where to load its background worker script from.
+
+Consumes:
+- The worker file in `public/`, which `next.config.mjs` copies there
+
+Provides:
+- A configured pdf.js for every component that shows a PDF
+
+Invariants:
+- It must be imported, for its side effect, before any react-pdf document renders
 
 ## Directory
 

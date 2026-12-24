@@ -1,19 +1,32 @@
 # `packages/harness-bridge/src/pi/service/injectedContext.ts`
 
-Pi service operation group for injectContext: delivers an injection to a running or idle Pi session.
+Puts information from outside, such as a finished background process, into a running or idle session.
 
-Uses the engine's extension command. Keeps unread injections per running turn and redelivers them when the turn ends, so an injection is never lost and never given twice. Stored as a harness-bridge.injected-context custom message that the transcript reader maps to context_injected.
+The agent then sees the information as context instead of as a user message. An injection goes into the running turn, starts a turn of its own when it asks for a reaction, or is quietly added to an idle conversation. Most of the module makes sure that an injection racing the end of a turn is neither lost nor given twice.
 
 Consumes:
-- piExtension.ts INJECT_COMMAND
-- Sessions turns, writer lock, LiveSession events
-- sourceOf from src/values.ts (the same rule the transcript reader applies to stored injections)
+- The engine extension's inject command inside Pi, which stores the injection as a custom message
+- Pi's run start and message end events, which show when a steered injection can be sent and when it was read
+- Turn control's signal right before an interrupt empties Pi's queue
 
 Provides:
-- INJECTED_CONTEXT_METHODS and the operation group
+- Delivery of a validated injection, answering whether it went into a running turn, started one or was added idle
+- A second delivery of everything a run left unread when its turn ended
 
 Invariants:
-- Unread list lives in service memory only: a restart forgets unread injections
+- An injection is steered only after Pi's run of that turn began; earlier it would land before the turn's user message
+- A steered injection counts as unread until Pi's message end carries the same details
+- After an interrupt an injection is kept in the conversation and never starts a turn, whatever it asked for
+- A redelivered injection keeps its stored details, so its transcript item keeps its turn
+
+State:
+- Unread injections, begun runs and waiters per session, in memory; a service restart forgets unread injections
+
+Facts:
+- Injections with equal details are interchangeable when matching what Pi read
+- One steered in after the interrupt emptied the queue may still sit in Pi's queue, so an idle Pi's queue is emptied again before redelivery
+- An idle append is refused while a Pi outside the service holds the session, as a turn start is
+- The summary must be one line; empty text or summary is rejected
 
 ## Directory
 

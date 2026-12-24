@@ -1,6 +1,35 @@
 # `packages/memory-store/ts/repo_map/visualize/client/app.ts`
 
-The explorer's app store (contract explorer-client): state, events, URL fragment navigation, history, title, theme,…
+The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload.
+
+The explorer is the browser page that shows a repository's map. Its panels (sidebar, canvas, page panel, search) never call each other: they ask this store for a change and react to the events it sends. It also keeps a served page up to date by fetching the graph again and again while a repository is shown.
+
+Consumes:
+- The URL fragment, parsed and written by client-lib.ts: the only source of the shown repository and the selected node
+- Repository list and graph document from data.ts, either embedded in a static copy or fetched from the server
+- localStorage key `repo-map-theme`; without a stored value the system's colour preference decides
+
+Provides:
+- Synchronous events after each state change, delivered to panels in subscription order
+- One new browser history entry per user selection or repository change, none when the target is already shown
+- A load error of the current view as state and event, for the page's error displays
+- History stepping by Alt+Left/Right and mouse buttons 3/4 for the whole page
+
+Invariants:
+- A `graph` event always belongs to the shown repository: each repository change bumps a generation and older loads end without effect
+- Applying an unchanged fragment produces no event, because the browser may fire both popstate and hashchange for one step
+- The state change itself stays in the pure `transition`, which is tested without a browser
+
+State:
+- The explorer state, the id-to-node index and the view generation live in the closure of the one created app; only the theme persists
+
+Facts:
+- The browser's own handling of the history keys and buttons is prevented, else one press would take two steps
+- The reload loop pauses for the longer of 1 s and ten times the last fetch's duration; a static copy loads once and never loops
+- A reload counts as changed when the document's JSON text differs, so a different key or list order also triggers a `graph` event
+- A fragment that does not start with `#/` is an in-page anchor and is ignored
+- The selected id may name no node of the graph; consumers must handle a missing node
+- A failed repository list load is reported only on the start view; in a repository view it is swallowed
 
 ## Directory
 

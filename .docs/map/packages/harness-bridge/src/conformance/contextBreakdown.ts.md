@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/conformance/contextBreakdown.ts`
 
-Conformance suite: `contextBreakdown` splits a session's used tokens into the parts of its agent definition and the…
+Conformance tests for how a session's used context tokens are split into prompt, tools, skills and conversation.
+
+The breakdown shows what fills a session's context window. The suite checks it before any turn, after a turn (where engines estimate the parts) and after the harness reported its own counts, which must then replace the estimates.
+
+Consumes:
+- The capability `contextUsage`; the test of reported counts also needs the subject's `reportContextUsage` scenario
+
+Provides:
+- Proof that the breakdown's used and window tokens equal what `contextUsage` answers
+- Proof that reported parts and rows read `estimated: false`, with rows ordered largest first
+
+Invariants:
+- Rows of built-in tools and skills sum to at most the part they belong to; skills count within the system prompt
+
+Facts:
+- Usage is recorded with a delay after a turn ends, so the comparison test polls until it is above zero
+- The parts are only checked to fit the used tokens when the conversation part is above zero
+- The definition never lists `browser`, which would add an MCP server to the expected ones
+- Estimated rows must name exactly the definition's tools and skills; reported rows only have to exist, as the harness names them
 
 ## Directory
 

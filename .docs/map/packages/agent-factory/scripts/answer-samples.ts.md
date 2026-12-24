@@ -1,6 +1,29 @@
 # `packages/agent-factory/scripts/answer-samples.ts`
 
-Writes `src/answer-samples.ts`, the published sample answers of `agent-factory/answer-samples`, from `answerSamples`…
+Regenerates the published sample answers of the factory and the record of their shapes.
+Entry: Command that regenerates the published sample answers
+
+Other programs read the factory's JSON answers and are often older than the factory itself. The samples show them one real answer per published action, and the recorded shapes let the tests notice when an answer changes. A developer runs this script after changing an answer or the fixture it is built from.
+
+Consumes:
+- The sample answers and shape rules in `src/views/view-fixtures.ts`
+- The committed shape file, when there is one
+
+Provides:
+- `src/answer-samples.ts`, typed so that the type check verifies each sample
+- `src/answer-shapes.json`, the key paths of each answer
+
+Invariants:
+- The generated module imports only the published answer types, a closed set the answers test holds it to
+- The type list in the generated text names every action the samples cover
+
+State:
+- Overwrites the two generated files in `src/`
+
+Facts:
+- The answers test fails after a change of an answer until this script has run
+- A newly published action has to be added to the type list written inside this script, not only to the fixtures
+- Without a committed shape file every entry counts as new
 
 ## Directory
 

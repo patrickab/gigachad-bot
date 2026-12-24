@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/actions/actions-tasks.ts`
 
-The tasks namespace: every `tasks.*` action over the task's steps (`task-steps.ts`, `wave/wave-task-steps.ts`), the…
+Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them
+
+A task is one piece of work an agent codes on its own branch, alone or as part of a wave. The file checks the parameters, hands over to the task and wave steps and shapes the answers for agents. Its wait action is how callers outside a Pi session learn that work has finished.
+
+Consumes:
+- Task records and their steps, for lone tasks and tasks of a wave
+- Workspace records and gate proofs, which the wait action can watch as well
+
+Provides:
+- Every task operation the command line and agents use
+- One blocking wait over tasks, waves, proofs and workspaces that names those needing attention
+
+Invariants:
+- Retry, cancel, message and update take a task by id, or by its wave and key
+
+Facts:
+- A pending task of a wave has no task record yet: cancelling one drops it from the wave, messaging one queues the text, and both answer a different shape than for a started task
+- A message counts as a decision only when it answers a question or a block
+- A message goes out in the name of the caller, supervisor or orchestrator
+- Waiting on a workspace first resumes its interrupted landing or review
+- Lists show finished tasks to agents only as a count, to keep a long history out of their context
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/task/map-gaps.ts`
 
-The map gaps of a change (contract map-turn-check): changed code files without a header comment, and overviews the…
+Finds where a change left the repository's map outdated: missing file headers, stale overviews, stale file notes.
+
+The repository map (repo-map's notes and overviews that agents read) goes wrong when code changes without it. A task's pipeline asks here what its change left behind; a stale file note also blocks the task's merge.
+
+Consumes:
+- repo-map's directory pages and note states, read at a commit or on the working tree
+
+Provides:
+- The gaps of a change: code files without a header comment, overviews it made stale, files whose note is stale
+- The stale-note check that the merge step refuses a task by
+- Confirmation of notes carried along by moved files, stored under the new path
+
+Invariants:
+- An overview counts only when the change itself made it stale, through a changed path or a directory holding one
+- Files outside the module tree (tests, ignored, deleted) are never a gap
+
+Facts:
+- Of the three gaps only stale notes refuse a merge
+- repo-map calls a noted file without content stale: on the working tree a file removed from disk is therefore filtered out here
+- A header comment is asked for only by file extension; markup, docs and data files never need one
+- A directory without an overview is no gap
 
 ## Directory
 

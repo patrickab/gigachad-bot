@@ -1,6 +1,19 @@
 # `packages/memory-store/ts/repo_map/visualize/client/dom.ts`
 
-DOM helpers every browser module of the viewer shares: element lookup and the one place HTML reaches the DOM.
+Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it.
+
+Consumes:
+- The page template, which guarantees that looked-up elements exist
+
+Provides:
+- Element lookup, HTML insertion and error-to-text conversion for the page's browser modules
+
+Invariants:
+- HTML may be inserted only when its document strings were escaped, or its markdown went through marked and DOMPurify; the function itself checks nothing
+
+Facts:
+- The lookup casts a missing element away: a wrong selector fails at first use, not at the lookup
+- The page's content security policy is the second layer against injected markup
 
 ## Directory
 

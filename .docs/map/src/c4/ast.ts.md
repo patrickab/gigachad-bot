@@ -1,6 +1,23 @@
 # `src/c4/ast.ts`
 
-Narrow types for the LikeC4 syntax-tree nodes the editor reads. Every grammar `$type` string and property shape lives…
+The one place that knows how LikeC4's syntax tree is shaped, for the code that edits diagram source text.
+
+LikeC4 is the architecture diagram language whose source files this service edits. Its public API stops at the finished model, but precise text edits need the parsed syntax tree. Keeping all knowledge of that tree here makes a LikeC4 grammar change break in one place instead of silently in many.
+
+Consumes:
+- LikeC4's grammar: node type names and property shapes, restated here by hand
+- LikeC4's `langium` member, protected in TypeScript but reachable at runtime, reached through a cast
+
+Provides:
+- Type guards and narrow node types for elements, relations, extends, views and view rules
+- The definition of which view expressions the UI may edit: the wildcard and element references, with or without a selector
+
+Invariants:
+- Every grammar type string used by the service lives in this file
+
+Facts:
+- The compiler cannot check these shapes against LikeC4: a version bump of the package needs them verified by hand or test
+- A predicate's comma list is linked from its last entry backwards, so it is reversed to get source order
 
 ## Directory
 

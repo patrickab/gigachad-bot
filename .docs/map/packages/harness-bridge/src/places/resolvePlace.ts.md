@@ -1,6 +1,29 @@
 # `packages/harness-bridge/src/places/resolvePlace.ts`
 
-`resolvePlace` (contract `places`): gathers a thread's layers, merges them and stamps the result with its config…
+Works out the full agent setup for a folder from the global, role, project and per-thread settings.
+
+This is what turns a working folder plus a thread's own deviations into a ready agent definition. It gathers the layers, lets the merge step combine them and stamps the result with a version, so a caller can tell whether the configuration behind a thread changed. Running a role inside a project goes through it too.
+
+Consumes:
+- The global place file, by default `~/.config/agents/place.md`
+- The project's place file as committed on the default branch
+- The role file the highest layer picks, with the roles it includes
+
+Provides:
+- The resolved harness, model, definition, tool server tools, provenance and list of layers read
+- A config version that changes only when a layer's bytes change
+
+Invariants:
+- Layers from lowest to highest: global, role chain, project, thread
+- The role is picked by the highest of thread, project and global that names one
+- A role picked by the project file is read as committed for every chain file inside that repository; any other role comes from disk
+- The version hashes no paths and no referenced file's content, so a linked worktree shares its main checkout's version
+
+Facts:
+- Empty deviations are a layer and missing deviations are none: the two give different versions
+- A missing picked role is a `PlaceError`, a missing base role in its chain a `RoleError`
+- When a loaded role is run inside places, no file's `role:` pick applies
+- Workspace context files resolve against the given folder, not the repository root
 
 ## Directory
 

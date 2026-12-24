@@ -1,19 +1,27 @@
 # `packages/harness-bridge/src/pi/engine.ts`
 
-The Engine of the Pi engine: every operation is one named call to the Pi service over a connection.
+The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service.
 
-Thin delegation to service methods grouped by operation group; run hooks are this connection's. send joins the message's text parts into Pi's prompt and passes images and output schema through.
+Consumers of harness-bridge drive any coding agent through one `Engine` contract; this is the version for Pi. It holds no session state itself: sessions, turns and files belong to the service. Only run hooks and a few corrections to event streams happen on this side of the connection.
 
 Consumes:
-- ServiceClient (client.ts)
-- the method names and input types exported by each service/ operation group
+- An open client connection to the Pi service
+- The service's method names and input shapes, defined by each operation group
+- The capability list the service's operation groups declare
 
 Provides:
-- PiEngine
+- Every engine operation for Pi sessions
+- Event streams of one session that reject `not_found` for an unknown session and end right after its deletion
 
 Invariants:
-- A session-scoped events stream rejects not_found at its first next() for an unknown session and ends after session.deleted
-- capabilities is PI_BARE_CAPABILITIES, the union of the built-in operation groups' declarations
+- A session's event subscription is opened without waiting for the session check, so the check delays no event
+
+Facts:
+- An operation an older, still busy service lacks rejects `outdated`, raised by the client; the header comment's `unavailable` is wrong
+- The deletion end of a session stream is made here because the wire protocol has no frame that ends one subscription
+- Capabilities come from this code, not from the running service, so an older service can lack a declared one
+- Sending joins the text parts with line breaks and passes images apart, so the order of text and images is lost
+- Closing the engine ends this connection's run hooks; the service and its sessions keep running
 
 ## Directory
 
@@ -23,6 +31,7 @@ Invariants:
 
 - [`packages/harness-bridge/src/pi/client.ts`](client.ts.md)
 - [`packages/harness-bridge/src/pi/runHooks.ts`](runHooks.ts.md)
+- [`packages/harness-bridge/src/pi/service/btw.ts`](service/btw.ts.md)
 - [`packages/harness-bridge/src/pi/service/checkpoints.ts`](service/checkpoints.ts.md)
 - [`packages/harness-bridge/src/pi/service/commands.ts`](service/commands.ts.md)
 - [`packages/harness-bridge/src/pi/service/contextUsage.ts`](service/contextUsage.ts.md)
@@ -50,11 +59,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:80-240` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:84-254` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:80-240` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:84-254` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

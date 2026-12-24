@@ -1,6 +1,26 @@
 # `src/frontend/features/factory/useTaskTimeline.ts`
 
-A task's timeline. Consumes the core's `tasks.timeline` (the task's session as entries, read on from a cursor),…
+Loads a factory task's history piece by piece as it grows, and groups it into rounds
+
+The timeline is the factory's record of a task: messages, checks, reviews, states and the merge. It feeds the agent panel, the brief and the handoff, and its growth tells the task screen to reload the diff.
+
+Consumes:
+- Factory command `tasks.timeline`, which answers entries after a cursor and the next cursor
+
+Provides:
+- Entries in append order, and the same entries grouped by round with the summed review cost
+- The poll interval the session reader uses too
+
+Invariants:
+- Reads run strictly one after another, each from the cursor of the one before; in parallel they would append entries twice
+- The task id is fixed at mount: an owner that changes it must remount
+
+State:
+- Entries and cursor live in the mounted hook, so every mount reads the timeline from its start
+
+Facts:
+- Messages, questions and the merge name no round and join the newest one, which works because a round is recorded before the coder turn it opens
+- Polling runs only while a runner holds the task and the tab is in front
 
 ## Directory
 

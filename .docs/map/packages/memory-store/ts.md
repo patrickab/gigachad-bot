@@ -10,13 +10,18 @@
 
 | Name                                   | Description |
 | -------------------------------------- | --- |
+| [`changelog/`](ts/changelog.md)        | ? |
 | [`cli/`](ts/cli.md)                    | ? |
 | [`log/`](ts/log.md)                    | ? |
 | [`render/`](ts/render.md)              | ? |
 | [`repo_map/`](ts/repo_map.md)          | ? |
 | [`store/`](ts/store.md)                | ? |
 | [`user_memory/`](ts/user_memory.md)    | ? |
-| [`index.ts`](ts/index.ts.md)           | memory-store library entry. |
-| [`lock.ts`](ts/lock.ts.md)             | Pid lock files for one writer process at a time per path, Linux only (/proc). |
-| [`plugin-kit.ts`](ts/plugin-kit.ts.md) | The core surface memory-store's plugins (`ts/user_memory/`, `ts/repo_map/`) import, and the only one. |
-| [`util.ts`](ts/util.ts.md)             | Shared helpers of the library: the one error class, tolerant JSON-lines parsing and atomic file writes. |
+| [`index.ts`](ts/index.ts.md)           | Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks. |
+| [`lock.ts`](ts/lock.ts.md)             | File locks that let only one process at a time write to a memory store or log. |
+| [`plugin-kit.ts`](ts/plugin-kit.ts.md) | The only door through which the repository map and user memory may use the memory-store core. |
+| [`util.ts`](ts/util.ts.md)             | Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes. |
+
+## Entry points
+
+- [`packages/memory-store/ts/index.ts`](ts/index.ts.md) — The memory-store library, imported as `memory-store`

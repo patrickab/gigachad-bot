@@ -1,6 +1,24 @@
 # `src/frontend/app/_components/AppSidebar.tsx`
 
-Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render…
+Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it.
+
+It gathers what the sidebar and its settings menu need from the front tab, the settings and the shared model and prompt lists.
+
+Consumes:
+- The tab context, which in the app's frame means the tab in front
+- The shared model and prompt lists of the data layer
+- The Neovim setting and the user's host access
+
+Provides:
+- A sidebar that re-renders when the front tab changes, not with every change in the tab manager
+- The LaTeX and Markdown workbench is offered only with Neovim enabled and host access
+
+Invariants:
+- Props stay stable callbacks: the memoization depends on it
+
+Facts:
+- The memo sits here and not on the sidebar itself: React 19.2 keeps stale `useEffectEvent` closures in a memo component that context re-renders
+- A chat reveal marks a question only when it belongs to the front tab's chat
 
 ## Directory
 

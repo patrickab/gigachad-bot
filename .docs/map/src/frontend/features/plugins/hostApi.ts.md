@@ -1,6 +1,30 @@
 # `src/frontend/features/plugins/hostApi.ts`
 
-What a plugin's `page.tsx` gets from the app: the module `gigachad`, and how its compiled code is run.
+Defines what a plugin's React page can import from the app, and runs the page's compiled code.
+
+A plugin's `page.tsx` is compiled by the backend and executed inside the app. Through the module `gigachad` it reaches its own backend actions and a few app components; the skill `skills/gigachad-plugin` documents that module for plugin authors.
+
+Consumes:
+- The page's code as CommonJS, compiled by the backend
+- The backend's plugin action calls for one project and plugin
+
+Provides:
+- The importable modules: React, its JSX runtime and `gigachad`
+- Action results shared by all components asking for the same action and input, and a refresh of all shown ones
+- An error naming the module when a page imports anything else, or has no component as default export
+
+Invariants:
+- The exports of `gigachad` are a contract with every written plugin: add, never rename
+- A change during a read leads to exactly one read after it, so a burst of changes costs at most one more
+
+State:
+- Action results are held per open page in its host and are gone when the page is loaded again
+
+Facts:
+- The code runs with the app's full rights, by the user's choice: only HTML pages are sandboxed
+- The last result stays available while it is read again and when that fails
+- Results are shared by the JSON text of the input, so the same fields in another order are read separately
+- An action nobody shows is not refreshed
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/features/latex/LazyLatexWorkbench.ts`
 
-?
+Loads the LaTeX workbench on demand so its code stays out of the start page's bundle.
+
+Provides:
+- The LaTeX workbench as a client-only component fetched when first rendered
+
+Invariants:
+- Importing the workbench statically instead puts it in the start page's bundle
 
 ## Directory
 

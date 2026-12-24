@@ -1,15 +1,30 @@
 # `genai-host/src/tools/web.ts`
 
-The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json.
+The agent tools for searching the web and reading a web page as Markdown.
 
-Search routing and API keys come from <PI_CODING_AGENT_DIR or ~/.pi/agent>/web-search.json or env, read on every call: a global per-host setting with no role or project scope.
+They port the search and fetch of the Pi package pi-web-access, so agents on every harness search the way a Pi in the terminal does. Search tries the providers the user configured in order and moves on for the kinds of failure the configuration names.
 
 Consumes:
-- web-search.json in the Pi agent dir
-- OPENAI_API_KEY, EXA_API_KEY, BRAVE_API_KEY
+- web-search.json in Pi's agent directory: provider order, fallback kinds, keys, output limit
+- OPENAI_API_KEY, EXA_API_KEY and BRAVE_API_KEY where the file sets no key
+- The OpenAI, Exa and Brave search services
 
 Provides:
-- webTools factory
+- Search answers with sources, several queries at once
+- Readable page text in slices, continued by a character offset
+
+Invariants:
+- A provider key never reaches a result, log or error text
+
+Facts:
+- There is no protection against internal addresses: any http or https URL is fetched, loopback included
+- Search fails without a searchRouting entry in the file, or when it names a provider not supported here; page fetching needs neither
+- Key values starting with ! or $ are refused, and that refusal ends the query instead of moving to the next provider
+- Failure kinds are guessed from the status or wording in the error message, so rewording those messages changes the fallback
+- Each further slice downloads the page again, so a changing page can shift between slices
+- The 5 MB page limit is checked only after the whole download
+- PDF, images and other binary content are refused
+- Configuration is read on every call, so changes need no restart
 
 ## Directory
 

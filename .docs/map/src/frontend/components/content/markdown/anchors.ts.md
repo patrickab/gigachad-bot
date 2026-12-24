@@ -1,6 +1,24 @@
 # `src/frontend/components/content/markdown/anchors.ts`
 
-Markdown anchors: `[Title](#title)` jumps to the heading with that GitHub slug, or to an explicit `<a id="title">`.…
+Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it.
+
+One page can show many markdown texts with equal headings, so links are resolved within their own text instead of through page-wide ids.
+
+Consumes:
+- The rendered headings and explicit ids or names in one markdown root
+
+Provides:
+- GitHub-style slugs for all headings, repeated ones numbered
+- The target element of a `#slug` link, or null
+- Scrolling to an element that opens the folded sections around it and respects reduced motion
+
+Invariants:
+- Explicit ids and names win over heading slugs
+- Ids are also matched with the `user-content-` prefix, which the sanitizer puts before ids written in the markdown
+
+Facts:
+- A heading's formula appears twice in the page (KaTeX and MathML), so the title takes only the visible copy
+- A heading without any slug characters is called `section`
 
 ## Directory
 

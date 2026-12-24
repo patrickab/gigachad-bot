@@ -1,6 +1,21 @@
 # `src/frontend/components/content/pdf/pdfLayout.ts`
 
-?
+Page geometry of the PDF viewer: page sizes, gaps, and where each page starts in the scroll area.
+
+Consumes:
+- Page sizes read from the loaded PDF
+
+Provides:
+- The offset of any page at a given width, before that page has been drawn
+- A scroll position that keeps the same spot of the same page when the page width changes
+- The viewer's shared maximum width and gap values
+
+Invariants:
+- Page heights are rounded here exactly as the viewer rounds its page boxes, or offsets drift over a long document
+
+Facts:
+- The gaps between pages do not scale with the width, so the scroll position cannot simply be multiplied
+- A page whose size cannot be read gets the fallback ratio instead of failing the document
 
 ## Directory
 

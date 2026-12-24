@@ -1,6 +1,20 @@
 # `src/frontend/features/chat/useProjectDocuments.ts`
 
-The document picker of a chat: project and global document lists, selection into attachments, the Alt+X shortcut.
+Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message.
+
+Consumes:
+- The shared document lists of the project and of all projects
+
+Provides:
+- Picker state and lists, and attaching the chosen document
+- One text attachment holding all of the project's architecture sources
+- Adding a document to the project
+
+Facts:
+- A canvas is attached as a rendered image of its saved content, any other document as a live reference
+- The shortcut works only in the active tab while its chat shows
+- A failed list or attach leaves the picker as it is without a message; only the architecture attach reports its error
+- The architecture action is absent when the project has no architecture sources
 
 ## Directory
 

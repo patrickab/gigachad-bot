@@ -1,6 +1,31 @@
 # `src/frontend/features/notebook/notebookSync.ts`
 
-Pure notebook file logic: nbformat text to and from the editor's content, and the merge of a change written on disk…
+Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor.
+
+Agents, Neovim or git can change a notebook file while it is open. This pure logic does a three-way merge between the last stored notebook, the editor's and the incoming one, and writes files in Jupyter's own format so that saving causes no noise in diffs. The file hook and the Neovim text conversion are built on it.
+
+Consumes:
+- nbformat JSON, where multi-line text is a string or a list of lines
+- A structural description of the `@jupyter/ydoc` 4.x shared notebook, which the real model must satisfy
+
+Provides:
+- A byte-for-byte round trip of an unedited notebook when the stored original is passed to the serializer
+- A comparison form that is equal for the same data whatever the key order or line lists
+- Merge policy per cell field and metadata key: an edit only the editor made stays, else the file's value wins
+- Changes applied to the model outside the user's undo stack
+
+Invariants:
+- Never imports `@jupyter/ydoc` or `@jupyterlab/*`
+- Operations apply in order and each index is valid at that moment: deletes, then inserts and moves, then fields at final positions
+- Each structural change is its own transaction, because the model refreshes its cell list only when a transaction ends
+- Line splitting follows Python's `splitlines(True)`, which nbformat writes with
+
+Facts:
+- Cells match by id only if all three notebooks have unique ids, else by position, where an inserted cell shifts the matching
+- A cell the file deleted is deleted even if the editor changed it
+- A cell whose type or attachments the file changed is replaced whole, since a model cannot change those in place
+- The `trusted` and `editable` cell metadata and output `transient` come from the UI or library and are kept out of the file, `editable` unless the stored cell had it
+- Only the Yjs document's `update` event sees every change: the notebook's own `changed` signal misses cell sources, outputs and execution counts
 
 ## Directory
 

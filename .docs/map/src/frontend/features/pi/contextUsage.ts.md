@@ -1,6 +1,25 @@
 # `src/frontend/features/pi/contextUsage.ts`
 
-What a thread's context is made of, as the top bar's context popover shows it: the parts of the harness-neutral…
+Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
+
+The top bar's context popover explains where a thread's tokens go: system prompt, context files, tools and conversation. This file turns the backend's harness-neutral breakdown into those rows and into the bar with free space and compaction buffer.
+
+Consumes:
+- The backend's context breakdown, whose optional fields (per-tool rows, skills, conversation split, compaction reserve) yield rows only when present
+
+Provides:
+- The parts in display order, empty ones included; the view drops them
+- The bar's segments and the point where auto-compaction starts
+- Short token count and share formatting, also used outside the popover
+
+Invariants:
+- A part made of several counts is estimated when any of them is
+- With a known window the parts are scaled to the used tokens; without one the bar shows the parts alone
+
+Facts:
+- The conversation split is counted separately and need not sum to the conversation total, which is why the bar normalises
+- Skill tokens are already inside the system prompt: they are details, never added on top
+- Tools are grouped by origin only once an MCP server is listed; the groups then replace the flat list
 
 ## Directory
 

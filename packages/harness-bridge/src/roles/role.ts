@@ -4,6 +4,7 @@
 // `serverTools` and `toolServers` amend the shapes per contract `tool-server`; a tool server is known only by its type.
 // `harnessExtras` and `harnessContextFiles` split the `harness.<id>` blocks per contract `role-files-per-harness`.
 import type {
+  Awaitable,
   BuiltinTool,
   HarnessId,
   Json,
@@ -14,6 +15,7 @@ import type {
   SessionId,
   SessionSummary,
   ThinkingLevel,
+  TurnUsage,
 } from "../contract";
 import type { PlaceHide, ResolveOptions, ThreadDeviations } from "../places/types";
 import type { ToolServer } from "../tools/types";
@@ -65,6 +67,8 @@ export type RoleRunInput = {
   toolServers?: readonly ToolServer[];
   /** Run hooks registered with the session at `createSession` (`beforeTool` can only be given there). */
   hooks?: RunHooks;
+  /** Gets what a handoff asked after the turn cost (`awaitHandoff`): no turn's usage holds it. */
+  onHandoffUsage?: (usage: TurnUsage) => Awaitable<void>;
   /** Absent: only the role layer applies. Present: global and project layers apply too, `harness`/`model`/`thinking` above win over `deviations`. */
   places?: ResolveOptions & { deviations?: ThreadDeviations };
 };

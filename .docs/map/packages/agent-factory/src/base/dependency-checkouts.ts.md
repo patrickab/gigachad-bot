@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/base/dependency-checkouts.ts`
 
-Cross-repository dependencies of a plan wave as read-only shared checkouts, linked into every directory where the…
+Gives a wave's worktrees read-only checkouts of the other repositories its plan depends on.
+
+A plan can span repositories, so code of one wave may need another repository at an exact commit. Each such commit is checked out once per plan and linked under `.deps/` in every directory where the dependent code is edited, read or gated.
+
+Consumes:
+- A wave's dependencies: repository path and commit each
+- The plan's name, never its store path
+
+Provides:
+- `<dir>/.deps/<repository folder name>` holding exactly the given dependencies
+- Removal of all shared checkouts of a plan
+
+Invariants:
+- Checkouts are created and removed under the plan's lock, waited for without limit
+- A checkout loses its write bits after creation and gets them back only for its removal
+- `/.deps/` is in the repository's common `info/exclude`, so links are never committed nor seen as changes
+
+State:
+- Checkouts: `<factory home>/deps/<plan>/<repository folder name>/<commit>`, detached git worktrees of the dependency
+- Lock: `<factory home>/locks/deps-<plan>` with slashes replaced by dashes
+
+Facts:
+- Link and checkout paths use only the repository's folder name: two dependencies with equal folder names collide
+- Stale worktree entries are pruned before a checkout is added, so a folder deleted by hand is recreated on the next link
+- Linking deletes the whole `.deps` folder first, also when there are no dependencies
 
 ## Directory
 

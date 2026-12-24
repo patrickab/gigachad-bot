@@ -1,6 +1,21 @@
 # `src/frontend/features/conversation/tools/ProcessDetails.tsx`
 
-Ported from kahme247/ompweb components/ChatWindow-transcript-group-row.tsx (MIT, Copyright (c) 2026 agegr).
+The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts.
+
+The agent thread transcript uses it to keep the answer in view while the steps that led to it stay one click away. A collapsed turn shows the counts alone, without a toggle.
+
+Consumes:
+- Message and tool call counts from the caller
+
+Provides:
+- Content that is rendered only while the fold is open, through a render function
+- A way for the caller to hold the fold open
+
+State:
+- Whether the user opened the fold, local to the component
+
+Facts:
+- While held open by the caller, clicks still flip the user's own state, which shows once the hold ends
 
 ## Directory
 

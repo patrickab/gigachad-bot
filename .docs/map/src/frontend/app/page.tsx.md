@@ -1,6 +1,21 @@
 # `src/frontend/app/page.tsx`
 
-The app's page: installs the data layer's browser/desktop platform before any request, then renders the app entry.
+The main page `/`: connects the frontend to its backend and shows the whole app.
+Entry: Main app page `/`
+
+It also offers the phone UI, which shows nothing at desktop sizes.
+
+Consumes:
+- The browser or desktop platform setup of `lib/clientSetup.ts`
+
+Provides:
+- A configured data layer before any view of the desktop page sends a request
+
+Invariants:
+- The data layer is configured at module load, not in an effect: every backend read of the page goes through it
+
+Facts:
+- Under `next dev` the imported app entry is swapped for `AppEntry.dev.tsx` by an alias in `next.config.mjs`; the alias matches the `@/app/_components/AppEntry` import path used here
 
 ## Directory
 

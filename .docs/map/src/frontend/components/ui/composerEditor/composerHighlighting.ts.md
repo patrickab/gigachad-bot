@@ -1,6 +1,24 @@
 # `src/frontend/components/ui/composerEditor/composerHighlighting.ts`
 
-Composer highlighting: colours the markdown draft as typed and marks skill, command and mention tokens.
+Colours the message draft as markdown while typing and marks skills, commands and file mentions in it.
+
+Consumes:
+- The markdown language's syntax tree in the editor
+- The list of known command names, which can grow after the editor has started
+- The app's theme and code colour variables, so light and dark both work
+
+Provides:
+- Command words are marked only when known; skill words and mentions are marked by their form alone
+- List lines are slightly indented
+
+Invariants:
+- Nothing inside inline code or code blocks is marked
+- Marks start only at the text's start or after whitespace and exclude trailing punctuation
+
+Facts:
+- Marking is visual only: whether a skill or file exists is not checked
+- The whole draft is scanned on each change, acceptable only because drafts are small
+- The skill icon's paths are copied from lucide, because marks render outside React
 
 ## Directory
 

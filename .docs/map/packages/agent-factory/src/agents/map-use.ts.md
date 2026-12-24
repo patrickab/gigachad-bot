@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/agents/map-use.ts`
 
-The map-use log of a plan: one line per map delivery (launch contexts), read (`map_read`) and write (`map_write`).
+Logs, per plan, how agents were given, read and wrote the repository map, and keeps the plan's map report.
+
+The log shows whether the repository map is worth its cost: which overviews agents received, whether these were current, and what agents wrote back. The map tools and the launch contexts add to it; the plan report reads it and stores its summary so views need not replay the log.
+
+Consumes:
+- Uses reported by launch contexts and by the map read and write tools
+- The plan's folder in the memory store
+
+Provides:
+- The ordered list of a plan's map uses
+- The last written map report of a plan, null before any
+
+Invariants:
+- Nothing is recorded without a plan or when the plan has no store folder; recording is silently skipped
+- The writer of a log item is the agent's role, which readers take back as the role
+
+State:
+- `<memory store root>/<plan>/run/map-use.jsonl`: one item per use
+- `<memory store root>/<plan>/run/map-report.json`: the summary, replaced whole
+
+Facts:
+- File-note writes are logged, but no number of the map report counts them
+- A directory the map calls unexplored is logged as having no overview
 
 ## Directory
 

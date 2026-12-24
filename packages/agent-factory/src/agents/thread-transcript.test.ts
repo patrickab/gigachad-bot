@@ -12,7 +12,7 @@ import { agentConfigPath } from "../base/settings.ts";
 import { caseDir, fakePiEngine, useCoreFixture } from "../task/core-test-kit.ts";
 import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
-import { agentSessionEntries } from "./thread-transcript.ts";
+import { agentSessionEntries, askThread } from "./thread-transcript.ts";
 
 useCoreFixture();
 
@@ -52,6 +52,14 @@ test(
       const turnUsage = (answered as { usage: TurnUsage }).usage;
       expect(turnUsage.outputTokens).toBeGreaterThan(0);
       expect(sessionUsage(entries)).toMatchObject({ input: turnUsage.inputTokens, output: turnUsage.outputTokens, cacheRead: turnUsage.cacheReadTokens });
+
+      expect(await askThread(engine, session, fakePiPrompt(reply("ASIDE")), () => {})).toBe("ASIDE");
+      const afterAsking = await agentSessionEntries(session);
+      expect(afterAsking.filter((entry) => entry.type === "message")).toEqual(entries.filter((entry) => entry.type === "message"));
+      expect(sessionUsage(afterAsking).output).toBeGreaterThan(sessionUsage(entries).output);
+      const logged: string[] = [];
+      expect(await askThread(engine, session, fakePiPrompt(failingTurn("provider down")), (line) => logged.push(line))).toBeNull();
+      expect(logged.join()).toContain("provider down");
     } finally {
       await pi.stop();
     }

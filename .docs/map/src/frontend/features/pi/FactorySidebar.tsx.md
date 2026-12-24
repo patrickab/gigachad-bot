@@ -1,6 +1,35 @@
 # `src/frontend/features/pi/FactorySidebar.tsx`
 
-The factory panel of a factory session (a Pi session or an agent thread, ./useThreadFactory), the first pinned tab of…
+The factory panel beside a session: tabs for its plans, wave analytics and the docs its agents load.
+
+This is where the owner follows and steers the agent factory from a session. The Plans tab lists the brainstorm's ideas and plans with fast-lane tasks (single tasks outside a plan), grouped into Planning, Building and Landed, above them what needs a decision, below them what was decided for the owner. Opening a card replaces the list with its document until the owner goes back.
+
+Consumes:
+- The session's brainstorm reference and waves, from the caller
+- The brainstorm answer and its derived overview, the repository's fast-lane tasks, and the backend's open structured asks
+- An agent window host from context, used to open a plan's architect
+
+Provides:
+- The first pinned tab of the file panel
+- Per-card action handlers, so a refused edit shows on the card it belongs to
+
+Invariants:
+- Tabs stay mounted while hidden so their state survives a switch; Docs mounts only on its first visit because its answer is large
+- The open document is keyed by its id only, so a re-read keeps its tab, scroll and drafts
+- A new overview section must be assigned to a group, else it does not compile
+- The Local scope narrows the lists only; documents and references reach every card in both scopes
+
+State:
+- Open tab: per-user setting `factory_panel_tab`; Local or Global scope: a device setting
+- Open document in localStorage under `brainstorm-document:<store>`; group toggles in localStorage `factory-plans-groups`, both read once at mount
+- Refusals per card, section toggles, the expanded decision and scroll positions in memory only
+
+Facts:
+- A structured ask that names no session stays listed in Local scope: waves and tasks ask without one and must not go unseen
+- Records and fast-lane tasks without an owner show only in Global scope
+- A failed read of the structured asks empties them silently; the rest of the inbox stays
+- Refusals of vanished cards are dropped during render, not in an effect, so none paints for a card already gone
+- Scroll restoring and revealing a decision run in layout effects without dependencies, driven by pending refs: they must run after the render that shows the target
 
 ## Directory
 

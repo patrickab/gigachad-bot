@@ -1,21 +1,32 @@
 # `src/frontend/features/factory/FactoryBoard.tsx`
 
-The factory board: a repository's tasks as cards in state columns, with a resizable column gap.
+Board of a repository's factory tasks and waves in the columns Working, Merging and Finished
 
-ColumnGap is a draggable and keyboard-adjustable separator; its drag runs through lib/pointer capturePointerDrag with the col-resize page cursor, reports the live gap through onDrag and stores it once released.
+The overview screen of the agent factory for one repository: what waits on the user, what runs, what merges and what is finished. From here the user starts, deletes and archives tasks and opens the settings. A wave (a group of tasks reviewed and merged together) is drawn as a container holding its done tasks; its other tasks are cards of their own naming the wave.
 
 Consumes:
-- lib/pointer capturePointerDrag
-- lib/utils cn and errorMessage
-- ApiError for forceWouldAllow
-- useStoredJson for the device's column gap
+- Task and wave lists from the owner, which keeps them current
+- Factory commands `config.get` and `tasks.remove`
+- Each task's list of accepted actions, which decides whether Delete shows
 
 Provides:
-- FactoryBoard
-- formatAge
+- Reports which task or agent session the user wants to open; the owner navigates
 
 Invariants:
-- On a drag's end ColumnGap calls onChange(final gap) then onDrag(null); an unmount mid-drag only stops the drag
+- Each task appears once: a done task of a listed wave only inside the wave's container, every other task only as a card
+- Without a `factory.yaml` the columns are hidden and no task can be started
+
+State:
+- Archived task ids are kept per repository in stored JSON under `gigachad:factory-archived:<repo>`; the factory knows nothing of them
+- The column gap is one stored device setting, written only when a drag is released
+
+Facts:
+- Deleting asks first; a refusal that carries `force` leads to a second question that drops unmerged work, any other refusal shows as an error
+- Deleting a merged done task also reverts its code, as the question says
+- A task of an older factory has no `wave` field at all, hence the loose null check
+- The waiting block at the top of Working also holds refused starts and blocked or interrupted waves
+- Finished tasks inside a wave container cannot be archived
+- Finished shows ten tasks until the user asks for all
 
 ## Directory
 

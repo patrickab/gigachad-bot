@@ -1,6 +1,17 @@
 # `src/frontend/components/ui/StyledSelect.tsx`
 
-?
+The app's own dropdown select, as a boxed form field or as plain inline text.
+
+Provides:
+- Keyboard choice from the trigger: arrows open the list, then change the value; Home and End pick the ends directly
+
+State:
+- Whether the list is open, local
+
+Facts:
+- Every pick closes the list, arrow keys included: a second arrow press opens it again
+- The list is placed in the trigger's box, not in a portal, so a clipping ancestor cuts it off
+- The class prop styles only the inline variant and is ignored for the box
 
 ## Directory
 

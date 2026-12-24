@@ -10,28 +10,32 @@
 
 | Name                                                                               | Description |
 | ---------------------------------------------------------------------------------- | --- |
-| [`ArchitectureDiagramSurface.tsx`](architecture/ArchitectureDiagramSurface.tsx.md) | ? |
-| [`ArchitectureEdge.tsx`](architecture/ArchitectureEdge.tsx.md)                     | ? |
-| [`ArchitectureMenu.tsx`](architecture/ArchitectureMenu.tsx.md)                     | ? |
-| [`ArchitectureNodeCard.tsx`](architecture/ArchitectureNodeCard.tsx.md)             | ? |
-| [`ArchitectureTree.tsx`](architecture/ArchitectureTree.tsx.md)                     | The architecture window's tree of systems, modules and saved views, with create, rename and delete. |
-| [`ArchitectureViewPicker.tsx`](architecture/ArchitectureViewPicker.tsx.md)         | ? |
-| [`ArchitectureWindow.tsx`](architecture/ArchitectureWindow.tsx.md)                 | An architecture window: the tree beside the LikeC4 diagram (or text) of the `.c4` file it is on. |
-| [`LazyArchitectureWindow.ts`](architecture/LazyArchitectureWindow.ts.md)           | ? |
-| [`RemoveReferenceDialog.tsx`](architecture/RemoveReferenceDialog.tsx.md)           | ? |
-| [`architectureFlow.ts`](architecture/architectureFlow.ts.md)                       | The React Flow side of the architecture surface: node and edge shapes, and the conversion between the graph's absolute… |
-| [`architectureLabelWidth.ts`](architecture/architectureLabelWidth.ts.md)           | The narrowest card: resize floor and minimum drawn size; a card's labels raise it (`nodeMinWidth`). |
-| [`architectureSketch.ts`](architecture/architectureSketch.ts.md)                   | ? |
-| [`diagramGraph.ts`](architecture/diagramGraph.ts.md)                               | The graph the architecture surface draws, and the adapter between it and LikeC4: a parsed view becomes a graph, and an… |
-| [`graphEdits.ts`](architecture/graphEdits.ts.md)                                   | Pure edits the architecture surface applies to its graph: each takes the graph's nodes and returns the new list, with… |
-| [`useArchitectureView.ts`](architecture/useArchitectureView.ts.md)                 | A `.c4` file's view of the project's shared architecture workspace, and the ordered, server-validated writes to it. |
-| [`useCardFit.ts`](architecture/useCardFit.ts.md)                                   | ? |
-| [`useCardText.ts`](architecture/useCardText.ts.md)                                 | ? |
-| [`useEdgeGeometry.ts`](architecture/useEdgeGeometry.ts.md)                         | ? |
-| [`useNodeClipboard.ts`](architecture/useNodeClipboard.ts.md)                       | ? |
-| [`useRemoveFromViewOffer.ts`](architecture/useRemoveFromViewOffer.ts.md)           | ? |
-| [`useSurfaceCamera.ts`](architecture/useSurfaceCamera.ts.md)                       | ? |
-| [`useSurfaceDrawing.ts`](architecture/useSurfaceDrawing.ts.md)                     | ? |
+| [`ArchitectureDiagramSurface.tsx`](architecture/ArchitectureDiagramSurface.tsx.md) | The interactive architecture diagram canvas: draw, move, connect, label and delete boxes and connections. |
+| [`ArchitectureEdge.tsx`](architecture/ArchitectureEdge.tsx.md)                     | Draws one connection of the architecture diagram, with its arrow, label and draggable bend handle. |
+| [`ArchitectureMenu.tsx`](architecture/ArchitectureMenu.tsx.md)                     | Popover menu shell of the architecture editor: a trigger button with a styled menu under it. |
+| [`ArchitectureNodeCard.tsx`](architecture/ArchitectureNodeCard.tsx.md)             | One element card of the architecture diagram: hand-drawn box with editable title, kind and bullets. |
+| [`ArchitectureTree.tsx`](architecture/ArchitectureTree.tsx.md)                     | The architecture window's file tree: lists systems, modules and saved views, creates and deletes them. |
+| [`ArchitectureViewPicker.tsx`](architecture/ArchitectureViewPicker.tsx.md)         | The "Add to view" menu: picks model elements to show in a saved architecture view. |
+| [`ArchitectureWindow.tsx`](architecture/ArchitectureWindow.tsx.md)                 | The architecture editor window: file tree beside the diagram or source text of one LikeC4 file. |
+| [`LazyArchitectureWindow.ts`](architecture/LazyArchitectureWindow.ts.md)           | Loads the architecture window on demand, so its heavy diagram libraries stay out of other bundles. |
+| [`RemoveReferenceDialog.tsx`](architecture/RemoveReferenceDialog.tsx.md)           | Dialog asking whether elements just removed from a saved view should be deleted from the model too. |
+| [`architectureFlow.ts`](architecture/architectureFlow.ts.md)                       | Converts between the architecture graph and the node and edge form the React Flow library draws. |
+| [`architectureLabelWidth.ts`](architecture/architectureLabelWidth.ts.md)           | Measures how wide an architecture card must be to show its whole title and kind label. |
+| [`architectureSketch.ts`](architecture/architectureSketch.ts.md)                   | Produces the hand-drawn outlines of the architecture diagram's cards and curved connections. |
+| [`diagramGraph.ts`](architecture/diagramGraph.ts.md)                               | Defines the graph the architecture editor edits and translates it to and from the LikeC4 model. |
+| [`graphEdits.ts`](architecture/graphEdits.ts.md)                                   | Pure functions for the architecture diagram's edits: patch, duplicate, find the enclosing box, end a drag. |
+| [`useArchitectureView.ts`](architecture/useArchitectureView.ts.md)                 | Loads a project's architecture for one window and saves its edits to the server, one at a time in order. |
+| [`useCardFit.ts`](architecture/useCardFit.ts.md)                                   | Keeps an architecture card large enough for its text and sets the smallest size it can be resized to. |
+| [`useCardText.ts`](architecture/useCardText.ts.md)                                 | Text editing inside an architecture card: title and bullet drafts, caret moves and the save on leaving. |
+| [`useEdgeGeometry.ts`](architecture/useEdgeGeometry.ts.md)                         | Computes where the architecture diagram's connections run, live while cards or bends are dragged. |
+| [`useNodeClipboard.ts`](architecture/useNodeClipboard.ts.md)                       | Keyboard copy, paste and duplicate for the selected cards of the architecture diagram. |
+| [`useRemoveFromViewOffer.ts`](architecture/useRemoveFromViewOffer.ts.md)           | Removes elements from a saved architecture view, then offers to delete them from the model as well. |
+| [`useSurfaceCamera.ts`](architecture/useSurfaceCamera.ts.md)                       | Controls the architecture diagram's zoom, pan and fit, and keeps the view steady when its frame changes. |
+| [`useSurfaceDrawing.ts`](architecture/useSurfaceDrawing.ts.md)                     | Pen drawing and lasso selection on the architecture diagram: a closed loop becomes a box or a selection. |
+
+## Entry points
+
+- [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](architecture/ArchitectureWindow.tsx.md) — Architecture editor window
 
 ## Imports from
 

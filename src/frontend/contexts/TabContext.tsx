@@ -16,8 +16,8 @@ import { opensInWorkbench } from "@/lib/domain/workbench"
 export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "plugin"
 
 export interface WorkspaceItem {
-  kind: "canvas" | "architecture" | "scratch" | "document" | "diff" | "pi" | "workbench" | "factory" | "plugin"
-  /** A `scratch` item is the unsaved canvas, its path "". A `diff` item holds the mounted directory it compares against HEAD, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `plugin` item its plugin's name in `projectSlug`. */
+  kind: "canvas" | "architecture" | "scratch" | "document" | "diff" | "changelog" | "pi" | "workbench" | "factory" | "plugin"
+  /** A `scratch` item is the unsaved canvas, its path "". A `diff` item holds the mounted directory it compares against HEAD, a `changelog` item the mounted directory whose merges it lists, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `plugin` item its plugin's name in `projectSlug`. */
   path: string
   projectSlug: string | null
   /** The path a `workbench` item was opened under, kept when the file is renamed so its editor session goes on. */
@@ -39,6 +39,7 @@ const SURFACE_OF: Record<WorkspaceItem["kind"], AppSurface> = {
   scratch: "canvas",
   document: "document",
   diff: "document",
+  changelog: "document",
   pi: "pi",
   workbench: "workbench",
   factory: "factory",

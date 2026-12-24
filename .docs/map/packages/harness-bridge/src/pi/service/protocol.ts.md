@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/pi/service/protocol.ts`
 
-The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket.
+Defines the messages the Pi service and its clients exchange over their socket.
+
+Both sides use it to encode and decode calls, results, failures and events, one JSON line each. It also carries the rule by which a newer client can replace an older service.
+
+Consumes:
+- The engine contract's error type and its codes
+
+Provides:
+- Frames in which byte arrays and complete engine errors survive the way
+- The three core methods every service version answers: greeting, replacement and stop
+- The protocol version by which a client recognises an older service
+
+Invariants:
+- The core methods never change shape, since clients of other versions depend on them
+- The version is raised when an existing method changes shape; a new method needs no raise, because the client compares the method list
+
+Facts:
+- Sending a set or a map throws, since JSON would silently turn it into an empty object
+- A line that is no JSON decodes to null, the reaction is the receiver's
 
 ## Directory
 

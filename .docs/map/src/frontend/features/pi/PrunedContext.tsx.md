@@ -1,6 +1,29 @@
 # `src/frontend/features/pi/PrunedContext.tsx`
 
-Pruned context: tool calls a harness took out of what the model sees, from the neutral `contextPruned` thread items (a…
+Shows which tool calls were pruned from the model's context and lets the user bring them back into view.
+
+Pruning replaces old tool calls by a summary in what the model sees, while the thread keeps them whole. The transcript follows the model's view: covered calls are hidden and one summary row stands where the prune ran; opening it shows the summary and its calls in place, boxed as pruned.
+
+Consumes:
+- contextPruned thread items of any harness: the covered call ids, the summary text and, when reported, the freed tokens
+- The summary format of Pi's pi-context-prune extension (tag, range header, refs footer), which is stripped for display
+
+Provides:
+- For each tool call, whether it was pruned, by which summary, and whether that summary is open
+- The before and after token label, also used for folded context
+- Holding an element at its place on screen while content above it opens or closes
+
+Invariants:
+- An answer subscribes to a string of only its own calls' states, so a prune or toggle elsewhere does not re-render it
+- A context_prune call belongs to the summary it wrote, even when a later prune covers it
+- The transcript must set the store's index and its reveal action; until then nothing is pruned and jumps do nothing
+
+State:
+- Open summaries and the index live in one store per transcript, in memory only
+
+Facts:
+- Without reported freed tokens, counts are estimated at 4 characters per token of the calls' arguments and results
+- Holding in place lasts 600 ms and ends at the reader's first wheel, touch or key
 
 ## Directory
 

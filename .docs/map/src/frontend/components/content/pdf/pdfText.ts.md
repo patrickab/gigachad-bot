@@ -1,6 +1,26 @@
 # `src/frontend/components/content/pdf/pdfText.ts`
 
-?
+Translates between spots on a PDF page and its words: which word was double-clicked, and where a word stands.
+
+The PDF viewer uses it in both directions: to say exactly which word a reader double-clicked, and to find the line to scroll to when asked to reveal a word.
+
+Consumes:
+- The page's text items from pdf.js, whose positions it converts to points from the page's top-left corner
+- The browser's text selection made by the double click
+
+Provides:
+- The clicked word with the clicked character's position in it and its count among equal words on the same line
+- The height on the page of the first text holding one of the wanted words, else the given spot
+
+Invariants:
+- The browser selection must be read synchronously in the double-click event, before any await
+
+Facts:
+- The character offset is counted in code points, not in UTF-16 units
+- When the browser selected no word, the page's word nearest the spot is taken, but only within one line height
+- Without measured glyphs the position in a line assumes equally wide characters, so it is an estimate
+- Selections longer than 64 characters are not taken as a word
+- Text pieces on one baseline are joined into a line, with a space only where their gap is wider than a kern
 
 ## Directory
 

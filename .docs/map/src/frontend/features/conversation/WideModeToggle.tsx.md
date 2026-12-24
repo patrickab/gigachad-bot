@@ -1,6 +1,16 @@
 # `src/frontend/features/conversation/WideModeToggle.tsx`
 
-?
+The top bar button that switches a conversation between its set column width and the full pane width.
+
+Consumes:
+- The top bar's wide-toggle slot, into which the button is placed
+
+Provides:
+- Reports the click only; the conversation column or its caller holds the wide state
+
+Facts:
+- Nothing shows where the top bar has no such slot
+- The button is invisible until hovered or focused
 
 ## Directory
 

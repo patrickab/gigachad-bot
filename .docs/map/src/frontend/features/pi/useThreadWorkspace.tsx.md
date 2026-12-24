@@ -1,6 +1,26 @@
 # `src/frontend/features/pi/useThreadWorkspace.tsx`
 
-A thread's workspace in the Pi tab (contract thread-workspaces): its controls in the composer row and its `Diff` pinned…
+Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes.
+
+A thread can work in its own workspace, a separate checkout with its own branch. This shows that workspace beside the composer and lets the user read the branch's changes, comment on them and send the comments to the agent as one message.
+
+Consumes:
+- The thread's shared workspace state
+- The backend's workspace diff: the checkout with uncommitted changes, against where the branch left its target
+
+Provides:
+- The composer controls and the Diff panel, both empty without a workspace
+- Review comments sent as steering while a turn runs, else as a new prompt
+
+Invariants:
+- The Diff tab shows nothing once the workspace has landed or was released
+
+State:
+- The Diff tab's open state is a read counter: null is closed, each click on Diff raises it, reads again and shows the tab
+
+Facts:
+- The diff does not follow the agent's work: it is read on opening and on reload only
+- While a new diff loads, and when that fails, the files already shown stay
 
 ## Directory
 

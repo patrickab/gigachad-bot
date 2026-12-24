@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/wave/wave-proof-gate.ts`
 
-The proof gate of a wave: its tasks start only once the gate proof of its base passed (`proofGate`), and `waves.retry`…
+Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks
+
+A gate proof is a run of the repository's checks on the target branch's tip before a wave of tasks builds on it. Without this gate, tasks would start on a broken base and be blamed for its failures. The wave runner asks it before starting tasks, and a retry uses it to prove a newer tip.
+
+Consumes:
+- The proof runs and their results
+- The plan store's cross-repository dependencies, for a plan's wave
+
+Provides:
+- Whether tasks may start: passed, still running, or failed with a detail that says what to do
+- A new proof event after moving the wave's branch to the target's current tip
+
+Invariants:
+- A wave without a proof counts as passed; so does one whose proof was flaky
+- Proving again works only while the wave's branch is still empty
+
+Facts:
+- Proving again reads the plan store's dependencies of now, not those stored on the wave's declaration
+- The new event carries no proof when the tip is already known green
 
 ## Directory
 

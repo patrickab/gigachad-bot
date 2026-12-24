@@ -1,6 +1,34 @@
 # `src/frontend/features/pi/PiSessionPicker.tsx`
 
-The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`).
+The Alt+A panel to find, preview, open, archive and delete the user's coding-agent sessions
+
+It gives one keyboard-driven place over all agent threads, whatever project they belong to. Typing filters by title and folder and also searches the transcripts; picking a content hit opens the thread at that passage.
+
+Consumes:
+- The live list of session rows with their statuses, newest first
+- The backend's search over thread contents
+- Host access: without it the panel never opens
+
+Provides:
+- The session picker panel, which hands the chosen thread to its owner as a tab item
+- A search focus for the picked hit, set before the thread opens
+
+Invariants:
+- Archived sessions show only at the Archive stop of the project filter; picking one there restores it first
+- Previews are read only for the highlighted row and its neighbours once the highlight rests, and a read is aborted when its row leaves that set
+- Delete acts only on its second press on the same row; any other key disarms it
+
+State:
+- Read previews with their row version, in a module-level map that outlives the panel and is never emptied
+- Rows being removed, the armed row, the query and the last action error, per mounted picker
+
+Facts:
+- Rows being removed are hidden at once under key plus archived state, so a restored row still shows in its new list; a failed removal brings the row back
+- A preview read in progress finishes before a newer version is read, else a running thread's preview would never arrive
+- A failed preview is not read again until it is retried or its row was left
+- The project order comes from the list being newest first
+- Content hits leave out threads already matched by title or folder
+- Removing the thread of the front tab sends that tab to the start page while the picker stays open
 
 ## Directory
 

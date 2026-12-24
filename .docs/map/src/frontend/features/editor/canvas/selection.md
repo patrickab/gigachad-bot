@@ -10,11 +10,11 @@
 
 | Name                                                                    | Description |
 | ----------------------------------------------------------------------- | --- |
-| [`CanvasSelectionOverlay.tsx`](selection/CanvasSelectionOverlay.tsx.md) | Selection overlays of the desktop canvas: the lasso outline with its drag preview, the duplicate/delete buttons, the… |
-| [`canvasSelection.ts`](selection/canvasSelection.ts.md)                 | ? |
-| [`useCanvasDrag.ts`](selection/useCanvasDrag.ts.md)                     | ? |
-| [`useCanvasSelection.ts`](selection/useCanvasSelection.ts.md)           | ? |
-| [`useRubberBand.ts`](selection/useRubberBand.ts.md)                     | ? |
+| [`CanvasSelectionOverlay.tsx`](selection/CanvasSelectionOverlay.tsx.md) | Draws the canvas's selection visuals: lasso outline, copy and delete buttons, and the capture rectangle. |
+| [`canvasSelection.ts`](selection/canvasSelection.ts.md)                 | Geometry of the ink selection: which strokes a lasso catches and how they move and scale. |
+| [`useCanvasDrag.ts`](selection/useCanvasDrag.ts.md)                     | Moves and resizes frames, windows and text notes on the canvas by dragging, one undo step per drag. |
+| [`useCanvasSelection.ts`](selection/useCanvasSelection.ts.md)           | Selects ink strokes with a lasso and moves, scales, copies, deletes or hands them to another canvas. |
+| [`useRubberBand.ts`](selection/useRubberBand.ts.md)                     | Switches the canvas between drawing, lasso selection and screenshot, and tracks the shape being dragged. |
 
 ## Imports from
 

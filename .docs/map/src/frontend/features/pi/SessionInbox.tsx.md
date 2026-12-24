@@ -1,6 +1,26 @@
 # `src/frontend/features/pi/SessionInbox.tsx`
 
-The sidebar's inbox: the sessions of the last hour and those waiting for the user, as the cards the Alt+A panel shows,…
+The sidebar's inbox: sessions waiting for the user or changed within the last hour, each with an archive button.
+
+Brings the sessions that need attention to the front of the sidebar without a search. A click opens the session's thread; archiving takes it off the list.
+
+Consumes:
+- The shared session list and its live statuses
+- The front tab, to mark its session and to leave it when that session is archived
+
+Provides:
+- An inbox section that renders nothing while no session is due and no error is shown
+
+Invariants:
+- A session being archived is hidden at once and released when the list reports it archived or the archiving fails, so one restored later shows again
+
+State:
+- The sessions being archived are kept in the component until the list confirms them
+
+Facts:
+- The component does not sort: the order is the session list's own
+- A session waiting for the user stays regardless of its age
+- Archiving the session in the front tab drops that tab back to the start page
 
 ## Directory
 

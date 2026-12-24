@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/plan/architect.ts`
 
-The architect of a plan store: a read-only child (`runRoleChild`, role `architect`) that reads the plan, the map and…
+Runs a plan's architect, the read-only agent that writes the contracts between its specifications, and logs its turns.
+
+Specifications of one plan are built in parallel, so a plan can ask for an architect to fix the interfaces between them first. This file decides whether one is still needed, starts it as a background job, briefs it and records its result, which the approval then attaches to the waves it declares.
+
+Consumes:
+- The plan record's `architect: yes` in the brainstorm: the only thing that asks for an architect
+- The repository's `architect` role tier for the model; thinking is fixed at medium
+- The repository map and the store's existing contracts, both put into the brief
+
+Provides:
+- Whether a plan store still waits for its architect, which holds back every wave of that store
+- Per specification the contracts it provides and consumes, from the last done turn
+- The architect as a detached job, one live runner per store
+
+Invariants:
+- Every `turn` event is closed by an `end` event of the same id; the job counts as ended when its latest turn has one
+- The architect never changes code: a turn that edited its worktree is recorded as failed
+- This file may not import `pi/`: the check of a thread's handoff is passed in by the runner
+
+State:
+- `<factory home>/architects/<URI-encoded store>/`: `log.jsonl` with the turns, `lock`, `runner.log`, and one directory per turn with its brief and session
+
+Facts:
+- The result arrives in two ways: as the turn's typed handoff on an engine thread, or as the details of the last successful `architect_done` call on Pi
+- One done turn settles the store for good: specifications added later start no second architect
+- The turn works on the detached tip of the plan's central branch, in an agent slot of its own that is released afterwards
 
 ## Directory
 

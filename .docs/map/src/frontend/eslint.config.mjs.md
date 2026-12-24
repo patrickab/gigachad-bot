@@ -1,6 +1,27 @@
 # `src/frontend/eslint.config.mjs`
 
-Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundaries: features own their domain, shared…
+Lint rules of the web frontend, including which folders may import from which.
+
+Beyond Next's recommended rules, this file enforces the frontend's architecture: features may use each other only where listed, shared folders never reach into features, and the data layer, the Jupyter libraries and the desktop shell each sit behind one entrance. A forbidden import fails lint.
+
+Consumes:
+- Next's ESLint presets and the boundaries plugin
+
+Provides:
+- The list of allowed feature-to-feature imports, each limited to files at a feature's or sub-feature's root
+- A data layer (`lib/client`) that is reached only through its entry and stays free of React and browser globals
+- Tauri reachable only from `lib/platform`, Jupyter libraries only from `features/notebook`
+
+Invariants:
+- Imports between folders are forbidden unless a policy allows them
+- `packages/` never imports the app's modules
+
+Facts:
+- A later block that sets the same rule for a file replaces its options instead of adding to them, so blocks repeat the Tauri restriction
+- The Jupyter and Tauri import bans use two different rules (the core one and the TypeScript one) so that neither overrides the other
+- `lib/domain` may import only the generated API schema from the data layer, and only as types
+- The tab contexts may not be read directly outside `contexts/TabContext.tsx`, since a raw read gives null in the app's chrome
+- Generated API types and the copied factory answer files are not linted
 
 ## Directory
 

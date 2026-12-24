@@ -1,6 +1,37 @@
 # `packages/agent-factory/src/release.ts`
 
-Releases of the factory (contract `factory-release`): the code the `factory` command, every runner and Pi's plugin run…
+Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
+Entry: Release script: `bun src/release.ts promote | rollback | status <repo>`
+
+The `factory` command, every runner and Pi's plugin run the release that the `current` link names, not the repository. Landing a change on the repository therefore changes nothing until someone promotes its commit with this script. A promotion builds the commit in a folder of its own, runs the end-to-end scenarios, then the one-time scripts the commit range adds, checks that the release reads this machine's state, and only then switches the link.
+
+Consumes:
+- A repository whose commit holds the factory's package, at its root or as a bun workspace member
+- The releases folder of the factory home, with its links, lock and list of one-time scripts already run
+- git, tar, bun and pgrep on the machine
+
+Provides:
+- A `current` release that is always whole, and a `previous` one to roll back to
+- The list of commits waiting for a promotion; in a monorepo only those touching the factory's package
+
+Invariants:
+- A commit's release folder appears only by renaming a finished build, so an existing one is reused and never rebuilt
+- A promotion moves only to a descendant of the current release; otherwise the release is built but `current` stays
+- A link is switched by renaming a fresh symlink over it, so a reader never sees a mix
+- Promotion and rollback hold the same lock
+
+State:
+- `<factory home>/releases/`: one folder per commit, the links `current` and `previous`, `publish.lock`
+- `one-time-scripts.done` in the same folder: scripts already run, one path per line
+
+Facts:
+- A one-time script is marked done before it runs, so one that fails is not run again by the next promotion
+- One-time scripts stay applied when a later check fails and after a rollback; the message names them
+- Only scripts named `migrate-`, `remove-`, `drop-` or `backfill-` directly in the package's `scripts/` count as one-time
+- The very first promotion runs no one-time scripts, having no range to compare
+- In a monorepo the links point at the package folder inside the commit's folder, and the whole bun workspace is archived because the install needs it
+- A release other than the two linked ones is removed only when older than 30 days and named by no running process: a Pi session that loaded the plugin does not show in process listings
+- An open Pi session keeps the release it started with until `/reload`
 
 ## Directory
 

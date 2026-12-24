@@ -10,7 +10,7 @@
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`scenario-kit.ts`](scenarios/scenario-kit.ts.md) | The scenario kit: a factory run end to end in a temp dir of its own. Real git, the real runners, the real `pi` with the… |
+| [`scenario-kit.ts`](scenarios/scenario-kit.ts.md) | Test kit that runs the whole factory end to end in a temporary folder, with only the language model faked. |
 
 ## Imports from
 

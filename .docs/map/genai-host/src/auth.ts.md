@@ -1,6 +1,29 @@
 # `genai-host/src/auth.ts`
 
-Bearer tokens and Origin check (M5): loopback is no boundary.
+Access control of genai-host: creates its two bearer tokens and checks every request against them.
+
+genai-host listens only on the local machine, but other local processes and web pages could still reach it. The full token opens everything; the gateway token opens only the model gateway and is the only one that sandboxed agents and containers get.
+
+Consumes:
+- Token files in gigachad's state directory, or the paths GENAI_HOST_TOKEN_FILE and PI_GATEWAY_TOKEN_FILE name
+
+Provides:
+- Tokens created on first start and shared through owner-only files
+- A verdict per request: 403 for a browser origin, 401 without a fitting token
+- The location of gigachad's state directory for other genai-host modules
+
+Invariants:
+- The gateway token opens paths under /v1/ only
+- A token file is created exclusively and owner-only, so two processes starting at once agree on one token
+- Tokens are compared in constant time
+
+State:
+- The two token files in the state directory
+
+Facts:
+- Any request with an Origin header is refused, even with a valid token
+- An empty token file is waited on for about a second, since another process may be writing it, then reported as an error; deleting it makes a new token
+- deploy/lib.sh creates the gateway token file in the same way when it is missing, so both must keep the same path and format
 
 ## Directory
 

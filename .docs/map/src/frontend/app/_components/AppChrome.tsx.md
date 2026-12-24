@@ -1,6 +1,23 @@
 # `src/frontend/app/_components/AppChrome.tsx`
 
-?
+The frame shown once around all tabs: the sidebar, the pickers, the prompt editor and the Pi package gallery.
+
+These parts belong to the app rather than to one tab, so they stay open over every tab. The app shell gives it the tab stack as children and the actions for opening chats, projects and items.
+
+Consumes:
+- Navigation actions from the app shell
+- The last chat reveal, which marks a question in the sidebar's branch rows
+
+Provides:
+- One sidebar and one set of pickers for the whole app
+- Clipping of the page: surfaces that run under the sidebar reach left of the tab stack and are cut off here
+
+State:
+- Whether the prompt editor and the package gallery are open, in component state
+
+Facts:
+- The sidebar and the overlays have separate error boundaries, so a crash in one leaves the tabs and the other working
+- The prompt editor and the gallery are mounted only while open
 
 ## Directory
 

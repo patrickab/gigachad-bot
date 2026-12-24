@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/repo_map/views/types.ts`
 
-The shapes of the views on the computed map: the repository index and the views of directories and files by detail…
+Defines the data shapes of the map's index and of directory and file views at each detail level.
+
+Consumes:
+- The overview shape of the map and the file status, note and interface shapes of its notes
+
+Provides:
+- The contract between the code computing views and everything showing them: text renderer, rendered pages, viewer
+
+Invariants:
+- Types only, no behaviour
+- A key's presence carries meaning: `files` exists only when the index was read with files, `description` from the description level on, `full` and `interfaces` only at full
+
+Facts:
+- The root directory's path is the empty string
+- A directory's `importsFrom` and `importedBy` name directories outside its subtree, not files
+- A requested path that is not in the map is an entry of kind `unknown`, not an error
 
 ## Directory
 

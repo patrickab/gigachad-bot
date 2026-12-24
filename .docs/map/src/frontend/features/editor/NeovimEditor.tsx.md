@@ -1,6 +1,36 @@
 # `src/frontend/features/editor/NeovimEditor.tsx`
 
-Neovim in an xterm terminal over the backend's Neovim session socket, editing one file at a time.
+Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view.
+
+The hook owns one backend Neovim session and the terminal that shows it; the component only displays that terminal. Text document editors and workbenches use it to edit files, handing over text, saves and commands. The socket is opened directly, outside the app's data layer, because it is an interactive terminal.
+
+Consumes:
+- The backend's Neovim session socket: binary frames are terminal output and keys, text frames are JSON messages
+- The clipboard helpers, which store a pasted screenshot beside the shown document
+
+Provides:
+- Saving any buffer calls the caller's save with text and path; the text it resolves to replaces the buffer if it differs
+- A command reports whether the session took it, so callers can retry or show a refusal
+- Text handed over while the session opens is kept per path, the latest wins, and sent after the open frame
+- Changed text is merged by the session into a buffer's unsaved edits instead of replacing them
+- Quitting with exit code 0 calls the caller's quit; any other end shows a stopped page with a restart
+
+Invariants:
+- The session is bound to the document key: a new key or an unmount discards unsaved edits
+- A new path under the same key renames the buffer and keeps the session
+- The open frame must be the first one sent; queued commands follow it
+
+State:
+- The terminal, its socket and pending resize live in the hook's effect, one per document key and restart
+- The terminal's host element is kept outside React, so it can be detached and attached without ending the session
+
+Facts:
+- A resize swaps in one frame: Neovim redraws for the new size first, its output is held until the end of its synchronized redraw or a timeout, and only then the terminal resizes
+- Refits are delayed until the size is quiet, since each resize redraws all of Neovim
+- Shift+Enter and Ctrl+Enter are sent as kitty keyboard sequences for notebooks, because xterm sends a plain Enter for both
+- A clipboard with both plain text and a picture pastes as text: copied spreadsheet cells carry both
+- Light or dark background is sent by the app, since Neovim's own startup query races the slot's styling
+- Image pastes are captured on the host element, before xterm's own paste handler
 
 ## Directory
 

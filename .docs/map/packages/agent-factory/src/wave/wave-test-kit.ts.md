@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/wave/wave-test-kit.ts`
 
-What the wave runner's tests share: real git repos in a temp dir, the wave's tasks as records with sessions of their…
+Shared fixture for the wave tests: real git repositories, ready-made waves and task sessions, and a fake Pi.
+
+It lets a test begin with a wave in a chosen state, for example all tasks done or awaiting review, without running any agent. The sessions are written by hand in Pi's on-disk format, and the fake Pi on PATH answers where the runner would start a reviewer or a coder.
+
+Consumes:
+- The fake Pi, case numbering and git environment of task/core-test-kit.ts
+- Pi's session file format, copied by hand into the entries written here
+
+Provides:
+- A fresh case directory and environment per test, with every wave, task and slot process stopped after it
+- A way to hold the runner's lock during a test, so a poke leaves its marker and starts no runner
+
+Invariants:
+- The fixture must be set up once at the top of a test file, and tests use the test function it returns
+- Fixed ids carry a random part per run, so a concurrent run in another worktree never matches these runners
+- Wave runners are stopped before task runners: a living wave runner would start new tasks
+- A session written by hand needs an agent record too, since readers find sessions only through records
+
+State:
+- The current case directory and a counter of waves, as module variables; files in a temporary directory removed after the test file
+
+Facts:
+- The first 8 characters of a wave's id name its home, so ids made here must differ there
+- The sessions' recorded folder does not exist on purpose, as an earlier run would have left it: the runner moves the session to its own folder
 
 ## Directory
 

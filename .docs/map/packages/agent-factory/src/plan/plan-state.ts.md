@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/plan/plan-state.ts`
 
-A plan store's own log and its kept fold (contract `plan-state`): whether a plan was declared, landed, failed to land…
+Records what happened to a plan (declared, landed, failed to land) and answers its current state.
+
+This log is a plan's identity: its repository, central branch, worktree, target and brainstorm are read from here by everything that works on plans. A store without this log is no plan.
+
+Consumes:
+- memory-store's log with a kept fold: the state computed from all events and stored beside them
+
+Provides:
+- The current state of a plan store, null when the store is no plan
+- An append that can decide on the current state under the log's lock
+
+Invariants:
+- The first event of a log is `declared`; any other is an error
+- The fold's version must change whenever the event handling or the state's shape does, or old states are read as current
+
+State:
+- `run/plan.jsonl` with the events and `run/plan.fold` with the computed state, in the plan's store
+
+Facts:
+- The log's existence is checked before reading, because reading the fold takes a lock that would write a file into a store that is no plan
+- The stage stays landed when a wave is declared afterwards: whether the plan counts as landed is judged against its waves in `plan-store.ts`
+- A landing clears an earlier landing failure; a failed landing keeps an earlier landing's record
 
 ## Directory
 

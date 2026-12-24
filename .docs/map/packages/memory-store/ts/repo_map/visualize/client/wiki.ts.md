@@ -1,6 +1,32 @@
 # `packages/memory-store/ts/repo_map/visualize/client/wiki.ts`
 
-The right panel (region `#wiki`): the store's page of the selected node (contract explorer-api `NodePage`).
+The explorer's right panel: loads and shows the map's page of the selected file or directory.
+
+On a selection it shows at once what the graph already knows, then the full page when the server answers. A static copy takes the page straight from its embedded document. Links inside a page select the node they name.
+
+Consumes:
+- The explorer store's selection, repository and graph events
+- The server's `page` route, or the static copy's pages
+- `marked` and `DOMPurify` as globals of vendored scripts loaded before the client
+- Page HTML from wiki-lib.ts
+
+Provides:
+- The safe markdown renderer: marked followed by DOMPurify
+- Selection by a click on any `[data-id]` link in the panel
+
+Invariants:
+- An answer from before the last graph or repository event is dropped
+- An answer for a selection already left is kept but not shown
+- Markdown is always sanitised after rendering, never before
+
+State:
+- Module-level cache of pages by node id and the ids already requested, both cleared on every graph or repository event
+
+Facts:
+- After a graph reload the old page stays until the fresh one replaces it; scroll position and open interface rows, matched by name, are kept
+- Interface rows of equal name on one page open together after such a refresh
+- A failed page load is retried only on the next selection of the node or graph reload
+- A failed first graph load is shown by client.ts; this panel stays empty then
 
 ## Directory
 

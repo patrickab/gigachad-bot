@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/task/worktree-sync.ts`
 
-Brings a running coder's worktree up to a commit of its mainBranch (contract target-sync, task side). A merge, never a…
+Merges a moved target branch into a running coder's worktree and blocks its writes outside that worktree.
+
+Other work lands while a coder is busy, and a coder on an old base meets the conflicts only at its merge. Between its turns or runs, both coder hosts call the sync here, which brings the target's new commit in and keeps uncommitted work. The coder is told only when it has to act or read something.
+
+Consumes:
+- Facts about the target branch (is its tip green, which files the coder's work is affected by), handed in because this tier may not import the plan area
+
+Provides:
+- The text the coder must read about a sync, or nothing
+- The check that refuses file-writing tool calls outside the coder's worktree, for both hosts
+
+Invariants:
+- It merges and never rebases, so the task's base becomes the synced commit and its squash holds only its own work
+- All or nothing: a failing step restores the working tree and HEAD from before
+- A commit never holds conflict markers; only the uncommitted working tree can
+- It runs only at a turn or run boundary, never while a tool runs
+
+Facts:
+- When the coder's committed work conflicts with the target, nothing is synced and the task's merge brings that conflict up later
+- The index equals HEAD after a sync, so what the coder had staged becomes unstaged
+- Outside a wave only a green tip is merged; in a wave the tip of its branch is taken as it is
+- In a wave the coder hears only of conflicts, as the wave's orchestrator gets the rest
+- A task on a stack commit is not synced, since a predecessor's landed commit would conflict with the same change in the stack
+- A sync is skipped while a git operation is in progress in the worktree
+- A failed sync is logged and does not disturb the coder's turn
+- The write check follows symlinks and expands `@` and `~` as Pi's tools do; a different expansion would open a gap
 
 ## Directory
 

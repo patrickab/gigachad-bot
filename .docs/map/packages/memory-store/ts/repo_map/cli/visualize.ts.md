@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/cli/visualize.ts`
 
-`repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]`: the…
+The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy.
+
+People use it to browse the maps of all repositories repo-map knows, opened on the start page or on one repository. The explorer service runs the same command permanently.
+
+Consumes:
+- An optional repository name or path, port, bind address, extra allowed host names or an export directory
+
+Provides:
+- A server that runs until SIGINT or SIGTERM and prints its URL as the last line once it listens
+- With `--export`: a static copy without a server, printing the path of its index page
+
+Invariants:
+- The viewer has to stay behind this file's dynamic load, so other commands never load it
+
+Facts:
+- The default bind is loopback; any other address first prints that every machine reaching it can read the map
+- The browser opens only for a loopback bind, outside an SSH session and without `--no-open`
+- A reverse proxy's host name must be allowed with `--allow-host`; the printed URL stays the bound address
+- Ports below 1024 are refused as usage errors; the default is 4321
 
 ## Directory
 

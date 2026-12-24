@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/agents/wave-flow.ts`
 
-How a wave's time flowed between its tasks and agents (contract agent-table `WaveFlow`), pure over spans in ms since…
+Works out how well a wave used its time: coders running in parallel, the longest chain of dependent tasks, idle time.
+
+A wave is a group of tasks built together, some of which wait for others. These figures show whether it was slowed by its dependencies, by too few running coders or by nobody working. The wave's kept table is assembled from them; the calculation itself does no I/O.
+
+Consumes:
+- Time spans of tasks, agents and the building window, which the wave's table assembly reads from its records
+
+Provides:
+- Average and peak of running coders against tasks free to start
+- The dependency chain with the most free time, split into coding and every other state
+- The time in which no agent of the wave worked
+
+Invariants:
+- A task is free from its declaration and the completion of all its predecessors until it is done or cancelled
+- A task whose predecessor never completes, or names no task, is never free and appears in no figure of free tasks
+- Coder figures are cut to the building window, idle time to the whole wave
+
+Facts:
+- Coder figures and the chain are null until any task started; idle time is always given
+- Time a task was free before its first state is reported as `unstarted`
+- A span ending exactly where another starts does not count as overlap in the peaks
 
 ## Directory
 

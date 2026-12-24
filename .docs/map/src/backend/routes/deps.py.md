@@ -1,6 +1,33 @@
 # `src/backend/routes/deps.py`
 
-FastAPI dependencies shared by the routes: per-request user stores, services and access checks.
+Shared building blocks of the routes: per-user stores and services, and the access checks on threads and files.
+
+Routes declare what they need and get it built here for the user behind the request, so no route has to pass on the identity itself. The guards that keep agent threads private to their owner, and keep a preview copy of the app from changing threads of the real one, live here too.
+
+Consumes:
+- Request identity: user id, device id and host access.
+- The process-wide Postgres pool.
+- The own-threads file, which lists the threads a preview created; without one configured the process is no preview.
+
+Provides:
+- Stores scoped to the requesting user, built anew for each request.
+- A guard for agent-thread routes: 403 without host access, then the same 404 for unknown and foreign-owned threads.
+- A guard for routes that change a thread: 409 in a preview for a thread the preview did not create.
+- File resolution that answers 403 outside the allowed roots and 404 for a missing file.
+
+Invariants:
+- Every route that changes a thread or its workspace must list the change guard: genai-host refuses too, but only after the route already reached the real factory workspace.
+- An own-threads file that is missing or unreadable makes every thread foreign.
+- The refusal text for foreign threads equals genai-host's.
+
+State:
+- Process-wide: the sandbox runner, the sandbox slot locks (they outlive a request) and the set of users whose prompts were seeded.
+
+Facts:
+- Finished PDF extractions are published as no device, so the device that queued one refreshes its sidebar too.
+- Sandbox slots are prefixed with a hash of the user id, which separates users without exposing the id.
+- The sandbox runs the user's last used model, the small default model until there is one.
+- Default prompts are seeded on a user's first prompt request in this process.
 
 ## Directory
 

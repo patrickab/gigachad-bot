@@ -10,9 +10,13 @@
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`DocumentChatSheet.tsx`](workbench/DocumentChatSheet.tsx.md) | The chat of a workbench document as a bottom sheet over its view (`/m/document`): the file's thread as the desktop's… |
-| [`DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)       | The phone's view of one workbench document (`/m/document`): prepared like the desktop's workbench (`prepareWorkbench`),… |
-| [`WorkbenchList.tsx`](workbench/WorkbenchList.tsx.md)         | The phone's workbench channel list (`/m/workbench`): each project's workbench documents (Markdown and LaTeX), grouped… |
+| [`DocumentChatSheet.tsx`](workbench/DocumentChatSheet.tsx.md) | The chat about a workbench document on the phone, as a sheet that slides over the document. |
+| [`DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)       | The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat. |
+| [`WorkbenchList.tsx`](workbench/WorkbenchList.tsx.md)         | The phone's list of workbench documents, Markdown and LaTeX, grouped by project. |
+
+## Entry points
+
+- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md) — Phone page of a workbench document
 
 ## Imports from
 

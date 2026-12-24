@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/module-map/test-support.ts`
 
-Shared test helpers of repo-map: temporary repositories and temporary directories (e.g. a memory-store root), removed…
+Test helpers that create throwaway git repositories and temporary directories for repo-map's tests.
+
+Consumes:
+- A `git` executable and the Bun runtime
+
+Provides:
+- Real temporary repositories with a test identity, file writing and committing
+- One cleanup that removes every directory the helpers created
+
+Invariants:
+- A test must call the cleanup itself: nothing removes the directories automatically
+
+State:
+- The list of created directories, in module memory
+
+Facts:
+- Its name matches no test file pattern, so it appears in the map although only tests use it
 
 ## Directory
 

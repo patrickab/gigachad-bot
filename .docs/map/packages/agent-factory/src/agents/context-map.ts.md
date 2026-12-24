@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/agents/context-map.ts`
 
-The map parts of a launch context, from the `repo-map` package's index and views, with the directories whose views they…
+Renders the parts of the repository map that go into an agent's first context, chosen by its goal or its files.
+
+Agents start with an index of the repository and the overviews of the directories their work concerns, so they need not explore first. Goal-driven roles (orchestrator, architect) get the directories their goal text names; task-driven roles (coder, documenter, reviewer, scout) get those of their task's paths. It also answers what a role's launch would see of the map, for inspection.
+
+Consumes:
+- The repository map's index, directory views and the owner's note-writing instructions, read at a given commit or HEAD
+
+Provides:
+- The map inputs of a launch context, with the list of overviews delivered for the map-use log
+- Whether a goal names any mapped directory, which the choice of the orchestrator's model tier depends on
+- A page read that answers null for a directory missing at the commit
+
+Invariants:
+- An unreadable map or unreadable instructions never fail a launch: the part names the error, and for the map points to `map_read`
+- The inspection view must render through the same functions as the real launch parts, so it shows exactly what an agent gets
+- Deciding whether a goal names a directory uses the same rule as choosing the views
+
+Facts:
+- In a goal only tokens holding a `/` count as paths, so a top-level directory named without a slash is not found
+- A task path that does not exist yet falls back to its nearest mapped ancestor; a task without paths gets the root
+- Goal roles get the index with files and full views; task roles get directories only and description views
+- The index alone is not counted as a delivery in the map-use log
 
 ## Directory
 

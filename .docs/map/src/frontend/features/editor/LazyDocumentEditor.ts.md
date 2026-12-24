@@ -1,6 +1,15 @@
 # `src/frontend/features/editor/LazyDocumentEditor.ts`
 
-?
+Loads the document editor on demand, so its viewers and editors stay out of the start page's bundle.
+
+Consumes:
+- The document editor's module, fetched at first render and only in the browser
+
+Provides:
+- The document editor with the same props, for callers on the start page
+
+Invariants:
+- Must stay a module of its own: a static import of the document editor by a start page module undoes the split
 
 ## Directory
 

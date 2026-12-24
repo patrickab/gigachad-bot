@@ -10,14 +10,19 @@
  *   assistant error, so `rateLimitError` (`role-child.ts`) reads it as on Pi
  * - Usage: a turn's known usage goes on its first assistant message only, so sums (`metrics.ts`) count each turn once;
  *   unknown usage (a running turn, a failed one, none reported) is left off, never invented as zero
+ * - `askThread` asks a session's thread outside its conversation (harness-bridge `btw`: the thread's whole context on
+ *   cached input). No transcript holds what that cost, so it goes to `<session id>.btw.jsonl` in the session's dir as
+ *   Pi `usage` entries, which `agentSessionEntries` merges in
  * - A thread whose engine session runs has its last turn open: its result is not awaited, so a view never blocks
  */
+import { appendFile } from "node:fs/promises";
+import { join } from "node:path";
 import { EngineError, type Engine, type Json, type SessionId, type TranscriptItem, type TurnResult, type TurnUsage } from "harness-bridge";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { connectEngine } from "../base/engine.ts";
-import { readJsonl } from "../base/util.ts";
+import { errorText, readJsonl } from "../base/util.ts";
 import type { AgentSession } from "./agent-contexts.ts";
-import { sessionFile, sessionThreads } from "./agent-runs.ts";
+import { sessionFile, sessionThread, sessionThreads } from "./agent-runs.ts";
 import { TOOL_SERVER_NAME } from "./tool-server.ts";
 
 /** How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. */
@@ -98,8 +103,38 @@ export async function agentSessionEntries(session: AgentSession): Promise<Entry[
   const engine = await connectEngine(() => {});
   if (engine === null) return fileEntries;
   const threadEntries = (await Promise.all(threads.map((thread) => threadEntriesOf(engine, thread)))).flat();
+  const askedEntries = await readJsonl<Entry>(askedUsagePath(session));
   const timeOf = (entry: Entry) => Date.parse(String(entry.timestamp));
-  return [...fileEntries, ...threadEntries].sort((a, b) => timeOf(a) - timeOf(b));
+  return [...fileEntries, ...threadEntries, ...askedEntries].sort((a, b) => timeOf(a) - timeOf(b));
+}
+
+const askedUsagePath = ({ dir, id }: AgentSession): string => join(dir, `${id}.btw.jsonl`);
+
+/**
+ * The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no
+ * thread or gives no answer: the caller then asks in a turn.
+ */
+export async function askThread(engine: Engine, session: AgentSession, question: string, log: (line: string) => void): Promise<string | null> {
+  const thread = await sessionThread(session);
+  if (thread === null) return null;
+  try {
+    const { model } = await engine.getSession(thread);
+    const result = await engine.btw(thread, { message: [{ type: "text", text: question }] });
+    if (result.usage !== null) await recordAskedUsage(session, model, result.usage);
+    if (result.status === "completed") return result.text;
+    log(`the thread ${thread} gave no answer outside its conversation: ${result.message}`);
+  } catch (error) {
+    log(`the thread ${thread} could not be asked outside its conversation: ${errorText(error)}`);
+  }
+  return null;
+}
+
+/** Counts what asking the session's thread outside its turns cost. */
+export async function recordAskedUsage(session: AgentSession, modelId: string, usage: TurnUsage): Promise<void> {
+  const slash = modelId.indexOf("/");
+  const model = { provider: modelId.slice(0, slash), model: modelId.slice(slash + 1) };
+  const entry: Entry = { type: "usage", id: crypto.randomUUID(), timestamp: new Date().toISOString(), ...model, usage: piMessageUsage(usage) };
+  await appendFile(askedUsagePath(session), `${JSON.stringify(entry)}\n`);
 }
 
 /** The thread's transcript as Pi message entries, oldest first; none when the engine lost the thread. */

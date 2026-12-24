@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/visualize/types.ts`
 
-The viewer's shared shapes: the graph document of a repository, the static copy's document and the assets.
+Defines the data shapes the map viewer's server, static copy and browser code exchange.
+
+Consumes:
+- The map's own file, directory, view and repository shapes, embedded unchanged
+
+Provides:
+- The contract for the graph, node pages, search index, embedded static document and loaded assets
+
+Invariants:
+- Types only, and only type imports: the browser bundle imports this file
+- Node ids are unique: a file is its path, a directory its path plus `/`, the root `/`
+- Nodes are sorted by id, and edges by kind, source and target
+
+Facts:
+- A `contains` edge goes from directory to direct child, an `imports` edge from importing to imported file
+- A directory node never has the state `check`
+- A file's size is absent when it was unknown at the read
+- In a static copy, an unavailable repository is listed but has no graph, pages or search index
 
 ## Directory
 

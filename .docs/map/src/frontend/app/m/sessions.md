@@ -10,7 +10,11 @@
 
 | Name                               | Description |
 | ---------------------------------- | --- |
-| [`page.tsx`](sessions/page.tsx.md) | The phone's sessions channel `/m/sessions`: agent sessions and chats in one searchable list… |
+| [`page.tsx`](sessions/page.tsx.md) | The phone page `/m/sessions` that lists agent sessions and chats together, with search. |
+
+## Entry points
+
+- [`src/frontend/app/m/sessions/page.tsx`](sessions/page.tsx.md) — Phone sessions list `/m/sessions`
 
 ## Imports from
 

@@ -1,6 +1,25 @@
 # `src/frontend/components/content/markdown/SortableTable.tsx`
 
-Read-only table whose headers sort the shown rows: ascending, descending, as written. The markdown itself never changes.
+Read-only markdown tables whose rows the reader can sort by clicking a column header.
+
+Consumes:
+- The syntax node Streamdown passes to each element, from which cell texts are read
+
+Provides:
+- Sorting per column that cycles through ascending, descending and the written order
+- Cell comparison that orders numbers by value, other text by language, and keeps empty cells last
+
+Invariants:
+- Header cells are matched to columns by node identity, so table and header must get nodes of the same tree
+
+State:
+- The chosen sort lives in each table and is never written to the markdown
+
+Facts:
+- Tables with fewer than three body rows are not sortable
+- The written order is kept when the rendered rows and the syntax rows differ in number
+- A header click does nothing while text is selected, so headers stay copyable
+- Leading symbols before a number are skipped, so a currency amount sorts as a number
 
 ## Directory
 

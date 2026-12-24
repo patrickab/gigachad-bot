@@ -1,6 +1,36 @@
 # `packages/agent-factory/src/agents/scouts.ts`
 
-Scouts: read-only explorers of a caller's working directory that write its repository's map (`repo-map` package) and…
+Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map.
+
+Tasks, waves, plans, workspaces and the supervisor's session send scouts to answer a question about code without filling their own context. This module keeps each scout's record and starts its background process; that process does the work and callers wait for or read the result here.
+
+Consumes:
+- The caller's identity, plan and working folder, which the caller has already resolved
+- The wave's or repository's model settings
+- Agent launch records, to find the session a scout's cost comes from
+
+Provides:
+- A new scout, or the running one of the same map with the same concern
+- A scout's state, cost, report and the map entries it wrote
+- Cancelling one scout or all of a caller's, and all scouts of a plan
+
+Invariants:
+- A final state is never overwritten, so a late `done` cannot undo a cancel
+- A cancel records the state before it stops the process
+- The process lock is taken before the record exists, so an unfinished scout without a live lock holder counts as interrupted
+- Only a session caller may pick the tier, mini or small; every other scout runs on the scout role's tier
+- The snapshot is taken from the repository's top level: from a subfolder it would miss files
+
+State:
+- `<factory home>/scouts/<caller key>/<id>/`: the record `scout.jsonl`, the write log `written.jsonl`, the lock, the process log and the report
+- A git ref `refs/factory/scouts/<id>` that keeps the folder snapshot alive while the scout runs
+
+Facts:
+- Joining a running scout ignores the new request's questions, writable directories, length and tier; only map and concern are compared, over all callers and plans
+- The written list holds files as well as directories, although its field comment names only directories
+- Waiting for a scout gives up after 15 minutes and says so; the scout goes on
+- A folder without a commit is refused, since map facts are stamped with one
+- The declaration keeps no wave: the runner reads it from the calling task
 
 ## Directory
 

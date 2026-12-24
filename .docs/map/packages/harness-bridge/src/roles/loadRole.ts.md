@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/roles/loadRole.ts`
 
-`loadRole`: reads a `<name>.role.md` file into a `Role` (contract `role-files`, section "Format"; `include` and `hide`…
+Loads an agent role file, with the base roles it includes, into one ready-to-run role.
+
+A role file (`<name>.role.md`) describes an agent: its prompt, tools, skills and default model. Callers load it here and hand the result to the code that starts a session from a role.
+
+Consumes:
+- The role file parser and the layer merge of the places code
+
+Provides:
+- A role with all includes merged: base items first, the nearest defaults, body and handoff winning
+
+Invariants:
+- Name and path are always those of the file asked for, never of a base role
+
+Facts:
+- A role without `include` skips the merge, so items it lists twice stay in the loaded role
+- The handoff type parameter is the caller's claim and is not checked
 
 ## Directory
 

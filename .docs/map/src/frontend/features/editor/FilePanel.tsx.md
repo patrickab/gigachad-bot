@@ -1,20 +1,34 @@
 # `src/frontend/features/editor/FilePanel.tsx`
 
-A tab's right-hand file panel: its provider, slot, owner panel and the pinned tabs other features plug in.
+The right side panel of a tab, beside the chat: shows opened files, pinned tabs and other side content.
 
-FilePanelProvider owns one tab's panel state. PinnedPanel registers a tab (id, label, icon, order) and portals its children into the panel's pinned slot; the panel's header then switches between the pinned tabs and the owner's file. Pinned content stays mounted while hidden (display none).
+Every surface of a tab that wants something beside the chat goes through this one panel: file links in an agent's answer, a session's brainstorm, a PDF chat. The provider holds which content owns the panel, content is rendered into the panel through portals, and pinned tabs stay beside whatever is shown.
 
 Consumes:
-- PanelToggleButton, PillTabs, SidePanel, useRequiredContext, deviceSettings
+- The Neovim setting, which decides whether text files opened one after another share a session
+- The device's stored share of the width
+- The page layout: the element before the panel must be the tab's main surface, whose width it measures
 
 Provides:
-- FilePanelProvider, FilePanelSlot, FilePanelToggle, FilePanel, PinnedPanel, useOpenFile
+- Opening a file at a line from anywhere under the provider
+- One owner at a time: a new owner closes the previous one through its close callback
+- Pinned tabs that stay mounted while another tab shows
+- The user-facing messages for files that cannot be loaded
 
 Invariants:
-- Pinned tabs sort by `order` ascending (Factory 0, btw 1, Browser 2); a tab id is unique: a second PinnedPanel with the same id replaces the first
-- A non-null revealKey that changes shows the tab and expands the panel
-- A pinned tab's close button exists only with onClose
-- A hidden pinned tab has a 0x0 box, which BrowserPanel reads as not shown
+- Panel slot, toggle, panels and the open-file hook need the provider above them, else they throw
+- Collapsing only hides: the slot stays mounted, so Neovim keeps running
+- A text file joins the shown file's session only when Neovim is on and both are text; any other open starts a new view
+
+State:
+- Owner, pinned tabs, shown tab, shown file and collapse state live in the provider, one per tab
+- The dragged width is stored on the device as a share of the width shared with the main surface; an owner that asked for its own width does not change it
+
+Facts:
+- A hidden tab measures 0 wide: the open width is then taken once the tab is laid out, and an existing width is kept
+- The line to show is a new object per open, so opening the shown file at the same line moves the cursor again
+- The file view is loaded with the first opened file to keep Neovim, notebooks and viewers out of the start page's bundle
+- The owner's header stays in the owner's slot also while a pinned tab shows, so the pinned panel draws a header only without an owner
 
 ## Directory
 

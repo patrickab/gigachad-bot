@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/canvas/useCanvasPointer.ts`
 
-?
+Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools.
+
+It handles presses that the ink layer, selection and windows let bubble up to the canvas container. It also tracks the last pointer position, where typing starts a text note.
+
+Consumes:
+- The camera's pan functions and the pointer tool's button gestures
+
+Provides:
+- Whether Space is held, which tells the ink layer to pan instead of draw
+- Whether the pointer is a pen, used to hide the cursor
+
+Invariants:
+- Elements that must keep the selection have to stop their press from bubbling: a press arriving here clears it
+
+Facts:
+- Touch is ignored here; two-finger gestures belong to the camera
+- The middle mouse button acts like the pen's side button (hold selects, double-click captures) and does not pan
+- A plain left drag with the mouse pans; the right button pans only for the mouse
 
 ## Directory
 

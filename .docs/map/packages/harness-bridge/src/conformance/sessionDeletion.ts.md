@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/conformance/sessionDeletion.ts`
 
-Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a fork.…
+Conformance tests for deleting a session while a turn runs, and what must survive the deletion.
+
+One deletion runs before the tests, which each check one of its effects. It hits the hard case: a running turn, a written file and, where supported, a fork.
+
+Consumes:
+- The capability `delete`, and `fork` for the check that a fork survives
+
+Provides:
+- Proof that the running turn ends interrupted before the deletion is announced, and the session's stream ends with that announcement
+- Proof that the all-sessions stream carries the deletion and replays it from an earlier cursor
+- Proof that every operation on the deleted id fails `not_found`, while workspace files and forks stay
+
+State:
+- The outcome of the one deletion, recorded before the tests
+
+Facts:
+- The setup waits for an event of the session in the all-sessions stream before deleting: the replay test needs a cursor from before the deletion
 
 ## Directory
 

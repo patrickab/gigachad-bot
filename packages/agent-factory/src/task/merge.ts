@@ -26,11 +26,15 @@
  * - A landing on the repository's target (`renderFailed` set: a plan's landing, a task outside a wave) gets the module
  *   map rendered into its commit (`renderMapInto`) after its merge gates passed, before the target fast-forwards; it
  *   adds only rendered pages, so no gate runs again. A retry or a stop drops the render, a failed render lands without it.
+ * - A landing given `changelog` gets it into its commit's `CHANGELOG.md` the same way where `factory.yaml` says `changelog: true`,
+ *   and always into the repository's changelog log once it landed (a process that dies in between leaves it out of the log)
  *   With `keepCommits` the render is a child commit, so the pinned tip stays reachable; else it replaces the tip
  */
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { defaultBranch } from "harness-bridge";
+import { recordLandings, withLandings, type Landing } from "memory-store/changelog";
 import { isRenderedPath, renderMap, repoStoreName } from "memory-store/repo-map";
 import { commitMessageFallback, commitText, type CommitMessage } from "./commitmsg.ts";
 import { hookTimeoutMs, loadTaskFiles, type FactoryConfig } from "../base/config.ts";
@@ -136,7 +140,12 @@ export interface MergeInput {
    * Called with why a render failed; that attempt lands without it.
    */
   renderFailed?: (reason: string) => void;
+  /** Set for a landing on the repository's target: its changelog entries, oldest first. Dropped unless that is its default branch. */
+  changelog?: readonly ChangelogEntry[];
 }
+
+/** A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. */
+export type ChangelogEntry = Landing & { commit?: string };
 
 export interface SquashLanding {
   ref: string;
@@ -373,8 +382,9 @@ async function deleteAcceptanceTests(exec: Exec, root: string, onto: string, acc
 }
 
 const RENDERED_DIR = ".docs";
+const CHANGELOG_FILE = "CHANGELOG.md";
 /** The message of a plan landing's render commit on top of its central tip. */
-const RENDER_COMMIT_MESSAGE = "docs: render the module map";
+const RENDER_COMMIT_MESSAGE = "docs: render the module map and changelog";
 
 /** The tree of `commit` with its rendered paths replaced by `renderedFiles` (relative to `.docs`) under `worktree`, built on a scratch index. */
 async function renderedTree(exec: Exec, root: string, commit: string, worktree: string, renderedFiles: string[]): Promise<string> {
@@ -402,24 +412,63 @@ async function foldedCommit(exec: Exec, root: string, head: string, tree: string
   return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parentArgs, "-m", message], author);
 }
 
-/**
- * Renders the module map of `head` (the HEAD of `root`) into a commit checked out in `root` (`reset --keep`, so
- * uncommitted protected paths stay); `head` itself when the render changes nothing.
- * - `keepCommits`: a child commit of `head`, since another repository may pin `head` itself
- * - else `head` folded: the rendered tree with `head`'s parents, author and message
- */
-async function renderMapInto(exec: Exec, root: string, head: string, keepCommits: boolean): Promise<string> {
+/** The tree of `commit` with its rendered module map brought up to date. */
+async function mapTree(exec: Exec, root: string, commit: string): Promise<string> {
   const worktree = await mkdtemp(join(tmpdir(), "factory-render-"));
   try {
-    const render = await renderMap(root, { store: await repoStoreName(root), commit: head, out: join(worktree, RENDERED_DIR) });
-    const tree = await renderedTree(exec, root, head, worktree, render.files);
-    if (tree === (await git(exec, root, ["rev-parse", `${head}^{tree}`]))) return head;
-    const commit = keepCommits ? await git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-m", RENDER_COMMIT_MESSAGE]) : await foldedCommit(exec, root, head, tree);
-    await git(exec, root, ["reset", "-q", "--keep", commit]);
-    return commit;
+    const render = await renderMap(root, { store: await repoStoreName(root), commit, out: join(worktree, RENDERED_DIR) });
+    return await renderedTree(exec, root, commit, worktree, render.files);
   } finally {
     await rm(worktree, { recursive: true, force: true });
   }
+}
+
+/** `tree` with `entries` added to its `CHANGELOG.md`; throws for a changelog the factory did not start. */
+async function changelogTree(exec: Exec, root: string, tree: string, entries: readonly ChangelogEntry[]): Promise<string> {
+  const isThere = (await git(exec, root, ["ls-tree", "--name-only", tree, "--", CHANGELOG_FILE])) !== "";
+  const file = withLandings(isThere ? await git(exec, root, ["show", `${tree}:${CHANGELOG_FILE}`]) : null, entries);
+  const scratch = await mkdtemp(join(tmpdir(), "factory-changelog-"));
+  const env = { GIT_INDEX_FILE: join(scratch, "index") };
+  try {
+    const path = join(scratch, CHANGELOG_FILE);
+    await writeFile(path, file);
+    const blob = await git(exec, root, ["hash-object", "-w", "--no-filters", path]);
+    await git(exec, root, ["read-tree", tree], env);
+    await git(exec, root, ["update-index", "--add", "--cacheinfo", `100644,${blob},${CHANGELOG_FILE}`], env);
+    return await git(exec, root, ["write-tree"], env);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
+/** What a landing renders into its commit: the module map (`map`) and its changelog entries (none: the file stays). */
+type LandingRender = { map: boolean; changelog: readonly ChangelogEntry[] };
+
+/**
+ * Renders the module map and the changelog of `head` (the HEAD of `root`) into a commit checked out in `root`
+ * (`reset --keep`, so uncommitted protected paths stay); `head` itself when the render changes nothing. One that fails
+ * leaves the other: `failures` says why.
+ * - `keepCommits`: a child commit of `head`, since another repository may pin `head` itself
+ * - else `head` folded: the rendered tree with `head`'s parents, author and message
+ */
+async function renderInto(exec: Exec, root: string, head: string, render: LandingRender, keepCommits: boolean): Promise<{ commit: string; failures: string[] }> {
+  const failures: string[] = [];
+  const headTree = await git(exec, root, ["rev-parse", `${head}^{tree}`]);
+  const attempt = async (what: string, tree: string, renderTree: () => Promise<string>): Promise<string> => {
+    try {
+      return await renderTree();
+    } catch (error) {
+      failures.push(`rendering the ${what} failed: ${errorText(error)}`);
+      return tree;
+    }
+  };
+  let tree = headTree;
+  if (render.map) tree = await attempt("module map", tree, () => mapTree(exec, root, head));
+  if (render.changelog.length > 0) tree = await attempt("changelog", tree, () => changelogTree(exec, root, tree, render.changelog));
+  if (tree === headTree) return { commit: head, failures };
+  const commit = keepCommits ? await git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-m", RENDER_COMMIT_MESSAGE]) : await foldedCommit(exec, root, head, tree);
+  await git(exec, root, ["reset", "-q", "--keep", commit]);
+  return { commit, failures };
 }
 
 async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<MergeResult> {
@@ -458,7 +507,11 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   const conflicts = await integrateTarget(exec, cleanup, root, task, stack, keepCommits);
   if (conflicts) return { kind: "conflict", files: conflicts, stack };
 
-  /** The landing commit before the module map was rendered into it, while the branch holds the render that did not land. */
+  // A landing on any other branch is recorded once that branch lands on the default one.
+  const isOnDefaultBranch = input.changelog !== undefined && (await defaultBranch(root))?.branch === task.mainBranch;
+  const changelog = isOnDefaultBranch ? (input.changelog ?? []) : [];
+  const renderFailed = input.renderFailed ?? status;
+  /** The landing commit before the module map and changelog were rendered into it, while the branch holds the render that did not land. */
   let unrendered: string | null = null;
   /** Checks the unrendered commit out again: a retry brings the target into it, a stop leaves no render on the branch. */
   const dropRender = async () => {
@@ -466,13 +519,15 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     await git(cleanup, root, ["reset", "-q", "--keep", unrendered]);
     unrendered = null;
   };
-  const withRenderedMap = async (head: string, renderFailed: (reason: string) => void): Promise<string> => {
+  const withRender = async (head: string): Promise<string> => {
+    const render: LandingRender = { map: config.render_map && input.renderFailed !== undefined, changelog: config.changelog ? changelog : [] };
     try {
-      const rendered = await renderMapInto(exec, root, head, keepCommits);
-      if (rendered !== head) unrendered = head;
-      return rendered;
+      const { commit, failures } = await renderInto(exec, root, head, render, keepCommits);
+      if (commit !== head) unrendered = head;
+      if (failures.length > 0) renderFailed(failures.join("; "));
+      return commit;
     } catch (error) {
-      renderFailed(`rendering the module map failed: ${errorText(error)}`);
+      renderFailed(`rendering the landing failed: ${errorText(error)}`);
       return head;
     }
   };
@@ -529,9 +584,8 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       ontoBefore = onto;
       // The fast-forward moves the target to HEAD: an `asIs` working tree must be what was gated.
       if (asIs && (await worktreeChanges(exec, root, false))) return { kind: "dirty" };
-      // After the gates: the render adds only rendered pages, which no gate judges.
-      const { renderFailed } = input;
-      if (renderFailed && config.render_map && head !== onto) head = await withRenderedMap(head, renderFailed);
+      // After the gates: the render adds only rendered pages and the changelog, which no gate judges.
+      if (head !== onto) head = await withRender(head);
 
       status("fast-forward");
       await assertCheckoutReady(exec, root, task.branch);
@@ -552,6 +606,11 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     const [before, moved] = moveResult.stdout.trim().split(" ");
     const commit = await git(cleanup, primary, ["rev-parse", `refs/heads/${task.mainBranch}`]);
     if (commit !== landing) return fail(`${task.mainBranch} is at ${commit} after the update, not at the task's commit ${landing}`);
+    if (before !== commit) {
+      const entries = changelog.map((entry) => ({ ...entry, commit: entry.commit ?? commit }));
+      const logged = repoStoreName(root).then((store) => recordLandings(store, entries));
+      await logged.catch((error: unknown) => renderFailed(`logging the changelog entry failed: ${errorText(error)}`));
+    }
     const files = numstat(await git(cleanup, primary, ["diff", "--numstat", "--no-renames", "-z", before, commit]));
     const changed = files.map((file) => file.path);
     const { taskId, task: taskKey, wave, plan } = input.recordAs;

@@ -1,21 +1,26 @@
 # `src/frontend/components/ui/SidePanel.tsx`
 
-Sidebar primitives: the floating SidePanel card with an eased, draggable width, and the scrollbar-less SidePanelScroll.
+The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls.
 
-Every sidebar is a SidePanel with a SidePanelScroll. The inner-edge resize and the scroll thumb drag both run through lib/pointer capturePointerDrag, so they survive crossing iframes.
+Every sidebar uses this card with its scroll area, so all share one shape and motion. The scroll area replaces the native scrollbar with edge fades and a thin overlay thumb.
 
 Consumes:
-- lib/pointer capturePointerDrag
-- lib/utils cn
-- framer-motion
+- The width and open state kept by the owner
+- Pointer capture, which keeps a drag alive while the pointer crosses an embedded preview
 
 Provides:
-- SidePanel, SidePanelScroll, SIDEBAR_CARD_CLASS
+- A closed panel stays mounted but inert, so its state, scroll position and any embedded editor survive
+- The final width once per drag, not on every move
+- The scrolling element itself, for owners that save and restore the scroll position
+- The sidebar card look for other floating cards
 
 Invariants:
-- The edge drag sets the col-resize page cursor and selection lock; an unmount mid-drag stops it through the stopDrag ref without reporting a width
-- The edge drag reports the clamped final width through onWidthChange once it ends (release, cancel or lost capture)
-- The scroll thumb drag sets no page cursor
+- Scrolling must not re-render the content: fades and thumb are written to the DOM directly
+
+Facts:
+- The content keeps its open width while the card eases, so it slides instead of reflowing
+- A drag cut short by unmounting is ended on cleanup, else the page would stay unselectable
+- The drag's lower limit is fixed; the upper limit can be set by the owner
 
 ## Directory
 

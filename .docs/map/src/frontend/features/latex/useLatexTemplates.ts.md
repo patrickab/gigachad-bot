@@ -1,6 +1,15 @@
 # `src/frontend/features/latex/useLatexTemplates.ts`
 
-The template set of a LaTeX root: its theme and slide primitives when it is a presentation.
+Finds out whether a LaTeX document is a presentation, and which theme and ready-made slides it offers.
+
+Consumes:
+- The backend's template set lookup for a root document
+
+Provides:
+- A theme only for presentations; the workbench shows its slide features exactly when a theme is present
+
+Facts:
+- No root, a lookup still running and a failed lookup all count as no presentation, so a failure is silent
 
 ## Directory
 

@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/workspace/workspace-review.ts`
 
-`workspaces.review`: the factory reviewer judges a workspace's diff against its base, as a detached job (contract…
+Starts and resumes the review of a workspace's changes by the factory's reviewer agent.
+
+On request it freezes the worktree, open work included, as a snapshot commit, marks the workspace as reviewing and starts the background process that runs the reviewer. A review whose process died is started again on the same snapshot.
+
+Consumes:
+- An open workspace whose target branch still exists; a workspace with conflict markers is refused
+
+Provides:
+- The review job's definition: its lock, log, and when it counts as ended
+- The names of the review's directory and snapshot ref, which the runner shares
+
+Invariants:
+- The job counts as running while the record's state is `reviewing`: the runner leaves that state before it gives up its lock
+- The snapshot stays alive through a git ref until the runner has recorded the outcome
+
+State:
+- `workspace-reviews/<id>/` in the factory home holds the lock, log and reviewer session
+- The brief and result live in the workspace record's `review`; the snapshot ref in the repository under `refs/factory/workspace-reviews/`
+
+Facts:
+- The state is checked again when the record is written under its lock; when it changed meanwhile, the fresh snapshot ref is dropped
+- Two readers may resume the same review at once: the one that finds the lock taken does nothing
 
 ## Directory
 

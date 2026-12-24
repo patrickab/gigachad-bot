@@ -1,6 +1,31 @@
 # `src/frontend/features/editor/architecture/useArchitectureView.ts`
 
-A `.c4` file's view of the project's shared architecture workspace, and the ordered, server-validated writes to it.
+Loads a project's architecture for one window and saves its edits to the server, one at a time in order.
+
+Every window of a project shows the same shared workspace (all its `.c4` files, parsed). This hook picks the view a file opens in, shows an edit immediately, and replaces it with the server's answer.
+
+Consumes:
+- The shared architecture resource per project, and the change stream that reports edits from other devices
+- The server's validation of each write against the model as it is then; a refusal carries the reason
+
+Provides:
+- The graph to draw: the server's view, local drafts and any edit still in flight, sized to fit its labels
+- A write queue that callers outside the diagram use too, so all writes of a project stay ordered
+- One error line for the window: a refused edit, or else a failed load
+
+Invariants:
+- Writes of a project run one after another, across all its windows
+- The optimistic graph is cleared only when this window's queue is empty, so an earlier answer never wipes a later edit
+- An edit is compared with the fitted graph the user saw, so the automatic fitting itself is not saved as a change
+
+State:
+- The write queues, one per project, at module level
+- Untitled drafts and the optimistic graph per window; drafts are dropped when the view changes
+
+Facts:
+- The first time an editable view without saved positions is drawn, an empty layout operation is sent, which saves LikeC4's layout so later edits do not move what the user has seen
+- A change from another device during a write invalidates the answer, which may predate that change
+- The graph is recomputed once fonts have loaded, because label widths measured before were wrong
 
 ## Directory
 

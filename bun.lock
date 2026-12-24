@@ -57,6 +57,8 @@
     "packages/harness-bridge": {
       "name": "harness-bridge",
       "dependencies": {
+        "@earendil-works/pi-ai": "*",
+        "@earendil-works/pi-coding-agent": "*",
         "@modelcontextprotocol/sdk": "^1.32.3",
       },
       "devDependencies": {

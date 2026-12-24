@@ -1,6 +1,24 @@
 # `src/frontend/features/navigation/useWorkspaceSwitch.ts`
 
-?
+Tracks which tab is in front and keeps the previous one visible while the two cross-fade.
+
+Consumes:
+- The CSS animation named `workspace-dissolve-in`, whose end finishes the switch
+- The system's reduced motion preference
+
+Provides:
+- Each tab's phase (idle, incoming or outgoing) and whether it has to be displayed
+- The switch duration, which the tab stack passes to its styles
+
+Invariants:
+- Renaming the CSS animation breaks the end of the switch: the outgoing tab would stay displayed
+
+State:
+- The front tab and the one fading out behind it
+
+Facts:
+- Reduced motion switches at once, and is assumed on the server and where `matchMedia` is missing
+- If reduced motion turns on during a fade, a timer clears the outgoing tab, since the animation's end is not relied on then
 
 ## Directory
 

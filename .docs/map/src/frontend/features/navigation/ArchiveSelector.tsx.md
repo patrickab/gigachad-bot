@@ -1,6 +1,17 @@
 # `src/frontend/features/navigation/ArchiveSelector.tsx`
 
-?
+Sidebar header popover that lists all projects and directories and restores archived ones.
+
+Archived entries have no row in the sidebar tree, so this list is where the user sees them and brings them back. It is presentational: the sidebar gives it the entries and performs the restore.
+
+Consumes:
+- Entries that already carry their archive state; the caller mixes projects and code directories and tells them apart by key
+
+Provides:
+- Restore requests by entry key, only for archived entries; picking an active entry does nothing
+
+Facts:
+- The trigger is invisible until the surrounding `group/row` element is hovered or focused, so it needs a parent with that class
 
 ## Directory
 

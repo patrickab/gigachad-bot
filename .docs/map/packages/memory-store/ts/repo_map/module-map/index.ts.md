@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/repo_map/module-map/index.ts`
 
-Module map entry: the tree, the entry of each shown file and rendering, composed into one read.
+Produces the module map: the repository's file tree with one summary line and note state per file.
+
+The module map is the overview readers start from to find the file they need. This file combines the tree of mapped files, their notes and the text rendering, for the whole repository or a few directories.
+
+Consumes:
+- The working tree's tracked files and the notes in the repository's store
+
+Provides:
+- The map as markdown text
+
+Facts:
+- Narrowing to directories also narrows the work: only the shown files, and what their state needs, are read
+- A directory outside the map fails instead of giving an empty map
 
 ## Directory
 

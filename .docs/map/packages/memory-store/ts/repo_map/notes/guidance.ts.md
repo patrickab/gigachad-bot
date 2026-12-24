@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/repo_map/notes/guidance.ts`
 
-The texts that tell writers of file notes and directory overviews, and readers of notes, how to use them, for tool…
+The instruction texts that tell agents how to write and read file notes and directory overviews.
+
+Callers embed these texts in the descriptions of the tools agents use on the map, so every writer follows the same rules. A repository's owner can add instructions of their own, which are appended to the note-writing text.
+
+Consumes:
+- The owner's optional INSTRUCTIONS.md in the repository's store directory, which lies under the memory-store root and never in the checkout
+- The map's line cut, printed in the texts as the length limit of a summary
+
+Provides:
+- Separate guidance for note writers, overview writers and note readers
+- The note-writer guidance with the owner's instructions appended when there are some
+
+Invariants:
+- Notes and overviews take their reader, summary and description rules from one shared wording: change it there, never in one text only
+- The texts name no tool or function of a caller; callers embed them and do not restate them
+- The owner's instructions file is only read, never written, moved or deleted
+
+Facts:
+- Owner instructions over 2,000 characters after trimming fail with invalid_instructions instead of being cut
+- The owner's instructions are appended to the note guidance only, not to the overview guidance
+- A missing or blank instructions file counts as no instructions
 
 ## Directory
 

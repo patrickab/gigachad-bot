@@ -10,10 +10,10 @@
 
 | Name                                    | Description |
 | --------------------------------------- | --- |
-| [`overviews.ts`](pages/overviews.ts.md) | Stored versions of directory overviews: one add-only log per directory, with compare-and-append against a base version. |
-| [`page.ts`](pages/page.ts.md)           | The page of a directory at a commit and the writing of its overview: `readPage` and `writeOverview`. |
-| [`render.ts`](pages/render.ts.md)       | Renders a directory page as compact markdown for agents (tool answers, contexts) and people (the CLI). |
-| [`staleness.ts`](pages/staleness.ts.md) | The single staleness rule of overviews: the baseline of a page and the reasons between two baselines. Pure, no I/O. |
+| [`overviews.ts`](pages/overviews.ts.md) | Stores every version of each directory's overview in an append-only log per directory, and reads the latest. |
+| [`page.ts`](pages/page.ts.md)           | Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews. |
+| [`render.ts`](pages/render.ts.md)       | Turns a directory's page into compact markdown for agents and for people on the command line. |
+| [`staleness.ts`](pages/staleness.ts.md) | The one rule that decides whether a directory's overview is out of date, and why. |
 
 ## Imports from
 

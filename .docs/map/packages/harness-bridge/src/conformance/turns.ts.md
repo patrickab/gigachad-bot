@@ -1,6 +1,17 @@
 # `packages/harness-bridge/src/conformance/turns.ts`
 
-Conformance suite: one turn runs end to end on a fresh session, and the session summary reads as the contract says. A…
+Conformance tests for the basic case: one message runs to completion and reports its token usage.
+
+Consumes:
+- The subject's `reportsTurnUsage` flag, which decides whether token counts or null are expected
+
+Provides:
+- Proof that a session is idle, unarchived, unpinned and titled after its first turn
+- Proof that the awaited result and the turn's end event are equal, usage included
+
+Facts:
+- A harness that does not report token counts must answer null usage, not zeros
+- It sends plain text instead of a scenario, so a subject's harness must complete on a message it does not recognise
 
 ## Directory
 

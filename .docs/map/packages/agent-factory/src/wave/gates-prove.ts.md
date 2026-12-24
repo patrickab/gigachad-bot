@@ -1,6 +1,40 @@
 # `packages/agent-factory/src/wave/gates-prove.ts`
 
-The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a worktree of its own, in the background,…
+Runs a branch tip's merge checks in the background to prove the branch is green before waves build or land on it.
+Entry: Background process that runs one gate proof, started with the proof's id
+
+Such a run is called a gate proof. It tells whether a target branch holds before a wave is built on it, so a failure that was already there is not blamed on the wave. A proof starts on request or because a wave or a plan's landing needs one; when it ends, it wakes the waves and plans that waited for it.
+
+Consumes:
+- The merge_gates, gates queue and hooks.after_create of the factory.yaml at the proven commit
+- The detached-job lifecycle: a proof without an end is running while its runner holds its lock, otherwise interrupted
+- The waves' records, for who waits for a proof, who is blocked by gates and which commits a wave merge produced
+- A plan's cross-repository dependencies, stored with the declaration and linked into the worktree before the gates
+
+Provides:
+- A view of each proof: passed, flaky, failing or running, with its steps, the failing step's output tail and the path of its full output
+- A shared proof per commit: a passed, flaky or running one is reused, a new one starts only when there is none
+- Whether a commit needs a proof at all: not when it has no merge gates or when a wave's merge produced it
+- Whether a failure is the gate's or the environment's; an environment failure says nothing about the commit
+
+Invariants:
+- The gates run in full: FACTORY_BASE and FACTORY_CHANGED are not set
+- The proof's worktree is removed before the end is recorded
+- A runner stopped by a signal records no end, so the proof reads as interrupted
+- Proofs of one commit are started under a lock per commit, so simultaneous callers share one proof
+- Any end wakes the waves waiting for this proof and one ended wave per plan whose central branch it proved; only a passing end also wakes waves blocked by gates and syncs the worktrees that land on the branch
+
+State:
+- proofs/ in the factory home: per proof an append-only record, a runner lock, a log and, after a failure, the failing step's full output
+- A temporary detached worktree per proof, named proof- plus the first 8 characters of its id
+
+Facts:
+- The failure cause is derived from the stored steps, never stored, so proofs of older releases tell it too
+- A gate that ends with the environment exit code counts as an environment failure unless it was killed
+- A flaky proof counts as passing for its waiters; each failing step is rerun once
+- Worktrees of interrupted proofs stay until the next proof in the same repository starts and removes them
+- Pokes to blocked waves are sent without checking their target: only the wave's own runner knows whether it descends from the proven branch
+- A failed poke is only logged
 
 ## Directory
 

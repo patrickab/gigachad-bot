@@ -10,17 +10,17 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`agent-view.ts`](views/agent-view.ts.md)               | The agent's text beside the cards (`cards.ts`): what holds for every text an agent reads, and its errors. Pure: no I/O.… |
-| [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md) | The brainstorm answer of `waves.list` and `brainstorm.get` (`brainstormAnswer`): its logs and the relation graph… |
-| [`cards.ts`](views/cards.ts.md)                         | Cards: the card of each factory event, built on the model of `base/card.ts`. A surface (Pi's TUI, gigachad-bot) renders… |
-| [`plan-answer.ts`](views/plan-answer.ts.md)             | The answer of `plans.get` (`planAnswer`) and what the plan's views and report share of it: a plan's stage, its waves… |
-| [`plan-card.ts`](views/plan-card.ts.md)                 | The plan's landing card for the supervisor (`planCard`): landing commit, the plan's cost and time, and for the waves… |
-| [`session-widget.ts`](views/session-widget.ts.md)       | The session's widget above its editor (`pi/index.ts`). Pure: no I/O, no colours (the canvas's `paint`), no clock… |
-| [`task-detail.ts`](views/task-detail.ts.md)             | A task for its reader, as markdown: its brief, its final message once it is finished, then what was said to and by its… |
-| [`tree-input.ts`](views/tree-input.ts.md)               | The factory tree's input (`treeInput`, contract wave-metrics-specification-40/assembly): the one assembly of… |
-| [`view-fixtures.ts`](views/view-fixtures.ts.md)         | Fixture views for the tests of the agent view and the cards: one full view per action, as `callAction` answers it. |
-| [`view-rows.ts`](views/view-rows.ts.md)                 | The factory tree and the agents table: the one view model every surface renders (`waves.list` answers it, the Pi widget… |
-| [`wave-answers.ts`](views/wave-answers.ts.md)           | The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined with… |
+| [`agent-view.ts`](views/agent-view.ts.md)               | Cleans paths and long ids out of text shown to agents and words factory errors with a way out. |
+| [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md) | Builds the brainstorm answer: its records plus a graph linking them to the plans, waves, tasks and agents they led to. |
+| [`cards.ts`](views/cards.ts.md)                         | Builds the card of every factory event and the text, one-liner and short notice an agent reads from it. |
+| [`plan-answer.ts`](views/plan-answer.ts.md)             | Builds the answer to "show me this plan": its stage, waves, tasks and what each specification cost. |
+| [`plan-card.ts`](views/plan-card.ts.md)                 | Builds the short card that tells the supervisor a plan has landed on its target branch. |
+| [`session-widget.ts`](views/session-widget.ts.md)       | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
+| [`task-detail.ts`](views/task-detail.ts.md)             | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |
+| [`tree-input.ts`](views/tree-input.ts.md)               | Gathers from the factory's state everything the work tree and agents table show, and what notifications judge. |
+| [`view-fixtures.ts`](views/view-fixtures.ts.md)         | Test fixtures of the factory's views, the published sample answers and the check data for their shape. |
+| [`view-rows.ts`](views/view-rows.ts.md)                 | Turns the factory's state into the tree of work (now, plans, history) and the agents table every surface shows. |
+| [`wave-answers.ts`](views/wave-answers.ts.md)           | Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in. |
 
 ## Imports from
 
@@ -110,7 +110,7 @@
 | [`waveTableCard`](views/cards.ts.md#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:568-593` |
 | [`widgetLines`](views/session-widget.ts.md#interface-widgetLines) | function | ×1 | ×1 | Every line of the widget, top to bottom. None when every group and the table have no rows and `rulings` is 0. | `packages/agent-factory/src/views/session-widget.ts:360-432` |
 | [`windowed`](views/session-widget.ts.md#interface-windowed) | function | ×1 | ×1 | The lines drawn: all when `height` is null or holds them; else the first line, then `height - 1` lines from `1 +… | `packages/agent-factory/src/views/session-widget.ts:529-533` |
-| [`workspaceCard`](views/cards.ts.md#interface-workspaceCard) | function | ×1 | ×7 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. | `packages/agent-factory/src/views/cards.ts:360-381` |
+| [`workspaceCard`](views/cards.ts.md#interface-workspaceCard) | function | ×1 | ×8 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. | `packages/agent-factory/src/views/cards.ts:360-381` |
 | [`workspaceSyncCard`](views/cards.ts.md#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:391-401` |
 | [`workspacesCard`](views/cards.ts.md#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:384-388` |
 
@@ -617,7 +617,7 @@ export function windowed(lines: readonly WidgetLine[], state: Pick<WidgetState, 
 
 The lines drawn: all when `height` is null or holds them; else the first line, then `height - 1` lines from `1 + scroll` on.
 
-**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:360-381` · function · ×1 files · ×7 uses
+**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:360-381` · function · ×1 files · ×8 uses
 
 ```ts
 export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard

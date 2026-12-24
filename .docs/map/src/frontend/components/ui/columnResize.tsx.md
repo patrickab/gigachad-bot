@@ -1,19 +1,25 @@
 # `src/frontend/components/ui/columnResize.tsx`
 
-Drag-to-resize helpers: the chat column's stored width with side edges, and a stored max-height hook with a top edge.
-
-useResizableWidth and useResizableHeight each hand-write a window pointermove/pointerup drag (no pointercancel, no pointer capture), storing the result as a string device setting. useResizableHeight and ResizeTopEdge have no production importer, only columnResize.test.tsx.
+Lets the user drag the width of the chat column or the height of a box, and remembers the size.
 
 Consumes:
-- useStoredString
-- DEVICE_SETTINGS.chatColumnWidth
+- Browser storage under a key per box; the chat column's key is one of the app's device settings
 
 Provides:
-- useColumnWidth, ResizeEdges (production)
-- useResizableWidth, useResizableHeight, ResizeTopEdge, size types (tests or in-file)
+- One chat column width shared by every chat and agent session
+- Drag strips for a box's sides and its top edge
+- A dragged maximum height, or null so the box keeps its own CSS limit
+
+Invariants:
+- The dragged strip must lie inside an element matching the box's selector: that element is measured
+- The box is centered: a side drag changes the width by twice the pointer's distance
+
+State:
+- Sizes in localStorage, written on every pointer move; a value below the minimum counts as unset
 
 Facts:
-- Both drags clamp with Math.min/Math.max against the box's parent width or a share of the viewport height
+- The chat column's default width is also its minimum, so it can only be widened
+- Drags listen on the window without pointer capture and end only on pointer up
 
 ## Directory
 

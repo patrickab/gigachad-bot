@@ -1,6 +1,21 @@
 # `src/frontend/components/content/pdf/pdfCanvas.ts`
 
-?
+Canvas helpers of the PDF viewer: sharp pages at any screen scaling, and small stand-in pictures of pages.
+
+Consumes:
+- The browser's device pixel ratio, which changes with browser zoom and between monitors
+
+Provides:
+- A live device pixel ratio for components
+- Canvas sizes that put each bitmap pixel on exactly one device pixel
+- Low-resolution page pictures, copied from a drawn page or rendered off screen with a cancellable task
+- Freeing of a canvas's memory
+
+Invariants:
+- The media query for the pixel ratio must be renewed on each change, since a query only matches the ratio it was built for
+
+Facts:
+- react-pdf rounds the CSS size and the bitmap size separately; at fractional ratios such as 1.25 that mismatch makes the browser resample, which blurs the page
 
 ## Directory
 

@@ -10,8 +10,8 @@
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`SessionList.tsx`](sessions/SessionList.tsx.md)     | The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server… |
-| [`sessionEntries.ts`](sessions/sessionEntries.ts.md) | The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,… |
+| [`SessionList.tsx`](sessions/SessionList.tsx.md)     | The phone's start list: agent sessions and chats together, newest first, with a search over their content. |
+| [`sessionEntries.ts`](sessions/sessionEntries.ts.md) | Merges agent sessions, chats and search hits into the one list the phone shows. |
 
 ## Imports from
 

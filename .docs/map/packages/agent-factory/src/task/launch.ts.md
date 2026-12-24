@@ -1,6 +1,37 @@
 # `packages/agent-factory/src/task/launch.ts`
 
-Starts a factory task without an interactive session, and sends its session more messages.
+Starts factory tasks in the background, sends messages to their agents, and stops or deletes them.
+
+A task is one coding agent working on its own branch, driven by a detached runner process. Actions and the wave scheduler start tasks here: branch first, then runner, then record, with everything undone when a step fails. Later messages reach the agent through its live runner, or through a new runner when the task is at rest.
+
+Consumes:
+- Repository settings and the target branch's committed `factory.yaml`, without which no task starts
+- The task lock, which passes to the runner process and marks it as alive
+- The session file's state entries, which show whether a runner really started
+
+Provides:
+- A started task whose runner wrote its first state, or an undone launch with the reason
+- Message delivery without loss: a line put in the inbox goes out with this runner or the next
+- The coder's first message: file map, contracts and request
+- A stack commit: passed but unmerged changes put on a branch's tip without touching a worktree or ref
+- Git helpers used across the factory: branch check, target check, worktree creation
+
+Invariants:
+- The task record is written only once its runner holds the lock, else it would read as interrupted
+- Deleting a task removes only its own branch, never another; its session file stays
+- A task outside a wave always runs in the fast lane
+
+State:
+- `<id>.inbox` in the tasks directory: one JSON line per message for the live runner, with `<inbox>.read` as how far it was sent
+
+Facts:
+- The runner path uses `import.meta.dirname`: inside Pi, Bun's `import.meta.dir` is another directory and no runner would start
+- A runner that is still alive after 15 s, or waits for a pi-slot, counts as started although it wrote no state
+- During a merge the runner sends nothing: a new message is refused, one already in the inbox waits there
+- A done task outside a wave runs again on a message; one in a wave refuses it
+- A runner may close its run just before a line arrives, so the sender waits and otherwise delivers the line with a new runner
+- Coders think at medium unless told otherwise, so a user's own high Pi default does not apply to tasks
+- Worktree creation prefers the `agent-worktree` tool when it is on PATH, else plain `git worktree add`
 
 ## Directory
 

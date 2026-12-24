@@ -1,6 +1,26 @@
 # `src/frontend/features/chat/useChatPersistence.ts`
 
-Saving a tab's chat: explicit save-as, quick save and chained autosaves once it has a history file.
+Saves a tab's chat to its history file: save-as, quick save and autosave after each turn.
+
+A chat without a history file is unsaved, and all saves but save-as do nothing for it. Save-as names the chat and gives the tab its file, after which turns are saved automatically.
+
+Consumes:
+- The tab's history file and title, and the chat's current messages and usage
+
+Provides:
+- A save that rejects on failure, for callers that must tell the user
+- An autosave that swallows failures
+
+Invariants:
+- Turn saves are chained, so an older write never lands after a newer one
+
+State:
+- The chain of pending saves in a ref per tab
+
+Facts:
+- Quick save and save-as do not go through the chain
+- A failed save-as is swallowed: the tab still adopts the new file and title
+- A failed refresh of the chat lists does not count as a failed save
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/features/chat/composer/DrawingAttach.tsx`
 
-The drawing attach dialog: a confirmed drawing becomes a chat attachment, or goes to the OCR panel as an image.
+Lets the user draw something for a message, attached as an image or turned into text by OCR first.
+
+Consumes:
+- The OCR model from the app settings
+- The drawing pad, which has already uploaded the image when it confirms
+
+Provides:
+- An image attachment, or a markdown file with the recognised text
+
+Facts:
+- An OCR drawing is uploaded too, then read back for the OCR panel; a failed read ends the flow silently
 
 ## Directory
 

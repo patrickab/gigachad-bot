@@ -196,7 +196,13 @@ async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: To
         await asyncio.to_thread(tool_status.announce_notice, notice)
 
 
-class WorkspaceReviewBody(ContractModel):
+class WorkspaceMergeBody(ContractModel):
+    """The agent's changelog entry of the work, empty when it wrote none."""
+
+    changelog: str = ""
+
+
+class WorkspaceReviewBody(WorkspaceMergeBody):
     brief: str = Field(min_length=1)
 
 
@@ -212,14 +218,16 @@ async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> St
     """Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`)."""
     with http_errors(*WORKSPACE_REFUSALS):
         number = await thread_workspaces.start_review(get_postgres_pool(), thread_id, body.brief)
+        await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog)
     return StartedReview(number=number, limit=thread_workspaces.MAX_REVIEWS)
 
 
 @router.post("/threads/{thread_id}/workspace/merge", status_code=204)
-async def post_workspace_merge(thread_id: str) -> None:
+async def post_workspace_merge(thread_id: str, body: WorkspaceMergeBody | None = None) -> None:
     """Merge the workspace without review and gates once the agent's running turn ended."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.merge_now(get_postgres_pool(), thread_id)
+        await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog if body else "")
 
 
 @router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)

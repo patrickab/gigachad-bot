@@ -1,6 +1,28 @@
 # `packages/harness-bridge/src/tools/mcp.ts`
 
-The MCP side of the tool server (contract `tool-server`, "/mcp"), on the official `@modelcontextprotocol/sdk`: one…
+Answers the MCP requests with which agent threads list and call the consumer's tools.
+
+MCP is the protocol through which agent harnesses use outside tools. The tool server's HTTP layer authenticates a request and passes it here; this code runs the tool and hands the finished call back for the parts that go to the UI.
+
+Consumes:
+- An already authenticated caller, with the role and tool names of its token
+- The official MCP SDK
+
+Provides:
+- Tool listing and tool calls, limited to what the caller's token names
+- A context per call through which a tool can wake its session or set status lines and notices, also after it returned
+
+Invariants:
+- Each request gets its own SDK server and transport, with no MCP session id, so clients go on working after a restart of the consumer
+- A tool the token does not name is refused as invalid parameters and never runs
+- UI-only output never enters the MCP result
+- Only modules in this directory may import the MCP SDK, so the package's other entries never load it
+
+Facts:
+- A tool that throws becomes an error result for the model, not a protocol error
+- A fixed-token call must name its session, in the call's `_meta` or in the `Harness-Bridge-Session` header
+- The metadata key for Claude Code's tool call id is not verified against a real client
+- Tool input is not checked against the tool's schema
 
 ## Directory
 

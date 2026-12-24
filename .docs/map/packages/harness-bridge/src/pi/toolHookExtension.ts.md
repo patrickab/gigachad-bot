@@ -1,20 +1,26 @@
 # `packages/harness-bridge/src/pi/toolHookExtension.ts`
 
-Pi extension file loaded into gated Pi-engine sessions that puts each tool call to the service for a decision.
+Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 
-Self-contained (imports nothing). Gates every call except read-only built-ins unless alsoTools names them; reads alsoTools from an environment variable and fails closed (a malformed value gates every call, a failed ask blocks the call). Carries parentToolCallId for codemode nested calls.
+A program can create a session whose tool calls it wants to decide itself. In such sessions Pi loads this extension, which stops each call, asks the service, and lets the tool run only on an explicit allowance.
 
 Consumes:
-- Pi extension API (tool_call handler, ui.input)
-- HARNESS_BRIDGE_ALSO_TOOLS environment variable
+- Pi's `tool_call` event, which Pi awaits without a time limit before a tool runs
+- The names of additionally gated tools, as JSON in the environment variable `HARNESS_BRIDGE_ALSO_TOOLS`
 
 Provides:
-- TOOL_APPROVAL_TITLE, READ_ONLY_BUILTIN_TOOLS, ALSO_TOOLS_VARIABLE, request/answer types, default extension function
-- ToolHookExtensionApi type, which the fake Pi (test/support/fakePi.ts) uses to type its tool_call handlers
+- An approval request the service recognizes by its dialog title, never shown as a user dialog
+- The request and answer shapes the service's side of the gate shares
 
 Invariants:
-- Imports nothing: Pi loads it outside the package's module graph
-- Fails closed: anything but an allowance blocks the call
+- Fails closed: a denial, a cancelled or failed request and an unreadable answer all block the call
+- The file must stay free of imports: Pi loads it outside this package's module graph
+
+Facts:
+- Pi's `read`, `grep`, `find` and `ls` run without approval unless named as additionally gated
+- An unreadable environment value gates every call; an unset one gates all but the read-only tools
+- When the service is gone no answer comes: the call waits until Pi exits
+- Calls made by a codemode script are each decided on their own, with the id of the calling tool call
 
 ## Directory
 

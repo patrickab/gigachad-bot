@@ -1,22 +1,35 @@
 # `packages/memory-store/ts/log/records.ts`
 
-The append-only log primitive: typed records, Log class with folds, schemas for audiences, and the tool-facing Role.
+Append-only logs of typed records: every change is kept as a line and the current state is replayed from it.
 
-A Log is a .jsonl file of actions on items of one record type; state is replayed from the file. Plugins (repo-map, user memory) and agent-factory build their stores on it.
+A log keeps who changed what and why, for data that several agents edit, such as a plan's brainstorm. Consumers describe a record's fields and what each audience may see and do; from that the module also generates the one tool an agent uses to list and change the records.
 
 Consumes:
-- lock.ts withLock
-- util.ts jsonLines, ifMissing, writeAtomic, MemoryStoreError
+- File locks, so that only one writer appends at a time
 
 Provides:
-- Field constructors (line, text, number, lines, priority, choice, boolean, json), record, Log, schema, Role, StaleEdit
-- Item, Action, Change, LogView, Fold, Folded, Op, SchemaOp, RecordTool, RecordType types
+- Current items, changes since a point and a rendered view per audience
+- Batches of changes decided under the lock and written all or nothing
+- A generated agent tool over all logs an actor may see
+- An optional folded state a consumer computes from the log's actions
 
 Invariants:
-- Appends run under the log's lock file via withLock, which queues this process's other holders
+- The log file alone is the truth: the folded state beside it is a cache, safe to delete and rebuilt when stale
+- Sequence numbers and item ids are never reused, not even after an item is erased
+- An edit names the last change the caller saw and is refused when the item changed since
+- A complete line that is no valid action fails the read as `corrupt`, with file and line number
+- A fold's step is pure, and its version changes whenever the step or the state's shape does
+
+State:
+- `<base>.jsonl` holds the log, `<base>.lock` its lock, `<base>.fold` the cached folded state
 
 Facts:
-- RecordTool and SchemaOp types have no importer outside this file; Role, schema, Schema, StaleEdit, Fold, Action are imported by agent-factory
+- An unterminated last line is an append in progress or a torn one: readers ignore it, the next append cuts it off
+- Purging rewrites the whole file without the item's earlier lines; removing only appends a line, so the content stays in the file
+- The function deciding a batch must not write to the same log: it runs inside the lock that write would wait for
+- Batch edits carry no sequence check: the deciding function must detect conflicts itself
+- A record field named `id`, `based_on_seq` or `reason` cannot be set through the generated tool, whose own parameters overwrite it
+- Events change no item; they show only in diffs and folds
 
 ## Directory
 
@@ -35,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](#interface-Log) | class | ×4 | ×9 |  | `packages/memory-store/ts/log/records.ts:273-593` |
+| [`Log`](#interface-Log) | class | ×5 | ×11 |  | `packages/memory-store/ts/log/records.ts:273-593` |
+| [`record`](#interface-record) | function | ×4 | ×5 |  | `packages/memory-store/ts/log/records.ts:116-131` |
+| [`text`](#interface-text) | constant | ×4 | ×6 |  | `packages/memory-store/ts/log/records.ts:72` |
 | [`Action`](#interface-Action) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:141` |
 | [`Item`](#interface-Item) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:105` |
-| [`record`](#interface-record) | function | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:116-131` |
-| [`text`](#interface-text) | constant | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:72` |
-| [`line`](#interface-line) | constant | ×2 | ×7 |  | `packages/memory-store/ts/log/records.ts:71` |
+| [`line`](#interface-line) | constant | ×3 | ×10 |  | `packages/memory-store/ts/log/records.ts:71` |
 | [`Change`](#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:596-601` |
 | [`Field`](#interface-Field) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:35-46` |
 | [`json`](#interface-json) | function | ×1 | ×1 | Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. | `packages/memory-store/ts/log/records.ts:85` |
@@ -63,10 +76,26 @@ Facts:
 
 <a id="interface-Log"></a>
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:273-593` · class · ×4 files · ×9 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:273-593` · class · ×5 files · ×11 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
+```
+
+<a id="interface-record"></a>
+
+**`record`** · `packages/memory-store/ts/log/records.ts:116-131` · function · ×4 files · ×5 uses
+
+```ts
+export function record<F extends Fields>(name: string, definition: { describe: string; fields: F }): RecordType<F>
+```
+
+<a id="interface-text"></a>
+
+**`text`** · `packages/memory-store/ts/log/records.ts:72` · constant · ×4 files · ×6 uses
+
+```ts
+export const text
 ```
 
 <a id="interface-Action"></a>
@@ -85,25 +114,9 @@ export type Action
 export type Item<F extends Fields = Fields>
 ```
 
-<a id="interface-record"></a>
-
-**`record`** · `packages/memory-store/ts/log/records.ts:116-131` · function · ×3 files · ×4 uses
-
-```ts
-export function record<F extends Fields>(name: string, definition: { describe: string; fields: F }): RecordType<F>
-```
-
-<a id="interface-text"></a>
-
-**`text`** · `packages/memory-store/ts/log/records.ts:72` · constant · ×3 files · ×5 uses
-
-```ts
-export const text
-```
-
 <a id="interface-line"></a>
 
-**`line`** · `packages/memory-store/ts/log/records.ts:71` · constant · ×2 files · ×7 uses
+**`line`** · `packages/memory-store/ts/log/records.ts:71` · constant · ×3 files · ×10 uses
 
 ```ts
 export const line

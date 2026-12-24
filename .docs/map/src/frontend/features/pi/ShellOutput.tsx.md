@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/ShellOutput.tsx`
 
-A thread's `!`/`!!` run in the transcript (contract pi-tab-threads, "Shell commands"), as the Pi tab showed Pi's `!`…
+Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output.
+
+Besides command and output it says how the run ended and what the model gets of it: a ! command goes with the next message, a !! command is never sent.
+
+Consumes:
+- The shell UI-only part the backend records in the thread, with command, output, exit code and context flags
+
+Provides:
+- The rendering of such parts, registered when the module is imported
+
+Facts:
+- A missing exit code means the command timed out
+- A part without a readable command falls back to the transcript's default rendering
 
 ## Directory
 

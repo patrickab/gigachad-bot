@@ -1,6 +1,28 @@
 # `packages/completion-bridge/src/pi/usage.ts`
 
-The subscription quota of every configured provider, cached 60 s per `createUsage`.
+Reads how much of the Anthropic and Mistral subscription quotas is used, cached for 60 seconds.
+
+It feeds the quota part of the bridge: it asks each provider the user is logged in to and maps the different answers to common windows with a used percentage and reset time.
+
+Consumes:
+- Pi's logins: Anthropic's OAuth subscription and Mistral's API key
+- Anthropic's undocumented `GET /api/oauth/usage` and Mistral's `GET /v1/billing/budget`
+
+Provides:
+- One report per provider with a credential; a login or endpoint that fails gives a report with an error and status instead
+- A rejection only when Pi's runtime itself does not start and so no provider can be read
+
+Invariants:
+- Failures are cached like successes, so that an endpoint answering 429 is not hammered; only an explicit refresh bypasses the cache
+
+State:
+- The last read and its time, in memory per created reader; concurrent calls share a pending read
+
+Facts:
+- Mistral's plan windows and its pay-as-you-go API budget are independent allowances; the plan's come first because the app's requests draw on them
+- Anthropic answers without the `limits` list are still read through their fixed five-hour and seven-day fields
+- Limits with an unknown window or without a numeric percentage are dropped silently
+- The reference comment at the top is needed: it carries the helper package's types to consumers that compile this file
 
 ## Directory
 

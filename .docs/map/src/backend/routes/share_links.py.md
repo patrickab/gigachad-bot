@@ -1,6 +1,28 @@
 # `src/backend/routes/share_links.py`
 
-Share links over HTTP (`lib.share_links`).
+HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login.
+
+Owners manage the link of a resource under `/api/shares`. Anyone holding a link's secret reaches that single resource under `/api/shared/{secret}`, where reads and canvas edits run in the owner's storage.
+
+Consumes:
+- The share-link store, which resolves a secret to its owner and target
+- The canvas routes' snapshot, mutation and stream helpers, so shared and owned canvases behave the same
+
+Provides:
+- Login-free access to exactly one resource per secret, live canvas editing included
+- An owner can see whether a resource is shared, but the secret is answered only once, at creation
+
+Invariants:
+- An unknown, rotated or revoked secret gets the same 404 on every guest route
+- Guests see only the resource's name, never the owner's full key
+- Shared content is never cached (`no-store`), so revoking takes effect at once
+- Shared bytes are sent with `nosniff` and a sandbox policy, since they render on the API origin and must not run script there
+
+Facts:
+- PDFs are exempt from the sandbox policy: browsers refuse to show them in a sandboxed document
+- Creating a link again replaces the previous secret
+- Revoking publishes no change: an idle canvas stream ends only at the canvas's next change, before delivering it
+- Guest writes carry no device id on purpose, so they reach every device of the owner, the sharing one included
 
 ## Directory
 

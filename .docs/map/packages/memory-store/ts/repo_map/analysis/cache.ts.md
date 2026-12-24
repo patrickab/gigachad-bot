@@ -1,21 +1,31 @@
 # `packages/memory-store/ts/repo_map/analysis/cache.ts`
 
-Content-keyed parse cache of tree-sitter extractions under the store's .repo-map-cache directory.
+On-disk cache of what parsing a source file yielded, so unchanged files are never parsed twice.
 
-Entries are sharded files with a per-shard and total cap; a cache directory of another format version is never read.
+Parsing a file costs milliseconds and a WebAssembly load, while a map read touches thousands of files. The analysis asks this cache first and parses only what it lacks. Each result is written as soon as it is known, so a killed read resumes near where it stopped.
 
 Consumes:
-- extract.ts extractions
-- languages/unit.ts LanguageUnit
+- The version number of each language's reading rules and the installed parser package versions: both are part of an entry's key
+- A repository's store directory; null switches the cache off
 
 Provides:
-- openExtractionCache, ExtractionCache, cacheEntryPath, cacheEntriesDirectory, CORE_EXTRACTION_VERSION, limits
+- A lookup by file content and language that also answers the key the later write needs, so content is hashed once
+- A write that never throws: any cache failure only costs parsing again
 
 Invariants:
-- Bump CORE_EXTRACTION_VERSION when the generic layer changes what an extraction holds
+- CORE_EXTRACTION_VERSION must be bumped whenever the generic extraction changes what a result holds, else old results keep being served
+- The entries directory's number must be bumped when the entry layout changes
+- Entries the running analysis read or wrote are never trimmed, so a read cannot evict its own results
+- An entry is written to a temporary file and renamed, so a concurrent process never reads a half-written one
 
 State:
-- <store>/.repo-map-cache/extractions-2/<shard>/ files
+- `<store>/.repo-map-cache/extractions-2/<first two hex digits>/<key>.json`, at most 64 files per shard, trimmed by modification time
+- In memory per analysis: the files it used and the file count of each shard it wrote to
+
+Facts:
+- A shard can exceed its bound through the running analysis's own entries or other processes' writes until a later write trims it
+- The key holds no path: identical content in two files of one language shares an entry
+- Deleting the cache directory is always safe
 
 ## Directory
 

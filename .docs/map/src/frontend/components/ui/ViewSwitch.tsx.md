@@ -1,6 +1,15 @@
 # `src/frontend/components/ui/ViewSwitch.tsx`
 
-?
+Segmented switch between a few views or modes, one pressed button per option.
+
+Provides:
+- Works for text and for boolean values; every part's look can be replaced
+
+Invariants:
+- Option labels must be unique: they key the buttons
+
+Facts:
+- Class props replace the defaults instead of adding to them
 
 ## Directory
 

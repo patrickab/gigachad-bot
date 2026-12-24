@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/canvas/selection/useRubberBand.ts`
 
-?
+Switches the canvas between drawing, lasso selection and screenshot, and tracks the shape being dragged.
+
+The tool can be chosen in the toolbar or with the pen's side button: holding it starts a lasso on the same press, a double-click arms the screenshot.
+
+Consumes:
+- The camera's conversion from screen to canvas points
+
+Provides:
+- The active tool and the band being dragged, for the ink layer and the editor
+- The rule that the middle mouse button acts like the pen's side button
+
+Invariants:
+- Pointer handlers must ask the ref-backed check whether a band is running; the state lags behind by a render
+- Finishing or cancelling a band always returns to drawing, so select and screenshot last for one drag
+
+State:
+- Tool and band per editor; the band is mirrored in a ref
+
+Facts:
+- A lasso keeps every point, a screenshot band only its first and last
 
 ## Directory
 

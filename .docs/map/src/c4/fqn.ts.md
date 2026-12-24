@@ -1,6 +1,16 @@
 # `src/c4/fqn.ts`
 
-Dotted element FQNs (`shop.api.db`): parent, name and ancestry.
+Helpers for dotted element names such as `shop.api.db`: parent, last name, ancestry and renaming.
+
+A fully qualified name (FQN) identifies a diagram element by its path of parents. Planners, saved positions and the UI payload all derive hierarchy from these names.
+
+Provides:
+- Ancestry tests that respect the dot, so `shop` is no ancestor of `shopping`
+- Renaming of a whole subtree of names from one old-to-new mapping
+
+Facts:
+- An element counts as within itself
+- When several renames match a name, the first one in the mapping wins
 
 ## Directory
 

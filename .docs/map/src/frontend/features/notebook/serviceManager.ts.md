@@ -1,6 +1,23 @@
 # `src/frontend/features/notebook/serviceManager.ts`
 
-`@jupyterlab/services` pointed at the backend's Jupyter proxy; the real token stays on the backend.
+Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets.
+
+The notebook component talks to a Jupyter server through this connection. The backend stands in between under the same API, so the browser never sees the server's real token.
+
+Consumes:
+- The backend's `/jupyter/server/` proxy over HTTP and WebSocket
+- API base URL and device header from the client data layer
+
+Provides:
+- A new service manager per call, which the caller must dispose because it keeps polling the proxy
+
+Invariants:
+- Every request carries the device headers
+
+Facts:
+- The token `proxied` is a dummy: the library insists on one and the proxy replaces it
+- `window.fetch` cannot be passed directly, the library calls it detached
+- It sits outside the client data layer by design, because the library owns its kernel sockets
 
 ## Directory
 

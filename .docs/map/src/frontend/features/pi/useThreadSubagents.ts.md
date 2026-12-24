@@ -1,6 +1,15 @@
 # `src/frontend/features/pi/useThreadSubagents.ts`
 
-The subagent roster's rows for one thread (contract thread-view, "Subagents"): `rowsFromThreadItems` of `subagents.ts`…
+Gives the current list of subagents of one live agent thread.
+
+Consumes:
+- The live transcript of the thread
+
+Provides:
+- The subagent rows, recomputed when the transcript changes; the thread is held live while a component uses them
+
+Facts:
+- Factory agents are not in this list: they are no part of the thread's data
 
 ## Directory
 

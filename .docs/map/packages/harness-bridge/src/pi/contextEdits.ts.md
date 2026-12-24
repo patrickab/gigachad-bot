@@ -1,19 +1,27 @@
 # `packages/harness-bridge/src/pi/contextEdits.ts`
 
-Maps pi-context-prune fold and prune custom messages of a Pi session file into context_folded and context_pruned items.
+Turns Pi's records of folded or pruned context into transcript items that show what was summarized away.
 
-Pure: transcriptItems.ts calls it per record with the earlier items and fold records. A record that does not resolve is left unmapped rather than given a wrong range.
+The pi-context-prune extension shortens a conversation by folding turns into a summary or pruning tool outputs, and records this as custom messages. The transcript mapping hands each such record here, with the items and fold records before it, to get items naming the affected range or tool calls.
 
 Consumes:
-- custom_message records with customType context-fold / context-prune-summary
-- CHARACTERS_PER_TOKEN from src/contextBreakdown.ts
+- pi-context-prune's `context-fold` and `context-prune-summary` records: summary as content, the rest as details
+- The session's earlier transcript items and earlier fold records, oldest first
 
 Provides:
-- contextEditItems, isContextEditRecord, isFoldRecord, ContextEditRecord, FoldSpan
+- One item per prune record and one per fold, or nothing for a record that does not resolve
 
 Invariants:
-- Earlier items are never changed: each item is mapped once from the records before it
-- Freed tokens counted from characters are ceil(characters / 4) and marked freedTokensEstimated
+- A fold that does not resolve leaves its whole record unmapped, never mapped to a wrong range
+- A malformed optional detail (title, ledger, character counts, children) is dropped alone and never unmaps the record
+- Items already mapped are never changed by a later record
+
+Facts:
+- Pi names a fold's range by 1-based numbers of user messages, so resolution counts user items; recorded times only cross-check the count
+- The first fold of a record takes the record's item id, later ones get `#fold-<n>` appended
+- Freed tokens are estimated from characters and marked so; null when a pruned call's result is not among the earlier items
+- Ledger entries superseded by any fold up to the current record are left out, also in nested children
+- Older records hold a single fold directly in their details instead of a list
 
 ## Directory
 

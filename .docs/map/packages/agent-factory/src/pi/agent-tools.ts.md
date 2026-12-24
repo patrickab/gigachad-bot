@@ -1,6 +1,38 @@
 # `packages/agent-factory/src/pi/agent-tools.ts`
 
-The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server…
+The table of factory tools that agents call, implemented once for both Pi sessions and engine threads
+
+Factory agents run either inside Pi or as threads of another engine, and both must get the same tools with the same behaviour. This table holds each tool independent of Pi: the tool server offers it to threads, and Pi agents get the same definitions registered as Pi tools. A second, smaller table serves a thread bound as supervisor, the session that oversees plans and waves.
+
+Consumes:
+- The current agent's values, read at each call: the assignment file on Pi, the thread record on a thread
+- The checkout's CLI for the schemas of `factory` and `scout`, and to run `factory` calls
+- The task record and task log of a coder thread, found by the task id in its thread record
+- The supervisor binding and brainstorm mark of a thread session, for the supervisor table
+
+Provides:
+- One implementation of each shared tool for Pi agents and thread agents
+- A supervisor thread's `factory` and `brainstorm`, each answer headed once by what changed in its brainstorm records
+- The current role child (reviewer, orchestrator, architect) and its ids, told from the agent values
+- The check whether a role's tool list names a tool
+
+Invariants:
+- `cwd` and session id come from the call, never from the model
+- A coder thread's tools never write the task log: asks and notes go to the task's tool outbox, since the task runner is the log's one writer
+- The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) stay out of the table: on a thread they are the role's typed handoff
+- A supervisor digest is marked as told only after the tool answered without throwing
+
+State:
+- Process-wide: the schemas read from the CLI, cached on first use, and one scout tracker for all thread calls
+
+Facts:
+- Wrap a tool over its prototype, never by spreading it: a spread runs the lazy schema getters at import and starts the CLI
+- Ids are getters because a warm Pi serves another agent at its next assignment; copying them at registration would freeze the first agent's
+- `factory` cannot be registered in Pi from this table: Pi's version has its role's own schema and cards
+- A thread's `factory` shows the orchestrator's schema to every role; the CLI child is what refuses an action outside the caller's role
+- A thread coder's ask cannot end its run, so the answer tells the coder to end its turn
+- In Pi a tool of this table runs in the process's cwd, not in the context's cwd
+- A coder's map tools work at a snapshot commit of its working tree, because a coder never commits
 
 ## Directory
 

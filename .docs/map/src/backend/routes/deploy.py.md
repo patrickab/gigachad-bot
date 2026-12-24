@@ -1,6 +1,21 @@
 # `src/backend/routes/deploy.py`
 
-?
+Lets a login with host access redeploy the running app from the browser.
+
+Consumes:
+- `redeploy.sh` at the repository root.
+- `systemd-run --user` on the backend host.
+
+Provides:
+- 202 as soon as the redeploy unit has started; its outcome is not reported.
+
+Invariants:
+- The redeploy runs as its own systemd user unit: it restarts this backend, so it cannot be a child process of it.
+
+Facts:
+- The fixed unit name is what prevents two redeploys at once.
+- Every failure to start answers 409 with systemd's message, not only a redeploy already running.
+- The script path is derived from this file's depth in the repository, so moving the file breaks it.
 
 ## Directory
 

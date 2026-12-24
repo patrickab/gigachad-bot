@@ -1,6 +1,33 @@
 # `src/frontend/app/_components/WorkspaceSurface.tsx`
 
-The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory,…
+Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match.
+
+Each kind of item needs its own controls in the top bar and its own rules for running under the bar and the sidebars. This is the one place that pairs an item kind with its view, its bar and its side chat.
+
+Consumes:
+- The tab's shown item and settings from the tab context
+- The chat, already rendered, from the tab's content
+- The platform's features, which say whether LaTeX and notebooks can be hosted
+- The user's host access, which decides between a Pi chat and the PDF's local assistant
+
+Provides:
+- Named places in the top bar into which the views render their own controls
+- The measured fit of the conversation bar to its controls and the chat column
+- The floating window of a factory agent, opened from anywhere in the surface
+- Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
+
+Invariants:
+- Every item kind has a case that returns its bar and body
+- A renamed workbench file keeps the `sessionKey` it was opened with, because that key keeps its editor mounted
+
+State:
+- Which side chats are open, the bar's fit and the open agent window, in component state
+
+Facts:
+- When the bar's controls cover the chat column it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
+- A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
+- A canvas screenshot opens the canvas chat and lands in its draft; the scratch canvas has no chat
+- The chat and the harness choice share one model dropdown, so switching the harness inside it keeps it open
 
 ## Directory
 
@@ -55,7 +82,7 @@ The workspace's top bar and the surface of the tab's current mode (chat, Pi, can
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:51` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:149-396` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:149-397` |
 
 <a id="interface-ModelProps"></a>
 
@@ -69,7 +96,7 @@ Model picker props shared by the chat, document and Pi top bars.
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:149-396` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:149-397` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps)

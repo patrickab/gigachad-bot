@@ -1,6 +1,23 @@
 # `packages/completion-bridge/src/conformance/index.ts`
 
-Entry `completion-bridge/conformance`: registers the `bun:test` suite every `Completer` must pass.
+Shared test suite that every chat-completion adapter must pass, run against a scripted fake provider.
+Entry: Package entry `completion-bridge/conformance`: the suite an adapter's tests run
+
+It keeps the adapters interchangeable: each adapter's own tests call it with a stub of its provider. It covers text, streaming, usage, tool calls, images, reasoning, refusals, broken streams and cancelling.
+
+Consumes:
+- A conformance subject: the adapter over a stubbed provider that plays scripted steps and records the calls it received
+
+Provides:
+- The registration of the `bun:test` suite for one adapter
+
+Invariants:
+- Only what holds for every adapter is tested here; behaviour of a single adapter belongs in that adapter's own tests
+- Every test starts and closes its own subject and waits on events, never on a fixed time
+
+Facts:
+- Text may arrive in any number of chunks with other chunks between, so tests compare joined text
+- The suite expects a refusal to reject with the provider's status for streams too; the README names the real OMP gateway as an exception, because it answers 200 before it asks the provider
 
 ## Directory
 

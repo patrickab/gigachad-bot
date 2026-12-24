@@ -1,6 +1,23 @@
 # `genai-host/src/tools/deps.ts`
 
-The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module…
+Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces.
+
+It holds types only. Tool modules are written against this seam and the tool host implements it, so both are built and tested apart.
+
+Consumes:
+- harness-bridge's session, context and tool types
+
+Provides:
+- The dependency contract and the factory shape every tool module exports
+
+Invariants:
+- A change here is a contract change: every tool module, the host and the fake tool server of the tests build against it
+
+Facts:
+- The implementation is host.ts in this directory, although the header comment names the engine folder
+- A tool that goes on working after its call returned must wake or inform its agent through these dependencies, not through the call's own context
+- UI-only parts and notices are for people and never enter the model's context; injected context is for the agent and is no user message
+- Secret requests and widgets reject for a session that is no gigachad thread, while UI-only parts are dropped silently
 
 ## Directory
 

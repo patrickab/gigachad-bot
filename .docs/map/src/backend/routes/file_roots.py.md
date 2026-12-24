@@ -1,6 +1,27 @@
 # `src/backend/routes/file_roots.py`
 
-File-root routes: mounts, their trees, host browsing, and reading and writing mounted files. The API owns every…
+HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files.
+
+The browser never touches the host's file system itself; everything it shows or saves from mounted folders goes through these routes. Attaching files and git features live in sibling route files under the same URL prefix.
+
+Consumes:
+- File roots: the user's mounts and their path checks.
+- Disk files: writes a file and records the change.
+- The repository index, which offers folders to Pi agent sessions.
+
+Provides:
+- Mounted or cloned folders become available to Pi sessions as well.
+- Writes are recorded, so the user's other devices learn of them.
+- Markdown read as rendered has its wiki links resolved.
+
+Invariants:
+- Mounting, cloning and browsing need host access, because a mounted root is readable in full.
+
+Facts:
+- The `enabled` route exists to learn whether anything is mounted without walking the folders.
+- Clones go to `~/git/<repository>`.
+- Unmounting carries no host access check of its own.
+- Handlers are plain functions on purpose: they block on the disk, and FastAPI runs them in its threadpool.
 
 ## Directory
 

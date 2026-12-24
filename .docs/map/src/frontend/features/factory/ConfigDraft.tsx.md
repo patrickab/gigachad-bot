@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/ConfigDraft.tsx`
 
-Editable generated `factory.yaml` of a repository without one, saved uncommitted into the checkout.
+Editor for the generated factory.yaml of a repository that does not have one yet
+
+The board shows this in place of its columns while a repository lacks `factory.yaml`, the file that configures the factory for it. The user reviews the generated draft and saves it, after which tasks can be started.
+
+Consumes:
+- Generated draft text from the board's `config.get` answer
+- Factory command `config.write`
+
+Provides:
+- Hands the saved text back so the board can switch to its columns without another read
+
+Facts:
+- Saving writes the file into the checkout uncommitted
 
 ## Directory
 

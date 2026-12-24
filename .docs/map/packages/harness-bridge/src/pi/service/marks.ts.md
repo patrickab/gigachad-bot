@@ -1,6 +1,15 @@
 # `packages/harness-bridge/src/pi/service/marks.ts`
 
-Operation group of `archive` and `pin` (capabilities `archive`, `pin`): setting and clearing a session's marks.
+Archives and pins sessions, or takes the mark off again.
+
+Consumes:
+- The marks store in the service's state directory
+
+Provides:
+- Stored archive and pin marks, each change announced with the session's new summary
+
+Facts:
+- No writer lock is taken, because marks never touch the session file: a running turn or a terminal Pi neither delays nor refuses them
 
 ## Directory
 

@@ -1,6 +1,28 @@
 # `src/backend/jupyter_service.py`
 
-The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel.
+Separate process that runs the Jupyter Server and its notebook kernels for all backend workers.
+Entry: Jupyter service, started by `run-backend.sh` before the workers
+
+The backend runs as several workers that restart on reload. One separate process keeps a single server and one map from notebook to kernel, so running kernels survive a backend restart.
+
+Consumes:
+- The Jupyter host library, whose operations the routes mirror
+- Requests from backend workers over the Unix socket `GIGACHAD_JUPYTER_SOCKET`
+
+Provides:
+- Starting, moving and stopping kernels, and a filtered HTTP and WebSocket proxy to the Jupyter Server
+
+Invariants:
+- It does no access checks of its own: workers check the browser, and the socket's folder must be open to the host user only
+- Exactly one process may run it, else notebooks would have several kernel maps
+- Only allowed paths and methods are proxied, everything else answers 404
+
+State:
+- The running Jupyter Server, its token and the notebook-to-kernel map, in memory
+
+Facts:
+- Kernels end when this process ends
+- An unreachable server closes a WebSocket with code 1013 (try again later)
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx`
 
-?
+Dialog asking whether elements just removed from a saved view should be deleted from the model too.
+
+Consumes:
+- The elements in question, whose declaring files it names in the question
+
+Provides:
+- The user's answer; a click outside the dialog counts as no
+
+Facts:
+- It handles no keys itself: Enter and Escape come from the hook that makes the offer
+- It is portaled to the page body because the window sits inside the canvas's transform, which would confine a fixed overlay
 
 ## Directory
 

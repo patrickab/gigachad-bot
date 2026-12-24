@@ -1,5 +1,5 @@
 /**
- * The core surface memory-store's plugins (`ts/user_memory/`, `ts/repo_map/`) import, and the only one.
+ * The core surface memory-store's plugins (`ts/user_memory/`, `ts/repo_map/`, `ts/changelog/`) import, and the only one.
  *
  * - Re-exports the root entry `index.ts`, plus path helpers plugins need that are not public package API
  * - Not a package export: `package.json` keeps publishing only the root entry and the plugins' entries

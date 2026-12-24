@@ -1,19 +1,31 @@
 # `packages/agent-factory/src/pi/supervisor-session.ts`
 
-The extension's supervisor part: the notifier that delivers factory notices into a Pi session, and the waves widget.
+What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm
 
-A notice is delivered inside the Pi process that runs this extension: a transcript entry plus a hidden custom message sent with `triggerTurn` when one needs an answer. Without the extension loaded (or its process alive) no notice reaches the session.
+A supervisor session is one in which a user and an agent direct the factory instead of working on a task. This module keeps it informed while work runs in the background: notices reach the agent, and a widget above the editor shows the running waves and agents. It ends when the session is given a task of its own.
 
 Consumes:
-- notifier.ts (notices.pending looks)
-- Pi ExtensionAPI
+- The notifier's looks, for notices and for the widget's data
+- The session branch: the last assistant message's time and the cards still to be ruled on
 
 Provides:
-- createSupervisorSession: sessionStart starts the notifier with origin = Pi session id
+- The hooks the extension runs while the session holds no task, and the `/factory` verbs models, show and waves
+- The `/factory-defaults` command
+- The supervisor's `scout` tool and a `map_read` that starts hidden
 
 Invariants:
-- origin is ctx.sessionManager.getSessionId(), the same id the CLI declares waves with (PI_SESSION_ID)
-- A notice is claimed (notified.jsonl) before it is sent; a notice sent into a streaming turn is queued by Pi's sendMessage (steer) and never retried by the factory
+- A notice reaches the model only as its brief in a hidden message; the whole notice is a transcript entry Pi never sends to the model
+- The widget exists only in the interactive terminal, not in RPC, JSON or print mode
+
+State:
+- In memory per session: the notifier, the widget's data, its folding and size, and the spinner timer
+
+Facts:
+- The repository is resolved before the old notifier stops, so no wait lies between its stop and the new one's start
+- The brainstorm tools are registered at the end of the turn that opened the brainstorm, so the next model request has them
+- The widget is built anew at every render, because the times of open work run on between looks
+- Mouse events arrive only in Pi's fullscreen mode
+- In a factory Pi it registers no scout, map tool or failure recording: the role's own modules do
 
 ## Directory
 

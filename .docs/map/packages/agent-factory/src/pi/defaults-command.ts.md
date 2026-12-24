@@ -1,6 +1,18 @@
 # `packages/agent-factory/src/pi/defaults-command.ts`
 
-`/factory-defaults`: shows the repository's tiers and roles and where each comes from: the `settings` section of…
+The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from
+
+Each repository can override which model a tier uses and which tier a role runs on. The command lets a user see the values in effect and whether each comes from the repository or from the factory's defaults.
+
+Consumes:
+- The factory's registered repositories and the repository's settings, both through the CLI child
+
+Provides:
+- A read-only listing shown as a notification; failures are notified too, never thrown
+
+Facts:
+- It changes nothing: settings change only by a commit to `factory.yaml` on the default branch, so an edit in the working tree does not show
+- In a directory outside a registered repository it only warns
 
 ## Directory
 

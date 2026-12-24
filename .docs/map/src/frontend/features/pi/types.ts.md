@@ -1,13 +1,20 @@
 # `src/frontend/features/pi/types.ts`
 
-Pi shapes the Pi tab reads: custom messages, commands, models and extension dialogs, plus re-exported tool call types.
+Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them.
 
 Consumes:
-- Tool call shapes from features/conversation/tools/types
+- Pi's own protocol, documented in its `rpc.md` and `message-types.md`
 
 Provides:
-- CustomMessage, PiCommand, PiModel, ExtensionDialog
-- ToolCall, ToolRun, TextContent, ImageContent re-exports
+- The Pi data shapes for the Pi tab, together with the tool call shapes it shares with the chat
+
+Invariants:
+- The shapes are a subset of what Pi sends: unknown fields must be tolerated
+
+Facts:
+- A custom message's `details` is the sending extension's data for its renderer and is never sent to the model
+- A skill's command name carries the prefix `skill:`
+- An extension dialog blocks Pi until it is answered
 
 ## Directory
 

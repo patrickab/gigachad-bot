@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/wave/wave-message.ts`
 
-`waves.message`: a message to a wave's orchestrator (`messageOrchestrator`), one `message` event on its log.
+Delivers a supervisor's message to a wave's orchestrator, answering its open question if it has one
+
+The orchestrator is the agent that writes a wave's tasks towards a goal. The waves.message action comes through here: the message is stored on the wave's log and the wave is woken when its orchestrator can take a turn now.
+
+Consumes:
+- The wave's log, for its stage and the orchestrator's last unanswered question
+
+Provides:
+- The message on the log, and to the caller the question it answered, or none
+- A measured waiting time for the orchestrator when the message answered a question
+
+Invariants:
+- The open question is read under the log lock, in the same step that appends the message
+- Only a wave with a goal that has not ended takes messages
+
+Facts:
+- Only an orchestrating or building wave is poked; at any other stage the message waits for the orchestrator's next turn
+- A failed poke is swallowed: the message is stored all the same
+- The fold given under the lock holds no events, so the log is read again there
 
 ## Directory
 

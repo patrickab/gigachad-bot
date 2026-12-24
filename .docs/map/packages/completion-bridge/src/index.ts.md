@@ -1,6 +1,15 @@
 # `packages/completion-bridge/src/index.ts`
 
-completion-bridge: the seam between genai-host and whatever runs its chat completions. This entry (`completion-bridge`)…
+Main entry of completion-bridge: the engine-neutral contract and the router between the adapters.
+Entry: Package entry `completion-bridge`: contract and routing
+
+The package is the seam between genai-host and whatever runs its chat completions. The adapters and their shared test suite live behind entries of their own, so importing this one loads no engine.
+
+Provides:
+- The contract's types, the error class and the function that combines the adapters into one bridge
+
+Invariants:
+- Nothing specific to Pi or OMP is exported or imported here
 
 ## Directory
 

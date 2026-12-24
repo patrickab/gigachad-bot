@@ -1,18 +1,28 @@
 # `packages/harness-bridge/src/roles/runRole.ts`
 
-Starts a session from a Role on any Engine and answers it with the role's handoff.
+Starts an agent session from a role, sends its task and returns the role's structured result.
 
-Resolves the place, checks the harness (and structuredOutput when the role has a handoff), issues tool grants, creates the session and sends the first turn with task and briefing.
+This is how a consumer runs a role on any engine. It resolves the settings, gives the session access to the tool servers the role names, sends the first message and waits for the handoff, the result the role must return.
 
 Consumes:
-- Engine, places resolver, tool server grants
+- A loaded role and an engine
+- The consumer's running tool servers, matched by the names the role uses
 
 Provides:
-- runRole
+- The new session at once, and a promise for the handoff that settles when the first turn ends
+- Without a handoff schema the result is the turn's last assistant text
 
 Invariants:
-- Harness and capabilities are checked before createSession, so a refused run leaves no session
-- Per-run data (task, briefing) travels only in the first send; the definition is built from the role alone
+- Harness, structured-output support and tool servers are checked before the session is created, so a refused run leaves none behind
+- Task and briefing travel only in the first message, never in the agent definition, which keeps the prompt prefix cacheable
+- Tool grants are bound to the session before the first message is sent
+- The run's own harness, model and thinking win over all other settings
+
+Facts:
+- Grants are revoked only when creating the session fails; a failure of binding or of the first send leaves them in place
+- The handoff promise is marked handled at creation, so awaiting it late raises no unhandled rejection
+- The output is not validated again here: the engine's result is trusted
+- A failed turn counts as an invalid handoff unless its reason is `error`
 
 ## Directory
 
@@ -36,11 +46,30 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:36-66` |
+| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:144-163` |
+| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:43-73` |
+
+<a id="interface-awaitHandoff"></a>
+
+**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:144-163` · function · ×0 files · ×0 uses
+
+```ts
+export async function awaitHandoff(
+  engine: Engine,
+  session: SessionId,
+  turn: TurnId,
+  schema: JsonSchema,
+  onUsage?: (usage: TurnUsage) => Awaitable<void>,
+): Promise<TurnResult>
+```
+
+The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with
+the value `Engine.handoff` gives, `usage` null as a failed turn reports none; it stays failed when that gives none
+either. `onUsage` gets what asking cost.
 
 <a id="interface-runRole"></a>
 
-**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:36-66` · function · ×0 files · ×0 uses
+**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:43-73` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>>

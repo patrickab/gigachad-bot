@@ -1,6 +1,25 @@
 # `src/frontend/vitest.setup.ts`
 
-Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's…
+Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
+
+Much of the frontend's state lives at module level, so without the resets here one test's data would leak into the next. It also supplies browser functions that jsdom, the simulated browser, lacks.
+
+Consumes:
+- The data layer's setup and resource modules and the browser platform it is configured with
+
+Provides:
+- A configured data layer before a test file loads
+- Session storage, shared resources and user settings cleared after each test
+- Animations that settle at once, as under reduced motion
+- Stand-ins for text-range measuring, object URLs and `Promise.withResolvers` where missing
+
+Invariants:
+- The data layer's own files are imported, never its entry `@/lib/client`: loading that here would bind it before a test's mock applies
+
+Facts:
+- The data layer is configured twice: early, because some modules build backend addresses while tests are collected, and again so a test's mock of the storage module takes effect
+- The user settings module is imported only after each test, so a mocked data layer still applies to it
+- A test that stubs one of the stand-ins has to restore it itself
 
 ## Directory
 

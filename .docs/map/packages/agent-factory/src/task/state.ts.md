@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/task/state.ts`
 
-Factory task state, without Pi, git or I/O.
+Defines a task's states and log entries, rebuilds a task from its log and words the coder's feedback.
+
+A task has no database: its session log holds `factory-*` entries, and everything known about the task is folded from them. This file is that contract, used live by the process that runs the task and afterwards by every reader. It does no I/O.
+
+Consumes:
+- Session entries of type `custom` with a known `factory-*` name and their timestamps
+- The JSON payload of `/factory start`
+
+Provides:
+- Which states rest, which are final and which wait for the factory's own next step
+- The task's snapshot: round, budget, last review, failure, merge result, notes and time spent
+- Feedback texts for failed gates, conflicts, protected paths, missing tests, map gaps and review findings
+
+Invariants:
+- The same reducer tracks a task live and rebuilds it, so both must see every entry in order
+- `SNAPSHOT_VERSION` must be raised with every change of the snapshot or the cached session summary, else old cached summaries are read as current
+- Approval follows only from the findings' severities: a blocker or major one rejects, whatever the reviewer claims
+- A conflict round is never charged against the round budget
+
+Facts:
+- `reviewing` counts as resting although the factory acts next, so watchers must check the factory-turn flag too
+- A merge intent is written before the irreversible merge step and cleared by the next state or merge entry; it is how a resumed session tells whether the merge landed
+- Gate time is moved from the state it ran in to its own `gates` bucket
+- Unknown `factory-*` entries are skipped
+- Feedback is kept short because thread coders pay per token; each shortened text names where the full detail is
+- Only the first line of each finding reaches the coder
+- `isFactoryPrompt` recognises the retry prompts by their exact text, so rewording them turns old ones into user messages
 
 ## Directory
 
@@ -71,13 +97,13 @@ Factory task state, without Pi, git or I/O.
 | [`Task`](#interface-Task) | interface | ×4 | ×8 |  | `packages/agent-factory/src/task/state.ts:57-66` |
 | [`TaskAgents`](#interface-TaskAgents) | interface | ×4 | ×4 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/task/state.ts:36-38` |
 | [`passed`](#interface-passed) | function | ×4 | ×10 |  | `packages/agent-factory/src/task/state.ts:374-376` |
+| [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×3 | ×3 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:188` |
 | [`CONFLICT_TASKS`](#interface-CONFLICT_TASKS) | constant | ×3 | ×4 | How many conflict rounds in a row a task gets, and conflict tasks (`conflict-&lt;n>`) a wave; the next conflict blocks it. | `packages/agent-factory/src/task/state.ts:369` |
 | [`Draft`](#interface-Draft) | type | ×3 | ×23 |  | `packages/agent-factory/src/task/state.ts:237` |
 | [`MergeIntentData`](#interface-MergeIntentData) | interface | ×3 | ×5 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:97-100` |
 | [`ReviewData`](#interface-ReviewData) | interface | ×3 | ×3 |  | `packages/agent-factory/src/task/state.ts:80-91` |
 | [`StateData`](#interface-StateData) | interface | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:110-114` |
 | [`Trigger`](#interface-Trigger) | type | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:32` |
-| [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×2 | ×2 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:188` |
 | [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×2 | ×3 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:372` |
 | [`ReviewStatus`](#interface-ReviewStatus) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:33` |
 | [`StartPayload`](#interface-StartPayload) | interface | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:40-55` |
@@ -211,6 +237,16 @@ A task's launches, written once by `launchTask`: they do not change between roun
 export function passed(result: CommandResult): boolean
 ```
 
+<a id="interface-COMMIT_ASK_TYPE"></a>
+
+**`COMMIT_ASK_TYPE`** · `packages/agent-factory/src/task/state.ts:188` · constant · ×3 files · ×3 uses
+
+```ts
+export const COMMIT_ASK_TYPE
+```
+
+The `custom_message` that asks the coder for the commit message once the last round passed.
+
 <a id="interface-CONFLICT_TASKS"></a>
 
 **`CONFLICT_TASKS`** · `packages/agent-factory/src/task/state.ts:369` · constant · ×3 files · ×4 uses
@@ -263,16 +299,6 @@ export interface StateData
 ```ts
 export type Trigger
 ```
-
-<a id="interface-COMMIT_ASK_TYPE"></a>
-
-**`COMMIT_ASK_TYPE`** · `packages/agent-factory/src/task/state.ts:188` · constant · ×2 files · ×2 uses
-
-```ts
-export const COMMIT_ASK_TYPE
-```
-
-The `custom_message` that asks the coder for the commit message once the last round passed.
 
 <a id="interface-INFRA_EXIT"></a>
 

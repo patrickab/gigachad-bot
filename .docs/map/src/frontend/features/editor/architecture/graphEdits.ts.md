@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/architecture/graphEdits.ts`
 
-Pure edits the architecture surface applies to its graph: each takes the graph's nodes and returns the new list, with…
+Pure functions for the architecture diagram's edits: patch, duplicate, find the enclosing box, end a drag.
+
+Consumes:
+- Card patches and dragged nodes in React Flow's form, positioned relative to their parent
+
+Provides:
+- New node lists with absolute positions; the input is never changed
+- The innermost element under a point, which decides where a drawn or dropped node belongs
+
+Invariants:
+- Nesting depth and subtrees are read from element ids, which are dotted full names
+- Children of a dragged node are shifted along, because the graph stores absolute positions
+
+Facts:
+- Only a single dragged node that frames nothing changes parent on drop; groups and frames only move
+- Drawing may nest into any element, dropping only into one that already frames others
+- Frames are skipped when duplicating, since a copy would not contain their children
+- Copies are titled drafts, so each becomes a new element in the model
 
 ## Directory
 

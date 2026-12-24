@@ -1,6 +1,31 @@
 # `src/frontend/features/chat/attachments.ts`
 
-Chat attachment handling: normalizing stored URLs, the model-facing hidden content, and live reference re-reads.
+The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to.
+
+An attachment is either an upload copied into the chat or a live reference to a file on disk (it has a `vaultPath`). These functions prepare both for sending, re-read references so the model sees the current file, and store edits back to the source.
+
+Consumes:
+- Attachment and message records of saved chats
+- An injected parser that extracts text from uploaded files
+- Reading and writing of referenced files through the API client
+
+Provides:
+- The hidden text put ahead of the prompt for active text attachments
+- A complete chat request with parsed files and active images
+- References updated from their source, or marked missing
+- Documents made from a tool call's diagram, mind map or plot
+
+Invariants:
+- A message's `hiddenContent` is rebuilt with every change to its attachments, else the model reads stale text
+- Extracted or edited text (`parsedMd`) wins over `content`
+- A missing reference is never saved: writing it would recreate the deleted file
+
+Facts:
+- Stored URLs are absolute against the origin of the upload, so only their path is trusted and rebased onto the current API
+- Chat id and project do not locate an upload reliably: uploads stay under the project that was active when sent
+- Images are referenced by name and switched off once sent; text attachments stay active
+- A 404 marks a reference missing, any other read failure leaves it as is for the next send
+- A PDF without text is parsed at send unless its extraction was declined
 
 ## Directory
 

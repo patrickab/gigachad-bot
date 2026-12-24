@@ -10,7 +10,11 @@
 
 | Name                                | Description |
 | ----------------------------------- | --- |
-| [`page.tsx`](workbench/page.tsx.md) | The phone's workbench channel `/m/workbench`: each project's Markdown and LaTeX documents, each opening `/m/document`. |
+| [`page.tsx`](workbench/page.tsx.md) | The phone page `/m/workbench` that lists each project's Markdown and LaTeX documents to open. |
+
+## Entry points
+
+- [`src/frontend/app/m/workbench/page.tsx`](workbench/page.tsx.md) — Phone document list `/m/workbench`
 
 ## Imports from
 

@@ -1,6 +1,15 @@
 # `src/frontend/features/memory/MemoryViewerContext.tsx`
 
-?
+Shares whether the Memory window is open, so any part of the app can open or close it.
+
+Provides:
+- Opening and closing the one Memory window from anywhere below the provider
+
+Invariants:
+- Reading it outside its provider throws
+
+State:
+- The open flag, in the provider's component state; not persisted
 
 ## Directory
 

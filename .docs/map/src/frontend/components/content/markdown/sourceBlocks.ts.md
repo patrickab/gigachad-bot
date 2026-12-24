@@ -1,6 +1,24 @@
 # `src/frontend/components/content/markdown/sourceBlocks.ts`
 
-Top-level blocks and task items of a markdown source, as a markdown root renders them, and edits of one of them.
+Finds the blocks and task items of a markdown source and writes an edited block or ticked checkbox back.
+
+This is the source side of editing on a rendered document: it maps what the page shows, by order, to text ranges in the markdown. Where the mapping is not certain it returns nothing, so the page offers no edit.
+
+Consumes:
+- A markdown parse with the same table and math extensions the renderer uses
+
+Provides:
+- The top-level blocks of a source, checked against the elements shown
+- New sources with one block replaced or one task checked or unchecked
+
+Invariants:
+- An edit is only made when the count of blocks or tasks equals what is rendered
+
+Facts:
+- A source with `\[…\]` or `\(…\)` math yields no blocks, since normalizing it shifts all positions
+- An HTML element spread over blank lines, such as `<details>`, counts as one block with all it holds
+- Link definitions are skipped because they render nothing
+- Emptying a block also removes the blank lines after it
 
 ## Directory
 

@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/views/cards.ts`
 
-Cards: the card of each factory event, built on the model of `base/card.ts`. A surface (Pi's TUI, gigachad-bot) renders…
+Builds the card of every factory event and the text, one-liner and short notice an agent reads from it.
+
+A card is the structured summary of a task, wave, scout, workspace, gate proof, release, insight or decision. Building it here once means the terminal and the chat bot only render it, and the agent reads the same content as text. Notices to the supervising session are made here too, cut to what it needs to act on.
+
+Consumes:
+- The views of tasks, waves, scouts, workspaces, proofs, promotions and insights as the factory answers them
+- The card model of the base layer, and the text scrubbing for agents
+
+Provides:
+- Cards for all surfaces, complete: a surface computes nothing itself
+- The agent's text of a card, scrubbed, without what the agent itself just sent
+- Notices: the full text and card for the transcript, a brief of about three lines for the agent's context
+- The rule which pending tasks can never start, which the factory tree uses as well
+
+Invariants:
+- Pure: no I/O and no import of Pi
+- A card that cannot be built becomes a quiet card with the fallback title, never a failure: the action already happened
+- Tone `attention` only for what needs a ruling
+- A card has no undefined field and no empty list, so it survives a JSON round trip unchanged
+
+Facts:
+- A card's cost is in cents while every other cost is in dollars: convert at the boundary
+- Row labels are a contract: the brief, the one-line notice and the details pointer pick rows by label (`why`, `gates failed`, `failing`, `error`, `log`, `report`, `open points`, `next`), so renaming a label silently drops it
+- A blocked task's notice puts its log row before the last row, relying on `next` being last
+- The first two lines of a failure excerpt are the failure's cause: the notifier groups blocked tasks by them
+- A brief with `withText` keeps a question whole and so exceeds three lines
+- The insights text shows only the top items of each list; the full answer keeps all of them
 
 ## Directory
 
@@ -71,7 +97,7 @@ Cards: the card of each factory event, built on the model of `base/card.ts`. A s
 | [`taskState`](#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:89-91` |
 | [`waveNoticeCard`](#interface-waveNoticeCard) | function | ×1 | ×3 | A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;… | `packages/agent-factory/src/views/cards.ts:245-271` |
 | [`waveTableCard`](#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:568-593` |
-| [`workspaceCard`](#interface-workspaceCard) | function | ×1 | ×7 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. | `packages/agent-factory/src/views/cards.ts:360-381` |
+| [`workspaceCard`](#interface-workspaceCard) | function | ×1 | ×8 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. | `packages/agent-factory/src/views/cards.ts:360-381` |
 | [`workspaceSyncCard`](#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:391-401` |
 | [`workspacesCard`](#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:384-388` |
 | [`BriefOptions`](#interface-BriefOptions) | type | ×0 | ×0 | How a notice's brief departs from its card: `withText` keeps the card's text verbatim (a question or message the… | `packages/agent-factory/src/views/cards.ts:935` |
@@ -329,7 +355,7 @@ A wave's table: one CSV line per agent, then the sums by role; the flow and the 
 
 <a id="interface-workspaceCard"></a>
 
-**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:360-381` · function · ×1 files · ×7 uses
+**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:360-381` · function · ×1 files · ×8 uses
 
 ```ts
 export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard

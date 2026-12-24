@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/agent-call.ts`
 
-`bun agent-call.ts <tool> --session <engine session id>`: runs one tool for an engine thread, as the tool server's…
+Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result.
+Entry: One factory tool call of an engine thread, started by the tool server
+
+The factory's tool server starts it as a child process for each tool call of an engine thread (an agent session run by the engine, not by Pi itself). It works out who is calling from the session id, checks that the caller's role may use the tool, and runs it in the caller's workspace. It is separate from the factory's main command line because the tool table loads Pi's runtime, which would slow every other command.
+
+Consumes:
+- Arguments `<tool> --session <engine session id>`, and the tool's params as JSON on stdin
+- The session's thread record or supervisor binding: it gives the role, the workspace and which tool table applies
+- The agent and supervisor tool tables, plus the per-role tool list that decides what a role may call
+
+Provides:
+- One JSON line `{text, isError}` on stdout with exit code 0, also when the tool fails or is refused
+- Exit code 2 with a usage line on stderr, only for wrong arguments
+
+Invariants:
+- A thread record wins over a supervisor binding when a session has both
+- A tool runs only when it is in the caller's table and in its role's tool list; a session with neither record nor binding is refused
+- Stdout carries nothing but the result object
+
+State:
+- Per process only: it sets the assignment environment variable and changes the working directory to the caller's workspace before the tool runs
+
+Facts:
+- Callers must read `isError`, not the exit code: a thrown error, even unparsable params, is turned into an error result with exit 0
+- The assignment variable points at the thread record's file, so tools read the same agent values as under Pi; a supervisor call leaves it untouched
+- SIGTERM is how the tool server aborts a call: it triggers the tool's abort signal so that the tool's own child processes end too
 
 ## Directory
 

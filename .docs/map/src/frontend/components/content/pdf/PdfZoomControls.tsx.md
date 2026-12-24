@@ -1,6 +1,16 @@
 # `src/frontend/components/content/pdf/PdfZoomControls.tsx`
 
-?
+The PDF viewer's floating buttons: zoom out, zoom presets, zoom in, and light or dark paper.
+
+Consumes:
+- The viewer's zoom state and its light-paper setting
+
+Provides:
+- Controls that appear only while the pointer is near them or the preset menu is open
+
+Facts:
+- The paper toggle flushes the state synchronously inside the app's theme color transition
+- The buttons follow pointer movement over the viewer's root element, so they never appear without a pointer that moves there
 
 ## Directory
 

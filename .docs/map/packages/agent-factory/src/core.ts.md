@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/core.ts`
 
-The factory core, the one module clients import: `ACTIONS` and `callAction`, plain JSON in and out. Both live with the…
+The factory's public programming interface: the one module clients import to run factory actions.
+
+It holds no logic. It publishes the action table, the function that runs an action, the error type and the types clients read, so callers do not depend on where the factory keeps them.
+
+Consumes:
+- The action table and dispatcher, assembled by the action namespace modules
+
+Provides:
+- A stable import point for running any action with plain JSON in and out
+- The coded error every failed action is reported with
+
+Invariants:
+- It only re-exports: behaviour changes belong in the modules behind it
+
+Facts:
+- Imports resolve from the checkout's `node_modules`, so the checkout needs its dependencies installed
+- The command line prints this file's path (`factory --core-path`), so moving it breaks callers that locate it that way
 
 ## Directory
 

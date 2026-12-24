@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/useEditorView.ts`
 
-How a text document opens in the editor: edit or rendered preview, which documents are tool artifacts (plots, mind…
+Decides whether a text document opens as source or rendered, and recognises plots, mind maps and diagrams.
+
+Documents written by a tool (plot, mind map, diagram) are looked at rather than edited, so they open rendered; ordinary notes open for editing. It also turns clicks on file links in a rendered preview into opening that file.
+
+Consumes:
+- The plot detection of the domain types, shared with the phone's document view
+- The header and fence the diagram and mind map tools write into their Markdown
+
+Provides:
+- The current view, defaulted once per document when its text first loads and then left to the user
+- The styles that make an artifact's figure fill its container
+
+Invariants:
+- Diagram detection depends on the exact header the tool writes: changing that header stops its documents from opening rendered
+
+Facts:
+- A note that merely contains a mermaid block is an ordinary note, while any mind map fence makes a document an artifact
+- A plot file by name starts rendered before its text is loaded
 
 ## Directory
 

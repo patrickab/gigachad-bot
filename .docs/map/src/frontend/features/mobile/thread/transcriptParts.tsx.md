@@ -1,6 +1,25 @@
 # `src/frontend/features/mobile/thread/transcriptParts.tsx`
 
-The phone's transcript building blocks (contract mobile-ui): messages as markdown, folded reasoning, one-line tool…
+How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context.
+
+The pieces for messages, reasoning and tool calls take plain values, so the phone's chat view uses them too; only the item renderer knows agent threads. Everything longer than a line is folded and opens on tap.
+
+Consumes:
+- Thread items and the shared readers of their payloads, worded as on the desktop
+
+Provides:
+- Message and tool-call pieces for both agent threads and chats
+- The rendering of every kind of thread item
+
+Invariants:
+- Desktop renderers are not used here, so a new kind of item or UI part needs its own rendering in this file
+- Nothing depends on hover, and folds are at least 44 px high
+
+Facts:
+- Widgets and file previews show only as a line with their title
+- Harness items stay hidden except displayed custom messages
+- A tool call without an answer counts as running only while the thread runs
+- An ended background process without recorded output part does not open
 
 ## Directory
 

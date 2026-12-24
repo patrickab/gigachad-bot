@@ -1,6 +1,32 @@
 # `packages/harness-bridge/src/places/layerFile.ts`
 
-Place files and role files read into `PlaceLayer` values (contract `places-internals`, format of contract `places`).…
+Reads and validates place files and role files, including the base roles a role file includes.
+
+Role files and place files are markdown files whose frontmatter sets tools, servers, skills and defaults and whose body is the system prompt. This is the one parser for both kinds, so a field follows the same rule wherever it is written. Its result goes to the merge step, or back to the caller as a loaded role.
+
+Consumes:
+- The frontmatter format of the `places` and `role-files` contracts
+- The engine contract's rules for Pi agent-dir entries and copies
+- An optional text reader, so a role chain can be read from a git commit instead of disk
+
+Provides:
+- A parsed layer per place file and an ordered chain per role file, base role first
+- Each role file's text as read: the bytes the config version hashes
+- All problems of one file in a single error, each naming its field
+
+Invariants:
+- Role file problems throw `RoleError`, place file problems `PlaceError`
+- Relative paths resolve against the file's own folder, a leading `~` against the home directory
+- A role file without `include` must set the default harness and model; with `include` its defaults are optional
+- A role's `name` must equal its file stem, and the file must end in `.role.md`
+- An include cycle is refused
+
+Facts:
+- The replaceable text reader covers only the role files themselves: `role:` context files and a handoff schema file are always read from disk
+- `defaults.thinking` written empty is refused, unlike an empty harness or model in a file with optional defaults
+- A `harness.<id>` block that is not a mapping is kept as opaque extras without checks
+- Unknown fields are errors, so a new frontmatter field must be added to the field lists here
+- Workspace context files are not checked for existence here
 
 ## Directory
 

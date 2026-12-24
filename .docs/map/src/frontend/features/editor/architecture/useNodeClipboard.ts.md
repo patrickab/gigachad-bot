@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/architecture/useNodeClipboard.ts`
 
-?
+Keyboard copy, paste and duplicate for the selected cards of the architecture diagram.
+
+Consumes:
+- The selection flags of the live diagram nodes, and the nodes themselves from the graph
+
+Provides:
+- Copies added to the graph and selected in place of their sources
+
+Invariants:
+- Shortcuts act only in the shown tab and never while the user types in a field
+
+State:
+- The copied nodes as a snapshot, per surface; nothing reaches the system clipboard
+
+Facts:
+- A paste works after the originals were edited or deleted
+- Each paste becomes the next one's source, so repeated pastes walk diagonally instead of stacking
+- The listener is on the window, so it is not limited to key presses inside the diagram
 
 ## Directory
 

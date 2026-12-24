@@ -1,6 +1,14 @@
 # `src/frontend/features/editor/architecture/ArchitectureMenu.tsx`
 
-?
+Popover menu shell of the architecture editor: a trigger button with a styled menu under it.
+
+Gives the connection style menu and the "Add to view" picker the same frame.
+
+Consumes:
+- The shared menu popover for opening state and closing on an outside press or Escape
+
+Provides:
+- Menu contents receive a `close` callback and must call it themselves after a choice
 
 ## Directory
 

@@ -1,26 +1,40 @@
 # `packages/agent-factory/src/wave/review-each.ts`
 
-Runs the wave's per-task reviews concurrently and its final review, and hands each task verdict to its task.
+Runs a wave's code reviews, per task and of the whole wave at the end, and hands each verdict to its task.
 
-A task that finished its gates rests in `reviewing` until the wave runner reviews it. Each task's review runs in a pi-slot and a Pi session of its own (session id = the task's id, in the wave's reviews dir), so reviews of different tasks run concurrently and a later round resumes only that task's session. The final review (fit pass) keeps the session named by the wave's id and is the wave's one UI check: it gets the preview of the wave branch when the wave's change is user-visible. On the engine each review is instead a fresh thread, revoked after its run.
+A task that asks for its own review waits after its checks until the wave's reviewer has judged it; tasks without one are passed on and judged by the final review instead. The wave's runner looks here for reviews that are due and for verdicts to hand over. The final review also judges how all tasks fit together, and its serious findings become a fix task of the wave.
 
 Consumes:
-- wave fold and task session states (`reviewing` entry time)
-- review-preview.ts: starts the app and browser around the final review when its UI check is due
-- the reviewed commit's factory.yaml (`review_preview`) via loadTaskFiles
-- pi-slots via role-child.ts: each review runs in a slot of the wave
+- Task sessions, for a task's state, base, follow-up messages and last check results
+- The wave's record with earlier reviews and passes, and its contracts from the plan's memory store
+- The gate proof of the wave's base, whose flaky tests are named so they are no finding against the wave
+- The reviewer role prompt at the wave's base commit, and the reviewer tier from the repository's settings at each run
+- A pi-slot (a pooled working folder) at the reviewed commit for every run
 
 Provides:
-- dueReviews: one job per task resting `reviewing` without a recorded review of its round; each job records a `review_wait` span from the task's `reviewing` entry to its start
-- handOverVerdicts: a rejection goes to the task at once, an approval only once every task it is stacked on merged; the hand-over carries the session file of the review that gave the verdict
-- reviewFit: the wave-level final review in the session of the wave's id; answers the UI checks its `review` event records (absent: no UI review ran)
+- The due task reviews, each runnable on its own so reviews of different tasks can run at the same time
+- The hand-over of recorded verdicts, or the reason that blocks the wave when a hand-over keeps failing
+- The final review with its recorded UI checks, and the text of the fix task made from its findings
 
 Invariants:
-- Session id of a task review = the task's id; every reviewer run uses handle `reviewer:<wave id>`
-- The contracts section says unchanged only when this task's previous review in the same Pi session got the same contracts hash; the final review always gets them in full
-- A review is recorded once per (task, round): the append is a compare on the fold of now
-- A task review starts no preview and records no uiChecks; only the final review runs the preview, given the `ui` tests of all started tasks named `task <key>, <file>: <proves>`
-- The final review's prompt carries earlier task verdicts and fit rounds as text on Pi and engine alike
+- A verdict is recorded in the wave's log before it is handed over, so a runner that died in between hands it over again
+- A second hand-over is harmless: the task applies a verdict only while it rests in review in that round
+- An approval or pass is held until every task it is stacked on has merged; a rejection goes out at once
+- Only blocker and major findings reject
+- A review cut short by the runner's stop records nothing
+- The reviewer's model, prompt and tools stay the same at every resume of a Pi session, so its cached prefix holds
+
+State:
+- Reviewer sessions and screenshots in the wave's reviews directory; verdicts and passes as events in the wave's log
+- Hand-over tries are counted in memory per runner process, so waves.retry starts the count anew
+
+Facts:
+- On Pi a task keeps one reviewer session across its rounds; on the engine every review is a fresh thread that gets the earlier verdicts as text
+- A task whose change equals an earlier approved one, for example after a rebase only, is approved without running a reviewer
+- A later round shows only the difference to the tree judged last when the base is unchanged, but findings are checked against the task's whole change
+- A verdict blocks the wave after 3 failed hand-overs; a busy task lock uses up no try
+- The final review covers only done tasks: a cancelled task's request must not be demanded
+- Task reviews start no preview; only the final review runs the wave's UI check
 
 ## Directory
 

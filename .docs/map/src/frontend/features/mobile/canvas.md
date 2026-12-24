@@ -10,10 +10,10 @@
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`CanvasList.tsx`](canvas/CanvasList.tsx.md)             | The phone's canvas channel list (`/m/canvases`): the global canvases, then each project's, grouped by project. |
-| [`CanvasViewer.tsx`](canvas/CanvasViewer.tsx.md)         | The phone's read-only canvas (`/m/canvas`): the whole document full screen, panned with one finger, zoomed with two. |
-| [`canvasGeometry.ts`](canvas/canvasGeometry.ts.md)       | Geometry of the phone's canvas viewer: window sizes, the content's bounds and the camera that maps canvas to screen. |
-| [`useCanvasDocument.ts`](canvas/useCanvasDocument.ts.md) | Loads one canvas for the phone's read-only viewer and keeps it current while shown. |
+| [`CanvasList.tsx`](canvas/CanvasList.tsx.md)             | The phone's list of canvases, the global ones first and then each project's. |
+| [`CanvasViewer.tsx`](canvas/CanvasViewer.tsx.md)         | Shows a whole canvas read-only on the phone, moved with one finger and zoomed with two. |
+| [`canvasGeometry.ts`](canvas/canvasGeometry.ts.md)       | Geometry of the phone's canvas viewer: how large things are and how the canvas maps onto the screen. |
+| [`useCanvasDocument.ts`](canvas/useCanvasDocument.ts.md) | Loads a canvas for the phone's viewer and applies other devices' edits to it live. |
 
 ## Imports from
 

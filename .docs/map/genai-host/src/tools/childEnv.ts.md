@@ -1,6 +1,22 @@
 # `genai-host/src/tools/childEnv.ts`
 
-The environment a tool process or genai-host's `pi --version` inherits: an allowlist over genai-host's own environment.
+Decides which environment variables processes started by genai-host may inherit, keeping tokens and API keys out.
+
+Agents can run arbitrary commands in terminals and browsers. Their environment is therefore built from a list of allowed names instead of a copy of genai-host's own, which holds provider keys and backend secrets.
+
+Consumes:
+- genai-host's own environment and extra names the caller allows
+
+Provides:
+- An environment with only allowed names, plus the LC_ and XDG_ families
+
+Invariants:
+- Provider keys and backend secrets are never on the list
+
+Facts:
+- GIGACHAD_* variables are not passed on: a child that needs one must get it as an argument or an extra name
+- Pi's update check is always switched off for the child
+- The proxy variables are passed on as they are, including any credentials in their URLs
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `src/frontend/features/navigation/ChatBranchPreview.tsx`
 
-?
+Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch.
+
+Shown only for a chat that has branches and is itself open or an ancestor of the open chat. Branches are grouped by the question they split off from; clicking a group opens the parent chat at that question.
+
+Consumes:
+- Branch metadata and the chat id index from the branch context
+- The open chat file and the last revealed question of the tab in front
+
+Provides:
+- Navigation to a branch or a branch point, and merge and undoable delete of a branch
+
+Invariants:
+- Merge is offered only while the parent has not advanced past the branch point (parent question count at most branch index + 1)
+
+Facts:
+- Children whose metadata is not loaded are left out of the tree
+- A file visited twice becomes an empty leaf, which guards against cyclic metadata
+- Children without a branch point are grouped under question 0
 
 ## Directory
 

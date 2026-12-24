@@ -10,12 +10,16 @@
 
 | Name                                            | Description |
 | ----------------------------------------------- | --- |
-| [`index.ts`](tools/index.ts.md)                 | Entry `harness-bridge/tools`: the tool server kit, built on the engine contract only (no engine adapter import). |
-| [`mcp.ts`](tools/mcp.ts.md)                     | The MCP side of the tool server (contract `tool-server`, "/mcp"), on the official `@modelcontextprotocol/sdk`: one… |
-| [`sessionEvents.ts`](tools/sessionEvents.ts.md) | Wake lines, UI-only parts, status lines and notices of sessions the engine does not wake (fixed-token clients), served… |
-| [`tokenStore.ts`](tools/tokenStore.ts.md)       | The tool server's tokens (contract `tool-server`, "Tokens"): issued tokens (one per thread, bound to its session) and… |
-| [`toolServer.ts`](tools/toolServer.ts.md)       | The harness-bridge tool server kit: one loopback MCP server with bearer-token grants, and wake of bound sessions. |
-| [`types.ts`](tools/types.ts.md)                 | Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to every… |
+| [`index.ts`](tools/index.ts.md)                 | Package entry of the tool server kit, which serves a consumer's own tools to agent threads. |
+| [`mcp.ts`](tools/mcp.ts.md)                     | Answers the MCP requests with which agent threads list and call the consumer's tools. |
+| [`sessionEvents.ts`](tools/sessionEvents.ts.md) | Keeps and streams live events for agent clients that connect on their own and cannot be woken by the engine. |
+| [`tokenStore.ts`](tools/tokenStore.ts.md)       | Keeps the access tokens of the tool server and says which session, role and tools each one stands for. |
+| [`toolServer.ts`](tools/toolServer.ts.md)       | Runs the local HTTP server through which every agent thread reaches the consumer's own tools. |
+| [`types.ts`](tools/types.ts.md)                 | Types of the tool server kit: how a consumer defines tools, starts the server and grants threads access. |
+
+## Entry points
+
+- [`packages/harness-bridge/src/tools/index.ts`](tools/index.ts.md) — The tool server kit, imported as `harness-bridge/tools`
 
 ## Imports from
 

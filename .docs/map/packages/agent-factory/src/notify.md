@@ -10,10 +10,10 @@
 
 | Name                                         | Description |
 | -------------------------------------------- | --- |
-| [`decisions.ts`](notify/decisions.ts.md)     | Decisions: a supervisor's action that settles something, the notice key it answers read from state at call time, and… |
-| [`notice-look.ts`](notify/notice-look.ts.md) | The notifier's look (`lookNotices`, `notices.pending`): what is due to a Pi session claimed and answered with what the… |
-| [`notified.ts`](notify/notified.ts.md)       | The sendings of notices so far (invariant 12: once per event, across restarts of the session or of Pi):… |
-| [`notify.ts`](notify/notify.ts.md)           | Notifications: what the factory tells the Pi session that started a task or declared a wave, without being asked. Pure:… |
+| [`decisions.ts`](notify/decisions.ts.md)     | Keeps the log of a supervisor's decisions and finds which open notice each one answers. |
+| [`notice-look.ts`](notify/notice-look.ts.md) | Answers a Pi session's regular check for news: what to tell it, retry, draw and watch. |
+| [`notified.ts`](notify/notified.ts.md)       | Remembers which notices were sent, so each event is told once even with several sessions or restarts. |
+| [`notify.ts`](notify/notify.ts.md)           | Decides which events of tasks and waves a supervising session is told about, and how each notice reads. |
 
 ## Imports from
 

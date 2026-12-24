@@ -10,16 +10,16 @@
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`fan-out.ts`](populate/fan-out.ts.md)               | The notes pass's scouts: packs each group, runs one scout per group through the scout engine, checks the group's files… |
-| [`measure.ts`](populate/measure.ts.md)               | Measure: which files need a note, and how many Repomix tokens each one is. |
-| [`overview-pass.ts`](populate/overview-pass.ts.md)   | The overviews pass: writes directory overviews through scouts, depth by depth from the deepest directory up to the root. |
-| [`overview-views.ts`](populate/overview-views.ts.md) | What the overviews pass knows about directories: which need an overview, the predicted candidates of a run, the view… |
-| [`pack.ts`](populate/pack.ts.md)                     | Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as… |
-| [`populate.ts`](populate/populate.ts.md)             | The run of `repo-map populate`: resolves the repository, checks the preflight, runs the notes pass (measure -> split ->… |
-| [`report.ts`](populate/report.ts.md)                 | Formats what `repo-map populate` prints on stdout: the dry-run listing and the report of a run (pure). |
-| [`scout-rounds.ts`](populate/scout-rounds.ts.md)     | The scout engine: starts scouts through the factory command, reads each answer into a ScoutRun, checks every job… |
-| [`split.ts`](populate/split.ts.md)                   | Pure split of measured files into scout groups near a token target. |
-| [`types.ts`](populate/types.ts.md)                   | Shapes shared by the populate modules (types only, no behaviour). |
+| [`fan-out.ts`](populate/fan-out.ts.md)               | Has scouts (read-only agents) write the file notes of a populate run, one scout per group of files. |
+| [`measure.ts`](populate/measure.ts.md)               | Decides which files a populate run writes notes for and measures how many tokens each one has. |
+| [`overview-pass.ts`](populate/overview-pass.ts.md)   | Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up. |
+| [`overview-views.ts`](populate/overview-views.ts.md) | Decides which directories need an overview and prepares the text a scout reads to write one. |
+| [`pack.ts`](populate/pack.ts.md)                     | Packs the source of a group of files into text parts small enough for an agent to read one per call. |
+| [`populate.ts`](populate/populate.ts.md)             | Runs `repo-map populate`: fills a repository's map with file notes, then overviews, then renders it. |
+| [`report.ts`](populate/report.ts.md)                 | Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run. |
+| [`scout-rounds.ts`](populate/scout-rounds.ts.md)     | Starts scouts (read-only agents) through the factory, checks their work and retries once what they missed. |
+| [`split.ts`](populate/split.ts.md)                   | Divides the files of a populate run into groups of related files, each about the size one scout can handle. |
+| [`types.ts`](populate/types.ts.md)                   | The data shapes the steps of a populate run hand to each other: sizes, groups, packs and scout outcomes. |
 
 ## Imports from
 

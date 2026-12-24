@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/user_memory/prompt.ts`
 
-The memory rules and a thread's prompt block of the user_memory plugin (contracts user-memory-plugin and…
+Holds the rules telling agents when and how to remember, and builds the memory part of a thread's prompt.
+
+The prompt part gives an agent the rules, every pinned topic in full and an index of all topics, so it knows what it can look up with the memory tools.
+
+Consumes:
+- The topic tree and the pinned topics, read fresh on each call
+
+Provides:
+- The only copy of the memory rules text
+- The prompt block, ending in exactly one newline
+
+Invariants:
+- The rules name the memory tools and their ops (`memory_read`, `memory_edit`, `purge`, `remove`): they must match the tool definitions
+
+Facts:
+- The pinned section is left out when no topic is pinned; the tree section is always there
+- Every pinned topic is shown in full, so pinning adds to the size of each prompt
 
 ## Directory
 

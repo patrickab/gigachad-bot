@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/answers.ts`
 
-`agent-factory/answers`: the answer types of `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `workspaces.get`,…
+Defines the data types of the factory's published answers: waves, plans, brainstorms, insights, workspaces, map views.
+
+Clients such as gigachad-bot read these answers and need their types without pulling in the factory's code. The factory's own modules import the same definitions from here, so both sides share one vocabulary for tasks, waves (groups of tasks landed together), plans, agents and their costs.
+
+Provides:
+- One type definition per published answer, shared by the factory's modules and outside clients
+- The version number of each published answer, by which a client recognises a break
+- The closed lists of states, roles, model tiers and event kinds, several as runtime constants
+
+Invariants:
+- It imports nothing, so a client type-checks it without Bun, node or Pi types
+- A removed or retyped key path of an answer raises its version; answer-shapes.json holds the committed shapes
+- A break of brainstorm.get raises waves.list too, which nests it
+- In the insights answer null means unknown; an unknown figure is never given as 0
+
+Facts:
+- The answer of workspaces.get carries no `version` field although it is versioned; workspaces.list carries that version
+- The answer of map.agentView has no version at all
+- An answer without a version counts as version 1
+- A workspace's `releasesAt` is always null and stays only because removing the path would raise the version, which older clients refuse
+- A wave's parts of time can exceed its total because parallel tasks sum; the runtime breakdown of insights instead counts every instant once
+- `Usage.input` is uncached input only; cache reads and writes are counted beside it
 
 ## Directory
 

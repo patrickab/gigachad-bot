@@ -1,6 +1,23 @@
 # `src/frontend/components/ui/PopoverSelector.tsx`
 
-?
+A dropdown to pick one item from a list, with optional category tabs, footer and a settings view.
+
+Used for choices such as the model, where items fall into categories and a settings screen can take the list's place inside the same panel.
+
+Consumes:
+- The pill popover for the trigger, panel and closing
+
+Provides:
+- Opens on the category holding the current choice and scrolls it into view
+- Category tabs the user can reorder by dragging, reported to the owner, who keeps the order
+- Picking an item reports it and closes the panel
+
+State:
+- The category chosen by hand, forgotten on every close
+
+Facts:
+- While a settings view is set it replaces tabs, list and footer, and arrow keys no longer move through items
+- The segmented switch shows only together with a settings view
 
 ## Directory
 

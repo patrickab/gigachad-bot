@@ -15,6 +15,7 @@ import type { Capability, Cursor, Harness, SessionId } from "harness-bridge";
 
 import { SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS } from "../definition";
+import btw from "./btw";
 import checkpoints from "./checkpoints";
 import commands from "./commands";
 import contextEdits from "./contextEdits";
@@ -76,6 +77,7 @@ const OPERATION_GROUPS: readonly OperationGroup[] = [
   sessionDeletion,
   usageMeters,
   structuredOutput,
+  btw,
   toolHooks,
 ];
 

@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/repo_map/visualize/client/data.ts`
 
-The one home of "static copy or served": the static copy's document, or GET requests to the server's API.
+Loads the explorer's data, from the document embedded in a static copy or from the server's API.
+
+The explorer runs in two forms: served live, or exported as a static copy that carries its data with it. This file is where the page tells the two apart, so that a static copy never sends a request.
+
+Consumes:
+- `REPO_MAP_STATIC` on the global object, which a static copy's graph.js sets before the client runs
+- The server's JSON routes under `./api/`, relative to the page
+
+Provides:
+- Repository list and graph document in either form
+- The static document itself, whose absence tells other modules that the page is served
+- A generic GET for the served page that rejects with the server's own message
+
+Invariants:
+- Request URLs stay relative, so the page works behind a proxy that mounts it under a path prefix
+- The generic GET is for the served page only: callers check for a static copy first
+
+Facts:
+- The static document is read once when the module loads, so it must be set before
+- It is read through `globalThis` so that tests can load the module outside a browser
 
 ## Directory
 

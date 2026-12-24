@@ -1,12 +1,15 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { connectPi } from "harness-bridge/pi";
+import type { HarnessId, ModelId } from "harness-bridge";
+import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
-import { factoryHome } from "../base/settings.ts";
+import { agentConfigPath, factoryHome } from "../base/settings.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, fakePiEngine, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { findWorkspace, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
@@ -102,6 +105,56 @@ test(
 
     expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true }, costs: [] });
     expect(git(repo, "log", "-1", "--format=%B", "main")).toBe(message);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "the agent's changelog entry lands in CHANGELOG.md under the commit's title, no committer run for an agreed message",
+  async () => {
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", "changelog: true\n");
+    const workspace = await open(repo);
+    await callAction("workspaces.commitMessage", { id: workspace.id, message: "Add b" });
+    await callAction("workspaces.changelog", { id: workspace.id, text: "- You can read b" });
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    expect(await land(workspace)).toMatchObject({ state: "landed", costs: [] });
+
+    expect(git(repo, "show", "main:CHANGELOG.md")).toContain("## Add b\n\n*Interactive session*\n\n- You can read b");
+    const { markdown } = await callAction("repos.changelog", { repo });
+    expect(markdown).toContain(`*Interactive session · \`${git(repo, "rev-parse", "main").slice(0, 8)}\`*`);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test.each([
+  { answer: "feat: b from the thread\n\n- b is new\n\n## Changelog\n- You can read b", title: "feat: b from the thread" },
+  { answer: "no commit message", title: "feat(b): from the committer" },
+])(
+  "the thread that did the work words the commit $title",
+  async ({ answer, title }) => {
+    process.env.FAKE_COMMIT_ANSWER = "feat(b): from the committer\n\n- b is new";
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: false }));
+      const { engine: options } = Bun.YAML.parse(pi.agentsYaml({ agents: false })) as { engine: Parameters<typeof connectPi>[0] };
+      const engine = await connectPi(options);
+      const repo = await registeredRepo();
+      const workspace = await open(repo);
+      const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+      const { id: thread } = await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: workspace.path! });
+      await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(answer)) }] }));
+      writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+      await callAction("workspaces.changelog", { id: workspace.id, thread });
+
+      expect(await land(workspace)).toMatchObject({ state: "landed", costs: expect.arrayContaining([expect.objectContaining({ role: "committer" })]) });
+
+      expect(git(repo, "log", "-1", "--format=%s", "main")).toBe(title);
+      expect((await engine.transcript(thread)).items.filter((item) => item.type === "user")).toHaveLength(1);
+    } finally {
+      await pi.stop();
+    }
   },
   TEST_TIMEOUT_MS,
 );

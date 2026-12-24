@@ -1,6 +1,16 @@
 # `packages/completion-bridge/src/conformance/subject.ts`
 
-What the conformance suite runs against: an adapter over a stubbed provider that the suite scripts and observes.
+Defines the fake-provider setup an adapter must supply to run the shared adapter test suite.
+
+It is the seam between the suite and each adapter's stub in the package's test folders: the suite scripts what the provider does next and inspects what reached it. It holds types only.
+
+Provides:
+- The provider steps the suite can script (answer, refuse, break, hang) and the record of each call received
+
+Invariants:
+- A stub fails the way the real provider does, so that the adapter's own error mapping is tested
+- A subject reaches loopback at most: no `omp` binary, model, login or network
+- The subject's model is an `anthropic/<id>` one that reasons up to level `high`, takes images and calls tools
 
 ## Directory
 

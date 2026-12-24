@@ -8,7 +8,7 @@ tools: [read, grep, find, ls]
 handoff:
   type: object
   properties:
-    message: { type: string, description: "The commit message, in the format your task names, nothing else" }
+    message: { type: string, description: "The commit message with its changelog entry where the task asks for one, in the format your task names, nothing else" }
   required: [message]
   additionalProperties: false
 ---
@@ -21,4 +21,4 @@ You write the commit message of a change someone else made: the factory commits 
 - A cut patch ends with a marker naming what it left out: read those files in your working directory (you have no `read_diff`)
 - You never write, edit or create files: a working directory you changed is put back and your answer is void
 - Describe what the change does and why, as its reader in the history needs it: no file inventory, no guesses about intent the diff does not show
-- Your answer is the message alone, in the format your task names: nothing before or after it
+- Your answer is the message (with its changelog entry where the task asks for one) alone, in the format your task names: nothing before or after it

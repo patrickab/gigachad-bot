@@ -1,25 +1,28 @@
 # `src/frontend/features/pi/LegacySessionTab.tsx`
 
-Tab view for a Pi tab naming a pre-thread Pi session: opens its listed thread or shows a read-only transcript.
+Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript
 
-Covers tabs persisted before agent threads and a factory board's open-session for a session that is no thread. The one place that reads a Pi session id from a tab. It resolves through `threadOfSession`, which only looks the id up among listed threads and never imports; a session that is no listed thread shows the read-only legacy transcript.
+Conversations with agents are stored as threads, but saved tabs and the factory board can still name a session of Pi, the coding agent. This is the one place that reads such an id, so the rest of the app deals with threads only.
 
 Consumes:
-- threadOfSession and fetchLegacySessionItems from @/lib/client
-- ThreadTranscript for the read-only branch
-- threadItem and WorkspaceItem from TabContext
+- The backend's lookup of the thread belonging to a session id
+- The stored items of a session that is no listed thread
 
 Provides:
-- LegacySessionTab component
-- legacySessionItem and piSessionTabItem tab-item builders (used by FactorySurface)
+- A tab that reports the matching thread so its owner can rewrite the tab
+- The right tab item for a session id: its thread's tab, else the legacy one
 
 Invariants:
-- A session that is a listed thread calls onOpened once so PiTab rewrites the tab to the thread
-- A session that is no listed thread (e.g. a factory agent's) stays read-only and never calls onOpened
+- The thread is reported only when one was found; a read-only session never reports
+- An answer that arrives after the session changed or the tab closed is dropped
+
+State:
+- The resolution of the current session id: resolving, opened, read-only or failed
 
 Facts:
-- Defines its own NO_FILE_LINKS constant, identical to those in features/factory/TaskSession.tsx and features/pi/PiSessionPicker.tsx
-- Builds the read-only Transcript literal {items, streaming:null, status:'idle', dialog:null} inline, as does features/factory/useTaskSession.ts
+- The report callback is held in a ref, so a new callback from the owner does not start the lookup again
+- File links in the read-only transcript open nothing
+- A session that belongs to a factory agent is a typical one without a listed thread
 
 ## Directory
 

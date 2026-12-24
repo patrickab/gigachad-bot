@@ -1,6 +1,29 @@
 # `packages/agent-factory/README.md`
 
-?
+Explains what the agent factory is: its concepts, lifecycles, repository settings, installation and stored state.
+
+The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It defines the terms the code assumes (task, round, wave, plan, contract, workspace) and says who decides what. It also documents what a repository has to declare to be worked on, and how other hosts supervise the factory.
+
+Consumes:
+- The package's gate script refuses this file above 12288 bytes
+
+Provides:
+- The key reference of `factory.yaml`, a repository's contract with the factory
+- The stages of a task, a wave and a plan, with the reasons a wave can be blocked
+- The locations of all persistent state: factory home, map store, git directory and worktrees
+- The install steps and the external programs that must be on PATH
+- The protocol by which a chat thread of another app becomes a supervisor: issue, bind and revoke a grant
+
+Invariants:
+- Stays within the size limit, so new detail replaces old or goes to another document
+
+Facts:
+- A gate exit code of 75 means a broken environment; any other non-zero code is a failure, and a failed step is rerun once
+- `factory.yaml` is read from a commit of the target branch, but its `settings` from the tip of the default branch
+- Unknown keys in `factory.yaml` are refused by name
+- A task outside a wave merges when its agent ends, without a review
+- A restart of the tool server loses supervisor grants that were not bound yet: they have to be issued anew
+- Uncommitted files in the main checkout make a landing wait
 
 ## Directory
 

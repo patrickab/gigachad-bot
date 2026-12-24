@@ -1,6 +1,30 @@
 # `src/frontend/features/chat/composer/ChatInput.tsx`
 
-The chat composer (chat tab, Pi tab, workbench chats): draft editor, attachments, staged chips, completions and…
+The message box of every conversation: text, attachments, staged text chips, suggestions and sending.
+
+Used by chat tabs, agent tabs and workbench chats, which switch features on and off through its props. It collects what the user wants to send and hands it over; what happens with the message is the owner's concern.
+
+Consumes:
+- A conversation key, under which unsent text and chips are kept
+- Optional suggestion source, picker, video storage and file filter from the owner
+
+Provides:
+- The user's message with its attachments, on send
+- A handle other features use to add files, change the text or focus the box
+
+Invariants:
+- A send that settles `false` or rejects puts text, chips and attachments back, ahead of anything typed meanwhile
+- An open picker or suggestion menu gets every key before the editor
+- Nothing is sent while an upload runs or a PDF's extraction question is open
+
+State:
+- Text and chips by conversation key outside the component; attachments only in this component
+
+Facts:
+- Paste and drop are handled in the capture phase, before the editor's own handling
+- While the backend is down files are ignored and sending is paused, with a note above the text
+- Only the first pasted image is attached, and a large pasted text becomes a chip
+- Files can be dropped only where the owner stores videos
 
 ## Directory
 

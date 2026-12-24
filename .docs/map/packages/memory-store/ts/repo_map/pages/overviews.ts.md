@@ -1,23 +1,30 @@
 # `packages/memory-store/ts/repo_map/pages/overviews.ts`
 
-Stored versions of directory overviews: one add-only log per directory, with compare-and-append against a base version.
+Stores every version of each directory's overview in an append-only log per directory, and reads the latest.
 
-An append succeeds only when its base is the directory's latest version under the log's lock; otherwise it answers the latest and writes nothing. Still reads a single-file legacy log overviews.jsonl written by the factory, read-only history.
+Overviews live outside the repository, beside the file notes. A writer names the version it read, so two writers working from the same version cannot silently overwrite each other.
 
 Consumes:
-- memory-store Log, record, field constructors, through ts/plugin-kit.ts
-- repo_map/store.ts readStoreLog, prepareStoreForAppend
+- The append-only log of memory-store and the store directory resolved by the caller
 
 Provides:
-- latestOverviews, appendOverview, Baseline, StoredOverview, OverviewAppend, AppendResult
+- The latest overview of given directories
+- An append that stores only when the named base is still the latest version, and otherwise answers the newer one
 
 Invariants:
-- The legacy log is never appended to or rewritten
-- A damaged log fails the read as store_malformed
+- The base is compared under the directory log's own lock, so of concurrent writes on one base exactly one is stored
+- The older shared log is read-only history: never appended to or rewritten
+- The text is stored as rendered at the write, because the parent directory's staleness compares a digest of it
+
+State:
+- overviews/<directory>.jsonl under the store directory, with .root.jsonl for the root
+- overviews.jsonl, the older log shared by all directories, still read where it exists
 
 Facts:
-- Legacy overviews.jsonl exists on this machine only in ~/.pi/memory_store/repo-map (6 lines), a store that also holds overviews/
-- Same Log-wrapper/append shape as notes/versions.ts
+- A directory's own log wins over the older log; the older one counts only while the directory has no log of its own
+- The two logs use different record names so that a new version id can never equal an old one
+- The log is read before the append so that a damaged log fails as store_malformed instead of memory-store's own error
+- A confirmation copies the latest text and parts into a new version, unlike a note confirmation, which stores no text
 
 ## Directory
 

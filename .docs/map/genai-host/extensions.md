@@ -10,5 +10,5 @@
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`gateway-provider.ts`](extensions/gateway-provider.ts.md) | Pi extension every role (`roles/*.role.md`) loads into the Pi engine's threads: the provider `gateway`, genai-host's… |
-| [`user-memory.ts`](extensions/user-memory.ts.md)           | Pi extension the remembering roles (`roles/*.role.md` that list the user memory tools) load into their Pi threads:… |
+| [`gateway-provider.ts`](extensions/gateway-provider.ts.md) | Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys. |
+| [`user-memory.ts`](extensions/user-memory.ts.md)           | Pi extension that puts the user's long-term memory rules and topics into an agent thread's system prompt. |

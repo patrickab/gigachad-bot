@@ -1,6 +1,19 @@
 # `src/frontend/features/editor/RawFileView.tsx`
 
-Shows an image or PDF from its raw file URL, the way the file finder previews them.
+Read-only view of an image or PDF file on disk that refreshes when the file changes.
+
+The shared viewer for files shown as themselves, used by the file finder's preview, the file panel and the document editor.
+
+Consumes:
+- The backend's raw file URL, with a version that forces a new read
+- The change feed for followed files
+
+Provides:
+- A PDF keeps its scroll position across a refresh
+- An image that does not load shows the shared missing-file state
+
+Invariants:
+- The PDF viewer is keyed by path, not by URL: keying by URL would remount it on every change
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/components/ui/BoardColumn.tsx`
 
-?
+A kanban board column: a framed header with title and count over a scrolling list of cards.
+
+Consumes:
+- Cards as children that carry their own keys and motion, since the column only wraps them in the presence animation
+
+Provides:
+- Drop-target handlers can go on the whole frame or, separately, on the scrolling card list
+- A footer slot below the cards that stays out of their enter and exit animation
+
+Facts:
+- The count is passed in, not derived from the cards; at zero it is hidden and the title dims
 
 ## Directory
 

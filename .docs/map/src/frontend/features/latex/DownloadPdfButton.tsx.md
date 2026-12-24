@@ -1,6 +1,15 @@
 # `src/frontend/features/latex/DownloadPdfButton.tsx`
 
-The LaTeX workbench's download button: saves the built PDF under the document's name.
+Button in the LaTeX workbench that saves the built PDF under the document's own name.
+
+Consumes:
+- The URL of the latest built PDF, null while there is none
+
+Provides:
+- Saves the PDF's bytes as a browser download under the given file name
+
+Facts:
+- A failed download shows only as a red button until a later one succeeds; no message is reported
 
 ## Directory
 

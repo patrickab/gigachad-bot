@@ -1,6 +1,20 @@
 # `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`
 
-Selection overlays of the desktop canvas: the lasso outline with its drag preview, the duplicate/delete buttons, the…
+Draws the canvas's selection visuals: lasso outline, copy and delete buttons, and the capture rectangle.
+
+Consumes:
+- Selection shape, picked strokes and drag preview from the selection hook
+
+Provides:
+- The lasso area as the handle for moving the selection, its corner for resizing
+
+Invariants:
+- During a drag it must draw the selected strokes itself, because the stroke layer hides them
+- Outline and lasso trace are drawn in canvas units inside the SVG, buttons and capture box in screen units as HTML over it
+
+Facts:
+- The capture box is HTML so that it stays visible over live attachment windows
+- Handles are sized by the inverse zoom and stay equally large at any zoom
 
 ## Directory
 

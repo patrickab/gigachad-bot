@@ -1,6 +1,17 @@
 # `packages/harness-bridge/src/pi/service/structuredOutput.ts`
 
-Operation group of structured output: `send` with an `outputSchema` (capability `structuredOutput`).
+Declares that Pi sessions can answer a message in a requested output schema.
+
+It holds no logic: turn control adds the schema to the prompt when the message is sent, and the turn's result is read back from the session file.
+
+Consumes:
+- Turn control, which carries the schema to the agent
+
+Provides:
+- The structured output capability of the plain Pi harness
+
+Facts:
+- It registers no method on purpose: the schema travels with the normal send
 
 ## Directory
 

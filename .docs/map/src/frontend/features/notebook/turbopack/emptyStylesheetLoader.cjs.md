@@ -1,6 +1,15 @@
 # `src/frontend/features/notebook/turbopack/emptyStylesheetLoader.cjs`
 
-Turbopack loader: a stylesheet of a Jupyter package the notebook editor does not use is empty, see next.config.mjs.
+Turbopack loader that empties the Jupyter packages' stylesheets the notebook editor does not use.
+
+Consumes:
+- The Turbopack rules in `next.config.mjs`, which choose the stylesheets it applies to
+
+Provides:
+- An empty stylesheet for every file it is applied to
+
+Facts:
+- No source file imports it, the reference is in `next.config.mjs`
 
 ## Directory
 

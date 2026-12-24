@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/repo_map/visualize/client/palette-lib.ts`
 
-The search palette's pure logic: ranking the search index's entries for a query and marking what matched.
+Ranks files and directories for a search query in the explorer and builds the result rows with matches marked.
+
+This is the logic behind the explorer's search overlay, kept free of the page so it can be tested alone. Entries are prepared once per search index; ranking then runs on every keystroke.
+
+Consumes:
+- Search entries of id, summary and page text; the text is empty while only the graph is known
+
+Provides:
+- Results ordered by where the words match: name, then rest of the path, then summary, then page text
+- Result row HTML in which every string is escaped
+
+Invariants:
+- Case folding keeps every character at its index, since ranges found in folded text are applied to the original
+- Every query word must match somewhere in the entry
+- Equal scores are ordered by id in code units, so the order is stable
+
+Facts:
+- Path matching ignores `/ . _ -` in path and query alike, so `visualizeclient` finds `visualize/client`; summary and text matching does not
+- A query word made only of separators is dropped
+- When a word matched only in the page text, the row shows that text line instead of the summary
 
 ## Directory
 

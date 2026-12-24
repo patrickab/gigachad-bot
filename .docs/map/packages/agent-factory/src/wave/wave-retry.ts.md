@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/wave/wave-retry.ts`
 
-`waves.retry`: a blocked or interrupted wave run again (`retryWave`), with its interrupted tasks.
+Restarts a blocked or interrupted wave at the right stage, by request or once its target branch passes checks again
+
+A wave (a group of coding tasks sharing one branch) stops when something blocks it or its runner dies. The waves.retry action comes through here: it picks the stage to go on from, re-runs tasks a dead runner left behind and wakes the runner. A wave blocked by failed checks is also retried without anyone asking when the target branch turns green, since the target may have been the cause.
+
+Consumes:
+- The target tip to work from, given by the caller: for a plan's wave that step first syncs the plan's central branch
+- The wave's available actions and task states
+- The gate proofs of a commit, for the automatic retry
+
+Provides:
+- A retry that answers which tasks run again and which were refused, and why
+- The automatic retry on a green target tip, noted to the supervisor unless it ended blocked again
+
+Invariants:
+- The stage moves only if the wave is still blocked when the change is written
+- The automatic retry needs the tip's first passing proof to have ended after the block, so each tip gives at most one
+
+Facts:
+- A conflict while syncing the target blocks the wave and ends the retry; it is an answer, not an error
+- A wave blocked before it started is queued again; one with a goal but no finished orchestration orchestrates; unfinished tasks or a stack mean building; else it is reviewed
+- An interrupted wave keeps its logged stage: only the runner is woken
+- A wave its review rejected cannot be retried: it needs new tasks or a ruling
+- The automatic retry does not find out whose failure it was: a wave failing by its own fault blocks again and waits for the next tip
 
 ## Directory
 

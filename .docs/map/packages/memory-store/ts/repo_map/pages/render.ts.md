@@ -1,6 +1,20 @@
 # `packages/memory-store/ts/repo_map/pages/render.ts`
 
-Renders a directory page as compact markdown for agents (tool answers, contexts) and people (the CLI).
+Turns a directory's page into compact markdown for agents and for people on the command line.
+
+Consumes:
+- A directory page that was already read
+- The note text and state markers of the note renderer, so both outputs look the same
+
+Provides:
+- Markdown with the overview and its stale reasons, the files and the subdirectories; empty file and directory sections are left out
+
+Invariants:
+- Pure: no file access
+
+Facts:
+- A file with a note shows the note in place of its header comment; only a file without one shows the header
+- The overview's version is printed because a writer has to name it as the base of the next version
 
 ## Directory
 

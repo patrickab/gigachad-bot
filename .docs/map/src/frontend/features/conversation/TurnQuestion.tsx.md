@@ -1,26 +1,29 @@
 # `src/frontend/features/conversation/TurnQuestion.tsx`
 
-A conversation turn's question card and answer region with the shared copy, edit, delete and branch actions.
+The question and answer parts of a conversation turn, with their edit, copy and branch actions.
 
-Shared by the chat and the Pi thread transcript. Actions show on settled turns only; edit and delete confirm in a dialog, an edit names how many later turns it removes when the caller supplies a count, and a delete names them only when the caller says its delete drops them.
+Shared by the chat and the agent thread view so both offer the same actions on a settled turn. Editing a question swaps it for a text area; when later turns would be removed by the edit, it asks for confirmation first and names how many.
 
 Consumes:
-- @gigachad/chat-ui turn primitives (CopyAction, ForkAction, TurnAction, TurnRegion)
-- Dialog and useEscapeLayer for the confirm dialogs
+- The turn regions and action buttons of the chat-ui package
+- The caller's edit and branch callbacks: without one, that action is not shown
 
 Provides:
-- TurnQuestion: copy, edit (onEdit), delete (onDelete), laterTurns getter for the confirmations, deleteDropsLaterTurns opt-in for the delete's count
-- TurnAnswer: copy and branch (onBranch) with a tail marker that places the actions
-- TurnEditsPaused context: while true no turn offers edit or delete
+- A context flag that withholds editing in all turns below it while a reply streams
+- An edit callback that runs only with a changed, non-empty text
 
 Invariants:
-- No actions while a turn is live
-- Inside TurnEditsPaused neither edit nor delete shows and an open editor or confirmation closes
-- laterTurns is read when the edit is submitted or Delete is clicked, never at render
-- Without deleteDropsLaterTurns the delete dialog never names later turns: a chat delete removes only its own question-and-answer pair
+- A live turn offers no actions
+- When editing is paused, an open editor or confirmation closes and its draft is dropped
+- The count of later turns is passed as a getter and read on submit: as a value it would change a settled turn's props with every send
+
+State:
+- The edit draft and the pending confirmation live in the component and go when its turn is removed
 
 Facts:
-- ThreadTranscript passes onEdit, onDelete, laterTurns and deleteDropsLaterTurns and does not provide TurnEditsPaused; ChatContainer provides it and passes laterTurns without deleteDropsLaterTurns
+- The confirmation renders in a portal on the document body, because a turn card's backdrop filter would trap a fixed overlay inside the card
+- The editor gives up its Escape handling while the confirmation is open, so Escape closes only the confirmation
+- Pausing is a context instead of a prop so that settled turns keep their props when a send starts or ends
 
 ## Directory
 

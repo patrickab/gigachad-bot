@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/base/store-test-kit.ts`
 
-Seeds and reads memory stores for tests in memory-store's on-disk format, synchronously, under a test's own root.
+Test helper that fills and reads memory stores directly on disk.
+
+Tests use it to set up a store, the folder of facts and documents the factory keeps for a plan, and to check what the code under test left in it. It works synchronously and without the memory-store library.
+
+Consumes:
+- memory-store's on-disk format: a `.memory_store` marker, JSON files for memories and markdown files for documents
+
+Provides:
+- Seeded facts with predictable ids, counted from the newest as `f0`
+- A reading of a store's active facts, documents, descriptions and declared directories
+
+Invariants:
+- It must follow memory-store's file format by hand; a format change there needs one here
+
+Facts:
+- A test sets `MEMORY_STORE_ROOT` to the folder it passes as root, else the code under test looks elsewhere
+- Seeding overwrites the named entries and keeps every other file
+- Reading leaves out retired facts, memories without active facts and nested stores
 
 ## Directory
 

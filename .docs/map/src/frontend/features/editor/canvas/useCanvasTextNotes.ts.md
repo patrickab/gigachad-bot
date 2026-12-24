@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/canvas/useCanvasTextNotes.ts`
 
-?
+Creates and edits the canvas's text notes: typing on the bare canvas starts one at the pointer.
+
+Consumes:
+- The canvas history's gesture functions, to fold a whole typing session into one undo step
+
+Provides:
+- Which note is being edited and which one takes focus
+- The key handler that turns a typed character into a new note
+
+Invariants:
+- Typing inside any editable element nested in the canvas must not start a note
+- A note's gesture stays open until blur, so its creation and the text typed into it undo together
+
+State:
+- The edited note, the note to focus and the last pointer point live in the editor, not in the document
+
+Facts:
+- Notes left blank are removed on blur
+- Space never starts a note, it belongs to panning and the tab picker
+- A new note goes to the last pointer position, or to the view's center when there was none
 
 ## Directory
 

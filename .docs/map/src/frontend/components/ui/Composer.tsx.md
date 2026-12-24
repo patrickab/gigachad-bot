@@ -1,6 +1,25 @@
 # `src/frontend/components/ui/Composer.tsx`
 
-The composer card and its parts: the draft editor (`ComposerEditor`) over an action row with dictation and send/stop.…
+The message card users type prompts into, with its dictation and send/stop buttons.
+
+Simpler chats use the whole card; the main chat input builds its own card from the exported parts, so both look and behave alike.
+
+Consumes:
+- The draft editor for text entry and the speech input hook for dictation
+
+Provides:
+- Send, busy and stop states in one button; the key and the button are both blocked while nothing can be sent
+- Dictation that streams a preview above the card and adds the transcript to the draft only on stop
+
+Invariants:
+- The dictation button must sit inside a `relative` card: its transcript panel is placed against it
+
+State:
+- The draft belongs to the owner; only the running dictation is kept here, in its hook
+
+Facts:
+- Disabling blocks starting a dictation but never stopping a running one
+- A disabled composer stays editable while a reply streams, so the next message can be typed
 
 ## Directory
 

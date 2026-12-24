@@ -1,6 +1,9 @@
 # `src/frontend/features/memory/MemoryChrome.tsx`
 
-?
+Small shared pieces of the Memory window: its loading indicator and the header that leads back to the topic list.
+
+Provides:
+- Consistent loading and back navigation for the Memory window's views
 
 ## Directory
 

@@ -11,15 +11,19 @@
 | Name                                          | Description |
 | --------------------------------------------- | --- |
 | [`client/`](visualize/client.md)              | ? |
-| [`assets.ts`](visualize/assets.ts.md)         | The viewer's assets: `loadViewerAssets` of the contract repo-map-visualize, the only code reading the package's own… |
-| [`client-lib.ts`](visualize/client-lib.ts.md) | The viewer page's pure helpers shared by several browser modules: escaping, state order/colours/labels, the URL… |
-| [`client.ts`](visualize/client.ts.md)         | The entry of the viewer's browser bundle: creates the app store, mounts the shell and the four panels, and owns the… |
-| [`export.ts`](visualize/export.ts.md)         | The viewer's static copy: `exportViewer` of the contract repo-map-viewer writes the page, its assets and the documents… |
-| [`graph.ts`](visualize/graph.ts.md)           | The viewer's document builder: a repository snapshot as the graph of files and directories the page draws. |
-| [`page.ts`](visualize/page.ts.md)             | The viewer's HTML: one template for the served page and the static copy, plus the content security policy both carry. |
-| [`server.ts`](visualize/server.ts.md)         | The viewer's server: `startViewer` of the contract repo-map-viewer serves the page, its assets and every known… |
-| [`styles.css`](visualize/styles.css.md)       | The viewer's look follows gigachad-bot's UI: warm near-black or warm paper surfaces, ink instead of a colour accent,… |
-| [`types.ts`](visualize/types.ts.md)           | The viewer's shared shapes: the graph document of a repository, the static copy's document and the assets. |
+| [`assets.ts`](visualize/assets.ts.md)         | Loads the map viewer's page, bundled browser script, stylesheet, fonts and vendored libraries into memory. |
+| [`client-lib.ts`](visualize/client-lib.ts.md) | Shared pure helpers of the map viewer's browser code: URL fragments, state colours, escaping, start page entries. |
+| [`client.ts`](visualize/client.ts.md)         | Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages. |
+| [`export.ts`](visualize/export.ts.md)         | Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server. |
+| [`graph.ts`](visualize/graph.ts.md)           | Builds the map viewer's data: a repository's graph, the page of each file or directory, and the search index. |
+| [`page.ts`](visualize/page.ts.md)             | The map viewer's HTML page, in a served and a static variant, with its content security policy. |
+| [`server.ts`](visualize/server.ts.md)         | The map viewer's local web server: serves the page, its assets and the map data of every known repository. |
+| [`styles.css`](visualize/styles.css.md)       | The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages. |
+| [`types.ts`](visualize/types.ts.md)           | Defines the data shapes the map viewer's server, static copy and browser code exchange. |
+
+## Entry points
+
+- [`packages/memory-store/ts/repo_map/visualize/client.ts`](visualize/client.ts.md) — Browser client of the map viewer
 
 ## Imports from
 

@@ -1,6 +1,25 @@
 # `run-pi-engine.sh`
 
-Starts the Pi engine: harness-bridge's long-lived Pi service, holding the Pi processes of every thread genai-host's…
+Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
+Entry: Pi engine launcher
+
+It runs a keeper process that starts the Pi service and stays with it. The service is kept apart from genai-host so that restarting genai-host never ends a running agent thread.
+
+Consumes:
+- genai-host's keeper program and the workspace's harness-bridge package, which owns the service
+- deploy/lib.sh for the workspace install and the gateway address and token
+
+Provides:
+- The engine genai-host connects to, run as gigachad-bot-pi-engine.service, or by run.sh when that unit is not installed
+
+Invariants:
+- The completion gateway's address and token are exported before the start: the service keeps the environment of whoever started it, and its Pi processes inherit it
+- Started before genai-host, whose own connection attempt would otherwise start the service inside genai-host
+
+Facts:
+- Production's environment file is read only when the unit names one, so development never picks it up
+- Plain `bun` is required: `bun run` would put node_modules/.bin first on the PATH the Pi processes inherit
+- Missing bun is an error here, unlike in run-genai-host.sh
 
 ## Directory
 

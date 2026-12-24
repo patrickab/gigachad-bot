@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/ReviewStep.tsx`
 
-One review as a timeline row (a task's round or a wave), plus the row class strings and verdict the timelines share.
+One code review as a timeline row with its findings, plus the row styles the factory timelines share
+
+Tasks and waves record their reviews in different shapes. Both are mapped onto the one shape defined here, so a review looks the same in a task's timeline and in a wave's outcome.
+
+Consumes:
+- Reviews already mapped to the shared shape, with the verdict put into words by the caller
+
+Provides:
+- One wording for reviews that ended without a verdict, such as a timeout or a malformed answer
+- Row, label and output styles for the gate and merge rows drawn beside a review
+
+Facts:
+- A failure status it does not know shows as it is, an empty one as "failed"
 
 ## Directory
 

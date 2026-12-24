@@ -1,6 +1,24 @@
 # `src/frontend/app/share/page.tsx`
 
-The share link page (`/share#<secret>`): shows the one resource a link grants, full page.
+The page behind a share link: shows the one canvas or file the link grants, full screen.
+Entry: Share link page `/share#<secret>`
+
+Whoever holds a link sees only that resource and nothing of the app around it.
+
+Consumes:
+- The secret in the address fragment (`/share#<secret>`)
+- The shared resource's name, view and content from the backend
+
+Provides:
+- The canvas viewer for a canvas, and the browser's own rendering in a frame for any other file
+- A notice when the link is invalid or was revoked
+
+Invariants:
+- The secret stays in the fragment, which is never sent to the page's host
+- The data layer is configured at module load, before any request: this page does not pass through the main page's setup
+
+Facts:
+- The frame around a shared file sets no sandbox attribute: the sandboxing comes from the backend response's own headers
 
 ## Directory
 

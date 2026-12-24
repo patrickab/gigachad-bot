@@ -1,6 +1,30 @@
 # `src/frontend/features/conversation/useTextHighlights.ts`
 
-?
+Highlights search hits in a conversation's rendered text and scrolls to the one being shown.
+
+Search in the chat and in agent threads uses it to mark every hit and set the current one apart. It paints through the browser's CSS Custom Highlight API, so the rendered messages are not modified.
+
+Consumes:
+- A matcher that turns a query into hit positions in a text
+- An attribute on the elements whose text is searched; its value names a text such as a message
+- Highlight styles in globals.css, for the given name and for that name with the suffix -current
+
+Provides:
+- Hits repainted at most every 150 ms as the text changes, and removed with the highlight
+- The range of the current hit, or null when the text is not rendered the way the caller counted it
+
+Invariants:
+- The matcher must be a module-level function: the effect depends on its identity
+- The current hit is addressed by its position among all hits of the elements sharing one attribute value, in document order, so the caller must count hits the same way
+
+State:
+- The painted ranges live in the browser's page-wide highlight registry under the highlight's name
+
+Facts:
+- Text in buttons, navigation and KaTeX output is skipped, because the stored text does not hold it
+- Matching runs per text node, so a phrase split by formatting is not found and later hits of that text shift; a jump then lands near the hit
+- Without the browser API nothing is painted, but finding and scrolling to a hit still work
+- Scrolling is instant because a smooth scroll would race the loading of an earlier page of turns
 
 ## Directory
 

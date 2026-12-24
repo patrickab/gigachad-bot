@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/MemoryTool.tsx`
 
-?
+Shows an agent's reads and changes of its long-term memory as readable rows in the transcript
+
+Agents keep notes about the user and their work through memory tools. This file replaces the raw call with a one-line summary, lists each changed entry, and keeps the result behind a disclosure.
+
+Consumes:
+- The memory domain helper that turns a call's name and arguments into a summary and operation lines
+- The activity row and result disclosure of the factory tool's renderer
+
+Provides:
+- The transcript rendering of every memory tool, under its plain name and its MCP-prefixed name
+- The list of memory operations as a component of its own
+
+Invariants:
+- Each memory tool is registered under both names, so calls render alike however the harness names them
+
+Facts:
+- The renderers register as a side effect of importing the module
+- A call the domain helper cannot read is left to the next renderer
+- The result of a read is rendered as Markdown; every other result, and any error, is plain text
 
 ## Directory
 

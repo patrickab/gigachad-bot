@@ -1,6 +1,12 @@
 # `src/frontend/components/ui/Field.tsx`
 
-?
+A form control with a small caption above it, in a regular and a compact spacing.
+
+Provides:
+- The same caption look for dialog forms (regular) and dense popover panels (compact)
+
+Facts:
+- The caption is plain text, not tied to the control: the control needs its own accessible name
 
 ## Directory
 

@@ -10,8 +10,8 @@
 
 | Name                               | Description |
 | ---------------------------------- | --- |
-| [`pages.ts`](render/pages.ts.md)   | Build every rendered page of a repository's map from one RepositorySnapshot; pure, no I/O. |
-| [`render.ts`](render/render.ts.md) | Render a repository's map as markdown files into an output directory: `renderMap` of the contract repo-map-render. |
+| [`pages.ts`](render/pages.ts.md)   | Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file. |
+| [`render.ts`](render/render.ts.md) | Writes a repository's map as markdown files into an output directory, by default the repository's `.docs`. |
 
 ## Imports from
 

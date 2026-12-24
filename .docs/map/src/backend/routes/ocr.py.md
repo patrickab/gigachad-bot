@@ -1,6 +1,16 @@
 # `src/backend/routes/ocr.py`
 
-?
+Streams the text and LaTeX formulas a vision model reads out of an image.
+
+Consumes:
+- A base64 image from the request.
+- The user's default vision model, when the request names none.
+
+Provides:
+- The extracted text as a server-sent event stream, like any other completion.
+
+Facts:
+- This handles single images through a chat model; PDF text extraction does not go through here.
 
 ## Directory
 

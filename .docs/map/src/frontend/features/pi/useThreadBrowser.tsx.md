@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/useThreadBrowser.tsx`
 
-A thread's browser in the Pi tab (contract session-browser, "Frontend panel"): the `Browser` pinned tab of the file…
+Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
+
+Agents can drive a browser through a tool. Once a thread has called that tool, this adds a Browser tab to its file panel, which streams the page's picture from the backend and sends the user's input back.
+
+Consumes:
+- The thread's browser stream: frames, open pages, control status and connection state
+- The thread's transcript, to see whether the browser tool was ever called and whether a call is running
+
+Provides:
+- The panel for the thread view's side area; it renders nothing until the first browser call
+- The connection, page list and input functions the browser panel draws from
+
+Invariants:
+- The stream is open only while the tab is shown
+- Frames are drawn straight into the canvas and never become React state; only a changed page size re-renders
+
+State:
+- The wanted page size is kept outside the connection and sent again when the stream reopens
+
+Facts:
+- The tool is recognised by its name's ending, since harnesses prefix it differently (`mcp__gigachad__browser`, `gigachad.browser`)
+- Whether the agent is acting is read from the transcript, because the stream is closed while the tab is hidden
+- The transcript is read in a component of its own, so streamed text does not re-render the thread tab
 
 ## Directory
 

@@ -1,6 +1,30 @@
 # `src/frontend/features/factory/AgentWindow.tsx`
 
-A factory agent's floating window, opened by its handle `<role>:<id>` (contract agent-window): first the agent's…
+Floating window that shows one factory agent: its overview, and on request its session transcripts
+
+Lets a user look into any factory agent (coder, documenter, orchestrator, reviewer, architect or scout) from wherever its handle `<role>:<id>` appears. Coders and documenters show their task's brief and messages; the other roles show a report built from the factory's answer about their wave, plan or scout.
+
+Consumes:
+- Agent handle `<role>:<id>`: the id is a task for coder and documenter, a wave for orchestrator and reviewer, a plan store for architect, a scout for scout
+- Agent rows of the factory's wave answers, matched by handle, for session ids and whether the agent works now
+- Factory answers of `waves.list` and `plans.get` pass the shared parser; a rejected answer becomes the shown error
+
+Provides:
+- One window for every agent role, with an error text for a handle it does not know
+
+Invariants:
+- The window must be keyed by handle
+- A task's repository has to be resolved with `tasks.get` before its brief can show: the task and its wave siblings come from that repository's list
+
+State:
+- The shown task (`h` and `l` move through the wave's started tasks) and the opened session live in the component
+
+Facts:
+- `j` scrolls up and `k` scrolls down, the reverse of vim
+- The key handler listens on the whole window and stands down while a text field has focus or a modifier is held
+- Overviews of orchestrator, reviewer, architect and scout are read once per handle and do not refresh while open
+- A task outside a wave has no agent row, so its own session id stands in
+- A scout's row is found through whoever sent it (wave, plan, session or task); without a known sender it has no session button
 
 ## Directory
 

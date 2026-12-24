@@ -1,6 +1,16 @@
 # `src/frontend/features/chat/useChatConfig.ts`
 
-The model and prompt config every tab shares, read and saved through the shared backend resources.
+Gives every tab the available models and system prompts, and saves changes to the model setup.
+
+Consumes:
+- The shared model and prompt resources of the backend
+
+Provides:
+- Models, their load error and the prompts
+- Saves of providers, model tab order and default models that update every tab at once
+
+Invariants:
+- A save publishes the backend's response as the shared models, so no tab keeps an older list
 
 ## Directory
 

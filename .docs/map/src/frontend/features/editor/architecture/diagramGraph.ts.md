@@ -1,6 +1,29 @@
 # `src/frontend/features/editor/architecture/diagramGraph.ts`
 
-The graph the architecture surface draws, and the adapter between it and LikeC4: a parsed view becomes a graph, and an…
+Defines the graph the architecture editor edits and translates it to and from the LikeC4 model.
+
+The diagram works on plain boxes and connections, while the project's architecture is LikeC4 source that only the server changes. This file turns a parsed view into a graph, makes the boxes fit their labels, and turns the difference between two graphs into operations for the server's C4 service.
+
+Consumes:
+- Views and the operation vocabulary shared with the C4 service
+
+Provides:
+- A list of operations for one edit, or a reason why the model cannot express it
+- A layout where cards fit their labels, siblings do not overlap and parents hold their children
+- Draft ids that never collide with an element, since LikeC4 ids cannot contain `~`
+
+Invariants:
+- All positions are absolute, also for nested nodes
+- Fitting never shrinks a node, and returns untouched nodes as the same objects so nothing downstream sees a change
+- A rejected edit yields no operations at all, not a partial set
+- The layout operation comes last, after the operations that create, move or delete elements
+
+Facts:
+- A drawn node stays a local draft until it has a title; only then does it become an element
+- Reparenting keeps the element's name, so its layout is written under the id it will have afterwards
+- A connection that merges several relationships cannot be relabelled in the diagram, and a draft cannot be connected
+- A node's parent is the box around it in this view, which can differ from its parent in the model
+- The frame paddings mirror the C4 service's own layout
 
 ## Directory
 

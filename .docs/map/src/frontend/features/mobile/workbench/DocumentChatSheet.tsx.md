@@ -1,6 +1,24 @@
 # `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx`
 
-The chat of a workbench document as a bottom sheet over its view (`/m/document`): the file's thread as the desktop's…
+The chat about a workbench document on the phone, as a sheet that slides over the document.
+
+It continues the same agent thread the desktop's workbench uses for that file or LaTeX project. The first message carries a line that tells the agent which file it is about.
+
+Consumes:
+- The link between a document and its chat thread, shared with the desktop
+- The rule for when the line naming the file is owed: without an earlier user message or after the file moved
+
+Provides:
+- Draft and live thread survive closing the sheet, because it stays mounted while hidden
+
+Invariants:
+- No thread is opened before the user first opens the sheet
+
+State:
+- Whether the message being sent carries the file line, in a ref between rewriting and sending
+
+Facts:
+- A command does not carry the file line, and then the line stays owed for the next message
 
 ## Directory
 

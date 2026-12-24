@@ -1,6 +1,18 @@
 # `src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx`
 
-?
+The "Add to view" menu: picks model elements to show in a saved architecture view.
+
+A saved view shows only what it names, so elements from anywhere in the project have to be added to it by hand. The menu lists the whole model, grouped by the file that declares each element.
+
+Consumes:
+- The project's model elements and the nodes the view already shows
+
+Provides:
+- The chosen element ids, and whether everything inside them comes along
+
+Facts:
+- "Add all" passes only a file's topmost elements and asks for their descendants; a single row adds that element alone
+- Elements without a declaring file are left out
 
 ## Directory
 

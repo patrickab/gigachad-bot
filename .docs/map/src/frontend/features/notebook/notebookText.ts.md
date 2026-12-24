@@ -1,6 +1,26 @@
 # `src/frontend/features/notebook/notebookText.ts`
 
-The notebook as one plain text in the percent format (`# %%` markers), what Neovim edits, and the way back to the model.
+Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back.
+
+Neovim edits a notebook as a single script in the percent format, which leaves out the outputs. On the way back the text's cells are matched to the existing ones, so that a cell that was moved or lightly edited keeps its outputs, id and metadata.
+
+Consumes:
+- The merge and apply operations of `notebookSync.ts`, used to turn the new cell list into model changes
+
+Provides:
+- The percent text of the live model
+- The cell index for a line of the text, used to run the cell under the cursor
+- Cells untouched in the text keep their source byte for byte, though the text drops their trailing blank lines
+
+Invariants:
+- The marker pattern matches the one on the Lua side in `neovim_rpc.py`
+- Lines of markdown and raw cells are always commented, so they never read as a marker or a blank line
+- The temporary `cell-<index>` ids used for matching never reach the model
+
+Facts:
+- A code line that looks like a marker splits its cell in two when the text is read back
+- Matching runs in three steps: identical cells, same-type cells with at least half their lines in common, then same-type cells at the same place in gaps of equal size
+- Non-blank text before the first marker becomes a code cell
 
 ## Directory
 

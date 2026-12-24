@@ -1,6 +1,15 @@
 # `src/frontend/features/projects/LazyProjectDashboard.ts`
 
-?
+Loads the project board only when it is first opened, to keep it out of the start page's bundle.
+
+Consumes:
+- The project board component, imported on demand
+
+Provides:
+- The project board for the app shell, rendered in the browser only
+
+Facts:
+- It is a module of its own because a static import of the board would put it in the start page's bundle
 
 ## Directory
 

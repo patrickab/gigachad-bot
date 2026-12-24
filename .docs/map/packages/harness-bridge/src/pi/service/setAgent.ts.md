@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/pi/service/setAgent.ts`
 
-Operation group of `setAgent`: replacing a session's stored setup (contract `engine-setup-and-injection`). No…
+Replaces a session's agent setup, such as its prompt and tools, from the next turn on.
+
+Consumes:
+- The same definition check that creating a session uses
+
+Provides:
+- A stored setup that every Pi process started afterwards loads
+
+Invariants:
+- Nothing is stored before the session and the definition passed their checks, so a refusal keeps the old setup
+
+Facts:
+- An idle Pi process is closed at once, otherwise the next turn would still run with the old setup
+- A process running a turn keeps its old setup and is not closed by this change when the turn ends
+- A terminal Pi holding the session does not refuse the change, since the session file is not written
 
 ## Directory
 

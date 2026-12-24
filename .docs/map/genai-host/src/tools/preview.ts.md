@@ -1,6 +1,21 @@
 # `genai-host/src/tools/preview.ts`
 
-The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file…
+The agent tool that opens a file of the thread's working directory in the user's file panel.
+
+The agent uses it to show an image, PDF, page or text file it made. It publishes only the path to the thread; the frontend's tab then follows the file on disk, so later edits show without another call.
+
+Consumes:
+- The session's workspace and the publishing of UI-only parts to its thread
+
+Provides:
+- A UI-only part with title and absolute path, which the frontend turns into a tab
+
+Invariants:
+- Only regular files inside the working directory are shown, checked after symlinks are resolved
+
+Facts:
+- A session that is no gigachad thread still gets a success answer: its part is dropped by the host
+- The file's content is not sent and no size limit applies here
 
 ## Directory
 

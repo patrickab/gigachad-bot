@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/diff/BranchDiff.tsx`
 
-A branch's diff (a factory task's, a thread workspace's): its changed files in a sidebar card beside per-file diff…
+Read-only diff view of a branch (factory task or thread workspace) with a file tree and line comments
+
+Shows what a branch changed in the same layout as the editor's folder diff, so a person can review a factory task or a thread workspace. It only displays: the caller fetches and parses the diff, owns the pending comments and sends the review.
+
+Consumes:
+- Files already parsed from the branch's diff text; undefined means the first read is still running
+- A review session from the caller: notes by path, the open draft, edit actions and the patches used to anchor a selection
+
+Provides:
+- Selecting code offers a comment anchored to its line, handed to the caller as a new draft
+- Comments whose file left the diff stay visible under the file tree, marked outdated
+
+Invariants:
+- The review's `patches` must match the shown files: selections are anchored through `patches`, while sections render each file's own patch
+
+Facts:
+- It has no send button and no Neovim editing, unlike the folder diff viewer; the layout is otherwise duplicated there, so a layout change usually concerns both files
+- `root` only labels the tree, it is not used to read anything
 
 ## Directory
 

@@ -1,6 +1,31 @@
 # `src/frontend/features/conversation/ConversationTurnCard.tsx`
 
-The one card of a conversation's turn, open or collapsed: the column's turns and the turn rail's scaled-down preview…
+The card of one conversation turn, open or collapsed to a header with a preview.
+
+Both the conversation column and the hover preview of the turn rail (the tick marks at the pane's edge) render this card, so a turn looks the same in both places. A collapsed turn renders its preview only near the viewport, so a long history parses only what is read.
+
+Consumes:
+- The turn card and header look from the chat-ui package
+- Content rendered by the caller: the preview when collapsed, the turn's regions when open
+
+Provides:
+- Skips re-rendering while its props hold, so a streamed frame re-renders the live turn only
+- A placeholder of 15vh with the turn's text for screen readers until the preview renders
+- Tags each card with its turn key, by which the column and the rail find turns in the DOM
+
+Invariants:
+- A new prop must be added to the hand-written comparison at the end of the file, or a change to it alone does not re-render the card
+- The turn key stays unset for a copy outside the column, such as the rail's
+- The same card element is kept when a turn toggles, so the column measures its real size
+
+State:
+- Whether the preview came near the viewport or was woken by focus; once near, it stays rendered
+
+Facts:
+- The comparison leaves out the live flag: a change of it alone does not re-render the card
+- Content is compared by element type, key and shallow props, so a freshly created element with equal props counts as unchanged
+- Only a turn that mounts live eases in, and the open/close animation runs only after a toggle; both are off under reduced motion
+- The resize edges sit inside the card because the scroller's clip cuts off everything beside it
 
 ## Directory
 

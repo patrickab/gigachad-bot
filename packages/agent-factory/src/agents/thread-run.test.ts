@@ -6,7 +6,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { callServerTool, fakePiPrompt, loadedDefinition, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, loadedDefinition, outsideReply, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
@@ -129,6 +129,19 @@ test(
       expect(await sessionFile(session)).toBeNull();
       const entries = await agentSessionEntries(session);
       expect(entries.map((entry) => (entry.message as { role: string }).role)).toContain("toolResult");
+    }),
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a scout whose last message is no handoff is asked for it, and what that cost is counted",
+  () =>
+    withThreadEngine(async () => {
+      const { run, session } = await runScout(fakePiPrompt(outsideReply(JSON.stringify({ report: "ASKED REPORT" })), reply("no JSON")));
+
+      expect(run.end).toEqual({ kind: "settled", error: null });
+      expect(run.handoff).toEqual({ report: "ASKED REPORT" });
+      expect((await agentSessionEntries(session)).filter((entry) => entry.type === "usage")).toHaveLength(1);
     }),
   ENGINE_TEST_TIMEOUT_MS,
 );

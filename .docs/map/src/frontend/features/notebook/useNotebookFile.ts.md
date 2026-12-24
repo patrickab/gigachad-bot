@@ -1,6 +1,31 @@
 # `src/frontend/features/notebook/useNotebookFile.ts`
 
-Loads, saves and follows one notebook file, with debounced saves of the editor's shared model.
+Loads a notebook file, saves the editor's changes to it and merges in changes others write to disk.
+
+The notebook editor owns the content once it runs, this hook keeps it and the file in step. It adds the notebook-specific part (when to save, how a disk change merges) to the app's general file document hook, which handles loading, following, echo suppression and the order of reads and writes.
+
+Consumes:
+- The general file document hook for load, follow, echo guard and ordering
+- Parsing, serializing and merging from `notebookSync.ts`
+- The Yjs `update` event of the bound model as the signal that something changed
+
+Provides:
+- The content for the editor's first render, which never changes afterwards
+- Autosave after 800 ms of quiet, at the latest after 5 s, so a cell that streams output still gets saved
+- An immediate save that resolves false on failure
+- No write when the file already holds what the model does
+
+Invariants:
+- A newly bound model first catches up with disk changes made since the load
+- A rename moves reads and writes to the new path without reading the file again
+
+State:
+- The bound model and its detach function in refs, the last disk state in the file document hook
+
+Facts:
+- Disk text that does not parse is ignored as half written, the write that completes it reports again
+- Unbinding the model and unmounting flush the pending save
+- A blank file opens as an empty notebook, other unparsable content is an error and is left untouched
 
 ## Directory
 

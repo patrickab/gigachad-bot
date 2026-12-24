@@ -1,20 +1,22 @@
 # `packages/harness-bridge/src/pi/index.ts`
 
-Entry harness-bridge/pi: connectPi, the Pi engine's constructor.
+Public entry of the Pi engine: checks the given directories and connects a program to the Pi service.
+Entry: Package entry `harness-bridge/pi`: `connectPi` opens the Pi engine
 
-Options agentDir (default piAgentDir(): PI_CODING_AGENT_DIR else ~/.pi/agent), stateDir (default <agentDir>/harness-bridge, never inside sessions/), piCommand (default ["pi"]). The agent dir must exist.
+Programs that want to run or read Pi sessions start here. It fills in defaults for Pi's agent dir, the state dir and the Pi command, then connects to the long-lived service of that state dir, which is started when none runs.
 
 Consumes:
-- connectService
-- piAgentDir
-- defaultStateDir
+- Pi's agent dir, whose `sessions/` holds the session files
 
 Provides:
-- connectPi(options?): Promise<Engine>
+- A connected engine, or `invalid_input` for bad options and `unavailable` when the service cannot be reached or started
 
 Invariants:
-- No option to avoid starting the service
-- Rejects invalid_input for a missing agent dir, a state dir inside sessions/ or an empty piCommand
+- The state dir must not lie inside Pi's sessions directory
+
+Facts:
+- The state dir defaults to `harness-bridge` inside the agent dir and decides which service is shared
+- The Pi command only takes effect when this call starts the service; a running service keeps the one it was started with
 
 ## Directory
 

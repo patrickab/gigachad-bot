@@ -1,6 +1,23 @@
 # `src/frontend/features/chat/composer/useDraftAttachments.ts`
 
-The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
+Manages the attachments of a message not yet sent: uploading, removing, previewing and editing them.
+
+Consumes:
+- The chat and project uploads are stored under, or a storage function of the caller
+
+Provides:
+- The draft's attachments, uploads in progress and the last upload error
+- The question whether an uploaded PDF's text is to be extracted
+- Preview and editing of one attachment
+
+State:
+- In the message box only: unlike text and chips, draft attachments do not survive a reload
+
+Facts:
+- Removing a running upload does not abort it: its result is dropped on arrival
+- Declining extraction means the model gets no text of the PDF; accepting extracts it at send
+- Adding an attachment replaces one of the same name, while a finished upload is always appended
+- A reference is re-read before its preview opens, so Neovim never edits a stale copy
 
 ## Directory
 

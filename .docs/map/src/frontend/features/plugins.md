@@ -10,10 +10,10 @@
 
 | Name                                        | Description |
 | ------------------------------------------- | --- |
-| [`HtmlPage.tsx`](plugins/HtmlPage.tsx.md)   | A plugin's `page.html` in the sandboxed frame, with the bridge that lets it call the plugin's actions. |
-| [`LazyPlugin.ts`](plugins/LazyPlugin.ts.md) | The plugin tab's entry point for the app shell, loaded on first render so no plugin code is in the start page's bundle. |
-| [`PluginTab.tsx`](plugins/PluginTab.tsx.md) | A tab showing one plugin's page: loads it, keeps the plugin running while it is open (`watchPlugin`) and loads it again… |
-| [`hostApi.ts`](plugins/hostApi.ts.md)       | What a plugin's `page.tsx` gets from the app: the module `gigachad`, and how its compiled code is run. |
+| [`HtmlPage.tsx`](plugins/HtmlPage.tsx.md)   | Shows a plugin's HTML page in a sandboxed frame and lets it call that plugin's actions. |
+| [`LazyPlugin.ts`](plugins/LazyPlugin.ts.md) | Loads the plugin tab only when one is first opened, so no plugin code is in the start page's bundle. |
+| [`PluginTab.tsx`](plugins/PluginTab.tsx.md) | The tab that shows a plugin's page, keeps the plugin running while open and reloads it when its files change. |
+| [`hostApi.ts`](plugins/hostApi.ts.md)       | Defines what a plugin's React page can import from the app, and runs the page's compiled code. |
 
 ## Imports from
 

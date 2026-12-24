@@ -10,4 +10,8 @@
 
 | Name                                                               | Description |
 | ------------------------------------------------------------------ | --- |
-| [`repo-map-explorer.service`](deploy/repo-map-explorer.service.md) | systemd user unit: serves the repo-map explorer of the checkout ~/git/gigachad-bot on 127.0.0.1:4350 for Tailscale… |
+| [`repo-map-explorer.service`](deploy/repo-map-explorer.service.md) | systemd user service that keeps the map viewer running for access over the Tailscale network. |
+
+## Entry points
+
+- [`packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service`](deploy/repo-map-explorer.service.md) — Permanent map viewer service

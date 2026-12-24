@@ -1,6 +1,22 @@
 # `src/frontend/components/ui/TreeGuides.tsx`
 
-The tree look shared by the Plans tab's plan tree (features/pi/PlanTree.tsx) and the Docs tab's map tree…
+Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns.
+
+The factory's plan tree and docs map tree share it, so both show parents and children with the same thin guides and typography. It is separate from the sidebar's file tree.
+
+Consumes:
+- Each row's placement, derived from its parent's while walking the tree
+
+Provides:
+- Guides that run through multi-line rows and detail blocks to the next sibling
+- Value columns that line up across rows and with their header
+
+Invariants:
+- A row's frame must be `relative` and as tall as its lines: guides are placed absolutely over it
+- Column widths count characters of the small monospace meta text: another font there breaks the alignment
+
+Facts:
+- The mark, the elbow and the text offset all derive from one indentation width
 
 ## Directory
 

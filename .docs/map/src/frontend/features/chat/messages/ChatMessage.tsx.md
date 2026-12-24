@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/messages/ChatMessage.tsx`
 
-?
+Draws one chat message: a question with its attachments, or an answer with its foldable reasoning.
+
+Consumes:
+- Message text in which the model's reasoning is wrapped in a `<thought>` block
+
+Provides:
+- The message with its actions: edit for questions, branch for answers
+- Answer text with the reasoning separated, also for collapsed previews
+
+Invariants:
+- Message text sits in an element marked `data-chat-text="<index>:<role>"`, which the search highlight looks up
+- Handlers must be stable and bound here by index: a closure per render re-renders the question on every streamed frame
+
+Facts:
+- An unclosed `<thought>` tag means the reasoning is still streaming
+- The waiting dot is suppressed while a tool call runs, which shows its own progress
 
 ## Directory
 

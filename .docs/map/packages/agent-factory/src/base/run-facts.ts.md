@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/base/run-facts.ts`
 
-The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`,…
+Records and reads the measurements of factory runs: launches, prompts, prices, gate runs, waits and merges.
+
+Statistics about cost, time and prompt size need facts that are gone once a run is over. Factory processes append them here as they happen, and the statistics read them back per wave or for all waves. The file also owns the log of failed tool calls, where its own failed writes are reported.
+
+Consumes:
+- Facts handed in by the launching, gating, merging and planning code
+- The factory home and the memory store root for its files
+
+Provides:
+- A writer that never throws: a failed write becomes a tool failure of the factory and the caller goes on
+- A reader that joins prompt parts and prices to the launch they belong to
+- Prompt texts stored once each, found by their sha256 hash
+
+Invariants:
+- A launch is recorded before its agent process starts, else the session's later facts go to the unscoped file and are never joined in a wave's read
+- One fact is one append of one line, so concurrent processes do not interleave
+- Files are append-only
+
+State:
+- `<factory home>/run-facts/`: `waves/`, `plans/`, `unscoped.jsonl`, `sessions/` (the wave of a session's latest launch) and `texts/`
+- `tool-failures.jsonl` in the factory home, or in the `run` folder of a plan's store
+
+Facts:
+- Prices, prompt parts and context changes follow the wave recorded for their session, not one the caller names
+- An addition joins the latest launch at or before its own time; times are compared as strings, so all must have the same ISO format
+- A wave counts as covered only when its own `wave` fact was recorded
+- An unknown fact kind in a file makes the whole read throw
+- Plan ids contain a slash, so plan files lie in subfolders
 
 ## Directory
 

@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/plan/plan-points.ts`
 
-A plan's list of points: brainstorm `point` records whose `from` is the plan record and whose wave is of the plan…
+Keeps a plan's list of open review remarks and hands the minor ones to tasks that fix them.
+
+Reviewers and coders note things nobody acts on at once: minor findings, risks, contract changes, handovers. When a wave merges, they go on its plan's list; open minor findings become a small extra task in the next wave or, for the plan's last wave, a closing task, so that they are fixed before the plan lands.
+
+Consumes:
+- A merged wave's findings, notes and log events
+- The repository's `fixMinors` setting, which turns the fix tasks on or off
+- Brainstorm `point` records linked to the plan record
+
+Provides:
+- The plan's points for reports, cards and `points.close`
+- Counts of fixed, left and still open points after a wave merges
+- The closing task that the wave runner adds before the plan's last wave merges
+
+Invariants:
+- A point's id is computed from its content: the same point is stored once, and a dropped one never returns
+- A done fix task settles exactly the points it was given: closed, or left open with the reason the coder noted
+- After a merge the points are stored first, then settled, then carried on, so what the wave fixed is not carried
+
+State:
+- Point records in the repository's brainstorm; dropped ones stay there and are hidden from the list
+
+Facts:
+- Changing what goes into the id calculation makes known points appear as new ones
+- A point with a reason is never given to a fix task again
+- A wave whose review has begun takes no carried task; without a suitable wave the points stay open
+- The closing task asks for a review of its own, because no final review follows it
+- The caller must check that the wave has no closing task yet
 
 ## Directory
 

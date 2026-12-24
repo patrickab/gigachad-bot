@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/workspace/workspace-full-run.ts`
 
-The full run after a landing (contract `workspace-full-run`): `merge_gates` on the landed commit as a gate proof, and…
+Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
+
+A landing only waits for the quicker blocking checks; the complete ones (`merge_gates`) run afterwards on the landed commit. This file wraps the landing, follows that run to its end and stores the result in the workspace's record. When a check fails on the default branch, it starts one standalone factory task that repairs the branch, unless an earlier repair task is still unfinished.
+
+Consumes:
+- `merge_gates` of the landed commit's factory configuration; without any there is no full run and the dependents are synced directly
+- The shared gate proof of a commit: a proof another caller already started is followed instead of starting a second one
+
+Provides:
+- The `fullRun` part of the workspace record: running, passed, failed (with the failing step and repair task) or error
+
+Invariants:
+- The record says `running` before the landing starts, so no reader sees a landed workspace without its run
+- The full-run lock is held from before the landing to the end of the run: `running` without that lock is read as an interrupted run
+- The full run never changes or undoes the landing
+- At most one unfinished repair task per repository: the look for one and the start of a new one happen under one repository-wide lock
+
+State:
+- The result lives in the workspace record; repair tasks are recognised by the tag `full-run` and by belonging to no wave
+
+Facts:
+- The full run is followed even when the landing threw: a release that failed after the merge still leaves the workspace landed
+- No repair task for a target other than the default branch: its merge would push that branch, which a workspace landing never does
+- A failure caused by the environment is recorded as `error` and starts no repair task
+- A repair task that fails to start is only logged; the record then shows the failure without a task
 
 ## Directory
 

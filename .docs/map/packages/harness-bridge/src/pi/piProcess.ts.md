@@ -1,6 +1,30 @@
 # `packages/harness-bridge/src/pi/piProcess.ts`
 
-One Pi process in RPC mode (`pi --mode rpc`): LF-delimited JSON commands on its stdin, responses and events on its…
+Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down.
+
+The Pi service starts one such process per live session, and one to list models. It speaks Pi's RPC mode, one JSON record per line on stdin and stdout, and makes sure that tools Pi started end together with it.
+
+Consumes:
+- A launch description: command, arguments, environment and folder
+- Pi's RPC mode, where a response repeats the id of its command
+
+Provides:
+- Requests that resolve with Pi's answer or reject with its error text or its exit
+- Every other record as an event, in the order Pi wrote them
+- A close that ends the whole process group
+
+Invariants:
+- Open requests are rejected only after stdout was drained, so a response written just before the exit still arrives
+
+State:
+- The child process, its open requests by id and the event listeners
+
+Facts:
+- The process can exit before its stdout is read to the end, so the exit waits for stdout, at most 500 ms, as a grandchild may keep it open
+- Closing ends stdin first, then sends SIGTERM and SIGKILL to the group, each after one second
+- Requests have no timeout of their own; only an answer or the exit settles them
+- A command that cannot be started shows as an exit with code null, not as a thrown error
+- Pi's stderr goes to the service's own stderr
 
 ## Directory
 

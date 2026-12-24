@@ -1,6 +1,12 @@
 # `src/frontend/components/ui/ConnectionStatus.tsx`
 
-The data layer's aggregate connection state as an ambient indicator, hidden while it is `open`.
+Small status line telling the user the backend connection is connecting, reconnecting or offline.
+
+Consumes:
+- The data layer's combined connection state
+
+Provides:
+- Renders nothing while the connection is open, so it can stay mounted anywhere
 
 ## Directory
 

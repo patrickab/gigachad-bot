@@ -10,23 +10,23 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`backend.ts`](tools/backend.ts.md)                 | genai-host's side of the backend's secrets, UI-only parts and tool-server thread items (contract gigachad-tool-server,… |
-| [`browser.ts`](tools/browser.ts.md)                 | The `browser` tool of gigachad's MCP tool server (contract session-browser): the model drives its thread's own Chrome… |
-| [`browserSessions.ts`](tools/browserSessions.ts.md) | The adapter to agent-browser (contract session-browser): one headless Chrome per agent thread, driven by the `browser`… |
-| [`browserStream.ts`](tools/browserStream.ts.md)     | Browser stream route `WS /browser/stream?session=&lt;SessionId>` (contract session-browser, "genai-host stream route"). |
-| [`childEnv.ts`](tools/childEnv.ts.md)               | The environment a tool process or genai-host's `pi --version` inherits: an allowlist over genai-host's own environment. |
-| [`deps.ts`](tools/deps.ts.md)                       | The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module… |
-| [`host.ts`](tools/host.ts.md)                       | genai-host's tool server: one harness-bridge kit server named `gigachad` for genai-host's lifetime, serving the tools… |
-| [`index.ts`](tools/index.ts.md)                     | The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its… |
-| [`intercom.ts`](tools/intercom.ts.md)               | The `intercom` tool of gigachad's MCP tool server (contract gigachad-tool-server): sessions of any harness message each… |
-| [`memory.ts`](tools/memory.ts.md)                   | The user-memory MCP tools (tree, read, remember, edit) as a thin adapter over memory-store. |
-| [`plugins.ts`](tools/plugins.ts.md)                 | The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of… |
-| [`preview.ts`](tools/preview.ts.md)                 | The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file… |
-| [`process.ts`](tools/process.ts.md)                 | The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive… |
-| [`secrets.ts`](tools/secrets.ts.md)                 | The request_secret and list_secrets MCP tools; neither ever returns a secret value. |
-| [`web.ts`](tools/web.ts.md)                         | The web_search and web_fetch MCP tools, ported from pi-web-access, configured by the owner's web-search.json. |
-| [`widget.ts`](tools/widget.ts.md)                   | The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel. |
-| [`workspace.ts`](tools/workspace.ts.md)             | The `review_fix_merge` and `merge_now` tools of gigachad's MCP tool server: the agent of an interactive thread has its… |
+| [`backend.ts`](tools/backend.ts.md)                 | Client through which genai-host's agent tools reach the Python backend: secrets, widgets, plugins, merges, threads. |
+| [`browser.ts`](tools/browser.ts.md)                 | The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots. |
+| [`browserSessions.ts`](tools/browserSessions.ts.md) | Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up. |
+| [`browserStream.ts`](tools/browserStream.ts.md)     | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
+| [`childEnv.ts`](tools/childEnv.ts.md)               | Decides which environment variables processes started by genai-host may inherit, keeping tokens and API keys out. |
+| [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces. |
+| [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend. |
+| [`index.ts`](tools/index.ts.md)                     | The list of all agent tool modules genai-host's tool server offers. |
+| [`intercom.ts`](tools/intercom.ts.md)               | The agent tool by which agent sessions message each other: list, send, ask and wait, reply, read. |
+| [`memory.ts`](tools/memory.ts.md)                   | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
+| [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
+| [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |
+| [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
+| [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
+| [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
+| [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
+| [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's finished work reviewed and merged, or merged at once without checks. |
 
 ## Imports from
 

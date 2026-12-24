@@ -1,6 +1,25 @@
 # `src/frontend/features/pi/btw.ts`
 
-The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`).
+Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread
+
+A side question is asked beside a running agent thread without disturbing it: it goes to a hidden fork of the thread. This file parses the command, marks what is sent to the fork, and reads the fork's transcript back as the exchanges the side-question panel shows.
+
+Consumes:
+- The fork's thread summary and transcript, including its streaming answer
+
+Provides:
+- The check that a text is a `/btw` command, which is sent at once even while a run is active
+- The question's text with the prefix that keeps the fork from changing files
+- The fork as question, answer, follow-ups and status
+
+Invariants:
+- Only user items starting with the side-question prefix count as questions, so history inherited from the parent thread never does
+- Changing the prefix makes the exchanges of existing forks unreadable, because it is matched in their transcripts
+
+Facts:
+- Only the newest exchange carries the running or failed status of a follow-up; earlier follow-ups read as done
+- The just-asked question stands in until the transcript holds an exchange
+- The first question's status is the fork's current status, also while a follow-up runs
 
 ## Directory
 

@@ -1,6 +1,35 @@
 # `src/frontend/features/editor/useWorkbenchEditor.ts`
 
-One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers.
+Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file.
+
+Used by surfaces that switch between files, such as the side panel. The first file starts the session and each later one becomes another buffer, so unsaved edits survive switching. It reconciles three sides: the path its owner shows, the buffer Neovim shows and the text on disk.
+
+Consumes:
+- The Neovim session hook and its commands
+- The app's file change feed and rename events
+- The backend's file read and write routes
+
+Provides:
+- Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits
+- Jumping to a line in any file, also before its buffer or the session is ready
+- Refused commands and files that did not open reach the owner as a notice
+- With Neovim off it still follows the disk, for a rendered view
+
+Invariants:
+- The session is named after its first file for good; only the buffer's path follows renames
+- The path Neovim shows is kept in a ref, because it must be right before the owner's path catches up
+- Writes run one after another, in the order they were saved
+- The first read waits for the change feed's position, so a change racing the read still arrives as an event
+
+State:
+- Per open file the text Neovim and the disk last agreed on, held both as state and as a ref for callbacks between renders
+
+Facts:
+- The synced text is not the buffer's text: unsaved edits are only in Neovim
+- A file that cannot open puts the owner back on the file shown before
+- Opening retries on a timer until the session takes the command
+- A restart keeps the first and the shown file and drops the other buffers with their unsaved edits
+- A failed read of a changed file is ignored: the write that completes it reports again
 
 ## Directory
 

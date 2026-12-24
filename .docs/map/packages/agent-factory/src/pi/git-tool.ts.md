@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/pi/git-tool.ts`
 
-A scout's read-only `git` tool: runs `git <args>` without a shell, for the history the read tools cannot see.
+A read-only git tool for agents that explore code, and the rule deciding which git commands only read
+
+Scouts, the agents that explore a repository without changing it, need its history but must not alter it. The tool runs one git command without a shell after checking it against a list of reading commands. The same check guards git inside the read-only shell.
+
+Consumes:
+- The git arguments as a list, run in the call's working directory
+
+Provides:
+- The reason a git command is refused, or none when it only reads
+- The output limit for command output shown to a model, shared with the read-only shell
+
+Invariants:
+- Only listed subcommands run; `branch`, `tag`, `remote` and `worktree` only in their listing forms
+- Options that write a file or start a program are refused, also when abbreviated, since git accepts any unambiguous prefix of a long option
+
+Facts:
+- Shell metacharacters are refused although no shell runs: a model writing them expects chaining it would not get. This also refuses a search pattern that holds `|`, `<` or `;`
+- Every option starting with `-O` is refused for grep's pager, whichever the subcommand
+- Optional locks are switched off so that `git status` does not refresh the index
 
 ## Directory
 

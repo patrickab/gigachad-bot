@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/repo_map/analysis/languages/comments.ts`
 
-The documentation of units whose doc comment is a `/** … *\/` block or a run of line comments directly above a…
+Turns the doc comments directly above a definition into plain documentation text.
+
+A shared helper for languages that document with a `/** */` block or a run of marked line comments; a language names its markers and gets its documentation function.
+
+Consumes:
+- The comments directly above a definition, in file order
+
+Provides:
+- Text without comment markers, shared indentation and outer blank lines; empty for a comment that is no documentation
+
+Facts:
+- The last comment decides: a doc block directly above wins alone, else only the trailing run of marked lines counts
+- The Rust unit uses it; the TypeScript unit holds its own copy of the same rules, so a fix here does not reach it
 
 ## Directory
 

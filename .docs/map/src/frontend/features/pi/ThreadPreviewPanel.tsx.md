@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/ThreadPreviewPanel.tsx`
 
-A thread workspace's live preview as the `Preview` pinned tab of the tab's file panel (`PinnedPanel`, a portal),…
+The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running.
+
+Shows the app as the thread's worktree currently builds it, beside the conversation. It says when the preview is starting, stopped or failed, offers to start it again, and can hand it over to the full-window view.
+
+Consumes:
+- The workspace preview from the thread's shared state (contract thread-workspaces): state, address and last error
+- Actions from the caller to start the preview and to open it as the app
+
+Provides:
+- The preview's body, reused by the full-window view so both show the same states
+- The pinned Preview tab, placed after the browser tab
+
+Invariants:
+- The frame's sandbox permissions are meant to equal those of the factory's task preview
+
+State:
+- Only the count of reloads; the preview's own state comes from the caller
+
+Facts:
+- Reload remounts the frame instead of calling into it, so it works whatever the preview's origin
+- After an automatic restart the last crash stays readable in a folded block above the frame
+- While the preview is shown as the app the panel holds a note instead of a second frame
+- A preview without an address in any state but starting or stopped shows as failed
 
 ## Directory
 

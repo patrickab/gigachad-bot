@@ -1,6 +1,16 @@
 # `src/frontend/components/ui/InlineConfirm.tsx`
 
-?
+One-line yes/no question shown in place of a dialog, e.g. before deleting a row.
+
+Consumes:
+- The app's stack of Escape handlers, joined while not busy
+
+Provides:
+- Takes focus when it appears or its question changes, so Enter and Escape answer at once
+- Both answers are locked while the confirmed action runs
+
+Facts:
+- Enter is handled on the whole line, so Enter with the No button focused also answers yes; Space or a click answers no
 
 ## Directory
 

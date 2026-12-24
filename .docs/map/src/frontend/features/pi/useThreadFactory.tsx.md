@@ -1,6 +1,27 @@
 # `src/frontend/features/pi/useThreadFactory.tsx`
 
-The factory part of a Pi tab's thread (contract thread-tab-parts): the Factory panel for `ThreadView`'s `aside` and the…
+Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost.
+
+The factory files its work under the id of the session that started it, and one thread can have up to three such ids over its life. This hook reads the factory's data for each, merges it into one panel, and starts a brainstorm (the factory's planning record) when the owner first opens the panel.
+
+Consumes:
+- The factory work per session id, one read for each distinct id
+- The factory call `brainstorm.open`
+- The thread's summary: harness session id and, for an imported Pi session, its file name `<timestamp>_<session id>.jsonl`
+
+Provides:
+- The Factory panel for the thread view, null while the thread has no factory work and opening did not fail
+- The active agents, total known cost and Factory button of the top bar
+
+Invariants:
+- New factory work belongs to the harness's session id, or to the thread id until the harness has started
+- A brainstorm is opened only when every id was read successfully: opening after a failed read would re-point an existing brainstorm at this thread's folder
+- Panel and button exist only inside an agent window
+
+Facts:
+- Cost is null, not zero, while no read knows it
+- Of several brainstorms the harness session's own wins, then the thread's, then the imported one
+- Each click on the button reveals the panel again, also when the panel first appears because of that click
 
 ## Directory
 

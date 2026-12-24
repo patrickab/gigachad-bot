@@ -71,7 +71,7 @@ import { configVersionStore, createThreadSetup, runnableThinking, type ConfigVer
 import { openThreadsStore } from "./threadsStore.ts";
 
 /** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
-const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectContext", "runCommand", "commands"]);
+const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectContext", "runCommand", "commands", "btw", "handoff"]);
 
 /**
  * Engine methods served by `POST /engine/call`: all but `events`, `image` and `close`, which have their own routes.
@@ -81,7 +81,7 @@ const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "send", "interrupt",
   "awaitTurn", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
   "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "removeTurn", "contextBreakdown", "moveSession",
-  "injectContext",
+  "injectContext", "btw", "handoff",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 

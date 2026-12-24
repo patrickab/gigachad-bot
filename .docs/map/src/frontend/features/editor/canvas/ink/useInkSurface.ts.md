@@ -1,6 +1,31 @@
 # `src/frontend/features/editor/canvas/ink/useInkSurface.ts`
 
-?
+Handles pointer input on the drawing layer: pen strokes, erasing, and dragging a lasso or capture box.
+
+It sits on the canvas SVG and gets each press first; what it does not claim bubbles up to the container and pans. Finished strokes are committed to the document as one undo step each.
+
+Consumes:
+- The selected ink settings, and the shared rules for which pointer draws or erases
+- The pointer tool, which switches a drag from inking to lasso or capture
+
+Provides:
+- Holding still for half a second mid-stroke turns the stroke into a straight line
+- Reports a finished lasso or capture band with its end point
+- The long-press position for the paste menu
+
+Invariants:
+- The stroke in progress is drawn by writing to the SVG path directly: state updates per pointer move would re-render the whole editor
+- Only the pointer that started a stroke may extend or finish it, since capture can deliver late events of another device
+- Release, cancel and lost capture share one handler, which must tolerate being called twice
+
+State:
+- The running gesture is kept in a ref for the handlers and in state for rendering; the points only in a ref
+
+Facts:
+- The long press starts only for pointers that are neither pen nor mouse, but touch is rejected earlier, so none of these three types opens the menu
+- An eraser pass is one undo step and leaves none when it hits nothing
+- The eraser radius is fixed on screen, so it covers more of the canvas when zoomed out
+- While Space is held the press is left to panning
 
 ## Directory
 

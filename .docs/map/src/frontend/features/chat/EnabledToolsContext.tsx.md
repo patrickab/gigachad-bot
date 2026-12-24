@@ -1,6 +1,26 @@
 # `src/frontend/features/chat/EnabledToolsContext.tsx`
 
-?
+Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats.
+
+A chat starts with the user's last saved choice and then keeps what it started with, so toggling a tool in one tab does not change another. Sending a message reads the enabled tools from here.
+
+Consumes:
+- The per-user `enabled_tools` setting
+- The tool table's names and defaults
+
+Provides:
+- The enabled tools of the enclosing tab's chat and a toggle for them
+
+Invariants:
+- A choice belongs to a tab and the chat it shows: another chat in the same tab starts anew
+- Tools are independent: enabling one must never disable another
+
+State:
+- Choices and starting tools per tab in the provider; the last choice is saved as a user setting
+
+Facts:
+- The saved setting also lists the tools known then, so a newly added default-on tool starts enabled while a later opt-out sticks
+- Tools pinned before the saved setting loaded are set aside once it does
 
 ## Directory
 

@@ -251,6 +251,36 @@ describe("the handoff", () => {
     if (result.status === "failed") expect((error as RoleRunError).message).toBe(result.message);
   });
 
+  const ASKED_USAGE = { inputTokens: 4, outputTokens: 9, cacheReadTokens: 900, cacheWriteTokens: 0, costUsd: 0.01 };
+  const invalidTurn: TurnResult = { status: "failed", reason: "output_invalid", message: "bad output" };
+
+  test("a turn without a valid handoff is asked for it, its usage handed to the caller", async () => {
+    const engine = engineWithAllCapabilities();
+    engine.scriptTurn({ result: invalidTurn });
+    engine.handoffResult = { status: "completed", output: { summary: "asked" }, usage: ASKED_USAGE };
+    const usages: unknown[] = [];
+    const run = await runRole(engine, handoffRole, { workspace, task: "t", onHandoffUsage: (usage) => void usages.push(usage) });
+
+    expect(await run.handoff).toEqual({ summary: "asked" });
+    expect(engine.handoffCalls).toEqual([{ session: run.session.id, input: { schema: HANDOFF_SCHEMA } }]);
+    expect(usages).toEqual([ASKED_USAGE]);
+  });
+
+  test("a handoff not given when asked keeps the turn's failure, and a valid or broken turn is never asked", async () => {
+    const engine = engineWithAllCapabilities();
+    engine.handoffResult = { status: "failed", reason: "tool_call", message: "called bash", usage: ASKED_USAGE };
+    const handoffOf = async (result: TurnResult) => {
+      engine.scriptTurn({ result });
+      return (await runRole(engine, handoffRole, { workspace, task: "t" })).handoff;
+    };
+    await expect(handoffOf(invalidTurn)).rejects.toMatchObject({ code: "handoff_invalid", message: "bad output" });
+    expect(engine.handoffCalls).toHaveLength(1);
+
+    await handoffOf({ status: "completed", output: { summary: "ok" }, usage: null });
+    await expect(handoffOf({ status: "failed", reason: "error", message: "boom" })).rejects.toMatchObject({ code: "failed" });
+    expect(engine.handoffCalls).toHaveLength(1);
+  });
+
   test("an engine error while waiting rejects the handoff unchanged", async () => {
     const engine = engineWithAllCapabilities();
     const unavailable = new EngineError("unavailable", "connection closed");

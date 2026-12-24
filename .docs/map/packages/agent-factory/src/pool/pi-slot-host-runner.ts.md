@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/pool/pi-slot-host-runner.ts`
 
-The host of a pi-slot: `bun pi-slot-host-runner.ts <slot dir> <host lock>`, started by `startAgent` with `startRunner`.
+Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it.
+Entry: Host process of one pi-slot: `bun pi-slot-host-runner.ts <slot dir> <host lock>`
+
+Starting Pi with all extensions takes seconds, so each reusable work folder (a pi-slot) has a host process that keeps Pi running between agents. A launch connects over a local socket and hands over role, prompt, session and model; the host switches the running Pi to them and streams its events back.
+
+Consumes:
+- Two arguments: the slot folder and the path of the host's lock, which the starter already took
+- The caller protocol and file layout defined in pi-slot-host.ts
+- Pi's rpc mode: JSON lines on stdin and stdout, with `agent_start` and `agent_settled` marking a run
+
+Provides:
+- One assignment per socket connection; a second connection is answered `busy`
+- `host.json` with pid and code stamp, written only once the socket listens: callers wait for it as the ready sign
+- An `end` line carrying how many messages were handled, so the caller can ignore an end that predates its latest message
+
+Invariants:
+- Steps of a connection run strictly one after another: the assignment is applied before its messages, the close comes last
+- On an error the assignment is closed before the caller hears of it, so its next connection is not busy
+- On stop Pi ends first, then the socket and files go, and the lock is released last
+
+State:
+- In memory: the current connection, pending requests and whether a run is active
+- On disk in the host folder: the socket, `host.json`, the assignment file and Pi's session directory
+
+Facts:
+- Agent values are removed from Pi's environment and reach the extensions through the assignment file, since one Pi serves many agents
+- A command's run can start after Pi answered the command, so a run may be active while the host does not count as busy; such prompts are sent as follow-ups
+- A Pi that does not settle within 30 s after an abort (`FACTORY_PI_SETTLE_MS`) ends the whole host; the next launch starts a fresh one
+- The host ends after 30 minutes without a connection, on SIGTERM, or when its Pi exits
+- A missing session file is created with only its header, and an existing one is pointed at this slot's folder, before Pi switches to it
 
 ## Directory
 

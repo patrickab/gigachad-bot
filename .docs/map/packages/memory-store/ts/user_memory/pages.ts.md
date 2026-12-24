@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/user_memory/pages.ts`
 
-Markdown pages of user memory (contract user-memory-plugin, section Markdown pages): one page per topic, for a person…
+Renders the user memory as markdown pages for a person to read, one page per topic, and syncs them to a folder.
+
+Rendering happens only on call: editing the memory does not refresh the pages.
+
+Consumes:
+- The topic tree and topic reads
+- The package's page sync, which writes the folder
+
+Provides:
+- A map from `<topic path>.md` to the page text, for the whole tree or one subtree
+- A folder made to hold exactly the pages of the whole tree
+
+Invariants:
+- The same store gives the same bytes: a page holds nothing that changes between two renders
+- Links are relative to the page, so the folder can be moved whole
+
+Facts:
+- Fact texts are inserted verbatim, so markdown inside a fact is rendered as markdown
 
 ## Directory
 

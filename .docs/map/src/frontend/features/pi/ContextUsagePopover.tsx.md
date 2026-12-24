@@ -1,6 +1,28 @@
 # `src/frontend/features/pi/ContextUsagePopover.tsx`
 
-The top bar's context readout as a trigger, opening what a thread's context is made of (the parts of ./contextUsage).
+Popover on the top bar's context readout that breaks down what fills a thread's context window.
+
+It shows the window as a bar with free space and the reserve kept for auto-compaction, then the prompt and conversation parts with their token counts. Prompt parts unfold to single skills, context files and tools.
+
+Consumes:
+- A context breakdown and its derived parts and bar segments from the context usage model
+- Optionally the harness's own session id, shown for copying because its command line resumes by it
+
+Provides:
+- The trigger with its popover, and the breakdown view and part colours on their own
+
+Invariants:
+- What shows depends only on the fields the breakdown carries, never on which harness ran the thread
+- A count the harness estimated is marked with `~`, and with "about" for screen readers
+- Parts without tokens are not listed
+
+State:
+- The highlighted part, shared so hovering a row or bar segment singles it out in both
+
+Facts:
+- The second bar shows the used part alone at full width, because in a large window the used share is only a sliver
+- Percentages of parts are of the parts' sum, while the headline percentage is used tokens of the window
+- Tools unfold by origin (built-in or MCP server) only when the breakdown gives tool groups
 
 ## Directory
 

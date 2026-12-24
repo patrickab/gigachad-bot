@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/cli/affected-tests.ts`
 
-`repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]`: prints the test…
+The `repo-map affected-tests` command: prints which test files a set of changed files can affect.
+
+It lets a check run only the tests a change can reach. The command parses the arguments and prints the answer; the selection itself is made by repo-map's affected-tests module.
+
+Consumes:
+- A repository name or path, plus changed paths, a base commit or both
+
+Provides:
+- Text output: one test path per line, nothing for no affected test, or `all` with the reason on the second line
+- JSON output: the whole answer on one line
+- Exit 0 for every answer, 2 for a usage error
+
+Invariants:
+- A caller must handle `all`: it means the whole test suite has to run
+
+Facts:
+- Calling it with neither a base commit nor a changed path is a usage error, not an empty answer
+- The first positional is always the repository, so a forgotten repository argument turns the first changed path into it
+- Failures reject and the top-level command reports them with exit 1
 
 ## Directory
 

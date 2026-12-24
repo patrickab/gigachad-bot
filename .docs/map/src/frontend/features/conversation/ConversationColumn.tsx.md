@@ -1,6 +1,39 @@
 # `src/frontend/features/conversation/ConversationColumn.tsx`
 
-The scrolling column of a conversation's turn cards, shared by the chat and Pi (windowing, follow-the-end, keyboard…
+The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads.
+
+A turn is one question with its answer. The chat and the agent thread view hand their turns and rendering callbacks to this column, so scrolling, paging through history, keyboard movement and column width behave the same in both. It mounts only the newest turns and adds earlier ones on demand, which keeps streaming smooth in long conversations.
+
+Consumes:
+- Turn keys that stay the same for the life of a turn, also when an earlier turn goes: open state, focus and jumps are kept by key
+- The app-wide column width shared with other resizable columns
+- The top bar's fit state, which says whether its controls cover the column
+- The active-tab context: the keyboard shortcuts run only in the active tab
+
+Provides:
+- Opens at the end and follows it while the reader is within 48 px of it
+- The newest turn is open by default and a live turn is always open and cannot be collapsed
+- A reveal request mounts, opens and scrolls to a turn once per sequence number, and waits until that turn exists
+- Ctrl/Cmd+Up/Down moves a keyboard focus over turns, Enter toggles the focused one, Escape drops the focus
+- Wide mode, held by the column itself unless the caller passes the state
+
+Invariants:
+- One key press reaches one column only: a key from inside a column's surface goes to that column, one from elsewhere to the first column that claims it
+- A text field outside every column keeps its keys, and a read-only column takes none
+- The scroller's parent element is the column's surface: the composer must sit in it for its keys to count as the column's
+- The 12 px card margin constant must match the turn card margin in chat-ui's turn.css, as the clip hugs the card edges
+
+State:
+- Open or collapsed turns, page count, window anchor, focused turn and own wide mode live in the component and are lost on remount
+- A module-level set of all mounted scrollers and a weak set of claimed key events route keys between columns
+
+Facts:
+- While the reader is away from the end the window's first turn is pinned, so appended turns do not unmount the ones being read
+- Until the reader first scrolls, clicks or types in the column, a resize observer keeps it at the end regardless of the pinned flag, because scroll anchoring shifts the view without a reader scroll
+- The clip that hides cards behind the top bar also clips hit-testing, so wheel events landing on the parent are forwarded to the scroller
+- Jumping to a turn re-reads its position every frame and holds it for 600 ms after landing: previews rendered on the way change heights, which a native smooth scroll would miss
+- Earlier turns load by scrolling only when the scroll position is above 0; at 0 on open it would race the first scroll to the end
+- Expand and collapse handlers are cached per turn key so that memoized cards keep their props
 
 ## Directory
 

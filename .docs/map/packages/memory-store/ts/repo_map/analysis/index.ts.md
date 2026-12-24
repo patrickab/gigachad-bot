@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/analysis/index.ts`
 
-The source analysis of repo-map (contract repo-map-source-analysis): language support, imports resolved to files,…
+Front door of source analysis: turns file contents into each file's imports, definitions and parse outcome.
+
+The map's pages, staleness checks and import graph need to know what a file offers and which files it depends on. This file runs that analysis for a batch: results come from the parse cache where possible, the rest is parsed, and imports are then mapped to files of the repository.
+
+Consumes:
+- File contents, the set of files imports may resolve to, and the contents of the config files the inputs need
+- The parse cache under the store directory given in the context
+
+Provides:
+- One analysis per input in input order, whichever thread parsed it; a file of unknown language gets an empty one
+- Which language support a path has, decided by the path alone
+
+Invariants:
+- Only text extraction is cached; import resolution runs on every call, since it depends on which files exist
+- Callers must first ask which config files the inputs need and pass their content, else path aliases do not resolve
+
+Facts:
+- A call answered wholly from the cache loads no WebAssembly
+- It is internal to repo-map and not part of the package's public entry
 
 ## Directory
 

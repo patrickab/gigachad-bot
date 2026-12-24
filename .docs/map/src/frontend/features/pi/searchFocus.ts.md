@@ -1,6 +1,29 @@
 # `src/frontend/features/pi/searchFocus.ts`
 
-The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,…
+Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
+
+The session picker searches across threads and hands the picked hit over here; the opened thread view then scrolls to it and shows a hit bar. The search engine reports a hit by message and position, while the rendered transcript marks only whole turns (a prompt with its answers), so this file translates one into the other.
+
+Consumes:
+- Search hits of `GET /api/threads/search`: item id, ordinal of the match inside that item, snippet
+- The turn marker `data-turn-key` that the conversation column puts on each turn
+
+Provides:
+- The thread view's `search` prop: what to reveal, the scroll container and the hit bar as header
+- Enter and Shift+Enter step, Escape clears, while the tab is active and a search is set
+
+Invariants:
+- Turn keys computed here must equal the transcript's: the prompt's item id, or `before-<first item id>` for items before the first prompt
+- A match is counted as the engine does: case-insensitive, non-overlapping, in user and assistant text only
+- `seq` rises on every jump, so the transcript scrolls once per jump and not on every render
+
+State:
+- One module-wide focus (thread, query, hits, current index): only one thread shows a search at a time, and it is lost on reload
+
+Facts:
+- The keys act only from the page body or the transcript, never from a field, button or editable element, so typing is not hijacked
+- A picked hit that is missing from the listed hits is put in front of them
+- Before the thread's items are loaded there is no reveal; the jump happens once they arrive
 
 ## Directory
 

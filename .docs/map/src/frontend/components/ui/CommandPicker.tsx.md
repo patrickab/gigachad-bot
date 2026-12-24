@@ -1,6 +1,34 @@
 # `src/frontend/components/ui/CommandPicker.tsx`
 
-The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state.
+The search-list-and-preview picker behind every finder of the app, opened by a button or a shortcut.
+
+A picker shows a search field over grouped rows and, when asked, a live preview of the highlighted row in a large window over the dimmed page. Finders supply the rows, how to draw them and what picking does; this file owns keyboard and pointer behaviour, layout and closing. It also holds the project filter bar and the Alt+key open state that finders share.
+
+Consumes:
+- Whether the surrounding tab is active, since the open list lies in a portal outside its tab
+- The shared popover, sidebar card and floating window looks, so finder and preview match the rest of the app
+
+Provides:
+- One row is always highlighted while any is shown; the search field keeps focus throughout
+- Filtering by every typed word, or a caller-owned search when no search text function is given
+- Caller key handling runs first and can take a key from the list
+- A project filter cycled with Tab and Shift+Tab
+- Alt+key toggling that ignores terminal keys and inactive tabs
+
+Invariants:
+- Item keys must be unique across all groups: highlight and row ids are looked up by key
+- The finder card must be the direct parent of the list's root, since the preview positions that parent element
+
+State:
+- Query, highlight and locked list height live in the open list and reset on each opening
+- The chosen project filter lives in the caller's component and outlasts an opening until reset
+
+Facts:
+- The preview window lets the pointer through: only content inside the preview's control wrapper is clickable
+- Wheel events over the preview are caught on the window and forwarded to its first scrollable content, including a copy of the event because a transcript holds its end until it sees one
+- Only a real pointer move changes the highlight, so scrolling rows under a resting pointer does not
+- The list keeps its height from the first keystroke on, so it does not jump as rows are filtered
+- The preview's corner radius constant repeats the panel class's rounded-2xl: change both together
 
 ## Directory
 

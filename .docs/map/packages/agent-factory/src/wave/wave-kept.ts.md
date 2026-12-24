@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/wave/wave-kept.ts`
 
-The kept record of a final wave: its runs and its tasks' facts as its look computed them and its table (`keptOf`, the…
+Saves a finished wave's agent runs, task facts and result table in its log, so later views need not recompute them
+
+Once a wave (a group of coding tasks sharing one branch) has merged or been cancelled, its figures no longer change. Storing them in the wave's own log lets a reader show an ended wave from that log alone.
+
+Consumes:
+- The computed look at a wave: its runs, tasks and start and end times
+- The wave's result table
+
+Provides:
+- The one builder of the kept record, shared by recording and by views of ended waves that have none
+- Recording that record on the wave's log
+
+Invariants:
+- Scouts of the wave and of its started tasks are cancelled before the record is taken: no run may write after it
+- A wave without an end time has no kept record: asking for one is refused
+
+Facts:
+- It is recorded both by the runner's change to a final stage (wave-process.ts) and by a cancellation (wave-cancel.ts); the last record wins
+- Runs are copied field by field: a new field on a run reaches the record only when it is added here
 
 ## Directory
 

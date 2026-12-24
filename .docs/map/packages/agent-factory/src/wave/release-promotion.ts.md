@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/wave/release-promotion.ts`
 
-The factory's release against its repository's master (`release.status`) and a promotion started by an action…
+Shows how far the running factory release lags behind master and promotes master to the new release in the background.
+Entry: Background process that runs one promotion of the factory release
+
+The factory runs from a promoted release, not from the repository's working code. This file backs the status and promote actions a user interface offers for that: it says what a promotion would bring and whether one may start now, and runs it as a detached job because the scenario tests in it take minutes.
+
+Consumes:
+- The repository's master, which must hold the factory's src/release.ts, else the call is refused
+- The current link in the releases directory, for the running release and when it was last switched
+- The promote command of release.ts, which does the actual work
+- The live runners of all tasks and open waves on the machine
+
+Provides:
+- The release status: waiting commits, running work, whether a promotion may start and how the last one ended
+- A started promotion whose progress and log can be read later
+
+Invariants:
+- No promotion starts while any task or wave runner lives, whatever its repository
+- Only one promotion runs at a time: all share one job id, whose lock refuses a second
+- A promotion succeeded only when the current link points at the promoted commit
+
+State:
+- promotions/ in the factory home: last.json, last.log and the runner lock; the next promotion replaces the record and the log
+
+Facts:
+- The promote command's exit code is not enough: a promotion that does not move forward exits 0 and leaves the current release
+- The release counts as behind only when waiting commits touch the factory's package, since master also moves with unrelated commits of the monorepo
+- The switch time is the modification time of the link itself, so a rollback changes it too
+- A promotion whose runner died without recording an end is shown as failed
 
 ## Directory
 

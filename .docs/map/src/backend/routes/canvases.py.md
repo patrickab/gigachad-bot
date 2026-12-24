@@ -1,6 +1,26 @@
 # `src/backend/routes/canvases.py`
 
-HTTP and SSE adapters for transactional collaborative canvas mutations.
+HTTP and live-stream API for collaborative canvases: submit edits, read a snapshot, follow new edits.
+
+Several devices can edit one canvas at once: each submits small edits identified by an id, and each follows the stream of accepted edits. The share-link routes answer canvas snapshots in the same way for people opening a shared canvas.
+
+Consumes:
+- Canvas mutation store: applies edits transactionally and replays the batches after a revision.
+- The change broker's per-user subscription, which wakes a stream when a document changes.
+
+Provides:
+- Edits are idempotent: a mutation id already seen is not applied again, and the answer names the revision holding it.
+- A stream that first replays everything after `sinceRevision`, then sends each new batch.
+- Reusable mutation, snapshot and follow functions that take a store or user scope instead of a request.
+
+Invariants:
+- The stream replays again after subscribing, which closes the gap between the first replay and the subscription.
+- The first replay runs before the stream starts, so a missing canvas fails the request instead of the stream.
+
+Facts:
+- Snapshots leave out unset fields: `viewport` appears only when the stored canvas has one.
+- The mutation and stream routes must stay registered before the bare snapshot route, whose path parameter matches any path.
+- An invalid mutation or an invalid stored snapshot answers 422.
 
 ## Directory
 

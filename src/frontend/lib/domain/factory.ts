@@ -21,7 +21,7 @@ type Schemas = components["schemas"]
 
 /** Every action of the core, called as `callFactory(action, params)`. */
 export type FactoryActionName =
-  | "repos.list" | "repos.add"
+  | "repos.list" | "repos.add" | "repos.changelog"
   | "branches.list"
   | "settings.get" | "settings.set"
   | "models.get" | "models.set"

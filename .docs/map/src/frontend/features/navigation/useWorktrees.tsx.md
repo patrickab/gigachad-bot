@@ -1,19 +1,30 @@
 # `src/frontend/features/navigation/useWorktrees.tsx`
 
-Lists, switches, creates and removes the git worktrees of each mounted clone for the sidebar's Worktrees folder.
+Lets the user see, pick, create and remove the git worktrees of a mounted repository in the sidebar.
 
-Concerns the file tree (which checkout a mount shows), not session grouping. A worktree row appears only for the clone, the shown checkout, the default branch and worktrees mounted on their own, so agent worktrees stay hidden.
+A worktree is a second checkout of the same repository. Each mounted clone gets a "Worktrees" folder; picking an entry makes the mount show that checkout's files instead of the clone's.
 
 Consumes:
-- worktreesResource(mount) (`is_clone`, `worktrees`, `default_branch`), createWorktree, removeWorktree, deleteWorktreeBranch, openDefaultWorktree
-- stored `active_worktrees` (mount -> worktree path)
+- The shared worktree list per mount, with branches, default branch and change counts
+- Backend calls that create and remove worktrees and delete branches; status 409 means a confirmation is needed
 
 Provides:
-- useWorktrees(mounts): activeWorktrees (paths the file tree shows in place of clones) and folder(mount)
+- The "Worktrees" folder row of a mount, or null when it is no clone or its list failed to load
+- The worktree paths shown instead of their clones, which select the file tree to request
 
 Invariants:
-- The mount keeps its registered clone path as id; only the shown tree switches to the worktree
-- Never maps threads to worktrees
+- Only one removal runs at a time: other rows offer no delete meanwhile
+- The clone's row offers no removal, and selecting it clears the stored choice
+
+State:
+- The picked worktree per mount in stored JSON under `active_worktrees`
+- The running removal with its open question, in memory
+
+Facts:
+- Removal asks in steps: force when there are uncommitted changes, then whether to delete the branch, then force when it has unmerged commits
+- A stored worktree that no longer exists falls back to the clone in the folder, but its path is still in the paths for the tree request
+- Only the clone, the default branch's checkout, the shown one and separately mounted worktrees are listed, since agent worktrees would bury them
+- When no listed worktree has the default branch checked out, an extra row asks the backend for that checkout and selects the path it returns
 
 ## Directory
 

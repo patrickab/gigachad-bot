@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/repo_map/render/render.ts`
 
-Render a repository's map as markdown files into an output directory: `renderMap` of the contract repo-map-render.
+Writes a repository's map as markdown files into an output directory, by default the repository's `.docs`.
+
+The one step that turns the stored map into documentation files: it reads the map at the working tree or a given commit, has the pages built and syncs them to disk.
+
+Consumes:
+- The map snapshot of the working tree, or of `commit` when given
+- memory-store's page sync, the only code here that writes files
+
+Provides:
+- An output directory matching the map, with only changed files written and obsolete pages removed
+- A report of what was written and removed, plus the files that parsed with errors
+
+Invariants:
+- Only `module-map.md` and `map/` are owned: other files of the output directory are never written or removed
+
+Facts:
+- A relative output path is resolved against the repository directory, not the process's working directory
+- No error is caught: a failure rejects, and running again converges
+- It performs no git action and calls no model
 
 ## Directory
 

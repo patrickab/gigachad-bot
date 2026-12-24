@@ -75,7 +75,12 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
 /** A thread's handoff message, else the last assistant text of the run. */
 function answerText(run: RoleRun): string {
   if (run.handoff !== null) return (run.handoff as { message: string }).message;
-  const texts = assistantMessages(run.events).map((message) => messageText(message).trim());
+  return lastAssistantText(run.events);
+}
+
+/** The last text an assistant message of a run holds, "" for none. */
+export function lastAssistantText(events: readonly PiEvent[]): string {
+  const texts = assistantMessages(events).map((message) => messageText(message).trim());
   return texts.filter((text) => text !== "").at(-1) ?? "";
 }
 

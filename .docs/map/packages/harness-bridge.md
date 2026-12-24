@@ -12,11 +12,11 @@
 | -------------------------------------------------- | --- |
 | [`docs/`](harness-bridge/docs.md)                  | ? |
 | [`src/`](harness-bridge/src.md)                    | ? |
-| [`.gitignore`](harness-bridge/.gitignore.md)       | ? |
-| [`AGENTS.md`](harness-bridge/AGENTS.md.md)         | ? |
-| [`README.md`](harness-bridge/README.md.md)         | ? |
-| [`package.json`](harness-bridge/package.json.md)   | Manifest of the harness-bridge workspace package and its entry exports. |
-| [`tsconfig.json`](harness-bridge/tsconfig.json.md) | ? |
+| [`.gitignore`](harness-bridge/.gitignore.md)       | Keeps the installed dependencies of the harness-bridge package out of git. |
+| [`AGENTS.md`](harness-bridge/AGENTS.md.md)         | Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine. |
+| [`README.md`](harness-bridge/README.md.md)         | Manual of harness-bridge: how apps run agents through it, configure roles and places, and serve tools to agents. |
+| [`package.json`](harness-bridge/package.json.md)   | Package manifest of harness-bridge: its four public entries, check scripts and dependencies. |
+| [`tsconfig.json`](harness-bridge/tsconfig.json.md) | TypeScript settings for type-checking harness-bridge's source and tests. |
 
 ## Imported by
 

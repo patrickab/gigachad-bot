@@ -1,6 +1,19 @@
 # `src/frontend/features/mobile/files/architectureGeometry.ts`
 
-Pure geometry of the phone's read-only architecture diagram: the camera that fits a view, and where connections run.
+Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes.
+
+Consumes:
+- The desktop's rule for a connection's saved bend, so both draw the same curve
+
+Provides:
+- Connection paths from box border to box border, with the place of their label
+
+Invariants:
+- Screen position is diagram position times scale plus the camera offset
+
+Facts:
+- The phone never routes connections itself, so the desktop's routing library stays unloaded
+- Fitting never enlarges a diagram beyond 100%
 
 ## Directory
 

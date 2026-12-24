@@ -1,6 +1,15 @@
 # `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts`
 
-?
+Loads the architecture window on demand, so its heavy diagram libraries stay out of other bundles.
+
+Consumes:
+- The architecture window module, loaded in the browser only
+
+Provides:
+- The architecture window as a lazily loaded component, never rendered on the server
+
+Invariants:
+- Importers use this module instead of the window itself: a static import pulls React Flow, libavoid and the diagram surface into their bundle
 
 ## Directory
 

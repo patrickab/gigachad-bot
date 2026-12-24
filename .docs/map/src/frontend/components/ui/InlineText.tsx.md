@@ -1,6 +1,25 @@
 # `src/frontend/components/ui/InlineText.tsx`
 
-?
+Text the user edits in place: click to edit, Enter or leaving saves, Escape cancels.
+
+Consumes:
+- The shared list editing rule of the chat UI package for new lines in multi-line text
+
+Provides:
+- Editing ends only when the save reports success; otherwise the typed text stays in the editor
+- An optional reason line saved together with the text
+- Links, buttons and text selection inside a rendered value keep working without opening the editor
+
+Invariants:
+- The save callback must resolve to false on failure, never reject: a rejection leaves the editor locked as saving
+
+State:
+- Draft, reason and saving flag, local until editing ends
+
+Facts:
+- An unchanged text closes without saving, dropping a reason typed for it
+- Moving focus between the text and its reason line does not save
+- Escape is stopped here, so it does not also close a surrounding layer
 
 ## Directory
 

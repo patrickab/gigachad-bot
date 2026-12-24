@@ -1,6 +1,13 @@
 # `src/frontend/app/m/canvases/page.tsx`
 
-The phone's canvas channel `/m/canvases`: the global and per-project canvases, each opening `/m/canvas`.
+The phone page `/m/canvases` that lists the global and per-project canvases to open.
+Entry: Phone canvas list `/m/canvases`
+
+Consumes:
+- The canvas list of the mobile feature
+
+Provides:
+- The way from the phone UI to a single canvas, `/m/canvas`
 
 ## Directory
 

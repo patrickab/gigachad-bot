@@ -1,6 +1,29 @@
 # `src/backend/routes/latex.py`
 
-LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access.
+HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates.
+
+A tex project is a folder holding a root `.tex` document, the one that gets compiled. The LaTeX editor in the browser uses these routes to compile, to jump between a PDF spot and its source line, and to start presentations and slides from template sets.
+
+Consumes:
+- The LaTeX and SyncTeX tools on the host; SyncTeX maps PDF points to source lines.
+- File roots: which files may be compiled and how far up a project may reach.
+- The template sets for presentations.
+
+Provides:
+- The project of any file: folder, root document and candidate roots.
+- Jumps in both directions, always against the last build.
+- New project files that already point at the folder's root document.
+
+Invariants:
+- Every route needs host access.
+- Source paths that SyncTeX reports are checked against the file roots before they are answered.
+- A chosen root must be a root document inside the same mounted folder tree.
+
+Facts:
+- Choosing a root writes a `% !TEX root` line into the source file.
+- A missing LaTeX or SyncTeX tool answers 503; a point or line without a match answers 404.
+- Template previews are cached for a year as immutable, because their URLs carry a version.
+- Only `.tex`, `.bib`, `.sty` and `.cls` files can be created.
 
 ## Directory
 

@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/stats/plan-report.ts`
 
-A plan's numbers per wave and task, and its agents' failed tool calls: `waveReport` builds a wave's once for the action…
+Builds a plan's report: cost, time, reviews, failures and a closing summary per wave and task.
+
+The same numbers serve the read-only report action and the report document in the plan's store. The document is rewritten when a wave of the plan merges and when the plan lands, and holds the details that the short landing card only counts.
+
+Consumes:
+- Wave files, task records and kept runs of the plan; costs all come from agents/metrics.ts
+- The plan's logs of map use, cold resumes and tool failures, its points, feedback and contract decisions
+- Git history of the wave's merge, to find added `scripts/migrate-*.ts` files
+
+Provides:
+- The figures of `plans.report`, which writes nothing
+- `run/report.md` in the plan's store
+- A wave's closing notes and contract decisions for other views
+
+Invariants:
+- Costs stay unrounded dollars and null when unknown; only the text formats them
+- The document is written under a lock per plan store and rebuilt whole from state each time
+
+State:
+- `run/report.md` and the map report in the plan's store
+
+Facts:
+- Only writing the document scans for new cold resumes; the action shows what is already logged
+- Supervisor failures are in the factory home's log and are assigned to a plan by time, between its first wave start and last wave end
+- Probes (lookups that fail normally) are counted apart from failures
+- An unreadable map-use log fails the report and names the file, while a failed migration lookup becomes a line in the summary
+- A wave's last closing event restates the closing whole, so earlier ones are ignored; decisions repeat across turns and are deduplicated
+- The plan's architect and scouts belong to no wave, so their cost is added once beside the waves
 
 ## Directory
 

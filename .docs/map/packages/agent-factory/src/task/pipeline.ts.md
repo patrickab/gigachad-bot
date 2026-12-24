@@ -1,19 +1,31 @@
 # `packages/agent-factory/src/task/pipeline.ts`
 
-Control flow of one task round after a coder turn: gates, map gaps, review hand-off, merge gates, next round or block.
+Decides what follows a coder's turn: gates, change checks, feedback round, review or merge.
 
-Pure control flow over injected steps. Every extra round, whatever its trigger (gates, review, map, message), is charged against the task's maxRounds; a task that needs another round with none left is blocked as `max_rounds: <trigger>`.
+After each coder turn the factory checks the change and either sends the coder back with feedback or lets the task move on. This file holds that decision flow with every git, gate and merge step handed in from outside, and answers log entries for the caller to record.
 
 Consumes:
-- PipelineSteps (gates, merge, reviews) injected by task/ops.ts
-- task/state.ts snapshot and roundsUsed
+- Injected steps for gates' checkout, diff, merge, map gaps and wave facts
+- The task's snapshot: round, rounds used, conflict rounds and settings such as `maxRounds` and the lane
 
 Provides:
-- runRound, runMerge, reviewedDrafts, commitAnswerDrafts, messageRoundDrafts
+- The entries of a finished round, a merge or a reviewer's verdict, and whether the coder runs again
+- A passed round rests in `reviewing` for a wave's task and in `merging` for any other
 
 Invariants:
-- A `map` round costs one of maxRounds like a gates or review round; conflict rounds are exempt until CONFLICT_TASKS in a row
-- runMerge on a gate failure after rebase starts a `gates` round charged against maxRounds
+- A round never merges by itself: the caller starts the merge once it knows the run was not aborted
+- A broken environment (exit code 75) ends `blocked` without feedback, since the coder cannot fix it
+- Conflict rounds are not charged against `maxRounds`; they have their own limit in a row
+
+Facts:
+- The checks run in a fixed order: open rebase, gates, empty change, protected paths, named test files, map gaps; the first problem opens the next round
+- A fast-lane task runs no gates in its rounds, only at its merge
+- An empty change ends `done` only if the main checkout is unchanged since the task's start; otherwise it ends `blocked` with the changed paths
+- Missing headers and stale overviews are asked for once per task, stale notes every round, because the merge refuses only stale notes
+- Test-file and map checks are skipped once the task has merged, as a follow-up run diffs against the merged base
+- A user message queued during the round takes priority over review and merge and opens a round of its own
+- A failed `after_merge` hook still ends `done`, as the merge cannot be undone
+- Minor review findings never open a round
 
 ## Directory
 
@@ -41,11 +53,11 @@ Invariants:
 | --- | --- | --- | --- | --- | --- |
 | [`PipelineSteps`](#interface-PipelineSteps) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/pipeline.ts:24-51` |
 | [`RoundResult`](#interface-RoundResult) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/pipeline.ts:53-59` |
-| [`commitAnswerDrafts`](#interface-commitAnswerDrafts) | function | ×1 | ×1 | The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message (the… | `packages/agent-factory/src/task/pipeline.ts:69-73` |
-| [`messageRoundDrafts`](#interface-messageRoundDrafts) | function | ×1 | ×1 | The round a queued message gets after round `round` ended. That message starts a coder turn right after the boundary,… | `packages/agent-factory/src/task/pipeline.ts:84-86` |
-| [`reviewedDrafts`](#interface-reviewedDrafts) | function | ×1 | ×1 | The entries of the wave reviewer's verdict on a task resting `reviewing` in the snapshot's round (`/factory reviewed`):… | `packages/agent-factory/src/task/pipeline.ts:224-232` |
-| [`runMerge`](#interface-runMerge) | function | ×1 | ×1 | The entries after `merging`: the merge gates, the merge and the state it ends in. | `packages/agent-factory/src/task/pipeline.ts:106-142` |
-| [`runRound`](#interface-runRound) | function | ×1 | ×1 | Everything after a coder turn: hooks, gates, protected paths, named test files, map gaps, then `reviewing` in a wave,… | `packages/agent-factory/src/task/pipeline.ts:145-215` |
+| [`commitAnswerDrafts`](#interface-commitAnswerDrafts) | function | ×1 | ×1 | The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message (the… | `packages/agent-factory/src/task/pipeline.ts:69-77` |
+| [`messageRoundDrafts`](#interface-messageRoundDrafts) | function | ×1 | ×1 | The round a queued message gets after round `round` ended. That message starts a coder turn right after the boundary,… | `packages/agent-factory/src/task/pipeline.ts:88-90` |
+| [`reviewedDrafts`](#interface-reviewedDrafts) | function | ×1 | ×1 | The entries of the wave reviewer's verdict on a task resting `reviewing` in the snapshot's round (`/factory reviewed`):… | `packages/agent-factory/src/task/pipeline.ts:228-236` |
+| [`runMerge`](#interface-runMerge) | function | ×1 | ×1 | The entries after `merging`: the merge gates, the merge and the state it ends in. | `packages/agent-factory/src/task/pipeline.ts:110-146` |
+| [`runRound`](#interface-runRound) | function | ×1 | ×1 | Everything after a coder turn: hooks, gates, protected paths, named test files, map gaps, then `reviewing` in a wave,… | `packages/agent-factory/src/task/pipeline.ts:149-219` |
 | [`commitAskDraft`](#interface-commitAskDraft) | function | ×0 | ×0 |  | `packages/agent-factory/src/task/pipeline.ts:61-63` |
 
 <a id="interface-PipelineSteps"></a>
@@ -66,18 +78,18 @@ export interface RoundResult
 
 <a id="interface-commitAnswerDrafts"></a>
 
-**`commitAnswerDrafts`** · `packages/agent-factory/src/task/pipeline.ts:69-73` · function · ×1 files · ×1 uses
+**`commitAnswerDrafts`** · `packages/agent-factory/src/task/pipeline.ts:69-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function commitAnswerDrafts(snapshot: Snapshot, answer: string, passedInto: State, pendingMessages: boolean): RoundResult
 ```
 
 The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message
-(the task title when the answer is not a valid one) and that state, or a message round when a user message is queued.
+(the task title when the answer is not a valid one, or when the task was given a conventional one) and that state, or a message round when a user message is queued.
 
 <a id="interface-messageRoundDrafts"></a>
 
-**`messageRoundDrafts`** · `packages/agent-factory/src/task/pipeline.ts:84-86` · function · ×1 files · ×1 uses
+**`messageRoundDrafts`** · `packages/agent-factory/src/task/pipeline.ts:88-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function messageRoundDrafts(round: number): Draft[]
@@ -88,7 +100,7 @@ boundary, with no `before_agent_start`.
 
 <a id="interface-reviewedDrafts"></a>
 
-**`reviewedDrafts`** · `packages/agent-factory/src/task/pipeline.ts:224-232` · function · ×1 files · ×1 uses
+**`reviewedDrafts`** · `packages/agent-factory/src/task/pipeline.ts:228-236` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewedDrafts(snapshot: Snapshot, review: ReviewData | null): RoundResult
@@ -102,7 +114,7 @@ its turn to merge.
 
 <a id="interface-runMerge"></a>
 
-**`runMerge`** · `packages/agent-factory/src/task/pipeline.ts:106-142` · function · ×1 files · ×1 uses
+**`runMerge`** · `packages/agent-factory/src/task/pipeline.ts:110-146` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runMerge(snapshot: Snapshot, config: FactoryConfig, steps: PipelineSteps): Promise<Draft[]>
@@ -112,7 +124,7 @@ The entries after `merging`: the merge gates, the merge and the state it ends in
 
 <a id="interface-runRound"></a>
 
-**`runRound`** · `packages/agent-factory/src/task/pipeline.ts:145-215` · function · ×1 files · ×1 uses
+**`runRound`** · `packages/agent-factory/src/task/pipeline.ts:149-219` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promise<RoundResult>

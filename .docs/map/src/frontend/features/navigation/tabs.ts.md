@@ -1,6 +1,29 @@
 # `src/frontend/features/navigation/tabs.ts`
 
-Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows…
+The rules for tabs, free of UI: where an item opens, what renames and deletions do to tabs, and how tabs are restored.
+
+The tab manager applies these functions to its state. The file also defines the shared tab strip context through which the tab picker reads and drives the tabs.
+
+Consumes:
+- The per-kind table for which items hold a file and how they are named
+
+Provides:
+- Lookup of the tab already showing a file, plugin or agent thread, preferring the front tab
+- Tabs after a project move, a file rename or a deletion, returning the same tab object when nothing applies
+- Saved tabs parsed with current defaults, null when malformed or empty
+- Names and screen reader labels for the visible surface of a tab
+
+Invariants:
+- Matching, moving and removal read the item a tab holds even when it is hidden behind its chat; names read only what is visible
+- A renamed workbench file keeps its editor session key; a moved project drops it, since the file is remounted
+
+Facts:
+- A removal with an empty or root path is ignored, since it would close every tab
+- A tab holding a deleted file hidden behind its chat stays open and only lets go of the file
+- An image opened from a LaTeX workbench goes to a new tab, so the Neovim session and unsaved buffers survive
+- Older saved tabs are still read: `appMode` is translated to the current shape, and tabs of unknown kinds are dropped
+- Agent tabs saved without a thread id are matched by their legacy session id
+- Plugins are matched by name and project, files by path alone
 
 ## Directory
 

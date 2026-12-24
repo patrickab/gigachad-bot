@@ -1,6 +1,12 @@
 # `src/frontend/features/editor/EditorShell.tsx`
 
-?
+Frame of a document editor: an overlay that fills the pane, with a paper or transparent background.
+
+Consumes:
+- A positioned ancestor: the overlay is absolute and fills it
+
+Provides:
+- A full-pane flex column for an editor's content, above the pane behind it
 
 ## Directory
 

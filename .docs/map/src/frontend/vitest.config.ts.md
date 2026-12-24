@@ -1,6 +1,19 @@
 # `src/frontend/vitest.config.ts`
 
-Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages).
+Configures the frontend's unit tests: simulated browser, shared setup file and import aliases.
+
+Consumes:
+- `vitest.setup.ts`, run before every test file
+
+Provides:
+- Test runs in jsdom with Vitest's functions available as globals
+
+Invariants:
+- The aliases match the paths in `tsconfig.json`
+
+Facts:
+- Only `*.test.ts` and `*.test.tsx` files inside a `__tests__` folder are run; a test placed elsewhere is silently skipped
+- The `agent-factory/*` aliases point at committed copies kept in step by `scripts/sync-factory-answers.sh`
 
 ## Directory
 

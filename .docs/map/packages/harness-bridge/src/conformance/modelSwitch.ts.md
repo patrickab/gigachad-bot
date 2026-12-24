@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/conformance/modelSwitch.ts`
 
-Conformance suite: changing a session's model and thinking level with `setModel`; runs only when the subject's harness…
+Conformance tests for changing a session's model and thinking level, also while a turn runs.
+
+Consumes:
+- The harness's model list from the engine, which must hold the subject's model and at least one other
+
+Provides:
+- Proof that a switch is answered, stored and announced on the session's stream
+- Proof that a switch during a running turn is accepted, keeps the transcript and applies to the next turn
+- Proof that an empty change, an unlisted model or an unlisted thinking level rejects `invalid_input` and changes nothing
+
+Invariants:
+- A subject that declares `modelSwitch` with only one listed model fails: the suite throws
+
+Facts:
+- A model that lists no thinking levels must refuse every level, `off` included
+- Switching to a model that lists no thinking levels is expected to leave the thinking level null
 
 ## Directory
 

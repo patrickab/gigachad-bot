@@ -1,6 +1,24 @@
 # `src/backend/routes/factory_preview.py`
 
-`/api/factory/tasks/{id}/preview*`: start, read and stop the preview of a factory task, for logins with host access.
+Starts, reads and stops a running preview of a factory task's code, so its changes can be tried before merging.
+
+Consumes:
+- The preview library: runs the `preview` processes from the repository's `factory.yaml` and keeps their state on disk.
+- The factory core's record of the task, for where its code is.
+
+Provides:
+- Start answers at once with `starting`; the browser polls until the preview is `ready`.
+- Null when no preview was started for the task.
+- 409 without a `preview` section in `factory.yaml`, 502 when a start or stop fails.
+
+Invariants:
+- Every route needs host access: a preview runs code on the host.
+- Previews are keyed by the full task id, although routes also accept a unique prefix.
+
+Facts:
+- The preview runs in an export of the task's branch, never in its worktree folder.
+- Starting a preview that already starts or runs returns that one.
+- Stopping also removes the preview's database and data, and succeeds when none runs.
 
 ## Directory
 

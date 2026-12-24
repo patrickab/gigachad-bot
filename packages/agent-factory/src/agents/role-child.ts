@@ -23,7 +23,8 @@
  *   place file, the role file, and the workspace repository's `.agents/place.md` as committed on its default branch;
  *   the run's harness, model and thinking win over every place, and the `factory` tool grant stays the role file's
  *   (`recordingToolServer`). A `PlaceError` or `RoleError` ends the run `failed`, naming the file and its issues
- * - The turn's output schema: `RoleLaunch.outputSchema`, else the role file's handoff
+ * - The turn's output schema: `RoleLaunch.outputSchema`, else the role file's handoff. A turn that ends without a valid
+ *   one is asked for it outside the conversation (`awaitHandoff`), its cost kept with the session (`recordAskedUsage`)
  * - Its thread record (`tool-server.ts`) is written before each run: in the grant's bind on a new thread
  * - Events reach `onEvent` when the turn ended, mapped from the transcript to Pi's shapes (`thread-transcript.ts`);
  *   nothing is written to a session file: views and cost readers read the thread (`agentSessionEntries`); a cancel
@@ -35,7 +36,7 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { EngineError, loadRole, PlaceError, RoleError, runRole, type Engine, type HarnessId, type Json, type JsonSchema, type ModelId, type Role, type SessionId, type TurnId, type TurnResult } from "harness-bridge";
+import { awaitHandoff, EngineError, loadRole, PlaceError, RoleError, runRole, type Engine, type HarnessId, type Json, type JsonSchema, type ModelId, type Role, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { agentEngine } from "../base/engine.ts";
 import { ROLES_DIR } from "./prompts.ts";
@@ -49,7 +50,7 @@ import type { SlotCheckout, SlotDependencies } from "../pool/pi-slots-folder.ts"
 import { AGENT_ROLE_ENV, ROLES, type AgentRole, type RoleRow } from "./agent-roles.ts";
 import { factParts } from "./context-launcher.ts";
 import { recordAgentLaunch, recordSessionThread, sessionFile, sessionThread, type AgentCaller } from "./agent-runs.ts";
-import { piEvents, piMessages, transcriptItems } from "./thread-transcript.ts";
+import { piEvents, piMessages, recordAskedUsage, transcriptItems } from "./thread-transcript.ts";
 import { threadHarness } from "../base/settings.ts";
 import { runCommand } from "../base/run.ts";
 import { lastSlotDir, moveSession, sessionFolder } from "../base/session-move.ts";
@@ -373,6 +374,7 @@ async function startThread(engine: Engine, roleFile: Role, input: RoleLaunch, br
       title: input.handle,
       toolServers: [tools.server],
       places: threadPlaces(),
+      onHandoffUsage: askedUsageRecorder(input),
     });
   } catch (error) {
     await tools.revokeUnsettled();
@@ -382,11 +384,17 @@ async function startThread(engine: Engine, roleFile: Role, input: RoleLaunch, br
   await recordSessionThread({ dir: input.dir, id: input.sessionId }, thread);
   // The handoff settles with the turn; the result itself (usage included) is read from the engine.
   const ended = run.handoff.then(
-    () => endedFirstTurn(engine, thread),
+    async (handoff) => {
+      const { turn, result } = await endedFirstTurn(engine, thread);
+      // Failed, yet with a handoff: the thread gave it when asked after the turn.
+      return { turn, result: result.status === "failed" ? { status: "completed" as const, output: handoff as Json, usage: null } : result };
+    },
     () => endedFirstTurn(engine, thread),
   );
   return { thread, ended };
 }
+
+const askedUsageRecorder = ({ dir, sessionId, agent }: RoleLaunch) => (usage: TurnUsage) => recordAskedUsage({ dir, id: sessionId }, agent.model, usage);
 
 async function endedFirstTurn(engine: Engine, thread: SessionId): Promise<{ turn: TurnId; result: TurnResult }> {
   const [first] = await transcriptItems(engine, thread);
@@ -397,7 +405,8 @@ async function endedFirstTurn(engine: Engine, thread: SessionId): Promise<{ turn
 async function resumeThread(engine: Engine, thread: SessionId, input: RoleLaunch, outputSchema: JsonSchema | null, record: ThreadRecord): Promise<StartedTurn> {
   await writeThreadRecord(thread, record);
   const turn = await engine.send(thread, { message: [{ type: "text", text: input.prompt }], ...(outputSchema === null ? {} : { outputSchema }) });
-  return { thread, ended: engine.awaitTurn(turn).then((result) => ({ turn, result })) };
+  const ended = outputSchema === null ? engine.awaitTurn(turn) : awaitHandoff(engine, thread, turn, outputSchema, askedUsageRecorder(input));
+  return { thread, ended: ended.then((result) => ({ turn, result })) };
 }
 
 /** `ended`, interrupting the turn once `cancelled()`: an interrupted turn ends too. */

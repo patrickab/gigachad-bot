@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/pi/notifier.ts`
 
-Delivery of notifications into the Pi session that started a task or declared a wave, and into every supervisor session…
+Watches the factory's records and delivers news of tasks, waves and scouts to the session that started them
+
+Factory work runs in the background for a long time, and the session that started it must hear when something finishes, fails or needs an answer. The notifier watches the record files, asks the factory core what is due and hands the claimed notices to its session. The same look also supplies the data for the waves widget.
+
+Consumes:
+- The core's `notices.pending`, through the CLI child: it decides what is due and claims it
+- File system events in the directories that call names
+- From its session: which scouts a tool call is already waiting for
+
+Provides:
+- Each claimed notice handed to the session, with at most one turn started per look
+- The retry of interrupted work the core claimed, told to the session
+- The input of the waves widget after each look
+
+Invariants:
+- Looks never overlap; a change during a look causes another one
+- A file is stamped before the read that finds its work final: a stamp taken afterwards would hide a write in between for good
+- Finished work is skipped only while its file still has that stamp
+
+State:
+- In memory per session: watchers, finished tasks and waves with their file stamps, reported scouts and settled tasks of other sessions
+
+Facts:
+- A slow periodic look is needed besides the watchers: a runner that died changes no file
+- Runner `.log` files are ignored, since they are written all the time
+- A failed retry is not repeated; the next look reports the interruption instead
+- Work first found finished is read once more before it is skipped, because no earlier stamp exists
 
 ## Directory
 

@@ -10,12 +10,12 @@
 
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
-| [`default.repomapignore`](module-map/default.repomapignore.md) | ? |
-| [`index.ts`](module-map/index.ts.md)                           | Module map entry: the tree, the entry of each shown file and rendering, composed into one read. |
-| [`module-lines.ts`](module-map/module-lines.ts.md)             | The line of each file of the module map: the first paragraph of its header comment, joined into one line. |
-| [`render.ts`](module-map/render.ts.md)                         | Renders the module map text and picks the paths of a narrow map; pure, no I/O. |
-| [`test-support.ts`](module-map/test-support.ts.md)             | Shared test helpers of repo-map: temporary repositories and temporary directories (e.g. a memory-store root), removed… |
-| [`tree.ts`](module-map/tree.ts.md)                             | The tree of the module map: every tracked file and its folders, minus test files, submodules and ignored files. |
+| [`default.repomapignore`](module-map/default.repomapignore.md) | Default list of files left out of every repository's map, such as lockfiles, generated code and images. |
+| [`index.ts`](module-map/index.ts.md)                           | Produces the module map: the repository's file tree with one summary line and note state per file. |
+| [`module-lines.ts`](module-map/module-lines.ts.md)             | Reads the comment at the top of a file and shortens it to the one line the map shows. |
+| [`render.ts`](module-map/render.ts.md)                         | Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories. |
+| [`test-support.ts`](module-map/test-support.ts.md)             | Test helpers that create throwaway git repositories and temporary directories for repo-map's tests. |
+| [`tree.ts`](module-map/tree.ts.md)                             | Decides which files and folders of a repository belong to its map and which are left out. |
 
 ## Imports from
 

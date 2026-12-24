@@ -1,6 +1,17 @@
 # `src/frontend/app/m/chat/page.tsx`
 
-The phone's chat session `/m/chat?file=<history file>` (contract mobile-ui): one saved chat in `ChatConversation`,…
+The phone page `/m/chat` that shows one saved chat as a conversation.
+Entry: Phone chat page `/m/chat?file=`
+
+Consumes:
+- The `file` parameter: the chat's history file
+
+Provides:
+- The chat under its own title, with a way back to the sessions list
+
+Facts:
+- The screen is keyed by the history file, so another chat's address starts with fresh state
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

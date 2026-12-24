@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/stats/insights-specs.ts`
 
-The `specifications` section of the `insights` answer (contract insights-sections): per specification served by the…
+Compares what each specification asked for with what building it took: waves, tasks, rounds, cost and duration.
+
+A specification is one part of a plan that waves of tasks implement. Setting its recorded size and estimate beside the real effort shows how well estimates hold.
+
+Consumes:
+- The recorded inputs of a plan's specifications from the run facts
+- The waves in scope with their tables, runs and tasks
+
+Provides:
+- One outcome per plan and specification served by the waves, in order of first appearance
+- The rule for a task's rounds, which insights.ts uses as well
+
+Invariants:
+- A specification is identified by plan and id together, since ids repeat across plans
+- Only tasks that left `pending` count
+
+Facts:
+- A wave that serves two specifications counts fully in both, so costs must not be summed over specifications
+- Duration runs from the first wave's start to the last wave's end and is null while one still runs
+- A task has 0 rounds without a coder or documenter row, else 1 plus the later rounds
 
 ## Directory
 

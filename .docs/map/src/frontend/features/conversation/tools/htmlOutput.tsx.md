@@ -1,20 +1,20 @@
 # `src/frontend/features/conversation/tools/htmlOutput.tsx`
 
-Registers a text/html tool-output renderer that shows HTML documents or ```html fences in a sandboxed frame.
+Shows tool output that is HTML in a sandboxed frame instead of as text; the app does not load it at present.
 
-Registers itself as a side effect of import, but no module imports it, and renderToolOutput (the only consumer of the output-renderer registry) has no caller outside tests.
+It covers output that is a whole HTML document or holds fenced html blocks, keeping the text around a fence as text. It plugs into the tool rows' output renderers, but no app module imports it and no tool row asks the output renderers, so only its tests run it.
 
 Consumes:
-- HtmlFrame
-- registerOutputRenderer from ./renderers
+- The sandboxed HTML frame component
 
 Provides:
-- HTML_OUTPUT_KIND
-- renderHtmlOutput
+- A text/html output renderer, registered as a side effect of importing the file
+
+Invariants:
+- Only a leading doctype or html tag, or an explicit html fence, counts as HTML, so a diff of an HTML file or a log line with a tag stays text
 
 Facts:
-- No non-test importer; only __tests__/htmlOutput.test.tsx imports it
-- The call of renderToolOutput was removed from the tool rows when the Pi session runtime went (commit b3afdf36)
+- To take effect it needs both an import in the app and a tool row that renders its output through the output renderers
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/app/m/canvas/page.tsx`
 
-The phone's canvas view `/m/canvas?key=`: one canvas full screen, read-only, by stored key or disk path.
+The phone page `/m/canvas` that shows one canvas full screen, read-only.
+Entry: Phone canvas page `/m/canvas?key=`
+
+Consumes:
+- The `key` parameter: a stored canvas key or a path on disk
+
+Provides:
+- The canvas view with a retry when loading fails, and a way back to the canvas list
+
+Facts:
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

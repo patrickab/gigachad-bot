@@ -1,6 +1,19 @@
 # `src/frontend/features/memory/MemoryWindow.tsx`
 
-The Memory window (sidebar's memory button): the host's user memory as topic tree and open topic, edited by hand. State…
+The window where the user reads and hand-edits what the assistant remembers about them, by topic.
+Entry: Memory window
+
+Opened from the sidebar's memory button. It switches between the topic tree and one open topic, and shows load and save errors in a dismissible line at the bottom.
+
+Consumes:
+- The Memory window's state hook, which owns all reading and writing
+
+Provides:
+- Escape goes from a topic back to the tree, and closes the window from there
+
+Facts:
+- The topic view is keyed by topic, so a half-typed edit does not carry over to another topic
+- When loading failed and there is nothing to show, the error line replaces the loading indicator
 
 ## Directory
 

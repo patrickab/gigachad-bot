@@ -1,19 +1,30 @@
 # `packages/agent-factory/AGENTS.md`
 
-The rules every change to the agent factory keeps: design, safety, simplicity, tests and where code belongs.
+The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
 
-What the factory is and how it works is in the package's README; this file is for whoever changes it. It also documents how an app's preview (a sandbox with scratch state) may call the real factory without starting background work for it.
+Read by whoever changes the factory's own code, before the change. It says which properties must survive (one gated way onto a branch, delivery exactly once, separate forms for agents and people), where a new module belongs and how a format may change. What the factory is stays in the README, and how its events look in the views document.
+
+Consumes:
+- The code locations it names for each decision gate (where a model, tier, thinking level or stage is chosen): moving one of those functions makes the list wrong
 
 Provides:
-- The design rules, the list of decision gates (where a model, tier, thinking level or stage is chosen) and the test rules
-- The area table: which directory under src/ holds what, and the one direction areas import in
-- Calls from a sandbox: what FACTORY_SANDBOX_ENV holds and what a call under it leaves undone
+- The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
+- The procedure for a stored-format change: a one-time script that a release promotion runs once
+- The compatibility rule for published answers: additive changes only, a break raises that answer's version and regenerates the committed shapes
+- The test policy: few tests, through the surface users rely on, faking only boundaries the factory does not own
 
 Invariants:
-- The import order of the areas matches the tier table in src/area-order.test.ts, which enforces it
+- Nothing reaches a branch but one commit rebased onto its target that passed the gates on exactly that tree
+- Whoever approves a change did not write it
+- The import order written here agrees with the tier table that `src/area-order.test.ts` enforces
 
 Facts:
-- README.md has a size limit of 12288 bytes checked by the package's readme-size script; this file has none there
+- Landed code runs nowhere until a release is promoted, so a reader of the previous release must still read what the new one writes, or rollback is lost
+- A failed one-time format script is never run again: the old release stays current and the supervisor repairs by hand
+- A break in the brainstorm answer also raises the version of the waves listing, which nests it
+- Tests, test kits, scenarios and `scripts/` are exempt from the import order check
+- Plain `bun test` output is rewritten to a wrong summary by an output filter on some machines: single files are run with `env bun test <file>`
+- An app preview with scratch state names its own variables in `FACTORY_SANDBOX_ENV`; its calls answer from recorded state and start no catch-up work
 
 ## Directory
 

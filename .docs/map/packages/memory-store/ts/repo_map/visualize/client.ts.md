@@ -1,6 +1,32 @@
 # `packages/memory-store/ts/repo_map/visualize/client.ts`
 
-The entry of the viewer's browser bundle: creates the app store, mounts the shell and the four panels, and owns the…
+Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages.
+Entry: Browser client of the map viewer
+
+The first code of the viewer to run in the page. It creates the shared app state, mounts sidebar, canvas, page panel and search palette, and then reacts to the app's events by switching between the list of repositories and one repository's graph.
+
+Consumes:
+- The page's fixed element ids, which must exist before it runs
+- The app's state and events
+- Map data through the client's data module, which chooses between the embedded static document and the server
+
+Provides:
+- The start page: the list at once, then each available repository's counts as its graph arrives
+- The top bar's heading, live indicator and parse error pill, plus load errors and the update toast
+- The state colours as CSS variables, which the stylesheets rely on
+
+Invariants:
+- It never reaches into a panel's region; panels react to app events on their own
+- An answer for a start page that was left or shown anew is dropped, by comparing generations
+
+State:
+- The app store and the start page's generation counter, both in module variables for the page's lifetime
+
+Facts:
+- Showing the start page loads the whole graph of every available repository to compute its counts
+- The parse error pill and the load error box are created here, not in the page template
+- Escape clears the selection only when no open panel already handled the key
+- In a repository view the load error text shows only while no graph is loaded; a later failure only turns the live indicator to `Not live`
 
 ## Directory
 

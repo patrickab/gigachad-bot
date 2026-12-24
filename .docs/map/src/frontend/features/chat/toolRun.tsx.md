@@ -1,6 +1,22 @@
 # `src/frontend/features/chat/toolRun.tsx`
 
-Adapts a chat tool call record to Pi's tool row (call, run and stage timeline), built once per record.
+Converts a chat's tool call into the form agent sessions use, so both share one tool row.
+
+Consumes:
+- Tool call records of a chat, with status, summary and timed stages
+
+Provides:
+- The call, its run and a stage timeline with ticking timers
+
+Invariants:
+- A changed call must arrive as a new record object: the conversion is cached by record identity
+
+State:
+- A weak cache from record to its converted run
+
+Facts:
+- Old saved records have no status and keep their summary as the result
+- A running stage's timer ticks locally but never shows less than the server's duration
 
 ## Directory
 

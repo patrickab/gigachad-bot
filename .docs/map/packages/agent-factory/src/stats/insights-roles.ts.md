@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/stats/insights-roles.ts`
 
-The per-role sections of the `insights` answer (contract insights-sections): context cost, tool input share,…
+Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting.
+
+These figures show where tokens, money and time go between the agents that write code and those that coordinate them, and how much really runs in parallel. A wave is one batch of tasks that the factory builds and merges together.
+
+Consumes:
+- The waves' tables with one row per agent, as insights.ts passes them
+- The launch facts, for what an agent's starting context is made of
+
+Provides:
+- Token use, cache share and launch composition per role
+- Each tool's share of the tokens a role reads
+- Cost and output share of orchestrator, architect and scouts, and each wave's time to its first task
+- Agent time over wall time per wave, and the agents that waited longest per role
+
+Invariants:
+- Null means unknown, never 0; tool input and waiting leave out a role without the figures they need
+- Launch facts count only for waves that are both in scope and covered by the run facts
+
+Facts:
+- A running wave's wall time runs to the time of the answer
+- Time to the first task comes from the orchestrator's row, so it is unknown when that row lacks it
 
 ## Directory
 

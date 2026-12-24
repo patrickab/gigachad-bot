@@ -1,6 +1,36 @@
 # `packages/memory-store/ts/repo_map/notes/read.ts`
 
-Reads of file notes: each file of the module tree with its note, state and import edges, on the working tree or at a…
+Reads files of the map with their notes, freshness state and import links, from the working tree or a commit.
+
+Every view of the map that shows file notes gets its data here. It combines the module tree, the file contents, the source analysis and the stored notes, and it recognises a moved file by its content so that its note follows it.
+
+Consumes:
+- The module tree, which decides which files belong to the map
+- File bytes from disk or from a commit's git blobs
+- The source analysis for import links, with its parse cache in the store directory
+- The stored note versions, including those under paths that no longer exist
+
+Provides:
+- Entries of some paths, or every file with its importers, headers, interface rows and parse diagnostics
+- The current content and import hashes a note write or confirm is stored against
+- The analyses of the whole tree without notes, for the import graph of affected tests
+
+Invariants:
+- The working tree and a commit differ only in where bytes come from; every later rule is the same
+- Each file is read at most once per call and in a fixed number of batches, so the number of git processes does not grow with the files
+- A tracked file that is missing or no regular file (symlink, submodule) has no content and is no failure; any other read error rejects naming the file
+- Reads create nothing in the store but the checkout record, its directory and the parse cache
+
+State:
+- Contents, hashes and analyses are memoised for one call only
+- The parse cache persists in the store directory; the read of baselines for a write passes none
+
+Facts:
+- Reading a single note whole still analyses every source file of the tree, because its importers can only be found that way
+- A moved file carries an old note only when exactly one orphan note has its content hash; with several matches it carries none
+- Disk files are read one after the other so that a large tree does not open every file at once
+- Hashing a file that was only read up to its header throws: files to hash must be loaded whole first
+- An import without content is left out of the stored baseline, so the importing file shows as check until that import has content again and the note is confirmed
 
 ## Directory
 

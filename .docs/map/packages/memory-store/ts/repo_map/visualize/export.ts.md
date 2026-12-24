@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/repo_map/visualize/export.ts`
 
-The viewer's static copy: `exportViewer` of the contract repo-map-viewer writes the page, its assets and the documents…
+Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server.
+
+Saves the viewer's page together with the map data of this moment, for one repository or for all known ones. The data goes into a script file rather than JSON, because the page has to work from `file://` without fetching.
+
+Consumes:
+- The loaded viewer assets, passed in as a value
+- The listing of known repositories and each one's graph, pages and search index
+
+Provides:
+- A directory with `index.html`, `client.js`, `styles.css`, `graph.js` and `vendor/`, ready to open in a browser
+
+Invariants:
+- All map data is read before anything is written, so a failed read or an unknown name leaves the directory untouched
+- File names come only from the fixed layout and the vendor names, never from a repository's name
+
+Facts:
+- Existing files of the layout are overwritten and nothing is removed, so a vendor file of an earlier export stays
+- The files are written one after another without rollback: a failed write leaves a partial copy
+- Exporting one unavailable repository by name fails; exporting all lists unavailable ones without a graph
+- The copy holds the full page of every node, so its size grows with the whole map
 
 ## Directory
 

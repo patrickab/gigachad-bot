@@ -1,22 +1,33 @@
 # `packages/memory-store/ts/user_memory/edit.ts`
 
-Every write of the user_memory plugin: batched topic edits, all-or-nothing per topic, under one writer lock.
+Applies every change to the user's memory topics: adding, changing, moving, removing and purging facts and topics.
 
-Edits are grouped by topic, checked in call order against the state earlier edits leave, and written as one appendWith batch per topic log; topic moves rename the log and child folder after the batches.
+User memory is a tree of topics, each stored as an append-only log of facts. A call's edits are first checked in memory against a plan, then written log by log, so that a topic with a failing edit is left untouched.
 
 Consumes:
-- topics.ts reads, paths and the fact record
-- memory-store core through ts/plugin-kit.ts: LOCKS_DIR, isMemoryStore, resolveRoot, shown, createMemoryStore, withLock (queues this process's writers)
+- The topic logs and their reduced state, read by the topics module
+- The store library's lock, used here with the plugin's own lock file
 
 Provides:
-- editTopics
+- All-or-nothing per topic: the failing edit reports its cause, the topic's other edits report `aborted`
+- One result per edit in call order; beyond a bad `actor` or edit list the call rejects only with `busy` or `corrupt`
 
 Invariants:
-- A fact move writes its target before its source, so a crash leaves it in both logs, never neither
-- Topic moves are not crash-safe between renaming the log and the child folder
+- All writes run under `<root>/.locks/user_memory.lock`, waited for up to 10 seconds
+- A moved fact is written to its target before it is removed from its source, so a crash can duplicate but never lose it
+- Fact ids are predicted while checking and must match how the log numbers them; a log changed since it was read refuses the batch as `busy`
+
+State:
+- No state between calls; the plan and the read topic states live for one call
 
 Facts:
-- Both plugins reach the core only through ts/plugin-kit.ts, enforced by plugin-kit.test.ts
+- Moving a topic is not crash-safe: a crash between renaming its log and its child folder hides the children until the folder is renamed by hand
+- Whenever an edit fails, its topic is taken out and the whole call is checked again from the start
+- Fact moves in both directions between two topics are refused in one call, because no write order would be safe
+- After a topic move, its old path answers `not_found` for the rest of the call
+- Purge also accepts facts already removed, as long as the log still holds their add line
+- The inbox topic is created by the first fact added to it; every other topic must be created first
+- Error messages reach agents unchanged, so they must not name internal op names, which differ from the tool's
 
 ## Directory
 

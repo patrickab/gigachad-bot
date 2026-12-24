@@ -1,6 +1,16 @@
 # `src/frontend/features/mobile/PhoneOffer.tsx`
 
-The desktop root page's offer of the phone UI: a bottom banner linking to `/m`, shown only on a phone-sized screen…
+Banner on the desktop start page that offers the phone layout on phone-sized touch screens.
+
+Consumes:
+- The device setting that remembers the dismissal
+
+Provides:
+- The way from the desktop page to the phone UI; there is no automatic redirect here
+
+Facts:
+- It needs both a narrow viewport and a coarse pointer, so a narrow desktop window never shows it
+- The prerendered page never contains it, because the media query counts as false on the server
 
 ## Directory
 

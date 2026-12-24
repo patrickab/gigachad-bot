@@ -1,6 +1,25 @@
 # `src/backend/sync.py`
 
-Fan PostgreSQL change notifications out to per-user subscribers.
+Passes database change notifications on to each user's open browser tabs, so devices stay in sync.
+
+A database trigger announces each change on a PostgreSQL channel. One listening connection per process receives them and hands each to the open event streams of the user concerned.
+
+Consumes:
+- PostgreSQL notifications on channel `gigachad_changes`: JSON metadata with the user id
+
+Provides:
+- A live stream of one user's changes, for as long as a subscriber holds it
+
+Invariants:
+- Notifications carry metadata only, never the changed content
+
+State:
+- One listening connection and the queues of all subscribers, in memory and per process
+
+Facts:
+- A subscriber more than 256 events behind is closed and has to reconnect with `?since=<seq>`
+- A lost connection is retried with growing pauses up to 30 seconds; changes in between are not replayed here
+- Closing a full queue drops its oldest event to make room for the end marker
 
 ## Directory
 

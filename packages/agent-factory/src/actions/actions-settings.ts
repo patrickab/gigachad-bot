@@ -8,6 +8,8 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { arr, bool, opt, str } from "@earendil-works/pi-schema";
+import { renderChangelog } from "memory-store/changelog";
+import { repoStoreName } from "memory-store/repo-map";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
 import type { SettingsSource, StoredSettings } from "../answers.ts";
 import { fenced } from "../views/cards.ts";
@@ -41,6 +43,8 @@ function settingsRows(answer: SettingsAnswer): CardRow[] {
   return rows;
 }
 
+/** How many merges `repos.changelog` answers. */
+const CHANGELOG_SHOWN = 200;
 const modelRows = (models: string[]): CardRow[] => models.map((model) => ({ label: "model", text: model }));
 
 export const SETTINGS = namespace({
@@ -75,6 +79,17 @@ export const SETTINGS = namespace({
         card("action", "quiet", result.repos.length === 0 ? "no repositories registered" : result.repos.length === 1 ? "1 repository" : `${result.repos.length} repositories`, {
           rows: result.repos.map((repo) => ({ label: "repository", text: repo })),
         }),
+    }),
+    "repos.changelog": action({
+      summary: "What each merge on the repository's default branch changed, newest first",
+      help: `- Answers \`{repo, markdown}\`: a heading per day, below it one per merge; the newest ${CHANGELOG_SHOWN} merges, "" when none is recorded\n- Holds the merges the factory made on this machine, whether or not \`changelog\` commits them to CHANGELOG.md`,
+      params: { repo: REPO },
+      mutates: false,
+      run: async (params, { cwd }) => {
+        const repo = await primaryOf(params.repo, cwd);
+        return { repo, markdown: await renderChangelog(await repoStoreName(repo), CHANGELOG_SHOWN) };
+      },
+      view: (result) => card("action", "quiet", result.markdown === "" ? "no merge recorded yet" : `changelog of ${result.repo}`, { text: result.markdown }),
     }),
     "repos.add": action({
       summary: "Register a repository",

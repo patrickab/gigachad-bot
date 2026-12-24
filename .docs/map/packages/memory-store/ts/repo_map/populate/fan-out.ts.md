@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/repo_map/populate/fan-out.ts`
 
-The notes pass's scouts: packs each group, runs one scout per group through the scout engine, checks the group's files…
+Has scouts (read-only agents) write the file notes of a populate run, one scout per group of files.
+
+This is the notes half of filling the map. It packs each group's source for its scout, writes the scout's instructions, and checks through the map which files really got a note; what is missing goes to one retry.
+
+Consumes:
+- Groups of files sized for one scout
+- The scout engine, which calls the factory and handles concurrency and the retry
+
+Provides:
+- Per group the files written and missed and the scout runs, in group order
+- The full instruction text a note-writing scout receives
+
+Invariants:
+- Success is judged by the map's state, never by what a scout reports
+
+Facts:
+- In a rewrite a file only counts as written once its note has another version: it was already current before, so its state cannot show that a scout skipped it
+- A rewrite tells scouts never to confirm, since a confirmation creates a new version and would pass the check without a new text
+- The instructions name the files nothing imports as candidates for an entry line, only when the pack has some
+- A group's pack goes to group-<index> in the work directory, its retry's to the same name with -retry
 
 ## Directory
 

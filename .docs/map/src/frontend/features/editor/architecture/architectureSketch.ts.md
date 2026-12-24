@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/architecture/architectureSketch.ts`
 
-?
+Produces the hand-drawn outlines of the architecture diagram's cards and curved connections.
+
+Consumes:
+- The rough.js sketch renderer
+
+Provides:
+- Sketch paths for a card of a given size and for a connection path
+- A stable seed per id
+
+Invariants:
+- The seed depends only on the id, so a drawing does not jitter between renders
+
+Facts:
+- The fill value given to rough.js is a placeholder; the real colour comes from CSS so it follows the theme
+- Card fills are sketched too, so they follow the outline's wobble
+- Connections use a single stroke, because the doubled stroke reads as jitter at that scale
 
 ## Directory
 

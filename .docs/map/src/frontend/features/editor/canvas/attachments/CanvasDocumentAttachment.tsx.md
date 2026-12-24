@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`
 
-Read-only canvas view of a generated chat artifact: a Mermaid or markmap note, or a Plotly figure.
+Shows a Markdown note or a Plotly plot read-only inside a canvas window.
+
+These documents are typically artifacts generated in a chat, such as Mermaid diagrams, mind maps and plots, rendered by the same components as elsewhere in the app.
+
+Consumes:
+- The file's text through the file viewer
+- The shared Markdown and plot renderers
+
+Provides:
+- Hands the canvas zoom to the Markdown content, so a mind map with its own viewport magnifies with the canvas
+
+Invariants:
+- A plot must be laid out at a width that does not change during a zoom gesture, otherwise Plotly redraws on every frame
+
+Facts:
+- The file name decides the view: .plot.json is a plot, everything else is treated as Markdown
+- While a zoom runs the plot is hidden behind a placeholder and redraws once the zoom has settled
+- Load failures and malformed plots show a message in the window
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `src/frontend/components/ui/MenuPopover.tsx`
 
-?
+A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short.
+
+Consumes:
+- The global popover entrance animation, which it steers through CSS properties when a menu flips
+
+Provides:
+- Open state on its own, for menus that bring their own markup
+- A short fade on close, during which the menu content is still told it is open
+
+Invariants:
+- The trigger must render exactly one element and the menu must be the one after it: placement and fading address the wrapper's second child
+- Only absolutely positioned menus below the trigger are flipped
+
+State:
+- Open and fading-out flags, local to each menu
+
+Facts:
+- Room is measured within every scrolling or clipping ancestor, not only the viewport
+- A timer, not the animation's end, unmounts the menu, so it also closes where nothing animates
+- Flip placement uses layout offsets because the entrance animation already shifts the visible box
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `src/frontend/app/m/file/page.tsx`
 
-The phone's full-screen view of a canvas attachment window, `/m/file?kind=document|pdf|architecture&path=<path>`…
+The phone page `/m/file` that shows a file attached to a canvas full screen: Markdown, PDF or a diagram.
+Entry: Phone file page `/m/file?kind=&path=`
+
+Consumes:
+- The `kind` parameter (`document`, `pdf` or `architecture`) and the file's `path`
+
+Provides:
+- The view that fits the file's kind, or a notice when the kind or path is invalid
+
+Invariants:
+- A new file kind needs an entry in the accepted kinds and its own view here
+
+Facts:
+- The back button leads to the canvas list and not to the canvas, because the address carries no canvas key; the browser's own back returns to the canvas
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

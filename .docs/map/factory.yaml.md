@@ -1,26 +1,31 @@
 # `factory.yaml`
 
-The agent factory's per-repo config for gigachad-bot: hooks, gate commands per stage, preview and review-preview setup.
+Tells the agent factory how to handle this repository: hooks, checks, previews and the apps agents can claim.
 
-Read by the factory from the repo's default branch. Its gate sections set what each stage runs: quick self-repairing checks after a coder turn, type checks and only the affected tests before a merge, the full suite once per wave and after a session landed.
+The agent factory runs coding agents in worktrees and merges their work. This file is where the repository states which checks block a turn, a landing or a merge, what happens once work has landed, and how to start a running copy of the app for a person, a reviewer or an agent.
 
 Consumes:
-- factory/gates.sh as the one gate pipeline
-- redeploy.sh for after_land
+- Worktrees made by `agent-worktree`, which share the main checkout's Python environment and copy its node_modules
+- factory/gates.sh for every check and factory/preview.sh for review previews and app slots
+- redeploy.sh, called after a plan has landed
 
 Provides:
-- gates: `gates.sh --changed --reuse --fix lint types` after every coder turn and on a session's uncommitted worktree before it lands
-- task_gates: `gates.sh --affected --reuse` (type checks, openapi, affected tests), what blocks a task's merge into the wave branch and a session's landing
-- merge_gates: full `gates.sh`, then `--changed --reuse desktop`, once before a wave merges and in the background after a session landed
-- review_preview.user_visible globs (src/frontend/**, pi-host/src/**, src/backend/routes/**): a task review touching them runs in a started preview with a browser
-- preview section: processes, env and live-preview setup for task and workspace previews
-- preview.live: workspace previews run on a copy of the development database without `assets` (and all that reference it), on unpinned models, as the OS user, changing only threads they created; task and review previews keep the empty database and the pinned cheap model
+- Three check stages: quick lint and types after each coder turn, affected tests before a landing, every suite before a wave merges
+- The processes, ports and environment of a preview, a workspace's live preview and the claimable `main` app
 
 Invariants:
-- gates_at_task_merge is false: only `task_gates` runs at a merge, so what must block one belongs there; lint does not block a merge
-- An installed factory release refuses unknown top-level keys, so a new key needs a promoted release first
-- preview.live.env's GIGACHAD_PREVIEW_MODEL stays a quoted empty string: a bare name is YAML null, which makes the whole preview section invalid
-- GIGACHAD_OWN_THREADS_FILE must stay set while live.database is copy: the copy holds the real threads' ids
+- The factory reads it from the default branch, so an edit takes effect only once merged there
+- Preview processes listen on loopback only, because they run agent-written code; browsers reach them through the preview gate
+- `GIGACHAD_PREVIEW_MODEL` under `live.env` stays a quoted empty string: a bare name is YAML null and invalidates the whole preview section
+- Previews keep their own memory store, plugins folder, tokens and tool state in the data directory, so they never touch the host's
+
+Facts:
+- after_merge installs in place and never uses `npm ci`: dev servers can be running from that checkout and `npm ci` deletes node_modules first
+- Never run `uv sync` in a worktree: it turns the overlay environment into a full one
+- Exit 75 of the gates blocks a task as an infrastructure problem instead of costing it a round
+- `bun --watch` needs the absolute working directory in the live preview: a relative one breaks on the first reload
+- A live preview works on a copy of the development database without the assets rows and uses real models; a review preview pins one small model
+- Scouts run on the `big` role setting here because they write the repository map
 
 ## Directory
 

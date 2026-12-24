@@ -1,6 +1,15 @@
 # `packages/harness-bridge/src/places/piAgentDir.ts`
 
-The user's Pi agent dir (contract `places`): where Pi keeps its settings, extensions and prompts. Pure apart from…
+Finds the user's Pi agent folder, where Pi keeps its settings, extensions and prompts.
+
+Consumes:
+- The `PI_CODING_AGENT_DIR` environment variable
+
+Provides:
+- The configured folder, else `~/.pi/agent`; an empty variable counts as unset
+
+Facts:
+- The configured value is returned as written: a leading `~` is not expanded and the folder's existence is not checked
 
 ## Directory
 

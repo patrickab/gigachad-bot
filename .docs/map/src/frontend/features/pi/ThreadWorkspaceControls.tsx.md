@@ -1,6 +1,32 @@
 # `src/frontend/features/pi/ThreadWorkspaceControls.tsx`
 
-A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon…
+Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions
+
+A thread can work in its own workspace, a git branch in a separate worktree that is later merged into a target branch. This popover is where the owner sees how that branch stands and starts its diff, review or merge. The review itself runs through the thread's agent, so the popover closes and the chat shows what follows.
+
+Consumes:
+- The thread's shared workspace state, polled once per thread and read by every view of it
+- The backend's workspace routes for review, landing and renaming, each answering with the whole new state
+- The agent window host, to open the fix task of a failed full run; without a host the task is plain text
+
+Provides:
+- The workspace's status in one label, with a red icon when the owner must act
+- Only the actions the factory accepts in the current state: review while open, merge while open or in conflict
+
+Invariants:
+- No action is offered while a follow-up is pending, a review or landing runs, or the workspace has ended
+- An action's answer is set on the shared workspace resource, so all readers change at once
+- A pending follow-up takes precedence over the workspace's own state in the label
+
+State:
+- The pending action and the last refusal are component state; a refusal shows only while the workspace stays in the state it was refused in
+
+Facts:
+- "Merge now" skips review and gates
+- The branch name is edited in a contentEditable span that is remounted by a new key after each edit, because React does not track the typed text
+- Finishing an edit is guarded by a ref: the remount can blur the span again after Enter
+- The number of fix attempts shown is a constant here and must match the backend's limit
+- A failed full run does not undo the merge: the workspace stays merged and only its status turns red
 
 ## Directory
 

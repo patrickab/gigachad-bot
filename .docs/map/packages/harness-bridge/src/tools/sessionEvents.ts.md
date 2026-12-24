@@ -1,6 +1,25 @@
 # `packages/harness-bridge/src/tools/sessionEvents.ts`
 
-Wake lines, UI-only parts, status lines and notices of sessions the engine does not wake (fixed-token clients), served…
+Keeps and streams live events for agent clients that connect on their own and cannot be woken by the engine.
+
+Clients such as a terminal Pi use the tool server with a fixed token and belong to no engine session. Wake lines, UI-only output, status lines and notices reach them through this server-sent event stream instead.
+
+Consumes:
+- Events the tool server appends per session
+
+Provides:
+- A stream per session that can resume after a given cursor
+
+Invariants:
+- A cursor resumes only while its entry is still kept in this run; otherwise the caller gets nothing to resume from and answers 410
+
+State:
+- The last 1000 entries per session, in memory only; a restart loses them and invalidates every cursor
+
+Facts:
+- A session's entry list is never dropped: memory grows with the number of session ids seen
+- A stream opened without a cursor starts at now and replays nothing
+- The first bytes are a comment, so the response headers reach the client before the first event
 
 ## Directory
 

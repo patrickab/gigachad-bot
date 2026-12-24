@@ -1,6 +1,30 @@
 # `genai-host/src/engine/factoryGrants.ts`
 
-Threads' grants on agent-factory's tool server (contract thread-supervisor, sections 1 and 3), held through the…
+Gives agent threads access to the agent factory's tools and takes it back when the thread is deleted.
+
+Some agent roles may start and steer factory work through the factory's own tool server. A thread needs a grant for that: a token tied to the thread and to a list of tools. This file obtains grants through the factory's command line and remembers them, so a thread whose setup is refreshed can keep the one it has.
+
+Consumes:
+- The `factory` command (or AGENT_FACTORY_CLI) and its grants.issue, grants.bind and grants.revoke actions, answered as one JSON line
+
+Provides:
+- Grants that are issued first, then bound to a thread or revoked
+- The last grant bound to a thread with its connection entry, for the setup refresh
+
+Invariants:
+- The recorded entry, token included, is the only copy: neither the factory command nor the engine gives it back
+- A token never appears in a log or an error message; a malformed answer is reported by its field names only
+- A thread whose engine session id differs from its own id (a moved thread) is bound and looked up with both ids
+- Deleting a thread without a recorded grant never runs the factory command
+
+State:
+- The bound grants in the state file it is given, else in memory and lost on restart
+
+Facts:
+- Revoking a deleted thread drops the record before it calls the factory: when that call fails, the grant stays valid and is only logged
+- A call is stopped after 30 seconds, because it can hold up the start of a thread
+- A refusal with code `invalid` is the caller's fault, every other failure counts as the factory being unavailable
+- A recorded grant without an entry gets replaced at the thread's next config change, while the old one stays valid
 
 ## Directory
 

@@ -38,7 +38,7 @@ Which factory workspace an agent thread works in (contract thread-workspaces), a
 | [`MAX_REVIEWS`](#interface-MAX_REVIEWS) | constant | ×1 | ×3 |  | `src/lib/thread_workspaces.py:98` |
 | [`OpenedWorkspace`](#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:277-287` |
 | [`PendingFollowUp`](#interface-PendingFollowUp) | class | ×1 | ×8 | A follow-up as stored: how far it got and the engine turn it waits for. | `src/lib/thread_workspaces.py:199-224` |
-| [`RestingWorkspace`](#interface-RestingWorkspace) | class | ×1 | ×3 | An open workspace without a follow-up; `thread_ids` are all threads working in its folder, `opener` among them. | `src/lib/thread_workspaces.py:701-708` |
+| [`RestingWorkspace`](#interface-RestingWorkspace) | class | ×1 | ×3 | An open workspace without a follow-up; `thread_ids` are all threads working in its folder, `opener` among them. | `src/lib/thread_workspaces.py:718-725` |
 | [`ReviewLimitReached`](#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:139-145` |
 | [`WorkspaceLanding`](#interface-WorkspaceLanding) | class | ×1 | ×1 | The outcome of the workspace's last landing; `reason` and `detail` say why one failed. | `src/lib/thread_workspaces.py:169-180` |
 | [`WorkspaceReview`](#interface-WorkspaceReview) | class | ×1 | ×2 | The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it. | `src/lib/thread_workspaces.py:183-189` |
@@ -66,29 +66,30 @@ Which factory workspace an agent thread works in (contract thread-workspaces), a
 | [`conflict_message`](#interface-conflict_message) | function | ×0 | ×0 | The note that tells the agent to resolve the conflict, put before the user's message. | `src/lib/thread_workspaces.py:539-546` |
 | [`conflict_to_tell`](#interface-conflict_to_tell) | function | ×0 | ×0 | Sync the workspace with its target; the conflict the thread's agent was not told yet, now marked told. | `src/lib/thread_workspaces.py:488-496` |
 | [`continuation_message`](#interface-continuation_message) | function | ×0 | ×0 | The note that tells the agent it works in a fresh worktree now, put before the user's message. | `src/lib/thread_workspaces.py:530-536` |
-| [`end_follow_up`](#interface-end_follow_up) | function | ×0 | ×0 | Nothing is pending on the thread's workspace any more. | `src/lib/thread_workspaces.py:823-825` |
+| [`end_follow_up`](#interface-end_follow_up) | function | ×0 | ×0 | Nothing is pending on the thread's workspace any more. | `src/lib/thread_workspaces.py:840-842` |
 | [`folder_lock`](#interface-folder_lock) | function | ×0 | ×0 | The same lock for telling a conflict, which never waits: False when another holds it. | `src/lib/thread_workspaces.py:434-436` |
-| [`follow_up_lock`](#interface-follow_up_lock) | function | ×0 | ×0 | Hold the thread's follow-up against every other caller, gone with this process; False when another holds it. | `src/lib/thread_workspaces.py:722-724` |
+| [`follow_up_lock`](#interface-follow_up_lock) | function | ×0 | ×0 | Hold the thread's follow-up against every other caller, gone with this process; False when another holds it. | `src/lib/thread_workspaces.py:739-741` |
 | [`is_continuation_untold`](#interface-is_continuation_untold) | function | ×0 | ×0 | Whether the thread's agent was not told yet that it works in *workspace* now, its old worktree gone. | `src/lib/thread_workspaces.py:520-522` |
-| [`land`](#interface-land) | function | ×0 | ×0 | Land the thread's workspace without review and gates for a click and have the landing watched. | `src/lib/thread_workspaces.py:613-627` |
+| [`land`](#interface-land) | function | ×0 | ×0 | Land the thread's workspace without review and gates for a click and have the landing watched. | `src/lib/thread_workspaces.py:628-642` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/thread_workspaces.py:81` |
 | [`mark_continuation_told`](#interface-mark_continuation_told) | function | ×0 | ×0 | Record that a message with `continuation_message` of *workspace* reached the thread's agent. | `src/lib/thread_workspaces.py:525-527` |
-| [`mark_merge_call_off_told`](#interface-mark_merge_call_off_told) | function | ×0 | ×0 | Record that a message saying the merge was called off reached the thread's agent. | `src/lib/thread_workspaces.py:608-610` |
-| [`merge_after_review`](#interface-merge_after_review) | function | ×0 | ×0 | Land the approved workspace, with its gates, once *turn* completed; False when the user called the merge off. | `src/lib/thread_workspaces.py:579-582` |
-| [`merge_now`](#interface-merge_now) | function | ×0 | ×0 | Land without review and gates once the agent's running turn completed; `FollowUpPending` while something is pending. | `src/lib/thread_workspaces.py:585-594` |
-| [`move_follow_up`](#interface-move_follow_up) | function | ×0 | ×0 | Move the thread's follow-up on; only the one caller that gets True goes on. | `src/lib/thread_workspaces.py:802-820` |
-| [`note_user_message`](#interface-note_user_message) | function | ×0 | ×0 | The user has a say: reviews count from zero, a merge not started yet is called off. | `src/lib/thread_workspaces.py:597-605` |
+| [`mark_merge_call_off_told`](#interface-mark_merge_call_off_told) | function | ×0 | ×0 | Record that a message saying the merge was called off reached the thread's agent. | `src/lib/thread_workspaces.py:623-625` |
+| [`merge_after_review`](#interface-merge_after_review) | function | ×0 | ×0 | Land the approved workspace, with its gates, once *turn* completed; False when the user called the merge off. | `src/lib/thread_workspaces.py:594-597` |
+| [`merge_now`](#interface-merge_now) | function | ×0 | ×0 | Land without review and gates once the agent's running turn completed; `FollowUpPending` while something is pending. | `src/lib/thread_workspaces.py:600-609` |
+| [`move_follow_up`](#interface-move_follow_up) | function | ×0 | ×0 | Move the thread's follow-up on; only the one caller that gets True goes on. | `src/lib/thread_workspaces.py:819-837` |
+| [`note_user_message`](#interface-note_user_message) | function | ×0 | ×0 | The user has a say: reviews count from zero, a merge not started yet is called off. | `src/lib/thread_workspaces.py:612-620` |
 | [`open_workspace`](#interface-open_workspace) | function | ×0 | ×0 | Open a workspace for a new thread in *cwd*, select its preview and write its context file. | `src/lib/thread_workspaces.py:327-351` |
-| [`pending_follow_ups`](#interface-pending_follow_ups) | function | ×0 | ×0 | Every pending follow-up by the thread that clicked. | `src/lib/thread_workspaces.py:693-697` |
-| [`release_opened`](#interface-release_opened) | function | ×0 | ×0 | Release the workspace the thread was opened for, forget its preview and drop its context file. | `src/lib/thread_workspaces.py:667-684` |
+| [`pending_follow_ups`](#interface-pending_follow_ups) | function | ×0 | ×0 | Every pending follow-up by the thread that clicked. | `src/lib/thread_workspaces.py:710-714` |
+| [`release_opened`](#interface-release_opened) | function | ×0 | ×0 | Release the workspace the thread was opened for, forget its preview and drop its context file. | `src/lib/thread_workspaces.py:684-701` |
 | [`release_unbound`](#interface-release_unbound) | function | ×0 | ×0 | Release a workspace no thread is bound to, forget its preview and drop its context file. | `src/lib/thread_workspaces.py:354-364` |
-| [`rename`](#interface-rename) | function | ×0 | ×0 | Rename the branch of the thread's workspace; every thread bound to it and its context file name the new one. | `src/lib/thread_workspaces.py:655-664` |
+| [`rename`](#interface-rename) | function | ×0 | ×0 | Rename the branch of the thread's workspace; every thread bound to it and its context file name the new one. | `src/lib/thread_workspaces.py:672-681` |
 | [`request_review`](#interface-request_review) | function | ×0 | ×0 | Have the thread's agent start the review of its open workspace with a brief of its own, for a click. | `src/lib/thread_workspaces.py:549-560` |
-| [`resting_workspaces`](#interface-resting_workspaces) | function | ×0 | ×0 |  | `src/lib/thread_workspaces.py:711-719` |
+| [`resting_workspaces`](#interface-resting_workspaces) | function | ×0 | ×0 |  | `src/lib/thread_workspaces.py:728-736` |
 | [`running_workspace_of`](#interface-running_workspace_of) | function | ×0 | ×0 | The thread's workspace, reconciled; None when it has none, `WorkspaceEnded` when it landed or was released. | `src/lib/thread_workspaces.py:391-396` |
-| [`start_landing`](#interface-start_landing) | function | ×0 | ×0 | Start the landing of a follow-up claimed in step `starting`, which then waits for its end. | `src/lib/thread_workspaces.py:644-652` |
+| [`start_landing`](#interface-start_landing) | function | ×0 | ×0 | Start the landing of a follow-up claimed in step `starting`, which then waits for its end. | `src/lib/thread_workspaces.py:659-669` |
 | [`start_review`](#interface-start_review) | function | ×0 | ×0 | Start the review of the thread's workspace with the agent's *brief*, its result handed to the agent; its number. | `src/lib/thread_workspaces.py:563-576` |
-| [`tell`](#interface-tell) | function | ×0 | ×0 | Show *text* to the user as a workspace notice in the thread's transcript. | `src/lib/thread_workspaces.py:687-690` |
+| [`store_changelog`](#interface-store_changelog) | function | ×0 | ×0 | Hand the agent's changelog entry to the factory for the coming merge; a failure is logged, never in the merge's way. | `src/lib/thread_workspaces.py:579-584` |
+| [`tell`](#interface-tell) | function | ×0 | ×0 | Show *text* to the user as a workspace notice in the thread's transcript. | `src/lib/thread_workspaces.py:704-707` |
 | [`untell_conflict`](#interface-untell_conflict) | function | ×0 | ×0 | Forget what was told of the conflict: it is resolved, or the send carrying it did not reach the agent. | `src/lib/thread_workspaces.py:515-517` |
 | [`untold_conflict`](#interface-untold_conflict) | function | ×0 | ×0 | The conflict the factory *recorded* when it holds a file the thread's agent was not told yet, now marked told. | `src/lib/thread_workspaces.py:499-512` |
 | [`workspace_for_turn`](#interface-workspace_for_turn) | function | ×0 | ×0 | The workspace the thread's next turn runs in; None when it has none. | `src/lib/thread_workspaces.py:399-419` |
@@ -190,7 +191,7 @@ A follow-up as stored: how far it got and the engine turn it waits for.
 
 <a id="interface-RestingWorkspace"></a>
 
-**`RestingWorkspace`** · `src/lib/thread_workspaces.py:701-708` · class · ×1 files · ×3 uses
+**`RestingWorkspace`** · `src/lib/thread_workspaces.py:718-725` · class · ×1 files · ×3 uses
 
 ```python
 class RestingWorkspace
@@ -449,7 +450,7 @@ The note that tells the agent it works in a fresh worktree now, put before the u
 
 <a id="interface-end_follow_up"></a>
 
-**`end_follow_up`** · `src/lib/thread_workspaces.py:823-825` · function · ×0 files · ×0 uses
+**`end_follow_up`** · `src/lib/thread_workspaces.py:840-842` · function · ×0 files · ×0 uses
 
 ```python
 async def end_follow_up(pool: ConnectionPool, thread_id: str) -> None
@@ -469,7 +470,7 @@ The same lock for telling a conflict, which never waits: False when another hold
 
 <a id="interface-follow_up_lock"></a>
 
-**`follow_up_lock`** · `src/lib/thread_workspaces.py:722-724` · function · ×0 files · ×0 uses
+**`follow_up_lock`** · `src/lib/thread_workspaces.py:739-741` · function · ×0 files · ×0 uses
 
 ```python
 def follow_up_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncContextManager[bool]
@@ -489,7 +490,7 @@ Whether the thread's agent was not told yet that it works in *workspace* now, it
 
 <a id="interface-land"></a>
 
-**`land`** · `src/lib/thread_workspaces.py:613-627` · function · ×0 files · ×0 uses
+**`land`** · `src/lib/thread_workspaces.py:628-642` · function · ×0 files · ×0 uses
 
 ```python
 async def land(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None
@@ -520,7 +521,7 @@ Record that a message with `continuation_message` of *workspace* reached the thr
 
 <a id="interface-mark_merge_call_off_told"></a>
 
-**`mark_merge_call_off_told`** · `src/lib/thread_workspaces.py:608-610` · function · ×0 files · ×0 uses
+**`mark_merge_call_off_told`** · `src/lib/thread_workspaces.py:623-625` · function · ×0 files · ×0 uses
 
 ```python
 async def mark_merge_call_off_told(pool: ConnectionPool, thread_id: str) -> None
@@ -530,7 +531,7 @@ Record that a message saying the merge was called off reached the thread's agent
 
 <a id="interface-merge_after_review"></a>
 
-**`merge_after_review`** · `src/lib/thread_workspaces.py:579-582` · function · ×0 files · ×0 uses
+**`merge_after_review`** · `src/lib/thread_workspaces.py:594-597` · function · ×0 files · ×0 uses
 
 ```python
 async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str) -> bool
@@ -540,7 +541,7 @@ Land the approved workspace, with its gates, once *turn* completed; False when t
 
 <a id="interface-merge_now"></a>
 
-**`merge_now`** · `src/lib/thread_workspaces.py:585-594` · function · ×0 files · ×0 uses
+**`merge_now`** · `src/lib/thread_workspaces.py:600-609` · function · ×0 files · ×0 uses
 
 ```python
 async def merge_now(pool: ConnectionPool, thread_id: str) -> None
@@ -550,7 +551,7 @@ Land without review and gates once the agent's running turn completed; `FollowUp
 
 <a id="interface-move_follow_up"></a>
 
-**`move_follow_up`** · `src/lib/thread_workspaces.py:802-820` · function · ×0 files · ×0 uses
+**`move_follow_up`** · `src/lib/thread_workspaces.py:819-837` · function · ×0 files · ×0 uses
 
 ```python
 async def move_follow_up(
@@ -570,7 +571,7 @@ Move the thread's follow-up on; only the one caller that gets True goes on.
 
 <a id="interface-note_user_message"></a>
 
-**`note_user_message`** · `src/lib/thread_workspaces.py:597-605` · function · ×0 files · ×0 uses
+**`note_user_message`** · `src/lib/thread_workspaces.py:612-620` · function · ×0 files · ×0 uses
 
 ```python
 async def note_user_message(pool: ConnectionPool, thread_id: str) -> bool
@@ -596,7 +597,7 @@ None when *cwd* lies in no repository registered with the factory. A failure aft
 
 <a id="interface-pending_follow_ups"></a>
 
-**`pending_follow_ups`** · `src/lib/thread_workspaces.py:693-697` · function · ×0 files · ×0 uses
+**`pending_follow_ups`** · `src/lib/thread_workspaces.py:710-714` · function · ×0 files · ×0 uses
 
 ```python
 def pending_follow_ups(pool: ConnectionPool) -> dict[str, PendingFollowUp]
@@ -606,7 +607,7 @@ Every pending follow-up by the thread that clicked.
 
 <a id="interface-release_opened"></a>
 
-**`release_opened`** · `src/lib/thread_workspaces.py:667-684` · function · ×0 files · ×0 uses
+**`release_opened`** · `src/lib/thread_workspaces.py:684-701` · function · ×0 files · ×0 uses
 
 ```python
 async def release_opened(pool: ConnectionPool, thread_id: str) -> None
@@ -630,7 +631,7 @@ A failure is logged: the caller's error, which made the thread not start, is the
 
 <a id="interface-rename"></a>
 
-**`rename`** · `src/lib/thread_workspaces.py:655-664` · function · ×0 files · ×0 uses
+**`rename`** · `src/lib/thread_workspaces.py:672-681` · function · ×0 files · ×0 uses
 
 ```python
 async def rename(pool: ConnectionPool, thread_id: str, branch: str) -> ThreadWorkspace
@@ -650,7 +651,7 @@ Have the thread's agent start the review of its open workspace with a brief of i
 
 <a id="interface-resting_workspaces"></a>
 
-**`resting_workspaces`** · `src/lib/thread_workspaces.py:711-719` · function · ×0 files · ×0 uses
+**`resting_workspaces`** · `src/lib/thread_workspaces.py:728-736` · function · ×0 files · ×0 uses
 
 ```python
 def resting_workspaces(pool: ConnectionPool) -> list[RestingWorkspace]
@@ -668,7 +669,7 @@ The thread's workspace, reconciled; None when it has none, `WorkspaceEnded` when
 
 <a id="interface-start_landing"></a>
 
-**`start_landing`** · `src/lib/thread_workspaces.py:644-652` · function · ×0 files · ×0 uses
+**`start_landing`** · `src/lib/thread_workspaces.py:659-669` · function · ×0 files · ×0 uses
 
 ```python
 async def start_landing(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace
@@ -688,9 +689,19 @@ Start the review of the thread's workspace with the agent's *brief*, its result 
 
 `ReviewLimitReached` once the agent used up its reviews, `FollowUpPending` while a review or merge is under way.
 
+<a id="interface-store_changelog"></a>
+
+**`store_changelog`** · `src/lib/thread_workspaces.py:579-584` · function · ×0 files · ×0 uses
+
+```python
+async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None
+```
+
+Hand the agent's changelog entry to the factory for the coming merge; a failure is logged, never in the merge's way.
+
 <a id="interface-tell"></a>
 
-**`tell`** · `src/lib/thread_workspaces.py:687-690` · function · ×0 files · ×0 uses
+**`tell`** · `src/lib/thread_workspaces.py:704-707` · function · ×0 files · ×0 uses
 
 ```python
 async def tell(pool: ConnectionPool, thread_id: str, text: str) -> None

@@ -1,6 +1,25 @@
 # `src/frontend/features/factory/AgentPanel.tsx`
 
-A factory task's agent beside its diff: the timeline and a message box to the coder.
+Side panel of a factory task: what its coding agent did, and a box to send that agent a message
+
+Lets the user steer a background coding agent without leaving the task's screen. A message goes to the factory, which starts new rounds on a resting task, hands it to a running coder as a follow-up, or takes it as the answer to the coder's open question.
+
+Consumes:
+- Factory command `tasks.message`, which takes text only: attached images travel as host paths appended to the text
+- Timeline entries and their read error from the owner, because the diff follows the same entries
+
+Provides:
+- Tells the owner once the factory accepted a message, so the task list is read again
+
+Invariants:
+- The box is enabled only while the factory accepts `tasks.message` for the task; the panel does not derive that from the state
+
+State:
+- Unsent text and picked images live in the component: closing the panel discards them
+
+Facts:
+- The text and images are cleared only after the factory took the message, so a failed send keeps the draft
+- The doc comment says a merge request gets no message box, but the code always draws it
 
 ## Directory
 
