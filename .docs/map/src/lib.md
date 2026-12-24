@@ -18,6 +18,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | --------------------------------------------------------------- | --- |
 | [`prompts/`](lib/prompts.md)                                    | System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images. |
 | [`workbench/`](lib/workbench.md)                                | Backend rules of the workbench: where its documents live on disk and which agent chats belong to each file. |
+| [`addresses.py`](lib/addresses.py.md)                           | The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout. |
 | [`agent_sandbox_adapter.py`](lib/agent_sandbox_adapter.py.md)   | Lets async backend code run commands and scripts in the blocking native sandbox. |
 | [`app_slots.py`](lib/app_slots.py.md)                           | Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it. |
 | [`architecture_service.py`](lib/architecture_service.py.md)     | Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first. |
@@ -69,6 +70,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`latex_references.py`](lib/latex_references.py.md)             | Updates the references in a LaTeX project's sources after one of its files was renamed. |
 | [`latex_templates.py`](lib/latex_templates.py.md)               | Loads the LaTeX template sets that new documents and presentation slides are made from. |
 | [`llm_json.py`](lib/llm_json.py.md)                             | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |
+| [`machine_settings.py`](lib/machine_settings.py.md)             | This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader. |
 | [`mime.py`](lib/mime.py.md)                                     | Guesses the content type of a file from its name and lists which file endings count as images. |
 | [`mineru.py`](lib/mineru.py.md)                                 | Converts a PDF into Markdown with its images by running the MinerU extraction tool. |
 | [`model_provider_store.py`](lib/model_provider_store.py.md)     | Stores the user's editable list of model providers, the default models and the order of the model selector's tabs. |
@@ -186,7 +188,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:73-83` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
-| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×49 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:80-83` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×49 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:81-84` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
@@ -199,7 +201,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`NoticeLevel`](lib/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/thread_tool_status.py:37` |
 | [`Plugin`](lib/plugins.py.md#interface-Plugin) | class | ×2 | ×4 |  | `src/lib/plugins.py:64-71` |
 | [`PluginFailed`](lib/plugins.py.md#interface-PluginFailed) | class | ×2 | ×3 | The plugin's own failure: its server does not start or ended, its page does not compile, its action raised. | `src/lib/plugins.py:59-60` |
-| [`PreviewError`](lib/factory_preview.py.md#interface-PreviewError) | class | ×2 | ×2 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:97-98` |
+| [`PreviewError`](lib/factory_preview.py.md#interface-PreviewError) | class | ×2 | ×2 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:105-106` |
 | [`PromptStore`](lib/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/prompt_store.py:64-157` |
 | [`SandboxService`](lib/sandbox_service.py.md#interface-SandboxService) | class | ×2 | ×4 | Architecture & Behavior. | `src/lib/sandbox_service.py:168-493` |
 | [`SecretReferenceRefused`](lib/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/thread_secrets.py:61-62` |
@@ -225,10 +227,10 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`AgentSandboxRunnerAdapter`](lib/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/agent_sandbox_adapter.py:21-37` |
 | [`AllowListRefused`](lib/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/secret_allow_list.py:27-28` |
 | [`AnswerRequest`](lib/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/decision_asks.py:125-137` |
-| [`ApplyResult`](lib/c4_service.py.md#interface-ApplyResult) | class | ×1 | ×1 |  | `src/lib/c4_service.py:44-47` |
+| [`ApplyResult`](lib/c4_service.py.md#interface-ApplyResult) | class | ×1 | ×1 |  | `src/lib/c4_service.py:48-51` |
 | [`Ask`](lib/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/decision_asks.py:146-157` |
-| [`C4Model`](lib/c4_service.py.md#interface-C4Model) | class | ×1 | ×1 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:31-36` |
-| [`C4ServiceUnavailable`](lib/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/c4_service.py:19-20` |
+| [`C4Model`](lib/c4_service.py.md#interface-C4Model) | class | ×1 | ×1 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:35-40` |
+| [`C4ServiceUnavailable`](lib/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/c4_service.py:23-24` |
 | [`CanvasMutation`](lib/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/canvas_store.py:53-69` |
 | [`CanvasNotFound`](lib/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/canvas_store.py:40-41` |
 | [`Change`](lib/architecture_service.py.md#interface-Change) | class | ×1 | ×4 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:26-37` |
@@ -241,7 +243,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`Entity`](lib/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:24` |
 | [`Entry`](lib/data_store.py.md#interface-Entry) | class | ×1 | ×2 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:45-51` |
 | [`FactoryCallError`](lib/factory_cli.py.md#interface-FactoryCallError) | class | ×1 | ×1 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:70-78` |
-| [`FactoryChanges`](lib/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:146-243` |
+| [`FactoryChanges`](lib/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:152-253` |
 | [`FactoryPluginMissing`](lib/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×1 | ×1 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:66-67` |
 | [`FileWatcher`](lib/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:53-120` |
 | [`GRAPH`](lib/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:19` |
@@ -266,15 +268,15 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:50` |
 | [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
 | [`PDFS`](lib/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:24` |
-| [`PREVIEW_PORTS`](lib/factory_preview.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/factory_preview.py:69` |
+| [`PREVIEW_PORTS`](lib/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/addresses.py:34` |
 | [`ParentDiverged`](lib/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:22-23` |
 | [`PluginHost`](lib/plugins.py.md#interface-PluginHost) | class | ×1 | ×1 | Starts, watches and stops the servers of the plugins in use. Lives on the event loop. | `src/lib/plugins.py:318-444` |
 | [`PostgresDataStore`](lib/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×2 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:27-304` |
 | [`PostgresFileRootRepository`](lib/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/file_roots_repository.py:21-57` |
 | [`PostgresKeyRelocator`](lib/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:284-339` |
 | [`PostgresProjectRenamer`](lib/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:207-281` |
-| [`Preview`](lib/factory_preview.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:115-120` |
-| [`PreviewNotConfigured`](lib/factory_preview.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:101-102` |
+| [`Preview`](lib/factory_preview.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:123-128` |
+| [`PreviewNotConfigured`](lib/factory_preview.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:109-110` |
 | [`ProjectExists`](lib/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:28-29` |
 | [`ProjectNotFound`](lib/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:37-38` |
 | [`PtyProcess`](lib/pty_process.py.md#interface-PtyProcess) | class | ×1 | ×3 | One process in its own session on a PTY. | `src/lib/pty_process.py:56-199` |
@@ -307,8 +309,9 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
-| [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:79-90` |
+| [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:83-94` |
 | [`WorkspaceTargets`](lib/thread_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/thread_workspaces.py:421-425` |
+| [`address`](lib/addresses.py.md#interface-address) | function | ×1 | ×1 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/addresses.py:37-39` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
 | [`architecture_prefix`](lib/storage_namespace.py.md#interface-architecture_prefix) | function | ×1 | ×1 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:90-92` |
@@ -321,14 +324,14 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`document_folder`](lib/workbench/__init__.py.md#interface-document_folder) | function | ×1 | ×3 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/workbench/__init__.py:46-48` |
 | [`document_meta`](lib/document_library.py.md#interface-document_meta) | function | ×1 | ×2 | Describe a document for the API: path (logical key, or absolute for a FileRoots reference), name, MIME. | `src/lib/document_library.py:19-22` |
 | [`find_grant`](lib/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/share_links.py:134-147` |
-| [`get_preview`](lib/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:462-471` |
+| [`get_preview`](lib/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:510-519` |
 | [`head_cursor`](lib/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:84-87` |
 | [`holds_root_document`](lib/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:348-350` |
 | [`kind_directory`](lib/workbench/__init__.py.md#interface-kind_directory) | function | ×1 | ×3 | The folder of every *kind* document, where their chats run unless they have a project folder of their own. | `src/lib/workbench/__init__.py:41-43` |
 | [`latest_changes`](lib/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/changes.py:61-81` |
 | [`library_markdown`](lib/storage_namespace.py.md#interface-library_markdown) | function | ×1 | ×1 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:79-81` |
 | [`library_pdf`](lib/storage_namespace.py.md#interface-library_pdf) | function | ×1 | ×1 | A PDF in the user's shared library. | `src/lib/storage_namespace.py:69-71` |
-| [`list_directories`](lib/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_access.py:68-79` |
+| [`list_directories`](lib/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_access.py:75-86` |
 | [`main_checkout`](lib/git.py.md#interface-main_checkout) | function | ×1 | ×1 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:61-73` |
 | [`mime_for`](lib/mime.py.md#interface-mime_for) | function | ×1 | ×3 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/mime.py:9-18` |
 | [`new_folder`](lib/workbench/__init__.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/workbench/__init__.py:52-61` |
@@ -347,8 +350,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`restore_library_image`](lib/attachment_materialize.py.md#interface-restore_library_image) | function | ×1 | ×1 | Store the MinerU image *logical_path* from its Nextcloud copy, None when it is no MinerU image key or has no copy. | `src/lib/attachment_materialize.py:100-117` |
 | [`seed_prompts`](lib/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/prompt_store.py:45-61` |
 | [`split_source_path`](lib/architecture_workspace.py.md#interface-split_source_path) | function | ×1 | ×1 | ``("shop", "backend/api.c4")`` for the logical path ``graph/shop/backend/api.c4``, else None. | `src/lib/architecture_workspace.py:56-60` |
-| [`start_preview`](lib/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it… | `src/lib/factory_preview.py:294-310` |
-| [`stop_preview`](lib/factory_preview.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/factory_preview.py:474-483` |
+| [`start_preview`](lib/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it… | `src/lib/factory_preview.py:332-349` |
+| [`stop_preview`](lib/factory_preview.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/factory_preview.py:522-531` |
 | [`stream_chat_with_tools`](lib/tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:230-250` |
 | [`suffix_of`](lib/workbench/__init__.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/workbench/__init__.py:36-38` |
 | [`upgrade`](lib/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/db_schema.py:85-104` |
@@ -628,7 +631,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/genai_host.py:80-83` · class · ×2 files · ×49 uses
+**`ContractModel`** · `src/lib/genai_host.py:81-84` · class · ×2 files · ×49 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -722,7 +725,7 @@ class PluginFailed(Exception)
 
 The plugin's own failure: its server does not start or ended, its page does not compile, its action raised.
 
-**`PreviewError`** · `src/lib/factory_preview.py:97-98` · class · ×2 files · ×2 uses
+**`PreviewError`** · `src/lib/factory_preview.py:105-106` · class · ×2 files · ×2 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -933,7 +936,7 @@ class AnswerRequest(_Request)
 
 Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer).
 
-**`ApplyResult`** · `src/lib/c4_service.py:44-47` · class · ×1 files · ×1 uses
+**`ApplyResult`** · `src/lib/c4_service.py:48-51` · class · ×1 files · ×1 uses
 
 ```python
 class ApplyResult(RenderResult)
@@ -945,7 +948,7 @@ class ApplyResult(RenderResult)
 class Ask(_Model)
 ```
 
-**`C4Model`** · `src/lib/c4_service.py:31-36` · class · ×1 files · ×1 uses
+**`C4Model`** · `src/lib/c4_service.py:35-40` · class · ×1 files · ×1 uses
 
 ```python
 class C4Model(BaseModel)
@@ -953,7 +956,7 @@ class C4Model(BaseModel)
 
 The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is.
 
-**`C4ServiceUnavailable`** · `src/lib/c4_service.py:19-20` · class · ×1 files · ×1 uses
+**`C4ServiceUnavailable`** · `src/lib/c4_service.py:23-24` · class · ×1 files · ×1 uses
 
 ```python
 class C4ServiceUnavailable(RuntimeError)
@@ -1054,7 +1057,7 @@ class FactoryCallError(RuntimeError)
 The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
 `detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
 
-**`FactoryChanges`** · `src/lib/factory_changes.py:146-243` · class · ×1 files · ×3 uses
+**`FactoryChanges`** · `src/lib/factory_changes.py:152-253` · class · ×1 files · ×3 uses
 
 ```python
 class FactoryChanges
@@ -1245,7 +1248,7 @@ class OverruleRequest(_Request)
 PDFS
 ```
 
-**`PREVIEW_PORTS`** · `src/lib/factory_preview.py:69` · constant · ×1 files · ×1 uses
+**`PREVIEW_PORTS`** · `src/lib/addresses.py:34` · constant · ×1 files · ×1 uses
 
 ```python
 PREVIEW_PORTS
@@ -1305,7 +1308,7 @@ Renames projects of one user in a single Postgres transaction over documents, as
 
 Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
 
-**`Preview`** · `src/lib/factory_preview.py:115-120` · class · ×1 files · ×4 uses
+**`Preview`** · `src/lib/factory_preview.py:123-128` · class · ×1 files · ×4 uses
 
 ```python
 class Preview(BaseModel)
@@ -1313,7 +1316,7 @@ class Preview(BaseModel)
 
 A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail.
 
-**`PreviewNotConfigured`** · `src/lib/factory_preview.py:101-102` · class · ×1 files · ×1 uses
+**`PreviewNotConfigured`** · `src/lib/factory_preview.py:109-110` · class · ×1 files · ×1 uses
 
 ```python
 class PreviewNotConfigured(LookupError)
@@ -1576,7 +1579,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 View
 ```
 
-**`WorkspacePreview`** · `src/lib/workspace_preview.py:79-90` · class · ×1 files · ×1 uses
+**`WorkspacePreview`** · `src/lib/workspace_preview.py:83-94` · class · ×1 files · ×1 uses
 
 ```python
 class WorkspacePreview(BaseModel)
@@ -1591,6 +1594,14 @@ class WorkspaceTargets(BaseModel)
 ```
 
 The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
+
+**`address`** · `src/lib/addresses.py:37-39` · function · ×1 files · ×1 uses
+
+```python
+def address(section: str, entry: str) -> Address
+```
+
+The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`.
 
 **`aiter_in_thread`** · `src/lib/async_utils.py:15-19` · function · ×1 files · ×1 uses
 
@@ -1688,7 +1699,7 @@ def find_grant(pool: ConnectionPool, secret: str) -> ShareGrant | None
 
 What a live secret grants, None for an unknown, rotated or revoked one.
 
-**`get_preview`** · `src/lib/factory_preview.py:462-471` · function · ×1 files · ×1 uses
+**`get_preview`** · `src/lib/factory_preview.py:510-519` · function · ×1 files · ×1 uses
 
 ```python
 def get_preview(task_id: str) -> Preview | None
@@ -1751,7 +1762,7 @@ def library_pdf(name: str) -> str
 
 A PDF in the user's shared library.
 
-**`list_directories`** · `src/lib/host_access.py:68-79` · function · ×1 files · ×1 uses
+**`list_directories`** · `src/lib/host_access.py:75-86` · function · ×1 files · ×1 uses
 
 ```python
 def list_directories(path: str) -> tuple[Path, list[str]]
@@ -1919,7 +1930,7 @@ def split_source_path(path: str) -> tuple[str, str] | None
 
 ``("shop", "backend/api.c4")`` for the logical path ``graph/shop/backend/api.c4``, else None.
 
-**`start_preview`** · `src/lib/factory_preview.py:294-310` · function · ×1 files · ×1 uses
+**`start_preview`** · `src/lib/factory_preview.py:332-349` · function · ×1 files · ×1 uses
 
 ```python
 def start_preview(task: FactoryTaskRef) -> Preview
@@ -1928,10 +1939,10 @@ def start_preview(task: FactoryTaskRef) -> Preview
 Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it serves.
 
 A preview that already starts or serves is answered as it is, a failed one is torn down and started again.
-`PreviewNotConfigured` without a `preview` section, `PreviewError` when the task's code, a port, the database, a
-setup command or a process fails.
+`PreviewNotConfigured` without a `preview` section, `PreviewError` when the gate's address, the task's code, a port,
+the database, a setup command or a process fails.
 
-**`stop_preview`** · `src/lib/factory_preview.py:474-483` · function · ×1 files · ×1 uses
+**`stop_preview`** · `src/lib/factory_preview.py:522-531` · function · ×1 files · ×1 uses
 
 ```python
 def stop_preview(task_id: str) -> None

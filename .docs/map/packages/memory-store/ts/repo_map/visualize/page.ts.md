@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - The region ids `sidebar`, `canvas`, `wiki` and `palette` must not be renamed: each panel module builds its own content inside
-- Every URL is relative and names a file of the layout that server and static copy share
+- Every URL is relative and names a file of the layout that server and static copy share, except the static copy's own `graph.js`, which the server does not serve
 - Vendored scripts load before the client, and the static copy's data script loads between them and the client
 - Only classic scripts: browsers refuse module scripts from `file://`
 

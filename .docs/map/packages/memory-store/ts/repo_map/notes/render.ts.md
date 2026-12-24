@@ -1,14 +1,14 @@
 # `packages/memory-store/ts/repo_map/notes/render.ts`
 
-Turns a file note into compact markdown for agents and for people on the command line.
+Turns a file note into compact markdown for agents and for the rendered map pages people read.
 
 Consumes:
 - A file read whole with its note, state and import links
 
 Provides:
 - A file's full note page: state with its reason, content hash, note, imports and importers
-- The note's text alone, without anything about its state, for a file's rendered page and the pass that checks notes
-- The one definition of the state markers (? unexplored, ! stale, ~ check, none for current) shared by the module map and the views
+- The note's text alone, without anything about its state, so a directory page can indent it under its own state line
+- The state markers of a file (? unexplored, ! stale, ~ check, none for current) shared by the module map, the pages and the map views; the map rendered to files and the markers of directories define their own
 
 Invariants:
 - Pure: no file access

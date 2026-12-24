@@ -17,9 +17,9 @@ Invariants:
 - A change in what a result holds needs a bump of CORE_EXTRACTION_VERSION in the parse cache
 
 Facts:
-- A query pattern lacking a required capture throws, so a broken unit query surfaces as an error, not as missing data
-- A file with syntax errors is still read and marked `errors`; only a missing tree gives an empty `failed` result
-- A local definition no export marks or lists is dropped, so it never reaches the map
+- A query pattern lacking a required capture throws, so a broken unit query surfaces as an error on the calling thread; on a parse worker the pool turns the error into an empty `failed` result
+- A file with syntax errors is still read and marked `errors`; in this file only a missing tree gives an empty `failed` result, while the worker pool also gives one for a crash or a thrown error
+- A definition that neither its language unit marks as offered nor a local export list names is dropped, so it never reaches the map
 - A name in a local export list that an import binds becomes a hand-on of that import and a definition of unknown kind
 - Use counts skip references shadowed by a local of an enclosing scope; the file's top level is no such scope
 

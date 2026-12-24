@@ -46,13 +46,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:81-90` |
-| [`LOCAL_BACKEND_API_BASE`](#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 |  | `src/frontend/lib/clientSetup.ts:16` |
+| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:82-91` |
+| [`LOCAL_BACKEND_API_BASE`](#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 | SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests | `src/frontend/lib/clientSetup.ts:17` |
 | [`LOOPBACK_HOSTNAMES`](#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/clientSetup.ts:15` |
 
 <a id="interface-browserClientPlatform"></a>
 
-**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:81-90` · constant · ×5 files · ×6 uses
+**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:82-91` · constant · ×5 files · ×6 uses
 
 ```ts
 export const browserClientPlatform: ClientPlatform
@@ -60,11 +60,13 @@ export const browserClientPlatform: ClientPlatform
 
 <a id="interface-LOCAL_BACKEND_API_BASE"></a>
 
-**`LOCAL_BACKEND_API_BASE`** · `src/frontend/lib/clientSetup.ts:16` · constant · ×1 files · ×1 uses
+**`LOCAL_BACKEND_API_BASE`** · `src/frontend/lib/clientSetup.ts:17` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LOCAL_BACKEND_API_BASE
 ```
+
+SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests
 
 <a id="interface-LOOPBACK_HOSTNAMES"></a>
 

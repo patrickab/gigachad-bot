@@ -47,6 +47,7 @@ Facts:
 
 ## Imports
 
+- [`src/config.py`](../config.py.md)
 - [`src/lib/pi_session_files.py`](pi_session_files.py.md)
 
 ## Imported by
@@ -58,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Granularity`](#interface-Granularity) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:47` |
-| [`PARSER_VERSION`](#interface-PARSER_VERSION) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:50` |
+| [`Granularity`](#interface-Granularity) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:48` |
+| [`PARSER_VERSION`](#interface-PARSER_VERSION) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:51` |
 | [`REFRESH_SECONDS`](#interface-REFRESH_SECONDS) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:248` |
-| [`TimeRange`](#interface-TimeRange) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:46` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:44` |
+| [`TimeRange`](#interface-TimeRange) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:47` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:45` |
 | [`refresh`](#interface-refresh) | function | ×0 | ×0 | Read the session files that changed since the last refresh and rebuild the days they touch. Blocking. | `src/lib/usage_report.py:399-425` |
 | [`start`](#interface-start) | function | ×0 | ×0 | Refresh now and every `REFRESH_SECONDS` in the background, for the backend's lifetime. | `src/lib/usage_report.py:440-443` |
 | [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/usage_report.py:446-452` |
@@ -70,7 +71,7 @@ Facts:
 
 <a id="interface-Granularity"></a>
 
-**`Granularity`** · `src/lib/usage_report.py:47` · constant · ×0 files · ×0 uses
+**`Granularity`** · `src/lib/usage_report.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 Granularity
@@ -78,7 +79,7 @@ Granularity
 
 <a id="interface-PARSER_VERSION"></a>
 
-**`PARSER_VERSION`** · `src/lib/usage_report.py:50` · constant · ×0 files · ×0 uses
+**`PARSER_VERSION`** · `src/lib/usage_report.py:51` · constant · ×0 files · ×0 uses
 
 ```python
 PARSER_VERSION
@@ -94,7 +95,7 @@ REFRESH_SECONDS
 
 <a id="interface-TimeRange"></a>
 
-**`TimeRange`** · `src/lib/usage_report.py:46` · constant · ×0 files · ×0 uses
+**`TimeRange`** · `src/lib/usage_report.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 TimeRange
@@ -102,7 +103,7 @@ TimeRange
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/usage_report.py:44` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/usage_report.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 log

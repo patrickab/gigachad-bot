@@ -9,12 +9,12 @@ Consumes:
 
 Provides:
 - At most one match per session: its first matching user or assistant text on the active branch, with a snippet and the item's id
-- Memory that peaks with the largest matching file, not with the number of files or matches
+- Memory of one search bounded by the largest file that passes the raw check plus about 64 Mi characters of parsed text awaiting collection, not by the number of files or matches
 
 Invariants:
 - The raw text check must fold case as the item match does and look for the query as JSON writes it, else it would drop matches
 - Read windows must overlap by the most UTF-8 bytes a match can take, which can exceed the query's own bytes: `k` also matches the 3-byte Kelvin sign
-- Files that pass the raw check are parsed one after another, never at once
+- Files of one search that pass the raw check are parsed one after another, never at once
 
 State:
 - A process-wide count of the text parsed since the last forced garbage collection

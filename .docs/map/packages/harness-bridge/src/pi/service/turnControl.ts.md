@@ -32,12 +32,12 @@ Facts:
 - A later turn's steer dropped by that second emptying is held again only when Pi lists its text as dropped: one Pi has read or still prepares would reach the agent twice
 - A dropped steer whose text an extension rewrote or Pi expanded is not recognised in that list and is lost
 - Held steers go to Pi merged into one prompt; a slash command, a skill block or a message with an output schema goes alone
-- Steers a turn left unread start the next turn, before any follow-up
+- Steers a turn left unread start the next turn, before any follow-up, unless an interrupt or the exit of the Pi process dropped them
 - A steer sent to an idle session starts a turn; a plain send during a running turn is refused, not queued
-- A follow-up has its turn id from the moment it is queued; turned into a steer, that id answers with the running turn's result
+- A follow-up has its turn id from the moment it is queued; turned into a steer, that id answers with the running turn's result, unless that turn ends without reading it and it starts the next one as the oldest steer
 - Steers handed over stay listed until Pi read them, and taking one back is then refused as a conflict
 - A steer Pi rejects raises an error notice in the session
-- A send carries no key of the caller's, so repeating one after a lost answer gives the agent the message twice
+- A send carries no key of the caller's, so repeating one after a lost answer gives the agent the message twice, except a plain send repeated while its turn still runs, which is refused
 - A turn still starting is cancelled before Pi sees it, so the file never names it
 - Held messages count as busy, a check the service consults before a newer client may replace it
 - An output schema travels inside the prompt text; the pending list shows the text without it

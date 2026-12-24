@@ -197,7 +197,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×90 | ×316 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×69 | ×150 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](#interface-errorText) | function | ×68 | ×149 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×39 | ×180 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:116-118` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×28 | ×34 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×27 | ×57 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -218,9 +218,9 @@ Facts:
 | [`piUsage`](#interface-piUsage) | function | ×5 | ×5 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:154-158` |
 | [`readJsonl`](#interface-readJsonl) | function | ×5 | ×13 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:131-133` |
 | [`duration`](#interface-duration) | function | ×4 | ×26 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:92-95` |
-| [`checked`](#interface-checked) | function | ×3 | ×3 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`quantile`](#interface-quantile) | function | ×3 | ×6 | The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. | `packages/agent-factory/src/base/util.ts:83-89` |
 | [`FactoryErrorDetail`](#interface-FactoryErrorDetail) | type | ×2 | ×1 | `{force: true}`: a refused `tasks.remove` that `force: true` would carry out. | `packages/agent-factory/src/base/util.ts:29` |
+| [`checked`](#interface-checked) | function | ×2 | ×2 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`errorLine`](#interface-errorLine) | function | ×2 | ×2 | The line of a failed command's output that states its error (of several the first: a cause follows its error), else its… | `packages/agent-factory/src/base/util.ts:71-75` |
 | [`splitTitle`](#interface-splitTitle) | function | ×2 | ×4 | A title split at its conventional prefix; no prefix leaves `prefix` empty. | `packages/agent-factory/src/base/util.ts:110-113` |
 | [`toCents`](#interface-toCents) | function | ×2 | ×6 | A cost in dollars as whole cents, the unit of `FactoryCard.cost`; undefined while unknown. | `packages/agent-factory/src/base/util.ts:78-80` |
@@ -241,7 +241,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×69 files · ×150 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×68 files · ×149 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -413,17 +413,6 @@ export function duration(ms: number): string
 
 Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
 
-<a id="interface-checked"></a>
-
-**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×3 files · ×3 uses
-
-```ts
-export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
-```
-
-`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
-(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
-
 <a id="interface-quantile"></a>
 
 **`quantile`** · `packages/agent-factory/src/base/util.ts:83-89` · function · ×3 files · ×6 uses
@@ -443,6 +432,17 @@ export type FactoryErrorDetail
 ```
 
 `{force: true}`: a refused `tasks.remove` that `force: true` would carry out.
+
+<a id="interface-checked"></a>
+
+**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×2 files · ×2 uses
+
+```ts
+export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
+```
+
+`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
+(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
 
 <a id="interface-errorLine"></a>
 

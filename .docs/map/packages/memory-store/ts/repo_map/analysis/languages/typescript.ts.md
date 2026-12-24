@@ -6,10 +6,10 @@ One set of rules serves four language variants. The queries are generated per gr
 
 Consumes:
 - The typescript, tsx and javascript tree-sitter grammars' node names
-- `compilerOptions.paths` and `baseUrl` of the nearest `tsconfig.json`, else `jsconfig.json`
+- `compilerOptions.paths` and `baseUrl` of the nearest `tsconfig.json` or `jsconfig.json`; in the same directory `tsconfig.json` wins
 
 Provides:
-- Candidate files for a relative or aliased import, tried as written, with an added extension, as the TypeScript source of a JavaScript extension, then as an index file
+- Candidate files for an aliased import or one starting with `./` or `../` (a bare `.` or `..` gives none), tried as written, with an added extension, as the TypeScript source of a JavaScript extension, then as an index file
 
 Invariants:
 - VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results

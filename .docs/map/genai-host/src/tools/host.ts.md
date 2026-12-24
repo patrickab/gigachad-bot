@@ -36,6 +36,7 @@ Facts:
 
 ## Imports
 
+- [`deploy/addresses.json`](../../../deploy/addresses.json.md)
 - [`genai-host/src/engine/roleDefinition.ts`](../engine/roleDefinition.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
 - [`genai-host/src/tools/backend.ts`](backend.ts.md)
@@ -51,15 +52,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:37` |
+| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:38` |
 | [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:63-70` |
 | [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-144` |
-| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/host.ts:35` |
+| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/host.ts:36` |
 | [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/host.ts:48-61` |
 
 <a id="interface-TOOL_SERVER_STATE_PATH"></a>
 
-**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:37` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:38` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
@@ -85,7 +86,7 @@ export async function startToolHost({
   backendToken,
   backendUrl,
   factories = TOOL_FACTORIES,
-  port = Number(process.env.GIGACHAD_TOOLS_PORT || DEFAULT_TOOLS_PORT),
+  port = Number(process.env.GIGACHAD_TOOLS_PORT || addresses.development.tools.port),
   statePath = TOOL_SERVER_STATE_PATH,
   fixedToken = process.env.GIGACHAD_TOOLS_TOKEN,
   rolesDirectory = ROLES_DIRECTORY,
@@ -94,7 +95,7 @@ export async function startToolHost({
 
 <a id="interface-TOOL_SERVER_NAME"></a>
 
-**`TOOL_SERVER_NAME`** · `genai-host/src/tools/host.ts:35` · constant · ×0 files · ×0 uses
+**`TOOL_SERVER_NAME`** · `genai-host/src/tools/host.ts:36` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TOOL_SERVER_NAME

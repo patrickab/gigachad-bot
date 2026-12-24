@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - What it returns is shared and deeply frozen: changing it throws
-- An append is accepted only when the bytes before it are the ones last seen, so a rewritten file is read whole
+- An append is accepted only when the last 1,024 bytes before it are the ones last seen, else the file is read whole; a rewrite further back in a file that also grew goes unnoticed
 - Reads of one file run one after another and each checks the file itself; joining a running read could answer content older than the caller's own write
 - The release timers are unreferenced, so they never keep the service or a test alive
 
@@ -22,7 +22,7 @@ State:
 
 Facts:
 - Memory use can reach about 600 MB, since a parsed file takes 1.3 to 2.4 times its size
-- A file larger than the limit is parsed at every read
+- A file larger than the limit is not kept: a read parses it anew unless it waited for another read of the same file
 - A last line without a newline is returned when complete but parsed again next time, since Pi may still be writing it
 
 ## Directory

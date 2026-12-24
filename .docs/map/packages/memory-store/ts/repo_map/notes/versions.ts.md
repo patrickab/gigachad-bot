@@ -14,7 +14,7 @@ Provides:
 Invariants:
 - The first version of a log holds text, else the read fails with store_malformed
 - Whether a version has text is decided by its summary alone, because the entry line is also null in a version with text and no entry
-- A read creates nothing; an append touches only the log of its own file
+- A read creates nothing; an append first creates the store when it is missing, and of the note logs touches only that of its own file
 - Knows nothing of git
 
 State:

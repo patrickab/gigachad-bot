@@ -26,6 +26,8 @@ The install script copies and enables the production systemd units (service defi
 
 | Name                                                                               | Description |
 | ---------------------------------------------------------------------------------- | --- |
+| [`addresses.json`](deploy/addresses.json.md)                                       | ? |
+| [`gigachad-bot-dev.service`](deploy/gigachad-bot-dev.service.md)                   | The development stack of the main checkout. Only `install-systemd-service.sh --development` installs it: a production… |
 | [`gigachad-bot-genai-host.service`](deploy/gigachad-bot-genai-host.service.md)     | Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools. |
 | [`gigachad-bot-pi-engine.service`](deploy/gigachad-bot-pi-engine.service.md)       | Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run. |
 | [`gigachad-bot-preview-gate.service`](deploy/gigachad-bot-preview-gate.service.md) | Systemd user unit that keeps the identity gate running through which Tailnet users open factory previews. |
@@ -44,3 +46,11 @@ The install script copies and enables the production systemd units (service defi
 - [`deploy/gigachad-bot.service`](deploy/gigachad-bot.service.md) — Production backend service
 - [`deploy/install-systemd-service.sh`](deploy/install-systemd-service.sh.md) — Service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
 - [`deploy/tailscale-serve.sh`](deploy/tailscale-serve.sh.md) — Tailnet access setup, run by hand for production and by run-backend.sh --tailscale in development
+
+## Imported by
+
+- [`genai-host/src/`](genai-host/src.md)
+- [`genai-host/src/gateway/`](genai-host/src/gateway.md)
+- [`genai-host/src/tools/`](genai-host/src/tools.md)
+- [`pi-extensions/`](pi-extensions.md)
+- [`src/frontend/`](src/frontend.md)

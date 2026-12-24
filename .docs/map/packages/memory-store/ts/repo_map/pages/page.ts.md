@@ -2,11 +2,11 @@
 
 Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
 
-A page is what an agent or person reads to understand one directory. Writes pass through here so that every overview is validated and stored with the state of the directory it describes, which later tells whether it is stale.
+In this repository only tests read a whole page; agents and people see a directory through the map views. Writes pass through here so that every overview is validated and stored with the state of the directory it describes, which later tells whether it is stale.
 
 Consumes:
 - The module tree and file headers of a commit, HEAD by default
-- The stored overviews of the directory and its children, and the file notes at the same commit
+- The stored overviews of the directory and its children, and the latest file notes with their states at the same commit
 
 Provides:
 - A directory's page and the result of writing or confirming its overview
@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - Reads a commit, never the working tree: uncommitted files are not on the page and cannot be named in a where-to-change row
-- All checks run before the append, so a refusal stores nothing
+- Author, content, directory and row paths are checked before the append, the base inside it under the log's lock; a refusal stores no version
 - A write gives free prose or structured parts, never both; neither means confirm
 - A module tree is never changed after it is read: its grouping by directory is cached per tree object
 
@@ -23,9 +23,9 @@ State:
 - A weak cache of each tree's paths grouped by directory, in memory
 
 Facts:
-- Where-to-change rows are part of both the stored and the shown text
+- The header comment says where-to-change rows are shown nowhere, but the code renders them into both the stored and the shown text
 - The parents' staleness compares that stored text, so changing only a where-to-change row makes the parent's overview stale
-- The first line of the stored text is the summary and is what a parent's page shows for a child
+- The first line of the stored text, the summary of a structured overview, is what a parent's page shows for a child
 - A free-prose overview reads as structured parts without a summary; that missing summary is how it is recognised
 - Prose and descriptions are limited to 4,000 characters; a structured description may be empty
 - Where-to-change paths must be map paths strictly below the directory, without a trailing slash

@@ -196,7 +196,7 @@ Every page that talks to the backend first installs `clientSetup.ts`, which give
 | [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×5 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | type | ×5 | ×6 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:236` |
 | [`WorkGraph`](lib/domain/workGraph.ts.md#interface-WorkGraph) | type | ×5 | ×8 |  | `src/frontend/lib/domain/workGraph.ts:36` |
-| [`browserClientPlatform`](lib/clientSetup.ts.md#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:81-90` |
+| [`browserClientPlatform`](lib/clientSetup.ts.md#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:82-91` |
 | [`compactElapsed`](lib/utils.ts.md#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:45-51` |
 | [`configureClient`](lib/client/setup.ts.md#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
 | [`emptyCanvasDoc`](lib/domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:149-151` |
@@ -583,7 +583,7 @@ Every page that talks to the backend first installs `clientSetup.ts`, which give
 | [`InsightOutlier`](lib/factory-answers/answers.ts.md#interface-InsightOutlier) | type | ×1 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `src/frontend/lib/factory-answers/answers.ts:526` |
 | [`Insights`](lib/factory-answers/answers.ts.md#interface-Insights) | interface | ×1 | ×4 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:626-657` |
 | [`KanbanColumnId`](lib/domain/projects.ts.md#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:14` |
-| [`LOCAL_BACKEND_API_BASE`](lib/clientSetup.ts.md#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 |  | `src/frontend/lib/clientSetup.ts:16` |
+| [`LOCAL_BACKEND_API_BASE`](lib/clientSetup.ts.md#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 | SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests | `src/frontend/lib/clientSetup.ts:17` |
 | [`LOOPBACK_HOSTNAMES`](lib/clientSetup.ts.md#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/clientSetup.ts:15` |
 | [`LatexBuild`](lib/domain/latex.ts.md#interface-LatexBuild) | type | ×1 | ×1 | `pdf_path`: the newest PDF on disk, from an earlier build when this one failed, null when none exists. | `src/frontend/lib/domain/latex.ts:15` |
 | [`LatexPrimitive`](lib/domain/latex.ts.md#interface-LatexPrimitive) | type | ×1 | ×4 | One slide primitive of a template set: `id` is `&lt;group>/&lt;name>`, `group_label` the group's heading, `summary` a… | `src/frontend/lib/domain/latex.ts:42` |
@@ -1610,7 +1610,7 @@ A waiting message taken off the queue, to change and send again.
 export type WorkGraph
 ```
 
-**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:81-90` · constant · ×5 files · ×6 uses
+**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:82-91` · constant · ×5 files · ×6 uses
 
 ```ts
 export const browserClientPlatform: ClientPlatform
@@ -4338,11 +4338,13 @@ The `insights` answer: every final wave's kept figures (`all`), or one wave's (`
 export type KanbanColumnId
 ```
 
-**`LOCAL_BACKEND_API_BASE`** · `src/frontend/lib/clientSetup.ts:16` · constant · ×1 files · ×1 uses
+**`LOCAL_BACKEND_API_BASE`** · `src/frontend/lib/clientSetup.ts:17` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LOCAL_BACKEND_API_BASE
 ```
+
+SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests
 
 **`LOOPBACK_HOSTNAMES`** · `src/frontend/lib/clientSetup.ts:15` · constant · ×1 files · ×1 uses
 

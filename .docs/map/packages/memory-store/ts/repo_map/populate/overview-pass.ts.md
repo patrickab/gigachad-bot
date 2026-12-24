@@ -2,7 +2,7 @@
 
 Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up.
 
-This is the second half of filling the map, after the file notes. A directory's overview builds on those of its subdirectories, so each depth starts only when the one below is finished and its texts can be shown to the next writers.
+This is the second half of filling the map, after the file notes. A directory's overview builds on those of its subdirectories, so each depth starts only when every scout of the one below has ended or the engine gave up waiting for it, and the texts written there can be shown to the next writers.
 
 Consumes:
 - The candidates, view texts and grouping of directories
@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - Candidates and views are read anew for each depth, so a parent made stale by a child just written is included and shows the new child text
-- A scout may write only the directories of its group
+- Of the overviews a scout may write only those of its group's directories; its file notes are not limited
 - A directory counts as written when the map shows a structured, current overview; in a rewrite it must also have a new version
 
 Facts:

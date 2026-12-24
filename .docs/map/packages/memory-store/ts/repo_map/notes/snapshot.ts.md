@@ -15,14 +15,14 @@ Provides:
 - Overview stale reasons by the same rule a directory page applies
 
 Invariants:
-- The whole read reads and analyses every file once per call
+- The whole read reads every file once per call and analyses once each file of a language with a grammar
 - The directories read opens no note log and analyses no source
 - Creates nothing but the checkout record and, in the whole read, the parse cache
 
 Facts:
-- A malformed note log fails the whole read only; a malformed overview log fails both
+- A malformed note log fails the whole read only, one outside the tree only while a file of the tree has no own note; a malformed overview log of a directory of the tree, or the older shared one, fails both
 - The default is the working tree, while a directory page defaults to HEAD: with uncommitted changes the two can give different stale reasons
-- Only the overview logs of directories in the tree are opened, so overviews of removed directories do not appear
+- Of the logs per directory only those of directories in the tree are opened, beside the older shared log, so overviews of removed directories do not appear
 
 ## Directory
 

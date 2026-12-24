@@ -2,10 +2,10 @@
 
 The rules agents get for reporting problems in the code, the reader of their findings, and where these are stored.
 
-These texts decide what an exploration, a recorded search for problems in a repository, ends up containing. Agents that check map pages, follow workflows or examine folders all get the same rules for what counts as a finding and in which form to report it.
+These texts decide what an exploration, a recorded search for problems in a repository, ends up containing. Agents that follow workflows, examine folders or, in a run with an exploration, check map pages all get the same rules for what counts as a finding and in which form to report it.
 
 Consumes:
-- The exploration plugin's kinds, ranks and record check, so the texts and the validation cannot differ
+- The exploration plugin's kinds, ranks and record check, so the kinds and ranks the texts name are those the validation accepts; its other field rules are restated in the texts by hand
 - The repository's map store, below which explorations are kept
 
 Provides:

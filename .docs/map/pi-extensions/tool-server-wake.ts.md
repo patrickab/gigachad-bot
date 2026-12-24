@@ -29,16 +29,20 @@ Facts:
 
 - [`pi-extensions/`](../pi-extensions.md)
 
+## Imports
+
+- [`deploy/addresses.json`](../deploy/addresses.json.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SESSION_ENV`](#interface-SESSION_ENV) | constant | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:19` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:32-68` |
+| [`SESSION_ENV`](#interface-SESSION_ENV) | constant | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:22` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:35-71` |
 
 <a id="interface-SESSION_ENV"></a>
 
-**`SESSION_ENV`** · `pi-extensions/tool-server-wake.ts:19` · constant · ×0 files · ×0 uses
+**`SESSION_ENV`** · `pi-extensions/tool-server-wake.ts:22` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SESSION_ENV
@@ -46,7 +50,7 @@ export const SESSION_ENV
 
 <a id="interface-default"></a>
 
-**`default`** · `pi-extensions/tool-server-wake.ts:32-68` · function · ×0 files · ×0 uses
+**`default`** · `pi-extensions/tool-server-wake.ts:35-71` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

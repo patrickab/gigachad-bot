@@ -2,19 +2,19 @@
 
 Serves the Pi service's clients over a local socket and gives session code its shared basics.
 
-It accepts connections, dispatches method calls and event subscriptions, and makes sure only one service runs per state directory. It knows nothing of sessions: the session code registers its methods here and gets the event log, the writer lock and the stop hooks in return.
+It accepts connections, dispatches method calls and event subscriptions, and gives way when another service already listens for its state directory. It holds no session logic: the session code registers its methods here and gets the event log, the writer lock and the stop hooks in return.
 
 Consumes:
 - Service modules that register their methods before clients are answered
 - The event log and the writer locks, one of each per service
 
 Provides:
-- At most one service per state directory: a second one gives way to a socket that answers
+- One service per state directory: a second one gives way to a socket that answers, but two starting at the same moment over a crashed service's socket file can both take it over
 - The interface session code uses to add methods, append events, write session files, report being busy and clean up
 - Replacement by a newer client, only while no part of the service reports being busy
 
 Invariants:
-- Session files are written only inside the session writer lock offered here
+- Session code writes session files inside the session writer lock offered here, except a model change sent to a session's live Pi process; a run Pi starts by itself is already writing when it takes the lock
 - Frames that arrive early wait until every module is registered, so a client never sees a partial method set
 - A method name can be registered only once
 

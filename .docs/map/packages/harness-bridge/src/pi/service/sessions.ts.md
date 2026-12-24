@@ -2,7 +2,7 @@
 
 Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes.
 
-It is the shared core the session features of the service build on. A turn enters here, takes the session's writer lock, gets a Pi process and is announced when it ends. Features hook into these steps instead of managing processes themselves.
+It is the shared core the session features of the service build on. A turn enters here, takes the session's writer lock, gets a Pi process and is announced when it ends. Features hook into these steps instead of starting a session's process themselves; the lifecycle feature and moving a session do close an idle one.
 
 Consumes:
 - The session catalogue, which reads summaries from the session files alone
@@ -27,9 +27,9 @@ State:
 
 Facts:
 - A run Pi started by itself takes the writer lock only once its marker is read, when Pi is already writing
-- The live conversation is used only while a turn runs; an idle session is read from its file, so another writer's entries show at once
+- Transcripts and turn results come from the live conversation only while a turn runs; an idle session is read from its file, so another writer's entries show at once
 - A turn that cannot start for a reason other than an engine error rejects as unavailable
-- A turn cancelled before it reached its Pi process ends interrupted and leaves nothing in the file
+- A turn cancelled before it reached its Pi process ends interrupted, or failed when its start is refused meanwhile, and leaves nothing in the file
 - A process whose file got outside entries is closed before the next turn, and the new one loads the file
 - Locking by bare id skips the check for an outside Pi
 - A new session's file goes where Pi would put it, for a git worktree under its main checkout, so Pi's own list there shows it

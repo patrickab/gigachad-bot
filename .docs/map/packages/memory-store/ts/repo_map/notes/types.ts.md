@@ -6,14 +6,14 @@ Consumes:
 - The shared shapes of the map: authors, overviews and store options
 
 Provides:
-- The one set of note shapes that every module of the notes feature uses
+- The public note shapes shared by the modules that read, render and write notes; the stored form of a note and its baseline are defined with the note log
 
 Invariants:
 - Types only, no behaviour
 - Note versions and content hashes are opaque: compare them for equality and pass them back as read
 
 Facts:
-- A file's summary falls back from its note to the first line of its header comment, so a summary does not prove that a note exists
+- A file's summary falls back from its note to the first paragraph of its header comment as one line, so a summary does not prove that a note exists
 - The optional entry and carriedFrom keys are absent when they do not apply, not null
 - A summary is kept when its note is stale
 

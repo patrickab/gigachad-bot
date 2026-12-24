@@ -46,7 +46,6 @@ Facts:
 - [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/engine.py`](engine.py.md)
 - [`src/lib/factory_cli.py`](factory_cli.py.md)
-- [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/jupyter.py`](jupyter.py.md)
 - [`src/lib/jupyter_service.py`](jupyter_service.py.md)
@@ -72,7 +71,7 @@ Facts:
 | [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/upstream.py:70-75` |
 | [`validate_answer`](#interface-validate_answer) | function | ×3 | ×4 | The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad field… | `src/lib/upstream.py:83-90` |
 | [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/upstream.py:21` |
-| [`upstream_url`](#interface-upstream_url) | function | ×2 | ×2 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/upstream.py:47-49` |
+| [`upstream_url`](#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/upstream.py:47-49` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/upstream.py:18-20` |
 | [`close_clients`](#interface-close_clients) | function | ×0 | ×0 | Close the pooled connections of every `UpstreamClient` (the app's shutdown). | `src/lib/upstream.py:159-164` |
 
@@ -176,7 +175,7 @@ TIMEOUT_SECONDS
 
 <a id="interface-upstream_url"></a>
 
-**`upstream_url`** · `src/lib/upstream.py:47-49` · function · ×2 files · ×2 uses
+**`upstream_url`** · `src/lib/upstream.py:47-49` · function · ×1 files · ×1 uses
 
 ```python
 def upstream_url(env: str, default: str) -> str

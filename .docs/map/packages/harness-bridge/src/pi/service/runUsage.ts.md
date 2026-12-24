@@ -2,14 +2,14 @@
 
 Reports the tokens and cost of a running turn while it runs.
 
-It serves the client's usage hook, which keeps asking for the next change. No engine event carries this, so the numbers are not in the event log.
+It serves the client's usage hook, which keeps asking for the next change. No engine event carries the running sums: the event log gets only a completed turn's usage with its end event, and the context size in an event of its own.
 
 Consumes:
 - The usage Pi reports with streaming messages, ended assistant messages and tool results
 - The end of turns, which releases waiting callers
 
 Provides:
-- A long poll that answers at once when the usage changed since the caller's version, else at the next change, the turn's end or after 10 seconds
+- A long poll that answers at once when the usage changed since the caller's version or no turn runs, else at the next change, the turn's end, the service's stop or after 10 seconds
 - The context size the latest assistant message stands for, without the window
 
 Invariants:

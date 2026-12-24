@@ -37,13 +37,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findServedModel`](#interface-findServedModel) | function | ×1 | ×1 | Look up `&lt;provider>/&lt;model>` (or a bare model id, first match) among the listed providers. | `packages/completion-bridge/src/pi/models.ts:34-42` |
-| [`listedModels`](#interface-listedModels) | function | ×1 | ×1 | The models with a usable login, each with its Pi thinking ladder. | `packages/completion-bridge/src/pi/models.ts:53-73` |
-| [`resolveModel`](#interface-resolveModel) | function | ×1 | ×1 | The model a request names; `id` comes from an unvalidated body. | `packages/completion-bridge/src/pi/models.ts:45-50` |
+| [`findServedModel`](#interface-findServedModel) | function | ×1 | ×1 | Look up `&lt;provider>/&lt;model>` (or a bare model id, first match) among the listed providers. | `packages/completion-bridge/src/pi/models.ts:36-44` |
+| [`listedModels`](#interface-listedModels) | function | ×1 | ×1 | The models with a usable login, each with its Pi thinking ladder. | `packages/completion-bridge/src/pi/models.ts:55-75` |
+| [`resolveModel`](#interface-resolveModel) | function | ×1 | ×1 | The model a request names; `id` comes from an unvalidated body. | `packages/completion-bridge/src/pi/models.ts:47-52` |
 
 <a id="interface-findServedModel"></a>
 
-**`findServedModel`** · `packages/completion-bridge/src/pi/models.ts:34-42` · function · ×1 files · ×1 uses
+**`findServedModel`** · `packages/completion-bridge/src/pi/models.ts:36-44` · function · ×1 files · ×1 uses
 
 ```ts
 export async function findServedModel(models: Models, id: string): Promise<Model<Api> | undefined>
@@ -53,7 +53,7 @@ Look up `<provider>/<model>` (or a bare model id, first match) among the listed 
 
 <a id="interface-listedModels"></a>
 
-**`listedModels`** · `packages/completion-bridge/src/pi/models.ts:53-73` · function · ×1 files · ×1 uses
+**`listedModels`** · `packages/completion-bridge/src/pi/models.ts:55-75` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listedModels(models: Models): Promise<CompletionModel[]>
@@ -63,7 +63,7 @@ The models with a usable login, each with its Pi thinking ladder.
 
 <a id="interface-resolveModel"></a>
 
-**`resolveModel`** · `packages/completion-bridge/src/pi/models.ts:45-50` · function · ×1 files · ×1 uses
+**`resolveModel`** · `packages/completion-bridge/src/pi/models.ts:47-52` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resolveModel(models: Models, id: unknown): Promise<Model<Api>>

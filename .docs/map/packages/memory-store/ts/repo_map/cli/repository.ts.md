@@ -15,7 +15,7 @@ Invariants:
 - A known name wins over a directory of the same name; `./<dir>` selects the directory
 
 Facts:
-- Giving a directory records its repository in the store as a side effect; failing to record it is an error
+- Giving a directory records its repository in the store as a side effect; it is an error when the store has no record afterwards, while a failed update of an older record goes unnoticed
 - A known name selects the recorded checkout, not the worktree the caller stands in: pass a path to address a worktree
 - A known repository whose checkout is gone fails, naming its last path
 

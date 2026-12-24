@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - A graph whose JSON is identical for an identical map and identical file sizes; the page detects changes by comparing it
-- Graph, page and search answers equal to a fresh read, from a kept snapshot where possible
+- Graph, page and search answers equal to a fresh read unless the fingerprint missed a change, from a kept snapshot where possible
 - Separate errors for an unknown or unavailable repository and an unknown node, which the server answers as not found
 
 Invariants:
@@ -24,7 +24,7 @@ State:
 
 Facts:
 - No request forces a fresh read: a change the fingerprint misses stays hidden until the next one it sees
-- A kept snapshot is dropped only when its repository is unknown or unavailable at a request or its read fails, so every repository viewed stays in memory
+- A kept snapshot is dropped only when its repository is unknown or unavailable at a request, or when the listing of repositories or its own read fails, so every repository viewed stays in memory
 - A write during a read that keeps the size within the file system's timestamp granularity goes unnoticed
 - A directory's summary here is the first line of its overview text, unlike the map views, which prefer the structured summary
 - File sizes are read from the working tree beside the snapshot at every graph request; a file that cannot be read has none

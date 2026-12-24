@@ -94,6 +94,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       ├── 0037_thread_workspace_merge_call_off.sql  Unused column for a merge the user called off before the thread's agent was told of it.
 │       └── 0038_thread_workspace_worktree_request.sql  Database step that stores a read-only agent's pending request for a worktree of its own to make changes in.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts, addresses and access over the private network.
+│   ├── addresses.json                            ?
+│   ├── gigachad-bot-dev.service                  The development stack of the main checkout. Only `install-systemd-service.sh --development` installs it: a production…
 │   ├── gigachad-bot-genai-host.service           Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools.
 │   ├── gigachad-bot-pi-engine.service            Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run.
 │   ├── gigachad-bot-preview-gate.service         Systemd user unit that keeps the identity gate running through which Tailnet users open factory previews.
@@ -514,21 +516,22 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── runUsage.ts               Reports the tokens and cost of a running turn while it runs.
 │   │   │   │   │   ├── search.ts                 Finds the sessions whose conversation contains a text, newest first.
 │   │   │   │   │   ├── server.ts                 Serves the Pi service's clients over a local socket and gives session code its shared basics.
-│   │   │   │   │   ├── sessionDeletion.ts        Deletes a session with everything the service keeps for it.
+│   │   │   │   │   ├── sessionDeletion.ts        Deletes a session and what the service keeps for it, except its earlier events in the overall stream.
 │   │   │   │   │   ├── sessionFiles.ts           Caches parsed session files so that long conversations are not read from disk again each time.
 │   │   │   │   │   ├── sessionMethods.ts         Assembles the Pi service's session features and registers the methods clients can call.
 │   │   │   │   │   ├── sessions.ts               Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes.
-│   │   │   │   │   ├── setAgent.ts               Replaces a session's agent setup, such as its prompt and tools, from the next turn on.
+│   │   │   │   │   ├── setAgent.ts               Replaces a session's agent setup, such as its prompt and tools, for the Pi processes started from then on.
 │   │   │   │   │   ├── structuredOutput.ts       Declares that Pi sessions can answer a message in a requested output schema.
 │   │   │   │   │   ├── toolHooks.ts              Holds an agent's tool calls until a client allows or denies them.
 │   │   │   │   │   ├── turnControl.ts            Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
 │   │   │   │   │   ├── usageMeters.ts            Answers the question for subscription usage meters: plain Pi has none.
-│   │   │   │   │   └── writerLock.ts             Lets only one writer at a time change a session file and refuses sessions open in another Pi.
+│   │   │   │   │   └── writerLock.ts             Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
 │   │   │   │   ├── sessionFile.ts                Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
 │   │   │   │   ├── structuredOutput.ts           Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer.
 │   │   │   │   ├── toolHookExtension.ts          Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 │   │   │   │   └── transcriptItems.ts            Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming.
 │   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project and per-thread settings.
+│   │   │   │   ├── expandHome.ts                 The package's one expansion of a leading `~`, used for place and role files, extras identities, the Pi agent dir and…
 │   │   │   │   ├── layer.ts                      Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
 │   │   │   │   ├── layerFile.ts                  Reads and validates place files and role files, including the base roles a role file includes.
 │   │   │   │   ├── merge.ts                      Merges the layered agent settings into one agent definition and records which layer set each value.
@@ -551,6 +554,15 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   └── types.ts                      Types of the tool server kit: how a consumer defines tools, starts the server and grants threads access.
 │   │   │   └── values.ts                         Small shared helpers of harness-bridge: checking plain objects, lenient JSON parsing and paging through lists.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking harness-bridge's source and tests.
+│   ├── machine-settings/                         Package that answers what differs per machine, such as its name and core limits, from one optional settings file.
+│   │   ├── README.md                             ?
+│   │   ├── package.json                          ?
+│   │   ├── src/                                  Source of the machine settings reader: the declared entries, the file's check and the command that prints them.
+│   │   │   ├── command.ts                        The command behind `scripts/machine-settings.sh`: prints this machine's effective settings.
+│   │   │   ├── entries.ts                        The one declaration of the machine file's entries: what each accepts and what it is when the file leaves it out.
+│   │   │   ├── index.ts                          What TypeScript callers get of this machine's settings: the values, their sources and the error of a refused file.…
+│   │   │   └── reader.ts                         Reads the machine file and answers every entry's effective value and source.
+│   │   └── tsconfig.json                         ?
 │   └── memory-store/                             Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings.
 │       ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
 │       ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library and the plugins built on it.
@@ -596,7 +608,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   ├── README.md                     Reference manual of the repository map: storage, note and overview rules, library, commands, viewer and setup.
 │       │   │   ├── affected-tests.ts             Decides which test files a set of changed files can affect, or answers that all tests must run and why.
 │       │   │   ├── analysis/                     Source code analysis of repo-map: finds what each file defines, what it imports and which files those imports mean.
-│       │   │   │   ├── cache.ts                  On-disk cache of what parsing a source file yielded, so unchanged files are never parsed twice.
+│       │   │   │   ├── cache.ts                  On-disk cache of what parsing a source file yielded, so an unchanged file is not parsed again while its entry is kept.
 │       │   │   │   ├── extract.ts                Parses one source file and lifts out its definitions, imports and how often each imported name is used.
 │       │   │   │   ├── grammars.ts               Loads the tree-sitter parser and its language grammars, and hands out syntax trees and compiled queries.
 │       │   │   │   ├── index.ts                  Front door of source analysis: turns file contents into each file's imports, definitions and parse outcome.
@@ -626,7 +638,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   │   ├── test-support.ts           Test helpers that run the `repo-map` command, as a separate process or inside the test, and capture its output.
 │       │   │   │   └── visualize.ts              The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy.
 │       │   │   ├── deploy/                       Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
-│       │   │   │   └── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
+│       │   │   │   ├── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
+│       │   │   │   └── run-repo-map-explorer.sh  Runs the repo-map explorer for repo-map-explorer.service with the given options, plus the tailnet host it answers.
 │       │   │   ├── explore/                      Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts.
 │       │   │   │   ├── coupling.ts               Computes how a repository's folders depend on each other, from imports and from files that change together in git.
 │       │   │   │   ├── decoupling-pass.ts        Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find.
@@ -649,16 +662,16 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   │   ├── guidance.ts               The instruction texts that tell agents how to write and read file notes and directory overviews.
 │       │   │   │   ├── interfaces.ts             Works out which names each file offers to others, who imports each one and how often it is used.
 │       │   │   │   ├── read.ts                   Reads files of the map with their notes, freshness state and import links, from the working tree or a commit.
-│       │   │   │   ├── render.ts                 Turns a file note into compact markdown for agents and for people on the command line.
+│       │   │   │   ├── render.ts                 Turns a file note into compact markdown for agents and for the rendered map pages people read.
 │       │   │   │   ├── snapshot.ts               Reads the whole map of a repository in one call, or only its directories with their overviews.
-│       │   │   │   ├── status.ts                 The one rule that decides whether a file's note is current, stale, to be checked or missing.
+│       │   │   │   ├── status.ts                 Decides whether a file's own note is current, stale, to be checked or missing; a moved file's note skips this rule.
 │       │   │   │   ├── types.ts                  The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests.
 │       │   │   │   ├── versions.ts               Stores every version of each file's note in an append-only log per file, and reads them back.
 │       │   │   │   └── write.ts                  Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content.
 │       │   │   ├── pages/                        Reads, checks and stores the overview of each directory, and decides when an overview is out of date.
 │       │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and reads the latest.
 │       │   │   │   ├── page.ts                   Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
-│       │   │   │   ├── render.ts                 Turns a directory's overview into markdown, shown to a writer whose overview was based on an outdated version.
+│       │   │   │   ├── render.ts                 Turns a directory's page into compact markdown; agents see it when their overview write names an outdated base.
 │       │   │   │   └── staleness.ts              The one rule that decides whether a directory's overview is out of date, and why.
 │       │   │   ├── populate/                     The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code.
 │       │   │   │   ├── fan-out.ts                Has scouts (read-only agents) write the file notes of a populate run, one scout per group of files.
@@ -707,7 +720,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │       ├── export.ts                 Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server.
 │       │   │       ├── graph.ts                  Builds the map viewer's data: a repository's graph, the page of each file or directory, and the search index.
 │       │   │       ├── page.ts                   The map viewer's HTML page, in a served and a static variant, with its content security policy.
-│       │   │       ├── server.ts                 The map viewer's local web server: serves the page, its assets and the map data of every known repository.
+│       │   │       ├── server.ts                 The map viewer's local web server: serves the page, its assets and the map data of every known, available repository.
 │       │   │       ├── styles.css                The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages.
 │       │   │       └── types.ts                  Defines the data shapes the map viewer's server, static copy and browser code exchange.
 │       │   ├── store/                            Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely.
@@ -749,6 +762,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
 ├── scripts/                                      Commands run by hand or by other programs: development database, copied factory types, this machine's settings.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
+│   ├── machine-settings.sh                       Prints every setting of this machine, its effective value and where it comes from: one line `<entry> <value> <source>`…
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Copies the installed agent factory's answer types and action schemas into the frontend.
 ├── skills/                                       Skills shipped with the app: instructions its coding agents load when a task calls for them.
@@ -1637,6 +1651,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, shared setup file, time limit and import aliases.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
+│       ├── addresses.py                          The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.
 │       ├── agent_sandbox_adapter.py              Lets async backend code run commands and scripts in the blocking native sandbox.
 │       ├── app_slots.py                          Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it.
 │       ├── architecture_service.py               Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first.
@@ -1688,6 +1703,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       ├── latex_references.py                   Updates the references in a LaTeX project's sources after one of its files was renamed.
 │       ├── latex_templates.py                    Loads the LaTeX template sets that new documents and presentation slides are made from.
 │       ├── llm_json.py                           Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
+│       ├── machine_settings.py                   This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
 │       ├── mime.py                               Guesses the content type of a file from its name and lists which file endings count as images.
 │       ├── mineru.py                             Converts a PDF into Markdown with its images by running the MinerU extraction tool.
 │       ├── model_provider_store.py               Stores the user's editable list of model providers, the default models and the order of the model selector's tabs.

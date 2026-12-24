@@ -25,12 +25,16 @@ Facts:
 
 - [`src/frontend/`](../frontend.md)
 
+## Imports
+
+- [`deploy/addresses.json`](../../deploy/addresses.json.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/vitest.config.ts:8-31` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/vitest.config.ts:12-36` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/vitest.config.ts:8-31` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/vitest.config.ts:12-36` · unknown · ×0 files · ×0 uses

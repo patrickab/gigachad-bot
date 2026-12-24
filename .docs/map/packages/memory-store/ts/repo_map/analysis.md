@@ -28,7 +28,7 @@ A caller hands `index.ts` a batch of file contents. The pool looks each file up 
 | Name                                     | Description |
 | ---------------------------------------- | --- |
 | [`languages/`](analysis/languages.md)    | Per-language rules by which repo-map finds definitions, imports and doc comments in Python, Rust and TypeScript. |
-| [`cache.ts`](analysis/cache.ts.md)       | On-disk cache of what parsing a source file yielded, so unchanged files are never parsed twice. |
+| [`cache.ts`](analysis/cache.ts.md)       | On-disk cache of what parsing a source file yielded, so an unchanged file is not parsed again while its entry is kept. |
 | [`extract.ts`](analysis/extract.ts.md)   | Parses one source file and lifts out its definitions, imports and how often each imported name is used. |
 | [`grammars.ts`](analysis/grammars.ts.md) | Loads the tree-sitter parser and its language grammars, and hands out syntax trees and compiled queries. |
 | [`index.ts`](analysis/index.ts.md)       | Front door of source analysis: turns file contents into each file's imports, definitions and parse outcome. |

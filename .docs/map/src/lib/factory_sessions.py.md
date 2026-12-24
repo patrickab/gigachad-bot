@@ -51,10 +51,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ADOPTION_GRACE_SECONDS`](#interface-ADOPTION_GRACE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:48` |
+| [`ADOPTION_GRACE_SECONDS`](#interface-ADOPTION_GRACE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:49` |
 | [`Announce`](#interface-Announce) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:52` |
-| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:46` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:44` |
+| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:47` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_sessions.py:45` |
 | [`start`](#interface-start) | function | ×0 | ×0 | Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime; *announce* tells owners. | `src/lib/factory_sessions.py:153-156` |
 | [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/factory_sessions.py:159-165` |
 | [`sweep`](#interface-sweep) | function | ×0 | ×0 | Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted. | `src/lib/factory_sessions.py:98-121` |
@@ -62,7 +62,7 @@ Facts:
 
 <a id="interface-ADOPTION_GRACE_SECONDS"></a>
 
-**`ADOPTION_GRACE_SECONDS`** · `src/lib/factory_sessions.py:48` · constant · ×0 files · ×0 uses
+**`ADOPTION_GRACE_SECONDS`** · `src/lib/factory_sessions.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 ADOPTION_GRACE_SECONDS
@@ -78,7 +78,7 @@ Announce
 
 <a id="interface-SWEEP_SECONDS"></a>
 
-**`SWEEP_SECONDS`** · `src/lib/factory_sessions.py:46` · constant · ×0 files · ×0 uses
+**`SWEEP_SECONDS`** · `src/lib/factory_sessions.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 SWEEP_SECONDS
@@ -86,7 +86,7 @@ SWEEP_SECONDS
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/factory_sessions.py:44` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/factory_sessions.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -115,7 +115,7 @@ async def stop() -> None
 **`sweep`** · `src/lib/factory_sessions.py:98-121` · function · ×0 files · ×0 uses
 
 ```python
-async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int
+async def sweep(pool: ConnectionPool, announce: Announce | None = None) -> int
 ```
 
 Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted.
@@ -125,7 +125,7 @@ Makes every settled terminal session the engine knows and no user owns the owner
 **`terminal_session_roots`** · `src/lib/factory_sessions.py:59-61` · function · ×0 files · ×0 uses
 
 ```python
-def terminal_session_roots(agent_dir: Path = _AGENT_DIR) -> tuple[Path, ...]
+def terminal_session_roots() -> tuple[Path, ...]
 ```
 
 The live terminal Pi sessions the sweep adopts.

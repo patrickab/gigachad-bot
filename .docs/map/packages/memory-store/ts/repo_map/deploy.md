@@ -18,6 +18,7 @@ This systemd user service runs the map viewer from the main checkout and restart
 | Name                                                               | Description |
 | ------------------------------------------------------------------ | --- |
 | [`repo-map-explorer.service`](deploy/repo-map-explorer.service.md) | systemd user service that keeps the map viewer running for access over the Tailscale network. |
+| [`run-repo-map-explorer.sh`](deploy/run-repo-map-explorer.sh.md)   | Runs the repo-map explorer for repo-map-explorer.service with the given options, plus the tailnet host it answers. |
 
 ## Entry points
 

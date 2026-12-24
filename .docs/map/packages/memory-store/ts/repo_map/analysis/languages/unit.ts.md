@@ -9,7 +9,7 @@ Provides:
 - The list of directories above a path, a helper other parts of repo-map share
 
 Invariants:
-- A unit parses nothing, reads no file and does not touch the parser library
+- A unit parses no source code (the TypeScript unit does parse the config text it is given), reads no file and does not touch the parser library
 - A unit's version is bumped whenever its queries or functions change what an extraction holds, since it is part of the cache key
 - New needs of a language extend the shape by an additive optional field
 

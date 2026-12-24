@@ -35,7 +35,7 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 | [`export.ts`](visualize/export.ts.md)         | Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server. |
 | [`graph.ts`](visualize/graph.ts.md)           | Builds the map viewer's data: a repository's graph, the page of each file or directory, and the search index. |
 | [`page.ts`](visualize/page.ts.md)             | The map viewer's HTML page, in a served and a static variant, with its content security policy. |
-| [`server.ts`](visualize/server.ts.md)         | The map viewer's local web server: serves the page, its assets and the map data of every known repository. |
+| [`server.ts`](visualize/server.ts.md)         | The map viewer's local web server: serves the page, its assets and the map data of every known, available repository. |
 | [`styles.css`](visualize/styles.css.md)       | The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages. |
 | [`types.ts`](visualize/types.ts.md)           | Defines the data shapes the map viewer's server, static copy and browser code exchange. |
 

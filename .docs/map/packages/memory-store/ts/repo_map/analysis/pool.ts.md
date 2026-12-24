@@ -2,7 +2,7 @@
 
 Spreads the parsing of many files over worker threads, falling back to the calling thread.
 
-A first read of a large repository parses thousands of files, which is slow on one thread. This file looks each file up in the parse cache, decides how many workers the rest justifies, feeds them and writes every result to the cache as it returns. Both ends of the worker message protocol live here.
+A first read of a large repository parses thousands of files, which is slow on one thread. This file looks each file up in the parse cache, decides how many workers the rest justifies, feeds them and writes every result, except one standing in for a failure, to the cache as it returns. Both ends of the worker message protocol live here.
 
 Consumes:
 - Environment variable `REPO_MAP_PARSE_WORKERS`, read at every call: unset or empty = cores - 1, 0 = no workers, anything but a non-negative integer raises `invalid_setting`

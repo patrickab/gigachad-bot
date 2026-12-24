@@ -24,6 +24,7 @@ Facts:
 
 ## Imports
 
+- [`src/lib/addresses.py`](addresses.py.md)
 - [`src/lib/architecture_workspace.py`](architecture_workspace.py.md)
 - [`src/lib/upstream.py`](upstream.py.md)
 
@@ -37,17 +38,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ApplyResult`](#interface-ApplyResult) | class | ×2 | ×2 |  | `src/lib/c4_service.py:44-47` |
-| [`C4Error`](#interface-C4Error) | class | ×1 | ×1 | A LikeC4 parse error, *line* zero-based. | `src/lib/c4_service.py:23-28` |
-| [`C4Model`](#interface-C4Model) | class | ×1 | ×1 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:31-36` |
-| [`C4ServiceUnavailable`](#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/c4_service.py:19-20` |
-| [`RenderResult`](#interface-RenderResult) | class | ×0 | ×0 |  | `src/lib/c4_service.py:39-41` |
-| [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Apply *ops* in order, new top-level elements into *home*. | `src/lib/c4_service.py:66-73` |
-| [`render`](#interface-render) | function | ×0 | ×0 | The parsed, laid-out model with saved positions applied, plus the snapshots its pinned views now have. | `src/lib/c4_service.py:61-63` |
+| [`ApplyResult`](#interface-ApplyResult) | class | ×2 | ×2 |  | `src/lib/c4_service.py:48-51` |
+| [`C4Error`](#interface-C4Error) | class | ×1 | ×1 | A LikeC4 parse error, *line* zero-based. | `src/lib/c4_service.py:27-32` |
+| [`C4Model`](#interface-C4Model) | class | ×1 | ×1 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:35-40` |
+| [`C4ServiceUnavailable`](#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/c4_service.py:23-24` |
+| [`RenderResult`](#interface-RenderResult) | class | ×0 | ×0 |  | `src/lib/c4_service.py:43-45` |
+| [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Apply *ops* in order, new top-level elements into *home*. | `src/lib/c4_service.py:70-77` |
+| [`render`](#interface-render) | function | ×0 | ×0 | The parsed, laid-out model with saved positions applied, plus the snapshots its pinned views now have. | `src/lib/c4_service.py:65-67` |
 
 <a id="interface-ApplyResult"></a>
 
-**`ApplyResult`** · `src/lib/c4_service.py:44-47` · class · ×2 files · ×2 uses
+**`ApplyResult`** · `src/lib/c4_service.py:48-51` · class · ×2 files · ×2 uses
 
 ```python
 class ApplyResult(RenderResult)
@@ -55,7 +56,7 @@ class ApplyResult(RenderResult)
 
 <a id="interface-C4Error"></a>
 
-**`C4Error`** · `src/lib/c4_service.py:23-28` · class · ×1 files · ×1 uses
+**`C4Error`** · `src/lib/c4_service.py:27-32` · class · ×1 files · ×1 uses
 
 ```python
 class C4Error(BaseModel)
@@ -65,7 +66,7 @@ A LikeC4 parse error, *line* zero-based.
 
 <a id="interface-C4Model"></a>
 
-**`C4Model`** · `src/lib/c4_service.py:31-36` · class · ×1 files · ×1 uses
+**`C4Model`** · `src/lib/c4_service.py:35-40` · class · ×1 files · ×1 uses
 
 ```python
 class C4Model(BaseModel)
@@ -75,7 +76,7 @@ The model as the UI draws it; only its parse errors are read here, the rest pass
 
 <a id="interface-C4ServiceUnavailable"></a>
 
-**`C4ServiceUnavailable`** · `src/lib/c4_service.py:19-20` · class · ×1 files · ×1 uses
+**`C4ServiceUnavailable`** · `src/lib/c4_service.py:23-24` · class · ×1 files · ×1 uses
 
 ```python
 class C4ServiceUnavailable(RuntimeError)
@@ -85,7 +86,7 @@ The C4 service is not running or failed internally.
 
 <a id="interface-RenderResult"></a>
 
-**`RenderResult`** · `src/lib/c4_service.py:39-41` · class · ×0 files · ×0 uses
+**`RenderResult`** · `src/lib/c4_service.py:43-45` · class · ×0 files · ×0 uses
 
 ```python
 class RenderResult(BaseModel)
@@ -93,7 +94,7 @@ class RenderResult(BaseModel)
 
 <a id="interface-apply_operations"></a>
 
-**`apply_operations`** · `src/lib/c4_service.py:66-73` · function · ×0 files · ×0 uses
+**`apply_operations`** · `src/lib/c4_service.py:70-77` · function · ×0 files · ×0 uses
 
 ```python
 async def apply_operations(
@@ -107,7 +108,7 @@ Returns the edited sources, every snapshot file the workspace should hold, the m
 
 <a id="interface-render"></a>
 
-**`render`** · `src/lib/c4_service.py:61-63` · function · ×0 files · ×0 uses
+**`render`** · `src/lib/c4_service.py:65-67` · function · ×0 files · ×0 uses
 
 ```python
 async def render(sources: dict[str, str], snapshots: dict[str, str]) -> RenderResult

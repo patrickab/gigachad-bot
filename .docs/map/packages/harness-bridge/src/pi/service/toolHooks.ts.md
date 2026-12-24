@@ -44,6 +44,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/toolHookExtension.ts`](../toolHookExtension.ts.md)
+- [`packages/harness-bridge/src/places/expandHome.ts`](../../places/expandHome.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
 
 ## Imported by

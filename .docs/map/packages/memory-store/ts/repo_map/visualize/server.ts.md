@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/visualize/server.ts`
 
-The map viewer's local web server: serves the page, its assets and the map data of every known repository.
+The map viewer's local web server: serves the page, its assets and the map data of every known, available repository.
 
 Lets a person browse repository maps in a browser. Map data is read, or the kept read checked for changes, when a request asks for it, so an idle server does no work and new or changed repositories appear without a restart.
 
@@ -15,8 +15,8 @@ Provides:
 
 Invariants:
 - Every request passes the Host header check before anything is read; a refused one gets 403. This guards against DNS rebinding
-- Paths match a fixed table exactly; no file path is ever derived from a URL
-- Missing parameters and unknown repositories or nodes are 404, any other read failure 500
+- Paths match a fixed table exactly; a page request's node id becomes a file path only after it matched a file of the map
+- Missing parameters, unknown or unavailable repositories and unknown nodes are 404, any other read failure 500
 
 State:
 - One repository reader per server, which keeps snapshots in memory

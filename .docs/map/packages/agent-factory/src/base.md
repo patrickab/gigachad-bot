@@ -84,12 +84,12 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×85 | ×301 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](base/util.ts.md#interface-errorText) | function | ×62 | ×140 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](base/util.ts.md#interface-errorText) | function | ×61 | ×139 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×50 | ×234 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
 | [`git`](base/git.ts.md#interface-git) | function | ×40 | ×190 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
 | [`short`](base/util.ts.md#interface-short) | function | ×39 | ×180 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:116-118` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×32 | ×75 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:20` |
-| [`factoryHome`](base/settings.ts.md#interface-factoryHome) | function | ×31 | ×38 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
+| [`factoryHome`](base/settings.ts.md#interface-factoryHome) | function | ×31 | ×37 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
 | [`writeAtomic`](base/util.ts.md#interface-writeAtomic) | re-export | ×23 | ×28 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×22 | ×44 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×20 | ×48 |  | `packages/agent-factory/src/base/util.ts:57-59` |
@@ -183,7 +183,6 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`TimeWindow`](base/run-facts.ts.md#interface-TimeWindow) | type | ×2 | ×11 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:96` |
 | [`agentConfig`](base/settings.ts.md#interface-agentConfig) | function | ×2 | ×2 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:150-156` |
 | [`assertCheckoutReady`](base/git.ts.md#interface-assertCheckoutReady) | function | ×2 | ×4 | Throws unless `root` is on `branch` with no merge, cherry-pick, revert or rebase in progress. | `packages/agent-factory/src/base/git.ts:201-207` |
-| [`checked`](base/util.ts.md#interface-checked) | function | ×2 | ×2 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`coresUsed`](base/machine-usage.ts.md#interface-coresUsed) | function | ×2 | ×2 | The cores a recorded command used on average, its CPU time over its run time; null when it was not measured. | `packages/agent-factory/src/base/machine-usage.ts:113-117` |
 | [`decisionAsk`](base/decision-ask.ts.md#interface-decisionAsk) | function | ×2 | ×2 | The structured ask in `params`, or null for a free-text ask; throws naming the first broken rule. | `packages/agent-factory/src/base/decision-ask.ts:32-49` |
 | [`factoryExtensions`](base/settings.ts.md#interface-factoryExtensions) | function | ×2 | ×2 | Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one… | `packages/agent-factory/src/base/settings.ts:237-239` |
@@ -246,6 +245,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`browserScope`](base/spawn.ts.md#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:112-123` |
 | [`callCli`](base/release-call.ts.md#interface-callCli) | function | ×1 | ×1 | Runs one core action in the CLI at `root` (`--call`: no role check, no view); throws the core's `FactoryError`. | `packages/agent-factory/src/base/release-call.ts:57-61` |
 | [`changeId`](base/git.ts.md#interface-changeId) | function | ×1 | ×1 | The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is, so a… | `packages/agent-factory/src/base/git.ts:293-298` |
+| [`checked`](base/util.ts.md#interface-checked) | function | ×1 | ×1 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`coderModels`](base/settings.ts.md#interface-coderModels) | function | ×1 | ×2 | The coder models of a wave's `specs`, by task; a task's tier the coder has not is refused. | `packages/agent-factory/src/base/settings.ts:405-407` |
 | [`commandName`](base/machine-usage.ts.md#interface-commandName) | function | ×1 | ×1 | The name a command without a `command` of its own is recorded under: its first words. Those after every leading `env… | `packages/agent-factory/src/base/machine-usage.ts:106-110` |
 | [`commitTitlesIfPresent`](base/git.ts.md#interface-commitTitlesIfPresent) | function | ×1 | ×1 | The short hash and subject line of each of `commits` (full hashes) still in the repository, by full hash: at most one… | `packages/agent-factory/src/base/git.ts:338-346` |
@@ -298,7 +298,7 @@ export class FactoryError extends Error
 
 One sentence with a code (`core.ts` names them).
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×62 files · ×140 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×61 files · ×139 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -336,7 +336,7 @@ export type RunnerEnv
 
 The environment of the runners a caller starts (`process.env` when it gives none).
 
-**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×31 files · ×38 uses
+**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×31 files · ×37 uses
 
 ```ts
 export function factoryHome(): string
@@ -1029,15 +1029,6 @@ export async function assertCheckoutReady(exec: Exec, root: string, branch: stri
 
 Throws unless `root` is on `branch` with no merge, cherry-pick, revert or rebase in progress.
 
-**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×2 files · ×2 uses
-
-```ts
-export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
-```
-
-`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
-(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
-
 **`coresUsed`** · `packages/agent-factory/src/base/machine-usage.ts:113-117` · function · ×2 files · ×2 uses
 
 ```ts
@@ -1509,6 +1500,15 @@ export async function changeId(exec: Exec, root: string, base: string, tree: str
 
 The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is,
 so a rebase without conflict keeps it.
+
+**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×1 files · ×1 uses
+
+```ts
+export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
+```
+
+`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
+(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
 
 **`coderModels`** · `packages/agent-factory/src/base/settings.ts:405-407` · function · ×1 files · ×2 uses
 

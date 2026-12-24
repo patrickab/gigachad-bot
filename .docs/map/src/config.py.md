@@ -35,42 +35,59 @@ Facts:
 - [`src/lib/attachment_materialize.py`](lib/attachment_materialize.py.md)
 - [`src/lib/database_copy.py`](lib/database_copy.py.md)
 - [`src/lib/document_library.py`](lib/document_library.py.md)
+- [`src/lib/factory_changes.py`](lib/factory_changes.py.md)
 - [`src/lib/factory_preview.py`](lib/factory_preview.py.md)
 - [`src/lib/factory_sessions.py`](lib/factory_sessions.py.md)
 - [`src/lib/genai_host.py`](lib/genai_host.py.md)
+- [`src/lib/host_access.py`](lib/host_access.py.md)
 - [`src/lib/latex_templates.py`](lib/latex_templates.py.md)
 - [`src/lib/mineru.py`](lib/mineru.py.md)
 - [`src/lib/model_provider_store.py`](lib/model_provider_store.py.md)
 - [`src/lib/ollama_models.py`](lib/ollama_models.py.md)
+- [`src/lib/pi_models_json.py`](lib/pi_models_json.py.md)
+- [`src/lib/pi_session_files.py`](lib/pi_session_files.py.md)
 - [`src/lib/project_rename.py`](lib/project_rename.py.md)
 - [`src/lib/prompt_store.py`](lib/prompt_store.py.md)
 - [`src/lib/references.py`](lib/references.py.md)
 - [`src/lib/research.py`](lib/research.py.md)
 - [`src/lib/thread_owners.py`](lib/thread_owners.py.md)
 - [`src/lib/thread_workspaces.py`](lib/thread_workspaces.py.md)
+- [`src/lib/usage_report.py`](lib/usage_report.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×6 | ×8 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:27-29` |
 | [`state_dir`](#interface-state_dir) | function | ×5 | ×6 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:22-24` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×5 |  | `src/config.py:19` |
-| [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:60` |
+| [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:70` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:12` |
-| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:77` |
-| [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:44` |
-| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:81` |
-| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:73` |
-| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:75` |
-| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:63-65` |
-| [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:32-34` |
-| [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:47-49` |
-| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:52-55` |
-| [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:37-39` |
+| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:87` |
+| [`memory_store_root`](#interface-memory_store_root) | function | ×2 | ×2 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:32-34` |
+| [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:54` |
+| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:91` |
+| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:83` |
+| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:85` |
+| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:73-75` |
+| [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:42-44` |
+| [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:57-59` |
+| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:62-65` |
+| [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:47-49` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:11` |
 | [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:16` |
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×0 | ×0 |  | `src/config.py:14` |
-| [`is_production`](#interface-is_production) | function | ×0 | ×0 | Whether this process runs as the production deployment. | `src/config.py:27-29` |
+| [`is_production`](#interface-is_production) | function | ×0 | ×0 | Whether this process runs as the production deployment. | `src/config.py:37-39` |
+
+<a id="interface-pi_agent_dir"></a>
+
+**`pi_agent_dir`** · `src/config.py:27-29` · function · ×6 files · ×8 uses
+
+```python
+def pi_agent_dir() -> Path
+```
+
+Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call.
 
 <a id="interface-state_dir"></a>
 
@@ -92,7 +109,7 @@ CORS_ORIGINS
 
 <a id="interface-DESKTOP_APP_ORIGIN"></a>
 
-**`DESKTOP_APP_ORIGIN`** · `src/config.py:60` · constant · ×2 files · ×2 uses
+**`DESKTOP_APP_ORIGIN`** · `src/config.py:70` · constant · ×2 files · ×2 uses
 
 ```python
 DESKTOP_APP_ORIGIN
@@ -108,15 +125,25 @@ DOCUMENTS
 
 <a id="interface-OLLAMA_BASE_URL"></a>
 
-**`OLLAMA_BASE_URL`** · `src/config.py:77` · constant · ×2 files · ×4 uses
+**`OLLAMA_BASE_URL`** · `src/config.py:87` · constant · ×2 files · ×4 uses
 
 ```python
 OLLAMA_BASE_URL
 ```
 
+<a id="interface-memory_store_root"></a>
+
+**`memory_store_root`** · `src/config.py:32-34` · function · ×2 files · ×2 uses
+
+```python
+def memory_store_root() -> Path
+```
+
+The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call.
+
 <a id="interface-FACTORY_SANDBOX_VARIABLE"></a>
 
-**`FACTORY_SANDBOX_VARIABLE`** · `src/config.py:44` · constant · ×1 files · ×1 uses
+**`FACTORY_SANDBOX_VARIABLE`** · `src/config.py:54` · constant · ×1 files · ×1 uses
 
 ```python
 FACTORY_SANDBOX_VARIABLE
@@ -124,7 +151,7 @@ FACTORY_SANDBOX_VARIABLE
 
 <a id="interface-MINERU_SERVER_URL"></a>
 
-**`MINERU_SERVER_URL`** · `src/config.py:81` · constant · ×1 files · ×2 uses
+**`MINERU_SERVER_URL`** · `src/config.py:91` · constant · ×1 files · ×2 uses
 
 ```python
 MINERU_SERVER_URL
@@ -132,7 +159,7 @@ MINERU_SERVER_URL
 
 <a id="interface-MODEL_DEFAULT_KEYS"></a>
 
-**`MODEL_DEFAULT_KEYS`** · `src/config.py:73` · constant · ×1 files · ×1 uses
+**`MODEL_DEFAULT_KEYS`** · `src/config.py:83` · constant · ×1 files · ×1 uses
 
 ```python
 MODEL_DEFAULT_KEYS
@@ -140,7 +167,7 @@ MODEL_DEFAULT_KEYS
 
 <a id="interface-TEST_MODEL"></a>
 
-**`TEST_MODEL`** · `src/config.py:75` · constant · ×1 files · ×1 uses
+**`TEST_MODEL`** · `src/config.py:85` · constant · ×1 files · ×1 uses
 
 ```python
 TEST_MODEL
@@ -148,7 +175,7 @@ TEST_MODEL
 
 <a id="interface-is_cors_unsafe_for_production"></a>
 
-**`is_cors_unsafe_for_production`** · `src/config.py:63-65` · function · ×1 files · ×1 uses
+**`is_cors_unsafe_for_production`** · `src/config.py:73-75` · function · ×1 files · ×1 uses
 
 ```python
 def is_cors_unsafe_for_production() -> bool
@@ -158,7 +185,7 @@ Whether production would let any web page call the API: identity comes from the 
 
 <a id="interface-is_development"></a>
 
-**`is_development`** · `src/config.py:32-34` · function · ×1 files · ×1 uses
+**`is_development`** · `src/config.py:42-44` · function · ×1 files · ×1 uses
 
 ```python
 def is_development() -> bool
@@ -168,7 +195,7 @@ Whether this process runs as a local development checkout.
 
 <a id="interface-is_preview"></a>
 
-**`is_preview`** · `src/config.py:47-49` · function · ×1 files · ×1 uses
+**`is_preview`** · `src/config.py:57-59` · function · ×1 files · ×1 uses
 
 ```python
 def is_preview() -> bool
@@ -178,7 +205,7 @@ Whether this backend runs in a preview, beside the instance that owns the real s
 
 <a id="interface-own_threads_file"></a>
 
-**`own_threads_file`** · `src/config.py:52-55` · function · ×1 files · ×1 uses
+**`own_threads_file`** · `src/config.py:62-65` · function · ×1 files · ×1 uses
 
 ```python
 def own_threads_file() -> Path | None
@@ -188,7 +215,7 @@ The JSON list of the threads a preview may change, written by genai-host; None w
 
 <a id="interface-session_owner_login"></a>
 
-**`session_owner_login`** · `src/config.py:37-39` · function · ×1 files · ×1 uses
+**`session_owner_login`** · `src/config.py:47-49` · function · ×1 files · ×1 uses
 
 ```python
 def session_owner_login() -> str | None
@@ -222,7 +249,7 @@ WORKBENCH
 
 <a id="interface-is_production"></a>
 
-**`is_production`** · `src/config.py:27-29` · function · ×0 files · ×0 uses
+**`is_production`** · `src/config.py:37-39` · function · ×0 files · ×0 uses
 
 ```python
 def is_production() -> bool

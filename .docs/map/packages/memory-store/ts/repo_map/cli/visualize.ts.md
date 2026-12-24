@@ -12,10 +12,10 @@ Provides:
 - With `--export`: a static copy without a server, printing the path of its index page
 
 Invariants:
-- The viewer has to stay behind this file's dynamic load, so other commands never load it
+- The viewer's server, assets and export have to stay behind this file's dynamic load, so other commands do not load them; render and affected-tests load the viewer's `visualize/graph.ts` through `cli/repository.ts`
 
 Facts:
-- The default bind is loopback; any other address first prints that every machine reaching it can read the map
+- The default bind is loopback; a bind to a non-loopback address first prints that every machine reaching it can read the map
 - The browser opens only for a loopback bind, outside an SSH session and without `--no-open`
 - A reverse proxy's host name must be allowed with `--allow-host`; the printed URL stays the bound address
 - Ports below 1024 are refused as usage errors; the default is 4321

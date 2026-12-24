@@ -43,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:589-618` |
+| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:588-617` |
 
 <a id="interface-webTools"></a>
 
-**`webTools`** · `genai-host/src/tools/web.ts:589-618` · constant · ×1 files · ×1 uses
+**`webTools`** · `genai-host/src/tools/web.ts:588-617` · constant · ×1 files · ×1 uses
 
 ```ts
 export const webTools: ToolFactory

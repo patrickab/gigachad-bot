@@ -38,14 +38,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OmpEnvironment`](#interface-OmpEnvironment) | type | ×1 | ×1 | The variables OMP is found and configured by; the services inherit them all. | `packages/completion-bridge/src/omp/services.ts:12` |
-| [`OmpServices`](#interface-OmpServices) | class | ×1 | ×1 |  | `packages/completion-bridge/src/omp/services.ts:50-114` |
-| [`findOmp`](#interface-findOmp) | function | ×1 | ×1 | The installed OMP, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`. | `packages/completion-bridge/src/omp/services.ts:25-37` |
-| [`OmpInstallation`](#interface-OmpInstallation) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/services.ts:14-22` |
+| [`OmpAddresses`](#interface-OmpAddresses) | type | ×1 | ×1 | Where the two services listen, each as `&lt;host>:&lt;port>`. | `packages/completion-bridge/src/omp/services.ts:16` |
+| [`OmpEnvironment`](#interface-OmpEnvironment) | type | ×1 | ×1 | The variables OMP is found and configured by; the services inherit them all. | `packages/completion-bridge/src/omp/services.ts:13` |
+| [`OmpServices`](#interface-OmpServices) | class | ×1 | ×1 |  | `packages/completion-bridge/src/omp/services.ts:54-118` |
+| [`findOmp`](#interface-findOmp) | function | ×1 | ×1 | The installed OMP, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`. | `packages/completion-bridge/src/omp/services.ts:29-41` |
+| [`OmpInstallation`](#interface-OmpInstallation) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/services.ts:18-26` |
+
+<a id="interface-OmpAddresses"></a>
+
+**`OmpAddresses`** · `packages/completion-bridge/src/omp/services.ts:16` · type · ×1 files · ×1 uses
+
+```ts
+export type OmpAddresses
+```
+
+Where the two services listen, each as `<host>:<port>`.
 
 <a id="interface-OmpEnvironment"></a>
 
-**`OmpEnvironment`** · `packages/completion-bridge/src/omp/services.ts:12` · type · ×1 files · ×1 uses
+**`OmpEnvironment`** · `packages/completion-bridge/src/omp/services.ts:13` · type · ×1 files · ×1 uses
 
 ```ts
 export type OmpEnvironment
@@ -55,7 +66,7 @@ The variables OMP is found and configured by; the services inherit them all.
 
 <a id="interface-OmpServices"></a>
 
-**`OmpServices`** · `packages/completion-bridge/src/omp/services.ts:50-114` · class · ×1 files · ×1 uses
+**`OmpServices`** · `packages/completion-bridge/src/omp/services.ts:54-118` · class · ×1 files · ×1 uses
 
 ```ts
 export class OmpServices
@@ -63,17 +74,17 @@ export class OmpServices
 
 <a id="interface-findOmp"></a>
 
-**`findOmp`** · `packages/completion-bridge/src/omp/services.ts:25-37` · function · ×1 files · ×1 uses
+**`findOmp`** · `packages/completion-bridge/src/omp/services.ts:29-41` · function · ×1 files · ×1 uses
 
 ```ts
-export function findOmp(environment: OmpEnvironment): OmpInstallation | undefined
+export function findOmp(addresses: OmpAddresses, environment: OmpEnvironment): OmpInstallation | undefined
 ```
 
 The installed OMP, or undefined when `omp` or its credential store is missing or `GENAI_HOST_OMP_GATEWAY=0`.
 
 <a id="interface-OmpInstallation"></a>
 
-**`OmpInstallation`** · `packages/completion-bridge/src/omp/services.ts:14-22` · type · ×0 files · ×0 uses
+**`OmpInstallation`** · `packages/completion-bridge/src/omp/services.ts:18-26` · type · ×0 files · ×0 uses
 
 ```ts
 export type OmpInstallation

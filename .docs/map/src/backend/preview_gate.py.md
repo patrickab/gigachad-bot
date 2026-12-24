@@ -32,7 +32,7 @@ Facts:
 
 - [`src/backend/identity.py`](identity.py.md)
 - [`src/backend/reverse_proxy.py`](reverse_proxy.py.md)
-- [`src/lib/factory_preview.py`](../lib/factory_preview.py.md)
+- [`src/lib/addresses.py`](../lib/addresses.py.md)
 - [`src/lib/upstream.py`](../lib/upstream.py.md)
 
 ## Interfaces

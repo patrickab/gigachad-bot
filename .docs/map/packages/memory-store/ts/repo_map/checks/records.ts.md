@@ -13,10 +13,10 @@ Provides:
 - Open and settled checks in the order they were started
 
 Invariants:
-- A check counts for exactly the text and source it was made on
+- A check counts for exactly the text and source the page had when its verdict was accepted, so for a corrected page the corrected text
 - A scout's checked pages, corrections and wrong documentation are stored in one append, together or not at all
 - A scout is recorded once; settling one without an open check throws
-- The log is read before each append, so a malformed log fails the write and is not rewritten
+- The log is read before each append, so a malformed log fails the write and is not rewritten; an unterminated last line is no such fault, the append cuts it off
 
 State:
 - `checks.jsonl` in the repository's store directory, one item per checking scout, open while its settlement is null

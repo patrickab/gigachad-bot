@@ -14,7 +14,7 @@ Provides:
 - A plan of what a check would do, which does not wait for scouts left open
 
 Invariants:
-- A scout is recorded before it is waited for and settled once it ended, so an aborted run loses no result
+- A scout is recorded before it is waited for and settled once it ended, so the next check of the same kind (notes or overviews) collects the recorded scouts an aborted run left open; an abort before the record loses that scout's result
 - Findings are stored before the check is settled: an abort in between loads the report again, which adds nothing twice
 - A page whose check scout or writing scout may still run gets no other scout in this run
 - Both scouts of a job are judged against the text from before the first one

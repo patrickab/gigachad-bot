@@ -2,16 +2,16 @@
 
 Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
 
-A place is one source of an agent thread's settings: the user's global file, a role file, a project file or the thread's own deviations. All of them are parsed into this one shape, so the merge step never has to know which kind of file a value came from.
+A place is one source of an agent thread's settings: the user's global file, a role file, a project file or the thread's own deviations. All of them are parsed into this one shape, so the merge step treats them alike, except that it groups adjacent role layers when it orders context files.
 
 Consumes:
 - The engine contract's harness, model, tool and MCP server types
 
 Provides:
-- The hand-over format between reading place files and merging them; internal to the places directory, not part of the package entry
+- The hand-over format between reading place files and merging them; the role runner builds one too, but it is not part of the package entry
 
 Invariants:
-- Every path in a layer is already resolved: role and skill paths absolute, workspace context files relative to the workspace
+- Paths in a layer are already resolved, except those inside harness extras, which stay as written: role and skill paths absolute, workspace context files relative to the workspace
 - An absent scalar means "not set", so a lower layer's value shows through; an empty prompt body is absent, not an empty string
 - Hidden context files are absolute paths or `workspace:<relative path>`
 

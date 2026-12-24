@@ -2,7 +2,7 @@
 
 Declares that Pi sessions can answer a message in a requested output schema.
 
-It holds no logic: turn control adds the schema to the prompt when the message is sent, and the turn's result is read back from the session file.
+It holds no logic: turn control adds the schema to the prompt when the message is sent, and the turn's result is read from the live conversation while the turn runs, from the session file afterwards.
 
 Consumes:
 - Turn control, which carries the schema to the agent

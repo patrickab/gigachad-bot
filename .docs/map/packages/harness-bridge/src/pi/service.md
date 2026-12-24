@@ -53,16 +53,16 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`runUsage.ts`](service/runUsage.ts.md)                 | Reports the tokens and cost of a running turn while it runs. |
 | [`search.ts`](service/search.ts.md)                     | Finds the sessions whose conversation contains a text, newest first. |
 | [`server.ts`](service/server.ts.md)                     | Serves the Pi service's clients over a local socket and gives session code its shared basics. |
-| [`sessionDeletion.ts`](service/sessionDeletion.ts.md)   | Deletes a session with everything the service keeps for it. |
+| [`sessionDeletion.ts`](service/sessionDeletion.ts.md)   | Deletes a session and what the service keeps for it, except its earlier events in the overall stream. |
 | [`sessionFiles.ts`](service/sessionFiles.ts.md)         | Caches parsed session files so that long conversations are not read from disk again each time. |
 | [`sessionMethods.ts`](service/sessionMethods.ts.md)     | Assembles the Pi service's session features and registers the methods clients can call. |
 | [`sessions.ts`](service/sessions.ts.md)                 | Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes. |
-| [`setAgent.ts`](service/setAgent.ts.md)                 | Replaces a session's agent setup, such as its prompt and tools, from the next turn on. |
+| [`setAgent.ts`](service/setAgent.ts.md)                 | Replaces a session's agent setup, such as its prompt and tools, for the Pi processes started from then on. |
 | [`structuredOutput.ts`](service/structuredOutput.ts.md) | Declares that Pi sessions can answer a message in a requested output schema. |
 | [`toolHooks.ts`](service/toolHooks.ts.md)               | Holds an agent's tool calls until a client allows or denies them. |
 | [`turnControl.ts`](service/turnControl.ts.md)           | Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt. |
 | [`usageMeters.ts`](service/usageMeters.ts.md)           | Answers the question for subscription usage meters: plain Pi has none. |
-| [`writerLock.ts`](service/writerLock.ts.md)             | Lets only one writer at a time change a session file and refuses sessions open in another Pi. |
+| [`writerLock.ts`](service/writerLock.ts.md)             | Makes those who write a session file under its lock take turns and refuses sessions open in another Pi. |
 
 ## Entry points
 
@@ -72,6 +72,7 @@ The server offers shared basics (an event log on disk, a writer lock per session
 
 - [`packages/harness-bridge/src/`](../../src.md)
 - [`packages/harness-bridge/src/pi/`](../pi.md)
+- [`packages/harness-bridge/src/places/`](../places.md)
 
 ## Imported by
 

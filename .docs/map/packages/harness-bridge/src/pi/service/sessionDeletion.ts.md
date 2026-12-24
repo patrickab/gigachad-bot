@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/pi/service/sessionDeletion.ts`
 
-Deletes a session with everything the service keeps for it.
+Deletes a session and what the service keeps for it, except its earlier events in the overall stream.
 
 Consumes:
 - Turn control, to interrupt a running turn first

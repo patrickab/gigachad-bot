@@ -12,7 +12,7 @@ Provides:
 - Exit 0 also when files parsed with errors; 2 for a usage error
 
 Facts:
-- The render also removes files from the output directory, listed as `removed`
+- The render also removes files below `map/` of the output directory that are no page of the map, listed as `removed`; files outside `map/` are not removed
 - Files that parsed with errors are listed on stderr only, so stdout stays machine-readable
 - `--out` is resolved against the current directory, not the repository
 

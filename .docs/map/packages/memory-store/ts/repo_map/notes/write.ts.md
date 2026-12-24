@@ -2,7 +2,7 @@
 
 Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content.
 
-A writer passes back the content hash it read, so a note about an older version of the file is refused. The hashes, version and time that later decide whether the note is stale are computed here and never taken from the writer.
+A writer passes back the content hash it read, so a note about an older version of the file is refused. The hashes that later decide whether the note is stale come from the read of the working tree, the version and time from the note log; none is taken from the writer.
 
 Consumes:
 - The working tree's current content and import hashes of the files, read once per call through the store's parse cache

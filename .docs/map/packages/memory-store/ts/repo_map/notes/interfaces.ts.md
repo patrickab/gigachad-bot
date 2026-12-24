@@ -20,7 +20,7 @@ Facts:
 - A use of a whole module (namespace or side-effect import) gives no row
 - An explicit re-export of a name wins over star re-exports, which are tried in statement order only without one
 - A re-export search that ends without a definition is not memoised: a cycle can cut it short, so its result depends on where the search started
-- An import that resolves to several files credits no names, except members reached through a package binding, which go to the first resolved file exporting them
+- The analysis resolves an import to one file at most; members a Rust file reaches through a module binding are credited to that file when it exports them
 - An exported name nobody imports keeps a row with use count 0; an imported name without a known definition is kind unknown without a line
 
 ## Directory

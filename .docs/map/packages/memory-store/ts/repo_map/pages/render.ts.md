@@ -1,22 +1,20 @@
 # `packages/memory-store/ts/repo_map/pages/render.ts`
 
-Turns a directory's overview into markdown, shown to a writer whose overview was based on an outdated version.
-
-When two agents write the same directory's overview, the later one is refused and has to see the newer text. This file renders that text for the agents' map tools.
+Turns a directory's page into compact markdown; agents see it when their overview write names an outdated base.
 
 Consumes:
-- A directory and its overview, already read; a whole directory page fits too
+- A directory page that was already read
+- The note text and state markers of the note renderer, so both outputs look the same
 
 Provides:
-- Markdown with the directory as title, the overview's version, author, time and text, and every stale reason with its path
-- A directory without overview is shown as having none written yet
+- Markdown with the overview and its stale reasons, the files and the subdirectories; empty file and directory sections are left out
 
 Invariants:
 - Pure: no file access
 
 Facts:
+- A file with a note shows the note in place of its header comment; only a file without one shows the header
 - The overview's version is printed because a writer has to name it as the base of the next version
-- A page's files and child directories are not shown, even when a whole page is passed
 
 ## Directory
 

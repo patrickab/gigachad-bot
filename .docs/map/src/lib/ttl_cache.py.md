@@ -21,17 +21,18 @@ Facts:
 
 ## Imported by
 
+- [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/pi_models.py`](pi_models.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TtlCache`](#interface-TtlCache) | class | ×1 | ×2 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/ttl_cache.py:12-33` |
+| [`TtlCache`](#interface-TtlCache) | class | ×2 | ×4 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/ttl_cache.py:12-33` |
 
 <a id="interface-TtlCache"></a>
 
-**`TtlCache`** · `src/lib/ttl_cache.py:12-33` · class · ×1 files · ×2 uses
+**`TtlCache`** · `src/lib/ttl_cache.py:12-33` · class · ×2 files · ×4 uses
 
 ```python
 class TtlCache[T]
