@@ -54,16 +54,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. | `packages/harness-bridge/src/pi/launch.ts:68` |
-| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/launch.ts:70` |
-| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | The launch of the session's Pi process; with a setup it first rebuilds the session's launch files. | `packages/harness-bridge/src/pi/launch.ts:82-99` |
-| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 | The environment without its unset variables, as a Pi process takes it. | `packages/harness-bridge/src/pi/launch.ts:154-157` |
-| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 | Where a session with a setup keeps its launch files below `stateDir`. | `packages/harness-bridge/src/pi/launch.ts:73-79` |
-| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:43-65` |
+| [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. | `packages/harness-bridge/src/pi/launch.ts:80` |
+| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/launch.ts:82` |
+| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | The launch of the session's Pi process; with a setup it first rebuilds the session's launch files. | `packages/harness-bridge/src/pi/launch.ts:94-112` |
+| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 | The environment without its unset variables, as a Pi process takes it. | `packages/harness-bridge/src/pi/launch.ts:190-193` |
+| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 | Where a session with a setup keeps its launch files below `stateDir`. | `packages/harness-bridge/src/pi/launch.ts:85-91` |
+| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:53-77` |
 
 <a id="interface-ToolGate"></a>
 
-**`ToolGate`** · `packages/harness-bridge/src/pi/launch.ts:68` · type · ×4 files · ×6 uses
+**`ToolGate`** · `packages/harness-bridge/src/pi/launch.ts:80` · type · ×4 files · ×6 uses
 
 ```ts
 export type ToolGate
@@ -73,7 +73,7 @@ How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.befor
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:70` · type · ×1 files · ×2 uses
+**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:82` · type · ×1 files · ×2 uses
 
 ```ts
 export type PiLaunch
@@ -81,7 +81,7 @@ export type PiLaunch
 
 <a id="interface-buildPiLaunch"></a>
 
-**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:82-99` · function · ×1 files · ×1 uses
+**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:94-112` · function · ×1 files · ×1 uses
 
 ```ts
 export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch>
@@ -91,7 +91,7 @@ The launch of the session's Pi process; with a setup it first rebuilds the sessi
 
 <a id="interface-definedValues"></a>
 
-**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:154-157` · function · ×1 files · ×1 uses
+**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:190-193` · function · ×1 files · ×1 uses
 
 ```ts
 export function definedValues(environment: Record<string, string | undefined>): Record<string, string>
@@ -101,7 +101,7 @@ The environment without its unset variables, as a Pi process takes it.
 
 <a id="interface-sessionLaunchPaths"></a>
 
-**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:73-79` · function · ×1 files · ×1 uses
+**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:85-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionLaunchPaths(stateDir: string, sessionId: SessionId): { agentDir: string; systemPromptFile: string }
@@ -111,7 +111,7 @@ Where a session with a setup keeps its launch files below `stateDir`.
 
 <a id="interface-PiLaunchInput"></a>
 
-**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:43-65` · type · ×0 files · ×0 uses
+**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:53-77` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiLaunchInput

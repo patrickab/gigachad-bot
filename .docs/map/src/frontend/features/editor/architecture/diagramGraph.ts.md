@@ -49,7 +49,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DiagramEdge`](#interface-DiagramEdge) | interface | ×4 | ×6 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:21-29` |
-| [`DiagramNode`](#interface-DiagramNode) | interface | ×4 | ×16 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:5-19` |
+| [`DiagramNode`](#interface-DiagramNode) | interface | ×4 | ×15 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:5-19` |
 | [`DiagramGraph`](#interface-DiagramGraph) | interface | ×3 | ×8 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:31-34` |
 | [`isDraft`](#interface-isDraft) | constant | ×3 | ×4 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:38` |
 | [`nextDraftId`](#interface-nextDraftId) | function | ×2 | ×3 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:40-45` |
@@ -67,7 +67,7 @@ export interface DiagramEdge
 
 <a id="interface-DiagramNode"></a>
 
-**`DiagramNode`** · `src/frontend/features/editor/architecture/diagramGraph.ts:5-19` · interface · ×4 files · ×16 uses
+**`DiagramNode`** · `src/frontend/features/editor/architecture/diagramGraph.ts:5-19` · interface · ×4 files · ×15 uses
 
 ```ts
 export interface DiagramNode

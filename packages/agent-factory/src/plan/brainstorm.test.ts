@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { lookBrainstorm, openBrainstorm } from "./brainstorm.ts";
 import { BRAINSTORM_RECORDS } from "../answers.ts";
 import { recordGraph } from "./brainstorm-graph.ts";
+import { planLinksOf } from "./plan-links.ts";
 import { FactoryError } from "../base/util.ts";
 
 const newRepo = (): string => mkdtempSync(join(tmpdir(), "brainstorm-repo-"));
@@ -76,6 +77,53 @@ test("a decision naming an unknown question is refused and writes nothing", asyn
   await expect(adding).rejects.toMatchObject({ code: "invalid" });
   expect(await logs.decision.state()).toEqual([]);
   expect(await logs.question.state()).toHaveLength(1);
+});
+
+test("a refused after writes nothing, on add and on edit; an accepted one is stored whole", async () => {
+  const { logs } = await openBrainstorm(newRepo());
+  const first = await logs.plan.add({ plan_name: "first", approved: "no" }, "user");
+  const second = await logs.plan.add({ plan_name: "second", approved: "no", after: ["plan-1: its store"] }, "user");
+  expect(second.after).toEqual(["plan-1: its store"]);
+
+  const before = readFileSync(logs.plan.file, "utf8");
+  await expect(logs.plan.add({ plan_name: "third", approved: "no", after: ["plan-9"] }, "user")).rejects.toMatchObject({ code: "refused" });
+  await expect(logs.plan.edit(first.id, { after: ["plan-2"] }, "user", first.seq)).rejects.toMatchObject({ code: "refused" });
+  expect(readFileSync(logs.plan.file, "utf8")).toBe(before);
+});
+
+test("a started plan's links and approval are history: after and approved no are refused, its other fields still edit", async () => {
+  const { logs } = await openBrainstorm(newRepo());
+  await logs.plan.add({ plan_name: "first", approved: "yes" }, "user");
+  const approved = await logs.plan.add({ plan_name: "second", approved: "yes" }, "user");
+  const started = await logs.plan.edit(approved.id, { factory_plans: ["repo/second"] }, "factory", approved.seq);
+  for (const changes of [{ after: ["plan-1"] }, { after: [] }, { approved: "no" as const }]) {
+    await expect(logs.plan.edit(started.id, changes, "user", started.seq)).rejects.toMatchObject({ code: "refused" });
+  }
+  expect(await logs.plan.get(started.id)).toEqual(started);
+  expect((await logs.plan.edit(started.id, { priority: 2 }, "user", started.seq)).priority).toBe(2);
+});
+
+test("two edits at once that would close a loop together leave no loop", async () => {
+  const repo = newRepo();
+  const { logs } = await openBrainstorm(repo, "session-a");
+  const other = await openBrainstorm(repo, "session-b");
+  const first = await logs.plan.add({ plan_name: "first", approved: "no" }, "user");
+  const second = await logs.plan.add({ plan_name: "second", approved: "no" }, "user");
+  const writes = await Promise.allSettled([
+    logs.plan.edit(first.id, { after: [second.id] }, "user", first.seq),
+    other.logs.plan.edit(second.id, { after: [first.id] }, "user", second.seq),
+  ]);
+  expect(writes.map((write) => write.status).toSorted()).toEqual(["fulfilled", "rejected"]);
+  expect((await logs.plan.state()).flatMap(planLinksOf)).toHaveLength(1);
+});
+
+test("a plan record stored without after still reads and edits", async () => {
+  const { logs } = await openBrainstorm(newRepo());
+  const stored = { seq: 1, at: "", by: "user", op: "add", id: "plan-1", data: { plan_name: "old", approved: "no", architect: "no", factory_plans: [], priority: 0, from: [], sessions: [] } };
+  writeFileSync(logs.plan.file, `${JSON.stringify(stored)}\n`);
+  const [old] = await logs.plan.state();
+  expect(planLinksOf(old!)).toEqual([]);
+  expect((await logs.plan.edit("plan-1", { approved: "yes" }, "user", 1)).approved).toBe("yes");
 });
 
 test("from names live items of any brainstorm log; unknown ids are refused and write nothing", async () => {

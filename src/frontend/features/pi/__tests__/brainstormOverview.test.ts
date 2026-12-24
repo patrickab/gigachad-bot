@@ -54,7 +54,8 @@ function brainstormOf(
 }
 
 /** Every field the frontend reads per editable record; keyed by them so a field added to the narrowing must be named here. */
-const READ_FIELDS: { [R in EditableRecordKind]: Record<keyof BrainstormFields[R], true> } = {
+// `after` is exempt while the sample in lib/factory-answers comes from a release without it: remove once a synced release carries it.
+const READ_FIELDS: { [R in EditableRecordKind]: Record<Exclude<keyof BrainstormFields[R], "after">, true> } = {
   idea: { title: true, text: true, priority: true, parked: true, from: true },
   question: { title: true, text: true, from: true },
   decision: { title: true, text: true, priority: true, from: true },

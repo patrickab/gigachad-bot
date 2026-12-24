@@ -58,11 +58,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×8 | ×12 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:72-73` |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×5 | ×17 | One user's view of thread ownership. | `src/lib/thread_owners.py:85-200` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×5 | ×17 | One user's view of thread ownership. | `src/lib/thread_owners.py:94-209` |
 | [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/thread_owners.py:53-58` |
 | [`CREATED_THREADS_FILE`](#interface-CREATED_THREADS_FILE) | constant | ×0 | ×0 |  | `src/lib/thread_owners.py:44` |
 | [`created_threads_path`](#interface-created_threads_path) | function | ×0 | ×0 | The record of every thread id a backend of this host created, in the state directory they all share. | `src/lib/thread_owners.py:48-50` |
 | [`owner_of`](#interface-owner_of) | function | ×0 | ×0 | The user who owns the thread; `ThreadNotOwned` when nobody does. | `src/lib/thread_owners.py:76-82` |
+| [`side_questions_among`](#interface-side_questions_among) | function | ×0 | ×0 | Those of *thread_ids* that are side questions, of any user. | `src/lib/thread_owners.py:85-91` |
 
 <a id="interface-ThreadNotOwned"></a>
 
@@ -76,7 +77,7 @@ The user does not own the thread, or no such thread is registered.
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:85-200` · class · ×5 files · ×17 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:94-209` · class · ×5 files · ×17 uses
 
 ```python
 class ThreadOwners
@@ -121,3 +122,13 @@ def owner_of(pool: ConnectionPool, thread_id: str) -> UUID
 ```
 
 The user who owns the thread; `ThreadNotOwned` when nobody does.
+
+<a id="interface-side_questions_among"></a>
+
+**`side_questions_among`** · `src/lib/thread_owners.py:85-91` · function · ×0 files · ×0 uses
+
+```python
+def side_questions_among(pool: ConnectionPool, thread_ids: list[str]) -> set[str]
+```
+
+Those of *thread_ids* that are side questions, of any user.

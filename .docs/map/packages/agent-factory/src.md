@@ -34,7 +34,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`notify/`](src/notify.md)                        | Decides what news of background factory work each supervising session is told, and ties its decisions to that news. |
 | [`pi/`](src/pi.md)                                | Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions. |
 | [`plan/`](src/plan.md)                            | Carries a plan from its brainstorm through approval and building to landing on the repository's target branch. |
-| [`pool/`](src/pool.md)                            | Shares the machine's limited resources among factory agents: work folders, test and gate runs, and running apps. |
+| [`pool/`](src/pool.md)                            | Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps. |
 | [`scenarios/`](src/scenarios.md)                  | Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked. |
 | [`stats/`](src/stats.md)                          | Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports. |
 | [`task/`](src/task.md)                            | Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch. |
@@ -68,12 +68,12 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:527` |
-| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:512-522` |
-| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:558-566` |
-| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:546-550` |
+| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:547` |
+| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:532-542` |
+| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:578-586` |
+| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:566-570` |
 
-**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:527` · type · ×1 files · ×1 uses
+**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:547` · type · ×1 files · ×1 uses
 
 ```ts
 export type AnswerShapes
@@ -81,7 +81,7 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
-**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:512-522` · function · ×1 files · ×1 uses
+**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:532-542` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerSamples(): AnswerSamples
@@ -89,7 +89,7 @@ export function answerSamples(): AnswerSamples
 
 One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces.
 
-**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:558-566` · function · ×1 files · ×1 uses
+**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:578-586` · function · ×1 files · ×1 uses
 
 ```ts
 export function regeneratedShapes(committed: AnswerShapes, fresh: AnswerShapes): AnswerShapes
@@ -100,7 +100,7 @@ The shape file after regenerating it from the samples' shapes (contract `answer-
 - Raised version, or an action not committed yet: the samples' shape replaces the entry
 - Lowered version: refused
 
-**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:546-550` · function · ×1 files · ×1 uses
+**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:566-570` · function · ×1 files · ×1 uses
 
 ```ts
 export function sampleShapes(samples: AnswerSamples): AnswerShapes

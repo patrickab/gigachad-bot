@@ -96,13 +96,18 @@ Facts:
 - [`packages/agent-factory/src/plan/feedback.ts`](../plan/feedback.ts.md)
 - [`packages/agent-factory/src/plan/owner-notes.ts`](../plan/owner-notes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-links.ts`](../plan/plan-links.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](../plan/plan-stage.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
+- [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
+- [`packages/agent-factory/src/plan/work-graph.ts`](../plan/work-graph.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
@@ -184,11 +189,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×84 | ×303 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×64 | ×143 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×37 | ×175 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:107-109` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×26 | ×51 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`FactoryError`](#interface-FactoryError) | class | ×89 | ×312 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`errorText`](#interface-errorText) | function | ×65 | ×146 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×39 | ×178 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:107-109` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×26 | ×32 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×25 | ×51 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×16 | ×30 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:89-91` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×24 |  | `packages/agent-factory/src/base/util.ts:163-165` |
@@ -218,7 +223,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×84 files · ×303 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×89 files · ×312 uses
 
 ```ts
 export class FactoryError extends Error
@@ -228,7 +233,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×64 files · ×143 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×65 files · ×146 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -236,7 +241,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:107-109` · function · ×37 files · ×175 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:107-109` · function · ×39 files · ×178 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -244,13 +249,13 @@ export function short(id: string | null | undefined): string
 
 An id as the views show it: its first 8 characters.
 
-<a id="interface-ifMissing"></a>
-
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×26 files · ×51 uses
-
 <a id="interface-writeAtomic"></a>
 
 **`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×26 files · ×32 uses
+
+<a id="interface-ifMissing"></a>
+
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×25 files · ×51 uses
 
 <a id="interface-isRecord"></a>
 

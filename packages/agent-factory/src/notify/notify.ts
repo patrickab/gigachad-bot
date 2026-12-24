@@ -252,6 +252,10 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
         const details = view.plan === null ? {} : { details: `plans.report plan=${view.plan}` };
         return [{ ...notice(`wave:${view.id}:note:${index}`, origin, planCard.title, () => planCard, details), startsTurn: true }];
       }
+      if (by === "plan_failed" && noteCard !== undefined) {
+        // The card names its own subject, often another plan than the wave's: that one's landing does not settle it.
+        return [{ ...notice(`wave:${view.id}:note:${index}`, origin, noteCard.title, () => noteCard, { withText: true }), needsAnswer: true }];
+      }
       if (by === "plan_failed") {
         const title = `plans.finish of wave ${view.tag}'s plan did not land`;
         return [{ ...notice(`wave:${view.id}:note:${index}`, origin, title, () => attentionCard(view, changed, title, text)), needsAnswer: !landedPlans.has(view.plan ?? "") }];
@@ -293,7 +297,7 @@ export function scoutNoticeKey(id: string): string {
 
 /**
  * The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,
- * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes need no answer), delivered or not: waves first, then tasks, then
+ * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer), delivered or not: waves first, then tasks, then
  * each namespace's by `namespaceNotices` (none without it).
  * `receiver`: the session the notices of origin-less waves and tasks go to (a plan's, contract supervisor-notice-routing); null: they go to nobody.
  */

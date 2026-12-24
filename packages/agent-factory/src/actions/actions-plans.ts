@@ -3,11 +3,12 @@
  * (`plan-approval.ts`, `plan-landing.ts`, `plan-answer.ts`, `plan-report.ts`, `plan-points.ts`), and the notice of an
  * ended landing's push and hook.
  * - `plans.start` is how another release's process has an approved plan started here (`startApprovedPlan`, contract
- *   release-starts); without a view it is offered to no agent
+ *   release-starts), and without `plan` how every due plan is (`startDuePlans`, contract plan-starts), also by the
+ *   backend's sweep; without a view it is offered to no agent
  */
 import { arr, bool, opt, str } from "@earendil-works/pi-schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
-import { MODEL_ROLES, type ModelRole, type PlanAnswer, type PlanSpecification, type SpecificationState, type WaveStage, type WaveState, type WaveTaskState } from "../answers.ts";
+import { MODEL_ROLES, type ModelRole, type PlanAnswer, type PlanSpecification, type SpecificationState, type WaveStage, type WaveState, type WaveTaskState, type WorkLink } from "../answers.ts";
 import { lineNotice, notice } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
 import type { LandHookEnd } from "../task/land-hook.ts";
@@ -16,9 +17,10 @@ import type { Notice } from "../notify/notify.ts";
 import { closePoints, type Point } from "../plan/plan-points.ts";
 import { coldResumeText, planReport, toolFailureText, writePlanReport } from "../stats/plan-report.ts";
 import { startApprovedPlan } from "../plan/plan-approval.ts";
+import { startDuePlans } from "../plan/plan-due.ts";
 import { specificationMarkdown } from "../plan/plan-store.ts";
 import { finishPlan, PLAN_FIX_WAVES } from "../plan/plan-landing.ts";
-import { planAnswer, planStageText } from "../views/plan-answer.ts";
+import { planAnswer, planStageText, standingText } from "../views/plan-answer.ts";
 import { planCard } from "../views/plan-card.ts";
 import { dollars, FactoryError, nonEmpty, short } from "../base/util.ts";
 
@@ -68,6 +70,10 @@ function specificationRow(specification: { id: string; title: string } & Specifi
   return { label: specification.id, text: `${specification.title}: ${dollars(specification.cost)}${waves.length > 0 ? `, ${waves.join(", ")}` : ""}` };
 }
 
+function linkRow({ id, reason, fulfilled }: WorkLink): CardRow {
+  return { label: `after ${id}`, text: `${fulfilled ? "landed" : "not landed"}${reason === null ? "" : `: ${reason}`}` };
+}
+
 function mapText(map: MapReport): string {
   const reads = map.orchestratorReadsBeforeFirstTask.map(({ wave, reads }) => `${wave} ${reads}`).join(", ") || "none";
   const writes = `${map.confirms} confirms, ${map.replacements} replacements, ${map.refusedWrites} refused`;
@@ -93,15 +99,21 @@ export const PLANS = namespace({
   name: "plans",
   actions: {
     "plans.start": action({
-      summary: "Start an approved plan of a brainstorm: its plan stores and a wave per specification that may start",
+      summary: "Start an approved plan of a brainstorm, or without `plan` every due one: its plan stores and a wave per specification that may start",
       help: [
         "- Runs by itself after each write of a plan or specification, an architect's end, a wave's and a plan's landing; safe to repeat",
-        "- Answers {declared, updated, waiting}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved",
+        "- Answers {declared, updated, waiting, waitsFor}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved",
+        "- waitsFor: what holds an approved plan back by its links to other plans, the three lists then empty; else null",
         "- Refused when the approved plan cannot start; brainstorm.call lists why",
+        "- Without plan: starts each approved plan whose linked plans have all landed, and each start that was cut off, as the plan's own session; tells the owner once which plans stay behind a cancelled or stuck one",
+        "- Without plan it answers {due: [{plan, declared, error}]}: the plan's name, the tags of the waves declared, why its start failed or null; one failed start keeps no other from starting",
       ].join("\n"),
-      params: { repo: { ...REPO, description: "A path inside the brainstorm's repository. Default: the current directory" }, plan: str({ description: "The plan's name (`plan_name`), not its store" }) },
+      params: { repo: { ...REPO, description: "A path inside the brainstorm's repository. Default: the current directory" }, plan: opt(str({ description: "The plan's name (`plan_name`), not its store. Default: every due plan" })) },
       mutates: true,
-      run: async (params, { cwd, env, origin }) => startApprovedPlan(await primaryOf(params.repo, cwd), params.plan, { env, origin }),
+      run: async (params, { cwd, env, origin }) => {
+        const repo = await primaryOf(params.repo, cwd);
+        return params.plan === undefined ? startDuePlans(repo, { env }) : startApprovedPlan(repo, params.plan, { env, origin });
+      },
     }),
     "plans.finish": action({
       summary: "Land a finished plan's central branch on its target, after merging the target into it",
@@ -161,13 +173,15 @@ export const PLANS = namespace({
     "plans.get": action({
       summary: "Read a plan by specification: its specifications with their state and its waves",
       help: [
-        "- Answers {version, plan, stage, landed, landingFailure, minorsWaves, specifications, waves, unknown}:",
+        "- Answers {version, plan, stage, landed, landingFailure, minorsWaves, standing, specifications, waves, unknown}:",
         "  - version: the answer's shape version, raised on a break (absent counts as 1)",
         "  - stage: open, landed or landing_failed; landed {target, commit, at} | null: the last landing; landingFailure {reason, at} | null: the last failed landing, cleared by a landing; minorsWaves: ids of the minors waves the plan declared",
+        "  - standing {state, why, after}: the whole plan over all its repositories, as brainstorm.get's work says it: state draft, waiting, ready, running, done (landed), cancelled or stuck; why: what it waits for or needs, else null; after {id, reason, fulfilled}[]: the plans it is linked to",
         "  - specifications: the brainstorm specifications of the plan for its repository in order, each as stored {id, title, repo, today, requirements, constraints, from} plus cost (its waves' known costs summed) and waves (tags naming it, oldest first); a wave serving several counts whole in each",
         "  - costs in dollars, unrounded, null when unknown; unknown: {kind, id, why}[] each agent whose usage is unknown",
         "  - waves: every wave of the plan once: {id, tag, title, stage, specifications, cost (its agents' runs, its orchestrator included; a final wave's from its kept record), tasks: {key, title, state, commit (of its last merge) | null, files (declared)}[]}",
-        "- The text holds the stage, one line per specification (id, title, cost, its waves with their stages) and the waves serving no specification; `full: true` adds the whole plan document: each specification as written with its waves' tasks",
+        "- The text holds the stage, the standing with its links, one line per specification (id, title, cost, its waves with their stages) and the waves serving no specification; `full: true` adds the whole plan document: each specification as written with its waves' tasks",
+        "- Not found for a plan without a store; an approved one that has not started: the error says what it waits for or why its start is refused",
       ].join("\n"),
       params: { plan: PLAN, full: opt(bool({ description: "true: the text adds every specification's whole document and its waves' tasks. Default: one line per specification" })) },
       mutates: false,
@@ -176,8 +190,10 @@ export const PLANS = namespace({
         const stages = new Map(state.waves.map((wave) => [wave.tag, wave.stage]));
         const unserved = state.waves.filter((wave) => wave.specifications.length === 0).map((wave) => ({ label: wave.tag, text: `${wave.stage}, ${dollars(wave.cost)}, serves no specification` }));
         const stageRow = { label: "stage", text: planStageText(state) };
+        const standingRow = { label: "standing", text: standingText(state.standing) };
+        const linkRows = state.standing.after.map(linkRow);
         const specificationRows = state.specifications.map((specification) => specificationRow(specification, stages));
-        return card("action", "quiet", `plan ${state.plan}`, { rows: [stageRow, ...specificationRows, ...unserved], ...(params.full === true ? { text: planMarkdown(state) } : {}) });
+        return card("action", "quiet", `plan ${state.plan}`, { rows: [stageRow, standingRow, ...linkRows, ...specificationRows, ...unserved], ...(params.full === true ? { text: planMarkdown(state) } : {}) });
       },
     }),
     "plans.report": action({

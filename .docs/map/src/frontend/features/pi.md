@@ -32,6 +32,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
+| [`planGraph/`](pi/planGraph.md)                                      | The graph of the agent factory's plans, waves and tasks: what it shows, how it connects, the selected card's details. |
 | [`AgentLine.tsx`](pi/AgentLine.tsx.md)                               | One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click. |
 | [`BrainstormCards.tsx`](pi/BrainstormCards.tsx.md)                   | Cards for brainstorm ideas, plans and fast-lane tasks, plus the editable record pieces that documents and inbox reuse. |
 | [`BrainstormDiffNotice.tsx`](pi/BrainstormDiffNotice.tsx.md)         | Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card. |
@@ -120,6 +121,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](../components/ui/file-tree.md)
 - [`src/frontend/contexts/`](../contexts.md)

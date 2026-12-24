@@ -186,7 +186,8 @@ test(
 /** A catalogue entry for a session file at `file`, as the listing returns it. */
 function listedSession(file: string, updatedAt: string): CatalogueEntry {
   const id = crypto.randomUUID() as SessionId;
-  return { id, file, workspace: root, createdAt: updatedAt, updatedAt, title: "", model: null, thinking: null, lastTurn: null };
+  const times = { createdAt: updatedAt, updatedAt };
+  return { id, file, workspace: root, isReadOnly: false, ...times, title: "", model: null, thinking: null, lastTurn: null };
 }
 
 /** A session running a turn: its file, and what reading its live conversation answers. */

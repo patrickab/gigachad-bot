@@ -4,6 +4,9 @@
  * Its landing is `plan-landing.ts`, the approval of its specifications `plan-approval.ts`.
  * - `syncPlanBranch` is the one home of bringing the plan's target into its central branch: `waves.start`, `waves.retry`
  *   and `plans.finish` run it before they prove or retry anything on the central branch
+ * - The approval claims a store in the plan record before `createPlanStore` makes it (`requireStartable` in
+ *   `plan-startable.ts` first refuses a foreign store or branch): what lies there without a plan log is then the rest of
+ *   a creation that was cut off, and is replaced
  * - `syncCentral` is the one merge of a source into a branch forked from it, also a wave branch (`target-sync.ts`)
  */
 import { basename } from "node:path";
@@ -12,7 +15,7 @@ import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import { checkedOutBranch, git, isAncestor, primaryCheckout, removeWorktree } from "../base/git.ts";
 import { runCommand, type CommandResult } from "../base/run.ts";
-import { create, ls } from "../base/store.ts";
+import { create } from "../base/store.ts";
 import { FactoryError, outputTail } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
 import { createWorktree, localBranchExists, requireTarget } from "../task/launch.ts";
@@ -128,16 +131,28 @@ export async function requireSpecifications(action: string, plan: string, ids: r
   if (unknown.length > 0) throw new FactoryError("invalid", `${action}: no specification ${unknown.join(", ")} in the plan ${plan} (its specifications: ${known.join(", ") || "none"})`);
 }
 
-/** The plan store `<basename(repo)>/<planName>` with its central branch `planName` off the branch checked out in `repo`, its worktree and plan log. */
+/** Removes `branch` and its worktree, the rest of a creation that was cut off; refused when it holds commits `base` lacks. */
+export async function removeLeftoverBranch(repo: string, branch: string, base: string): Promise<void> {
+  if (!(await localBranchExists(repo, branch))) return;
+  if (!(await isAncestor(runCommand, repo, branch, base))) throw new FactoryError("refused", `${repo} has a branch ${branch} already, with commits ${base} lacks`);
+  const worktree = await git(runCommand, repo, ["for-each-ref", "--format=%(worktreepath)", `refs/heads/${branch}`]);
+  if (worktree !== "") await removeWorktree(runCommand, repo, worktree);
+  await git(runCommand, repo, ["branch", "-D", branch]);
+}
+
+/**
+ * The plan store `<basename(repo)>/<planName>` with its central branch `planName` off the branch checked out in `repo`, its
+ * worktree and plan log. Replaces what a creation that was cut off left; the caller holds the claim on the store.
+ */
 export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined): Promise<PlanState> {
   if (planName === "map") throw new FactoryError("invalid", "the plan name map is the repository's map; choose another name");
   if (planName === "brainstorm") throw new FactoryError("invalid", "the plan name brainstorm is the repository's brainstorm store; choose another name");
   const plan = `${basename(repo)}/${planName}`;
   const branch = planName;
-  if ((await ls(plan)) !== null) throw new FactoryError("refused", `the store ${plan} exists already; choose another name`);
-  if (await localBranchExists(repo, branch)) throw new FactoryError("refused", `${repo} has a branch ${branch} already`);
+  if ((await readPlanState(plan)) !== null) throw new FactoryError("refused", `the store ${plan} exists already; choose another name`);
   const target = await checkedOutBranch(runCommand, repo);
   await requireTarget(repo, target);
+  await removeLeftoverBranch(repo, branch, target);
   const worktree = await createWorktree(runCommand, repo, branch, target);
   try {
     await create(plan, ["run"]);
@@ -198,9 +213,24 @@ export async function syncCentral(forked: ForkedBranch, sourceCommit?: string): 
   }
 }
 
-/** Why a sync's conflict stops its caller, and the merge by hand that resolves it. */
+/** Why a sync's conflict stops its caller, and the merge that resolves it. */
 export function syncConflictText(plan: PlanState, conflicts: readonly string[]): string {
-  return `merging ${plan.target} into the central branch ${plan.branch} conflicts on ${conflicts.join(", ")}; merge ${plan.target} into ${plan.branch} by hand in the plan's worktree ${plan.worktree}`;
+  return `merging ${plan.target} into the central branch ${plan.branch} conflicts on ${conflicts.join(", ")}; ${manualTargetMergeText(plan)}`;
+}
+
+/**
+ * How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or
+ * sync that runs meanwhile resets the plan's worktree and loses edits made there.
+ */
+export function manualTargetMergeText({ repo, branch, target, worktree }: PlanState): string {
+  return [
+    `merge ${target} into ${branch} in a temporary worktree, never by editing in the plan's worktree ${worktree}:`,
+    `\`git -C ${repo} worktree add --detach <temporary folder> ${branch}\`,`,
+    `there \`git merge ${target}\`, resolve the conflicts and commit,`,
+    `then \`git -C ${worktree} merge --ff-only <the merge commit>\``,
+    `(refused when ${branch} moved meanwhile: \`git merge ${branch}\` in the temporary worktree and try again),`,
+    `then \`git -C ${repo} worktree remove <temporary folder>\``,
+  ].join(" ");
 }
 
 /** The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. */
@@ -234,12 +264,18 @@ export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined {
   return waves.toSorted((first, second) => endedAt(first).localeCompare(endedAt(second))).at(-1);
 }
 
-/** Whether the plan landed and no wave was declared since, which would reopen it; false for a store without a plan. */
+/** Whether `plan` landed and none of `waves`, all of its store, was declared since, which would reopen it; false for a store without a plan. */
+export function isLandedWith(plan: PlanState | null, waves: readonly WaveFile[]): boolean {
+  if (plan?.landed == null) return false;
+  const landedAt = plan.landed.at;
+  return waves.every((wave) => wave.declaration.createdAt <= landedAt);
+}
+
+/** `isLandedWith` for a caller that has not read the store's waves: it reads every wave record. */
 export async function isPlanLanded(store: string): Promise<boolean> {
   const plan = await readPlanState(store);
   if (plan?.landed == null) return false;
-  const landedAt = plan.landed.at;
-  return (await wavesOfPlan(plan)).every((wave) => wave.declaration.createdAt <= landedAt);
+  return isLandedWith(plan, await wavesOfPlan(plan));
 }
 
 /** The commit `branch` of the plan's repository points at. */

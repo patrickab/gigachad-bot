@@ -41,7 +41,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
-- [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)

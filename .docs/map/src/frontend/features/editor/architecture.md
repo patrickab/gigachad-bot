@@ -48,7 +48,6 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 | [`useEdgeGeometry.ts`](architecture/useEdgeGeometry.ts.md)                         | Gives the architecture diagram's connections their routes and edits, including a bend while it is dragged. |
 | [`useNodeClipboard.ts`](architecture/useNodeClipboard.ts.md)                       | Keyboard copy, paste and duplicate for the selected cards of the architecture diagram. |
 | [`useRemoveFromViewOffer.ts`](architecture/useRemoveFromViewOffer.ts.md)           | Removes elements from a saved architecture view, then offers to delete them from the model as well. |
-| [`useSurfaceCamera.ts`](architecture/useSurfaceCamera.ts.md)                       | Controls the architecture diagram's zoom, pan and fit, and keeps the view steady when its frame changes. |
 | [`useSurfaceDrawing.ts`](architecture/useSurfaceDrawing.ts.md)                     | Pen drawing and lasso selection on the architecture diagram: a closed loop becomes a box or a selection. |
 
 ## Entry points
@@ -57,6 +56,7 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 
 ## Imports from
 
+- [`src/frontend/components/diagram/`](../../components/diagram.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](../../components/ui/file-tree.md)
 - [`src/frontend/contexts/`](../../contexts.md)

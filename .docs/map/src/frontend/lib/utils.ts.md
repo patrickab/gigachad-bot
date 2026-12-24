@@ -185,6 +185,10 @@ Facts:
 - [`src/frontend/features/pi/factoryCard.ts`](../features/pi/factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../features/pi/openFile.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraph.tsx`](../features/pi/planGraph/PlanGraph.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphCard.tsx`](../features/pi/planGraph/PlanGraphCard.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../features/pi/planGraph/PlanGraphDetails.tsx.md)
+- [`src/frontend/features/pi/planGraph/StateDot.tsx`](../features/pi/planGraph/StateDot.tsx.md)
 - [`src/frontend/features/pi/subagents.ts`](../features/pi/subagents.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadFactory.tsx`](../features/pi/useThreadFactory.tsx.md)
@@ -230,9 +234,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×108 | ×283 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×112 | ×297 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×53 | ×75 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`describeError`](#interface-describeError) | function | ×28 | ×38 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`describeError`](#interface-describeError) | function | ×29 | ×39 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×17 | ×67 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
@@ -244,7 +248,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×108 files · ×283 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×112 files · ×297 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -262,7 +266,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×28 files · ×38 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×29 files · ×39 uses
 
 ```ts
 export function describeError(error: unknown): string

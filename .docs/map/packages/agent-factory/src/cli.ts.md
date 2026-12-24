@@ -9,14 +9,15 @@ Consumes:
 - The action table and dispatcher of the factory core
 - The caller's role, own wave and Pi session from environment variables; without a role the caller counts as supervisor
 - The caller's agent values (its assignment file) for `factory borrow`
+- The machine's core budget for `factory slot` and `factory borrow`
 - Action parameters as one JSON argument, or from stdin with `-`
 
 Provides:
 - A shell form of every action: the agent's text by default, the full result with `--json`
 - Machine modes, one JSON document on stdout: `--tool` with role check and card, `--call` without either, `--view` to render a known result
 - The description and schema of the factory tool for the caller's role
-- A way to run any command while holding a test slot (`factory slot`)
-- The same in a prepared folder borrowed at the caller's HEAD commit, for reading agents of the factory only (`factory borrow`)
+- A way to run any command on cores booked for an agent by the command's use, a probe unless `--use` says otherwise (`factory slot`)
+- A probe in a prepared folder borrowed at the caller's HEAD commit, for reading agents of the factory only (`factory borrow`)
 
 Invariants:
 - Exit code 2 means invalid parameters or usage, 1 any other failure of an action
@@ -28,7 +29,8 @@ Facts:
 - `--call` checks no role: a call that must respect the caller's role goes through `--tool`
 - SIGINT aborts the running action through its abort signal, needed because waiting for tasks can block for an hour
 - An action without a text view prints JSON even without `--json`
-- `factory slot` and `factory borrow` answer 127 when running the command throws, a refused borrow included
+- `factory slot` and `factory borrow` answer 127 when running the command throws, a refused borrow included; an unknown `--use` answers 2
+- `--use` counts only as the first argument of `factory slot`: anything later belongs to the command
 
 ## Directory
 

@@ -1,7 +1,8 @@
 // Tests of a thread's workspace controls in the composer row (ThreadWorkspaceControls) over the workspace's states, with the API faked:
-// what each state and pending follow-up offers (Diff, the review, Merge now, nothing), what its details show, the reason of a refused Merge,
+// what each state and pending follow-up offers (Diff, the review, Merge now, nothing), what its details show, the sessions a pending merge
+// waits for, the reason of a refused Merge, where the session is by its live summary's `isReadOnly`,
 // the rename of the branch, and the full run after a merge with its fix task.
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
@@ -12,6 +13,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal
 
 import { AgentWindowContext } from "../agentWindow"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
+import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
@@ -45,8 +47,17 @@ const actionNames = () => screen.queryAllByRole("button").map((button) => button
 
 const openDetails = () => fireEvent.click(screen.getByRole("button", { name: /^Workspace / }))
 
+/** The engine moved the thread: its summary reads anew and the socket announces the change. */
+function moveThread(threadId: string, isReadOnly: boolean) {
+  backend.threads.set(threadId, { summary: threadSummary(threadId, { isReadOnly }), items: [] })
+  socket().frame({ type: "threads_changed", threadIds: [threadId] })
+}
+
+beforeAll(() => installFakeThreadBackend())
+
 afterEach(() => {
   cleanup()
+  resetFakeThreadBackend()
   vi.clearAllMocks()
 })
 
@@ -74,15 +85,15 @@ describe("ThreadWorkspaceControls", () => {
       label: "merge failed", actions: ["Diff", "Review, fix & merge", "Merge now"], details: ["Merge failed: the gates failed", "pytest: 2 failed"],
     },
     {
-      name: "scheduled merge", workspace: { ...REVIEWED, follow_up: { kind: "merge", attempt: null } },
-      label: "merge scheduled", actions: ["Diff"], details: ["starts once the agent's turn ends"],
+      name: "scheduled merge", workspace: { ...REVIEWED, follow_up: { kind: "merge", attempt: null, waits_for: [] } },
+      label: "merge scheduled", actions: ["Diff"], details: ["The merge starts once the agent's turn ends; a message to the agent delays it until it answered, and it holds the merge if you object."],
     },
     {
-      name: "pending fix of failed gates", workspace: { ...REVIEWED, last_land: { ok: false, commit: null, reason: "gates", detail: null }, follow_up: { kind: "fix", attempt: 1 } },
+      name: "pending fix of failed gates", workspace: { ...REVIEWED, last_land: { ok: false, commit: null, reason: "gates", detail: null }, follow_up: { kind: "fix", attempt: 1, waits_for: [] } },
       label: "fixing merge", actions: ["Diff"], details: ["fixing the failed merge (attempt 1 of 2)"],
     },
     {
-      name: "pending fix of a conflict", workspace: { ...OPEN, state: "conflict", follow_up: { kind: "fix", attempt: 2 } },
+      name: "pending fix of a conflict", workspace: { ...OPEN, state: "conflict", follow_up: { kind: "fix", attempt: 2, waits_for: [] } },
       label: "fixing merge", actions: ["Diff"], details: ["fixing the failed merge (attempt 2 of 2)"],
     },
     {
@@ -114,6 +125,52 @@ describe("ThreadWorkspaceControls", () => {
     const shownDetails = await screen.findByRole("dialog", { name: "Workspace" })
     expect(actionNames()).toEqual(actions)
     for (const text of details) expect(shownDetails).toHaveTextContent(text)
+  })
+
+  it.each<{ name: string; workspace: ThreadWorkspace; readingNote: string }>([
+    { name: "open", workspace: OPEN, readingNote: "the next message takes the agent back into the worktree" },
+    { name: "landing", workspace: { ...OPEN, state: "landing" }, readingNote: "does not delay the merge" },
+    {
+      name: "after a failed merge", workspace: { ...OPEN, last_land: { ok: false, commit: null, reason: "gates", detail: null } },
+      readingNote: "the next message takes the agent back into the worktree",
+    },
+    { name: "landed", workspace: LANDED, readingNote: "The next message is answered from the main checkout" },
+  ])("shows the session's place by its live summary: $name", async ({ workspace, readingNote }) => {
+    const threadId = `t${threadCount + 1}`
+    backend.threads.set(threadId, { summary: threadSummary(threadId), items: [] })
+    await renderControls(workspace)
+    socket()
+    expect(await screen.findByText("Worktree")).toBeInTheDocument()
+
+    moveThread(threadId, true)
+    expect(await screen.findByText("Read-only")).toBeInTheDocument()
+    expect(screen.queryByText("Worktree")).not.toBeInTheDocument()
+    openDetails()
+    expect(await screen.findByRole("dialog", { name: "Workspace" })).toHaveTextContent(readingNote)
+
+    moveThread(threadId, false)
+    expect(await screen.findByText("Worktree")).toBeInTheDocument()
+  })
+
+  it.each<{ kind: "merge" | "fix"; attempt: number | null }>([
+    { kind: "merge", attempt: null },
+    { kind: "fix", attempt: 1 },
+  ])("names the sessions a pending $kind waits for", async ({ kind, attempt }) => {
+    const shownThreadId = `t${threadCount + 1}`
+    await renderControls({
+      ...OPEN,
+      follow_up: {
+        kind, attempt, waits_for: [
+          { thread_id: shownThreadId, title: "Build the form", is_side_question: false },
+          { thread_id: "fork", title: "Try another form", is_side_question: false },
+          { thread_id: "side", title: null, is_side_question: true },
+        ],
+      },
+    })
+    openDetails()
+    await screen.findByRole("dialog", { name: "Workspace" })
+    const names = screen.getAllByRole("listitem").map((item) => item.textContent)
+    expect(names).toEqual(["This session", "Try another form", "Untitled session (side question)"])
   })
 
   it("shows the route's message when Merge is refused", async () => {

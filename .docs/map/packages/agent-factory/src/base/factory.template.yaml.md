@@ -2,14 +2,14 @@
 
 Commented starting point for a repository's factory.yaml: its checks, hooks and factory settings.
 
-It is the basis of every drafted `factory.yaml` and explains the keys to the person filling it in. Its comments also state what a gate command can rely on (its environment variables, exit codes and slots) and which agents get a folder prepared by the hooks.
+It is the basis of every drafted `factory.yaml` and explains the keys to the person filling it in. Its comments also state what a gate command can rely on (its environment variables, exit codes and booked cores) and which agents get a folder prepared by the hooks.
 
 Consumes:
-- The default sizes of the slot queues, the pi-slots and the reading folders, which src/pool owns and the comments restate: a changed default there makes them wrong
+- The default sizes of the pi-slots and the reading folders and the order of the core budget, which src/pool owns and the comments restate: a change there makes them wrong
 
 Provides:
 - The gate contract for repository authors: exit 0 passes, 75 means a broken environment, anything else fails, with a short summary on stdout
-- The meaning of `FACTORY_BASE`, `FACTORY_CHANGED` and `FACTORY_OWN_TESTS`, and the optional `factory-tests:` selection line
+- The meaning of `FACTORY_TEST_JOBS`, `FACTORY_BASE`, `FACTORY_CHANGED` and `FACTORY_OWN_TESTS`, and the optional `factory-tests:` selection line
 - Sample `task_gates` that run only the tests a change reaches
 
 Invariants:

@@ -1,6 +1,8 @@
 /**
  * `workspaces.land`: lands a workspace's work on its target as a detached job (`landJob`, runner
  * `workspace-land-runner.ts`; contract `workspaces`, section Land of `workspace-internals`).
+ * - It starts only while no agent's turn runs in the worktree, else `busy`; from then on none begins until the folder is
+ *   freed or the landing failed (`workspace-turns.ts`). The question to the thread below is no turn
  * - The repository's `gates` run on the uncommitted worktree first, so what they repair lands with the change; what they
  *   cannot repair refuses nothing. The empty and marker checks run before them and again on the tree they leave
  * - The merge is `mergeTask` on the blocking gates (`blockingGates`) with the task-gate env, the module map rendered,
@@ -40,7 +42,7 @@ import { runGates } from "../task/gates.ts";
 import { mergeTask, type MergedTask, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
-import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireTargetBranch, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
@@ -65,14 +67,17 @@ export const landJob: JobKind<WorkspaceRecord> = {
   origin: () => null,
 };
 
-/** Puts the workspace in state `landing` at once and starts its land job. */
+/** Puts the workspace in state `landing` at once and starts its land job; `busy` while an agent's turn runs in it. */
 export async function startLand(id: string, env: RunnerEnv, { skipsGates = false } = {}): Promise<WorkspaceRecord> {
   const found = await findWorkspace(id);
   const { id: exactId, repo } = found;
-  const toLanding = (record: WorkspaceRecord): WorkspaceRecord => {
-    if (!LANDABLE_STATES.includes(record.state)) throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only an open workspace lands`);
-    return { ...record, state: "landing", skipsGates };
-  };
+  // Check and change share one hold of the record's lock: a turn begins before it or not at all.
+  const claimLanding = () =>
+    withWorkspace(exactId, async (record, save) => {
+      if (!LANDABLE_STATES.includes(record.state)) throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only an open workspace lands`);
+      await requireNoTurn(record.id);
+      return save({ ...record, state: "landing", skipsGates });
+    });
   // Written under the job's lock, so a reader never sees `landing` without its runner and resumes it twice.
   let landing = null as WorkspaceRecord | null;
   await mkdir(landsDir(), { recursive: true });
@@ -81,7 +86,7 @@ export async function startLand(id: string, env: RunnerEnv, { skipsGates = false
     cwd: repo,
     declare: async () => {
       if (LANDABLE_STATES.includes(found.state)) await requireTargetBranch(found);
-      landing = await updateWorkspace(exactId, toLanding);
+      landing = await claimLanding();
     },
     discard: async () => {
       await updateWorkspace(exactId, (record) => ({ ...record, state: restingState(record.conflict) }));

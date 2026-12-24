@@ -19,6 +19,7 @@ import {
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList } from "./factory"
+import type { WorkGraph } from "./workGraph"
 
 export type FactoryAnswerAction =
   | "waves.list" | "brainstorm.get" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
@@ -264,6 +265,20 @@ const GRAPH_NODE: Spec<BrainstormGraphNode> = {
   },
 }
 
+const WORK_GRAPH: Spec<WorkGraph> = {
+  fields: {
+    nodes: {
+      array: {
+        fields: {
+          kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" },
+          progress: { nullable: { fields: { done: "number", total: "number" } } }, parent: { nullable: "string" },
+          after: { array: { fields: { id: "string", reason: { nullable: "string" }, fulfilled: "boolean" } } }, actions: STRINGS,
+        },
+      },
+    },
+  },
+}
+
 /** A log's check: its items' meta and the fields its record declares (`BrainstormFields`). */
 const BRAINSTORM: Spec<Brainstorm> = {
   fields: {
@@ -292,6 +307,7 @@ const BRAINSTORM: Spec<Brainstorm> = {
               array: {
                 fields: itemFields({
                   plan_name: "string", approved: "string", architect: "string", factory_plans: STRINGS, priority: "number", ...FROM,
+                  after: STRINGS,
                 }),
               },
             },
@@ -338,6 +354,7 @@ const BRAINSTORM: Spec<Brainstorm> = {
       },
     },
     graph: { fields: { nodes: { array: GRAPH_NODE }, roots: STRINGS } },
+    work: { optional: WORK_GRAPH },
   },
 }
 

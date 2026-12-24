@@ -10,7 +10,9 @@ import type { TaskView } from "../task/task-views.ts";
 import { ANSWER_VERSIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../wave/gates-prove.ts";
+import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
+import { workGraph } from "../plan/work-graph.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
 import { insightsOf, type InsightWave } from "../stats/insights.ts";
@@ -294,22 +296,34 @@ const brainstormLog = (...fields: ({ id: string } & Record<string, unknown>)[]) 
   items: fields.map((field, index) => ({ seq: index + 1, at: "2025-01-02T09:00:00.000Z", by: "user", priority: 0, from: [], ...field }) as Item),
 });
 
-/** A brainstorm whose idea leads by a question and its decision to the approved plan of `PLAN` and its one specification. */
+const WAITING_PLAN_NAME = "wave-graph";
+const WAITING_REASON = "it draws the waves";
+
+/**
+ * A brainstorm whose idea leads by a question and its decision to the approved plan of `PLAN` and its one
+ * specification, and to a second approved plan that waits for it.
+ */
 function brainstormLook(): BrainstormLook {
   const { repo, ...specification } = SPECIFICATION;
   const logs = {
     idea: brainstormLog({ id: "idea-1", title: "waves", text: "Tasks that belong together merge together.", parked: "no" }),
     question: brainstormLog({ id: "question-1", title: "Who merges a wave?", text: "Each task, or the wave once?", from: ["idea-1"] }),
     decision: brainstormLog({ id: "decision-1", title: "The wave merges once", text: "One review and one merge per wave.", from: ["question-1"] }),
-    plan: brainstormLog({ id: "plan-1", plan_name: PLAN_NAME, approved: "yes", architect: "no", factory_plans: [PLAN], from: ["decision-1"] }),
-    specification: brainstormLog({ ...specification, plan_name: PLAN_NAME, repo: "", estimate: "two days" }),
+    plan: brainstormLog({ id: "plan-1", plan_name: PLAN_NAME, approved: "yes", architect: "no", factory_plans: [PLAN], from: ["decision-1"] }, { id: "plan-2", plan_name: WAITING_PLAN_NAME, approved: "yes", architect: "no", factory_plans: [], after: [`plan-1: ${WAITING_REASON}`], from: ["decision-1"] }),
+    specification: brainstormLog(
+      { ...specification, plan_name: PLAN_NAME, repo: "", estimate: "two days" },
+      { ...specification, id: "specification-2", title: "feat(waves): draw the waves", plan_name: WAITING_PLAN_NAME, repo: "", estimate: "one day" },
+    ),
     point: brainstormLog(),
     feedback: brainstormLog(),
   };
   return { repo, store: "app/brainstorm", logs };
 }
 
-/** The building wave's timeline: its done task merged, an agent's last fact a minute after it started, the cache split shown. */
+/** The standing of the plan of `PLAN`, alike in `brainstorm.get` and `plans.get`. */
+const RUNNING_STANDING: PlanAnswer["standing"] = { state: "running", why: null, after: [] };
+
+/** The building wave with its tasks and the plan that waits for its plan. The wave's timeline: its done task merged, an agent's last fact a minute after it started, the cache split shown. */
 function brainstormSample(look: BrainstormLook): BrainstormAnswer {
   const [building] = LISTED;
   const taskInput = ({ id, title, state }: WaveTask): GraphTaskInput => {
@@ -324,8 +338,14 @@ function brainstormSample(look: BrainstormLook): BrainstormAnswer {
   const waveAgents: GraphAgentInput[] = building.agents.map((run) => ({ run, lastFact, parentId: run.type === "coder" ? run.id.slice(run.id.indexOf(":") + 1) : building.view.id }));
   const cachedUsage = { input: 10, output: 10, cacheRead: 4000, cacheWrite: 1200, cost: 1.5 };
   const planAgents: GraphAgentInput[] = planView().agents.map((run) => ({ run: { ...run, usage: cachedUsage }, lastFact: "2025-01-02T09:55:00.000Z", planName: PLAN_NAME }));
-  const graph = brainstormGraph({ logs: look.logs, plans: [{ planName: PLAN_NAME, status: "building" }], waves, tasks: [], agents: [...waveAgents, ...planAgents] });
-  return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph };
+  const graph = brainstormGraph({ logs: look.logs, plans: [{ planName: PLAN_NAME, status: "building" }, { planName: WAITING_PLAN_NAME, status: "planned" }], waves, tasks: [], agents: [...waveAgents, ...planAgents] });
+  const standings = new Map<string, PlanStanding>([
+    ["plan-1", { ...RUNNING_STANDING, isStarted: true }],
+    ["plan-2", { state: "waiting", why: `it waits for plan-1 (${PLAN_NAME})`, after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
+  ]);
+  const workTasks = building.view.tasks.map((row) => ({ ...row, failure: null }));
+  const work = workGraph({ logs: look.logs, standings, waves: [{ ...building.view, isStarted: true, tasks: workTasks }], otherWaves: new Map() });
+  return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }
 
 function wavesListSample(look: BrainstormLook): WavesListAnswer {
@@ -346,7 +366,7 @@ function planSample(): PlanAnswer {
     tasks: view.tasks.map(({ key, title, state, merged }) => ({ key, title, state, commit: merged, files: [`src/${key}.ts`] })),
   }));
   const specifications = [{ ...SPECIFICATION, ...specificationState(SPECIFICATION, waves) }];
-  return { version: ANSWER_VERSIONS["plans.get"], plan: PLAN, ...planStageFields(plan), specifications, waves, unknown: [] };
+  return { version: ANSWER_VERSIONS["plans.get"], plan: PLAN, ...planStageFields(plan), standing: RUNNING_STANDING, specifications, waves, unknown: [] };
 }
 
 /** A table row with session figures; `rounds`: a coder's rounds after its first; `time`: null for a wave kept before task times were. */

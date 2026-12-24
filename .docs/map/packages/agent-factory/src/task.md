@@ -92,19 +92,19 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TaskView`](task/task-views.ts.md#interface-TaskView) | interface | ×16 | ×49 | A task as every client sees it. `running`: a live runner holds the task. | `packages/agent-factory/src/task/task-views.ts:29-105` |
-| [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×13 | ×30 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
+| [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×14 | ×32 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
 | [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×13 | ×44 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×11 | ×12 |  | `packages/agent-factory/src/task/state.ts:30` |
+| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×8 | ×14 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`saveDeadTaskWork`](task/merge.ts.md#interface-saveDeadTaskWork) | function | ×8 | ×8 | Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder. A… | `packages/agent-factory/src/task/merge.ts:235-250` |
 | [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×8 | ×8 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:131-133` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×7 | ×9 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. | `packages/agent-factory/src/task/tasks.ts:125-128` |
-| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×6 | ×12 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`pokeDependents`](task/target-moved.ts.md#interface-pokeDependents) | function | ×6 | ×7 | Starts the sync of what lands on `target` of the repository `cwd` lies in; a failure is only logged. | `packages/agent-factory/src/task/target-moved.ts:20-32` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×6 | ×9 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
 | [`messageTask`](task/launch.ts.md#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:350-408` |
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:271-285` |
+| [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×5 | ×6 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
 | [`requireConventionalTitle`](task/commitmsg.ts.md#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:41-43` |
-| [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×4 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
 | [`taskMarkdown`](task/task-shape.ts.md#interface-taskMarkdown) | function | ×4 | ×7 | The task's text as markdown: what its coder, its reviewer and every view read. | `packages/agent-factory/src/task/task-shape.ts:106-116` |
 | [`GateStep`](task/gates.ts.md#interface-GateStep) | interface | ×3 | ×9 |  | `packages/agent-factory/src/task/gates.ts:29-41` |
 | [`OUTPUT_LIMIT_REASON`](task/output-limits.ts.md#interface-OUTPUT_LIMIT_REASON) | constant | ×3 | ×3 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:17` |
@@ -293,7 +293,7 @@ export interface TaskView
 
 A task as every client sees it. `running`: a live runner holds the task.
 
-**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×13 files · ×30 uses
+**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×14 files · ×32 uses
 
 Defined in [`packages/agent-factory/src/base/spawn.ts`](base/spawn.ts.md#interface-RunnerEnv)
 
@@ -307,6 +307,12 @@ export interface TaskRecord
 
 ```ts
 export const isFinal
+```
+
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:47-50` · function · ×8 files · ×14 uses
+
+```ts
+export async function localBranchExists(repo: string, branch: string): Promise<boolean>
 ```
 
 **`saveDeadTaskWork`** · `packages/agent-factory/src/task/merge.ts:235-250` · function · ×8 files · ×8 uses
@@ -333,12 +339,6 @@ export async function listTasks(repo?: string): Promise<TaskRecord[]>
 ```
 
 Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`.
-
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:47-50` · function · ×6 files · ×12 uses
-
-```ts
-export async function localBranchExists(repo: string, branch: string): Promise<boolean>
-```
 
 **`pokeDependents`** · `packages/agent-factory/src/task/target-moved.ts:20-32` · function · ×6 files · ×7 uses
 
@@ -380,6 +380,14 @@ export async function readScouts(caller: AgentCaller): Promise<ScoutRead[]>
 
 The scouts started for `caller`, oldest first; their sessions from the caller's agent records.
 
+**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:53-58` · function · ×5 files · ×6 uses
+
+```ts
+export async function requireTarget(repo: string, branch: string): Promise<void>
+```
+
+Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`.
+
 **`requireConventionalTitle`** · `packages/agent-factory/src/task/commitmsg.ts:41-43` · function · ×4 files · ×4 uses
 
 ```ts
@@ -387,14 +395,6 @@ export function requireConventionalTitle(what: string, title: string): void
 ```
 
 Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal.
-
-**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:53-58` · function · ×4 files · ×5 uses
-
-```ts
-export async function requireTarget(repo: string, branch: string): Promise<void>
-```
-
-Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`.
 
 **`taskMarkdown`** · `packages/agent-factory/src/task/task-shape.ts:106-116` · function · ×4 files · ×7 uses
 

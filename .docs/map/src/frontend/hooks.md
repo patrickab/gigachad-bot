@@ -76,6 +76,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - [`src/frontend/app/_components/`](app/_components.md)
 - [`src/frontend/components/content/`](components/content.md)
 - [`src/frontend/components/content/pdf/`](components/content/pdf.md)
+- [`src/frontend/components/diagram/`](components/diagram.md)
 - [`src/frontend/components/ui/`](components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](components/ui/file-tree.md)
 - [`src/frontend/contexts/`](contexts.md)
@@ -104,6 +105,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/notebook/`](features/notebook.md)
 - [`src/frontend/features/pi/`](features/pi.md)
+- [`src/frontend/features/pi/planGraph/`](features/pi/planGraph.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
@@ -126,9 +128,9 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×8 | ×12 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
+| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×7 | ×8 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×7 | ×7 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
-| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×6 | ×7 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
-| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×5 | ×6 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
+| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×7 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×5 | ×5 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
@@ -265,6 +267,16 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
 
 `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×7 files · ×8 uses
+
+```ts
+export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
+```
+
+Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
+A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
+`ref` may also be the element itself, from a callback ref kept in state.
+
 **`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×7 files · ×7 uses
 
 ```ts
@@ -277,17 +289,7 @@ Run `load` at once and then every `intervalMs` while polling, never twice at the
 - `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
 - The latest `load` is always called, so it may be an inline closure
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×6 files · ×7 uses
-
-```ts
-export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
-```
-
-Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
-A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
-`ref` may also be the element itself, from a callback ref kept in state.
-
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×5 files · ×6 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×6 files · ×7 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(

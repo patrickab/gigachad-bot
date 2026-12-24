@@ -84,7 +84,8 @@ export async function startToolHost({
   let server: ToolServer | undefined;
 
   const deps: ToolDeps = {
-    sessionWorkspace: (session) => sessionWorkspace(engine, session),
+    sessionWorkspace: async (session) => (await knownSession(engine, session))?.workspace,
+    isReadOnlySession: async (session) => (await knownSession(engine, session))?.isReadOnly ?? false,
     listSessions: () => listSessions(engine),
     wake: (session, line) => {
       if (!server) throw new Error("the tool server is not started yet");
@@ -113,7 +114,13 @@ export async function startToolHost({
       read: (session, widget) => backend.widget(session, widget),
     },
     plugins: { list: backend.pluginActions, call: backend.callPlugin },
-    workspaces: { review: backend.reviewWorkspace, mergeNow: backend.mergeWorkspaceNow, holdMerge: backend.holdWorkspaceMerge, resumeMerge: backend.resumeWorkspaceMerge },
+    workspaces: {
+      review: backend.reviewWorkspace,
+      mergeNow: backend.mergeWorkspaceNow,
+      holdMerge: backend.holdWorkspaceMerge,
+      resumeMerge: backend.resumeWorkspaceMerge,
+      requestWorktree: backend.requestWorktree,
+    },
   };
   const tools: Tool[] = factories.flatMap((factory) => factory(deps));
   const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: tools.map((tool) => tool.name) }] : [];
@@ -136,9 +143,10 @@ export async function startToolHost({
   };
 }
 
-async function sessionWorkspace(engine: Engine, session: SessionId): Promise<string | undefined> {
+/** The engine's summary of `session`, undefined when it does not know the session. */
+async function knownSession(engine: Engine, session: SessionId): Promise<SessionSummary | undefined> {
   try {
-    return (await engine.getSession(session)).workspace;
+    return await engine.getSession(session);
   } catch (error) {
     if (error instanceof EngineError && error.code === "not_found") return undefined;
     throw error;

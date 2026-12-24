@@ -21,9 +21,11 @@
   old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole
 - Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
-  that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); send, `!` and
-  commands answer 409 in an ended workspace; forks and side questions are bound to the parent's workspace; archive and
-  delete of the opener release it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads
+  that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); while the merge
+  runs and after the landing send, `!` and commands read the repository's main checkout (contract reading-session), after
+  a release `!` and commands answer 409; forks and side questions are bound to the parent's workspace and read with it;
+  archive and delete of the opener release it, 409 naming the other
+  sessions that work in it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads
   without a workspace make no factory call
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
@@ -133,7 +135,7 @@ from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, StatusLine, ToolNotice
 from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import OpenedWorkspace, ThreadWorkspace, WorkspaceEnded, WorkspaceTargets
+from lib.thread_workspaces import OpenedWorkspace, SessionsAtWork, WorkspaceEnded, WorkspaceTargets
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 log = logging.getLogger(__name__)
@@ -412,7 +414,7 @@ class _ThreadConnection:
             async for event in engine.events(thread_id, cursor):
                 last_event_type = event.get("type")
                 if last_event_type == "pending.updated":
-                    event = _without_merge_notes(event)
+                    event = _without_notes(event)
                 self.post({"type": "event", "threadId": thread_id, "event": event})
                 if last_event_type in SUMMARY_EVENT_TYPES:
                     announce_changed(self.user_id, thread_id)
@@ -435,10 +437,10 @@ class _ThreadConnection:
                 del self.subscriptions[thread_id]
 
 
-def _without_merge_notes(event: engine.Event) -> engine.Event:
+def _without_notes(event: engine.Event) -> engine.Event:
     """A `pending.updated` event with the waiting messages as the user typed them."""
     pending = cast("list[dict[str, str]]", event["pending"])
-    return event | {"pending": [message | {"text": thread_sends.without_merge_note(message["text"])} for message in pending]}
+    return event | {"pending": [message | {"text": thread_sends.without_notes(message["text"])} for message in pending]}
 
 
 class SubscribeFrame(ContractModel):
@@ -947,12 +949,6 @@ async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME
     return Response(content=content, media_type=mime, headers=headers)
 
 
-async def _running_workspace(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
-    """The thread's workspace, None when it has none; a landed or released one answers 409 with the reason."""
-    with http_errors((WorkspaceEnded, 409, None)):
-        return await factory_result(thread_workspaces.running_workspace_of(pool, thread_id))
-
-
 @http_router.post("/{thread_id}/send", status_code=204, dependencies=[changes_thread])
 async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None:
     """Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first."""
@@ -979,11 +975,14 @@ async def _engine_update_message() -> str:
 
 @http_router.post("/{thread_id}/shell", dependencies=[changes_thread])
 async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts, pool: Pool) -> ShellAnswer:
-    """Run the command in the thread's folder and record it; with `context` its output goes with the next send."""
-    await _running_workspace(pool, thread_id)
-    summary = await engine.get_thread(thread_id)
+    """Run the command in the thread's folder and record it; with `context` its output goes with the next send.
+
+    - It runs read-only in the repository's main checkout where the thread reads that; 409 after a release
+    """
+    with http_errors((WorkspaceEnded, 409, None)):
+        place = await factory_result(thread_workspaces.shell_place(pool, thread_id))
     with http_errors((OSError, 422, None)):
-        run = await thread_shell.run_shell(body.command, Path(summary.cwd))
+        run = await thread_shell.run_shell(body.command, place.folder, is_read_only=place.is_read_only)
     await asyncio.to_thread(ui_parts.add, thread_id, thread_shell.shell_part(body.command, run, body.context))
     return ShellAnswer(output=run.output, exit_code=run.exit_code, truncated=run.is_truncated)
 
@@ -1020,16 +1019,22 @@ async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChan
     announce(thread_id)
 
 
+async def _release_opened_workspace(pool: ConnectionPool, thread_id: str) -> None:
+    with http_errors(((SessionsAtWork, WorkspaceEnded), 409, None)):
+        await factory_result(thread_workspaces.release_opened(pool, thread_id))
+
+
 @http_router.post("/{thread_id}/archive", status_code=204, dependencies=[changes_thread])
 async def post_archive(
     thread_id: OwnedThread, body: ArchiveBody, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
     """A read-only import keeps its archived state in its record, every other thread in the engine.
 
-    - Archiving the thread a workspace was opened for releases it first; a refused release fails the archive
+    - Archiving the thread a workspace was opened for ends its turn and releases the workspace first; a refused release,
+      as while a fork or side question works in it (409), fails the archive
     """
     if body.archived:
-        await factory_result(thread_workspaces.release_opened(pool, thread_id))
+        await _release_opened_workspace(pool, thread_id)
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
         await asyncio.to_thread(imports.set_archived, thread_id, body.archived)
@@ -1044,9 +1049,10 @@ async def delete_thread(
 ) -> None:
     """Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete.
 
-    - Deleting the thread a workspace was opened for releases it first; a refused release fails the delete
+    - Deleting the thread a workspace was opened for ends its turn and releases the workspace first; a refused release, as
+      while a fork or side question works in it (409), fails the delete
     """
-    await factory_result(thread_workspaces.release_opened(pool, thread_id))
+    await _release_opened_workspace(pool, thread_id)
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
         await engine.delete_thread(thread_id)
@@ -1061,8 +1067,9 @@ async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]:
 
 @http_router.post("/{thread_id}/command", status_code=204, dependencies=[changes_thread])
 async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -> None:
-    await _running_workspace(pool, thread_id)
-    await engine.command(thread_id, body.name, body.args)
+    """Run the harness command where the thread's next turn belongs, as it can start one; 409 after a release."""
+    with http_errors((WorkspaceEnded, 409, None)):
+        await factory_result(thread_sends.run_command(pool, thread_id, body.name, body.args))
 
 
 @http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204, dependencies=[changes_thread])
@@ -1084,7 +1091,7 @@ async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakd
 async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
     """The messages waiting for delivery, oldest first, as the user typed them."""
     return [
-        message.model_copy(update={"text": thread_sends.without_merge_note(message.text)})
+        message.model_copy(update={"text": thread_sends.without_notes(message.text)})
         for message in await engine.pending_messages(thread_id)
     ]
 
@@ -1207,7 +1214,8 @@ async def post_side_question(
     """A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
 
     - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
-      before records existed) gives role `coding` on its current model
+      before records existed) gives role `coding` on its current model. A reading parent's one is made read-only before
+      anybody can use it, as a fork is by itself
     - The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
     """
     config = await asyncio.to_thread(configs.get, thread_id)
@@ -1216,6 +1224,8 @@ async def post_side_question(
         parent = await engine.get_thread(thread_id)
         config = config or ThreadConfig(role=engine.CODING_ROLE, deviations=Deviations.of_model(parent.model))
         summary = await engine.create_thread(Path(parent.cwd), config.deviations, role=config.role)
+        if parent.is_read_only:
+            summary = await engine.move_thread(summary.thread_id, Path(parent.cwd), read_only=True)
     else:
         summary = await engine.fork(thread_id, checkpoint.id)
     await asyncio.to_thread(owners.register_side_question, summary.thread_id, thread_id)

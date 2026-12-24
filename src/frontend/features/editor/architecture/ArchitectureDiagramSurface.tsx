@@ -10,7 +10,8 @@ import {
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import { CircleDashed, Maximize, MoreHorizontal, Plus, RotateCcw, Trash2 } from "lucide-react"
-import { useSurfaceCamera } from "@/features/editor/architecture/useSurfaceCamera"
+import { reconcile } from "@/components/diagram/nestedNodes"
+import { MAX_ZOOM, MIN_ZOOM, useSurfaceCamera } from "@/components/diagram/useSurfaceCamera"
 import { useSurfaceDrawing } from "@/features/editor/architecture/useSurfaceDrawing"
 import { isDraft, nextDraftId, type DiagramEdge, type DiagramGraph } from "@/features/editor/architecture/diagramGraph"
 import type { EdgeStyle, Rect } from "@/lib/domain/edgeRouting"
@@ -20,7 +21,7 @@ import { InTopBar, useHasTopBarSlot } from "@/features/navigation/TopBarSlots"
 import { ArchitectureEdge, EdgeGeometryContext } from "./ArchitectureEdge"
 import { ArchitectureMenu } from "./ArchitectureMenu"
 import { ArchitectureNodeCard } from "./ArchitectureNodeCard"
-import { reconcile, toFlowEdges, toFlowNodes, type GraphFlowEdge, type GraphFlowInstance, type GraphFlowNode, type NodePatch, type NodeRemoval } from "./architectureFlow"
+import { toFlowEdges, toFlowNodes, type GraphFlowEdge, type GraphFlowInstance, type GraphFlowNode, type NodePatch, type NodeRemoval } from "./architectureFlow"
 import { innermostNode, patchNode, settleDrag } from "./graphEdits"
 import { useEdgeGeometry } from "./useEdgeGeometry"
 import { useNodeClipboard } from "./useNodeClipboard"
@@ -227,7 +228,7 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
           nodesDraggable={!readOnly} nodesConnectable={!readOnly} elementsSelectable={!readOnly} deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
           connectionMode={ConnectionMode.Loose}
           // Editable: wheel and pinch are handled by useSurfaceCamera. Read-only falls back to React Flow's pinch.
-          panOnDrag={[0, 1, 2]} zoomOnPinch={readOnly} fitView minZoom={0.2 * hostScale} maxZoom={2 * hostScale} zoomOnScroll={false} zoomOnDoubleClick={false} panOnScroll selectionOnDrag={false} proOptions={{ hideAttribution: true }} elevateEdgesOnSelect
+          panOnDrag={[0, 1, 2]} zoomOnPinch={readOnly} fitView minZoom={MIN_ZOOM * hostScale} maxZoom={MAX_ZOOM * hostScale} zoomOnScroll={false} zoomOnDoubleClick={false} panOnScroll selectionOnDrag={false} proOptions={{ hideAttribution: true }} elevateEdgesOnSelect
         >
           <Background gap={22} size={1} color="var(--sketch-grid)" />
         </ReactFlow>

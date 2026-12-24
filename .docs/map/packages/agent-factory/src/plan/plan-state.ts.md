@@ -40,8 +40,10 @@ Facts:
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](feedback.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](plan-stage.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](sync-facts.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](target-sync.ts.md)
@@ -56,7 +58,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readPlanState`](#interface-readPlanState) | function | ×15 | ×20 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:60-64` |
+| [`readPlanState`](#interface-readPlanState) | function | ×17 | ×28 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:60-64` |
 | [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×2 | ×6 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:70-82` |
 | [`runDir`](#interface-runDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-state.ts:27` |
 | [`NewPlanEvent`](#interface-NewPlanEvent) | type | ×0 | ×0 | A plan event as its writer gives it: `at` is stamped at the append. | `packages/agent-factory/src/plan/plan-state.ts:23` |
@@ -64,7 +66,7 @@ Facts:
 
 <a id="interface-readPlanState"></a>
 
-**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:60-64` · function · ×15 files · ×20 uses
+**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:60-64` · function · ×17 files · ×28 uses
 
 ```ts
 export async function readPlanState(store: string): Promise<PlanState | null>

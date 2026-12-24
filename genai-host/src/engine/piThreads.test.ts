@@ -112,6 +112,7 @@ function summary(id: string, fields: Partial<SessionSummary> = {}): SessionSumma
     model: "provider/model" as SessionSummary["model"],
     thinking: null,
     workspace: "/work",
+    isReadOnly: false,
     title: "",
     createdAt: AT,
     updatedAt: AT,

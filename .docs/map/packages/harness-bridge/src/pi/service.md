@@ -105,8 +105,8 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`ListOptions`](service/sessions.ts.md#interface-ListOptions) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:101` |
 | [`MARK_METHODS`](service/marks.ts.md#interface-MARK_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name. | `packages/harness-bridge/src/pi/service/marks.ts:13-16` |
 | [`MODEL_SWITCH_METHODS`](service/modelSwitch.ts.md#interface-MODEL_SWITCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. | `packages/harness-bridge/src/pi/service/modelSwitch.ts:27-29` |
-| [`MOVE_SESSION_METHODS`](service/moveSession.ts.md#interface-MOVE_SESSION_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/moveSession.ts:21-23` |
-| [`MoveSessionInput`](service/moveSession.ts.md#interface-MoveSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:25` |
+| [`MOVE_SESSION_METHODS`](service/moveSession.ts.md#interface-MOVE_SESSION_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operation `moveSession`, without and with `readOnly`. | `packages/harness-bridge/src/pi/service/moveSession.ts:26-29` |
+| [`MoveSessionInput`](service/moveSession.ts.md#interface-MoveSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:31` |
 | [`NextCall`](service/toolHooks.ts.md#interface-NextCall) | type | ×1 | ×1 | A call waiting for its decision; `null` when none came within the long poll. | `packages/harness-bridge/src/pi/service/toolHooks.ts:62` |
 | [`NextCallInput`](service/toolHooks.ts.md#interface-NextCallInput) | type | ×1 | ×1 | `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/service/toolHooks.ts:59` |
 | [`PI_BARE_CAPABILITIES`](service/sessionMethods.ts.md#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:87` |
@@ -313,15 +313,15 @@ export const MODEL_SWITCH_METHODS
 
 The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`.
 
-**`MOVE_SESSION_METHODS`** · `packages/harness-bridge/src/pi/service/moveSession.ts:21-23` · constant · ×1 files · ×1 uses
+**`MOVE_SESSION_METHODS`** · `packages/harness-bridge/src/pi/service/moveSession.ts:26-29` · constant · ×1 files · ×2 uses
 
 ```ts
 export const MOVE_SESSION_METHODS
 ```
 
-The service method of the `Engine` operation of the same name.
+The service methods of the `Engine` operation `moveSession`, without and with `readOnly`.
 
-**`MoveSessionInput`** · `packages/harness-bridge/src/pi/service/moveSession.ts:25` · type · ×1 files · ×1 uses
+**`MoveSessionInput`** · `packages/harness-bridge/src/pi/service/moveSession.ts:31` · type · ×1 files · ×1 uses
 
 ```ts
 export type MoveSessionInput

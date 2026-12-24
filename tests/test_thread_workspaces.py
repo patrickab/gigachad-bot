@@ -43,7 +43,9 @@ RESOLVED = {
 }
 
 
-def _summary(thread_id: str, cwd: str, status: engine.ThreadStatus = "idle") -> engine.ThreadSummary:
+def _summary(
+    thread_id: str, cwd: str, status: engine.ThreadStatus = "idle", *, is_read_only: bool = False
+) -> engine.ThreadSummary:
     return engine.ThreadSummary(
         thread_id=thread_id,
         title=None,
@@ -55,6 +57,7 @@ def _summary(thread_id: str, cwd: str, status: engine.ThreadStatus = "idle") -> 
         status=status,
         archived=False,
         pinned=False,
+        is_read_only=is_read_only,
     )
 
 
@@ -67,6 +70,7 @@ class FakeFactory:
         self.fresh_folder = worktree.parent / "fresh"
         self.open_refusal: FactoryCallError | None = None
         self.is_workspace_known = True
+        self.release_refusals: list[FactoryCallError] = []  # one per call, before it succeeds
         self.conflict: dict[str, Any] | None = None
         self.view: dict[str, Any] = {
             "id": WORKSPACE_ID,
@@ -114,6 +118,8 @@ class FakeFactory:
         elif action == "workspaces.sync":
             return {"merged": 1, "base": "abd", "conflict": self.conflict, "reinstalled": []}
         elif action == "workspaces.release":
+            if self.release_refusals:
+                raise self.release_refusals.pop(0)
             self.end("released")
         elif action == "workspaces.land":
             self.view["state"] = "landing"
@@ -131,6 +137,8 @@ class FakeEngine:
         self.injected: list[str] = []
         self.inject_failure: Exception | None = None
         self.status: engine.ThreadStatus = "idle"
+        self.running_threads: set[str] = set()  # besides all of them with `status`
+        self.interrupted: list[str] = []
         self.worktree = True
         self.create_failure: Exception | None = None
         self.move_failure: Exception | None = None
@@ -138,6 +146,7 @@ class FakeEngine:
         self.on_move: "Callable[[str], None]" = lambda _thread_id: None
         self.send_failure: Exception | None = None
         self.cwd_by_thread: dict[str, str] = {}
+        self.reading: set[str] = set()
 
     async def resolve(self, cwd, role, deviations=None) -> engine.Resolution:
         return engine.Resolution.model_validate(RESOLVED | {"worktree": self.worktree})
@@ -151,7 +160,12 @@ class FakeEngine:
         return _summary(thread_id, str(cwd))
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
-        return _summary(thread_id, self.cwd_by_thread[thread_id], self.status)
+        status = "running" if thread_id in self.running_threads else self.status
+        return _summary(thread_id, self.cwd_by_thread[thread_id], status, is_read_only=thread_id in self.reading)
+
+    async def interrupt(self, thread_id: str) -> None:
+        self.interrupted.append(thread_id)
+        self.running_threads.remove(thread_id)
 
     async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
         fork_id = f"{thread_id}-fork"
@@ -165,12 +179,20 @@ class FakeEngine:
     async def list_sessions(self) -> list[engine.ThreadSummary]:
         return [_summary("busy", "/w", "running"), _summary("idle", "/w")]
 
-    async def move_thread(self, thread_id: str, folder: Path) -> engine.ThreadSummary:
+    async def move_thread(self, thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
+        assert self.status == "idle" and thread_id not in self.running_threads, "a running thread was moved"
         if self.move_failure is not None:
             raise self.move_failure
+        if self.is_outdated:
+            raise engine.EngineOutdated("no option readOnly")
         self.on_move(thread_id)
         self.cwd_by_thread[thread_id] = str(folder)
-        return _summary(thread_id, str(folder))
+        self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
+        return await self.get_thread(thread_id)
+
+    def place_of(self, thread_id: str) -> tuple[str, bool]:
+        """The thread's folder and whether it only reads there."""
+        return self.cwd_by_thread[thread_id], thread_id in self.reading
 
     async def checkpoints(self, thread_id: str) -> list[engine.Checkpoint]:
         return [engine.Checkpoint(id="cp-1", turn="t1", at="2026-11-19T10:06:00Z")]
@@ -254,6 +276,7 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "resolve",
         "create_thread",
         "get_thread",
+        "interrupt",
         "fork",
         "require_move",
         "list_sessions",
@@ -385,7 +408,9 @@ def test_no_sync_while_the_thread_runs(client, folders, fake_engine, factory):
 
 
 @pytest.mark.parametrize("ended_state", ["landed", "released"])
-def test_an_ended_workspace_is_told_once_and_takes_no_commands(client, folders, factory, preview, pool, ended_state):
+def test_an_ended_workspace_is_told_once_and_takes_commands_only_after_a_landing(
+    client, folders, factory, preview, pool, ended_state
+):
     thread_id = _start(client, folders)
     context_file = _context_file(pool, thread_id)
     factory.end(ended_state)
@@ -401,7 +426,12 @@ def test_an_ended_workspace_is_told_once_and_takes_no_commands(client, folders, 
     assert len(_notices(pool, thread_id)) == 1
     assert preview.forgotten == [WORKSPACE_ID]
     assert not context_file.exists()
-    assert client.post(f"/api/threads/{thread_id}/shell", json={"command": "true", "context": False}).status_code == 409
+    shell = client.post(f"/api/threads/{thread_id}/shell", json={"command": "pwd", "context": False})
+    command = client.post(f"/api/threads/{thread_id}/command", json={"name": "compact"})
+    if ended_state == "released":
+        assert (shell.status_code, command.status_code) == (409, 409)
+    else:
+        assert (shell.json()["output"].strip(), command.status_code) == (str(folders[0]), 204)
 
 
 def _send(client, thread_id: str, text: str):
@@ -459,7 +489,7 @@ def test_a_landing_with_nothing_left_has_the_agent_report_from_the_repository(cl
     assert ThreadConfigs(pool).get(thread_id).deviations.context_files == []  # the engine refuses a turn naming a deleted one
     assert thread_workspaces.pending_follow_ups(pool) == {}
     assert _send(client, thread_id, "one more").status_code == 204
-    assert _context_file(pool, thread_id).exists()
+    assert ThreadConfigs(pool).get(thread_id).deviations.context_files == []
 
 
 def test_notes_without_a_new_worktree_reach_the_agent_in_the_repository(client, folders, fake_engine, factory, pool):
@@ -469,7 +499,7 @@ def test_notes_without_a_new_worktree_reach_the_agent_in_the_repository(client, 
 
     assert factory.reopened == 0
     assert fake_engine.cwd_by_thread[thread_id] == str(folders[0])
-    assert "change no files" in fake_engine.injected[1]
+    assert "can read but not change" in fake_engine.injected[1]
     assert fake_engine.injected[1].endswith("Start the waves.")
 
 
@@ -482,7 +512,7 @@ def test_a_message_after_the_landing_takes_the_place_of_the_planned_turn(
     assert _send(client, thread_id, "stop here").status_code == 204
     _advance(pool, rounds=3)
 
-    assert (len(fake_engine.injected), len(fake_engine.sent), factory.reopened) == (1, 1, 1)
+    assert (len(fake_engine.injected), len(fake_engine.sent), factory.reopened) == (1, 1, 0)
 
 
 def test_a_planned_turn_without_a_free_slot_is_left_to_the_user(client, folders, fake_engine, factory, pool):
@@ -547,10 +577,10 @@ def test_a_thread_that_cannot_be_moved_is_left_to_the_user(
 def test_a_refused_message_that_notices_the_landing_calls_off_the_planned_turn(client, folders, fake_engine, factory, pool):
     thread_id = _start(client, folders)
     _land_after_review(pool, factory, thread_id, "Build the table.")
-    factory.open_refusal = FactoryCallError("busy", "no free pi-slot")
-    with pytest.raises(FactoryCallError):
+    fake_engine.move_failure = engine.EngineUnavailable("down")
+    with pytest.raises(engine.EngineUnavailable):
         asyncio.run(thread_sends.send(pool, thread_id, "stop here"))
-    factory.open_refusal = None
+    fake_engine.move_failure = None
     _advance(pool, rounds=3)
 
     assert (len(fake_engine.injected), factory.reopened) == (1, 0)
@@ -573,10 +603,130 @@ def test_a_refused_message_still_calls_off_the_planned_turn(client, folders, fak
     assert (len(fake_engine.injected), factory.reopened) == (1, 0)
 
 
-def test_a_message_after_the_landing_continues_in_a_fresh_workspace(client, folders, fake_engine, factory, pool, user):
+def test_a_message_during_the_merge_reads_the_main_checkout_and_leaves_the_merge_alone(
+    client, folders, fake_engine, factory, pool
+):
     thread_id = _start(client, folders)
-    landed_context = _context_file(pool, thread_id)
+    asyncio.run(thread_workspaces.start_review(pool, thread_id, "brief", "Build the table.", new_worktree=True))
+    _advance(pool, rounds=2)
+    merge = thread_workspaces.pending_follow_ups(pool)
+    calls_before = len(factory.calls)
+
+    assert _send(client, thread_id, "what merges?").status_code == 204
+    place = fake_engine.place_of(thread_id)
+    context_files = ThreadConfigs(pool).get(thread_id).deviations.context_files
+    fake_engine.running_threads = {thread_id}
+    assert _send(client, thread_id, "and why?").status_code == 204
+
+    assert (factory.view["state"], merge[thread_id].step) == ("landing", "landing")
+    assert thread_workspaces.pending_follow_ups(pool) == merge
+    assert (place, context_files) == ((str(folders[0]), True), [])
+    assert ["merge of this session's work still runs" in text for text in fake_engine.sent] == [True, True]
+    assert thread_sends.MERGE_FOLLOWS not in fake_engine.sent[0]
+    assert set(factory.actions()[calls_before:]) == {"workspaces.get"}
+
+
+def test_a_question_after_a_landing_opens_no_workspace(client, folders, fake_engine, factory):
+    thread_id = _start(client, folders)
     factory.end("landed")
+
+    assert _send(client, thread_id, "what changed?").status_code == 204
+    fake_engine.running_threads = {thread_id}
+    assert _send(client, thread_id, "and why?").status_code == 204
+
+    assert fake_engine.place_of(thread_id) == (str(folders[0]), True)
+    assert factory.reopened == 0
+    assert all("landed on `master`" in text and "`request_worktree`" in text for text in fake_engine.sent)
+    assert [text.rsplit("\n\n", 1)[1] for text in fake_engine.sent] == ["what changed?", "and why?"]
+
+
+def _request(pool, thread_id: str, task: str = "Build the chart.") -> None:
+    asyncio.run(thread_workspaces.request_worktree(pool, thread_id, task))
+
+
+def test_a_request_after_a_landing_wakes_the_agent_once_in_a_fresh_workspace(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    _send(client, thread_id, "build a chart")
+    fake_engine.running_threads = {thread_id}
+    _request(pool, thread_id, "Build a table.")
+    _request(pool, thread_id)
+    _advance(pool, rounds=2)
+    reopened_during_the_turn = factory.reopened
+    fake_engine.running_threads = set()
+    fake_engine.inject_failure = engine.EngineUnreached("down")
+    _advance(pool, rounds=2)
+    fake_engine.inject_failure = None
+    _advance(pool, rounds=3)
+
+    [woken] = fake_engine.injected
+    assert (reopened_during_the_turn, factory.reopened) == (0, 1)
+    assert fake_engine.place_of(thread_id) == (str(factory.fresh_folder), False)
+    assert str(factory.fresh_folder) in woken and woken.endswith("Build the chart.")
+    assert _context_file(pool, thread_id).exists()
+    assert _send(client, thread_id, "nice").status_code == 204
+    assert fake_engine.sent[-1] == "nice"
+
+
+@pytest.mark.parametrize("has_landed", [True, False], ids=["landed", "failed-for-good"])
+def test_a_request_made_during_a_merge_is_carried_out_once_it_ended(
+    client, folders, fake_engine, factory, pool, has_landed
+):
+    thread_id = _start(client, folders)
+    client.post(f"/api/threads/{thread_id}/workspace/land")
+    _send(client, thread_id, "then build a chart")
+    _request(pool, thread_id)
+    _advance(pool, rounds=3)
+    injected_during_the_merge = list(fake_engine.injected)
+    if has_landed:
+        factory.end("landed")
+    else:
+        factory.view |= {"state": "open", "lastLand": {"ok": False, "reason": "moved", "detail": "master moved"}}
+    _advance(pool, rounds=4)
+
+    folder = factory.fresh_folder if has_landed else folders[1]
+    [woken] = fake_engine.injected
+    assert (injected_during_the_merge, factory.reopened) == ([], int(has_landed))
+    assert str(folder) in woken and woken.endswith("Build the chart.")
+    assert fake_engine.place_of(thread_id) == (str(folder), False)
+    assert _context_file(pool, thread_id).exists()
+
+
+def test_a_message_takes_the_pending_request_along(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    client.get(f"/api/threads/{thread_id}/workspace")
+    _request(pool, thread_id)
+    assert _send(client, thread_id, "in blue").status_code == 204
+    _advance(pool, rounds=2)
+
+    [sent] = fake_engine.sent
+    assert "Build the chart." in sent and sent.endswith("in blue")
+    assert (factory.reopened, fake_engine.injected) == (1, [])
+
+
+@pytest.mark.parametrize("is_answering", [False, True], ids=["idle", "answering"])
+def test_a_review_click_moves_a_reading_session_back_unless_it_is_answering(
+    client, folders, fake_engine, factory, is_answering
+):
+    thread_id = _start(client, folders)
+    asyncio.run(engine.move_thread(thread_id, folders[0], read_only=True))
+    fake_engine.running_threads = {thread_id} if is_answering else set()
+
+    response = client.post(f"/api/threads/{thread_id}/workspace/review")
+
+    if is_answering:
+        assert (response.status_code, fake_engine.injected) == (409, [])
+        assert "Try again" in response.json()["detail"]
+    else:
+        assert fake_engine.place_of(thread_id) == (str(folders[1]), False)
+        assert fake_engine.injected[0].endswith(thread_workspaces.REVIEW_REQUEST)
+
+
+def test_a_message_after_a_release_continues_in_a_fresh_workspace(client, folders, fake_engine, factory, pool, user):
+    thread_id = _start(client, folders)
+    released_context = _context_file(pool, thread_id)
+    factory.end("released")
 
     assert _send(client, thread_id, "go on").status_code == 204
     assert _send(client, thread_id, "and more").status_code == 204
@@ -586,7 +736,7 @@ def test_a_message_after_the_landing_continues_in_a_fresh_workspace(client, fold
     assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
     assert factory.view["owner"] == str(user)
     context_file = _context_file(pool, thread_id)
-    assert context_file != landed_context
+    assert context_file != released_context
     assert "ws/fresh-1" in context_file.read_text()
     first, second = fake_engine.sent
     assert str(factory.fresh_folder) in first and first.endswith("\n\ngo on")
@@ -609,8 +759,11 @@ def test_an_ended_workspace_gives_its_session_back_to_the_repository(client, fol
     assert client.get(f"/api/threads/{thread_id}/workspace").status_code == 200
     fake_engine.move_failure = None
     client.get(f"/api/threads/{thread_id}/workspace")
+    place_after_the_end = fake_engine.place_of(thread_id)
+    fake_engine.reading.clear()  # as moved there writable by an older backend
+    client.get(f"/api/threads/{thread_id}/workspace")
 
-    assert fake_engine.cwd_by_thread[thread_id] == str(repo)
+    assert place_after_the_end == fake_engine.place_of(thread_id) == (str(repo), True)
 
 
 def test_a_thread_starts_on_the_picked_branch_and_continues_on_it(client, folders, fake_engine, factory):
@@ -618,7 +771,7 @@ def test_a_thread_starts_on_the_picked_branch_and_continues_on_it(client, folder
     assert client.get("/api/threads/branches", params={"cwd": repo}).json() == {"current": "work", "branches": ["work", "master"]}
     factory.view["target"] = "work"
     thread_id = client.post("/api/threads", json={"cwd": repo, "branch": "work"}).json()["threadId"]
-    factory.end("landed")
+    factory.end("released")
     assert _send(client, thread_id, "go on").status_code == 204
 
     assert [params["target"] for action, params in factory.calls if action == "workspaces.open"] == ["work", "work"]
@@ -630,7 +783,7 @@ def test_a_deleted_target_branch_continues_on_the_default_branch(client, folders
     repo = str(folders[0])
     factory.view["target"] = "work"
     thread_id = client.post("/api/threads", json={"cwd": repo, "branch": "work"}).json()["threadId"]
-    factory.end("landed")
+    factory.end("released")
     call = factory.call
 
     async def call_without_target(action, params, origin=None):
@@ -648,7 +801,7 @@ def test_a_deleted_target_branch_continues_on_the_default_branch(client, folders
 
 def test_a_repository_no_longer_registered_refuses_the_message_with_the_reason(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
-    factory.end("landed")
+    factory.end("released")
     factory.open_refusal = FactoryCallError("not_found", "not registered")
 
     refused = _send(client, thread_id, "go on")
@@ -659,18 +812,20 @@ def test_a_repository_no_longer_registered_refuses_the_message_with_the_reason(c
 
 def test_a_message_waits_while_the_session_moves_back(client, folders, fake_engine, factory, pool):
     thread_id = _start(client, folders)
-    factory.end("landed")
+    factory.end("released")
+
+    async def workspace_of_the_turn() -> thread_workspaces.ThreadWorkspace:
+        async with thread_workspaces.place_for_turn(pool, thread_id, "message") as place:
+            return place.workspace
 
     async def send_during_the_move() -> None:
         lock = thread_workspaces.follow_up_lock(pool, f"{thread_id}{thread_workspaces._CONTINUATION_LOCK_SUFFIX}")
         async with lock as is_locked:
             assert is_locked
-            sending = asyncio.create_task(thread_workspaces.workspace_for_turn(pool, thread_id))
+            sending = asyncio.create_task(workspace_of_the_turn())
             await asyncio.sleep(0.3)
             assert not sending.done()
-        workspace = await sending
-        assert workspace is not None
-        assert workspace.id == "ws-2"
+        assert (await sending).id == "ws-2"
 
     asyncio.run(send_during_the_move())
 
@@ -688,11 +843,14 @@ def test_a_message_after_a_release_goes_on_with_the_released_workspace(client, f
     assert _context_file(pool, thread_id).exists()
 
 
-def test_a_landed_workspace_is_not_gone_on_with(client, folders, factory):
+def test_a_landed_workspace_is_not_gone_on_with(client, folders, factory, pool):
     thread_id = _start(client, folders)
     factory.end("landed")
+    client.get(f"/api/threads/{thread_id}/workspace")
+    _request(pool, thread_id)
+    _advance(pool)
 
-    assert _send(client, thread_id, "go on").status_code == 204
+    assert factory.reopened == 1
     assert all("from" not in params for action, params in factory.calls if action == "workspaces.open")
 
 
@@ -717,7 +875,7 @@ def test_an_unused_workspace_is_parked_once_and_its_thread_told(client, folders,
 
 def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, folders, fake_engine, factory, pool, monkeypatch):
     thread_id = _start(client, folders)
-    read_workspace = thread_workspaces.workspace_for_turn
+    read_workspace = thread_workspaces.workspace_of
     parked = []
 
     async def park_after_the_read(pool, thread_id):
@@ -727,7 +885,7 @@ def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, fol
             await workspace_follow_ups.park_unused(pool, lambda _thread_id: False)
         return workspace
 
-    monkeypatch.setattr(thread_workspaces, "workspace_for_turn", park_after_the_read)
+    monkeypatch.setattr(thread_workspaces, "workspace_of", park_after_the_read)
     asyncio.run(thread_sends.send(pool, thread_id, "go on"))
 
     assert parked == [WORKSPACE_ID]
@@ -807,23 +965,26 @@ def test_a_landing_under_a_running_turn_opens_nothing_until_it_ended(client, fol
 
 def test_a_failed_move_releases_the_fresh_workspace_and_the_next_message_tries_again(client, folders, fake_engine, factory, pool):
     thread_id = _start(client, folders)
-    factory.end("landed")
+    factory.end("released")
     asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
-    landed_view = dict(factory.view)
+    released_view = dict(factory.view)
     fake_engine.move_failure = engine.EngineUnavailable("down")
 
     assert _send(client, thread_id, "go on").status_code >= 500
     assert factory.calls[-1] == ("workspaces.release", {"id": "ws-2"})
 
-    factory.view = landed_view
+    factory.view = released_view
     fake_engine.move_failure = None
     assert _send(client, thread_id, "go on").status_code == 204
     assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
 
 
-def test_an_outdated_engine_refuses_the_message_without_opening_a_workspace(client, folders, fake_engine, factory):
+@pytest.mark.parametrize(("ended_state", "reopened"), [("landed", 0), ("released", 1)])
+def test_an_outdated_engine_refuses_the_message_without_opening_a_workspace(
+    client, folders, fake_engine, factory, ended_state, reopened
+):
     thread_id = _start(client, folders)
-    factory.end("landed")
+    factory.end(ended_state)
     fake_engine.is_outdated = True
 
     refused = _send(client, thread_id, "go on")
@@ -833,12 +994,12 @@ def test_an_outdated_engine_refuses_the_message_without_opening_a_workspace(clie
     assert factory.actions().count("workspaces.open") == 1  # the start
     fake_engine.is_outdated = False
     assert _send(client, thread_id, "go on").status_code == 204
-    assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
+    assert factory.reopened == reopened
 
 
 def test_the_note_of_the_move_survives_a_refused_send(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
-    factory.end("landed")
+    factory.end("released")
     fake_engine.send_failure = engine.EngineUnavailable("down")
 
     assert _send(client, thread_id, "go on").status_code >= 500
@@ -852,11 +1013,11 @@ def test_the_note_of_the_move_survives_a_refused_send(client, folders, fake_engi
     assert factory.actions().count("workspaces.open") == 2  # the start and one continuation
 
 
-def test_a_late_read_of_the_landed_workspace_does_not_end_the_fresh_one(
+def test_a_late_read_of_the_released_workspace_does_not_end_the_fresh_one(
     client, folders, fake_engine, factory, preview, pool, monkeypatch
 ):
     thread_id = _start(client, folders)
-    factory.end("landed")
+    factory.end("released")
     has_moved = False
 
     async def answer_after_the_move(action: str, params: dict[str, Any], origin: str | None = None) -> Any:
@@ -874,7 +1035,7 @@ def test_a_late_read_of_the_landed_workspace_does_not_end_the_fresh_one(
     factory.end("landed")
     asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
 
-    assert notices_before == 2  # the first landing and the move, each once
+    assert notices_before == 2  # the release and the move, each once
     assert len(_notices(pool, thread_id)) == 3
     assert preview.forgotten == [WORKSPACE_ID, "ws-2"]
     assert not context_file.exists()
@@ -882,7 +1043,7 @@ def test_a_late_read_of_the_landed_workspace_does_not_end_the_fresh_one(
 
 def test_a_thread_deleted_during_the_move_leaves_no_workspace_open(client, folders, fake_engine, factory, pool):
     thread_id = _start(client, folders)
-    factory.end("landed")
+    factory.end("released")
     client.get(f"/api/threads/{thread_id}/workspace")  # the session is back in the repository: the next move is the fresh one
 
     def delete_thread(moved_id: str) -> None:
@@ -990,6 +1151,45 @@ def test_archive_and_delete_of_the_starting_thread_release_its_workspace(client,
     assert response.status_code == 204
     assert "workspaces.release" in factory.actions()
     assert preview.forgotten == [WORKSPACE_ID]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])
+def test_archive_and_delete_are_refused_while_a_fork_works_in_the_workspace(
+    client, folders, fake_engine, factory, method, path, body
+):
+    thread_id = _start(client, folders)
+    fork_id = client.post(f"/api/threads/{thread_id}/fork", json={"checkpointId": "cp-1"}).json()["threadId"]
+    fake_engine.running_threads = {thread_id, fork_id}
+
+    refused = client.request(method, f"/api/threads/{thread_id}{path}", json=body)
+    released_while_working = "workspaces.release" in factory.actions()
+    interrupted_while_working = list(fake_engine.interrupted)
+    fake_engine.running_threads = set()
+
+    assert (refused.status_code, released_while_working, interrupted_while_working) == (409, False, [])
+    assert "an untitled session" in refused.json()["detail"]
+    assert client.request(method, f"/api/threads/{thread_id}{path}", json=body).status_code == 204
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])
+def test_archive_and_delete_interrupt_the_starting_threads_turn_before_the_release(
+    client, folders, fake_engine, factory, monkeypatch, method, path, body
+):
+    thread_id = _start(client, folders)
+    fake_engine.running_threads = {thread_id}
+    factory.release_refusals = [FactoryCallError("busy", "the turn's lock is still held")]
+    releases_at_interrupt = []
+
+    async def interrupt(interrupted_id: str) -> None:
+        releases_at_interrupt.append(factory.actions().count("workspaces.release"))
+        await fake_engine.interrupt(interrupted_id)
+
+    monkeypatch.setattr(engine, "interrupt", interrupt)
+    response = client.request(method, f"/api/threads/{thread_id}{path}", json=body)
+
+    assert response.status_code == 204, response.text
+    assert (fake_engine.interrupted, releases_at_interrupt) == ([thread_id], [0])
+    assert factory.view["state"] == "released"
 
 
 @pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])

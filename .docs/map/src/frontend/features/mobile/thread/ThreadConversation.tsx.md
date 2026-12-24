@@ -2,11 +2,11 @@
 
 An agent's conversation on the phone: live transcript, questions it asks, message field and model choice.
 
-Used by the phone's thread page and by the chat sheet of a workbench document. It decides whether a message starts a turn, steers the running one or is held until the turn ends. For a session with its own git worktree it also shows whether the session works there or only reads the main checkout.
+Used by the phone's thread page and by the chat sheet of a workbench document. It decides whether a message starts a turn, steers the running one or is queued in the engine until the turn ends. For a session with its own git worktree it also shows whether the session works there or only reads the main checkout.
 
 Consumes:
 - The live thread state and actions shared with the desktop, resumed by the data layer after sleep or network changes
-- The shared store of held follow-ups per thread
+- The shared store of messages held per thread while the engine is outdated
 - The thread's shared workspace state, only to know whether the session has a workspace
 
 Provides:
@@ -19,9 +19,10 @@ Invariants:
 - The session's place follows the live summary's read-only mark, never the workspace's state
 
 Facts:
-- While an earlier follow-up is stuck, every new message is held behind it, which keeps the order
+- While a held message waits for an outdated engine, every new message is held behind it, which keeps the order
 - A send refused because the engine is outdated is held as a follow-up instead of failing
-- Stop also takes back every held follow-up into the draft
+- Stop puts the texts of queued and held messages back into the draft
+- The draft holds no images: those of a message taken back are dropped, and the user is told
 
 ## Directory
 
@@ -38,6 +39,7 @@ Facts:
 - [`src/frontend/features/threads/PendingMessages.tsx`](../../threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/ThreadActivityLine.tsx`](../../threads/ThreadActivityLine.tsx.md)
 - [`src/frontend/features/threads/skillText.ts`](../../threads/skillText.ts.md)
+- [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../../threads/useThread.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../../threads/useThreadFollowUps.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
@@ -52,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:60-126` |
+| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:78-144` |
 
 <a id="interface-ThreadConversation"></a>
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:60-126` · function · ×2 files · ×2 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:78-144` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)

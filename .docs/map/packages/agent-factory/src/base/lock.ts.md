@@ -48,7 +48,9 @@ Facts:
 - [`packages/agent-factory/src/base/job.ts`](job.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
@@ -80,9 +82,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | re-export | ×14 | ×16 |  | `packages/agent-factory/src/base/lock.ts:18` |
+| [`withLock`](#interface-withLock) | re-export | ×16 | ×18 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×13 | ×19 |  | `packages/agent-factory/src/base/lock.ts:18` |
-| [`lockHeld`](#interface-lockHeld) | re-export | ×11 | ×15 |  | `packages/agent-factory/src/base/lock.ts:18` |
+| [`lockHeld`](#interface-lockHeld) | re-export | ×10 | ×15 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockFile`](#interface-lockFile) | re-export | ×9 | ×9 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockRunner`](#interface-lockRunner) | function | ×5 | ×5 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:30-34` |
 | [`startRunner`](#interface-startRunner) | function | ×4 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of `env`… | `packages/agent-factory/src/base/lock.ts:47-59` |
@@ -92,7 +94,7 @@ Facts:
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×14 files · ×16 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×16 files · ×18 uses
 
 <a id="interface-unlockFile"></a>
 
@@ -100,7 +102,7 @@ Facts:
 
 <a id="interface-lockHeld"></a>
 
-**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×11 files · ×15 uses
+**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×10 files · ×15 uses
 
 <a id="interface-lockFile"></a>
 

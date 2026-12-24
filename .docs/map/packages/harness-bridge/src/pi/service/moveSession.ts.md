@@ -41,23 +41,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MOVE_SESSION_METHODS`](#interface-MOVE_SESSION_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/moveSession.ts:21-23` |
-| [`MoveSessionInput`](#interface-MoveSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:25` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:35` |
+| [`MOVE_SESSION_METHODS`](#interface-MOVE_SESSION_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operation `moveSession`, without and with `readOnly`. | `packages/harness-bridge/src/pi/service/moveSession.ts:26-29` |
+| [`MoveSessionInput`](#interface-MoveSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:31` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:46` |
 
 <a id="interface-MOVE_SESSION_METHODS"></a>
 
-**`MOVE_SESSION_METHODS`** · `packages/harness-bridge/src/pi/service/moveSession.ts:21-23` · constant · ×1 files · ×1 uses
+**`MOVE_SESSION_METHODS`** · `packages/harness-bridge/src/pi/service/moveSession.ts:26-29` · constant · ×1 files · ×2 uses
 
 ```ts
 export const MOVE_SESSION_METHODS
 ```
 
-The service method of the `Engine` operation of the same name.
+The service methods of the `Engine` operation `moveSession`, without and with `readOnly`.
 
 <a id="interface-MoveSessionInput"></a>
 
-**`MoveSessionInput`** · `packages/harness-bridge/src/pi/service/moveSession.ts:25` · type · ×1 files · ×1 uses
+**`MoveSessionInput`** · `packages/harness-bridge/src/pi/service/moveSession.ts:31` · type · ×1 files · ×1 uses
 
 ```ts
 export type MoveSessionInput
@@ -65,4 +65,4 @@ export type MoveSessionInput
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/moveSession.ts:35` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/moveSession.ts:46` · unknown · ×1 files · ×1 uses

@@ -12,6 +12,7 @@ import {
   type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
   type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
+import type { WorkGraph } from "@/lib/domain/workGraph"
 import { createStore } from "@/lib/store"
 
 export interface BrainstormData {
@@ -89,14 +90,23 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
   }), [brainstorm, readError, callRecord, purge])
 }
 
-/** `brainstorm` without the log items of `ids`; their graph nodes stay, a card or line needs both. */
+/** `brainstorm` without the log items of `ids` and without them in `work`; their nodes in `graph` stay, a card or line needs both. */
 function withoutItems(brainstorm: Brainstorm, ids: ReadonlySet<string>): Brainstorm {
   if (ids.size === 0) return brainstorm
   const logs = Object.fromEntries(Object.entries(brainstorm.logs).map(
     ([record, log]) => [record, { ...log, items: log.items.filter((item) => !ids.has(item.id)) }],
   ))
   // SAFETY: the same records with the same item types, fewer items.
-  return { ...brainstorm, logs: logs as unknown as Brainstorm["logs"] }
+  const remaining = { ...brainstorm, logs: logs as unknown as Brainstorm["logs"] }
+  return brainstorm.work === undefined ? remaining : { ...remaining, work: withoutPlans(brainstorm.work, ids) }
+}
+
+/** `work` without the plans of `ids`, their waves and tasks, and the links to them. */
+function withoutPlans(work: WorkGraph, ids: ReadonlySet<string>): WorkGraph {
+  const parentById = new Map(work.nodes.map((node) => [node.id, node.parent]))
+  const isRemoved = (id: string | null): boolean => id !== null && (ids.has(id) || isRemoved(parentById.get(id) ?? null))
+  const keptNodes = work.nodes.filter((node) => !isRemoved(node.id))
+  return { nodes: keptNodes.map((node) => ({ ...node, after: node.after.filter((link) => !ids.has(link.id)) })) }
 }
 
 /** The `reason` param of a call: only when not blank, trimmed. */

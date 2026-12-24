@@ -2,7 +2,7 @@
 
 Records and reads the measurements of factory runs: launches, prompts, gates, waits, merges and machine use.
 
-Statistics about cost, time, prompt size and machine load need facts that are gone once a run is over. Factory processes append them here as they happen, and the statistics read them back per wave or for all waves. The file also owns the log of failed tool calls, where its own failed writes are reported.
+Statistics about cost, time, prompt size and machine load need facts that are gone once a run is over. Factory processes append them here as they happen, and the statistics read them back per wave or for all waves; the core budget reads the recent commands to size its bookings. The file also owns the log of failed tool calls, where its own failed writes are reported.
 
 Consumes:
 - Facts handed in by the launching, gating, merging, planning and measuring code
@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - A writer that never throws: a failed write becomes a tool failure of the factory and the caller goes on
 - A reader that joins prompt parts, prices and the last usage reading to the launch they belong to
+- A cheap reader of the recent commands alone, bounded by file time and by bytes per file
 - Prompt texts stored once each, found by their sha256 hash
 - The name of this machine, put on every fact written
 - Whom a session's last launch works for: wave, plan, task id and agent
@@ -27,6 +28,7 @@ State:
 - `tool-failures.jsonl` in the factory home, or in the `run` folder of a plan's store
 
 Facts:
+- The recent-commands read takes only the last 2 MiB of each file: older commands of a larger file are left out even inside the asked time
 - Prices, prompt parts, context changes and usage readings follow the wave recorded for their session, not one the caller names
 - An addition or reading joins the latest launch at or before its own time; times are compared as strings, so all must have the same ISO format
 - Machine samples are read only for an asked time window, whatever the scope; without one the list is empty
@@ -52,6 +54,7 @@ Facts:
 - [`packages/agent-factory/src/agents/context-launcher.ts`](../agents/context-launcher.ts.md)
 - [`packages/agent-factory/src/pi/factory-agent.ts`](../pi/factory-agent.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](../stats/insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-roles.ts`](../stats/insights-roles.ts.md)
@@ -75,10 +78,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`recordRunFact`](#interface-recordRunFact) | function | ×11 | ×14 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:196-202` |
 | [`RunFacts`](#interface-RunFacts) | type | ×6 | ×8 |  | `packages/agent-factory/src/base/run-facts.ts:61-71` |
+| [`appendToolFailure`](#interface-appendToolFailure) | function | ×3 | ×3 |  | `packages/agent-factory/src/base/run-facts.ts:119-123` |
 | [`GateFact`](#interface-GateFact) | type | ×2 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:40-47` |
 | [`LaunchFact`](#interface-LaunchFact) | type | ×2 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:29-36` |
 | [`PromptPartInput`](#interface-PromptPartInput) | type | ×2 | ×2 | A part of an agent's first context as its writer has it; the store keeps its text once by hash. | `packages/agent-factory/src/base/run-facts.ts:74` |
-| [`appendToolFailure`](#interface-appendToolFailure) | function | ×2 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:119-123` |
 | [`MergeFact`](#interface-MergeFact) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:57` |
 | [`PlanSpecInputs`](#interface-PlanSpecInputs) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:51-55` |
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:38` |
@@ -112,6 +115,14 @@ Appends one fact; never throws: a failed write is a tool failure of the factory 
 export type RunFacts
 ```
 
+<a id="interface-appendToolFailure"></a>
+
+**`appendToolFailure`** · `packages/agent-factory/src/base/run-facts.ts:119-123` · function · ×3 files · ×3 uses
+
+```ts
+export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
+```
+
 <a id="interface-GateFact"></a>
 
 **`GateFact`** · `packages/agent-factory/src/base/run-facts.ts:40-47` · type · ×2 files · ×9 uses
@@ -137,14 +148,6 @@ export type PromptPartInput
 ```
 
 A part of an agent's first context as its writer has it; the store keeps its text once by hash.
-
-<a id="interface-appendToolFailure"></a>
-
-**`appendToolFailure`** · `packages/agent-factory/src/base/run-facts.ts:119-123` · function · ×2 files · ×2 uses
-
-```ts
-export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
-```
 
 <a id="interface-MergeFact"></a>
 

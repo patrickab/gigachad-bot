@@ -14,6 +14,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Thread | A conversation with a coding agent: a Pi session that works in a folder and keeps running without a browser |
 | Role | What a thread starts with: model, tools, extensions, prompt. `coding` for the Pi tab, `supervisor` for driving the factory, `workbench-<kind>` for file chats |
 | Workspace | A thread's own git worktree and branch, with a live preview, until it is merged or released |
+| Reading | How a thread with a workspace runs during and after its merge: in the repository's main checkout, which it cannot change |
 | Project | Chats, documents, canvases, an architecture model and a small task board, optionally linked to a mounted code folder |
 | Mount | A folder of the backend's machine made available for browsing, editing and git review |
 | Document | A file the app owns, or a reference to a mounted file. Editing a reference edits the original |
@@ -29,7 +30,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 
 ## Running it
 
-- Needs Linux with Bash, Python 3.12 or 3.13, `uv`, `bun`, Pi, and Docker with Compose. `./run.sh` installs the packages and starts everything. The local PDF parser downloads its models, about 2 GB.
+- Needs Linux with Bash, Python 3.12 or 3.13, `uv`, `bun`, Pi, `bubblewrap`, and Docker with Compose. `./run.sh` installs the packages and starts everything. The local PDF parser downloads its models, about 2 GB.
 - Missing database credentials: setup asks before it creates a database. For an existing one, restore its password instead.
 - Provider logins and keys come from Pi, for Anthropic chats from OMP when it is installed. Other secrets go into `~/.secrets`, options into `~/.config/gigachad-bot/env`.
 - Without Pi, chats have no models either: every chat model is reached through genai-host.
@@ -67,8 +68,9 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree started from the branch picked in the composer. New commits of that branch are merged into it while you work.
 3. Watch the run: tool calls, subagents, the agent's browser, its factory waves.
 4. Look at the diff and the live preview, which reloads as the agent edits.
-5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. A message before that delays the merge, and an objection stops it. **Merge now** skips review and tests.
-6. Keep writing in the same thread after the merge: it goes on in a fresh workspace.
+5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. An objection before that stops the merge. **Merge now** skips review and tests. Either merge waits while the thread, a fork or a side question still works in the worktree, names the sessions it waits for, and then starts by itself.
+6. Keep writing in the same thread while it merges and after: the agent answers questions from the main checkout, which it can read but not change, and the merge does not wait for it. Until the merge is through, that checkout does not hold it yet. The composer row, also on the phone, says where the thread is: "Worktree" or "Read-only".
+7. Ask for the next change in the same thread: the agent requests a worktree by itself, ends its turn and goes on there with the task. After a merge that is a fresh workspace, after a merge that failed for good the one still open. When none can be opened, the thread tells you.
 
 - While the agent runs you can steer it, queue a follow-up for after the turn, or interrupt. The engine holds both until the agent reads them, so you can still edit or remove them, and several steers reach the agent as one message.
 - Fork a thread at any turn, or edit a turn to rewind there. Rewinding restores the files.

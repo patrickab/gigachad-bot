@@ -28,7 +28,7 @@ function threadRow(threadId: string, cwd: string, ageMs: number): SessionRow {
   const at = new Date(Date.now() - ageMs).toISOString()
   const thread: ThreadSummary = {
     threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
+    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
   return sessionRows([thread])[0]!
 }

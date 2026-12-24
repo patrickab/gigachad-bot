@@ -20,8 +20,8 @@ const WORKBENCH_KINDS = ["latex", "markdown", "notebook", "pdf", "canvas"];
 const OMP_TOOL_WORDS = ["glob", "`cp`", "shell (", ".omp/", "sed", "perl"];
 // Only coding remembers: the roles including coding hide these.
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
-// Only coding works in a workspace of its own, which these review and merge.
-const WORKSPACE_TOOLS = ["review_fix_merge", "merge_now", "hold_merge", "resume_merge"];
+// Only coding works in a workspace of its own, which these review, merge and open again.
+const WORKSPACE_TOOLS = ["review_fix_merge", "merge_now", "hold_merge", "resume_merge", "request_worktree"];
 const USER_MEMORY_EXTENSION = resolve(import.meta.dir, "../extensions/user-memory.ts");
 const FACTORY_TOOLS = ["factory", "brainstorm"];
 const FACTORY_EXTENSION = "~/.pi/agent/factory/releases/current/src/pi/index.ts";
@@ -119,6 +119,11 @@ describe("role files", () => {
     const role = await loadRole(CODING_ROLE);
     expect(role.serverTools.gigachad).toEqual(expect.arrayContaining(USER_MEMORY_TOOLS));
     expect(await piExtensionsOfRole(CODING_ROLE)).toContain(USER_MEMORY_EXTENSION);
+  });
+
+  test.each(roleFiles)("%s lists request_worktree only when it is coding", async (fileName) => {
+    const { serverTools } = await resolveRole(fileName.replace(".role.md", ""));
+    expect(serverTools.gigachad!.includes("request_worktree")).toBe(fileName === "coding.role.md");
   });
 
   test("supervisor is coding with the factory MCP tools, without coding's own tools and agent-factory's Pi extension", async () => {

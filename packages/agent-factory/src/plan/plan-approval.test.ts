@@ -2,22 +2,28 @@
  * The approval of a plan as its run facts show it: each plan store it creates records its spec inputs once; a
  * cross-repository dependency's merged commit is the dependent wave's fixed dependency, its plan branch is pushed to
  * its upstream, and both are named in the dependent's goal; a later wave of that store gets the store's dependencies.
+ * Its start: behind the plans it waits for, once whatever calls race, and completed after it was cut off.
  * Uses the wave fixture (`wave-test-kit.ts`) for a home with a faked `pi`.
  */
 import { expect } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+<<<<<<< 27276e34dfdc126ff3443760e41ec9f58b12ba1f
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
+=======
+import { memoryStoreRoot } from "../base/store.ts";
+import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
+>>>>>>> 0453c6ebeb7308cb3ed1def88f1af46f96e01768
 import { loadDefaults } from "../base/settings.ts";
 import { callAction } from "../core.ts";
 import { git } from "../task/core-test-kit.ts";
 import { declareWave } from "../wave/wave-declare.ts";
-import { appendWaveEvent, listWaves } from "../wave/wave-store.ts";
-import { caseDir, commit, useWaveFixture } from "../wave/wave-test-kit.ts";
-import { openBrainstorm } from "./brainstorm.ts";
+import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wave-store.ts";
+import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
-import { readPlanState } from "./plan-state.ts";
-import { specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { appendPlanEvent, readPlanState } from "./plan-state.ts";
+import { createPlanStore, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const test = useWaveFixture();
 
@@ -35,6 +41,103 @@ function initRepo(name: string, config = FACTORY_YAML): string {
   writeFileSync(join(caseDir, "agent", "factory", "models.yaml"), Bun.YAML.stringify(Object.values(loadDefaults().models)));
   return repo;
 }
+
+/** A registered repository `name` with its brainstorm. */
+async function plannedRepo(name: string): Promise<{ repo: string; brainstorm: Brainstorm }> {
+  const repo = initRepo(name);
+  commit(repo, "factory.yaml", FACTORY_YAML, "init");
+  await callAction("repos.add", {}, { cwd: repo });
+  return { repo, brainstorm: await openBrainstorm(repo) };
+}
+
+/** An approved plan `planName` of one specification; answers its record id. */
+async function approvedPlan({ logs }: Brainstorm, planName: string, after: string[] = []): Promise<string> {
+  await logs.specification.add({ plan_name: planName, title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
+  return (await logs.plan.add({ plan_name: planName, approved: "yes", after }, "user")).id;
+}
+
+const waveTags = async (repo: string) => (await listWaves({ repo })).map((wave) => wave.declaration.tag);
+
+test("an approved plan behind an unlanded one gets no store and no wave and says what it waits for; it starts once that one landed", async () => {
+  const { repo, brainstorm } = await plannedRepo("behind");
+  const firstId = await approvedPlan(brainstorm, "first");
+  const secondId = await approvedPlan(brainstorm, "second", [firstId]);
+  await startApprovedPlan(repo, "first", {});
+
+  const held = await startApprovedPlan(repo, "second", {});
+  expect(held).toEqual({ declared: [], updated: [], waiting: [], waitsFor: expect.stringContaining(firstId) });
+  expect((await brainstorm.logs.plan.get(secondId))!.factory_plans).toEqual([]);
+  expect(existsSync(join(memoryStoreRoot(), basename(repo), "second"))).toBe(false);
+  expect(await waveTags(repo)).toEqual(["first/specification-1"]);
+
+  await appendPlanEvent(`${basename(repo)}/first`, { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
+  expect(await startApprovedPlan(repo, "second", {})).toEqual({ declared: ["second/specification-2"], updated: [], waiting: [], waitsFor: null });
+}, 30_000);
+
+test("two starts at once make one set of waves", async () => {
+  const { repo, brainstorm } = await plannedRepo("raced");
+  await approvedPlan(brainstorm, "p");
+  const starts = await Promise.all([startApprovedPlan(repo, "p", {}), startApprovedPlan(repo, "p", {})]);
+  expect(starts.flatMap((start) => start.declared)).toEqual(["p/specification-1"]);
+  expect(await waveTags(repo)).toEqual(["p/specification-1"]);
+}, 30_000);
+
+/** What a start of the plan `p` left when it was cut off after its record was marked as started. */
+const CUT_OFF_CASES: { name: string; leave: (repo: string) => Promise<void> | void }[] = [
+  { name: "marked", leave: () => undefined },
+  { name: "worktree", leave: (repo) => void git(repo, "worktree", "add", "--quiet", "-b", "p", join(caseDir, "leftover"), "main") },
+  { name: "store", leave: (repo) => void mkdirSync(join(memoryStoreRoot(), basename(repo), "p", "run"), { recursive: true }) },
+  {
+    name: "wave-branch",
+    leave: async (repo) => {
+      await createPlanStore(repo, "p", repo, undefined);
+      git(repo, "branch", "p-p-specification-1", "p");
+    },
+  },
+];
+
+for (const { name, leave } of CUT_OFF_CASES) test(`a start cut off after the record was marked (${name}) is completed by the next call`, async () => {
+  const { repo, brainstorm } = await plannedRepo(`cut-${name}`);
+  const plan = (await brainstorm.logs.plan.get(await approvedPlan(brainstorm, "p")))!;
+  const store = `${basename(repo)}/p`;
+  await brainstorm.logs.plan.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
+  await leave(repo);
+
+  expect((await startApprovedPlan(repo, "p", {})).declared).toEqual(["p/specification-1"]);
+  const { worktree } = (await readPlanState(store))!;
+  expect(git(worktree, "rev-parse", "--abbrev-ref", "HEAD")).toBe("p");
+  expect((await startApprovedPlan(repo, "p", {})).declared).toEqual([]);
+  expect(await waveTags(repo)).toEqual(["p/specification-1"]);
+}, 30_000);
+
+test("a wave whose declaration was cut off before its runner started gets one by the next call", async () => {
+  const { repo, brainstorm } = await plannedRepo("runnerless");
+  const plan = (await brainstorm.logs.plan.get(await approvedPlan(brainstorm, "p")))!;
+  const store = `${basename(repo)}/p`;
+  await brainstorm.logs.plan.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
+  await createPlanStore(repo, "p", repo, undefined);
+  const [specification] = await brainstorm.logs.specification.state();
+  const waveId = crypto.randomUUID();
+  const branch = "p-p-specification-1";
+  git(repo, "branch", branch, "p");
+  // The specification's own title and goal: a changed goal would start the runner too.
+  const goal = specificationMarkdown({ ...specification, repo });
+  await createWave(declaration(waveId, { repo, plan: store, tag: "p/specification-1", title: specification.title, goal, specifications: [specification.id], branch, target: "p", base: git(repo, "rev-parse", "p") }));
+  expect(existsSync(waveLogPath(waveId))).toBe(false);
+
+  expect(await startApprovedPlan(repo, "p", {})).toEqual({ declared: [], updated: [], waiting: [], waitsFor: null });
+  // A runner's output file is there from its start, however soon the runner ends.
+  expect(existsSync(waveLogPath(waveId))).toBe(true);
+}, 30_000);
+
+test("a plan whose branch name is taken is refused before it is marked as started, and the branch stays", async () => {
+  const { repo, brainstorm } = await plannedRepo("taken");
+  const planId = await approvedPlan(brainstorm, "p");
+  git(repo, "branch", "p");
+  await expect(startApprovedPlan(repo, "p", {})).rejects.toMatchObject({ code: "refused" });
+  expect((await brainstorm.logs.plan.get(planId))!.factory_plans).toEqual([]);
+  expect(git(repo, "branch", "--list", "p")).toContain("p");
+}, 30_000);
 
 const PUSH_CASES = [
   { planName: "pushes", config: FACTORY_YAML, isPushed: true },

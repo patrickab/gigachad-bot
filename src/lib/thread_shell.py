@@ -5,6 +5,8 @@
   (`lib.factory_cli`'s rule: the command has what Pi has)
 - Pi's `!` had no timeout, but an HTTP request cannot wait forever: after `SHELL_TIMEOUT_SECONDS` the command's whole
   process group is killed and its exit code is None; a cancelled request kills it too
+- In a reading session (contract reading-session) the command sees the folder as a read-only mount, as the agent's turns do;
+  without a working `bwrap` it does not run
 - A run becomes a UI-only part (`lib.thread_ui_parts`, tool `shell`); `!` marks it `contextPending`, and
   `lib.thread_sends` prepends the pending parts to the thread's next send (`with_context`)
 """
@@ -15,6 +17,7 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import os
+import shutil
 import signal
 from typing import TYPE_CHECKING
 from uuid import uuid4
@@ -64,9 +67,18 @@ class _OutputTail:
         return "\n".join(lines[-MAX_OUTPUT_LINES:]), is_byte_cut or is_line_cut
 
 
-async def run_shell(command: str, cwd: Path) -> ShellRun:
-    """Run *command* in *cwd*; `OSError` when the folder is gone or bash cannot start."""
+def _read_only_mount(folder: Path) -> list[str]:
+    """The command line that runs what follows it with *folder* read-only and every other path as it is."""
+    if shutil.which("bwrap") is None:
+        raise FileNotFoundError("bubblewrap (`bwrap`) is not installed, so the command cannot run read-only")
+    mounted = str(folder.resolve())
+    return ["bwrap", "--die-with-parent", "--dev-bind", "/", "/", "--ro-bind", mounted, mounted, "--chdir", str(folder), "--"]
+
+
+async def run_shell(command: str, cwd: Path, *, is_read_only: bool = False) -> ShellRun:
+    """Run *command* in *cwd*; `OSError` when the folder is gone or bash, or bubblewrap for a read-only run, cannot start."""
     process = await asyncio.create_subprocess_exec(
+        *(_read_only_mount(cwd) if is_read_only else []),
         "bash",
         "-lc",
         command,

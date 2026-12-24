@@ -3,7 +3,8 @@
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. The session sweep
 # (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
 # (lib.preview_cleanup), which drops the live previews of ended workspaces, and the periodic usage refresh
-# (lib.usage_report), which parses every session file into a fresh database, except in a preview's own backend. The
+# (lib.usage_report), which parses every session file into a fresh database, and the start of due factory plans
+# (lib.plan_starts), which acts on the user's real repositories, except in a preview's own backend. The
 # workspace follow-ups (lib.workspace_follow_ups) carry on what a click on Review or Merge started; a preview runs them
 # for its own threads only. The malloc limits must be set before the worker's threads start.
 
@@ -69,6 +70,7 @@ from lib import (
     factory_sessions,
     jupyter_service,
     ollama_models,
+    plan_starts,
     plugin_service,
     preview_cleanup,
     repository_index,
@@ -145,11 +147,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     factory_sessions.start(get_postgres_pool(), threads.announce_changed)
     if not is_preview():
         preview_cleanup.start()
+        plan_starts.start()
         usage_report.start(get_postgres_pool())
     workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
     yield
     await plugin_service.aclose()
     await workspace_follow_ups.stop()
+    await plan_starts.stop()
     await preview_cleanup.stop()
     await factory_sessions.stop()
     await engine.stop_directory()

@@ -16,7 +16,7 @@ Provides:
 - A first message that failed stands in this thread's composer, text and images
 
 Invariants:
-- The view reads single fields of the live state and only the transcript child reads the items, so a streamed delta re-renders neither header nor composer
+- The view reads single fields of the live state, and of the items only whether there are any and whether one is a prompt; only the transcript child renders them, so a streamed delta re-renders neither header nor composer
 - While the thread runs in a tab that is neither in front nor previewed, the transcript child keeps the transcript it had; the run's end and showing the tab bring the current one
 - A lead text goes out with one prompt only, even if its owner has not cleared it yet; commands never carry it
 - The first message is submitted once, and only after the thread is loaded
@@ -28,7 +28,7 @@ State:
 Facts:
 - A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
-- While an earlier held follow-up is still waiting, every further message is held too, which keeps their order
+- Once the send of a held follow-up failed, every further message is held too until one goes out or they are taken back, which keeps their order
 - A send refused because the engine is outdated is held instead of failing, when the owner supports follow-ups
 - Held follow-ups taken back return their texts only, not their images
 - A started thread shows its harness but offers no other: the engine refuses to move a thread between harnesses

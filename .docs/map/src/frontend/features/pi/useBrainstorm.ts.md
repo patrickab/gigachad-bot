@@ -24,7 +24,7 @@ State:
 Facts:
 - Purged ids stay hidden from every later answer, because a read started before the purge still carries the item
 - Purged ids are kept per repository because two repositories number their items alike
-- A purged item's graph node stays in the data: a card or line needs both the node and the log item
+- A purged item's node stays in `graph`, since a card or line needs both the node and the log item; from `work` a purged plan goes at once with its waves, tasks and the links to it, since the plan graph draws from `work` alone
 
 ## Directory
 
@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
+- [`src/frontend/lib/domain/workGraph.ts`](../../lib/domain/workGraph.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 
@@ -49,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×2 |  | `src/frontend/features/pi/useBrainstorm.ts:17-28` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:47-90` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×2 |  | `src/frontend/features/pi/useBrainstorm.ts:18-29` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:48-91` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/pi/useBrainstorm.ts:17-28` · interface · ×2 files · ×2 uses
+**`BrainstormData`** · `src/frontend/features/pi/useBrainstorm.ts:18-29` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface BrainstormData
@@ -62,7 +63,7 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:47-90` · function · ×1 files · ×1 uses
+**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:48-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData

@@ -14,7 +14,7 @@ Provides:
 - Animations that settle at once, as under reduced motion
 - Waits inside a test that give up only after 8 seconds, so a loaded machine does not fail slow tests
 - Stand-ins for text-range measuring, object URLs and `Promise.withResolvers` where missing
-- A `getComputedStyle` that answers `display`, `visibility` and `opacity` as jsdom does, without matching its default stylesheet each time
+- A `getComputedStyle` that answers `display`, `visibility` and `opacity` without matching jsdom's default stylesheet each time
 
 Invariants:
 - The data layer's own files are imported, never its entry `@/lib/client`: loading that here would bind it before a test's mock applies
@@ -26,6 +26,7 @@ Facts:
 - Animations are switched off inside the framer-motion mock: a test that mocks framer-motion itself has to switch them off too
 - The user settings are wrapped in a mock only to get hold of their reset: a test that mocks them itself resets them itself, and after `vi.resetModules` the first instance is still answered
 - The cheap `getComputedStyle` steps aside for jsdom's once the page has a stylesheet, for pseudo elements and for every other property
+- An inline `unset` of `visibility` or `opacity` is answered as `unset`, where jsdom answers the inherited or initial value
 - The style object it returns reads the element when a property is read, while jsdom's own is a snapshot
 - The data layer is configured twice: early, because some tests build backend addresses while they are collected, and again so a test's mock of the storage module takes effect
 - A test that stubs one of the stand-ins has to restore it itself

@@ -69,9 +69,9 @@ Facts:
 | [`WavePlanSteps`](#interface-WavePlanSteps) | type | ×2 | ×2 | The plan steps of declaring or updating a plan's wave (`WAVE_PLAN_STEPS` in `plan-store.ts`), run where its checks… | `packages/agent-factory/src/wave/wave-declare.ts:108-115` |
 | [`addWaveTasks`](#interface-addWaveTasks) | function | ×1 | ×1 | Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:201-243` |
 | [`specificationIds`](#interface-specificationIds) | function | ×1 | ×1 | A `specifications` param: specification ids, duplicates dropped, order kept; undefined when not given. | `packages/agent-factory/src/wave/wave-declare.ts:79-84` |
+| [`waveBranchName`](#interface-waveBranchName) | function | ×1 | ×1 | The wave branch of `tag` on `target`: `&lt;target>-&lt;tag with "/" as "-">`. | `packages/agent-factory/src/wave/wave-declare.ts:33-35` |
 | [`DeclareContext`](#interface-DeclareContext) | type | ×0 | ×0 | Who declares: `cwd` names the target of a wave without a plan (its checked-out branch). | `packages/agent-factory/src/wave/wave-declare.ts:105` |
 | [`WaveInput`](#interface-WaveInput) | interface | ×0 | ×0 | What a wave is declared from: `waves.start`'s params, checked by its schema, its tag checked and its repo the primary… | `packages/agent-factory/src/wave/wave-declare.ts:87-102` |
-| [`waveBranchName`](#interface-waveBranchName) | function | ×0 | ×0 | The wave branch of `tag` on `target`: `&lt;target>-&lt;tag with "/" as "-">`. | `packages/agent-factory/src/wave/wave-declare.ts:33-35` |
 
 <a id="interface-declareWave"></a>
 
@@ -113,6 +113,16 @@ export function specificationIds(action: string, specifications: unknown): strin
 
 A `specifications` param: specification ids, duplicates dropped, order kept; undefined when not given.
 
+<a id="interface-waveBranchName"></a>
+
+**`waveBranchName`** · `packages/agent-factory/src/wave/wave-declare.ts:33-35` · function · ×1 files · ×1 uses
+
+```ts
+export function waveBranchName(target: string, tag: string): string
+```
+
+The wave branch of `tag` on `target`: `<target>-<tag with "/" as "-">`.
+
 <a id="interface-DeclareContext"></a>
 
 **`DeclareContext`** · `packages/agent-factory/src/wave/wave-declare.ts:105` · type · ×0 files · ×0 uses
@@ -132,13 +142,3 @@ export interface WaveInput
 ```
 
 What a wave is declared from: `waves.start`'s params, checked by its schema, its tag checked and its repo the primary checkout.
-
-<a id="interface-waveBranchName"></a>
-
-**`waveBranchName`** · `packages/agent-factory/src/wave/wave-declare.ts:33-35` · function · ×0 files · ×0 uses
-
-```ts
-export function waveBranchName(target: string, tag: string): string
-```
-
-The wave branch of `tag` on `target`: `<target>-<tag with "/" as "-">`.

@@ -114,6 +114,18 @@ sequenceDiagram
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
+### Plans and their order
+
+A plan is a brainstorm record whose specifications each become a wave. It can wait for other plans of the same brainstorm;
+the states and rules are in `packages/agent-factory/README.md`, "Plans that wait for plans".
+
+- **Link**: names a plan to wait for, with an optional reason for the reader; it is fulfilled once that plan has landed.
+- **Approval** means "start when its turn comes": the owner can approve a whole chain at once, and each plan starts by
+  itself when the plans it links to have landed, with no chat open.
+- **Behind a cancelled or failed plan** nothing starts; the waiting plans read `stuck` and the owner is told once.
+- **History**: links and approval can change until the plan starts, never after.
+- **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
+
 ## Checks (the CI)
 
 One script, three stages. `factory.yaml` on the target branch names the commands; a gate is one argv list judged by
@@ -267,6 +279,9 @@ Deeper behavior from here on.
     shared read per action and params, none while no view of it is visible.
     A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
+  - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
+    plans that are due. The factory alone decides what is due and never starts a plan twice, so several backends may
+    sweep at once; a preview backend never does
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
@@ -380,6 +395,7 @@ turn there. No session has to poll.
 | a task asks, is blocked or interrupted | the task's block with its question or failure |
 | a wave is rejected | the findings |
 | a wave is blocked, interrupted, or has tasks that can never start | why |
+| a plan waits behind a cancelled or stuck plan, or the start of a plan that is due is refused | why, once |
 | a wave merged | the commit range and what the review left open |
 
 - Delivered exactly once per event, also across restarts (`<agent dir>/factory/notified.jsonl`).
@@ -485,10 +501,14 @@ settings once at `waves.start`.
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
     owner; the core refuses changes to another session's record, except parking, unparking
     and deleting an idea, which stays with its session
+  - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
+    plans into waves and tasks and approves or links them; an answer without `work` (older release) has only the list
+  - In Graph the Decide section starts closed, with its count; ideas and fast-lane tasks are only in Tree
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
     `Withdraw approval` replaces the button; approval may be written while the start is refused
+  - A missed start needs no open client: the backend asks for due plans at its start and every 5 minutes (`src/lib/plan_starts.py`)
   - A refused action shows the core's message on its card until dismissed (held by card id in `FactorySidebar.tsx`);
     only the read error stays at the panel top
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
@@ -550,17 +570,21 @@ thread-workspaces).
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
     names the work left after the merge (`after_merge`) and is woken with it once it landed
-    - With `new_worktree` in a fresh workspace, for work that changes files again. By default in the repository's folder without
-      a slot: to do what needs no file change and report, or to summarize the whole session when nothing is left
+    - With `new_worktree` in a fresh workspace, for work that changes files again. By default in the main checkout, read-only and
+      without a slot ([reading sessions](architecture.md#reading-sessions)): to do what needs no file change and report, or
+      to summarize the whole session when nothing is left
     - A message by the user after the landing takes the place of that turn; when the agent cannot be woken, a notice says so
   - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
     - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
     - A conflict still stops it. The full run after the merge is the only check
-  - **No merge starts under a running turn**, because a landing deletes the folder the agent works in. A message by the user
-    before it starts delays it until the agent answered. The agent holds it (`hold_merge`) when the user objects or asks for
+  - **No merge starts while a session works in the worktree**, Merge now included: it waits, names the sessions it waits for
+    (the thread, its forks and side questions) and starts by itself once all are idle
+    ([why and how](architecture.md#workspaces)). The agent holds it (`hold_merge`) when the user objects or asks for
     a change, also while the review runs or a failed merge is fixed. `resume_merge` lifts a hold while the review runs. Stopping the answer calls
-    off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge
-    - While the merge starts or runs a message is refused: send it again once the merge ended
+    off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge. How the turn of a
+    fork or side question ends calls nothing off
+    - While the merge starts or runs, messages, `!` commands and harness commands read the main checkout and do not delay it
+      ([reading sessions](architecture.md#reading-sessions))
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told
   - **A failed Merge goes to the agent**: when gates or a conflict stop the landing, the thread gets the failure text
@@ -582,18 +606,20 @@ thread-workspaces).
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
   - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
     `btw`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
-- **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for, or parking, which
-  keeps its work on its branch
+- **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for (refused while
+  a fork or side question works in it), or parking, which keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the
   workspace forks from it and merges back into it, also for every later message
   - Offered are local branches with a `factory.yaml`, without those running tasks and workspaces hold
   - Only the default branch is pushed and deployed by a Merge. Any other one stays local, and a failed full run there
     starts no fix task, whose own merge would push it
 - **Session folder**: a session is shown under its repository, never under its slot. It runs in the slot's folder until
-  its workspace ended, then it is moved to the repository
-- **Going on after a Merge**: the folder is gone, the conversation stays. The thread's next message, or its planned work, opens a fresh
-  workspace from the target and moves the session there, so every Merge is one self-contained change. `!` commands and
-  side questions work again after that message
+  its workspace ended, or a message arrives during the merge, then it is moved to the repository's main checkout
+- **Going on after a Merge**: the folder is gone, the conversation stays. Messages, side questions, `!` commands and
+  harness commands then read the main checkout, read-only and without a slot
+  ([reading sessions](architecture.md#reading-sessions))
+  - Only the agent's tool `request_worktree`, or work planned with `new_worktree`, opens a fresh workspace from the target
+    and moves the session there, so every Merge is one self-contained change
 - **Parking**: a workspace nobody used for one hour is released, so its slot serves other work. Its open work is committed
   to its branch, and the thread's next message goes on there in a fresh workspace (`workspaces.open {from}`)
 - **After a Merge** the factory runs `merge_gates` ([Checks](#checks-the-ci)) on the landed commit in the background; the
@@ -603,8 +629,9 @@ thread-workspaces).
   - A factory release without the full run shows only the merge
 - **No turn runs in an ended workspace**: its folder is a factory slot other work may get; the thread keeps one
   transcript notice of the landing or release
-  - Refused until the next message opened a fresh one: `!` commands and harness commands. Not guarded: rewind, context
-    reads and dialog answers
+  - After a release, `!` commands and harness commands are refused until the next message opened a fresh one: the work is
+    on the branch, not in the main checkout. After a landing they read the main checkout
+  - Not guarded: rewind, context reads and dialog answers
   - The end is noticed when the thread's workspace is next read, not pushed by the factory
 - **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so
   edits hot-reload
