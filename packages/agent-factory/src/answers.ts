@@ -419,6 +419,21 @@ export interface CoderFigures {
   linesPerThousandOutput: number | null;
   /** Every round after its first, with the trigger that opened it, oldest first. */
   rounds: { round: number; trigger: RoundTrigger }[];
+  /** null: no session; absent in tables kept before it was recorded. */
+  time?: CoderTime | null;
+}
+/** Where a coder's or documenter's time went by its session, kept with the wave because session files do not outlive it. */
+export interface CoderTime {
+  /** ms in model calls and in tool calls, parallel calls counted once; null: no model call is known. */
+  modelMs: number | null;
+  toolsMs: number | null;
+  /** ms from each entry into `reviewing` to that round's verdict; an approval held back until other tasks merged is not counted on. */
+  reviewMs: number;
+  /**
+   * Every round, oldest first. `endedAt`: the next round's start, for the last its final state, null while open.
+   * `cost`: dollars of its model calls, null when that of one, or of all, is unknown.
+   */
+  rounds: { round: number; trigger: RoundTrigger; startedAt: string; endedAt: string | null; cost: number | null }[];
 }
 export interface OrchestratorFigures {
   /** Its calls (output and input tokens of every kind) and the wave's time from its start to its first task's start; null while no task started. */
@@ -629,6 +644,143 @@ export type SpecificationOutcome = {
 export type InsightLane = { agent: string; role: AgentType; name: string; startMs: number; endMs: number | null };
 /** One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks. */
 export type TrendPoint = { plan: string; landedAt: string; tasks: number; costPerTask: number | null; durationPerTask: number | null; cacheShare: number | null; roundsPerTask: number | null };
+// What commands, agents and the machine cost (contract machine-usage)
+
+/** Every figure is null when it could not be measured. */
+export type MachineUsage = {
+  cpuUserMs: number | null;
+  cpuSystemMs: number | null;
+  /** Time at least one of its processes waited for a core. */
+  cpuStalledMs: number | null;
+  memoryPeakBytes: number | null;
+  pidsPeak: number | null;
+};
+/** Whom a command or agent works for; every field null when unknown. */
+export type UsageSubject = { wave: string | null; plan: string | null; task: string | null; agent: string | null };
+/** What a heavy command is. */
+export type CommandUse = "check" | "suite" | "probe" | "browser" | "measurement";
+/** The wait for cores before a command. */
+export type CoreBooking = { cores: number; askedAt: string; gotAt: string };
+/** One measured command. */
+export type CommandFact = UsageSubject & {
+  machine: string;
+  use: CommandUse | null;
+  /** A stable name to group runs by: the gate step's name, else the command's first words. */
+  command: string;
+  /** null: it booked no cores. */
+  booking: CoreBooking | null;
+  startedAt: string;
+  endedAt: string;
+  exit: number | null;
+  /** False: the core limit could not be enforced (no cgroup of its own). */
+  limited: boolean;
+  usage: MachineUsage;
+};
+/** The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory runs. */
+export type MachineSample = {
+  at: string;
+  machine: string;
+  cpuStalledShare: number | null;
+  memoryStalledShare: number | null;
+  memoryAvailableBytes: number | null;
+  heavy: { cpuStalledShare: number | null; commands: number } | null;
+  agents: { cpuStalledShare: number | null; running: number } | null;
+  /** CPU ms (user and system) the sampler's own process used since its previous sample. */
+  recorderCpuMs?: number | null;
+};
+
+/** Median and 95th percentile of the known values (linear interpolation, as `FiveNumbers`); null without one. */
+export type Spread = { median: number | null; p95: number | null };
+/** The runs of one command on one machine in the window. A sum is over the runs whose figure is known and null when none is; a peak is the highest known. */
+export type CommandInsight = {
+  use: CommandUse | null;
+  command: string;
+  runs: number;
+  /** Runs without any known usage figure. */
+  unmeasured: number;
+  /** `runs` per hour of the window. */
+  runsPerHour: number | null;
+  cpuUserMs: number | null;
+  cpuSystemMs: number | null;
+  cpuStalledMs: number | null;
+  /** Per run: (cpuUserMs + cpuSystemMs) / (endedAt - startedAt). */
+  coresUsed: Spread;
+  memoryPeakBytes: number | null;
+  pidsPeak: number | null;
+  /** Per run with a booking: gotAt - askedAt, ms. */
+  coreWaitMs: Spread;
+};
+/** `MachineUsage` of several launches or commands: CPU fields summed over the known, peaks the highest known, each null when none is known. */
+export type UsageSum = { count: number; unmeasured: number; usage: MachineUsage };
+/** What worked for one subject: its agents' launches and its measured commands. */
+export type SubjectUsage = { agents: UsageSum; commands: UsageSum };
+/** One of at most 120 equal spans of the window; a span without a sample is left out. Shares are the span's means, 0..1. */
+export type PressurePoint = {
+  at: string;
+  cpuStalledShare: number | null;
+  heavyCpuStalledShare: number | null;
+  agentsCpuStalledShare: number | null;
+  memoryStalledShare: number | null;
+  /** The lowest of the span. */
+  memoryAvailableBytes: number | null;
+  /** The highest of the span. */
+  agentsRunning: number | null;
+  /** The highest of the span. */
+  heavyCommands: number | null;
+};
+export type MachineInsight = {
+  /** null: facts written before machines were named. */
+  machine: string | null;
+  /** Most CPU time first. */
+  commands: CommandInsight[];
+  /** Agent launches by role. */
+  roles: Partial<Record<AgentType, UsageSum>>;
+  /** `key`: the task's key where a wave of the scope knows the task, else null; `task`: as the facts name it. */
+  tasks: ({ wave: string | null; task: string; key: string | null } & SubjectUsage)[];
+  waves: ({ wave: string; tag: string | null } & SubjectUsage)[];
+  /** Means over the window's samples. */
+  stalled: { cpu: number | null; heavyCpu: number | null; agentsCpu: number | null; memory: number | null };
+  pressure: PressurePoint[];
+  samples: number;
+  /** The sampler's own CPU ms in the window, summed; null: no sample carries it. */
+  recorderCpuMs: number | null;
+};
+
+/** One round of a task; cost in dollars. Its times and cost come from `CoderTime`, null for a wave kept without it. */
+export type TaskRound = {
+  round: number;
+  cause: RoundTrigger;
+  startedAt: string | null;
+  /** The next round's start, for the last the task's end; null while open. */
+  endedAt: string | null;
+  /** CPU ms of the task's agent within the round: the difference of its readings around the round; null for an agent without readings. */
+  agentCpuMs: number | null;
+  /** CPU ms of the task's measured commands started in the round; null when one is unmeasured, or none is recorded though the round ran gates or the task never had one. */
+  commandCpuMs: number | null;
+  /** Of the model calls made in the round. */
+  cost: number | null;
+  /** The next round was opened by `gates`, `tests`, `review` or `protected`, or the task ended without a merge. */
+  discarded: boolean;
+};
+/** Where a task's time went, ms, each null when its source recorded nothing; the parts need not sum to its duration. */
+export type TaskTime = {
+  wave: string;
+  key: string;
+  /** Waiting for a slot (`slot_wait` spans), for a gate to start (gate facts) and for cores (the commands' bookings). */
+  queuedMs: number | null;
+  /** In model calls (`CoderTime`). */
+  modelMs: number | null;
+  /** In tool calls (`CoderTime`), without the agent's own test runs and their wait for cores (`command` facts). */
+  toolsMs: number | null;
+  /** Gate runs (gate facts) and measured check, suite and probe commands outside them (`command` facts). */
+  testsMs: number | null;
+  /** Waiting for a reviewer and under review (`CoderTime`). */
+  reviewMs: number | null;
+  /** Empty: no row of its agent is kept. */
+  rounds: TaskRound[];
+  /** Over its discarded rounds; a sum is null when any part of it is unknown. */
+  discarded: { rounds: number; agentCpuMs: number | null; commandCpuMs: number | null; cost: number | null };
+};
 /** The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave, `trend` only for all. */
 export interface Insights {
   version: number;
@@ -662,6 +814,10 @@ export interface Insights {
   errors: ErrorLog | null;
   /** null in a wave scope. */
   specifications: SpecificationOutcome[] | null;
+  /** The facts of the window `from` (included) to `to` (excluded), ISO; the other sections follow the scope alone. */
+  machine: { from: string; to: string; machines: MachineInsight[] };
+  /** One per task of `tasks`, same order. */
+  taskTimes: TaskTime[];
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {

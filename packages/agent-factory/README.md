@@ -125,7 +125,7 @@ bun run promote     # the first release; landings promote the next
 ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 ```
 
-- On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run`, `memory-store`, `agent-worktree`; Linux
+- On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run` (with `setsid` and `tail`: measured commands), `memory-store`, `agent-worktree`; Linux
 - Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs agents on it
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
 
@@ -142,11 +142,21 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/tool-server/` | the tool server's state |
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
+| `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
 | repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch); refs `refs/factory/...` |
 | `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, central branches |
+
+**Machine facts** (`<home>/run-facts/machine/`, written and read only by `src/base/run-facts.ts`):
+- `waves/<wave>.jsonl`, `unscoped.jsonl`: per measured command its use, core booking, CPU, memory and processes; per agent launch readings of the same figures
+- `samples/<UTC day>.jsonl`: samples of the machine: time stalled for a core or memory, available memory, agents and heavy commands running
+- A figure that could not be measured is null, never 0
+
+**Statistics**: `insights {wave?, from?, to?}` answers from them:
+- `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
+- `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 
 `defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads layer `~/.config/agents/place.md` and the repo's `.agents/place.md`.
 

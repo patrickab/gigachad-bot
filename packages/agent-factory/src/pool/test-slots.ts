@@ -3,13 +3,15 @@
  * Each queue (`SlotName`) is a slot pool (`pool.ts`) under `<factory home>/<name>-slots`, sized by `slotCounts`:
  * - test: every merge gate command (except `gates` commands inside `mergeWorktree`, which hold a gates slot) and `factory slot -- <cmd>` holds one; the command gets `FACTORY_TEST_JOBS` =
  *   cores / size and `FACTORY_SLOT_HELD=1`. A process with `FACTORY_SLOT_HELD` set takes none
+ * - A `factory slot` command is measured (`runMeasured`) unless its caller holds a slot: then it is part of a measured one
  * - gates: the `gates` step after a coder's turn, sized by the machine's memory
  * - A held slot is the pool's pid lock `<n>/hold`, never the `<n>.lock` of the `flock` holds before it, so the two never misread each other during a deploy
  * - A factory gate run (`withSlot`) is a `priority` taker: it goes before an agent's `factory slot` run, then first in, first out
  */
 import { constants, totalmem } from "node:os";
 import { join } from "node:path";
-import type { CommandResult } from "../base/run.ts";
+import { runMeasured } from "../base/machine-usage.ts";
+import type { CommandResult, Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { pool, poolSize, type Pool } from "./pool.ts";
 import { SLOT_NAMES, type SlotName } from "../answers.ts";
@@ -94,10 +96,19 @@ export async function slotWaitingFor(pids: readonly number[]): Promise<SlotName 
   return null;
 }
 
-/** `factory slot -- <command...>`: runs `argv` in `cwd` (absent: the caller's) holding a slot (directly with `FACTORY_SLOT_HELD` set); its exit code. */
-export async function runInSlot(argv: string[], slots: SlotPool = slotPool(), cwd?: string): Promise<number> {
-  let signal: NodeJS.Signals | null = null;
+/** `factory slot -- <command...>`: runs `argv` measured in `folder` (absent: the caller's), holding a slot (directly with `FACTORY_SLOT_HELD` set), on this process's own streams; its exit code. */
+export async function runInSlot(argv: string[], slots: SlotPool = slotPool(), folder?: string): Promise<number> {
+  let signal = null as NodeJS.Signals | null;
   let child: ReturnType<typeof Bun.spawn> | null = null;
+  const runAttached: Exec = async (command, { cwd, env, spawnAs }) => {
+    if (signal !== null) return { ...KILLED };
+    const startedMs = Date.now();
+    const running = Bun.spawn(spawnAs?.(command) ?? command, { cwd, stdio: ["inherit", "inherit", "inherit"], env: { ...process.env, ...env } });
+    child = running;
+    await running.exited;
+    if (running.signalCode !== null) signal = running.signalCode as NodeJS.Signals;
+    return { ...KILLED, exitCode: running.exitCode, killed: signal !== null, durationMs: Date.now() - startedMs };
+  };
   const forward = (received: NodeJS.Signals) => {
     signal ??= received;
     child?.kill(received);
@@ -105,14 +116,14 @@ export async function runInSlot(argv: string[], slots: SlotPool = slotPool(), cw
   const signals: NodeJS.Signals[] = ["SIGINT", "SIGTERM", "SIGHUP"];
   for (const name of signals) process.on(name, forward);
   try {
-    const release = slots.held ? async () => {} : await takeSlot(slots, () => signal !== null);
-    if (release === null) return 128 + (constants.signals[signal ?? "SIGTERM"] ?? 15);
+    const cwd = folder ?? process.cwd();
+    const folderEnv: Record<string, string> = folder === undefined ? {} : { PWD: folder };
+    const exitCodeOf = ({ exitCode }: CommandResult) => exitCode ?? 128 + constants.signals[signal ?? "SIGTERM"];
+    if (slots.held) return exitCodeOf(await runAttached(argv, { cwd, env: folderEnv }));
+    const release = await takeSlot(slots, () => signal !== null);
+    if (release === null) return exitCodeOf(KILLED);
     try {
-      child = Bun.spawn(argv, { cwd, stdio: ["inherit", "inherit", "inherit"], env: { ...process.env, ...(cwd === undefined ? {} : { PWD: cwd }), ...(slots.held ? {} : slots.env) } });
-      await child.exited;
-      if (child.exitCode !== null) return child.exitCode;
-      const code = child.signalCode === null ? undefined : constants.signals[child.signalCode as NodeJS.Signals];
-      return 128 + (code ?? 15);
+      return exitCodeOf(await runMeasured(argv, { cwd, env: { ...folderEnv, ...slots.env }, use: "probe", exec: runAttached }));
     } finally {
       await release();
     }

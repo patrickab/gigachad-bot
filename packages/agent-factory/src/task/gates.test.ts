@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
+/** The gate runner: verdicts, reruns and facts with a faked `exec`, the worktree's handling with real commands. */
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,6 +72,46 @@ describe("the gate fact", () => {
       flaky: ["slow > under load"],
     });
     expect(fact.queuedAt <= fact.startedAt && fact.startedAt <= fact.endedAt).toBe(true);
+  });
+});
+
+describe("the command facts of a gate run", () => {
+  const heldSlot = process.env.FACTORY_SLOT_HELD;
+  beforeEach(() => {
+    delete process.env.FACTORY_SLOT_HELD;
+  });
+  afterEach(() => {
+    if (heldSlot === undefined) delete process.env.FACTORY_SLOT_HELD;
+    else process.env.FACTORY_SLOT_HELD = heldSlot;
+  });
+
+  const steps = [["sh", "-c", "echo types"], ["sh", "-c", "[ -e ran ] || { touch ran; exit 1; }"]];
+  function recordedTree(): GateTree & { recordAs: { wave: string } } {
+    const root = mkdtempSync(join(tmpdir(), "factory-gates-"));
+    dirs.push(root);
+    const recordAs = { kind: "task" as const, wave: crypto.randomUUID(), plan: "plan-a", task: "task-a" };
+    return { root, exec: runCommand, cleanup: runCommand, recordAs, gatesQueue: [steps[0]], stop: () => false };
+  }
+
+  test("one per step run, a flaky step's rerun included, for the gate's subject", async () => {
+    const tree = recordedTree();
+    expect((await runGates(steps, tree)).verdict).toBe("flaky");
+    const { commands, gates } = await readRunFacts({ wave: tree.recordAs.wave });
+    const [check, suite] = steps.map((step) => step.join(" "));
+    expect(commands.map(({ use, command, exit }) => ({ use, command, exit }))).toEqual([
+      { use: "check", command: check, exit: 0 },
+      { use: "suite", command: suite, exit: 1 },
+      { use: "suite", command: suite, exit: 0 },
+    ]);
+    for (const { wave, plan, task } of commands) expect({ wave, plan, task }).toEqual({ wave: tree.recordAs.wave, plan: "plan-a", task: "task-a" });
+    expect(gates.map((gate) => gate.steps.map((step) => step.name))).toEqual([[check, suite]]);
+  });
+
+  test("none inside a command that holds a slot, which is measured itself", async () => {
+    process.env.FACTORY_SLOT_HELD = "1";
+    const tree = recordedTree();
+    await runGates(steps, tree);
+    expect((await readRunFacts({ wave: tree.recordAs.wave })).commands).toEqual([]);
   });
 });
 

@@ -1,10 +1,11 @@
 /** The run-facts store (`run-facts.ts`): what is written comes back by wave and over all waves; each test has its own factory home. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readToolFailures } from "../stats/tool-failures.ts";
-import { readPromptText, readRunFacts, recordRunFact, storeText, type RunFactInput } from "./run-facts.ts";
+import type { MachineUsage } from "../answers.ts";
+import { machineName, readPromptText, readRunFacts, recordRunFact, storeText, type RunFactInput } from "./run-facts.ts";
 
 let agentDir: string;
 let savedAgentDir: string | undefined;
@@ -72,11 +73,12 @@ test("a slot_wait span keeps its folders; a span line without the field reads as
   await recordRunFact({ fact: "span", ...readingSpan });
   await recordRunFact({ fact: "span", ...span });
 
-  expect((await readRunFacts({ wave: WAVE })).spans).toStrictEqual([readingSpan, span]);
+  const machine = machineName();
+  expect((await readRunFacts({ wave: WAVE })).spans).toStrictEqual([{ ...readingSpan, machine }, { ...span, machine }]);
 });
 
 test("an empty store answers empty lists", async () => {
-  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [] };
+  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
   expect(await readRunFacts("all")).toEqual(empty);
   expect(await readRunFacts({ wave: WAVE })).toEqual(empty);
 });
@@ -95,6 +97,75 @@ test("launch parts and prices join the latest launch of their session, chars sum
   expect(latest.parts.map((part) => part.name)).toEqual(["role", "brief", "first", "map"]);
   expect(latest.chars).toEqual({ systemPrompt: 2, brief: 8, map: 1, contracts: 0, other: 0 });
   expect(await readPromptText(latest.parts[2].hash)).toBe("ddddd");
+});
+
+const usage = (cpuUserMs: number): MachineUsage => ({ cpuUserMs, cpuSystemMs: 1, cpuStalledMs: null, memoryPeakBytes: 1024, pidsPeak: 2 });
+const reading = (at: string, session: string, cpuUserMs: number): RunFactInput => ({ fact: "agent_usage", at, session, usage: usage(cpuUserMs) });
+const command = (wave: string | null, name: string): RunFactInput => ({
+  fact: "command", wave, plan: null, task: null, agent: null, use: "check", command: name, booking: null,
+  startedAt: "2026-01-01T00:01:00.000Z", endedAt: "2026-01-01T00:02:00.000Z", exit: 0, limited: true, usage: usage(5),
+});
+const sample = (at: string): RunFactInput => ({ fact: "machine_sample", at, cpuStalledShare: 0.5, memoryStalledShare: null, memoryAvailableBytes: 1024, heavy: { cpuStalledShare: null, commands: 1 }, agents: null, recorderCpuMs: 3 });
+const factFile = (...path: string[]) => join(agentDir, "factory", "run-facts", ...path);
+
+test("commands, agent readings and samples come back, and no file the release before reads holds one", async () => {
+  await recordRunFact(waveFacts(WAVE)[0]);
+  await recordRunFact(launch("2026-01-01T00:00:00.000Z", WAVE, SESSION, []));
+  const machineFacts = [command(WAVE, "types"), command(null, "probe"), reading("2026-01-01T00:01:00.000Z", SESSION, 7), reading("2026-01-01T00:01:00.000Z", "never-launched", 8), sample("2026-01-01T00:01:00.000Z")];
+  for (const fact of machineFacts) await recordRunFact(fact);
+
+  const samples = { from: "2026-01-01T00:00:00.000Z", to: "2026-01-02T00:00:00.000Z" };
+  const byWave = await readRunFacts({ wave: WAVE }, { samples });
+  const { fact: _command, ...waveCommand } = command(WAVE, "types");
+  expect(byWave.commands).toEqual([{ ...waveCommand, machine: machineName() }] as typeof byWave.commands);
+  expect(byWave.agentReadings).toEqual([{ at: "2026-01-01T00:01:00.000Z", session: SESSION, machine: machineName(), usage: usage(7) }]);
+  const { fact: _sample, ...machineSample } = sample("2026-01-01T00:01:00.000Z");
+  expect(byWave.machineSamples).toEqual([{ ...machineSample, machine: machineName() }] as typeof byWave.machineSamples);
+  const all = await readRunFacts("all", { samples });
+  expect([all.commands.map((fact) => fact.command), all.agentReadings.length, all.machineSamples.length]).toEqual([["types", "probe"], 2, 1]);
+
+  const kindsBefore = readFileSync(factFile("waves", `${WAVE}.jsonl`), "utf8").trim().split("\n").map((stored) => JSON.parse(stored).fact);
+  expect(kindsBefore).toEqual(["wave", "launch"]);
+  expect([existsSync(factFile("unscoped.jsonl")), existsSync(factFile("plans"))]).toEqual([false, false]);
+});
+
+test("a line of an unknown kind is skipped, the facts around it are read", async () => {
+  const [wave, span] = waveFacts(WAVE);
+  await recordRunFact(wave);
+  appendFileSync(factFile("waves", `${WAVE}.jsonl`), `${JSON.stringify({ fact: "from_a_later_release", at: "2026-01-01T00:00:30Z" })}\n`);
+  await recordRunFact(span);
+  const facts = await readRunFacts({ wave: WAVE });
+  expect([facts.coveredWaves, facts.spans.length]).toEqual([[WAVE], 1]);
+});
+
+test("a fact is stored with this machine's name; a line without one reads as unknown", async () => {
+  const [, span] = waveFacts(WAVE);
+  await recordRunFact(span);
+  appendFileSync(factFile("waves", `${WAVE}.jsonl`), `${JSON.stringify(span)}\n`);
+  const { spans } = await readRunFacts({ wave: WAVE });
+  expect(spans.map((stored) => stored.machine)).toEqual([machineName(), undefined]);
+});
+
+test("each launch of a session gets its own last reading, a launch without one null", async () => {
+  await recordRunFact(launch("2026-01-01T00:00:00.000Z", WAVE, SESSION, []));
+  await recordRunFact(launch("2026-01-01T01:00:00.000Z", WAVE, SESSION, []));
+  await recordRunFact(launch("2026-01-01T01:00:00.000Z", WAVE, "session-2", []));
+  await recordRunFact(reading("2026-01-01T00:20:00.000Z", SESSION, 20));
+  await recordRunFact(reading("2026-01-01T00:10:00.000Z", SESSION, 10));
+  await recordRunFact(reading("2026-01-01T01:10:00.000Z", SESSION, 3));
+  await recordRunFact(reading("2026-01-01T01:20:00.000Z", SESSION, 4));
+
+  const facts = await readRunFacts({ wave: WAVE });
+  expect(facts.launches.map((stored) => stored.usage)).toEqual([usage(20), usage(4), null]);
+  expect(facts.agentReadings.map((stored) => stored.usage.cpuUserMs)).toEqual([10, 20, 3, 4]);
+});
+
+test("samples are answered inside the asked window only, and none without one", async () => {
+  const times = ["2026-01-01T23:59:59.000Z", "2026-01-02T00:00:00.000Z", "2026-01-03T12:00:00.000Z", "2026-01-04T00:00:00.000Z", "2026-01-05T00:00:00.000Z"];
+  for (const at of times) await recordRunFact(sample(at));
+  const asked = await readRunFacts({ wave: WAVE }, { samples: { from: times[1], to: times[3] } });
+  expect(asked.machineSamples.map((stored) => stored.at)).toEqual([times[1], times[2]]);
+  expect((await readRunFacts("all")).machineSamples).toEqual([]);
 });
 
 test("a text stored twice is stored once and readable by its hash", async () => {

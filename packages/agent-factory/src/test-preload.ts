@@ -10,6 +10,7 @@
  * - A watcher outside the run's process group (`REAPER`) ends what the run started and left, then removes the folder,
  *   also when the run was killed (`bun test` runs no exit handler): runners and pi hosts are detached and would go on
  *   for good. It knows them by `FACTORY_TEST_RUN`, so no process of a test may start without it (`withCurrentEnv`)
+ * - No machine sampler (`FACTORY_MACHINE_SAMPLER`): every runner a test starts would start one beside it
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  */
@@ -78,6 +79,7 @@ writeFileSync(fakeSystemdRun, '#!/bin/sh\nwhile [ "$#" -gt 0 ] && [ "$1" != "--"
 chmodSync(fakeSystemdRun, 0o755);
 
 process.env.FACTORY_TEST_RUN = runFolder;
+process.env.FACTORY_MACHINE_SAMPLER = "off";
 process.env.TMPDIR = runFolder;
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");

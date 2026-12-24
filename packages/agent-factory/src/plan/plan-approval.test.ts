@@ -7,7 +7,7 @@
 import { expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
+import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
 import { callAction } from "../core.ts";
 import { git } from "../task/core-test-kit.ts";
@@ -79,7 +79,7 @@ for (const { planName, config, isPushed } of PUSH_CASES) test(`a cross-repositor
   expect(fixWave.declaration.dependencies).toEqual(expectedDependencies);
 }, 30_000);
 
-test("approving a plan records one spec_inputs fact per plan store, with its specifications and the repository's size and map", async () => {
+test("approving a plan records one spec_inputs fact per plan store, with its specifications, the repository's size and map, and the machine it was written on", async () => {
   const repo = initRepo("inputs");
   writeFileSync(join(repo, "binary.dat"), Buffer.from([1, 0, 2]));
   writeFileSync(join(repo, "headed.ts"), HEADED_SOURCE);
@@ -103,6 +103,7 @@ test("approving a plan records one spec_inputs fact per plan store, with its spe
   expect(specInputs.map(({ at: _at, ...inputs }) => inputs)).toEqual([
     {
       plan: store,
+      machine: machineName(),
       repo: {
         sourceFiles: 3,
         sourceChars: FACTORY_YAML.length + HEADED_SOURCE.length + BARE_SOURCE.length,

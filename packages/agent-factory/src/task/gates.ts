@@ -4,6 +4,7 @@
  * - A failed step runs once more; failing, then passing, it counts as passed and `flaky`. No rerun after exit
  *   `INFRA_EXIT`, a kill or a timeout, nor for a step whose trailer (`rerunsTrailer`, last output line) says it reran itself
  * - Each run holds a slot: the gates queue for a step of `gatesQueue`, else the test queue (`test-slots.ts`)
+ * - Each run is measured (`runMeasured`) for `recordAs`, but not inside a command that holds a test slot: that one is
  * - Before its first step a run refreshes the packages of its root when that is a pi-slot folder (`refreshSlotPackages`),
  *   so a lockfile changed since the folder was prepared never runs the gates on old `node_modules`
  * - Throws only for an empty root, its own git failure or a failed package refresh; a failing command is a verdict
@@ -18,6 +19,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git, removeUntracked, worktreeChangedPaths } from "../base/git.ts";
+import { runMeasured } from "../base/machine-usage.ts";
 import { recordRunFact, type GateFact } from "../base/run-facts.ts";
 import type { CommandResult, Exec } from "../base/run.ts";
 import { INFRA_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
@@ -248,9 +250,14 @@ function failedVerdict(result: CommandResult): GateVerdict {
 async function runStep(argv: string[], tree: GateTree, onSlot: () => void): Promise<{ result: CommandResult; flaky: string[] | null }> {
   const isGatesQueue = tree.gatesQueue.some((gate) => JSON.stringify(gate) === JSON.stringify(argv));
   const pool = isGatesQueue ? slotPool("gates") : slotPool();
-  const run = (env: Record<string, string>) => {
+  const isInsideMeasured = slotPool().held;
+  const run = (env: Record<string, string>): Promise<CommandResult> => {
     onSlot();
-    return tree.exec(argv, { cwd: tree.root, env });
+    const options = { cwd: tree.root, env };
+    if (isInsideMeasured) return tree.exec(argv, options);
+    const { wave, plan, task } = tree.recordAs;
+    const subject = { wave, plan, task, agent: null };
+    return runMeasured(argv, { ...options, exec: tree.exec, use: isGatesQueue ? "check" : "suite", command: argv.join(" "), subject });
   };
   const slotted = () => withChangeEnv(tree, (changeEnv) => withSlot(pool, tree.stop, (slotEnv) => run({ ...slotEnv, ...changeEnv })));
   const first = await slotted();

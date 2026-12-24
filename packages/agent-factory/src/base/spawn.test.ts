@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { until } from "../task/core-test-kit.ts";
-import { spawnDetached } from "./spawn.ts";
+import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
+import { lockFile, startRunner } from "./lock.ts";
+import { holdFactoryCpuWeight, spawnDetached } from "./spawn.ts";
 
 const savedPath = process.env.PATH;
 const dirs: string[] = [];
@@ -26,6 +28,34 @@ async function spawnWith(systemdRunBody: string): Promise<{ pid: number | undefi
   return { pid, ran: ran() };
 }
 
+describe("holdFactoryCpuWeight", () => {
+  /** Calls it with a fake `systemctl`, runtime folder and slice group; answers the command line `systemctl` got, null when not called. */
+  async function holdWith(world: { weight: string | null; hasUserManager: boolean }): Promise<string | null> {
+    const dir = mkdtempSync(join(tmpdir(), "factory-weight-"));
+    dirs.push(dir);
+    const called = join(dir, "called");
+    writeFileSync(join(dir, "systemctl"), `#!/bin/sh\necho "$*" > '${called}'\n`);
+    chmodSync(join(dir, "systemctl"), 0o755);
+    process.env.PATH = `${dir}:${savedPath}`;
+    mkdirSync(join(dir, "systemd"));
+    if (world.hasUserManager) writeFileSync(join(dir, "systemd", "private"), "");
+    if (world.weight !== null) writeFileSync(join(dir, "cpu.weight"), world.weight);
+    if (!holdFactoryCpuWeight({ XDG_RUNTIME_DIR: dir }, dir)) return null;
+    await until(() => existsSync(called) && readFileSync(called, "utf8") !== "");
+    return readFileSync(called, "utf8");
+  }
+  const SET_WEIGHT = "--user set-property --runtime factory.slice CPUWeight=20\n";
+
+  test.each([
+    ["another weight is replaced", { weight: "100\n", hasUserManager: true }, SET_WEIGHT],
+    ["a missing slice gets it for its start", { weight: null, hasUserManager: true }, SET_WEIGHT],
+    ["a weight that holds starts no process", { weight: "20\n", hasUserManager: true }, null],
+    ["without a user manager nothing is attempted", { weight: null, hasUserManager: false }, null],
+  ])("%s", async (_name, world, commandLine) => {
+    expect(await holdWith(world)).toBe(commandLine);
+  });
+});
+
 describe("spawnDetached", () => {
   // The command writes its own pid: the runner is the pid answered, and nothing else ran it.
   test.each([
@@ -34,5 +64,43 @@ describe("spawnDetached", () => {
   ])("%s", async (_name, systemdRunBody) => {
     const { pid, ran } = await spawnWith(systemdRunBody);
     expect(ran).toBe(`${pid}\n`);
+  });
+
+  test("with systemd-run a runner is a low-weight user scope in the agents slice", async () => {
+    const { ran } = await spawnWith('printf "%s " "$@" > "$(dirname "$0")/ran"');
+    expect(ran).toStartWith(`--user --scope --quiet --collect --slice=${AGENTS_SLICE} --property=CPUWeight=20 -- sh -c `);
+  });
+
+  // systemd nests a slice by the dashes of its name.
+  test("the standing runners' slice lies inside the agents slice", () => {
+    expect(STANDING_SLICE).toStartWith(AGENTS_SLICE.replace(".slice", "-"));
+  });
+
+  test.each([
+    ["a standing runner", true, STANDING_SLICE],
+    ["any other runner", undefined, AGENTS_SLICE],
+  ])("%s starts in its slice", async (_name, isStanding, slice) => {
+    const dir = mkdtempSync(join(tmpdir(), "factory-spawn-"));
+    dirs.push(dir);
+    const placed = join(dir, "placed");
+    writeFileSync(join(dir, "systemd-run"), `#!/bin/sh\necho "$*" > '${placed}'\n`);
+    chmodSync(join(dir, "systemd-run"), 0o755);
+    process.env.PATH = `${dir}:${savedPath}`;
+    const lock = join(dir, "lock");
+    await lockFile(lock, "held");
+    await startRunner({ lock, argv: ["runner.ts"], env: { ...process.env, XDG_RUNTIME_DIR: dir }, log: join(dir, "log"), cwd: dir, isStanding });
+    await until(() => existsSync(placed) && readFileSync(placed, "utf8") !== "");
+    expect(readFileSync(placed, "utf8")).toContain(` --slice=${slice} `);
+  });
+
+  test("without systemd-run the command is started as it is", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "factory-spawn-"));
+    dirs.push(dir);
+    process.env.PATH = dir;
+    const log = join(dir, "log");
+    const command = ["/bin/sh", "-c", 'echo "$$ $0 $*"', "runner", "argument"];
+    const pid = await spawnDetached(command, { XDG_RUNTIME_DIR: dir }, log, dir);
+    await until(() => readFileSync(log, "utf8") !== "");
+    expect(readFileSync(log, "utf8")).toBe(`${pid} runner argument\n`);
   });
 });

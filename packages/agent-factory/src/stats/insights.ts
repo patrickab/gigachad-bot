@@ -4,29 +4,34 @@
  * - `insightsOf` is the pure core over plain per-wave inputs (the answer sample is built through it); `insights` the
  *   reading shell: a final wave reads its kept record, any other wave is computed now from its look and table
  * - Scope all reads only waves with a kept record: no session file is read, which keeps it fast over the whole history
- * - The shell reads the run facts once and the tool-failure logs scoped (contract insights-sections); each section of
- *   that contract is one pure function of `insights-runtime.ts`, `insights-roles.ts`, `insights-errors.ts`, `insights-specs.ts`
+ * - The shell reads the run facts once and the tool-failure logs scoped (contract insights-sections); each section is
+ *   one pure function of an `insights-*.ts` file
+ * - `from` and `to` bound the `machine` section alone; the shell reads the machine samples of exactly that window
  * - Dollars and ms, unrounded; null means unknown, never 0
  */
 import { ANSWER_VERSIONS, type AgentRun, type AgentType, type FiveNumbers, type InputTokens, type InsightLane, type InsightOutlier, type Insights, type InsightTask, type OutputTokens, type RoleInsight, type TrendPoint, type WaveTable, type WaveTableRow } from "../answers.ts";
 import { CHARS_PER_TOKEN } from "../agents/agent-contexts.ts";
 import { cost, fiveNumbers, known, sumKnown, type TaskFact } from "../agents/metrics.ts";
 import { sumFigures } from "../agents/session-figures.ts";
-import { readRunFacts, type RunFacts } from "../base/run-facts.ts";
+import { readRunFacts, type RunFacts, type TimeWindow } from "../base/run-facts.ts";
+import { FactoryError } from "../base/util.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import type { WaveFold } from "../wave/wave-record.ts";
 import { findWave, listWaves } from "../wave/wave-store.ts";
 import { computeWaveTable } from "../wave/wave-table.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
+import { machineInsightOf } from "./insights-machine.ts";
 import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { runtimeOf } from "./insights-runtime.ts";
 import { roundsOf, specificationsOf } from "./insights-specs.ts";
+import { taskTimesOf } from "./insights-task-times.ts";
 import { readToolFailures, type ToolFailure } from "./tool-failures.ts";
 
 /** The same note as a wave table's, for a scope without a table. */
 const ESTIMATED = `Estimated: tool argument and result tokens (tool_*_out_tokens, tool_*_in_tokens, output toolArguments and text) are characters divided by ${CHARS_PER_TOKEN}.`;
 const OUTLIER_IQR_FACTOR = 1.5;
+const ALL_WAVES_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const NO_INPUT: InputTokens = { total: 0, cacheRead: 0, cacheWrite: 0, uncached: 0 };
 const NO_OUTPUT: OutputTokens = { total: 0, reasoning: 0, toolArguments: 0, text: 0 };
 
@@ -47,9 +52,9 @@ export type InsightWave = {
 export type PlanLanding = { plan: string; landedAt: string };
 /**
  * `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's
- * tool-failure entries, null when no log covers the scope.
+ * tool-failure entries, null when no log covers the scope; `window`: of the `machine` section, its samples in `facts`.
  */
-export type InsightsInput = { at: string; facts: RunFacts; failures: readonly ToolFailure[] | null } & ({ scope: "all"; waves: readonly InsightWave[]; landings: readonly PlanLanding[] } | { scope: "wave"; wave: InsightWave });
+export type InsightsInput = { at: string; facts: RunFacts; window: TimeWindow; failures: readonly ToolFailure[] | null } & ({ scope: "all"; waves: readonly InsightWave[]; landings: readonly PlanLanding[] } | { scope: "wave"; wave: InsightWave });
 
 /** A table row with the wave it belongs to. */
 type ScopedRow = { row: WaveTableRow; wave: string; tag: string };
@@ -88,21 +93,45 @@ export function insightsOf(input: InsightsInput): Insights {
     folderWaits: folderWaitsOf(waves, facts),
     errors: errorsOf(waves, facts, input.scope),
     specifications: input.scope === "all" ? specificationsOf(waves, facts) : null,
+    machine: machineInsightOf(waves, facts, input.window),
+    taskTimes: taskTimesOf(tasks, waves, facts),
   };
 }
 
-/** The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when none). */
-export async function insights(wave?: string): Promise<Insights> {
+/**
+ * The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when
+ * none). `from` and `to` as `machineWindow` takes them.
+ */
+export async function insights({ wave, ...asked }: { wave?: string } & Partial<TimeWindow>): Promise<Insights> {
   const at = new Date().toISOString();
   if (wave !== undefined) {
     const { fold } = await findWave(wave);
-    const [insightWave, facts] = await Promise.all([fold.kept === undefined ? liveWave(fold) : keptWave(fold, fold.kept), readRunFacts({ wave: fold.id })]);
-    return insightsOf({ scope: "wave", wave: insightWave, at, facts, failures: await waveFailures(insightWave, facts) });
+    const insightWave = fold.kept === undefined ? await liveWave(fold) : keptWave(fold, fold.kept);
+    const window = machineWindow(asked, at, insightWave);
+    const facts = await readRunFacts({ wave: fold.id }, { samples: window });
+    return insightsOf({ scope: "wave", wave: insightWave, at, facts, window, failures: await waveFailures(insightWave, facts) });
   }
+  const window = machineWindow(asked, at, null);
   const files = await listWaves({ scope: "all" });
   const waves = files.flatMap(({ fold }) => (fold.kept === undefined ? [] : [keptWave(fold, fold.kept)]));
-  const [landings, facts, failures] = await Promise.all([landingsOf(waves), readRunFacts("all"), plansFailures(waves)]);
-  return insightsOf({ scope: "all", waves, landings, at, facts, failures });
+  const [landings, facts, failures] = await Promise.all([landingsOf(waves), readRunFacts("all", { samples: window }), plansFailures(waves)]);
+  return insightsOf({ scope: "all", waves, landings, at, facts, window, failures });
+}
+
+/** The asked window; by default a wave's start to its end or now, over all waves (`wave` null) the 7 days up to now. */
+function machineWindow(asked: Partial<TimeWindow>, now: string, wave: InsightWave | null): TimeWindow {
+  const to = asked.to === undefined ? (wave?.ended ?? now) : isoTime("to", asked.to);
+  const defaultFrom = wave?.began ?? new Date(Date.parse(to) - ALL_WAVES_WINDOW_MS).toISOString();
+  const from = asked.from === undefined ? defaultFrom : isoTime("from", asked.from);
+  if (Date.parse(from) > Date.parse(to)) throw new FactoryError("invalid", `insights: from (${from}) is after to (${to})`);
+  return { from, to };
+}
+
+/** `value` in the one format the facts' times have, so both compare as text. */
+function isoTime(name: string, value: string): string {
+  const time = new Date(value);
+  if (Number.isNaN(time.getTime())) throw new FactoryError("invalid", `insights: ${name} must be an ISO time, got "${value}"`);
+  return time.toISOString();
 }
 
 /** The entries of the wave's plan log made by one of its launched sessions; null for a wave that predates the run facts. */

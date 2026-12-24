@@ -199,6 +199,7 @@ export const PLANS = namespace({
         "- `points {open, closed}`: the open points with kind, place, wave and task; the count of closed ones",
         "- `summary {title, items}[]`: the details the landing card only counts, sections with items only: each wave's last closing (deviations, owner changes, breaking changes, limits, follow-ups), migrations, each distinct decision, frictions, open points",
         "- `map {pagesDelivered, pagesCurrent, confirms, replacements, refusedWrites, pagesCited, orchestratorReadsBeforeFirstTask {wave, reads}[]}`: the plan's use of the repository map, absent without any: delivered pages with an overview and how many were current, map_write outcomes, directories delivered or read that a wave decision names as `<directory>/`, per wave with an orchestrator its `read` calls before its first waves.add (its brief left out)",
+        "- `machine {from, to, machines, taskTimes} | null`: what the plan cost each machine from its first wave's start to its landing or now, and where its tasks' time went, as `insights` answers `machine` and `taskTimes`; null without recorded machine facts",
       ].join("\n"),
       params: { plan: str({ description: "The plan's store, as plans.get names it" }) },
       mutates: false,

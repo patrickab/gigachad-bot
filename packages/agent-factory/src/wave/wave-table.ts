@@ -4,24 +4,25 @@
  * - A final wave answers its kept table (`Kept.table`, recorded by `wave-kept.ts`), so it outlives the session files;
  *   a live wave's is computed now
  * - Joins sessions and records: `outputBeforeFirstChange`, `linesPerThousandOutput`, the orchestrator's
- *   `beforeFirstTask`, and a coder's `waiting_answer` time (`spentUntil`, as `WaveTime.waiting`) added to its `waitingMs`
+ *   `beforeFirstTask`, a coder's `time` (its session and the verdicts on it), and its `waiting_answer` time (`spentUntil`,
+ *   as `WaveTime.waiting`) added to its `waitingMs`
  * - A task's state spans come from its session's `factory-task`, `factory-state` and `factory-gate` entries; gate time
  *   is its own `gates` span, never `running`
  * - Every session's entries come from `agentSessionEntries`: a thread's transcript reads as a Pi session's file
  * - Works with `session-figures.ts`, `wave-flow.ts` and `role-figures.ts`; no agent's brief or notice gets the table
  */
-import type { AgentRow, AgentType, RoleSum, State, WaveTable, WaveTableRow } from "../answers.ts";
+import type { AgentRow, AgentType, CoderTime, RoleSum, State, WaveTable, WaveTableRow } from "../answers.ts";
 import { dirname } from "node:path";
 import { agentSessions, readAgentRecords, type AgentRecord } from "../agents/agent-runs.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { CHARS_PER_TOKEN } from "../agents/agent-contexts.ts";
 import { callUsage, sumKnown } from "../agents/metrics.ts";
-import { outputBeforeFirstFileChange, sessionFigures, sumFigures } from "../agents/session-figures.ts";
+import { outputBeforeFirstFileChange, sessionFigures, sessionRounds, sessionTime, sumFigures } from "../agents/session-figures.ts";
 import { waveFlow, type FlowState, type FlowTask, type Span } from "../agents/wave-flow.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import { isFinal } from "../task/state.ts";
 import { readScouts, type TaskLook } from "../task/task-views.ts";
-import { coderFigures, orchestratorFigures, reviewerFigures, scoutFigures } from "./role-figures.ts";
+import { coderFigures, orchestratorFigures, reviewerFigures, reviewMs, scoutFigures } from "./role-figures.ts";
 import type { WaveFile } from "./wave-record.ts";
 import { readWave } from "./wave-store.ts";
 import { lookWave, waveTaskViews, type WaveLook } from "./wave-views.ts";
@@ -45,6 +46,7 @@ type TableReads = {
   tasksById: Map<string, { look: TaskLook; entries: Entry[] | null; waitingAnswerMs: number }>;
   scoutsById: Map<string, ScoutView>;
   waveStartAt: number;
+  waveEndAt: number;
   firstTaskAt: number | null;
 };
 
@@ -74,6 +76,7 @@ export async function computeWaveTable(look: WaveLook): Promise<WaveTable> {
     tasksById,
     scoutsById: new Map(scoutViews.map((scout) => [scout.id, scout])),
     waveStartAt: Date.parse(look.began ?? fold.createdAt),
+    waveEndAt: look.ended === null ? now : Date.parse(look.ended),
     firstTaskAt: firstTaskEvent === undefined ? null : Date.parse(firstTaskEvent.at),
   };
   const rows = await Promise.all(look.agents.map((agent) => tableRow(agent, reads)));
@@ -100,7 +103,7 @@ async function tableRow(agent: AgentRow, reads: TableReads): Promise<WaveTableRo
     const { linesChanged, rounds } = await coderFigures(task.look.view);
     const output = figures?.output.total ?? 0;
     const linesPerThousandOutput = linesChanged === null || output === 0 ? null : (linesChanged * TOKENS_PER_THOUSAND) / output;
-    row.coder = { outputBeforeFirstChange: entries === null ? null : outputBeforeFirstFileChange(entries), linesChanged, linesPerThousandOutput, rounds };
+    row.coder = { outputBeforeFirstChange: entries === null ? null : outputBeforeFirstFileChange(entries), linesChanged, linesPerThousandOutput, rounds, time: entries === null ? null : coderTime(task.look.view.id, entries, reads) };
   }
   if (agent.type === "orchestrator") {
     const turns = reads.look.orchestrator?.turns ?? [];
@@ -110,6 +113,12 @@ async function tableRow(agent: AgentRow, reads: TableReads): Promise<WaveTableRo
   const scout = agent.type === "scout" ? reads.scoutsById.get(agent.id.slice(agent.id.indexOf(":") + 1)) : undefined;
   if (scout !== undefined) row.scout = scoutFigures({ report: scout.report, usage: agent.usage });
   return row;
+}
+
+/** Where the time of the task `taskId` went by its session's entries. */
+function coderTime(taskId: string, entries: readonly Entry[], { file, waveEndAt }: TableReads): CoderTime {
+  const verdicts = [...file.fold.taskReviews, ...file.fold.taskPasses].filter((verdict) => verdict.taskId === taskId);
+  return { ...sessionTime(entries), reviewMs: reviewMs(stateSpans(entries, waveEndAt), verdicts), rounds: sessionRounds(entries) };
 }
 
 /** The entries of every session the records name for `handle`, each whole and in launch order; null without any. */
@@ -142,8 +151,7 @@ function byRole(rows: readonly WaveTableRow[]): Partial<Record<AgentType, RoleSu
 
 /** The wave's flow: its tasks' spans from their sessions, every agent's active spans, its span and its building window. */
 function flowOf(reads: TableReads, scouts: readonly ScoutView[], now: number): WaveTable["flow"] {
-  const { file, look, tasksById, waveStartAt, firstTaskAt } = reads;
-  const waveEndAt = look.ended === null ? now : Date.parse(look.ended);
+  const { file, look, tasksById, waveStartAt, waveEndAt, firstTaskAt } = reads;
   const firstReviewing = file.events.find((event) => event.kind === "stage" && event.stage === "reviewing");
   const building = { from: firstTaskAt ?? waveStartAt, to: firstReviewing === undefined ? waveEndAt : Date.parse(firstReviewing.at) };
   const declaredAt = (key: string): number => {

@@ -4,7 +4,7 @@
  * (`FactoryToolCall`). Imported only by the runner's modules (the plan stage in plan/ among them): its state is the process's.
  * - A stage change is a compare-and-append on the stage it left: a `waves.add` that came first wins
  * - Background jobs: at most one orchestrator turn and one review per task at a time (reviews of different tasks run
- *   together, queued only by the pi-slot pool); the runner awaits them before it ends
+ *   together, queued only at the cap on reading folders); the runner awaits them before it ends
  */
 import { writeFile } from "node:fs/promises";
 import { errorText, withoutPaths } from "../base/util.ts";

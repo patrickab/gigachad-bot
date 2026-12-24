@@ -1,8 +1,10 @@
+/** The machine-wide slot queues, and `factory slot` through the real CLI in an agent dir of each test's own. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type CommandResult, runCommand } from "../base/run.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { pool } from "./pool.ts";
 import { type SlotPool, slotCounts, slotPool, slotWaiting, takeSlot, withSlot } from "./test-slots.ts";
 import { until } from "../task/core-test-kit.ts";
@@ -114,6 +116,18 @@ describe("factory slot", () => {
     return base;
   }
 
+  /** The command facts recorded under the agent dir `agent`. */
+  async function commandFacts(agent: string) {
+    const ownAgentDir = process.env.PI_CODING_AGENT_DIR;
+    process.env.PI_CODING_AGENT_DIR = agent;
+    try {
+      const { commands } = await readRunFacts("all");
+      return commands.map(({ use, command, exit }) => ({ use, command, exit }));
+    } finally {
+      process.env.PI_CODING_AGENT_DIR = ownAgentDir;
+    }
+  }
+
   test("passes the exit code through, the command holding a slot", async () => {
     const agent = mkdtempSync(join(tmpdir(), "factory-slot-cli-"));
     dirs.push(agent);
@@ -129,5 +143,27 @@ describe("factory slot", () => {
     const child = Bun.spawn(["bun", cli, "slot", "--", "sh", "-c", "exit 3"], { env: env(agent, { FACTORY_SLOT_HELD: "1" }), stdout: "ignore", stderr: "inherit" });
     expect(await child.exited).toBe(3);
     await release!();
+  });
+
+  type RecordedCommand = Awaited<ReturnType<typeof commandFacts>>[number];
+  test.each<[string, Record<string, string>, RecordedCommand[]]>([
+    ["one command fact of use probe", {}, [{ use: "probe", command: "sh -c", exit: 5 }]],
+    ["no fact with FACTORY_SLOT_HELD set", { FACTORY_SLOT_HELD: "1" }, []],
+  ])("a run leaves %s", async (_name, extra, expected) => {
+    const agent = mkdtempSync(join(tmpdir(), "factory-slot-cli-"));
+    dirs.push(agent);
+    const child = Bun.spawn(["bun", cli, "slot", "--", "sh", "-c", "exit 5"], { env: env(agent, extra), stdout: "ignore", stderr: "inherit" });
+    expect(await child.exited).toBe(5);
+    expect(await commandFacts(agent)).toEqual(expected);
+  });
+
+  test("a signal reaches the command and answers as 128 + signal", async () => {
+    const agent = mkdtempSync(join(tmpdir(), "factory-slot-cli-"));
+    dirs.push(agent);
+    const child = Bun.spawn(["bun", cli, "slot", "--", "sh", "-c", "echo begun; exec sleep 30"], { env: env(agent), stdout: "pipe", stderr: "inherit" });
+    await child.stdout.getReader().read();
+    child.kill("SIGTERM");
+    expect(await child.exited).toBe(128 + 15);
+    expect(await commandFacts(agent)).toEqual([{ use: "probe", command: "sh -c", exit: null }]);
   });
 });

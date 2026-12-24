@@ -8,14 +8,17 @@
  *   unrounded, null when unknown; text formats them with `dollars`
  * - The map section counts overview deliveries, reads and writes only; file note lines of the map-use log count nowhere
  * - Tool failures leave out probes (`isProbe` of `agents/session-figures.ts`), which are counted per role apart
+ * - What the plan cost the machine is the `insights` answer (`insights.ts`) over the plan's own waves, agents and commands
+ *   within its window; the machine samples are of everything that ran on it. A plan without such facts gets one line
  */
 import { join } from "node:path";
 import { readScouts, taskTimeline } from "../task/task-views.ts";
-import { type AgentLaunch, type AgentRun, MODEL_ROLES, type ModelRole, type PlanState, type State, type Usage, type WaveStage, type WaveTime } from "../answers.ts";
+import { type AgentLaunch, type AgentRun, type CommandInsight, type Insights, type MachineInsight, type MachineUsage, MODEL_ROLES, type ModelRole, type PlanState, type PressurePoint, type Spread, type State, type SubjectUsage, type TaskRound, type TaskTime, type Usage, type UsageSum, type WaveStage, type WaveTime } from "../answers.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall } from "../wave/orchestrator-session.ts";
 import { planView } from "../plan/plan-views.ts";
 import { readColdResumes, recordColdResumes, type ColdResumeItem } from "./cold-resumes.ts";
+import { insightsOf, type InsightWave } from "./insights.ts";
 import { planSpecifications } from "../plan/plan-store.ts";
 import { planStageFields, planStageText, planWaves, servedSpecifications, specificationState } from "../views/plan-answer.ts";
 import { planPoints, type Point } from "../plan/plan-points.ts";
@@ -30,6 +33,7 @@ import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { factoryHome } from "../base/settings.ts";
+import { readRunFacts, type RunFacts } from "../base/run-facts.ts";
 import { readArchitectLog, type ArchitectEvent } from "../plan/architect.ts";
 import type { Spent, TaskAgents } from "../task/state.ts";
 import { selectionText, type TestSelection } from "../task/gates.ts";
@@ -38,10 +42,11 @@ import { AGENT_ROLES, type AgentRole } from "../agents/agent-roles.ts";
 import { readToolFailures, type ToolFailure } from "./tool-failures.ts";
 import { isProbe } from "../agents/session-figures.ts";
 import { tasksWithIds } from "../task/tasks.ts";
-import { addUsage, cacheHitRate, dollars, duration, errorText, FactoryError, kiloTokens, short, writeAtomic } from "../base/util.ts";
+import { addUsage, cacheHitRate, dollars, duration, errorText, FactoryError, kiloTokens, oneLine, plural, short, writeAtomic } from "../base/util.ts";
 import type { WaveEvent, WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { cost, runsUsage, taskCost, unknownRuns } from "../agents/metrics.ts";
+import { computeWaveTable } from "../wave/wave-table.ts";
+import { cost, known, runsUsage, sumAll, taskCost, unknownRuns } from "../agents/metrics.ts";
 
 export type TaskReport = {
   key: string;
@@ -119,8 +124,8 @@ function averageCodersRunning(events: readonly WaveEvent[], ended: string | null
   return wallMs > 0 ? runningMs.reduce((sum, ms) => sum + ms, 0) / wallMs : null;
 }
 
-/** The numbers of `wave` and its agents' runs (a final wave's kept ones); `all`: a listing's shared read. */
-export async function waveReport({ declaration, fold }: WaveFile, all: readonly WaveFile[]): Promise<{ report: WaveReport; runs: AgentRun[]; window: WaveWindow; orchestratorReads: number | null }> {
+/** The numbers of `wave`, its agents' runs (a final wave's kept ones) and the look they come from; `all`: a listing's shared read. */
+export async function waveReport({ declaration, fold }: WaveFile, all: readonly WaveFile[]): Promise<{ report: WaveReport; runs: AgentRun[]; window: WaveWindow; orchestratorReads: number | null; look: WaveLook }> {
   const look = await lookWave(declaration.id, all);
   const { view, events, orchestrator, began, ended, taskLooks } = look;
   const taskStarts = events.flatMap((event) => (event.kind === "task" ? [event.at] : []));
@@ -166,7 +171,7 @@ export async function waveReport({ declaration, fold }: WaveFile, all: readonly 
     averageCodersRunning: averageCodersRunning(events, ended, [...taskLooks.values()].map((look) => look.spent.running ?? 0), firstTask),
     approvalToMergeMs: approvalToMerge.length === 0 ? null : approvalToMerge.reduce((sum, ms) => sum + ms, 0),
   };
-  return { report, runs, window: { began, ended }, orchestratorReads: readsBeforeFirstTask(declaration.id, orchestrator) };
+  return { report, runs, window: { began, ended }, orchestratorReads: readsBeforeFirstTask(declaration.id, orchestrator), look };
 }
 
 /** When a wave ran: null before it started, `ended` null until it ends. */
@@ -272,6 +277,50 @@ async function mapReport(store: string, waves: readonly { wave: WaveFile; orches
   };
 }
 
+/** What the plan cost the machine within `from` and `to`, and where the time of its started tasks went. */
+export type PlanMachine = Insights["machine"] & { taskTimes: TaskTime[] };
+
+type LookedWave = { wave: WaveFile; look: WaveLook };
+
+/** The plan's machine figures from its first wave's start to its landing, or now; null when no work of its is recorded with a machine. */
+async function planMachine(plan: PlanState, waves: readonly LookedWave[]): Promise<PlanMachine | null> {
+  const now = new Date().toISOString();
+  const from = waves.flatMap(({ look }) => (look.began === null ? [] : [look.began])).sort()[0];
+  if (from === undefined) return null;
+  const to = plan.stage === "landed" && plan.landed !== null ? plan.landed.at : now;
+  const window = { from, to };
+  const facts = planFacts(await readRunFacts("all", { samples: window }), plan.plan, waves, to);
+  const hasMachineFacts = [...facts.launches, ...facts.commands].some(({ machine }) => machine !== undefined);
+  if (!hasMachineFacts) return null;
+  const insightWaves = await Promise.all(waves.map(insightWave));
+  const { machine, taskTimes } = insightsOf({ scope: "all", waves: insightWaves, landings: [], at: now, facts, window, failures: null });
+  return { ...machine, taskTimes };
+}
+
+/**
+ * `facts` with the launches and commands of the plan alone, those of its waves and those of no wave that name it (its
+ * architect, its scouts); and nothing from `to` on, which the task times would count.
+ */
+function planFacts(facts: RunFacts, store: string, waves: readonly LookedWave[], to: string): RunFacts {
+  const waveIds = new Set(waves.map(({ wave }) => wave.declaration.id));
+  const isOfPlan = (fact: { wave: string | null; plan: string | null }) => (fact.wave === null ? fact.plan === store : waveIds.has(fact.wave));
+  const isEnded = ({ endedAt }: { endedAt: string }) => endedAt < to;
+  return {
+    ...facts,
+    launches: facts.launches.filter((launch) => isOfPlan(launch) && launch.at < to),
+    commands: facts.commands.filter((command) => isOfPlan(command) && isEnded(command)),
+    gates: facts.gates.filter(isEnded),
+    spans: facts.spans.filter(isEnded),
+  };
+}
+
+/** The wave as the insights read it: from its kept record, else from its look. */
+async function insightWave({ wave: { fold }, look }: LookedWave): Promise<InsightWave> {
+  const { began, ended, table, runs, tasks } = fold.kept ?? { began: look.began ?? look.view.createdAt, ended: look.ended, table: await computeWaveTable(look), runs: look.runs, tasks: look.view.tasks };
+  const titles = Object.fromEntries(fold.tasks.map((task) => [task.key, task.title]));
+  return { id: fold.id, tag: fold.tag, plan: fold.plan ?? "", began, ended, table, runs, tasks, titles, specifications: fold.specifications ?? [] };
+}
+
 /** Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. */
 export async function planReport(store: string) {
   const { plan, waves } = await planWaves("plans.report", store);
@@ -286,13 +335,13 @@ export async function planReport(store: string) {
   const waveWindows: WaveWindow[] = [];
   const waveResults = await Promise.all(
     waves.map(async (wave) => {
-      const { report, runs, window, orchestratorReads } = await waveReport(wave, waves);
+      const { report, runs, window, orchestratorReads, look } = await waveReport(wave, waves);
       waveRuns.push(...runs);
       waveWindows.push(window);
       const taskIds = new Map(wave.fold.tasks.map((task) => [task.key, task.started ? task.id : null]));
       const tasks = await Promise.all(report.tasks.map(async (task) => ({ ...task, questions: await questionsOf(taskIds.get(task.key) ?? null) })));
       const feedback = (await waveFeedback(wave.declaration.plan, wave.declaration.id)).length;
-      return { wave, orchestratorReads, report: { ...report, specifications: servedSpecifications(wave.declaration.specifications, specifications), feedback, tasks } };
+      return { wave, look, orchestratorReads, report: { ...report, specifications: servedSpecifications(wave.declaration.specifications, specifications), feedback, tasks } };
     }),
   );
   const waveReports = waveResults.map((result) => result.report);
@@ -320,6 +369,7 @@ export async function planReport(store: string) {
     points: { open, closed: points.length - open.length },
     summary: await planSummary(plan.plan, waves, toolFailures, open),
     ...(map === undefined ? {} : { map }),
+    machine: await planMachine(plan, waveResults),
     unknown: unknownRuns(runs),
   };
 }
@@ -365,8 +415,123 @@ function mapMarkdown(map: MapReport | undefined): string[] {
   ];
 }
 
-/** The plan's report document: its stage, minors waves, cold resumes, tool failures, summary and map use, per wave its orchestrator, cost, review outcome and tasks. */
-function planReportMarkdown(plan: PlanState, waves: readonly WaveReport[], coldResumes: ColdResumeSummary, toolFailures: ToolFailureSummary, summary: readonly CardSection[], map: MapReport | undefined): string {
+// The machine section
+
+const UNKNOWN = "unknown";
+/** The cell of a figure that does not apply: nothing ran it could be of. */
+const NOTHING = "-";
+
+const textOf = (value: number | null, format: (value: number) => string) => (value === null ? UNKNOWN : format(value));
+const secondsText = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+/** Below a minute in seconds: `duration` would show it as 0m. */
+const timeText = (ms: number) => (ms < 60_000 ? secondsText(ms) : duration(ms));
+const memoryText = (bytes: number) => `${(bytes / 2 ** 30).toFixed(2)} GiB`;
+const shareText = (share: number) => `${(share * 100).toFixed(1)}%`;
+const spreadText = ({ median, p95 }: Spread, format: (value: number) => string) => `${textOf(median, format)} / ${textOf(p95, format)}`;
+const cpuText = ({ cpuUserMs, cpuSystemMs }: Pick<MachineUsage, "cpuUserMs" | "cpuSystemMs">) => textOf(sumAll([cpuUserMs, cpuSystemMs]), secondsText);
+const countWithUnmeasured = (count: number, unmeasured: number) => `${count}${unmeasured === 0 ? "" : ` (${unmeasured} unmeasured)`}`;
+
+/** A titled markdown table with its blank lines; nothing without a row. */
+function markdownTable(title: string, columns: readonly string[], rows: readonly (readonly string[])[]): string[] {
+  if (rows.length === 0) return [];
+  const line = (cells: readonly string[]) => `| ${cells.map((cell) => oneLine(cell).replaceAll("|", "\\|")).join(" | ")} |`;
+  return [title, "", line(columns), line(columns.map(() => "---")), ...rows.map(line), ""];
+}
+
+function machineMarkdown(machine: PlanMachine | null, waves: readonly WaveReport[]): string[] {
+  if (machine === null) return ["## Machine", "", "- unknown: no machine facts are recorded for this plan", ""];
+  const { from, to, machines, taskTimes } = machine;
+  const tagOf = (wave: string | null) => waves.find(({ id }) => id === wave)?.tag ?? (wave === null ? "no wave" : short(wave));
+  return ["## Machine", "", `- window: ${from} to ${to}`, "", ...machines.flatMap((one) => oneMachineMarkdown(one, tagOf)), ...taskTimesMarkdown(taskTimes, tagOf)];
+}
+
+function oneMachineMarkdown({ machine, commands, roles, tasks, waves, stalled, pressure, samples, recorderCpuMs }: MachineInsight, tagOf: (wave: string | null) => string): string[] {
+  const shares = { cpuStalledShare: stalled.cpu, heavyCpuStalledShare: stalled.heavyCpu, agentsCpuStalledShare: stalled.agentsCpu, memoryStalledShare: stalled.memory };
+  const lowestMemory = known(pressure.map((point) => point.memoryAvailableBytes)).sort((first, second) => first - second)[0] ?? null;
+  return [
+    `### ${machine ?? "Machine not recorded"}`,
+    "",
+    `- stalled: ${stalledText(shares)}`,
+    `- worst span: ${worstSpanText(pressure)}`,
+    `- lowest available memory: ${textOf(lowestMemory, memoryText)}`,
+    `- sampler: ${textOf(recorderCpuMs, secondsText)} CPU over ${plural(samples, "sample")}`,
+    "",
+    ...markdownTable("Commands (cores used and core wait: median / 95th percentile)", ["use", "command", "runs", "runs per hour", "CPU", "cores used", "core wait", "peak memory", "peak processes"], commands.map(commandCells)),
+    ...markdownTable("Agents by role", ["role", "launches", "CPU", "peak memory", "peak processes"], Object.entries(roles).map(([role, usage]) => [role, ...usageCells(usage)])),
+    ...subjectTable("wave", waves.map((usage) => ({ name: tagOf(usage.wave), usage }))),
+    ...subjectTable("task", tasks.map((usage) => ({ name: `${tagOf(usage.wave)} ${usage.key ?? short(usage.task)}`, usage }))),
+  ];
+}
+
+type StalledShares = Pick<PressurePoint, "cpuStalledShare" | "heavyCpuStalledShare" | "agentsCpuStalledShare" | "memoryStalledShare">;
+
+function stalledText(shares: StalledShares): string {
+  return `machine ${textOf(shares.cpuStalledShare, shareText)}, heavy commands ${textOf(shares.heavyCpuStalledShare, shareText)}, agents ${textOf(shares.agentsCpuStalledShare, shareText)}, for memory ${textOf(shares.memoryStalledShare, shareText)}`;
+}
+
+/** The span in which the machine stalled most, for a core or for memory. */
+function worstSpanText(pressure: readonly PressurePoint[]): string {
+  const stalledShare = (point: PressurePoint) => Math.max(...known([point.cpuStalledShare, point.memoryStalledShare]));
+  const measured = pressure.filter((point) => point.cpuStalledShare !== null || point.memoryStalledShare !== null);
+  const worst = measured.toSorted((first, second) => stalledShare(second) - stalledShare(first))[0];
+  if (worst === undefined) return UNKNOWN;
+  return `from ${worst.at}: ${stalledText(worst)}; ${textOf(worst.agentsRunning, String)} agents and ${textOf(worst.heavyCommands, String)} heavy commands at most`;
+}
+
+function commandCells(command: CommandInsight): string[] {
+  return [
+    command.use ?? UNKNOWN,
+    command.command,
+    countWithUnmeasured(command.runs, command.unmeasured),
+    textOf(command.runsPerHour, (runs) => runs.toFixed(2)),
+    cpuText(command),
+    spreadText(command.coresUsed, (cores) => cores.toFixed(2)),
+    spreadText(command.coreWaitMs, secondsText),
+    textOf(command.memoryPeakBytes, memoryText),
+    textOf(command.pidsPeak, String),
+  ];
+}
+
+function subjectTable(subject: "wave" | "task", rows: readonly { name: string; usage: SubjectUsage }[]): string[] {
+  const columns = [subject, "launches", "agent CPU", "agent peak memory", "agent peak processes", "commands", "command CPU", "command peak memory", "command peak processes"];
+  return markdownTable(`By ${subject}`, columns, rows.map(({ name, usage }) => [name, ...usageCells(usage.agents), ...usageCells(usage.commands)]));
+}
+
+function usageCells({ count, unmeasured, usage }: UsageSum): string[] {
+  if (count === 0) return ["0", NOTHING, NOTHING, NOTHING];
+  return [countWithUnmeasured(count, unmeasured), cpuText(usage), textOf(usage.memoryPeakBytes, memoryText), textOf(usage.pidsPeak, String)];
+}
+
+function taskTimesMarkdown(taskTimes: readonly TaskTime[], tagOf: (wave: string | null) => string): string[] {
+  if (taskTimes.length === 0) return [];
+  const nameOf = (time: TaskTime) => `${tagOf(time.wave)} ${time.key}`;
+  const timeCells = (time: TaskTime) => [time.queuedMs, time.modelMs, time.toolsMs, time.testsMs, time.reviewMs].map((ms) => textOf(ms, timeText));
+  return [
+    "### Task times",
+    "",
+    ...markdownTable("Where each task's time went", ["task", "queued", "model calls", "tools", "tests", "review"], taskTimes.map((time) => [nameOf(time), ...timeCells(time)])),
+    "Rounds",
+    "",
+    ...taskTimes.flatMap((time) => [`- ${nameOf(time)}: ${roundsText(time)}`, ...time.rounds.map((round) => `  - ${roundText(round)}`)]),
+    "",
+  ];
+}
+
+const roundCpuText = ({ agentCpuMs, commandCpuMs }: Pick<TaskRound, "agentCpuMs" | "commandCpuMs">) => `agent CPU ${textOf(agentCpuMs, secondsText)}, command CPU ${textOf(commandCpuMs, secondsText)}`;
+const costText = (cost: number | null) => `cost ${textOf(cost, dollars)}`;
+
+function roundsText({ rounds, discarded }: TaskTime): string {
+  if (rounds.length === 0) return `rounds ${UNKNOWN}`;
+  const discardedText = discarded.rounds === 0 ? "none discarded" : `${discarded.rounds} discarded (${roundCpuText(discarded)}, ${costText(discarded.cost)})`;
+  return `${plural(rounds.length, "round")}, ${discardedText}`;
+}
+
+function roundText(round: TaskRound): string {
+  return `round ${round.round}, ${round.cause}: ${roundCpuText(round)}${round.discarded ? `, discarded, ${costText(round.cost)}` : ""}`;
+}
+
+/** The plan's report document: its stage, minors waves, cold resumes, tool failures, summary, map and machine use, per wave its orchestrator, cost, review outcome and tasks. */
+function planReportMarkdown(plan: PlanState, waves: readonly WaveReport[], coldResumes: ColdResumeSummary, toolFailures: ToolFailureSummary, summary: readonly CardSection[], map: MapReport | undefined, machine: PlanMachine | null): string {
   const minorsWaves = plan.minorsWaves.length === 0 ? "none" : plan.minorsWaves.map(short).join(", ");
   const header = [
     `# Report of plan ${plan.plan}`,
@@ -377,7 +542,7 @@ function planReportMarkdown(plan: PlanState, waves: readonly WaveReport[], coldR
     `- tool failures: ${toolFailureText(toolFailures)}`,
     "",
   ];
-  return [...header, ...toolFailureMarkdown(toolFailures), ...summaryMarkdown(summary), ...mapMarkdown(map), ...waves.flatMap(waveReportMarkdown)].join("\n").trimEnd() + "\n";
+  return [...header, ...toolFailureMarkdown(toolFailures), ...summaryMarkdown(summary), ...mapMarkdown(map), ...machineMarkdown(machine, waves), ...waves.flatMap(waveReportMarkdown)].join("\n").trimEnd() + "\n";
 }
 
 /** Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that is no plan. */
@@ -396,7 +561,8 @@ export async function writePlanReport(store: string): Promise<void> {
     if (map !== undefined) await writeMapReport(store, map);
     const openPoints = (await planPoints(store)).filter((point) => point.state === "open");
     const summary = await planSummary(store, planWaveFiles, toolFailures, openPoints);
-    await writeAtomic(join(memoryStoreRoot(), store, "run", "report.md"), planReportMarkdown(plan, reports, coldResumes, toolFailures, summary, map));
+    const machine = await planMachine(plan, planWaveFiles.map((wave, index) => ({ wave, look: waves[index]!.look })));
+    await writeAtomic(join(memoryStoreRoot(), store, "run", "report.md"), planReportMarkdown(plan, reports, coldResumes, toolFailures, summary, map, machine));
   });
 }
 

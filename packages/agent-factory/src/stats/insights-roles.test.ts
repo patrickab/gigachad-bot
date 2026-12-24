@@ -39,7 +39,7 @@ function wave(id: string, ended: string | null, rows: WaveTableRow[], coders: In
 const NO_CHARS: Record<ContextPartKind, number> = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };
 
 function launch(agent: string, role: AgentType, waveId: string, chars: Partial<Record<ContextPartKind, number>>): LaunchFact {
-  return { at: BEGAN, agent, role, wave: waveId, plan: null, model: null, provider: null, chars: { ...NO_CHARS, ...chars }, session: agent, tier: null, thinking: null, release: null, parts: [], prices: null };
+  return { at: BEGAN, agent, role, wave: waveId, plan: null, model: null, provider: null, chars: { ...NO_CHARS, ...chars }, session: agent, tier: null, thinking: null, release: null, parts: [], prices: null, usage: null };
 }
 
 // Wave A: ended after one hour, covered by the run facts. Wave B: live (runs to AT, two hours), not covered.
@@ -78,6 +78,9 @@ const FACTS: RunFacts = {
   merges: [],
   waves: [],
   contextChanges: [],
+  commands: [],
+  agentReadings: [],
+  machineSamples: [],
 };
 
 describe("insights roles", () => {

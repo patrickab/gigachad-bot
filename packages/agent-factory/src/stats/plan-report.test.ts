@@ -7,14 +7,15 @@ import { callAction } from "../core.ts";
 import { approvedPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, TASK_AGENTS, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { decisionsFactText } from "../wave/contracts.ts";
 import { waveContractName, writePlanContract } from "../wave/contracts.ts";
-import { writePlanReport } from "./plan-report.ts";
+import { type PlanMachine, writePlanReport } from "./plan-report.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import type { AgentLaunch } from "../answers.ts";
+import type { AgentLaunch, MachineUsage } from "../answers.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import { seedOrchestratorRecord } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { writeTask } from "../task/tasks.ts";
 import { recordToolFailures } from "./tool-failures.ts";
+import { recordRunFact, type RunFactInput } from "../base/run-facts.ts";
 import { readMapReport, recordMapUse, type MapReport, type MapUse } from "../agents/map-use.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
@@ -291,4 +292,100 @@ test("plans.report and run/report.md hold the plan's summary: the last closings,
   const document = readFileSync(join(memoryStoreRoot(), store, "run", "report.md"), "utf8");
   for (const item of expected.flatMap((section) => section.items)) expect(document).toContain(`- ${item}\n`);
   expect(document).not.toContain("OLD");
+});
+
+/** `n` minutes after the machine cases' plan started. */
+const machineMinute = (n: number) => new Date(Date.parse("2026-01-01T00:00:00.000Z") + n * 60_000).toISOString();
+const launchFact = (agent: string, role: "coder" | "architect", wave: string | null, plan: string): Extract<RunFactInput, { fact: "launch" }> => ({
+  fact: "launch", at: machineMinute(1), agent, role, wave, plan, model: null, provider: null, session: `session of ${agent}`, tier: null, thinking: null, release: null, parts: [],
+});
+
+test("plans.report and run/report.md answer what the plan cost each machine within its window, and its tasks' times with their discarded rounds", async () => {
+  const { store, orchestrated, plain, lone } = await planWithTwoWaves();
+  const minute = machineMinute;
+  const usage = (cpuUserMs: number, memoryPeakBytes: number): MachineUsage => ({ cpuUserMs, cpuSystemMs: 0, cpuStalledMs: null, memoryPeakBytes, pidsPeak: 5 });
+  const gibibyte = 2 ** 30;
+
+  // One task whose first round, one dollar, was rejected by its gates.
+  const record = { ...fakeRecord(lone, makeRepo(true, "coded")), wave: orchestrated, plan: store };
+  await writeTask(record);
+  const custom = (n: number, customType: string, data: object) => ({ type: "custom", customType, timestamp: minute(n), data });
+  const modelCall = (n: number, total: number) => ({ type: "message", timestamp: minute(n), message: { role: "assistant", timestamp: Date.parse(minute(n - 5)), content: [{ type: "text", text: "done" }], usage: { input: 1, output: 1, cost: { total } } } });
+  writeSession(record, [
+    { ...TASK_ENTRY, timestamp: minute(1) },
+    custom(2, "factory-round", { round: 1, trigger: "start" }), modelCall(10, 1),
+    custom(20, "factory-round", { round: 2, trigger: "gates" }), modelCall(30, 2),
+    custom(40, "factory-state", { state: "done", round: 2, reason: "" }),
+  ]);
+  await appendWaveEvent(orchestrated, { kind: "start", base: "abc", at: minute(0) } as Parameters<typeof appendWaveEvent>[1]);
+  await appendWaveEvent(orchestrated, { kind: "task", key: "lone", taskId: record.id, sessionId: record.sessionId, at: minute(1) });
+
+  const coder = launchFact(`coder:${lone}`, "coder", orchestrated, store);
+  const architect = launchFact("architect:a", "architect", null, store);
+  const foreign = launchFact("coder:other", "coder", crypto.randomUUID(), "another-plan");
+  const reading = (session: string, n: number, cpuUserMs: number): RunFactInput => ({ fact: "agent_usage", at: minute(n), session, usage: usage(cpuUserMs, gibibyte) });
+  const command = (startedAt: number, changes: object = {}): RunFactInput => ({
+    fact: "command", wave: orchestrated, plan: store, task: "lone", agent: null, use: "check", command: "types", booking: { cores: 2, askedAt: minute(startedAt - 1), gotAt: minute(startedAt) },
+    startedAt: minute(startedAt), endedAt: minute(startedAt + 1), exit: 0, limited: true, usage: usage(120_000, 2 * gibibyte), ...changes,
+  });
+  const sample = (n: number, cpuStalledShare: number): RunFactInput => ({
+    fact: "machine_sample", at: minute(n), cpuStalledShare, memoryStalledShare: 0, memoryAvailableBytes: (n + 1) * gibibyte, heavy: { cpuStalledShare: 0.25, commands: 3 }, agents: { cpuStalledShare: null, running: 4 }, recorderCpuMs: 500,
+  });
+  const facts = [
+    coder, reading(coder.session, 15, 10_000), reading(coder.session, 35, 25_000),
+    architect, foreign, reading(foreign.session, 15, 99_000),
+    command(5), command(25, { usage: usage(60_000, gibibyte) }), command(10, { machine: "beta", task: null }),
+    command(130), command(5, { wave: foreign.wave, plan: foreign.plan }),
+    sample(10, 0.2), sample(60, 0.6), sample(130, 1),
+  ];
+  for (const fact of facts) await recordRunFact({ machine: "alpha", ...fact });
+  setSystemTime(new Date(minute(120)));
+  try {
+    await appendPlanEvent(store, { kind: "landed", target: "main", commit: "0123456789abcdef" });
+  } finally {
+    setSystemTime();
+  }
+
+  const { machine } = (await callAction("plans.report", { plan: store })) as { machine: PlanMachine };
+  expect([machine.from, machine.to]).toEqual([minute(0), minute(120)]);
+  expect(machine.machines.map((one) => one.machine).sort()).toEqual(["alpha", "beta"]);
+  const alpha = machine.machines.find((one) => one.machine === "alpha")!;
+  expect(alpha.commands).toMatchObject([{ use: "check", command: "types", runs: 2, runsPerHour: 1, cpuUserMs: 180_000, coresUsed: { median: 1.5 }, coreWaitMs: { median: 60_000 }, memoryPeakBytes: 2 * gibibyte, pidsPeak: 5 }]);
+  expect(alpha.roles).toMatchObject({ coder: { count: 1, usage: { cpuUserMs: 25_000 } }, architect: { count: 1, unmeasured: 1 } });
+  const subjectUsage = { agents: { usage: { cpuUserMs: 25_000 } }, commands: { count: 2, usage: { cpuUserMs: 180_000 } } };
+  expect(alpha.tasks).toMatchObject([{ key: "lone", ...subjectUsage }]);
+  expect(alpha.waves).toMatchObject([{ wave: orchestrated, tag: "plan/w1", ...subjectUsage }]);
+  expect(alpha).toMatchObject({ stalled: { cpu: 0.4, heavyCpu: 0.25, agentsCpu: null, memory: 0 }, samples: 2, recorderCpuMs: 1000 });
+  expect(machine.taskTimes).toMatchObject([{
+    wave: orchestrated, key: "lone", modelMs: 10 * 60_000, testsMs: 2 * 60_000,
+    rounds: [{ cause: "start", agentCpuMs: 10_000, commandCpuMs: 120_000, discarded: true }, { cause: "gates", agentCpuMs: 15_000, commandCpuMs: 60_000, discarded: false }],
+    discarded: { rounds: 1, agentCpuMs: 10_000, commandCpuMs: 120_000, cost: 1 },
+  }]);
+
+  await writePlanReport(store);
+  const document = readFileSync(join(memoryStoreRoot(), store, "run", "report.md"), "utf8");
+  const figures = [
+    "| check | types | 2 | 1.00 | 180.0 s | 1.50 / 1.95 | 60.0 s / 60.0 s | 2.00 GiB | 5 |",
+    "| architect | 1 (1 unmeasured) | unknown | unknown | unknown |",
+    "| plan/w1 lone | 1 | 25.0 s | 1.00 GiB | 5 | 2 | 180.0 s | 2.00 GiB | 5 |",
+    `worst span: from ${minute(60)}: machine 60.0%, heavy commands 25.0%, agents unknown`,
+    "lowest available memory: 11.00 GiB",
+    "sampler: 1.0 s CPU over 2 samples",
+    "plan/w1 lone: 2 rounds, 1 discarded (agent CPU 10.0 s, command CPU 120.0 s, cost $1.00)",
+  ];
+  for (const figure of figures) expect(document).toContain(figure);
+  expect(document).toContain(`## plan/w2 (${plain.slice(0, 8)})`);
+});
+
+test("a plan without machine facts gets one line that says so, whatever else ran on the machine", async () => {
+  const { store, orchestrated } = await planWithTwoWaves();
+  await appendWaveEvent(orchestrated, { kind: "start", base: "abc", at: machineMinute(0) } as Parameters<typeof appendWaveEvent>[1]);
+  await recordRunFact(launchFact("coder:other", "coder", crypto.randomUUID(), "another-plan"));
+  await recordRunFact({ fact: "machine_sample", at: machineMinute(5), cpuStalledShare: 1, memoryStalledShare: null, memoryAvailableBytes: null, heavy: null, agents: null });
+
+  expect(((await callAction("plans.report", { plan: store })) as { machine: unknown }).machine).toBeNull();
+  await writePlanReport(store);
+  const document = readFileSync(join(memoryStoreRoot(), store, "run", "report.md"), "utf8");
+  expect(document).toContain("## Machine\n\n- unknown: no machine facts are recorded for this plan\n\n## plan/w1");
+  for (const heading of ["Commands", "Task times", "Rounds"]) expect(document).not.toContain(heading);
 });

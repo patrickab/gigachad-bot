@@ -12,6 +12,7 @@ import { diffFileCountsIfPresent } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { TaskView } from "../task/task-views.ts";
 import type { ScoutView } from "../agents/scouts.ts";
+import type { FlowTask } from "../agents/wave-flow.ts";
 import { isWavesAddCall, type WaveOrchestrator } from "./orchestrator-session.ts";
 import { orchestratorTurnAt, type WaveFile, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
 
@@ -33,6 +34,17 @@ export async function coderFigures(task: Pick<TaskView, "repo" | "merged" | "rou
   if (files === null) return { linesChanged: null, rounds };
   const linesChanged = files.reduce((total, file) => total + file.added + file.removed, 0);
   return { linesChanged, rounds };
+}
+
+/** The ms from each `reviewing` span's start to the first of its task's `verdicts` (reviews and passes) after it, else to the span's end. */
+export function reviewMs(states: FlowTask["states"], verdicts: readonly { at: string }[]): number {
+  const verdictTimes = verdicts.map((verdict) => Date.parse(verdict.at));
+  return states
+    .filter((span) => span.state === "reviewing")
+    .reduce((total, { from, to }) => {
+      const judgedAt = Math.min(...verdictTimes.filter((at) => at >= from));
+      return total + Math.min(to, judgedAt) - from;
+    }, 0);
 }
 
 /** The orchestrator's tasks cut by its `waves.add` calls, their longest `after` chain and its relay turns by outcome. */

@@ -2926,12 +2926,12 @@ export const ANSWER_SAMPLES: {
         },
         "cacheShare": 0.8,
         "launch": {
-          "launches": 1,
+          "launches": 2,
           "chars": {
-            "systemPrompt": 10000,
-            "brief": 2000,
-            "map": 5000,
-            "contracts": 3000,
+            "systemPrompt": 20000,
+            "brief": 4000,
+            "map": 10000,
+            "contracts": 6000,
             "other": 0
           },
           "share": {
@@ -3377,6 +3377,298 @@ export const ANSWER_SAMPLES: {
         "rounds": 3,
         "cost": 7.499999999999998,
         "durationMs": 1800000
+      }
+    ],
+    "machine": {
+      "from": "2025-01-02T09:00:00.000Z",
+      "to": "2025-01-02T11:00:00.000Z",
+      "machines": [
+        {
+          "machine": "workstation",
+          "commands": [
+            {
+              "use": "probe",
+              "command": "bun test",
+              "runs": 2,
+              "unmeasured": 0,
+              "runsPerHour": 1,
+              "cpuUserMs": 146000,
+              "cpuSystemMs": 28000,
+              "cpuStalledMs": 15000,
+              "memoryPeakBytes": 750000000,
+              "pidsPeak": 27,
+              "coresUsed": {
+                "median": 1.4500000000000002,
+                "p95": 1.585
+              },
+              "coreWaitMs": {
+                "median": 20000,
+                "p95": 29000
+              }
+            },
+            {
+              "use": "check",
+              "command": "bun run types",
+              "runs": 1,
+              "unmeasured": 0,
+              "runsPerHour": 0.5,
+              "cpuUserMs": 78000,
+              "cpuSystemMs": 9000,
+              "cpuStalledMs": 4000,
+              "memoryPeakBytes": 1600000000,
+              "pidsPeak": 41,
+              "coresUsed": {
+                "median": 2.289473684210526,
+                "p95": 2.289473684210526
+              },
+              "coreWaitMs": {
+                "median": 2000,
+                "p95": 2000
+              }
+            }
+          ],
+          "roles": {
+            "orchestrator": {
+              "count": 1,
+              "unmeasured": 0,
+              "usage": {
+                "cpuUserMs": 40000,
+                "cpuSystemMs": 8000,
+                "cpuStalledMs": 500,
+                "memoryPeakBytes": 420000000,
+                "pidsPeak": 14
+              }
+            },
+            "coder": {
+              "count": 2,
+              "unmeasured": 0,
+              "usage": {
+                "cpuUserMs": 210000,
+                "cpuSystemMs": 36000,
+                "cpuStalledMs": 5000,
+                "memoryPeakBytes": 950000000,
+                "pidsPeak": 32
+              }
+            }
+          },
+          "tasks": [
+            {
+              "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+              "task": "record0000-1111-4222-8333-944445555666",
+              "key": "record",
+              "agents": {
+                "count": 1,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 90000,
+                  "cpuSystemMs": 15000,
+                  "cpuStalledMs": 2000,
+                  "memoryPeakBytes": 900000000,
+                  "pidsPeak": 30
+                }
+              },
+              "commands": {
+                "count": 1,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 78000,
+                  "cpuSystemMs": 9000,
+                  "cpuStalledMs": 4000,
+                  "memoryPeakBytes": 1600000000,
+                  "pidsPeak": 41
+                }
+              }
+            },
+            {
+              "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+              "task": "store0000-1111-4222-8333-944445555666",
+              "key": "store",
+              "agents": {
+                "count": 1,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 120000,
+                  "cpuSystemMs": 21000,
+                  "cpuStalledMs": 3000,
+                  "memoryPeakBytes": 950000000,
+                  "pidsPeak": 32
+                }
+              },
+              "commands": {
+                "count": 2,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 146000,
+                  "cpuSystemMs": 28000,
+                  "cpuStalledMs": 15000,
+                  "memoryPeakBytes": 750000000,
+                  "pidsPeak": 27
+                }
+              }
+            }
+          ],
+          "waves": [
+            {
+              "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+              "tag": "factory/w1",
+              "agents": {
+                "count": 3,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 250000,
+                  "cpuSystemMs": 44000,
+                  "cpuStalledMs": 5500,
+                  "memoryPeakBytes": 950000000,
+                  "pidsPeak": 32
+                }
+              },
+              "commands": {
+                "count": 3,
+                "unmeasured": 0,
+                "usage": {
+                  "cpuUserMs": 224000,
+                  "cpuSystemMs": 37000,
+                  "cpuStalledMs": 19000,
+                  "memoryPeakBytes": 1600000000,
+                  "pidsPeak": 41
+                }
+              }
+            }
+          ],
+          "stalled": {
+            "cpu": 0.09999999999999999,
+            "heavyCpu": 0.16666666666666666,
+            "agentsCpu": 0.04,
+            "memory": 0.004666666666666667
+          },
+          "pressure": [
+            {
+              "at": "2025-01-02T10:10:00.000Z",
+              "cpuStalledShare": 0.12,
+              "heavyCpuStalledShare": 0.2,
+              "agentsCpuStalledShare": 0.05,
+              "memoryStalledShare": 0.004,
+              "memoryAvailableBytes": 18000000000,
+              "agentsRunning": 3,
+              "heavyCommands": 1
+            },
+            {
+              "at": "2025-01-02T10:20:00.000Z",
+              "cpuStalledShare": 0.18,
+              "heavyCpuStalledShare": 0.3,
+              "agentsCpuStalledShare": 0.07,
+              "memoryStalledShare": 0.01,
+              "memoryAvailableBytes": 15000000000,
+              "agentsRunning": 3,
+              "heavyCommands": 1
+            },
+            {
+              "at": "2025-01-02T10:35:00.000Z",
+              "cpuStalledShare": 0,
+              "heavyCpuStalledShare": 0,
+              "agentsCpuStalledShare": 0,
+              "memoryStalledShare": 0,
+              "memoryAvailableBytes": 24000000000,
+              "agentsRunning": 1,
+              "heavyCommands": 0
+            }
+          ],
+          "samples": 3,
+          "recorderCpuMs": 120
+        }
+      ]
+    },
+    "taskTimes": [
+      {
+        "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+        "key": "record",
+        "queuedMs": 122000,
+        "modelMs": 600000,
+        "toolsMs": 420000,
+        "testsMs": 60000,
+        "reviewMs": 60000,
+        "rounds": [
+          {
+            "round": 1,
+            "cause": "start",
+            "startedAt": "2025-01-02T10:05:00.000Z",
+            "endedAt": "2025-01-02T10:26:00.000Z",
+            "agentCpuMs": 105000,
+            "commandCpuMs": 87000,
+            "cost": 2.5,
+            "discarded": false
+          }
+        ],
+        "discarded": {
+          "rounds": 0,
+          "agentCpuMs": 0,
+          "commandCpuMs": 0,
+          "cost": 0
+        }
+      },
+      {
+        "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+        "key": "store",
+        "queuedMs": 40000,
+        "modelMs": 540000,
+        "toolsMs": 320000,
+        "testsMs": 120000,
+        "reviewMs": 120000,
+        "rounds": [
+          {
+            "round": 1,
+            "cause": "start",
+            "startedAt": "2025-01-02T10:05:00.000Z",
+            "endedAt": "2025-01-02T10:15:00.000Z",
+            "agentCpuMs": 59000,
+            "commandCpuMs": 78000,
+            "cost": 1.5,
+            "discarded": true
+          },
+          {
+            "round": 2,
+            "cause": "review",
+            "startedAt": "2025-01-02T10:15:00.000Z",
+            "endedAt": "2025-01-02T10:25:00.000Z",
+            "agentCpuMs": 82000,
+            "commandCpuMs": 96000,
+            "cost": 1,
+            "discarded": false
+          }
+        ],
+        "discarded": {
+          "rounds": 1,
+          "agentCpuMs": 59000,
+          "commandCpuMs": 78000,
+          "cost": 1.5
+        }
+      },
+      {
+        "wave": "77b0c2e1-0000-4000-8000-000000000000",
+        "key": "fold",
+        "queuedMs": null,
+        "modelMs": null,
+        "toolsMs": null,
+        "testsMs": null,
+        "reviewMs": null,
+        "rounds": [
+          {
+            "round": 1,
+            "cause": "start",
+            "startedAt": null,
+            "endedAt": null,
+            "agentCpuMs": null,
+            "commandCpuMs": null,
+            "cost": null,
+            "discarded": false
+          }
+        ],
+        "discarded": {
+          "rounds": 0,
+          "agentCpuMs": 0,
+          "commandCpuMs": 0,
+          "cost": 0
+        }
       }
     ]
   },

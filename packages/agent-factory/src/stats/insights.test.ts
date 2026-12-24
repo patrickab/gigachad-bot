@@ -1,7 +1,14 @@
-/** The `insights` answer's pure core (`insights.ts`) over fixture waves: summaries, outliers, tasks, cache share, lanes, trend and the run-facts sections. */
+/**
+ * The `insights` answer (`insights.ts`): its pure core over fixture waves (summaries, outliers, tasks, cache share,
+ * lanes, trend and the run-facts sections), and through the action the window of its `machine` section.
+ */
 import { describe, expect, test } from "bun:test";
 import type { AgentType, CoderFigures, SessionFigures, WaveTableRow } from "../answers.ts";
 import type { LaunchFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
+import { callAction } from "../core.ts";
+import { recordWaveKept } from "../wave/wave-kept.ts";
+import { appendWaveEvent, readWave } from "../wave/wave-store.ts";
+import { useWaveFixture, WAVE, waveRepo } from "../wave/wave-test-kit.ts";
 import { contextOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { errorsOf } from "./insights-errors.ts";
 import { specificationsOf } from "./insights-specs.ts";
@@ -10,8 +17,9 @@ import type { ToolFailure } from "./tool-failures.ts";
 
 const AT = "2025-01-01T12:00:00.000Z";
 const BEGAN = "2025-01-01T10:00:00.000Z";
-const EMPTY_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [] };
-const NO_FACTS = { facts: EMPTY_FACTS, failures: null };
+const EMPTY_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
+const WINDOW = { from: BEGAN, to: AT };
+const NO_FACTS = { facts: EMPTY_FACTS, window: WINDOW, failures: null };
 
 type RowFixture = { role: AgentType; id: string; wallMs?: number | null; cost?: number | null; output?: number; input?: Partial<SessionFigures["input"]>; rounds?: number };
 
@@ -79,6 +87,7 @@ describe("insightsOf", () => {
       { wave: "w1", key: "a", title: "Task A", durationMs: 600, cost: 2.5, rounds: 3 },
       { wave: "w1", key: "b", title: "Task B", durationMs: null, cost: null, rounds: 0 },
     ]);
+    expect(answer.taskTimes.map(({ wave, key }) => [wave, key])).toEqual([["w1", "a"], ["w1", "b"]]);
     expect(answer.totals).toEqual({ cost: 7, wallMs: 3_600_000, tasks: 2, cacheShare: null });
   });
 
@@ -124,7 +133,7 @@ describe("insightsOf", () => {
 
   test("the run-facts sections: a covered wave gets its figures, an uncovered one null, specifications only in scope all", () => {
     const launch = (at: string, agent: string, role: AgentType, session: string): LaunchFact => ({
-      at, agent, role, wave: "w1", plan: "plan-a", model: null, provider: "p", chars: { systemPrompt: 100, brief: 50, map: 30, contracts: 20, other: 0 }, session, tier: null, thinking: null, release: null, parts: [], prices: null,
+      at, agent, role, wave: "w1", plan: "plan-a", model: null, provider: "p", chars: { systemPrompt: 100, brief: 50, map: 30, contracts: 20, other: 0 }, session, tier: null, thinking: null, release: null, parts: [], prices: null, usage: null,
     });
     const facts: RunFacts = {
       ...EMPTY_FACTS,
@@ -143,7 +152,7 @@ describe("insightsOf", () => {
     const waves = [covered, uncovered];
     const failures: ToolFailure[] = [{ at: BEGAN, role: "coder", agent: "s-coder", tool: "bash", action: null, error: "timeout" }];
 
-    const all = insightsOf({ scope: "all", waves, landings: [], at: AT, facts, failures });
+    const all = insightsOf({ scope: "all", waves, landings: [], at: AT, facts, window: WINDOW, failures });
     expect(all.facts).toEqual({ covered: ["w1"], uncovered: ["w2"] });
     expect(all.runtime.waves.map(({ wave, breakdown }) => [wave, breakdown?.wallMs ?? null])).toEqual([["w1", 3_600_000], ["w2", null]]);
     const parts = all.runtime.total!.parts;
@@ -163,7 +172,7 @@ describe("insightsOf", () => {
     });
     expect(all.context.coder!.launch!.launches).toBe(1);
 
-    const one = insightsOf({ scope: "wave", wave: uncovered, at: AT, facts, failures: null });
+    const one = insightsOf({ scope: "wave", wave: uncovered, at: AT, facts, window: WINDOW, failures: null });
     expect(one.facts).toEqual({ covered: [], uncovered: ["w2"] });
     expect(one.runtime).toEqual({ waves: [{ wave: "w2", tag: "tag/w2", breakdown: null }], total: null });
     expect([one.errors, one.failures, one.specifications]).toEqual([null, null, null]);
@@ -182,7 +191,7 @@ describe("insightsOf", () => {
       { ...slotWait("scout:s1", "2025-01-01T10:07:00.000Z", 1000), kind: "agent" },
       { ...slotWait("architect:p1", "2025-01-01T10:07:00.000Z", 1000), wave: "out-of-scope" },
     ];
-    const answer = insightsOf({ scope: "wave", wave: wave("w1"), at: AT, facts: { ...EMPTY_FACTS, coveredWaves: ["w1"], spans }, failures: null });
+    const answer = insightsOf({ scope: "wave", wave: wave("w1"), at: AT, ...NO_FACTS, facts: { ...EMPTY_FACTS, coveredWaves: ["w1"], spans } });
     expect(answer.folderWaits).toEqual({
       reviewer: { waits: 3, totalMs: 12_000, medianMs: 2000, longestMs: 9000, peakInUse: 4, cap: 20 },
       coder: { waits: 2, totalMs: 12_000, medianMs: 6000, longestMs: 7000, peakInUse: null, cap: null },
@@ -193,5 +202,39 @@ describe("insightsOf", () => {
     const answer = insightsOf({ scope: "all", waves: [], landings: [], at: AT, ...NO_FACTS });
     expect(answer).toMatchObject({ waves: 0, totals: { cost: null, wallMs: null, tasks: 0, cacheShare: null }, tasks: [], roles: {}, taskBox: { durationMs: null, cost: null }, lanes: null, trend: [] });
     expect(answer.estimated).not.toBe("");
+  });
+});
+
+describe("the machine section's window", () => {
+  const testWithWave = useWaveFixture();
+  const windowOf = async (params: { wave?: string; from?: string; to?: string }) => {
+    const { at, machine } = await callAction("insights", params);
+    return { at, window: { from: machine.from, to: machine.to } };
+  };
+
+  testWithWave("is a live wave's start to now, an ended wave's start to its end", async () => {
+    await waveRepo();
+    const { createdAt } = (await readWave(WAVE())).fold;
+    const live = await windowOf({ wave: WAVE() });
+    expect(live.window).toEqual({ from: createdAt, to: live.at });
+
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "merged", reason: null });
+    await recordWaveKept(WAVE());
+    const { began, ended } = (await readWave(WAVE())).fold.kept!;
+    expect((await windowOf({ wave: WAVE() })).window).toEqual({ from: began, to: ended });
+  });
+
+  testWithWave("is the 7 days up to now over all waves, or up to the given end", async () => {
+    const { at, window } = await windowOf({});
+    expect(window.to).toBe(at);
+    expect(Date.parse(window.to) - Date.parse(window.from)).toBe(7 * 86_400_000);
+    expect((await windowOf({ to: "2026-01-08T00:00:00Z" })).window).toEqual({ from: "2026-01-01T00:00:00.000Z", to: "2026-01-08T00:00:00.000Z" });
+  });
+
+  testWithWave("is the given one, refused when it is no time or ends before it starts", async () => {
+    const given = { from: "2026-01-01T00:00:00.000Z", to: "2026-01-02T00:00:00.000Z" };
+    expect((await windowOf(given)).window).toEqual(given);
+    await expect(callAction("insights", { from: "yesterday" })).rejects.toMatchObject({ code: "invalid" });
+    await expect(callAction("insights", { from: given.to, to: given.from })).rejects.toMatchObject({ code: "invalid" });
   });
 });

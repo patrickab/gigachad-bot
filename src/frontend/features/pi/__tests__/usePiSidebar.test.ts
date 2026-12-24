@@ -52,10 +52,11 @@ describe("Pi sidebar grouping", () => {
     expect(piSessionRepository(row("x", "/git/proj-two"), repositories)?.name).toBe("proj-two")
   })
 
-  it("shows a worktree session under its main checkout's path and never names a factory slot", () => {
+  it("shows a worktree session under its main checkout's path and never names a factory slot or reading folder", () => {
     const slot = row("s", "/git/worktrees/proj/slot-4")
     expect(piSessionFolder(slot, repositories)).toBe("/git/proj")
     expect(piSessionWorktree(slot, repositories[0])).toBeNull()
+    expect(piSessionWorktree(row("r", "/git/worktrees/proj/read-3"), repositories[0])).toBeNull()
     expect(piSessionFolder(row("sub", "/git/proj/src"), repositories)).toBe("/git/proj/src")
   })
 

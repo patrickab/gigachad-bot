@@ -61,7 +61,7 @@ for (const [name, path] of [["factory home", factoryHome()], ["memory-store root
  * The roles:
  * - coder, documenter, fast lane: notes each `state`, `settled`, a follow-up its run took (`coder`); plays the steps of
  *   `$FAKE_PI_SCRIPT` (JSON), else those of the command. A step: `answer[:disposition]`, `run`, `settle`, `appended`,
- *   `wait` (100 ms), `hold`, `followup` (waits for one), `task` (the `factory-task` entry
+ *   `end` (`agent_end`, as a run that goes on emits it too), `round:<trigger>` (a factory-round entry), `wait` (100 ms), `hold`, `followup` (waits for one), `task` (the `factory-task` entry
  *   of a start, with the folder's branch and HEAD), `fix` (a file changed in the pi's folder), else `<state>[:reason]` (a factory-state entry in the
  *   session file). In host mode `run` and `settle` emit nothing (the host frames the run) and `answer` answers the
  *   run's first prompt (once; a coder prompt without the step is answered `handled` when its run ends).
@@ -217,6 +217,10 @@ const playCoder = async (text, values, session) => {
     appendFileSync(session.file, JSON.stringify({ type: "custom", customType: "factory-state", timestamp: new Date().toISOString(), data: { state: name, round, reason } }) + "\\n");
     note("state", name);
   };
+  const openRound = (trigger) => {
+    round += 1;
+    appendFileSync(session.file, JSON.stringify({ type: "custom", customType: "factory-round", timestamp: new Date().toISOString(), data: { round, trigger } }) + "\\n");
+  };
   const lastState = () => readFileSync(session.file, "utf8").trim().split("\\n").map((line) => JSON.parse(line)).filter((entry) => entry.customType === "factory-state").at(-1)?.data.state;
   const reviewed = text.startsWith("/factory reviewed ") ? JSON.parse(text.slice("/factory reviewed ".length)) : null;
   const merge = ["answer", "wait", "merging:approved", "appended", "wait", "done:merged", "appended"];
@@ -237,7 +241,9 @@ const playCoder = async (text, values, session) => {
     } else if (name === "settle") {
       note("settled", true);
       session.isHost || emit({ type: "agent_settled", aborted: false });
-    } else if (name === "appended") emit({ type: "entry_appended" });
+    } else if (name === "end") emit({ type: "agent_end", messages: [], willRetry: false });
+    else if (name === "round") openRound(detail);
+    else if (name === "appended") emit({ type: "entry_appended" });
     else if (name === "wait") await sleep(100);
     else if (name === "hold") await (session.isHost ? holdUntilAborted(session) : forever());
     else if (name === "followup") {

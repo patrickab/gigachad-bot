@@ -181,11 +181,16 @@ Deeper behavior from here on.
   records, wave logs (`waves/<id>.jsonl`, append-only, a wave's state is the fold of its events), per-repo settings
   files, task sessions, `notified.jsonl`. There is no daemon.
 - **Runners**: a detached process per task (`bun runner.ts`, drives `pi --mode rpc`) and per wave
-  (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own,
+  (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own
+  in `factory-agents.slice` (its parent `factory.slice` yields a busy CPU to the user's own programs; runners that stay
+  up without work, as the tool server, lie in `factory-agents-standing.slice` inside it),
   outside the unit of whoever started it (the backend, a terminal), so a restart of it leaves the runner running. No
   deploy waits for runners: genai-host starts none, and its restart ends none. A factory update does not wait
   and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy. A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
+- **Measured commands**: each gate step and `factory slot` command runs in a scope of its own in `factory-heavy.slice`
+  and records its CPU time, memory and processes. When it ends, whatever it left running
+  has 5 s to clean up and is then killed: a step cannot leave a daemon behind.
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
   `factory` tool and `/factory` commands; delivers notices.

@@ -4,8 +4,12 @@
  * which `stats/tool-failures.ts` builds on, so a failed write here can land in it.
  * - Store under `<factoryHome()>/run-facts/`, outside every session folder: `waves/<wave>.jsonl` (a wave's facts),
  *   `plans/<plan>.jsonl` (spec inputs), `unscoped.jsonl` (facts of no wave), `sessions/<session>` (the wave of a
- *   session's launch), `texts/<sha256>` (each text once)
- * - Session-keyed facts (`launch_parts`, `prices`, `context_change`) go to the wave of the session's recorded launch,
+ *   session's launch), `texts/<sha256>` (each text once), `machine/` (what commands, agents and the machine cost)
+ * - `machine/` holds the kinds `command` and `agent_usage` (`waves/<wave>.jsonl`, `unscoped.jsonl`) and
+ *   `machine_sample` (`samples/<UTC day>.jsonl`): the release before throws on a kind it does not know, so after a
+ *   rollback it must never meet one in the files it reads
+ * - Every fact is stamped with the machine it was written on; a line without `machine` reads as unknown
+ * - Session-keyed facts (`launch_parts`, `prices`, `context_change`, `agent_usage`) go to the wave of the session's recorded launch,
  *   so a `{ wave }` read parses one wave file and one plan file; a session not launched yet goes to `unscoped.jsonl`
  *   and never joins: the writers must record `launch` before the agent process starts
  * - Append only: one line is one `appendFile` call with O_APPEND, so concurrent processes never interleave a line
@@ -13,9 +17,10 @@
  */
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, appendFile } from "node:fs/promises";
+import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { line, Log, record, text } from "memory-store";
-import { CONTEXT_PART_KINDS, type AgentType, type ContextPartKind, type GateKind, type MapCoverage, type ProviderEventKind, type Tier } from "../answers.ts";
+import { CONTEXT_PART_KINDS, TASK_ROLES, type AgentType, type CommandFact, type ContextPartKind, type GateKind, type MachineSample, type MachineUsage, type MapCoverage, type ProviderEventKind, type Tier, type UsageSubject } from "../answers.ts";
 import { factoryHome } from "./settings.ts";
 import { memoryStoreRoot } from "./store.ts";
 import { errorText, ifMissing, readJsonl, writeAtomic } from "./util.ts";
@@ -23,25 +28,33 @@ import { errorText, ifMissing, readJsonl, writeAtomic } from "./util.ts";
 /** agent: launch to exit; slot_wait: before a launch; review_wait: a round before its reviewer; answer_wait: on a question; landing: a wave's landing, gates excluded. */
 export type SpanKind = "agent" | "slot_wait" | "review_wait" | "answer_wait" | "landing";
 
+/** `machine`: `machineName` where the fact was written; absent: unknown, recorded before machines were named. */
+type OnMachine = { machine?: string };
+
 export type PromptPart = { name: string; kind: ContextPartKind; hash: string; chars: number };
 export type TokenPrices = { input: number; output: number; cacheRead: number; cacheWrite: number };
 
-export type LaunchFact = {
+export type LaunchFact = OnMachine & {
   at: string; agent: string; role: AgentType; wave: string | null; plan: string | null; model: string | null; provider: string | null; chars: Record<ContextPartKind, number>;
   session: string;
   tier: Tier | null; thinking: string | null;
   release: string | null;
   parts: PromptPart[];
   prices: TokenPrices | null;
+  /** Its last `agent_usage` reading; null without one. */
+  usage: MachineUsage | null;
 };
 
-export type RuntimeSpan = {
+/** What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it. */
+export type AgentReading = { at: string; session: string; machine: string; usage: MachineUsage };
+
+export type RuntimeSpan = OnMachine & {
   wave: string; kind: SpanKind; agent: string | null; startedAt: string; endedAt: string;
   /** On the `slot_wait` of a reading role: the reading folders in use (its own included) and the cap when it got its folder. */
   folders?: { inUse: number; cap: number };
 };
 
-export type GateFact = {
+export type GateFact = OnMachine & {
   kind: GateKind; wave: string | null; plan: string | null; task: string | null;
   queuedAt: string; startedAt: string; endedAt: string;
   steps: { name: string; durationMs: number; exit: number }[];
@@ -50,17 +63,17 @@ export type GateFact = {
   flaky: string[];
 };
 
-export type ProviderEvent = { at: string; agent: string; role: AgentType; wave: string | null; plan: string | null; model: string | null; provider: string | null; kind: ProviderEventKind; message: string; latencyMs: number | null };
+export type ProviderEvent = OnMachine & { at: string; agent: string; role: AgentType; wave: string | null; plan: string | null; model: string | null; provider: string | null; kind: ProviderEventKind; message: string; latencyMs: number | null };
 
-export type PlanSpecInputs = {
+export type PlanSpecInputs = OnMachine & {
   plan: string; at: string;
   repo: { sourceFiles: number; sourceChars: number; map: MapCoverage };
   specifications: { id: string; requirements: number; textChars: number; estimate: string | null }[];
 };
 
-export type MergeFact = { at: string; wave: string | null; plan: string | null; task: string; taskId: string; commit: string; files: { path: string; added: number | null; removed: number | null }[] };
-export type WaveFact = { at: string; wave: string; plan: string | null; repo: string; base: string; factoryYaml: string | null };
-export type ContextChange = { at: string; session: string; tool: string; beforeTokens: number | null; afterTokens: number | null };
+export type MergeFact = OnMachine & { at: string; wave: string | null; plan: string | null; task: string; taskId: string; commit: string; files: { path: string; added: number | null; removed: number | null }[] };
+export type WaveFact = OnMachine & { at: string; wave: string; plan: string | null; repo: string; base: string; factoryYaml: string | null };
+export type ContextChange = OnMachine & { at: string; session: string; tool: string; beforeTokens: number | null; afterTokens: number | null };
 
 export type RunFacts = {
   coveredWaves: string[];
@@ -72,16 +85,24 @@ export type RunFacts = {
   merges: MergeFact[];
   waves: WaveFact[];
   contextChanges: ContextChange[];
+  commands: CommandFact[];
+  /** Every reading of the scope, oldest first. */
+  agentReadings: AgentReading[];
+  /** The samples of the asked window, whatever the scope; empty when none was asked. */
+  machineSamples: MachineSample[];
 };
+
+/** ISO times; `from` belongs to it, `to` does not. */
+export type TimeWindow = { from: string; to: string };
 
 /** A part of an agent's first context as its writer has it; the store keeps its text once by hash. */
 export type PromptPartInput = { name: string; kind: ContextPartKind; text: string };
 type LaunchParts = { session: string; at: string; parts: PromptPartInput[] };
 type SessionPrices = { session: string; at: string; prices: TokenPrices };
 
-/** One fact to record; `fact` names its kind (the facts' own `kind` fields are taken). */
-export type RunFactInput =
-  | ({ fact: "launch" } & Omit<LaunchFact, "chars" | "parts" | "prices"> & { parts: PromptPartInput[] })
+/** One fact to record; `fact` names its kind (the facts' own `kind` fields are taken), `machine` defaults to this one. */
+export type RunFactInput = OnMachine & (
+  | ({ fact: "launch" } & Omit<LaunchFact, "chars" | "parts" | "prices" | "usage"> & { parts: PromptPartInput[] })
   | ({ fact: "launch_parts" } & LaunchParts)
   | ({ fact: "prices" } & SessionPrices)
   | ({ fact: "span" } & RuntimeSpan)
@@ -90,21 +111,33 @@ export type RunFactInput =
   | ({ fact: "merge" } & MergeFact)
   | ({ fact: "wave" } & WaveFact)
   | ({ fact: "spec_inputs" } & PlanSpecInputs)
-  | ({ fact: "context_change" } & ContextChange);
+  | ({ fact: "context_change" } & ContextChange)
+  | ({ fact: "command" } & Omit<CommandFact, "machine">)
+  | ({ fact: "agent_usage" } & Omit<AgentReading, "machine">)
+  | ({ fact: "machine_sample" } & Omit<MachineSample, "machine">)
+);
 
 /** A fact as one stored line: part texts replaced by their hashes. */
-type StoredLaunch = { fact: "launch" } & Omit<LaunchFact, "chars" | "prices">;
+type StoredLaunch = { fact: "launch" } & Omit<LaunchFact, "chars" | "prices" | "usage">;
 type StoredFact =
   | StoredLaunch
   | ({ fact: "launch_parts"; session: string; at: string; parts: PromptPart[] })
   | Exclude<RunFactInput, { fact: "launch" | "launch_parts" }>;
 
 const factsDir = () => join(factoryHome(), "run-facts");
-const waveFile = (wave: string) => join(factsDir(), "waves", `${wave}.jsonl`);
+const machineDir = () => join(factsDir(), "machine");
+const samplesDir = () => join(machineDir(), "samples");
+/** The file in `dir` (`factsDir` or `machineDir`) of the wave's facts, or with null of the facts of no wave. */
+const scopeFile = (dir: string, wave: string | null) => (wave === null ? join(dir, "unscoped.jsonl") : join(dir, "waves", `${wave}.jsonl`));
 const planFile = (plan: string) => join(factsDir(), "plans", `${plan}.jsonl`);
-const unscopedFile = () => join(factsDir(), "unscoped.jsonl");
 const sessionWaveFile = (session: string) => join(factsDir(), "sessions", session);
 const textFile = (hash: string) => join(factsDir(), "texts", hash);
+const utcDay = (at: string) => new Date(at).toISOString().slice(0, "YYYY-MM-DD".length);
+
+/** The name of this machine on every fact it writes. */
+export function machineName(): string {
+  return hostname();
+}
 
 // The tool-failure log (its reader and the agents' recorder are stats/tool-failures.ts)
 
@@ -170,36 +203,54 @@ async function storedParts(parts: PromptPartInput[]): Promise<PromptPart[]> {
   return Promise.all(parts.map(async (part) => ({ name: part.name, kind: part.kind, hash: await writeText(part.text), chars: part.text.length })));
 }
 
-async function sessionFile(session: string): Promise<string> {
-  const wave = await ifMissing(readFile(sessionWaveFile(session), "utf8"), null);
-  return wave === null ? unscopedFile() : waveFile(wave);
+/** The wave of the session's recorded launch; null: launched for no wave, or not yet. */
+async function sessionWave(session: string): Promise<string | null> {
+  return ifMissing(readFile(sessionWaveFile(session), "utf8"), null);
+}
+
+/** Whom the last recorded launch of `session` works for, its task by id; null: no factory agent. */
+export async function launchedSubject(session: string): Promise<UsageSubject | null> {
+  const facts = await readJsonl<StoredFact>(scopeFile(factsDir(), await sessionWave(session)));
+  const launches = facts.filter((stored) => stored.fact === "launch");
+  const launch = launches.findLast((stored) => stored.session === session);
+  if (launch === undefined) return null;
+  const { wave, plan, agent, role } = launch;
+  const isTaskAgent = TASK_ROLES.some((taskRole) => taskRole === role);
+  return { wave, plan, task: isTaskAgent ? agent.slice(`${role}:`.length) : null, agent };
 }
 
 async function storeFact(input: RunFactInput): Promise<void> {
   switch (input.fact) {
     case "launch": {
       const stored: StoredLaunch = { ...input, parts: await storedParts(input.parts) };
-      if (input.wave === null) return appendLine(unscopedFile(), stored);
-      await mkdir(dirname(sessionWaveFile(input.session)), { recursive: true });
-      await writeAtomic(sessionWaveFile(input.session), input.wave);
-      return appendLine(waveFile(input.wave), stored);
+      if (input.wave !== null) {
+        await mkdir(dirname(sessionWaveFile(input.session)), { recursive: true });
+        await writeAtomic(sessionWaveFile(input.session), input.wave);
+      }
+      return appendLine(scopeFile(factsDir(), input.wave), stored);
     }
     case "launch_parts":
-      return appendLine(await sessionFile(input.session), { ...input, parts: await storedParts(input.parts) });
+      return appendLine(scopeFile(factsDir(), await sessionWave(input.session)), { ...input, parts: await storedParts(input.parts) });
     case "prices":
     case "context_change":
-      return appendLine(await sessionFile(input.session), input);
+      return appendLine(scopeFile(factsDir(), await sessionWave(input.session)), input);
     case "spec_inputs":
       return appendLine(planFile(input.plan), input);
+    case "command":
+      return appendLine(scopeFile(machineDir(), input.wave), input);
+    case "agent_usage":
+      return appendLine(scopeFile(machineDir(), await sessionWave(input.session)), input);
+    case "machine_sample":
+      return appendLine(join(samplesDir(), `${utcDay(input.at)}.jsonl`), input);
     default:
-      return appendLine(input.wave === null ? unscopedFile() : waveFile(input.wave), input);
+      return appendLine(scopeFile(factsDir(), input.wave), input);
   }
 }
 
 /** Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. */
 export async function recordRunFact(input: RunFactInput): Promise<void> {
   try {
-    await storeFact(input);
+    await storeFact({ ...input, machine: input.machine ?? machineName() });
   } catch (error) {
     await logFailedWrite(input.fact, error);
   }
@@ -226,12 +277,12 @@ function launchAt(launchesBySession: Map<string, LaunchFact[]>, session: string,
 }
 
 function foldFacts(lines: StoredFact[]): RunFacts {
-  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [] };
+  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
   const sessionAdditions: (({ fact: "launch_parts"; session: string; at: string; parts: PromptPart[] }) | ({ fact: "prices" } & SessionPrices))[] = [];
   for (const stored of lines) {
     const { fact: kind, ...fact } = stored;
     switch (stored.fact) {
-      case "launch": facts.launches.push({ ...(fact as Omit<StoredLaunch, "fact">), parts: [...stored.parts], prices: null, chars: charsByKind([]) }); break;
+      case "launch": facts.launches.push({ ...(fact as Omit<StoredLaunch, "fact">), parts: [...stored.parts], prices: null, usage: null, chars: charsByKind([]) }); break;
       case "launch_parts": case "prices": sessionAdditions.push(stored); break;
       case "span": facts.spans.push(fact as RuntimeSpan); break;
       case "gate": facts.gates.push(fact as GateFact); break;
@@ -240,7 +291,11 @@ function foldFacts(lines: StoredFact[]): RunFacts {
       case "wave": facts.waves.push(fact as WaveFact); break;
       case "spec_inputs": facts.specInputs.push(fact as PlanSpecInputs); break;
       case "context_change": facts.contextChanges.push(fact as ContextChange); break;
-      default: throw new Error(`run facts: unknown fact kind ${String(kind)}`);
+      case "command": facts.commands.push(fact as CommandFact); break;
+      case "agent_usage": facts.agentReadings.push(fact as AgentReading); break;
+      case "machine_sample": facts.machineSamples.push(fact as MachineSample); break;
+      // A kind of a newer release, read after a rollback.
+      default: break;
     }
   }
   const byAt = <T extends { at: string }>(a: T, b: T) => a.at.localeCompare(b.at);
@@ -251,23 +306,44 @@ function foldFacts(lines: StoredFact[]): RunFacts {
     if (addition.fact === "prices") launch.prices = addition.prices;
     else launch.parts.push(...addition.parts);
   }
+  for (const reading of facts.agentReadings.sort(byAt)) {
+    const launch = launchAt(launchesBySession, reading.session, reading.at);
+    if (launch !== undefined) launch.usage = reading.usage;
+  }
   for (const launch of facts.launches) launch.chars = charsByKind(launch.parts);
   facts.coveredWaves = facts.waves.map((wave) => wave.wave);
   return facts;
 }
 
+/** The machine samples of `window`, from the day files it touches. */
+async function readSamples(window: TimeWindow): Promise<StoredFact[]> {
+  const [firstDay, lastDay] = [utcDay(window.from), utcDay(window.to)];
+  const days = (await ifMissing(readdir(samplesDir()), [] as string[])).map((name) => name.replace(/\.jsonl$/, "")).sort();
+  const touchedDays = days.filter((day) => day >= firstDay && day <= lastDay);
+  const lines = await Promise.all(touchedDays.map((day) => readJsonl<StoredFact>(join(samplesDir(), `${day}.jsonl`))));
+  const [fromMs, toMs] = [Date.parse(window.from), Date.parse(window.to)];
+  return lines.flat().filter((sample) => sample.fact === "machine_sample" && Date.parse(sample.at) >= fromMs && Date.parse(sample.at) < toMs);
+}
+
 /**
  * The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context
- * changes) or of every wave.
+ * changes) or of every wave, with the machine samples of `options.samples`.
  * An empty store answers empty lists; a record file that exists but cannot be read throws.
  */
-export async function readRunFacts(scope: { wave: string } | "all"): Promise<RunFacts> {
+export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts> {
+  const samples = options.samples === undefined ? [] : await readSamples(options.samples);
   if (scope === "all") {
-    const [waves, plans, unscoped] = await Promise.all([readDirLines(join(factsDir(), "waves")), readDirLines(join(factsDir(), "plans")), readJsonl<StoredFact>(unscopedFile())]);
-    return foldFacts([...waves, ...plans, ...unscoped]);
+    const lines = await Promise.all([
+      readDirLines(join(factsDir(), "waves")),
+      readDirLines(join(factsDir(), "plans")),
+      readJsonl<StoredFact>(scopeFile(factsDir(), null)),
+      readDirLines(join(machineDir(), "waves")),
+      readJsonl<StoredFact>(scopeFile(machineDir(), null)),
+    ]);
+    return foldFacts([...lines.flat(), ...samples]);
   }
-  const waveLines = await readJsonl<StoredFact>(waveFile(scope.wave));
+  const [waveLines, machineLines] = await Promise.all([factsDir(), machineDir()].map((dir) => readJsonl<StoredFact>(scopeFile(dir, scope.wave))));
   const plan = waveLines.find((stored) => stored.fact === "wave")?.plan ?? null;
   const planLines = plan === null ? [] : await readJsonl<StoredFact>(planFile(plan));
-  return foldFacts([...waveLines, ...planLines]);
+  return foldFacts([...waveLines, ...planLines, ...machineLines, ...samples]);
 }

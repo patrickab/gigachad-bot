@@ -7,7 +7,7 @@
  */
 import type { Item } from "memory-store";
 import type { TaskView } from "../task/task-views.ts";
-import { ANSWER_VERSIONS, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
+import { ANSWER_VERSIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../wave/gates-prove.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
@@ -15,7 +15,7 @@ import { planNameOf } from "../wave/wave-store.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
 import { insightsOf, type InsightWave } from "../stats/insights.ts";
 import type { ToolFailure } from "../stats/tool-failures.ts";
-import type { LaunchFact, RunFacts } from "../base/run-facts.ts";
+import type { AgentReading, LaunchFact, RunFacts } from "../base/run-facts.ts";
 import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput, type TreeWave } from "./view-rows.ts";
 
 export const TASK_ID = "4ae7325b-1111-4222-8333-944445555666";
@@ -349,8 +349,8 @@ function planSample(): PlanAnswer {
   return { version: ANSWER_VERSIONS["plans.get"], plan: PLAN, ...planStageFields(plan), specifications, waves, unknown: [] };
 }
 
-/** A table row with session figures; `rounds`: a coder's rounds after its first. */
-function tableRow(role: AgentType, id: string, wallMs: number, output: number, cost: number, rounds?: number): WaveTableRow {
+/** A table row with session figures; `rounds`: a coder's rounds after its first; `time`: null for a wave kept before task times were. */
+function tableRow(role: AgentType, id: string, wallMs: number, output: number, cost: number, rounds?: number, time: CoderTime | null = null): WaveTableRow {
   const figures: SessionFigures = {
     output: { total: output, reasoning: output / 4, toolArguments: output / 4, text: output / 2 },
     input: { total: output * 10, cacheRead: output * 8, cacheWrite: output, uncached: output },
@@ -361,14 +361,14 @@ function tableRow(role: AgentType, id: string, wallMs: number, output: number, c
     peakContext: output * 5,
     waitingMs: 0,
   };
-  const coder = rounds === undefined ? {} : { coder: { outputBeforeFirstChange: output / 2, linesChanged: 40, linesPerThousandOutput: 40_000 / output, rounds: Array.from({ length: rounds }, (_, index) => ({ round: index + 2, trigger: "review" as const })) } };
+  const coder = rounds === undefined ? {} : { coder: { outputBeforeFirstChange: output / 2, linesChanged: 40, linesPerThousandOutput: 40_000 / output, rounds: Array.from({ length: rounds }, (_, index) => ({ round: index + 2, trigger: "review" as const })), time } };
   return { role, name: id, id, tier: "big", model: "test/big", figures, wallMs, cost, ...coder };
 }
 
-/** A merged wave of `PLAN`: an orchestrator, a reviewer, a coder per task and five scouts, the last one far slower. */
-function insightWave(id: string, tag: string, began: string, ended: string, keys: readonly string[], specifications: readonly string[]): InsightWave {
+/** A merged wave of `PLAN`: an orchestrator, a reviewer, a coder per task and five scouts, the last one far slower; `times`: the kept task times by key. */
+function insightWave(id: string, tag: string, began: string, ended: string, keys: readonly string[], specifications: readonly string[], times: Record<string, CoderTime> = {}): InsightWave {
   const taskIds = keys.map((key) => `${key}0000-1111-4222-8333-944445555666`);
-  const coders = taskIds.map((taskId, index) => tableRow("coder", `coder:${taskId}`, 600_000 * (index + 1), 20_000, 2.5, index));
+  const coders = taskIds.map((taskId, index) => tableRow("coder", `coder:${taskId}`, 600_000 * (index + 1), 20_000, 2.5, index, times[keys[index]!]));
   const scoutTimes = [60_000, 90_000, 120_000, 150_000, 900_000];
   const scouts = scoutTimes.map((time, index) => tableRow("scout", `scout:${id.slice(0, 8)}-${index}`, time, 1000, 0.1));
   const rows = [tableRow("orchestrator", `orchestrator:${id}`, 1_200_000, 8000, 1.2), tableRow("reviewer", `reviewer:${id}`, 300_000, 3000, 0.8), ...coders, ...scouts];
@@ -384,30 +384,92 @@ function insightWave(id: string, tag: string, began: string, ended: string, keys
 }
 
 const CODER_SESSION = "0197c0de-6666-7666-8777-888899990000";
+const STORE_CODER_SESSION = "0197c0de-7777-7666-8777-888899990000";
+const MACHINE = "workstation";
+
+/** The task times of `factory/w1`: `record` passes in its first round, a review rejects the first of `store`. */
+const TASK_TIMES: Record<string, CoderTime> = {
+  record: { modelMs: 600_000, toolsMs: 420_000, reviewMs: 60_000, rounds: [{ round: 1, trigger: "start", startedAt: "2025-01-02T10:05:00.000Z", endedAt: "2025-01-02T10:26:00.000Z", cost: 2.5 }] },
+  store: {
+    modelMs: 540_000,
+    toolsMs: 480_000,
+    reviewMs: 120_000,
+    rounds: [
+      { round: 1, trigger: "start", startedAt: "2025-01-02T10:05:00.000Z", endedAt: "2025-01-02T10:15:00.000Z", cost: 1.5 },
+      { round: 2, trigger: "review", startedAt: "2025-01-02T10:15:00.000Z", endedAt: "2025-01-02T10:25:00.000Z", cost: 1 },
+    ],
+  },
+};
+
+/** What each measured agent used: every role has known figures, else its paths would be committed as `null`. */
+const AGENT_READINGS: AgentReading[] = [
+  { at: "2025-01-02T10:14:00.000Z", session: STORE_CODER_SESSION, machine: MACHINE, usage: { cpuUserMs: 50_000, cpuSystemMs: 9000, cpuStalledMs: 1000, memoryPeakBytes: 800_000_000, pidsPeak: 28 } },
+  { at: "2025-01-02T10:25:00.000Z", session: STORE_CODER_SESSION, machine: MACHINE, usage: { cpuUserMs: 120_000, cpuSystemMs: 21_000, cpuStalledMs: 3000, memoryPeakBytes: 950_000_000, pidsPeak: 32 } },
+  { at: "2025-01-02T10:25:00.000Z", session: CODER_SESSION, machine: MACHINE, usage: { cpuUserMs: 90_000, cpuSystemMs: 15_000, cpuStalledMs: 2000, memoryPeakBytes: 900_000_000, pidsPeak: 30 } },
+  { at: "2025-01-02T10:30:00.000Z", session: SESSION, machine: MACHINE, usage: { cpuUserMs: 40_000, cpuSystemMs: 8000, cpuStalledMs: 500, memoryPeakBytes: 420_000_000, pidsPeak: 14 } },
+];
 
 function launchFact(at: string, agent: string, role: AgentType, session: string, chars: LaunchFact["chars"]): LaunchFact {
-  return { at, agent, role, wave: WAVE_ID, plan: PLAN, model: "test/big", provider: "test", chars, session, tier: "big", thinking: "medium", release: null, parts: [], prices: null };
+  const usage = AGENT_READINGS.findLast((reading) => reading.session === session)?.usage ?? null;
+  return { at, agent, role, wave: WAVE_ID, plan: PLAN, model: "test/big", provider: "test", chars, session, tier: "big", thinking: "medium", release: null, parts: [], prices: null, machine: MACHINE, usage };
 }
 
+/** The gate step of `record` and a test run in each round of `store`; all measured, else a figure's path would be committed with `null`. */
+function commandFacts(storeCoder: string): CommandFact[] {
+  const ofWave = { machine: MACHINE, wave: WAVE_ID, plan: PLAN, exit: 0, limited: true };
+  const storeTests = { ...ofWave, task: "store", agent: storeCoder, use: "probe" as const, command: "bun test" };
+  return [
+    {
+      ...ofWave, task: "record", agent: null, use: "check", command: "bun run types",
+      booking: { cores: 4, askedAt: "2025-01-02T10:25:00.000Z", gotAt: "2025-01-02T10:25:02.000Z" },
+      startedAt: "2025-01-02T10:25:02.000Z", endedAt: "2025-01-02T10:25:40.000Z",
+      usage: { cpuUserMs: 78_000, cpuSystemMs: 9000, cpuStalledMs: 4000, memoryPeakBytes: 1_600_000_000, pidsPeak: 41 },
+    },
+    {
+      ...storeTests,
+      booking: { cores: 2, askedAt: "2025-01-02T10:09:50.000Z", gotAt: "2025-01-02T10:10:00.000Z" },
+      startedAt: "2025-01-02T10:10:00.000Z", endedAt: "2025-01-02T10:11:00.000Z",
+      usage: { cpuUserMs: 66_000, cpuSystemMs: 12_000, cpuStalledMs: 6000, memoryPeakBytes: 700_000_000, pidsPeak: 25 },
+    },
+    {
+      ...storeTests,
+      booking: { cores: 2, askedAt: "2025-01-02T10:20:00.000Z", gotAt: "2025-01-02T10:20:30.000Z" },
+      startedAt: "2025-01-02T10:20:30.000Z", endedAt: "2025-01-02T10:21:30.000Z",
+      usage: { cpuUserMs: 80_000, cpuSystemMs: 16_000, cpuStalledMs: 9000, memoryPeakBytes: 750_000_000, pidsPeak: 27 },
+    },
+  ];
+}
+
+/** The machine under load, then without a heavy command. */
+const MACHINE_SAMPLES: MachineSample[] = [
+  { at: "2025-01-02T10:10:30.000Z", machine: MACHINE, cpuStalledShare: 0.12, memoryStalledShare: 0.004, memoryAvailableBytes: 18_000_000_000, heavy: { cpuStalledShare: 0.2, commands: 1 }, agents: { cpuStalledShare: 0.05, running: 3 }, recorderCpuMs: 40 },
+  { at: "2025-01-02T10:20:45.000Z", machine: MACHINE, cpuStalledShare: 0.18, memoryStalledShare: 0.01, memoryAvailableBytes: 15_000_000_000, heavy: { cpuStalledShare: 0.3, commands: 1 }, agents: { cpuStalledShare: 0.07, running: 3 }, recorderCpuMs: 45 },
+  { at: "2025-01-02T10:35:00.000Z", machine: MACHINE, cpuStalledShare: 0, memoryStalledShare: 0, memoryAvailableBytes: 24_000_000_000, heavy: { cpuStalledShare: 0, commands: 0 }, agents: { cpuStalledShare: 0, running: 1 }, recorderCpuMs: 35 },
+];
+
 /**
- * Run facts of `factory/w1` only (`factory/w0` predates them), 10:00 to 10:30: the orchestrator works throughout, the
- * coder waits 1 min for a slot, works 10:05-10:25 under one rate-limit incident, its gate queues 1 min and runs 1 min,
- * the reviewer waits 30 s for the last free reading folder, the landing takes 2 min.
+ * Run facts of `factory/w1` only (`factory/w0` predates them), 10:00 to 10:30 on one machine: the orchestrator works
+ * throughout, the coder of `record` waits 1 min for a slot, works 10:05-10:25 under one rate-limit incident, its gate
+ * queues 1 min and runs 1 min, the reviewer waits 30 s for the last free reading folder, the landing takes 2 min.
+ * The coder of `store` works 10:05-10:25 beside it.
  */
 function insightRunFacts(): RunFacts {
   const coder = "coder:record0000-1111-4222-8333-944445555666";
+  const storeCoder = "coder:store0000-1111-4222-8333-944445555666";
   const rateLimit = { at: "2025-01-02T10:10:00.000Z", agent: coder, role: "coder" as const, wave: WAVE_ID, plan: PLAN, model: "test/big", provider: "test", message: "429 Too Many Requests", latencyMs: null };
   return {
     coveredWaves: [WAVE_ID],
     launches: [
       launchFact("2025-01-02T10:00:00.000Z", `orchestrator:${WAVE_ID}`, "orchestrator", SESSION, { systemPrompt: 12_000, brief: 4000, map: 6000, contracts: 3000, other: 1000 }),
       launchFact("2025-01-02T10:05:00.000Z", coder, "coder", CODER_SESSION, { systemPrompt: 10_000, brief: 2000, map: 5000, contracts: 3000, other: 0 }),
+      launchFact("2025-01-02T10:05:00.000Z", storeCoder, "coder", STORE_CODER_SESSION, { systemPrompt: 10_000, brief: 2000, map: 5000, contracts: 3000, other: 0 }),
     ],
     spans: [
       { wave: WAVE_ID, kind: "agent", agent: `orchestrator:${WAVE_ID}`, startedAt: "2025-01-02T10:00:00.000Z", endedAt: "2025-01-02T10:30:00.000Z" },
       { wave: WAVE_ID, kind: "slot_wait", agent: coder, startedAt: "2025-01-02T10:04:00.000Z", endedAt: "2025-01-02T10:05:00.000Z" },
       { wave: WAVE_ID, kind: "agent", agent: coder, startedAt: "2025-01-02T10:05:00.000Z", endedAt: "2025-01-02T10:25:00.000Z" },
       { wave: WAVE_ID, kind: "slot_wait", agent: `reviewer:${WAVE_ID}`, startedAt: "2025-01-02T10:26:00.000Z", endedAt: "2025-01-02T10:26:30.000Z", folders: { inUse: 20, cap: 20 } },
+      { wave: WAVE_ID, kind: "agent", agent: storeCoder, startedAt: "2025-01-02T10:05:00.000Z", endedAt: "2025-01-02T10:25:00.000Z" },
       { wave: WAVE_ID, kind: "landing", agent: null, startedAt: "2025-01-02T10:27:00.000Z", endedAt: "2025-01-02T10:29:00.000Z" },
     ],
     gates: [
@@ -423,20 +485,24 @@ function insightRunFacts(): RunFacts {
     merges: [],
     waves: [{ at: "2025-01-02T10:00:00.000Z", wave: WAVE_ID, plan: PLAN, repo: "/home/me/git/app", base: "master", factoryYaml: null }],
     contextChanges: [],
+    commands: commandFacts(storeCoder),
+    agentReadings: AGENT_READINGS,
+    machineSamples: MACHINE_SAMPLES,
   };
 }
 
 /** `insights` over all waves: two merged waves of `PLAN`, which landed; the first serves `SPECIFICATION` and has run facts. */
 function insightsSample(): Insights {
   const waves = [
-    insightWave(WAVE_ID, "factory/w1", "2025-01-02T10:00:00.000Z", "2025-01-02T10:30:00.000Z", ["record", "store"], [SPECIFICATION.id]),
+    insightWave(WAVE_ID, "factory/w1", "2025-01-02T10:00:00.000Z", "2025-01-02T10:30:00.000Z", ["record", "store"], [SPECIFICATION.id], TASK_TIMES),
     insightWave("77b0c2e1-0000-4000-8000-000000000000", "factory/w0", "2025-01-02T09:00:00.000Z", "2025-01-02T09:40:00.000Z", ["fold"], []),
   ];
   const failures: ToolFailure[] = [
     { at: "2025-01-02T10:12:00.000Z", role: "coder", agent: CODER_SESSION, tool: "edit", action: null, error: "oldText not found" },
     { at: "2025-01-02T10:13:00.000Z", role: "coder", agent: CODER_SESSION, tool: "bash", action: null, error: "(no output)\n\nCommand exited with code 1" },
   ];
-  return insightsOf({ scope: "all", waves, landings: [{ plan: PLAN, landedAt: "2025-01-02T10:45:00.000Z" }], at: NOW, facts: insightRunFacts(), failures });
+  const window = { from: "2025-01-02T09:00:00.000Z", to: NOW };
+  return insightsOf({ scope: "all", waves, landings: [{ plan: PLAN, landedAt: "2025-01-02T10:45:00.000Z" }], at: NOW, facts: insightRunFacts(), window, failures });
 }
 
 const WORKSPACE: WorkspaceView = {

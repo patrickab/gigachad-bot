@@ -1,13 +1,16 @@
 import { expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, noted, restoreEnv, scratch, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { procStart } from "../base/lock.ts";
-import { hostPaths, startAgent, type AgentRun, type Assignment, type HostFile, type HostLease } from "./pi-slot-host.ts";
+import { readRunFacts } from "../base/run-facts.ts";
+import { runningMarker } from "./agent-usage.ts";
+import { hostPaths, recordLaunch, startAgent, type AgentRun, type Assignment, type HostFile, type HostLease } from "./pi-slot-host.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import { factoryHome } from "../base/settings.ts";
 import { FactoryError } from "../base/util.ts";
+import type { MachineUsage } from "../answers.ts";
 
 useCoreFixture();
 
@@ -43,10 +46,13 @@ async function runToEnd(lease: HostLease, assignment: Assignment) {
   return end;
 }
 
-function sessionHeader(session: Assignment["session"]): { cwd: string } {
+function sessionEntries(session: Assignment["session"]): Record<string, unknown>[] {
   const name = readdirSync(session.dir).find((file) => file.endsWith(`_${session.id}.jsonl`)) as string;
-  return JSON.parse(readFileSync(join(session.dir, name), "utf8").split("\n")[0]);
+  const lines = readFileSync(join(session.dir, name), "utf8").trim().split("\n");
+  return lines.map((line) => JSON.parse(line));
 }
+
+const sessionHeader = (session: Assignment["session"]) => sessionEntries(session)[0] as { cwd: string };
 
 test(
   "runs two assignments one after the other in one pi",
@@ -82,6 +88,76 @@ test(
     expect(await runToEnd(lease, foreign)).toEqual({ kind: "settled", error: null });
     expect(sessionHeader(foreign.session).cwd).toBe(sessionFolder(foreign.session));
     expect(await lastSlotDir(foreign.session)).toBe(lease.slot.dir);
+  },
+  HOST_TEST_TIMEOUT_MS,
+);
+
+/** Records the launch, runs it with `messages` after its first prompt, and answers when each prompt's work ended. */
+async function runLaunch(lease: HostLease, assignment: Assignment, messages: string[]): Promise<string[]> {
+  await recordLaunch({ agent: `task:${assignment.session.id}`, role: "coder", wave: "wave-1", plan: null }, assignment, [], null);
+  const run = await startAgent(lease, assignment);
+  expect(existsSync(runningMarker(assignment.session.id))).toBe(true);
+  const idleTimes: string[] = [];
+  await run.idle();
+  idleTimes.push(new Date().toISOString());
+  for (const message of messages) {
+    run.message(message);
+    await run.idle();
+    idleTimes.push(new Date().toISOString());
+  }
+  await run.close();
+  expect(existsSync(runningMarker(assignment.session.id))).toBe(false);
+  return idleTimes;
+}
+
+test(
+  "each launch of a warm host leaves readings of its own: one per prompt's work, one at its end",
+  async () => {
+    const lease = leaseOf();
+    const [first, second] = [assignmentOf(), assignmentOf()];
+    const [firstRoundEnd] = await runLaunch(lease, first, ["/factory retry"]);
+    await runLaunch(lease, second, []);
+    expect(noted("pid")).toHaveLength(1);
+
+    const { launches, agentReadings } = await readRunFacts({ wave: "wave-1" });
+    const readingsOf = ({ session }: Assignment) => agentReadings.filter((reading) => reading.session === session.id);
+    expect(readingsOf(first)).toHaveLength(3);
+    expect(readingsOf(first).filter((reading) => reading.at <= firstRoundEnd)).toHaveLength(1);
+    expect(readingsOf(second)).toHaveLength(2);
+    for (const assignment of [first, second]) {
+      const launch = launches.find(({ session }) => session === assignment.session.id);
+      expect(launch?.usage).toEqual(readingsOf(assignment).at(-1)?.usage as MachineUsage);
+    }
+  },
+  HOST_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a round rejected within one prompt's run leaves a reading before the next round",
+  async () => {
+    process.env.FAKE_PI_SCRIPT = JSON.stringify(["answer:started", "end", "wait", "round:gates", "wait", "end", "settle"]);
+    const assignment = assignmentOf();
+    await runToEnd(leaseOf(), assignment);
+    const nextRound = sessionEntries(assignment.session).find((entry) => entry.customType === "factory-round");
+    const { agentReadings } = await readRunFacts("all");
+    expect(agentReadings.filter((reading) => reading.at < (nextRound?.timestamp as string))).toHaveLength(1);
+  },
+  HOST_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a host stopped during a launch leaves its last reading and no marker",
+  async () => {
+    const lease = leaseOf();
+    process.env.FAKE_PI_GATE = join(caseDir, "gate");
+    const assignment = assignmentOf();
+    const run = await startAgent(lease, assignment);
+    const host = JSON.parse(readFileSync(hostPaths(lease.slot.hostLock).hostFile, "utf8")) as HostFile;
+    process.kill(host.pid, "SIGTERM");
+    expect((await run.idle()).kind).toBe("lost");
+    await until(async () => (await procStart(host.pid)) === null);
+    expect((await readRunFacts("all")).agentReadings.map((reading) => reading.session)).toEqual([assignment.session.id]);
+    expect(existsSync(runningMarker(assignment.session.id))).toBe(false);
   },
   HOST_TEST_TIMEOUT_MS,
 );

@@ -3,21 +3,24 @@
  * - Model calls are those of `metrics.ts` (`modelCall`): totals and peak context count `usage` entries (cache_warm) too;
  *   turns count assistant messages only
  * - Waiting is on another party (a scout, the supervisor), never on the model
+ * - Trap: Pi stamps a message with its start and the entry with its end; a thread's transcript has the end only, so its
+ *   model call starts at the message before it
  * - Estimates (tool argument and result tokens) are characters / `CHARS_PER_TOKEN` of `agent-contexts.ts`, rounded up
  * - The one home of the file-change tools (`task/output-limits.ts`), of the bash exit rule (`stats/tool-failures.ts`) and
  *   of the probe rule (`stats/insights-errors.ts`, `stats/plan-report.ts`): a probe is counted apart, never as a failed call
  * - Imports at run time only `base/util.ts`, `metrics.ts` and `agent-contexts.ts`, so a runner-loaded module may import it
  */
-import type { SessionFigures, ToolUse } from "../answers.ts";
+import type { CoderTime, SessionFigures, State, ToolUse } from "../answers.ts";
 import { isRecord } from "../base/util.ts";
 import { CHARS_PER_TOKEN } from "./agent-contexts.ts";
-import { modelCall } from "./metrics.ts";
+import { callUsage, modelCall, sumAll } from "./metrics.ts";
 
 type Entry = Record<string, unknown>;
 
 /** The tools whose call changes a file. */
 export const FILE_CHANGE_TOOLS: readonly string[] = ["write", "edit", "hashline_edit"];
 
+const FINAL_STATES: readonly string[] = ["done", "cancelled"] satisfies State[];
 const SHELL_COULD_NOT_RUN_EXIT_CODES = [126, 127];
 // Pi's bash appends the exit status as a line of its result text.
 const COMMAND_EXIT_STATUS = /^Command exited with code (\d+)$/m;
@@ -116,6 +119,63 @@ function waitingOnOthersMs(entries: readonly Entry[]): number {
     }
   }
   return waitedMs;
+}
+
+/** The ms the session's agent spent in model calls and in tool calls, parallel calls counted once; both null without a model call. */
+export function sessionTime(entries: readonly Entry[]): Pick<CoderTime, "modelMs" | "toolsMs"> {
+  const openCalls = new Set<string>();
+  let modelMs = 0;
+  let toolsMs = 0;
+  let hasModelCall = false;
+  let previousAt: number | null = null;
+  for (const entry of entries) {
+    // A state change ends the turn: a call it cut off never gets its result.
+    if (entry.type === "custom" && entry.customType === "factory-state") openCalls.clear();
+    if (entry.type !== "message" || !isRecord(entry.message)) continue;
+    const entryAt = Date.parse(String(entry.timestamp));
+    const sincePreviousMs = Math.max(0, entryAt - (previousAt ?? entryAt));
+    previousAt = entryAt;
+    const assistant = messageOf(entry, "assistant");
+    if (openCalls.size > 0) toolsMs += sincePreviousMs;
+    else if (assistant !== null) modelMs += streamedMs(assistant, entryAt) ?? sincePreviousMs;
+    if (assistant !== null) {
+      hasModelCall = true;
+      for (const call of toolCalls(assistant)) openCalls.add(String(call.id));
+    }
+    const result = messageOf(entry, "toolResult");
+    if (result !== null) openCalls.delete(String(result.toolCallId));
+  }
+  return hasModelCall ? { modelMs, toolsMs } : { modelMs: null, toolsMs: null };
+}
+
+/** The ms from the message's own start to its entry's end; null when it carries no earlier start. */
+function streamedMs(assistant: Entry, endedAt: number): number | null {
+  const { timestamp } = assistant;
+  return typeof timestamp === "number" && timestamp < endedAt ? endedAt - timestamp : null;
+}
+
+/** The rounds of a task's session with their times and the cost of their model calls. */
+export function sessionRounds(entries: readonly Entry[]): CoderTime["rounds"] {
+  const rounds: (Omit<CoderTime["rounds"][number], "cost"> & { costs: (number | null)[] })[] = [];
+  for (const entry of entries) {
+    const at = String(entry.timestamp);
+    const current = rounds.at(-1);
+    if (entry.type === "custom" && entry.customType === "factory-round") {
+      if (current !== undefined) current.endedAt = at;
+      const { round, trigger } = entry.data as Pick<CoderTime["rounds"][number], "round" | "trigger">;
+      rounds.push({ round, trigger, startedAt: at, endedAt: null, costs: [] });
+    }
+    if (current === undefined) continue;
+    if (entry.type === "custom" && entry.customType === "factory-state") {
+      const { state } = entry.data as { state: string };
+      current.endedAt = FINAL_STATES.includes(state) ? at : null;
+    }
+    const usage = callUsage(entry);
+    // Only a failed turn of a thread has an error without usage: what it cost is unknown.
+    const isUnknownCost = usage === null && messageOf(entry, "assistant")?.stopReason === "error";
+    if (usage !== null || isUnknownCost) current.costs.push(usage?.cost ?? null);
+  }
+  return rounds.map(({ costs, ...round }) => ({ ...round, cost: costs.length === 0 ? null : sumAll(costs) }));
 }
 
 function emptyFigures(): SessionFigures {
