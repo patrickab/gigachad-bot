@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/plan/work-graph.ts`
 
-The work graph of a brainstorm (contract work-graph): its plans, their waves and those waves' tasks as nodes with one…
+Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress
+
+People and agents following a brainstorm need one picture of all its work. This file turns records gathered elsewhere into nodes that say in one state and one sentence whether each piece goes on by itself or needs someone, and which actions the owner has on a plan.
+
+Consumes:
+- The standing of every plan record, which decides a plan's state, reason and links
+- The waves in declared order with their tasks, and the stage of waves outside the plan that a wave waits for
+
+Provides:
+- All plan nodes, then the waves by plan, then the tasks by wave
+- The owner's actions on a plan that has not started: approve or withdraw it, and edit its links
+
+Invariants:
+- Pure: it reads no file and no process
+- Every plan record needs a standing in the input, else building the graph throws
+
+Facts:
+- A wave belongs to the first plan record that claims its store; a wave no plan claims is left out
+- Links name only siblings: a dependency outside the plan or wave appears in the reason text alone
+- A dependency on a wave is fulfilled once that wave's tasks are merged, which can be before the wave itself is merged
+- A started wave's links stay fulfilled, also when the wave it is stacked on is blocked later
+- A node waiting for a cancelled, stuck or removed one is itself stuck
+- Waves and tasks offer no actions
+- A done plan or wave with parts shows full progress, whatever was declared after it; a task has no progress
 
 ## Directory
 

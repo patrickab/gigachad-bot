@@ -129,7 +129,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×49 | ×152 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×21 | ×23 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×16 | ×32 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
-| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×14 | ×17 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
+| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×13 | ×16 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×10 | ×11 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×9 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
@@ -246,7 +246,7 @@ export function IconButton({ icon: Icon, label, onClick, disabled, danger, class
 
 Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×14 files · ×17 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×13 files · ×16 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })

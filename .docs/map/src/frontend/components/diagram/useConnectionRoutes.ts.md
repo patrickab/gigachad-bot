@@ -1,6 +1,30 @@
 # `src/frontend/components/diagram/useConnectionRoutes.ts`
 
-Routes a diagram's connections around its cards. Routing everything can take seconds on a dense diagram, so it only…
+Routes a diagram's connections around its cards, recomputing only what changed since routing can take seconds.
+
+It decides when the routing library (libavoid) runs and on which cards. One way in serves editable diagrams with live, draggable cards; the other serves read-only diagrams whose connections stay within one frame, and routes each frame by itself.
+
+Consumes:
+- The router of `lib/domain/edgeRouting`, which loads asynchronously and can fail to load
+- Nodes in the order parents before children, as `nestedNodes` gives them
+
+Provides:
+- For editable diagrams: routes, the points where connections meet their cards, and the cards in absolute coordinates
+- For read-only diagrams: left-to-right routes per connection in absolute coordinates
+
+Invariants:
+- Children must come after their parents in the node list, else a dragged frame's contents are not recognised as moving
+- In the frame variant a connection joins two cards of the same frame; it is filed under its target's frame
+
+State:
+- The cards as they were before a drag, and in the frame variant the last result per frame, both in component state
+
+Facts:
+- During a drag only connections of the dragged cards are routed; the full routing runs once when the drag ends
+- Inputs are compared by their JSON content, because React Flow hands over new node objects even for a selection click
+- Until the router has loaded, editable diagrams get no routes but the meeting points, and frame routes fall back to unrouted connections
+- Frame routes are kept relative to their frame, so a frame that moves as a whole is not routed again
+- Invisible walls behind the last target and above and below a frame's cards keep routes inside the frame and off its header; the outermost cards get only the wall behind the targets
 
 ## Directory
 

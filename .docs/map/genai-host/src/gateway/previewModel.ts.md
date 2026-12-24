@@ -1,6 +1,6 @@
 # `genai-host/src/gateway/previewModel.ts`
 
-Pins every model call of a genai-host to one model named in the environment, so review previews stay cheap.
+Pins a genai-host's chat completions and agent threads to one model from the environment, so review previews stay cheap.
 
 A review preview runs its own genai-host on the shared Pi setup. The pin forces its chat completions and its agent engine onto one model without changing that setup.
 

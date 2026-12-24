@@ -13,6 +13,7 @@ Provides:
 
 Facts:
 - Image masks, often 1-bit text stencils, are not counted as images, so a photo stored that way gets tinted
+- An area is an upright bounding box: a rotated image spares its corners too
 - With no areas, a mask meant only for areas hides its layer, while a mask with holes leaves the layer whole
 - Overlapping areas cancel out in the mask, because the shapes are filled by the even-odd rule
 

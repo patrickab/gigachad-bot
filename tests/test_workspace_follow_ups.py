@@ -10,6 +10,7 @@ import time
 from typing import Any
 from uuid import UUID
 
+import psycopg
 from psycopg import OperationalError
 from psycopg_pool import ConnectionPool
 import pytest
@@ -23,6 +24,7 @@ from lib import (
     factory_cli,
     genai_host,
     thread_sends,
+    thread_shell,
     thread_workspaces,
     workspace_follow_ups,
     workspace_preview,
@@ -881,6 +883,49 @@ def test_a_scheduled_merge_outlives_a_follow_up_taken_back(client, pool, factory
     assert taken.text == "and the docs"
     assert (landings_while_the_turn_runs, factory.landing_count) == (0, 1)
     assert not any("called off" in str(notice) for notice in _notices(pool))
+
+
+@pytest.mark.parametrize("skill_block", [None, "<skill name=\"s\">\nends with\n</skill>\n\nmore\n</skill>"], ids=["plain", "skill"])
+def test_shell_output_of_a_message_taken_back_goes_with_the_next_one(client, pool, fake_engine, monkeypatch, skill_block):
+    async def expanded(text: str) -> tuple[str | None, str]:
+        return skill_block, text
+
+    monkeypatch.setattr(thread_sends, "_expanded_skill", expanded)
+    fake_engine.status = "running"
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    ui_parts = ThreadUiParts(pool)
+    # An output that looks like a block's end, and one run twice.
+    for output in ("a\n```\n\nb", "same", "same"):
+        ui_parts.add(THREAD, thread_shell.shell_part("cmd", thread_shell.ShellRun(output, 0, False), is_context=True))
+    ui_parts.add(THREAD, thread_shell.shell_part("cmd", thread_shell.ShellRun("same", 0, False), is_context=False))
+    asyncio.run(thread_sends.send(pool, THREAD, "look", mode="steer"))
+    [sent] = fake_engine.messages
+    pending_before = ui_parts.take_pending_context(THREAD)
+    [shown] = asyncio.run(thread_sends.typed_texts(pool, THREAD, [sent]))
+    taken = asyncio.run(thread_sends.take_back(pool, THREAD, "p1"))
+    restored = ui_parts.take_pending_context(THREAD)
+
+    typed = "look" if skill_block is None else f"{skill_block}\n\nlook"
+    assert (sent.count("Ran `cmd`"), pending_before) == (3, [])
+    assert shown == taken.text == typed
+    assert [part.content["output"] for part in restored] == ["a\n```\n\nb", "same", "same"]
+    assert all(part.content["context"] for part in restored)
+
+
+def test_a_message_taken_back_keeps_its_text_when_the_database_fails_after_it(client, pool, fake_engine, monkeypatch):
+    def fail(*_args: object) -> None:
+        raise psycopg.OperationalError("connection lost")
+
+    async def fail_to_resume(*_args: object) -> None:
+        fail()
+
+    ThreadUiParts(pool).add(THREAD, thread_shell.shell_part("cmd", thread_shell.ShellRun("out", 0, False), is_context=True))
+    fake_engine.status = "running"
+    asyncio.run(thread_sends.send(pool, THREAD, "look", mode="steer"))
+    monkeypatch.setattr(ThreadUiParts, "restore_pending_context", fail)
+    monkeypatch.setattr(thread_workspaces, "resume_merge", fail_to_resume)
+
+    assert asyncio.run(thread_sends.take_back(pool, THREAD, "p1")).text == "look"
 
 
 @pytest.mark.parametrize("is_steered", [False, True], ids=["follow-up-taken-back", "steer-sent"])

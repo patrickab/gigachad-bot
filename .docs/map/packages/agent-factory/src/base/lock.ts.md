@@ -2,7 +2,7 @@
 
 Pid locks of the factory's background runners and the one way such a runner is started.
 
-A lock file marks a task, wave or job as being worked on and names the process doing it. The starter takes the lock and passes it to the runner it spawns, so there is no moment in which a second runner could start. Every start also makes sure the machine sampler runs, the process that records how busy the machine is while the factory works.
+A lock file marks a task, wave or job as being worked on and names the process doing it. The starter takes the lock and passes it to the runner it spawns, so no second runner can start as long as the starter lives until the handover. Every start here also tries to start the machine sampler, the process that records how busy the machine is while the factory works.
 
 Consumes:
 - memory-store's lock helpers, re-exported here

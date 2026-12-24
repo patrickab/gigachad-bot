@@ -4,18 +4,22 @@ Streams the LaTeX a model reads from an image into editable text.
 
 Consumes:
 - The backend's OCR stream with token, done and error events
+- The update pacing of the assistant chats, so the text appears at their pace
 
 Provides:
 - The text so far, a setter for corrections and whether the stream still runs
 - A new image or model restarts the stream; clearing the image or unmounting aborts it
 
+Invariants:
+- A stream that was replaced or unmounted must not change the text or the running state any more
+
 State:
-- The output text, local to the hook
+- The output text and whether the stream has ended, local to the hook
 
 Facts:
-- A correction made during the stream is lost: the next token writes the whole streamed text again
+- A correction made during the stream is lost: the next update writes the whole streamed text again
 - An error event is appended to the output as text, while a thrown error ends the stream silently
-- The old output stays until the new stream's first token, so callers clear it themselves
+- The old output stays until the new stream's first text, so callers clear it themselves
 
 ## Directory
 

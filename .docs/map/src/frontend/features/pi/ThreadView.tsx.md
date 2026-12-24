@@ -2,7 +2,7 @@
 
 The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 
-Connects a live thread to the Pi tab's components, so every harness is used through the same interface. What the user submits is sorted here into messages, commands, shell runs, side questions and held follow-ups. Owners such as the Pi tab or a workbench chat add their extras (roster, search, side panels) through optional props.
+Connects a live thread to the Pi tab's components, so every harness (the agent program that runs a thread) is used through the same interface. What the user submits is sorted here into messages, commands, shell runs, side questions and held follow-ups. Owners such as the Pi tab or a workbench chat add their extras (roster, search, side panels) through optional props.
 
 Consumes:
 - The thread's live state and actions from the threads feature; the command list is the one thing it fetches directly
@@ -14,23 +14,25 @@ Provides:
 - Model controls built from any harness's models, handed to the caller's header
 - A launched prompt shown as a turn card until the thread itself holds it or its send failed
 - A first message that failed stands in this thread's composer, text and images
+- The thread's live notices above the composer, whose action runs a harness command or opens a link
 
 Invariants:
 - The view reads single fields of the live state, and of the items only whether there are any and whether one is a prompt; only the transcript child renders them, so a streamed delta re-renders neither header nor composer
-- While the thread runs in a tab that is neither in front nor previewed, the transcript child keeps the transcript it had; the run's end and showing the tab bring the current one
+- While the thread runs in a tab that is not shown, the transcript child keeps the transcript it had; the run's end and showing the tab bring the current one
 - A lead text goes out with one prompt only, even if its owner has not cleared it yet; commands never carry it
-- The first message is submitted once, and only after the thread is loaded
+- The first message is submitted once per mounted view, only after the thread is loaded, and reported to the owner before it settles, so a view mounted again does not send it twice
 - With images attached, a text opening with / is decided on the command list as read, never on the empty one shown while it loads
 
 State:
-- The notice, the pending compact, the returned first message and the lead already sent are kept in the component; the draft lives in the shared draft store under the thread's id
+- The notice, the pending compact, the message returned to the composer and the lead already sent are kept in the component; the draft lives in the shared draft store under the thread's id
 
 Facts:
 - A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
-- Once the send of a held follow-up failed, every further message is held too until one goes out or they are taken back, which keeps their order
-- A send refused because the engine is outdated is held instead of failing, when the owner supports follow-ups
-- Held follow-ups taken back return their texts only, not their images
+- The engine queues steers and follow-ups itself; the view holds a message when the engine is outdated or an earlier held one is still waiting, and only when the owner supports follow-ups
+- Interrupting puts messages the agent had not read back into the composer, with their images; follow-ups held in the browser come back as text only
+- A message returned to the composer is inserted before an insertion from the owner
+- A failed edit gives its text back only when the draft is empty
 - A started thread shows its harness but offers no other: the engine refuses to move a thread between harnesses
 - Without a shell handler, ! commands are refused with a notice and the draft stays
 - Secret requests show as cards above the composer, not as its dialog
@@ -58,7 +60,6 @@ Facts:
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../threads/SecretRequestCard.tsx.md)
-- [`src/frontend/features/threads/ThreadActivityLine.tsx`](../threads/ThreadActivityLine.tsx.md)
 - [`src/frontend/features/threads/skillText.ts`](../threads/skillText.ts.md)
 - [`src/frontend/features/threads/threadLists.ts`](../threads/threadLists.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
@@ -79,18 +80,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:58` |
-| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:281-525` |
-| [`PendingPrompt`](#interface-PendingPrompt) | function | ×1 | ×1 | A prompt sent before its thread holds it (a chat's launch), shown as the transcript's own first turn card. | `src/frontend/features/pi/ThreadView.tsx:221-234` |
-| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/ThreadView.tsx:236-272` |
-| [`piModelOf`](#interface-piModelOf) | function | ×1 | ×1 | A harness model as the Pi model controls name it: Pi's slug `&lt;provider>/&lt;id>` split at its first slash. | `src/frontend/features/pi/ThreadView.tsx:79-83` |
-| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches… | `src/frontend/features/pi/ThreadView.tsx:95-129` |
-| [`ThreadFollowUps`](#interface-ThreadFollowUps) | interface | ×0 | ×0 | Messages the engine could not take yet, held by the view, listed above the composer and sent once it can. | `src/frontend/features/pi/ThreadView.tsx:61-71` |
-| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. | `src/frontend/features/pi/ThreadView.tsx:86-88` |
+| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:57` |
+| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:280-523` |
+| [`PendingPrompt`](#interface-PendingPrompt) | function | ×1 | ×1 | A prompt sent before its thread holds it (a chat's launch), shown as the transcript's own first turn card. | `src/frontend/features/pi/ThreadView.tsx:220-233` |
+| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/ThreadView.tsx:235-271` |
+| [`piModelOf`](#interface-piModelOf) | function | ×1 | ×1 | A harness model as the Pi model controls name it: Pi's slug `&lt;provider>/&lt;id>` split at its first slash. | `src/frontend/features/pi/ThreadView.tsx:78-82` |
+| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches… | `src/frontend/features/pi/ThreadView.tsx:94-128` |
+| [`ThreadFollowUps`](#interface-ThreadFollowUps) | interface | ×0 | ×0 | Messages the engine could not take yet, held by the view, listed above the composer and sent once it can. | `src/frontend/features/pi/ThreadView.tsx:60-70` |
+| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. | `src/frontend/features/pi/ThreadView.tsx:85-87` |
 
 <a id="interface-ThreadHeaderProps"></a>
 
-**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:58` · type · ×2 files · ×3 uses
+**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:57` · type · ×2 files · ×3 uses
 
 ```tsx
 export type ThreadHeaderProps
@@ -100,7 +101,7 @@ What a thread view's header shows and changes: a Pi tab's top bar header plus th
 
 <a id="interface-ThreadView"></a>
 
-**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:281-525` · function · ×2 files · ×2 uses
+**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:280-523` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadView({
@@ -118,7 +119,7 @@ One agent thread: its header (`renderHeader`), transcript and composer, with its
 
 <a id="interface-PendingPrompt"></a>
 
-**`PendingPrompt`** · `src/frontend/features/pi/ThreadView.tsx:221-234` · function · ×1 files · ×1 uses
+**`PendingPrompt`** · `src/frontend/features/pi/ThreadView.tsx:220-233` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileLinks: FileLinks; paddingBottom?: number })
@@ -128,7 +129,7 @@ A prompt sent before its thread holds it (a chat's launch), shown as the transcr
 
 <a id="interface-ThreadViewProps"></a>
 
-**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:236-272` · interface · ×1 files · ×1 uses
+**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:235-271` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ThreadViewProps
@@ -136,7 +137,7 @@ export interface ThreadViewProps
 
 <a id="interface-piModelOf"></a>
 
-**`piModelOf`** · `src/frontend/features/pi/ThreadView.tsx:79-83` · function · ×1 files · ×1 uses
+**`piModelOf`** · `src/frontend/features/pi/ThreadView.tsx:78-82` · function · ×1 files · ×1 uses
 
 ```tsx
 export function piModelOf(harness: Harness, model: Model): PiModel
@@ -146,7 +147,7 @@ A harness model as the Pi model controls name it: Pi's slug `<provider>/<id>` sp
 
 <a id="interface-threadModelControls"></a>
 
-**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:95-129` · function · ×1 files · ×2 uses
+**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:94-128` · function · ×1 files · ×2 uses
 
 ```tsx
 export function threadModelControls(
@@ -160,7 +161,7 @@ A model pick keeps the thinking level where the new model offers it; a harness p
 
 <a id="interface-ThreadFollowUps"></a>
 
-**`ThreadFollowUps`** · `src/frontend/features/pi/ThreadView.tsx:61-71` · interface · ×0 files · ×0 uses
+**`ThreadFollowUps`** · `src/frontend/features/pi/ThreadView.tsx:60-70` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadFollowUps
@@ -170,7 +171,7 @@ Messages the engine could not take yet, held by the view, listed above the compo
 
 <a id="interface-fixedHarness"></a>
 
-**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:86-88` · function · ×0 files · ×0 uses
+**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:85-87` · function · ×0 files · ×0 uses
 
 ```tsx
 export function fixedHarness(choice: HarnessChoice): HarnessChoice

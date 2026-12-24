@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - An answer that does not fit the dialog's kind is rejected and leaves the dialog open
-- Tool approval requests of a gated session are skipped here: they belong to the tool hooks
+- Two kinds of extension request are no dialogs and are skipped here: tool approvals of a gated session and the engine extension's ask for held steers
 
 State:
 - Open dialogs, status lines and notices, all in the service's memory; a restart forgets them
@@ -22,6 +22,7 @@ State:
 Facts:
 - Pi confirms no dialog answer, so the dialog counts as ended before the answer is written to Pi
 - The service runs its own timer for a dialog's timeout, because Pi resolves the dialog itself then
+- A turn's end cancels only dialogs asked during a turn; one asked between turns stays open until answered, timed out or its process ends
 - A Pi process's status lines are cleared when it ends; a line since taken over by a newer process stays
 - A cleared key keeps its item, so setting it again updates the same item id
 - An item that arrives between turns carries an empty turn key

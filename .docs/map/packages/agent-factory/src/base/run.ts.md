@@ -2,19 +2,19 @@
 
 Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment.
 
-Every command gets a process group of its own, so a cancel or timeout ends everything it started. The file also decides which environment variables a command or runner may inherit, which keeps a gate that tests the factory itself from taking itself for a running task.
+Every command gets a process group of its own, so a cancel or timeout ends everything it started that stays in that group. The file also decides which environment variables a command or runner may inherit, which keeps a gate that tests the factory itself from taking itself for a running task.
 
 Consumes:
 - The process environment, among it the names a calling sandbox declares as its own
 
 Provides:
-- A result for every command, also one that was killed or could not start; running a command never rejects
+- A result for a command that ran, was killed or whose program or folder is missing; running one still rejects when the spawn itself throws, as for a too long argument list
 - A runner whose running commands can all be cancelled at once, with a cleanup path that a cancel neither stops nor prevents
 - One place to record timeouts that end a step
 - A caller may name what to spawn in place of the command (`spawnAs`), which measured commands use to enter a control group
 
 Invariants:
-- The runners' private variables and a sandbox's variables are never passed on
+- A command started here does not inherit the runners' private variables or a sandbox's variables, nor does a runner through its inherited environment
 - Exit code null means killed by a signal or not started: callers check it together with `killed`
 - `spawnAs` is called only when a process is really started, and what it names must exec the command, else signals miss it
 

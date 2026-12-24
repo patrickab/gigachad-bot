@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - One status per node and a mark on what waits for the owner: open questions and unapproved plans
-- Cost and tokens per node, null while none is known
+- Cost and tokens per node, null while none is known; questions, points and feedback get none
 - Links to records that do not exist, listed on the node instead of being dropped
 
 Invariants:
@@ -20,9 +20,9 @@ Invariants:
 
 Facts:
 - A question is answered only while a live decision names it in `from`; no answered flag is stored
-- A plan record is work for status but not for cost: its waves are work nodes themselves and would be counted twice
-- An open question anywhere below a node makes that node read open, before any work status counts; only a parked idea is judged earlier
-- A plan's own agents hang under every wave of its specifications, so they appear under several parents
+- A plan record is work for status but not for cost: the records above it sum the agents of its waves, which are work nodes themselves
+- An open question anywhere below a node makes that node read open, before any work status counts; only a parked idea and a question, which keeps its own answered or open, are judged earlier
+- A plan's own agents hang under every wave of its specifications, so they can appear under several parents; without such a wave they hang under the plan record
 
 ## Directory
 

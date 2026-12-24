@@ -14,15 +14,16 @@ Provides:
 - The shared context each group works with: service, sessions, turn control and models
 
 Invariants:
-- A new group takes effect only once it is in the list here
-- A group must register exactly the methods it names; anything else stops the service's start
-- The catalogue's close is registered after the sessions' and groups' stop callbacks, so its last index write holds what they change
+- A new built-in group takes effect only once it is in the list here
+- A group must register exactly the methods it names; anything else makes the registration throw
+- The catalogue's close is registered after the sessions' and groups' stop callbacks, so it takes in what they still change
 
 Facts:
 - Extra groups count in what the service answers, but not in the capabilities the client derives from the built-in list
 - Capabilities cross the socket as an array, because the protocol refuses sets
 - A group may name no method and only declare a capability that other operations serve
 - Groups register in list order, one after another; crash recovery runs during its group's registration
+- Turn control is created before any group registers, so at a turn's end it starts the next held message before the groups' listeners hear of the end
 
 ## Directory
 

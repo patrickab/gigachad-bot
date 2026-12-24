@@ -17,7 +17,7 @@ Invariants:
 
 Facts:
 - The script always sets GIGACHAD_ENV_FILE, so a missing environment file is an error here
-- Without GIGACHAD_TOOLS_TOKEN in ~/.secrets the tool server runs without that fixed token
+- Without GIGACHAD_TOOLS_TOKEN in ~/.secrets or the environment file the tool server runs without that fixed token
 - It shares development's token file and ~/.pi/agent, since both run as one host user
 - Tool processes get only an allowlisted environment from genai-host, never these keys
 

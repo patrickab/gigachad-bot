@@ -40,7 +40,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`map-gaps.ts`](task/map-gaps.ts.md)             | Finds where a change left the repository's map outdated: missing file headers, stale overviews, stale file notes. |
 | [`merge.ts`](task/merge.ts.md)                   | Merges finished work into its target branch: commit, bring the target in, run merge gates, move the branch safely. |
 | [`move-target.sh`](task/move-target.sh.md)       | Shell step that moves a target branch to a finished commit without losing uncommitted work in its checkout. |
-| [`ops.ts`](task/ops.ts.md)                       | Operations of one task: start, retry, cancel, route messages, end rounds, merge; shared by both coder hosts. |
+| [`ops.ts`](task/ops.ts.md)                       | Carries out what happens to one factory task: start, retry, cancel, take a message, end a round, merge. |
 | [`output-limits.ts`](task/output-limits.ts.md)   | Decides when a task's agent has written too much output and must report or stop its round. |
 | [`pipeline.ts`](task/pipeline.ts.md)             | Decides what follows a coder's turn: gates, change checks, feedback round, review or merge. |
 | [`review-browser.ts`](task/review-browser.ts.md) | Runs the reviewer's browser commands, confined to the preview of the change under review. |

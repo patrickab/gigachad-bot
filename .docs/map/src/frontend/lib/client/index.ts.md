@@ -225,7 +225,6 @@ Facts:
 - [`src/frontend/features/sharing/ShareButton.tsx`](../../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/sharing/useSharedResource.ts`](../../features/sharing/useSharedResource.ts.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../../features/threads/PendingMessages.tsx.md)
-- [`src/frontend/features/threads/ThreadActivityLine.tsx`](../../features/threads/ThreadActivityLine.tsx.md)
 - [`src/frontend/features/threads/renderers.ts`](../../features/threads/renderers.ts.md)
 - [`src/frontend/features/threads/threadLists.ts`](../../features/threads/threadLists.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
@@ -258,7 +257,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×41 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×17 | ×39 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×17 | ×28 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×11 | ×15 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×11 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
@@ -374,7 +373,6 @@ Facts:
 | [`ShareAccess`](api/shareLinks.ts.md#interface-ShareAccess) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ShareTarget`](api/shareLinks.ts.md#interface-ShareTarget) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`SharedResource`](api/shareLinks.ts.md#interface-SharedResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ThreadActivity`](../domain/threads.ts.md#interface-ThreadActivity) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`ThreadCommand`](../domain/threads.ts.md#interface-ThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadContextFold`](../domain/threads.ts.md#interface-ThreadContextFold) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
@@ -576,7 +574,7 @@ Facts:
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×18 files · ×41 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×17 files · ×39 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.md#interface-LiveThreadState)
 
@@ -1269,12 +1267,6 @@ Defined in [`src/frontend/lib/client/api/shareLinks.ts`](api/shareLinks.ts.md#in
 **`SharedResource`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/shareLinks.ts`](api/shareLinks.ts.md#interface-SharedResource)
-
-<a id="interface-ThreadActivity"></a>
-
-**`ThreadActivity`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadActivity)
 
 <a id="interface-ThreadBrowserSession"></a>
 

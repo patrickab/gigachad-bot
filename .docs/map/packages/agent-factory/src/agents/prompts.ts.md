@@ -19,7 +19,7 @@ Facts:
 - A missing role file fails the import, not just that role's launch
 - The rules on when and how to ask the supervisor exist twice, here for the coder and in the orchestrator's role file: change both
 - The report's MEMORY section is appended by the scout runner and never asked of the model
-- Factory agents start without Pi's context file discovery, which would give them the user's whole global prompt; the repository's `AGENTS.md` reaches them only as a declared part
+- Factory agents start without Pi's context file discovery, which would give them the user's whole global prompt; the repository's `AGENTS.md` reaches them as a declared part, and an engine thread also through a place file that lists it
 
 ## Directory
 

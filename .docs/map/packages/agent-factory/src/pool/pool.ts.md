@@ -14,7 +14,7 @@ Provides:
 - The one rule for a pool's size: an environment override when it is a positive integer, else a default
 
 Invariants:
-- Only the head of the queue chooses, and only under the pool lock
+- A taker that queues chooses only as the head of the queue or when it finds the queue empty; a child, and a pin of `pi-slots.ts`, choose without queueing. Each choice is made under the pool lock
 - A child never queues; finding nothing free is an error for it, since a parent waiting for its child could deadlock the factory
 - A marker name starts with pid, process start time and parent pid, in that order: the look parses it
 
@@ -22,7 +22,7 @@ State:
 - In the pool's directory: `pool.lock`, one marker file per waiter in `waiting/`, and `<n>/hold` per numbered slot
 
 Facts:
-- A marker is written only after a first look found nothing free, so a taker that never waits never shows as waiting
+- A marker is written only after a first look found others queued or nothing free, so a taker that never waits never shows as waiting
 - A marker still being written reads empty and joins the queue at the next look
 - Markers of dead processes are removed by whoever looks next
 - The pool lock waits up to 60 s because an eviction may have to stop a host process under it

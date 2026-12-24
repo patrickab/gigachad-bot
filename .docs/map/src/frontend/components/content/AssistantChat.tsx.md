@@ -6,12 +6,13 @@ Side assistants that need no stored thread use this: the backend keeps nothing, 
 
 Consumes:
 - The chat stream of the frontend's API client: `token` events carry text, `done` and `error` events end the reply
-- A model name and system prompt chosen by the host; each request gets a fresh random chat id, so the backend cannot link turns
+- A model name and system prompt chosen by the host
 
 Provides:
 - A multi-turn chat whose state lives in the calling component, separate from the view that draws it
 - A one-question stream that either appends failures to the text or rejects, as the caller chooses
-- At most one reply streams at a time; a send during streaming is ignored
+- At most one reply streams at a time per chat; a send during streaming is ignored
+- The pacing of streamed text, at most one update per 60 ms, which the editor's image-to-LaTeX stream uses too
 
 Invariants:
 - A running stream is aborted when its owner unmounts, and an abort is never reported as an error
@@ -23,8 +24,10 @@ State:
 Facts:
 - An `error` event inside the stream just ends the reply without an error line; only a thrown stream failure is shown or rejected
 - A failed reply without text stays a lone `…`
-- Tokens are collected in a mutable object and copied to state at most every 60 ms, so state lags the stream between flushes
+- Each request gets a fresh random chat id, also within one conversation
+- Tokens are collected in a mutable object and copied to state on a flush, so state lags the stream between flushes
 - Each flush replaces the last message of the list, which relies on nothing else being appended while a reply streams
+- Stop marks the chat as idle at once; the one-shot stream's plain abort leaves it streaming until the stream has ended
 
 ## Directory
 

@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - A per-file fixture: scratch dir, a fresh case dir and environment per test, runners and the hosts of pi-slots and reading folders stopped after each
+- A machine file per case with 64 pi-slots, which a test replaces to run with other cores or pi-slots; the runners it starts read the same file
 - A log of what the fake agents received and did, readable by kind from the test
 - Ready-made repositories, tasks, waves, plan stores and session files
 - Ids unique per run and per test, so concurrent test runs never match each other's runners
@@ -25,6 +26,8 @@ State:
 - The fake agents' log lies in the case dir and is named by `FAKE_PI_LOG`
 
 Facts:
+- Setting the machine replaces the whole file: entries of an earlier call are gone, and pi-slots are 64 again unless named
+- A test file without the fixture passes its own directory for the machine file and restores `GIGACHAD_MACHINE_FILE` itself
 - The fake `pi` is program text inside a template literal: backslashes, backticks and `${` in it must be escaped
 - The fake `pi` ends itself once the dir of its log is gone, so it cannot outlive its test
 - PATH drops every directory holding `agent-worktree`, so the real tool is never used

@@ -10,12 +10,12 @@ Consumes:
 - The repository map and the store's existing contracts, both put into the brief
 
 Provides:
-- Whether a plan store still waits for its architect, which holds back every wave of that store
+- Whether a plan store still waits for its architect, which keeps the approval from declaring waves in that store; a wave declared by hand is not held back
 - Per specification the contracts it provides and consumes, from the last done turn
 - The architect as a detached job, one live runner per store
 
 Invariants:
-- Every `turn` event is closed by an `end` event of the same id; the job counts as ended when its latest turn has one
+- A `turn` event is closed by an `end` event of the same id unless its runner dies first; the job counts as ended when its latest turn has one
 - The architect never changes code: a turn that edited its worktree is recorded as failed
 - This file may not import `pi/`: the check of a thread's handoff is passed in by the runner
 

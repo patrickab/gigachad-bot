@@ -39,7 +39,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`review-preview.ts`](wave/review-preview.ts.md)                       | Starts a running preview of the app around a wave's final review so the reviewer can check the UI in a browser. |
 | [`role-figures.ts`](wave/role-figures.ts.md)                           | Computes per agent role how a wave went: lines changed, review time, tasks cut, review findings, tokens per report. |
 | [`scout-caller.ts`](wave/scout-caller.ts.md)                           | Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session. |
-| [`stand-in-runners-test-kit.ts`](wave/stand-in-runners-test-kit.ts.md) | Stand-ins of the detached wave and task runners, for tests of what a start records or which release it runs from, not… |
+| [`stand-in-runners-test-kit.ts`](wave/stand-in-runners-test-kit.ts.md) | Test helper that replaces the factory's background wave and task processes with cheap shell loops that do no work. |
 | [`wave-build.ts`](wave/wave-build.ts.md)                               | Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns. |
 | [`wave-cancel.ts`](wave/wave-cancel.ts.md)                             | Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state |
 | [`wave-declare.ts`](wave/wave-declare.ts.md)                           | Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one |

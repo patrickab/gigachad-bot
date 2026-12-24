@@ -23,6 +23,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/conversation/tools/DiffView.tsx`](../features/conversation/tools/DiffView.tsx.md)
 - [`src/frontend/features/conversation/tools/patch.ts`](../features/conversation/tools/patch.ts.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](../features/editor/diff/FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/branchPatch.ts`](../features/editor/diff/branchPatch.ts.md)
@@ -33,19 +34,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PatchLine`](#interface-PatchLine) | interface | ×3 | ×9 |  | `src/frontend/lib/diff.ts:1-6` |
+| [`PatchLine`](#interface-PatchLine) | interface | ×5 | ×15 |  | `src/frontend/lib/diff.ts:1-6` |
+| [`PatchFile`](#interface-PatchFile) | interface | ×2 | ×6 | One file of a unified patch: paths from its `---`/`+++` header (absent for a bare hunk list), its numbered lines. | `src/frontend/lib/diff.ts:9-13` |
 | [`parsePatch`](#interface-parsePatch) | function | ×2 | ×2 | Display lines of a unified patch with line numbers, every file's lines in order, file headers dropped. | `src/frontend/lib/diff.ts:70-72` |
 | [`parsePatchFiles`](#interface-parsePatchFiles) | function | ×1 | ×1 | The files of a unified patch with numbered display lines, the one parser for every diff view (K5). | `src/frontend/lib/diff.ts:29-67` |
 | [`toSplitRows`](#interface-toSplitRows) | function | ×1 | ×1 | Pair each run of removed lines with the added run after it, context lines appear on both sides. | `src/frontend/lib/diff.ts:78-94` |
-| [`PatchFile`](#interface-PatchFile) | interface | ×0 | ×0 | One file of a unified patch: paths from its `---`/`+++` header (absent for a bare hunk list), its numbered lines. | `src/frontend/lib/diff.ts:9-13` |
 
 <a id="interface-PatchLine"></a>
 
-**`PatchLine`** · `src/frontend/lib/diff.ts:1-6` · interface · ×3 files · ×9 uses
+**`PatchLine`** · `src/frontend/lib/diff.ts:1-6` · interface · ×5 files · ×15 uses
 
 ```ts
 export interface PatchLine
 ```
+
+<a id="interface-PatchFile"></a>
+
+**`PatchFile`** · `src/frontend/lib/diff.ts:9-13` · interface · ×2 files · ×6 uses
+
+```ts
+export interface PatchFile
+```
+
+One file of a unified patch: paths from its `---`/`+++` header (absent for a bare hunk list), its numbered lines.
 
 <a id="interface-parsePatch"></a>
 
@@ -80,13 +91,3 @@ export function toSplitRows(lines: PatchLine[]): SplitRow[]
 ```
 
 Pair each run of removed lines with the added run after it, context lines appear on both sides.
-
-<a id="interface-PatchFile"></a>
-
-**`PatchFile`** · `src/frontend/lib/diff.ts:9-13` · interface · ×0 files · ×0 uses
-
-```ts
-export interface PatchFile
-```
-
-One file of a unified patch: paths from its `---`/`+++` header (absent for a bare hunk list), its numbered lines.

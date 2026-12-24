@@ -1,6 +1,30 @@
 # `src/frontend/components/diagram/useSurfaceCamera.ts`
 
-The camera of a diagram drawn with React Flow. React Flow keeps the viewport; this decides when to refit, zoom and…
+Controls the view of a React Flow diagram: when it refits, how it zooms, and what stays centred on resize.
+
+React Flow, the library that draws the diagrams, keeps the current view itself but fits it before cards have their final size and pins it to the top-left corner. This hook corrects both and adds the pinch gesture the app's canvases share.
+
+Consumes:
+- The React Flow instance, null until the diagram is ready
+- The host's scale, when the diagram sits inside a canvas that zooms
+
+Provides:
+- An animated fit, wheel zoom around the centre and two-finger pinch and pan
+- A view that keeps its centre when the frame resizes or the host canvas zooms
+- The diagrams' zoom range at a host scale of 1
+
+Invariants:
+- The host must give React Flow these zoom limits times the host scale: the wheel zoom relies on React Flow's limits, only the pinch clamps here
+- The host must report each camera move of the user through `takeCamera`, else the next size change refits over it
+
+State:
+- Whether the view still follows the fit, in a ref: true until the user moves the camera, true again when `autoFit` turns on
+
+Facts:
+- While the view follows the fit, a change of card sizes refits it 120 ms after the last one, since cards measure and grow after the first fit
+- Turning `autoFit` on waits two animation frames, so that React Flow has picked up the host's new size
+- The refit effect leaves out its other dependencies on purpose: it runs when `autoFit` changes, not when the instance does
+- A read-only diagram leaves the pinch to React Flow
 
 ## Directory
 

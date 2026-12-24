@@ -1,6 +1,30 @@
 # `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`
 
-The strip of the plan graph's selected card: what the card may shorten in full, its links in both directions, and for a…
+The details strip of the plan graph's selected card: full text, links both ways, and the changes allowed on a plan.
+
+Cards cut their text and show links only as lines; the strip gives both in full. For a plan the owner can approve it, withdraw the approval, or add and remove the plans it waits for, as far as the factory allows it at that moment.
+
+Consumes:
+- The node's `actions`, which alone decide what is offered
+- A change function that rejects with the factory's refusal, shown as given
+- Links, link candidates and state words from the graph's model
+
+Provides:
+- Changes of a plan's approval or links, one at a time per mounted strip
+- Navigation to a linked node, and to the node's existing details when it has some
+
+Invariants:
+- The links shown come from the work graph, never from a local copy, so a refused change has nothing to undo
+- A change of links sends the plan's whole list, built from its stored links
+
+State:
+- The running change, the last refusal and the plan picked for a new link, in component state; they are lost when the strip unmounts
+
+Facts:
+- A link to a deleted plan is missing from the work graph and so has no row; sending the shown links again drops it, which a stuck plan with editable links offers as a button
+- Before a change the focus moves from the pressed button to the strip: the button gets disabled and would take the focus, and Escape with it, out of the strip
+- Escape closes the innermost open part: the plan picker, then the new link, then the strip
+- An action this version does not know is only named as text
 
 ## Directory
 

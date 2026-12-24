@@ -1,6 +1,6 @@
 # `run-preview-gate.sh`
 
-Starts the preview gate, the one address through which a browser reaches every app preview of the factory.
+Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 Entry: Preview gate launcher
 
 Consumes:

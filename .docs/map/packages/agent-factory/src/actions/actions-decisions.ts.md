@@ -8,7 +8,7 @@ Consumes:
 - The decision log of a session, named by parameter or by the calling session
 
 Provides:
-- A session's decisions in order, with the notice each one settled
+- A session's decisions in order, with the notice each one settled, if it settled one
 - Recorded decisions with the rejected alternative and an optional wave, task or record they belong to
 
 Invariants:

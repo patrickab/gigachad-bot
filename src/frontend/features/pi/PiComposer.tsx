@@ -154,8 +154,6 @@ interface PiComposerProps {
   disabled: boolean
   commands: PiCommand[]
   dialog: ExtensionDialog | undefined
-  /** What the agent does right now, first above the draft. */
-  activity?: ReactNode
   /** The messages the agent has not read yet, nearest above the draft. */
   pending?: ReactNode
   notices: Notice[]
@@ -193,7 +191,7 @@ const INLINE_STATUSES: Record<string, { view: AgentView; title: string; icon: Re
   "agent-proc-finished": { view: "finished", title: "Read the logs of finished agent processes", icon: <History className="h-3 w-3 shrink-0" /> },
 }
 
-export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, activity, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const inputRef = useRef<ChatInputHandle>(null)
   const draftKey = piDraftKey(sessionKey)
   // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
@@ -283,7 +281,6 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
       {roster}
       {/* Floats over the transcript with the composer, so it masks the turns beneath */}
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-1 rounded-xl bg-paper px-3 py-1.5 text-xs empty:hidden">
-        {activity}
         <ErrorText>{refusal}</ErrorText>
         {notices.map((notice) => (
           <p key={notice.id} role="status" className={notice.tone === "error" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-ink-muted"}>

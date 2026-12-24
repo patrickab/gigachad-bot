@@ -1,6 +1,35 @@
 # `packages/memory-store/ts/repo_map/checks/check-pass.ts`
 
-The check pass: scouts that did not write a page compare it with the source, correct it and answer verdicts.
+Has agents that did not write the map's notes and overviews check them against the source and correct them.
+
+Agents plan changes by the map, so a wrong claim in it does harm. `repo-map populate` runs this pass: it picks unchecked pages, starts scouts (exploring agents run through the factory command) on groups of them, and counts a page as checked when the scout's verdict fits what is stored. On request the same scouts also report problems in the code.
+
+Consumes:
+- The scout engine, which runs the scouts and gives refused pages one retry
+- The check log, which says which pages are checked and which scouts an aborted run left open
+- The JSON block at the end of a scout's report
+
+Provides:
+- Checked and unchecked pages with reasons, corrections, wrong documentation and the number of findings added
+- A plan of what a check would do, which does not wait for scouts left open
+
+Invariants:
+- A scout is recorded before it is waited for and settled once it ended, so an aborted run loses no result
+- Findings are stored before the check is settled: an abort in between loads the report again, which adds nothing twice
+- A page whose check scout or writing scout may still run gets no other scout in this run
+- Both scouts of a job are judged against the text from before the first one
+- Overviews run one depth at a time, deepest first, each planned from the map as it is then
+
+State:
+- None of its own: open and settled checks live in the check log, findings in the exploration
+
+Facts:
+- A page whose source changed during the check is refused without a retry, since no retry could be accepted
+- A page whose text holds only, never, every or always is refused when the verdict names no search for a counterexample
+- `corrected` needs a changed text and a named error, `holds` needs the same text and none; evidence must be an existing line in the repository
+- Findings for an exploration deleted meanwhile are dropped, else their scout would stay open and fail later runs
+- When findings are asked for, a report without the list `findings` is unusable as a whole
+- The request overrules two rules of the scout's standing prompt: trusting header comments and overviews, and writing a note for each file read
 
 ## Directory
 

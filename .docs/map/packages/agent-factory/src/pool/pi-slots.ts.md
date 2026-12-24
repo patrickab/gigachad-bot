@@ -2,11 +2,11 @@
 
 Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict.
 
-Coders, workspaces and wave reviews run in a pi-slot, a reusable worktree with a warm Pi process. This registry caps how many exist across all repositories, leases them first come, first served, and recovers folders whose holder died. The same mechanics serve the separate pool of reading folders; only pi-slots can be pinned, which lets a workspace hold one without a living process.
+A pi-slot is a reusable git worktree with dependencies installed, in which a coder works. This registry caps how many exist across all repositories, leases them first come, first served, and recovers folders whose holder died. The same mechanics serve the separate pool of bare folders for reading agents; only pi-slots can be pinned, which lets a workspace hold one without a living process.
 
 Consumes:
-- The shared queue and pid locks of pool.ts
-- Folder preparation and removal by pi-slots-folder.ts
+- The shared queue and pid locks of `pool.ts`
+- Folder preparation and removal by `pi-slots-folder.ts`
 - A callback from the acquirer that saves the work a dead holder left behind
 - The machine's total memory, or `FACTORY_PI_SLOTS`, for the cap
 
@@ -28,14 +28,14 @@ State:
 - Per slot a folder under `<factory home>/pi-slots/` (another pool: its own directory) with `slot.json`, the `lease` lock and the host's files, beside the pool's lock and queue
 
 Facts:
-- The lease names the holding runner process, not the agent: when that process dies the slot is free at once, and nothing here looks for an engine thread still working in the folder
-- Reusing a dead holder's slot does not stop the folder's Pi host first; only removing a slot does
-- The cap is 2, 10 or 30 by memory (from 24 and 48 GiB) unless `FACTORY_PI_SLOTS` is a positive integer
-- The cap is worked out by each process from its own environment: processes with different `FACTORY_PI_SLOTS` apply different caps to the same pool, and a release under the smaller one removes slots
-- A child agent, whose parent waits for it while holding a slot, never queues and may get a slot above the cap: queueing could deadlock
+- A save that fails while a dead holder's slot is reused removes the slot like a failed preparation; only during an eviction does the failure keep the folder. The acquire fails in both cases
+- The lease names the holding process, not the agent: when that process dies the slot is free at once, and nothing here looks for an engine thread still working in the folder
+- This module stops a slot's Pi host only when it removes the slot, not when it reuses one
+- The cap is 2, 10 or 40 by memory (from 24 and 48 GiB) unless `FACTORY_PI_SLOTS` is a positive integer
+- Each process works out the cap from its own environment: with different `FACTORY_PI_SLOTS` they apply different caps to the same pool, and a release under the smaller one can remove the freed slot
+- A child agent, whose parent waits for it while holding a slot, never queues: it takes a free slot, evicts one, or gets a new one above the cap
 - Releasing a slot removes it when the pool is above the cap and nobody waits
 - An owner still written in an unheld, unpinned slot means its holder died without releasing
-- Without a preferred folder the first free slot of the repository is taken, whether or not its Pi process is still warm
 - A failed preparation removes the slot, so the next acquirer starts from a new folder
 - A pin can take a just-freed slot ahead of waiters
 - Freeing a slot also releases the apps its agent claimed; a failure there is only logged

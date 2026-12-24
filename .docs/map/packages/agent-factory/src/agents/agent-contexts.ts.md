@@ -2,7 +2,7 @@
 
 Records what text each agent session was given as context at launch, and how much of its first request hit the cache.
 
-Every launch of a factory agent leaves a record here, so a person or a view can later see exactly which prompt parts the agent received and how large they were. Launchers and the agent's own Pi plugin write it; the context lookup and the views read it.
+Every launch of a read-only agent and the first launch of a task's agent leave a record here, so a person or a view can later see exactly which prompt parts the agent received and how large they were; a task's later runs record none. Launchers and the agent's own Pi plugin write it; the context lookup reads it.
 
 Consumes:
 - The session's folder and id, which name the record file

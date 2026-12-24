@@ -1,6 +1,26 @@
 # `src/frontend/components/diagram/nestedNodes.ts`
 
-Cards nested in cards, for every diagram drawn with React Flow: a diagram's own graph keeps absolute positions, React…
+Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs.
+
+The app's diagrams store each card's absolute position, while React Flow, the library that draws them, places a nested card relative to its frame. This file translates both ways and merges a rebuilt diagram into the one on screen without disturbing what the user is doing.
+
+Consumes:
+- Cards with absolute positions and an optional parent id
+- React Flow's live nodes, whose data says whether a card frames others
+
+Provides:
+- React Flow nodes with parents before their children, an order the connection routing relies on
+- The live cards in absolute coordinates for routing, also in the middle of a drag
+- A merge that keeps selection, measurements and drag state while everything else comes from the rebuilt list
+
+Invariants:
+- The merge starts from the rebuilt item and copies over only what React Flow owns; the other way round would keep keys left out on purpose, such as an old parent
+- Parent links must not form a cycle: depth and position are found by following them to the top
+
+Facts:
+- A card being dragged keeps its whole live node, so an update in mid-drag does not pull it back
+- A parent id that is not among the cards counts as no parent
+- A card React Flow has not measured yet is routed at a fallback size
 
 ## Directory
 

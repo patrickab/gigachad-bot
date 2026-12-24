@@ -9,17 +9,20 @@ Consumes:
 
 Provides:
 - Proof that replacing items by id over the item events yields the transcript's items
-- Proof that a cursor resumes only its own scope kind, on any connection
+- Proof that a cursor resumes only its own scope kind, also on another connection
+- Proof that a first turn announces the harness's own session id in both scopes
 - Proof that closing the engine ends an open iteration instead of failing it
 
 Invariants:
 - Item events carry whole items, never deltas
 - A stream opened without a cursor yields nothing from before the call
+- Each stored event of a session has a cursor of its own; a live event repeats the cursor of the stored event before it
 
 Facts:
 - Never count item updates: an engine may merge streamed updates of one item, also on a resume
+- Live events (activity, running tool output) are filtered out before cursors and replays are compared, since no replay holds them
 - A later change of `updatedAt` alone need not be announced, so the last summary may be older there
-- The all-sessions test expects only `session.updated` because it deletes nothing and asks no dialog; by contract the scope also carries `session.deleted`, `dialog.requested` and `dialog.ended`
+- The all-sessions test accepts only `session.updated`, so a dialog or a deletion in any session of the engine during it fails the test, though the contract allows those events in that scope
 
 ## Directory
 

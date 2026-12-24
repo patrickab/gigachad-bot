@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/planGraph/PlanGraphCard.tsx`
 
-A card of the plan graph as a React Flow node: one look for plans, waves and tasks, closed as a box, open as the header…
+Draws one card of the plan graph: a plan, wave or task with its title, state and progress.
+
+Plans, waves and tasks share one look. A closed card is a box; an open one becomes the header of a frame around its contents.
+
+Consumes:
+- The card's data and highlight flags from the drawing surface, and what its buttons do through a context the surface provides
+- The fixed card sizes of the layout and the state words and tones of the graph's model
+
+Provides:
+- A React Flow node with one button to select the card and, when it has contents, one to open or close it
+
+Invariants:
+- The size comes from the layout, never from the content: a long title is cut to three lines
+- Only the two buttons take the pointer, so a press on an open frame's body reaches the surface and clears the selection
+
+Facts:
+- The invisible connection handles are needed: React Flow draws no edge without them
+- A card reports being reached only for a visible keyboard focus, not for a mouse press
+- The open control sits at the left edge, the spot that stays in place when the card grows into a frame
 
 ## Directory
 

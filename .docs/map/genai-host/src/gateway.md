@@ -24,10 +24,10 @@ A request arrives at the routes in `index.ts`, which hand its body on unchanged 
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`completionBridge.ts`](gateway/completionBridge.ts.md) | Chooses which coding harness runs model completions here: Anthropic through OMP when installed, the rest through Pi. |
-| [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that makes a Pi child process use this genai-host as its model provider. |
+| [`completionBridge.ts`](gateway/completionBridge.ts.md) | Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi. |
+| [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for. |
 | [`index.ts`](gateway/index.ts.md)                       | Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota. |
-| [`previewModel.ts`](gateway/previewModel.ts.md)         | Pins every model call of a genai-host to one model named in the environment, so review previews stay cheap. |
+| [`previewModel.ts`](gateway/previewModel.ts.md)         | Pins a genai-host's chat completions and agent threads to one model from the environment, so review previews stay cheap. |
 
 ## Imported by
 

@@ -3,7 +3,7 @@
 Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
 Entry: Release script: `bun src/release.ts promote | rollback | status <repo>`
 
-The `factory` command, every runner and Pi's plugin run the release that the `current` link names, not the repository. Landing a change on the repository therefore changes nothing until someone promotes its commit with this script. A promotion builds the commit in a folder of its own, runs the end-to-end scenarios, then the one-time scripts the commit range adds, checks that the release reads this machine's state, and only then switches the link.
+The `factory` command, a newly loaded Pi plugin and each new wave runner run the release that the `current` link names, not the repository; a process that already runs keeps its own, and the task runners of a wave start from the release of the wave's live runner. Landing a change on the repository therefore changes nothing until a promotion reaches its commit. A promotion builds the commit in a folder of its own, runs the end-to-end scenarios, then the one-time scripts the commit range adds, checks that the release reads this machine's state, and only then switches the link.
 
 Consumes:
 - A repository whose commit holds the factory's package, at its root or as a bun workspace member
@@ -12,29 +12,31 @@ Consumes:
 - git, tar, bun and pgrep on the machine
 
 Provides:
-- A `current` release that is always whole, and a `previous` one to roll back to
-- The list of commits waiting for a promotion; in a monorepo only those touching the factory's package
-- A release that a living process uses is never deleted, however old it is
+- A `current` release that was built whole and passed its checks, and a `previous` one to roll back to
+- The commits of the repository's `HEAD` waiting for a promotion; in a monorepo only those touching the factory's package
+- An old release stays while a running process names it in its command line or has marked it as in use
 
 Invariants:
 - A commit's release folder appears only by renaming a finished build, so an existing one is reused and never rebuilt
 - A promotion moves only to a descendant of the current release; otherwise the release is built but `current` stays
 - A link is switched by renaming a fresh symlink over it, so a reader never sees a mix
-- Promotion and rollback hold the same lock
+- Promotion and rollback hold the same lock; status takes none
 
 State:
 - `<factory home>/releases/`: one folder per commit, the links `current` and `previous`, `publish.lock`
-- `one-time-scripts.done` in the same folder: scripts already run, one path per line
+- `one-time-scripts.done` in the same folder: scripts already started, one path per line
 
 Facts:
-- The scenario files run beside each other, a worker per file, so the slowest file sets how long a deploy waits under its lock
-- Scenarios print only failures: a failed promotion quotes just the end of their output
 - A one-time script is marked done before it runs, so one that fails is not run again by the next promotion
-- One-time scripts stay applied when a later check fails and after a rollback; the message names them
-- Only scripts named `migrate-`, `remove-`, `drop-` or `backfill-` directly in the package's `scripts/` count as one-time
+- One-time scripts stay applied when a later check fails and after a rollback; the message names them, except in a rollback whose repository cannot name the commit range
+- Failing scenarios stop a promotion before any one-time script runs; the live-state check comes after them, on the state they left
+- Rollback runs no checks: it only needs the previous release's folder to exist
+- Only `.ts` files named `migrate-`, `remove-`, `drop-` or `backfill-` directly in the package's `scripts/` count as one-time; a file git sees as moved does not count as added
 - The very first promotion runs no one-time scripts, having no range to compare
+- Scenarios print only failures, because a failed promotion quotes just the end of their output
 - In a monorepo the links point at the package folder inside the commit's folder, and the whole bun workspace is archived because the install needs it
-- A release other than the two linked ones is removed only when older than 30 days, named by no running process's command line and marked by no living process: a Pi session that loaded the plugin shows only by its mark
+- Only a promotion that switches `current` prunes: it removes releases other than the two linked ones once older than 30 days and unused
+- A Pi session that loaded the plugin shows as a user only by its mark, a runner by its command line; any pgrep exit code but 0 counts as no user
 - An open Pi session keeps the release it started with until `/reload`
 
 ## Directory

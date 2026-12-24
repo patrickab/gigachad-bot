@@ -2,35 +2,41 @@
 
 Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
 
-A steer is a message the agent reads during its running turn; a follow-up waits and becomes the next turn. This module decides where each message goes and keeps the list of messages the agent has not read yet. It also adds up what a session's completed turns used.
+A steer is a message the agent reads during its running turn; a follow-up waits and becomes a later turn. This module decides where each message goes and holds the unread ones itself, so the user can still take one back or turn a follow-up into a steer. It also adds up what a session's completed turns used.
 
 Consumes:
 - The shared session state, which runs the turns and tells when one ends
-- Pi's queue updates, which show which steers were read
+- The engine extension's ask for steers right before each next model call, during which Pi waits for the answer
+- Pi's queue updates, which show when the steers handed over were read
 
 Provides:
-- Sending in all three ways, waiting for a turn's result, interrupting and the list of pending messages
+- Sending in all three ways, waiting for a turn's result, and interrupting
+- The list of pending messages, taking one back with its content, and an event with the new list whenever it changes
 - The summed token usage and cost of a session's completed turns
-- An event with the new list whenever the pending messages change
-- A signal right before an interrupt empties Pi's queue, so injected context can be kept
+- A signal right before Pi's queue is emptied for an interrupt, so injected context can be kept
 
 Invariants:
-- Follow-ups are held here and never in Pi's own queue, each with its turn id fixed when it was queued
-- A steer is sent between two Pi events, so it cannot race the check that ends the turn
-- An interrupt drops all pending messages and empties Pi's queue before it aborts, so nothing starts or is read after the stop
+- Unread messages are held here, not in Pi's queue, until Pi asks for steers or a turn starts with them: Pi's queue lets none be taken back
+- Pi's ask is answered after one second at the latest, since a steered command may wait for Pi to get idle, which it cannot while it waits here
+- An interrupt drops all pending messages and empties Pi's queue before it aborts, so nothing held starts or is read after the stop
+- While a turn runs, interrupt, steer and follow-up act without a read before: reads finish in any order, and a message sent after the stop would be dropped by it
+- No steers are handed over while Pi holds an unread injected context or the turn is being interrupted
 - The usage sum leaves the running turn out by its key: between two steps its messages read as a completed turn
 
 State:
-- Pending messages and dropped turns per session, in memory; a service restart forgets held follow-ups
+- Held and handed-over messages, and results of follow-ups that got no turn, per session in memory; a service restart forgets them
 
 Facts:
-- The usage sum builds the conversation once for all turns
-- The turn key is chosen here for every send, so a caller that repeats a send after a lost answer gives the agent the message twice
-- After a service crash no event says that the pending messages are gone
-- A steer whose turn already ended becomes a turn of its own
-- A plain send during a running turn is refused, not queued
+- Pi may take a steer only after its turn was interrupted, when an extension's input handler is slow: the queue is then emptied again, or the run it started is aborted
+- Held steers go to Pi merged into one prompt; a slash command, a skill block or a message with an output schema goes alone
+- Steers a turn left unread start the next turn, before any follow-up
+- A steer sent to an idle session starts a turn; a plain send during a running turn is refused, not queued
+- A follow-up has its turn id from the moment it is queued; turned into a steer, that id answers with the running turn's result
+- Steers handed over stay listed until Pi read them, and taking one back is then refused as a conflict
+- A steer Pi rejects raises an error notice in the session
+- A send carries no key of the caller's, so repeating one after a lost answer gives the agent the message twice
 - A turn still starting is cancelled before Pi sees it, so the file never names it
-- Held follow-ups count as busy, so a newer client does not replace the service meanwhile
+- Held messages count as busy, a check the service consults before a newer client may replace it
 - An output schema travels inside the prompt text; the pending list shows the text without it
 
 ## Directory

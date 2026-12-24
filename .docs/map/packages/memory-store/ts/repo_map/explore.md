@@ -4,9 +4,9 @@ Runs agents that explore a repository for problems and judge what was found, and
 
 An exploration is one named search through a repository whose findings are kept by the exploration plugin of memory-store; this directory keeps which agent worked on what. The rules the agents share have one home in `findings.ts`: the goal, what counts as a finding, its ranks, the form of the findings in a report, and that these agents only read the map and take none of its texts as proof.
 
-Three passes, each a file of its own, send out the agents. The workflow pass has one agent list the workflows that matter most and then a fresh agent follow each of them across all modules. The decoupling pass looks for parts to separate: `coupling.ts` computes facts from the imports and the git history (import cycles, imports between folders or past a folder's public interface, files that change together), and agents examine the folders these facts name, in groups of neighbours. The judge pass gives every proposed finding to an agent that did not find it, which tries to refute it and settles it as confirmed, rejected or duplicate.
+Three passes, each a file of its own, send out the agents. The workflow pass has one agent list the workflows that matter most and then a fresh agent follow each of them across all modules. The decoupling pass looks for parts to separate: `coupling.ts` computes facts from the imports and the git history (import cycles, imports between folders or past a folder's public interface, files that change together), and agents examine the folders these facts name, in groups of neighbours. The judge pass gives every proposed finding to an agent that did not find it, which tries to refute it and settles it as confirmed, rejected or duplicate; a duplicate whose original is rejected is judged again, in further rounds of the same run or in a later one.
 
-All three start their agents through `recorded-jobs.ts`, which uses the scout engine of the populate command and records each agent in a log in the map's store before waiting for it. When an agent ended, the calling pass takes over what its report holds, and then the log entry is closed. An unusable report, or one that leaves out part of its work, gets one more agent that is told the reason. When storing a report's content fails, the run ends and the entry stays open. A later run of the same exploration first collects the agents an earlier run left open; one that may still run stays open and its work gets no other agent in that run. What is left to do follows from the log for workflows and folders, and from the status of the findings for the judges.
+All three start their agents through `recorded-jobs.ts`, which uses the scout engine of the populate command and records each agent in a log in the map's store before waiting for it. When an agent ended, the calling pass takes over what its report holds, and then the log entry is closed. An unusable report, or one that leaves out part of its work, gets one more agent that is told the reason. When storing a report's content fails, the run ends and the entry stays open. A later run of the same exploration first collects the agents an earlier run left open; one that may still run stays open and its work gets no other agent in that run. What is left to do follows from the log for workflows and folders, and from the stored findings for the judges.
 
 ## Where to change
 
@@ -24,14 +24,14 @@ All three start their agents through `recorded-jobs.ts`, which uses the scout en
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`coupling.ts`](explore/coupling.ts.md)               | Reads the facts about how the folders of a repository are coupled, from which scouts look for potential to decouple:… |
-| [`decoupling-pass.ts`](explore/decoupling-pass.ts.md) | The decoupling pass: scouts examine folders for mixed or spread concerns and for boundaries that are missing or… |
-| [`findings.ts`](explore/findings.ts.md)               | What every scout of an exploring run is told about findings, how its findings are read, and where they are kept. |
-| [`judge-pass.ts`](explore/judge-pass.ts.md)           | The judge pass: scouts that found nothing themselves try to refute each proposed finding in the current source and… |
-| [`recorded-jobs.ts`](explore/recorded-jobs.ts.md)     | Runs exploring scouts whose jobs survive an abort: each is recorded before it is waited for and settled once its report… |
-| [`records.ts`](explore/records.ts.md)                 | What the map's store remembers about exploring scouts: the memory-store Log `exploration-scouts.jsonl`, one item per… |
-| [`types.ts`](explore/types.ts.md)                     | Shapes shared by the exploration during a map check: recorded scout jobs, and options, plans and outcomes of the… |
-| [`workflow-pass.ts`](explore/workflow-pass.ts.md)     | The workflow pass: one scout lists the workflows that matter most, then one fresh scout per workflow follows it through… |
+| [`coupling.ts`](explore/coupling.ts.md)               | Computes how a repository's folders depend on each other, from imports and from files that change together in git. |
+| [`decoupling-pass.ts`](explore/decoupling-pass.ts.md) | Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find. |
+| [`findings.ts`](explore/findings.ts.md)               | The rules agents get for reporting problems in the code, the reader of their findings, and where these are stored. |
+| [`judge-pass.ts`](explore/judge-pass.ts.md)           | Has independent agents try to refute each reported problem and settle it as confirmed, rejected or duplicate. |
+| [`recorded-jobs.ts`](explore/recorded-jobs.ts.md)     | Runs exploring agents so that their work survives an aborted run: a later run collects what was left open. |
+| [`records.ts`](explore/records.ts.md)                 | Remembers which agent explored what in a repository, so later runs skip finished work and collect open work. |
+| [`types.ts`](explore/types.ts.md)                     | Shared data shapes for exploring a repository with agents: recorded jobs, and options, plans and results of each pass. |
+| [`workflow-pass.ts`](explore/workflow-pass.ts.md)     | Has agents list a repository's main workflows and follow each through all modules, recording problems they find. |
 
 ## Imports from
 

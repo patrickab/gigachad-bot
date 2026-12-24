@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/stats/tool-failures.ts`
 
-Records every failed tool call of the factory's agents and the supervisor, and reads those logs back.
+Records failed tool calls of the factory's Pi agents and the supervisor, and reads those logs back.
 
-It hooks into each agent's Pi and writes one entry per failed call, so reports and statistics can show which tools fail for which role.
+It hooks into the Pi of each agent in a pi-slot host, and as the supervisor into any other Pi session that loads the factory extension, and writes one entry per recorded failure, so reports and statistics can show which tools fail for which role. Agents run as engine threads do not load the agents' hook, so their failures are not logged under their role.
 
 Consumes:
 - Pi's tool start and end events

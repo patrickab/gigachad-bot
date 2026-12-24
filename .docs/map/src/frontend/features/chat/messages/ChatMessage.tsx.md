@@ -14,8 +14,11 @@ Provides:
 Invariants:
 - Message text sits in an element marked `data-chat-text="<index>:<role>"`, which the search highlight looks up
 - The answer's texts are direct children of the answer's element, reasoning lies deeper: the outline and the heading links tell them apart by that
-- Handlers must be stable and bound here by index: a closure per render re-renders the question on every streamed frame
+- Handlers passed in must be stable, and the message's index is bound here: a closure per render re-renders a settled message on every streamed frame
 - Only the last segment of a streaming answer renders as streaming, and only unfinished reasoning pulses
+
+State:
+- Whether each reasoning fold is open, in component state
 
 Facts:
 - A heading link is resolved in its own text first, then in the whole answer

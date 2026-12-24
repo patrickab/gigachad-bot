@@ -156,8 +156,7 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
   | ({ type: "notice" } & Notice)
-  /** `from` / `to`: transcript item ids, an inclusive range. */
-  | ({ type: "context_folded"; from: string; to: string } & WireContextFold)
+  | ({ type: "context_folded" } & WireContextFold)
   /** `callIds`: the tool calls whose outputs left the context. */
   | { type: "context_pruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
   /** One per accepted `injectContext` call; never a `user` item. */
@@ -294,8 +293,8 @@ export type ThreadContextFold = {
   children?: ThreadContextFold[]
 }
 
-/** The optional detail of a `context_folded` wire item; its `children` are already in the `ThreadContextFold` shape. */
-type WireContextFold = Pick<ThreadContextFold, "summary" | "freedTokens" | "freedTokensEstimated" | "title" | "ledger" | "children">
+/** A fold as the wire carries it, `from` / `to` being transcript item ids, an inclusive range; `ThreadContextFold` names them otherwise. */
+export type WireContextFold = Omit<ThreadContextFold, "fromItemId" | "toItemId" | "children"> & { from: string; to: string; children?: WireContextFold[] }
 
 /** The engine-neutral transcript item every agent view renders (contract thread-view). */
 export type ThreadItem = ItemBase & (

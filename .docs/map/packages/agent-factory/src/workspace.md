@@ -28,7 +28,7 @@ One JSON record per workspace in the factory home holds its state, and every ste
 
 | Name                                                                    | Description |
 | ----------------------------------------------------------------------- | --- |
-| [`runner-test-kit.ts`](workspace/runner-test-kit.ts.md)                 | Runs the detached runners a test starts inside the test process: booting one costs up to a second of CPU, far more than… |
+| [`runner-test-kit.ts`](workspace/runner-test-kit.ts.md)                 | Test helper that runs the factory's background processes inside the test process, so tests need not boot them. |
 | [`sync-dependents.ts`](workspace/sync-dependents.ts.md)                 | Brings every plan, wave and workspace that lands on a branch up to that branch after it moved. |
 | [`target-moved-runner.ts`](workspace/target-moved-runner.ts.md)         | Background process started when a target branch moved; syncs everything that lands on that branch. |
 | [`workspace-full-run.ts`](workspace/workspace-full-run.ts.md)           | Runs the repository's full checks after a workspace landed and starts a repair task when they fail. |

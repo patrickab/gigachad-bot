@@ -19,8 +19,10 @@ Invariants:
 
 Facts:
 - The event reader's `until` first searches the events already read and answers the earliest match, so waiting for a repeated event returns the old one
-- Transcript items and tool outputs can land after a turn ended, so checks on them poll with `transcriptWhen`
+- Transcript items and tool outputs can land after a turn ended, so checks on them poll with `transcriptWhen`, which fails after 15 seconds
+- An optional scenario is needed once the harness declares the capability its comment names; the type does not enforce that
 - Optional scenarios behave differently per suite when missing: some suites throw where the capability is declared, others skip silently
+- Without a way to end an idle harness process, the check that a new process starts with a replaced agent definition is skipped
 - A helper two suites need belongs here, not copied into each
 
 ## Directory

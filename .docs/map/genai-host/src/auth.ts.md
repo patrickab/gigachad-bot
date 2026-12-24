@@ -1,8 +1,8 @@
 # `genai-host/src/auth.ts`
 
-Access control of genai-host: creates its two bearer tokens and checks every request against them.
+Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them.
 
-genai-host listens only on the local machine, but other local processes and web pages could still reach it. The full token opens everything; the gateway token opens only the model gateway and is the only one that sandboxed agents and containers get.
+genai-host listens only on the local machine unless GENAI_HOST_BIND_HOST names another address, but other local processes and web pages could still reach it. The full token opens everything on that port; the gateway token opens only the model gateway and is the only one that sandboxed agents and containers get.
 
 Consumes:
 - Token files in gigachad's state directory, or the paths GENAI_HOST_TOKEN_FILE and PI_GATEWAY_TOKEN_FILE name

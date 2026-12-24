@@ -33,6 +33,8 @@ MAX_OUTPUT_LINES = 2000
 MAX_OUTPUT_BYTES = 50 * 1024
 SHELL_TIMEOUT_SECONDS = 600.0
 READ_CHUNK_BYTES = 64 * 1024
+_SHELL_BLOCK_START = "Ran `"
+_WIDGET_ERROR_BLOCK_START = "Script error in widget "
 
 
 @dataclass(frozen=True)
@@ -130,9 +132,26 @@ def with_context(parts: list[UiPart], text: str) -> str:
     return "\n\n".join([*blocks, text])
 
 
+def may_hold_context(message: str) -> bool:
+    """Whether *message* may hold a block of `with_context`: a cheap check before `split_context` compares the stored parts."""
+    return _SHELL_BLOCK_START in message or _WIDGET_ERROR_BLOCK_START in message
+
+
+def split_context(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]:
+    """The parts `with_context` put before the text of *message*, and the text; compared whole, for an output can hold any text."""
+    blocks = [(part, f"{_context_block(part)}\n\n") for part in told_parts]
+    found: list[UiPart] = []
+    while match := next((entry for entry in blocks if message.startswith(entry[1])), None):
+        blocks.remove(match)
+        found.append(match[0])
+        message = message.removeprefix(match[1])
+    return found, message
+
+
 def _context_block(part: UiPart) -> str:
     if not isinstance(part.content, dict):
         raise TypeError(f"A pending-context part holds an object, got {part.content!r} ({part.tool})")
     if part.tool == WIDGET_ERROR_TOOL:
-        return f"Script error in widget {part.content['widget']} (\"{part.content['title']}\"):\n```\n{part.content['message']}\n```"
-    return f"Ran `{part.content['command']}`\n```\n{part.content['output']}\n```"
+        widget, title, message = (part.content[key] for key in ("widget", "title", "message"))
+        return f'{_WIDGET_ERROR_BLOCK_START}{widget} ("{title}"):\n```\n{message}\n```'
+    return f"{_SHELL_BLOCK_START}{part.content['command']}`\n```\n{part.content['output']}\n```"

@@ -1,8 +1,8 @@
 # `scripts`
 
-Commands a developer runs by hand: set up or refill the development database, update copied factory types.
+Commands run by hand or by other programs: development database, copied factory types, this machine's settings.
 
-The database setup runs once before the app's first start. Refilling copies production's data into the development database, which it drops first without asking. The frontend keeps a committed copy of the types the agent factory answers with, so that a build does not depend on what is installed; nothing reports when that copy is out of date, so it is refreshed here after a factory release changes them.
+The database setup runs once before the app's first start. Refilling copies production's data into the development database, which it drops first without asking. The frontend keeps a committed copy of the types the agent factory answers with, so that a build does not depend on what is installed; nothing reports when that copy is out of date, so it is refreshed here after a factory release changes them. The machine settings command prints what applies on this machine and where each value comes from, in forms that programs can parse too; the work is done by the package machine-settings.
 
 ## Parent
 

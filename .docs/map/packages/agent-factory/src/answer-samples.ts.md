@@ -2,14 +2,14 @@
 
 Generated sample answers of the factory's published read actions, type-checked against the answer contract.
 
-Holds one made-up but complete answer for each published action: waves, brainstorm, plan, insights and workspaces. Because every sample is typed with the published answer types, the package's type check fails when the samples and the contract drift apart.
+Holds one made-up answer for each of six published actions, on waves, brainstorm, plan, insights and workspaces; the published `map.agentView` has none. Because every sample is typed with the published answer types, the package's type check fails when a sample no longer satisfies the contract; a new optional field goes unnoticed.
 
 Consumes:
 - The published answer types in `answers.ts`, which each sample must satisfy
 - The sample data in `view-fixtures.ts`, from which `bun scripts/answer-samples.ts` generates this file
 
 Provides:
-- A realistic full answer per published action, keyed by the action's name
+- A realistic answer for each of these six actions, keyed by the action's name; optional fields can be missing
 
 Invariants:
 - Never edited by hand: change the fixtures and run `bun scripts/answer-samples.ts` again

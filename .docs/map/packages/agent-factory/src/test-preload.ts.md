@@ -13,6 +13,7 @@ Provides:
 - A stand-in `systemd-run`, first on PATH, that runs the wrapped command directly
 - A folder of the run's own as `TMPDIR`, holding everything a test creates in the temp dir
 - An agent folder and a memory-store root of their own as every test's default
+- The machine's defaults instead of the developer's machine file: `GIGACHAD_MACHINE_FILE` names a file that does not exist, whatever the run's environment holds
 - An environment without factory role variables, even when an agent's session starts the tests
 - The same core-budget environment run alone or inside a booked command: `FACTORY_SLOT_HELD=1` and no `FACTORY_TEST_JOBS`, so code under test books, waits for and measures nothing
 - No machine sampler beside the runners a test starts (`FACTORY_MACHINE_SAMPLER=off`)

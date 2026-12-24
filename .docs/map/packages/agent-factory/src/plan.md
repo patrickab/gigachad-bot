@@ -37,17 +37,17 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`plan-approval.ts`](plan/plan-approval.ts.md)       | Turns an approved plan into work once its turn comes: its stores, a wave per specification and changed goals. |
 | [`plan-due.ts`](plan/plan-due.ts.md)                 | Starts every approved plan that nothing holds back any more, and tells the owner once about plans that stay behind. |
 | [`plan-landing.ts`](plan/plan-landing.ts.md)         | Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it. |
-| [`plan-links.ts`](plan/plan-links.ts.md)             | The links between plans: how a plan record's `after` names the plans it waits for, and which written `after` is refused… |
+| [`plan-links.ts`](plan/plan-links.ts.md)             | Reads and checks the links by which one plan waits for others to land before it starts |
 | [`plan-points.ts`](plan/plan-points.ts.md)           | Keeps a plan's list of open review remarks and hands the minor ones to tasks that fix them. |
 | [`plan-stage.ts`](plan/plan-stage.ts.md)             | What happens to a plan when one of its waves ends: start what became possible, or land the finished plan. |
-| [`plan-standing.ts`](plan/plan-standing.ts.md)       | The standing of a brainstorm's plans: whether each is a draft, waits, may start, runs, landed, was cancelled or is… |
-| [`plan-startable.ts`](plan/plan-startable.ts.md)     | What decides whether an approved plan's start is refused: the approved plan as its start sees it… |
+| [`plan-standing.ts`](plan/plan-standing.ts.md)       | Decides where each plan stands: draft, waiting, ready, running, landed, cancelled or stuck, and why |
+| [`plan-startable.ts`](plan/plan-startable.ts.md)     | Checks whether an approved plan may start, and says why not before anything is created for it |
 | [`plan-state.ts`](plan/plan-state.ts.md)             | Records what happened to a plan (declared, landed, failed to land) and answers its current state. |
 | [`plan-store.ts`](plan/plan-store.ts.md)             | Creates and reads a plan's store, branch and specifications, and merges the target branch into the plan's branch. |
 | [`plan-views.ts`](plan/plan-views.ts.md)             | Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost. |
 | [`sync-facts.ts`](plan/sync-facts.ts.md)             | Decides whether a new target commit is safe to merge into running work, which files matter to it, and what to tell it. |
 | [`target-sync.ts`](plan/target-sync.ts.md)           | Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks. |
-| [`work-graph.ts`](plan/work-graph.ts.md)             | The work graph of a brainstorm (contract work-graph): its plans, their waves and those waves' tasks as nodes with one… |
+| [`work-graph.ts`](plan/work-graph.ts.md)             | Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress |
 
 ## Entry points
 

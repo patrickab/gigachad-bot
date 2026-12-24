@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/pool/core-sizes.ts`
 
-How many cores a check or a probe books (contract core-budget, "Sizes"): what recent runs on this machine used.
+Works out how many processor cores a check or test probe should reserve, from what its recent runs used.
+
+The core budget, which shares the machine's cores among heavy commands, asks here before it books one. Sizing by recorded use keeps small commands from blocking cores they do not need. Full suites and measurements are not sized here.
+
+Consumes:
+- Recorded command facts of the last 7 days, with their measured use and booking
+- The machine's name: only runs on this machine count
+
+Provides:
+- A size between 1 and the size of a suite: by the command's own figure, else its use's, else a default (check 2, probe 4)
+
+Invariants:
+- A run that used at least 90 % of its booked cores counts as wanting one more than it booked: under a limit it can never show more, so its size could not grow
+- Neither a command nor a use gets a figure from fewer than 5 measured runs
+
+State:
+- The figures are kept in `<factory home>/core-budget/sizes.json`
+
+Facts:
+- Kept figures are renewed by the first check or probe booked after 10 minutes, so new runs count only with that delay
+- A figure is the 95th percentile of the latest 50 runs
+- Two processes renewing at once are harmless: both write the same figures
+- A `sizes.json` that is no valid JSON makes the booking fail; only a missing file is tolerated
 
 ## Directory
 

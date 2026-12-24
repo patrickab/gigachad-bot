@@ -2,7 +2,7 @@
 
 Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys.
 
-Agent threads run in Pi processes that have no keys for most model providers. Every agent role loads this extension; it asks genai-host's completion gateway which models exist and offers them to Pi, while the keys stay in genai-host.
+Agent threads run in Pi processes that have no keys for most model providers when the engine's systemd unit started them; an engine that `run.sh` starts itself inherits the keys of ~/.secrets. Every agent role loads this extension; it asks genai-host's completion gateway which models exist and offers them to Pi, while the keys stay in genai-host.
 
 Consumes:
 - PI_GATEWAY_URL and PI_GATEWAY_TOKEN, exported by the Pi engine's launcher

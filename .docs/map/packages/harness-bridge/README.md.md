@@ -25,6 +25,7 @@ Facts:
 - `worktree` in a role or place is only reported; harness-bridge never creates a worktree
 - `agentDirCopies` of a role file is not resolved by `runRole`: the caller reads the files and passes them as `agentDirFiles`
 - A fork calls the tool server with its source's token, so its tool calls resolve to the source's session
+- A fork of a session whose tool calls need approval (`beforeTool`) is not gated: its tool calls run without a decision
 
 ## Directory
 

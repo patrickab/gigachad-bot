@@ -28,7 +28,7 @@ Facts:
 - A tool call whose turn was cut off never gets a result: the next task state entry closes it and its time is not counted
 - An errored assistant message without usage is a thread's failed turn: the cost of its round is unknown
 - Exit codes 126 and 127 mean the command could not run and count as failures
-- Token counts of tool arguments and results are estimates from characters; plain text output is what remains after reasoning and those estimates, floored at zero
+- Token counts of tool arguments and results are estimates from characters; plain text output is what remains after reasoning and the estimated tool arguments, floored at zero
 - A coder's question to the supervisor is left out of waiting, because the task's own waiting state already counts it
 
 ## Directory

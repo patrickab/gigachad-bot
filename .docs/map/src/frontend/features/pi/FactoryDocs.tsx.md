@@ -1,23 +1,26 @@
 # `src/frontend/features/pi/FactoryDocs.tsx`
 
-Docs tab of the factory panel: which parts of the repository map an agent of a given role loads, with token counts.
+Docs tab of the factory panel: which parts of the repository map an agent role loads, or the map's own explorer page.
 
-Factory agents start with parts of the repository's map in their context. This tab shows the owner exactly what an orchestrator or a coder gets, as a directory tree with each part's size, whether it is always loaded or on demand, and its text.
+Factory agents start with parts of the repository's map in their context. This tab shows the owner what an orchestrator or a coder gets, as a directory tree with each part's size, whether it is always loaded or on demand, and its text. A third view embeds the repository map's explorer, the web page for browsing the whole map.
 
 Consumes:
 - The factory's answer for one role's view of the map, read per repository
+- The repo map explorer page served by the backend, addressed by the last segment of the repository's path
 
 Provides:
-- The tab's content; its caller decides when to mount it, since mounting starts the read
+- The tab's content for one repository, with a link that opens the explorer in a new browser tab
 
 Invariants:
 - Only the repository's root row starts open
 - A directory's token number is the subtotal of everything below it
 
 State:
-- The chosen role and the open rows, in component state; every role switch reads the view again
+- The chosen view, the role last chosen and the open rows, in component state
 
 Facts:
+- Mounting starts the read of the orchestrator's view; switching to the other role reads that role's view
+- The explorer frame is mounted only while its view is chosen; going there keeps the role but drops the tree's open rows
 - A directory with one part and no subdirectory is drawn as a single row that opens straight to its text
 - Texts are shown inline as Markdown because the parts are no files on disk that an editor could open
 

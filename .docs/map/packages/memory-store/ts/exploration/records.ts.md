@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/exploration/records.ts`
 
-The records of the exploration plugin: an exploration is one run with a goal and a yardstick, a finding one entry in…
+Defines what an exploration and a finding consist of, and the rules a finding and its verdict must keep.
+
+An exploration is one search for problems in a repository, a finding one problem in it, proposed by a finder and settled by a judge. The field descriptions double as the instructions agents read in the generated tool.
+
+Consumes:
+- The log primitive's contract: it runs `validate` on a write and refuses a missing required field itself, while a blank one passes it
+
+Provides:
+- The kinds, ranks and statuses of findings, with ranks in the order the report uses
+- Refusals with code `invalid` that name the field and the broken rule
+
+Invariants:
+- Rules for all write paths belong in `validate`, not in a role's schema: a direct write to the log passes no schema
+- A status change brings its own reason and cannot go back to proposed
+- A duplicate names another finding of the exploration, which is not itself a duplicate when the link is set
+- A boundary is allowed for kind `structure` alone and names at least two different folders
+
+Facts:
+- A verdict's reason is called `status_reason`, because a log's tool keeps `reason` for the why of a write and does not store it as a field
+- The generated tool lists no options for a choice, so each choice's description has to name them
+- The original of a duplicate can become a duplicate later; the check runs when the link or status changes, so a rank edit stays possible then
 
 ## Directory
 

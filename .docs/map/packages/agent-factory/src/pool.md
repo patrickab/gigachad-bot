@@ -27,17 +27,17 @@ A launch first queues for a folder, in `pi-slots.ts` or `reading-folders.ts`, wh
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`agent-usage.ts`](pool/agent-usage.ts.md)                 | Measures one agent launch: its `agent_usage` readings and the marker by which the machine sampler counts it. |
+| [`agent-usage.ts`](pool/agent-usage.ts.md)                 | Measures how much CPU, memory and processes one agent run uses, and marks the agent as running meanwhile. |
 | [`app-claims.ts`](pool/app-claims.ts.md)                   | Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool. |
-| [`borrowed-folder.ts`](pool/borrowed-folder.ts.md)         | A prepared folder (dependencies installed as for a coder) borrowed for one call, for the reading roles, whose own… |
-| [`core-budget.ts`](pool/core-budget.ts.md)                 | The machine's one budget of cores for heavy commands (contract core-budget): a command waits until its cores are free,… |
-| [`core-sizes.ts`](pool/core-sizes.ts.md)                   | How many cores a check or a probe books (contract core-budget, "Sizes"): what recent runs on this machine used. |
+| [`borrowed-folder.ts`](pool/borrowed-folder.ts.md)         | Lends agents that only read a work folder with installed dependencies, for one command or one preview. |
+| [`core-budget.ts`](pool/core-budget.ts.md)                 | Shares the machine's processor cores among heavy commands: each waits its turn, then runs on the cores it booked. |
+| [`core-sizes.ts`](pool/core-sizes.ts.md)                   | Works out how many processor cores a check or test probe should reserve, from what its recent runs used. |
 | [`pi-slot-host-runner.ts`](pool/pi-slot-host-runner.ts.md) | Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it. |
 | [`pi-slot-host.ts`](pool/pi-slot-host.ts.md)               | Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles. |
 | [`pi-slots-folder.ts`](pool/pi-slots-folder.ts.md)         | Creates, resets and removes the reusable git worktrees agents work in, with or without installed dependencies. |
 | [`pi-slots.ts`](pool/pi-slots.ts.md)                       | Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict. |
 | [`pool.ts`](pool/pool.ts.md)                               | The shared queue with numbered slots by which separate factory processes take turns on limited resources. |
-| [`reading-folders.ts`](pool/reading-folders.ts.md)         | The pool of reading folders: where the roles that only read work (orchestrator, architect, scout, reviewer, committer),… |
+| [`reading-folders.ts`](pool/reading-folders.ts.md)         | Hands out bare work folders to agents that only read code, apart from the folders coders work in. |
 
 ## Entry points
 
