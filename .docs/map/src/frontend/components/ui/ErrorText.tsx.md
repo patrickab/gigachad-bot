@@ -70,11 +70,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](#interface-ErrorText) | function | ×50 | ×158 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](#interface-ErrorText) | function | ×50 | ×160 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 
 <a id="interface-ErrorText"></a>
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×50 files · ×158 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×50 files · ×160 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

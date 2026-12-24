@@ -1582,7 +1582,6 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── types.ts                      Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows
 │   │   │   │   ├── usageReport.ts                Types of the usage dashboard's report: cost and tokens by provider, model, day and project
 │   │   │   │   ├── viewport.ts                   Camera maths for zoomable, pannable surfaces: converting between screen and world points, zooming and resizing
-│   │   │   │   ├── workGraph.ts                  Types of the agent factory's work graph: its plans, waves and tasks, their states and what each waits for.
 │   │   │   │   └── workbench.ts                  Decides which files open in the LaTeX and Markdown workbench and updates their paths when a project is renamed
 │   │   │   ├── download.ts                       Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app
 │   │   │   ├── drawing.ts                        Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision

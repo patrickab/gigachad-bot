@@ -2,7 +2,7 @@
 
 The explorer's centre canvas: draws the repository as zoomable nested circles with imports, legend and focus mode.
 
-It gives the reader a picture of the whole repository: directories open into their content while zooming in, and lines show which parts import which. Clicking a circle selects it for the whole page, and a selection made elsewhere moves the view to it. Focus mode shows only the selection's imports and importers up to a chosen number of hops.
+It gives the reader a picture of the whole repository: directories open into their content while zooming in, and lines show which parts import which. Clicking a file, a folded directory, or the ring or label of an open directory selects it for the whole page, and a selection made elsewhere moves the view to it. While something is selected, focus mode shows only the selection, its imports and importers up to a chosen number of hops, and the directories around them.
 
 Consumes:
 - Events and graph of the explorer store: a new repository forgets the layout, a selection moves the camera unless it came from the canvas, a theme change re-reads the colours
@@ -14,11 +14,11 @@ Provides:
 - A state filter (the legend), an imports switch, fit (button or F) and focus mode
 
 Invariants:
-- Draws on demand only, at most one requested frame at a time; every change of what is shown must request a frame
-- A directory opens at a fixed drawn size, so the open set only grows with zoom and its count identifies it; folding reruns only when that count changes
+- Draws on demand only, at most one requested frame at a time; a change of what is shown must request a frame, except a resize of the region, which draws at once
+- A directory opens at a fixed drawn size (the root is open at any size), so the open set only grows with zoom and its count identifies it; folding reruns when that count, the matching count for imports, the state filter or the graph changes
 - A directory's imports never resolve to its content before the directory itself opens
 - Only what the current highlight draws can be hit, so nodes hidden by focus mode are not clickable
-- The layout does not change in focus mode; leaving it brings the whole map back as it was
+- Focus mode does not change the layout; leaving it draws the whole map again and keeps the camera where it is
 
 State:
 - Module-level variables hold layout, camera, folded view, highlight, filter and focus mode: one canvas per page, nothing persists

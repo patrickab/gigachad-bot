@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentChat`](#interface-DocumentChat) | function | ×2 | ×2 | One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadView` below a compact header. | `src/frontend/features/workbench/DocumentChat.tsx:122-159` |
+| [`DocumentChat`](#interface-DocumentChat) | function | ×2 | ×2 | One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadView` below a compact header. | `src/frontend/features/workbench/DocumentChat.tsx:122-160` |
 
 <a id="interface-DocumentChat"></a>
 
-**`DocumentChat`** · `src/frontend/features/workbench/DocumentChat.tsx:122-159` · function · ×2 files · ×2 uses
+**`DocumentChat`** · `src/frontend/features/workbench/DocumentChat.tsx:122-160` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted }: {
@@ -68,4 +68,4 @@ One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadV
   and context readout, then the file's threads and New session
 - A new thread starts on the shown thread's model and thinking level
 - `insertion` (a quote, a canvas screenshot) goes into the composer once the thread is ready
-- A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`)
+- A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`); one whose extraction failed says so above the thread

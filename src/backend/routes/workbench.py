@@ -15,6 +15,7 @@
 import asyncio
 from contextlib import suppress
 from datetime import datetime
+import hashlib
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal
 
@@ -36,7 +37,7 @@ from backend.routes.deps import (
     resolve_allowed,
 )
 import config
-from lib import document_service, engine, latex, latex_templates, pi_session_files
+from lib import document_service, engine, extract_queue, latex, latex_templates, pi_session_files
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
 from lib.attachments import sync_pdf
@@ -331,9 +332,10 @@ class ChatTarget(BaseModel):
 
 
 class PdfText(BaseModel):
-    """The PDF's extracted text: `ready` at the absolute `path`, or `pending` while the extraction runs."""
+    """The PDF's extracted text: `ready` at the absolute `path`, `pending` while the extraction runs, or `failed`
+    when it failed recently."""
 
-    state: Literal["ready", "pending"]
+    state: Literal["ready", "pending", "failed"]
     path: str | None = None
 
 
@@ -400,10 +402,12 @@ def _chat(path: str, docs: DataStore, roots: FileRoots) -> Chat:
 
 def _pdf_text(pdf: Path, assets: AssetStore) -> PdfText:
     """The PDF's MinerU markdown on disk (`<Documents>/Mineru/<stem>.md`), written when missing or stale. Pending
-    while it is extracted, queued here when needed."""
-    markdown = sync_pdf(assets, pdf.name, pdf.read_bytes())
+    while it is extracted, queued here when needed, and failed when that extraction failed recently."""
+    content = pdf.read_bytes()
+    markdown = sync_pdf(assets, pdf.name, content)
     if markdown is None:
-        return PdfText(state="pending")
+        has_failed = extract_queue.has_failed(pdf.name, hashlib.sha256(content).hexdigest())
+        return PdfText(state="failed" if has_failed else "pending")
     stem = pdf_stem(pdf.name)
     text = config.DOCUMENTS / MINERU / f"{stem}.md"
     if not text.is_file() or text.read_text(encoding="utf-8") != markdown:

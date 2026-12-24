@@ -35,6 +35,7 @@ The panel loads `PlanGraph.tsx` on demand through `LazyPlanGraph.ts`; it holds t
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/factory-answers/`](../../lib/factory-answers.md)
 
 ## Imported by
 

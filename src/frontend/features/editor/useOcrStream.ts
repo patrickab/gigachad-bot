@@ -6,12 +6,14 @@ import { useEffect, useState } from "react"
 import { createFlush } from "@/components/content/AssistantChat"
 import { createOCRStream } from "@/lib/client"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
+import { answerText, appendAnswerLine } from "@/lib/answerSegments"
 
 /**
  * Stream the LaTeX OCR of `image` with `model` into `output`.
  *
  * - A new image or model restarts the stream, the effect cleanup aborts the running one (also on unmount)
  * - `streaming` holds while there is an image and its stream has not ended
+ * - `output` leaves out a reasoning model's `<thought>` blocks
  * - Callers may edit `output` with `setOutput`, text still arriving overwrites it, an ended stream no longer does
  */
 export function useOcrStream(image: string | null, model: string) {
@@ -36,7 +38,7 @@ export function useOcrStream(image: string | null, model: string) {
           } else if (event.event === "done") {
             break
           } else if (event.event === "error") {
-            text += `\n\nError: ${event.data}`
+            text = appendAnswerLine(text, `Error: ${event.data}`)
             schedule()
             break
           }
@@ -56,5 +58,6 @@ export function useOcrStream(image: string | null, model: string) {
     }
   }, [image, model])
 
-  return { output, setOutput, streaming: image !== null && !ended }
+  const streaming = image !== null && !ended
+  return { output: answerText(output, streaming), setOutput, streaming }
 }

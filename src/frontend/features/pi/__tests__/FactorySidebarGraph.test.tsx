@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
-import type { WorkGraph, WorkNode } from "@/lib/domain/workGraph"
+import type { WorkGraph, WorkNode } from "agent-factory/answers"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {

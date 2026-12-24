@@ -57,6 +57,12 @@ describe("ProviderUsage", () => {
     expect(view.getAllByText("in 15d")).toHaveLength(2)
   })
 
+  it("opens the dashboard outside the sidebar, whose layer lies below a chat's composer", async () => {
+    const view = renderApp()
+    fireEvent.click(await view.findByRole("button", { name: /dashboard/i }))
+    expect(view.container).not.toContainElement(view.getByRole("dialog", { name: "Usage dashboard" }))
+  })
+
   it("never leads a row with a weekly window while the 5-hour one is missing", async () => {
     api.fetchProviderUsage.mockResolvedValue({ reports: [
       { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "7d", percent: 66, resets_in_minutes: 6000 }] },

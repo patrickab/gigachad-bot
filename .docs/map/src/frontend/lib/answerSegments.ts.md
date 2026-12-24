@@ -33,28 +33,41 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/components/content/AssistantChat.tsx`](../components/content/AssistantChat.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../features/chat/ChatContainer.tsx.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](../features/chat/messages/ChatMessage.tsx.md)
+- [`src/frontend/features/editor/useOcrStream.ts`](../features/editor/useOcrStream.ts.md)
 - [`src/frontend/lib/chatTurn.ts`](chatTurn.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`answerText`](#interface-answerText) | function | ×2 | ×2 | The answer without its reasoning. | `src/frontend/lib/answerSegments.ts:77-79` |
+| [`answerText`](#interface-answerText) | function | ×4 | ×5 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
+| [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×2 | ×2 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
 | [`segmentsHead`](#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:60-74` |
 | [`splitAnswer`](#interface-splitAnswer) | function | ×1 | ×1 | The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. | `src/frontend/lib/answerSegments.ts:28-57` |
 | [`AnswerSegment`](#interface-AnswerSegment) | interface | ×0 | ×0 |  | `src/frontend/lib/answerSegments.ts:12-17` |
 
 <a id="interface-answerText"></a>
 
-**`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×2 files · ×2 uses
+**`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×4 files · ×5 uses
 
 ```ts
-export function answerText(content: string): string
+export function answerText(content: string, isStreaming = false): string
 ```
 
-The answer without its reasoning.
+The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too.
+
+<a id="interface-appendAnswerLine"></a>
+
+**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:82-87` · function · ×2 files · ×2 uses
+
+```ts
+export function appendAnswerLine(content: string, line: string): string
+```
+
+`content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as reasoning.
 
 <a id="interface-segmentsHead"></a>
 

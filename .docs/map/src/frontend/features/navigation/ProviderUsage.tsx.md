@@ -50,13 +50,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Subscription usage with muted meters, expandable for other limits and reset times. | `src/frontend/features/navigation/ProviderUsage.tsx:89-138` |
-| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:82-86` |
-| [`formatReset`](#interface-formatReset) | function | ×0 | ×0 |  | `src/frontend/features/navigation/ProviderUsage.tsx:24-30` |
+| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Subscription usage with muted meters, expandable for other limits and reset times. | `src/frontend/features/navigation/ProviderUsage.tsx:90-140` |
+| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:83-87` |
+| [`formatReset`](#interface-formatReset) | function | ×0 | ×0 |  | `src/frontend/features/navigation/ProviderUsage.tsx:25-31` |
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:89-138` · function · ×1 files · ×1 uses
+**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:90-140` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsage()
@@ -66,7 +66,7 @@ Subscription usage with muted meters, expandable for other limits and reset time
 
 <a id="interface-ProviderUsagePoll"></a>
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:82-86` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:83-87` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()
@@ -76,7 +76,7 @@ Read the usage at once and every five minutes while the sidebar is open, for eve
 
 <a id="interface-formatReset"></a>
 
-**`formatReset`** · `src/frontend/features/navigation/ProviderUsage.tsx:24-30` · function · ×0 files · ×0 uses
+**`formatReset`** · `src/frontend/features/navigation/ProviderUsage.tsx:25-31` · function · ×0 files · ×0 uses
 
 ```tsx
 export function formatReset(minutes: number): string

@@ -4,7 +4,7 @@ The explorer page's frame: top bar buttons, collapsible sidebar and the closable
 
 Consumes:
 - Element ids of the page template (page.ts) for the regions, buttons and splitter
-- The store's selection event, which reopens a closed page panel
+- The store's selection event, which reopens a closed page panel unless it clears the selection
 
 Provides:
 - Buttons for home, back, forward and theme

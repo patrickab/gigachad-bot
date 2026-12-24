@@ -21,9 +21,9 @@ Invariants:
 - Merged edges keep the order of first appearance; the canvas relies on it to keep the nearest hops within its budget
 
 Facts:
-- Building a layout throws when a parent directory, the root or an edge's end is missing from the graph
+- Building a layout throws when a parent directory, the root or an imports edge's end is missing from the graph
 - File sizes are not part of the topology signature: a reload that only changes sizes keeps the old circles
-- Radii grow logarithmically so a lockfile or generated bundle does not dwarf the rest
+- File radii grow logarithmically so a lockfile or generated bundle does not dwarf the rest; a directory's radius follows from its packed content
 - A directory as origin stands for everything below it, so imports inside it are left out of its neighbourhood
 - The sibling packing is adapted from d3-hierarchy (ISC); its licence is in `packages/memory-store/ts/repo_map/visualize/vendor/LICENSE.d3-hierarchy.txt`, not at the path the header names
 - Colours passed for alpha blending must be six-digit `#RRGGBB`

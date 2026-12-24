@@ -3,6 +3,7 @@
 
 import dynamic from "next/dynamic"
 import { useState } from "react"
+import { createPortal } from "react-dom"
 import { BarChart3, RefreshCw } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { cn } from "@/lib/utils"
@@ -130,9 +131,10 @@ export function ProviderUsage() {
         <BarChart3 className="h-3 w-3" />
       </button>
     </div>
-    {dashboard && <FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full w-[min(72rem,90vw)] max-w-full bg-surface p-4">
+    {/* In the body: the sidebar is a layer of its own, below a chat's composer */}
+    {dashboard && createPortal(<FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full w-[min(72rem,90vw)] max-w-full bg-surface p-4">
       <LazyUsageDashboard />
-    </FloatingWindow>}
+    </FloatingWindow>, document.body)}
     {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report} />)}</div>}
   </section>
 }

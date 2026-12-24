@@ -64,7 +64,7 @@ Facts:
 | [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×4 |  | `src/frontend/features/pi/brainstormOverview.ts:26` |
 | [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. | `src/frontend/features/pi/brainstormOverview.ts:45` |
 | [`WaveLine`](#interface-WaveLine) | interface | ×1 | ×1 | A wave of a specification: its stage and its tasks, graph order. | `src/frontend/features/pi/brainstormOverview.ts:47` |
-| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/pi/brainstormOverview.ts:460-563` |
+| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/pi/brainstormOverview.ts:469-572` |
 | [`emptySection`](#interface-emptySection) | constant | ×1 | ×1 | The section `key` without cards, for a list that adds cards of its own to it. | `src/frontend/features/pi/brainstormOverview.ts:124-125` |
 | [`ChainGroup`](#interface-ChainGroup) | interface | ×0 | ×0 | One idea of a plan's chain with the chain records filed under it; idea null for the records reaching no chain idea.… | `src/frontend/features/pi/brainstormOverview.ts:63-68` |
 
@@ -194,7 +194,7 @@ A wave of a specification: its stage and its tasks, graph order.
 
 <a id="interface-brainstormOverview"></a>
 
-**`brainstormOverview`** · `src/frontend/features/pi/brainstormOverview.ts:460-563` · function · ×1 files · ×1 uses
+**`brainstormOverview`** · `src/frontend/features/pi/brainstormOverview.ts:469-572` · function · ×1 files · ×1 uses
 
 ```ts
 export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[]

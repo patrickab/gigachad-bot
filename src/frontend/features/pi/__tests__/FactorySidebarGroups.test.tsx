@@ -38,6 +38,8 @@ const graphNode = (kind: GraphNode["kind"], id: string, title: string, status: G
 /** One card per section but Landed, which has two: planning 3 (Needs you, Ideas, Parked), building 1, landed 2. */
 const BRAINSTORM: Brainstorm = {
   ...SAMPLE, ...REF,
+  // Without the plan graph the panel shows the list these tests read
+  work: undefined,
   logs: {
     idea: { seq: 1, items: [idea("iN", "Asking idea"), idea("iI", "Open idea"), idea("iL", "Landed idea"), idea("iP", "Parked idea", "yes")] },
     question: { seq: 1, items: [{ ...sampleItem("question"), id: "qN", title: "Which way?", text: "", from: ["iN"] }] },

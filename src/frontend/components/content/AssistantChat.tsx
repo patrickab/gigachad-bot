@@ -1,5 +1,6 @@
 // A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time.
 // - The reply streams through `@/lib/client`; it is aborted when the owner unmounts, an abort is not an error
+// - A reasoning model's `<thought>` blocks stay in the kept text only: never shown, applied or sent back (`answerText`)
 // - `createFlush` paces every streamed text of these panels, the editor's OCR (useOcrStream.ts) included
 "use client"
 
@@ -10,6 +11,7 @@ import { createChatStream } from "@/lib/client"
 import type { ChatRequest } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Composer } from "@/components/ui/Composer"
+import { answerText, appendAnswerLine } from "@/lib/answerSegments"
 import { describeError } from "@/lib/utils"
 
 export interface AssistantMessage {
@@ -61,9 +63,9 @@ function replyRequest(model: string, userMsg: string, systemPrompt: string, mess
   return { model, chat_id: crypto.randomUUID(), user_msg: userMsg, system_prompt: systemPrompt, messages, img_paths: [] }
 }
 
-/** The text a failed stream appends to its reply. */
-function errorLine(error: unknown) {
-  return `\n\n**Error:** ${describeError(error)}`
+/** A failed stream's reply: what arrived, then the error as its last line. */
+function withErrorLine(reply: string, error: unknown) {
+  return appendAnswerLine(reply, `**Error:** ${describeError(error)}`)
 }
 
 /** One reply streaming at a time, aborted when the owner unmounts. */
@@ -124,7 +126,7 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
         copy[copy.length - 1] = { ...assistantMsg }
         return copy
       })
-    }, (e) => { assistantMsg.content += errorLine(e) })
+    }, (e) => { assistantMsg.content = withErrorLine(assistantMsg.content, e) })
   }, [isStreaming, messages, model, systemPrompt, stream])
 
   return { messages, isStreaming, send, stop }
@@ -143,11 +145,11 @@ export function useOneShotStream(model: string, { appendErrors }: { appendErrors
     const buffer = { text: "" }
     await stream(replyRequest(model, trimmed, systemPrompt, []), (token) => { buffer.text += token }, () => setText(buffer.text), (error) => {
       if (!appendErrors) throw error
-      buffer.text += errorLine(error)
+      buffer.text = withErrorLine(buffer.text, error)
     })
   }, [isStreaming, model, appendErrors, stream])
 
-  return { text, isStreaming, ask, abort, stop }
+  return { text: answerText(text, isStreaming), isStreaming, ask, abort, stop }
 }
 
 /** Stop button while streaming, otherwise the send button. */
@@ -199,6 +201,7 @@ export function AssistantChat({ chat, inputLabel, placeholder = "Message", disab
       <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0 p-3 space-y-3">
         {messages.map((msg, i) => {
           const isArriving = isStreaming && i === messages.length - 1
+          const reply = msg.role === "assistant" ? answerText(msg.content, isArriving) : ""
           return (
             <div key={i}>
               {msg.role === "user" ? (
@@ -206,9 +209,9 @@ export function AssistantChat({ chat, inputLabel, placeholder = "Message", disab
               ) : (
                 <div className="space-y-1.5 pt-1">
                   <div className="text-[11px] leading-relaxed overflow-hidden">
-                    <LaTeXMarkdown content={msg.content || "…"} streaming={isArriving} />
+                    <LaTeXMarkdown content={reply || "…"} streaming={isArriving} />
                   </div>
-                  {renderActions && msg.content && !isArriving && renderActions(msg.content)}
+                  {renderActions && reply && !isArriving && renderActions(reply)}
                 </div>
               )}
             </div>

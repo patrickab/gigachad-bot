@@ -5119,14 +5119,15 @@ export interface components {
         };
         /**
          * PdfText
-         * @description The PDF's extracted text: `ready` at the absolute `path`, or `pending` while the extraction runs.
+         * @description The PDF's extracted text: `ready` at the absolute `path`, `pending` while the extraction runs, or `failed`
+         *     when it failed recently.
          */
         PdfText: {
             /**
              * State
              * @enum {string}
              */
-            state: "ready" | "pending";
+            state: "ready" | "pending" | "failed";
             /** Path */
             path?: string | null;
         };

@@ -51,7 +51,7 @@ Facts:
 | [`storeWorkbenchImage`](#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:32-36` |
 | [`WorkbenchChatKind`](#interface-WorkbenchChatKind) | type | ×0 | ×0 | What a workbench chat is about, from its path: the system prompt and folder follow it. | `src/frontend/lib/client/api/workbench.ts:39` |
 | [`WorkbenchChatLink`](#interface-WorkbenchChatLink) | interface | ×0 | ×0 | The threads of one file's chat (`workbench/chats.json`, G4): `active` is null before the first one, `sessionIds` lists… | `src/frontend/lib/client/api/workbench.ts:46-50` |
-| [`WorkbenchPdfText`](#interface-WorkbenchPdfText) | type | ×0 | ×0 | A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: &lt;path>`, G3), or `pending`… | `src/frontend/lib/client/api/workbench.ts:53` |
+| [`WorkbenchPdfText`](#interface-WorkbenchPdfText) | type | ×0 | ×0 | A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: &lt;path>`, G3), `pending` while… | `src/frontend/lib/client/api/workbench.ts:53` |
 
 <a id="interface-prepareWorkbench"></a>
 
@@ -168,4 +168,4 @@ The threads of one file's chat (`workbench/chats.json`, G4): `active` is null be
 export type WorkbenchPdfText
 ```
 
-A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: <path>`, G3), or `pending` while it is extracted.
+A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: <path>`, G3), `pending` while it is extracted, or `failed` when it could not be.

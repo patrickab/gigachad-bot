@@ -23,10 +23,10 @@ State:
 - The query text stays in the field between openings
 
 Facts:
-- The index loads at the first opening per graph, not with the page
+- The index loads at the first opening per graph, or at once when a graph arrives while the palette is open, not with the page
 - A failed index load is not retried until the next graph or repository change
 - A graph reload while open rebuilds the results and puts the active row back to the first
-- A row becomes active only when the pointer really moved, so scrolling by keyboard under a resting pointer does not change it
+- The pointer makes a row active only when its position differs from the last one seen over the list, so scrolling by keyboard under a resting pointer does not change it
 
 ## Directory
 

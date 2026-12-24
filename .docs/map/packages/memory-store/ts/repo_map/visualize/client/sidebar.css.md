@@ -8,7 +8,7 @@ Consumes:
 - Class names from the markup sidebar.ts builds
 
 Invariants:
-- Only the tree scrolls, never the whole sidebar: a row scrolled into view must not end up behind the header, and sidebar.ts restores the tree's own scroll position
+- The tree scrolls by itself, as does a long switcher menu, never the whole sidebar: a row scrolled into view must not end up behind the header, and sidebar.ts restores the tree's own scroll position
 
 ## Directory
 

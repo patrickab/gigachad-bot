@@ -221,6 +221,14 @@ describe("PDF chat", () => {
     expect(leadShown()).toBe(`File: ${PDF}\nText: /docs/Mineru/attention.md`)
   })
 
+  it("opens the thread and says so when the text could not be extracted", async () => {
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "p3", cwd: PDF_CWD, kind: "pdf", pdfText: { state: "failed" } }))
+    render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)
+    expect(await screen.findByText(/thread p3/)).toBeTruthy()
+    expect(screen.getByText("The PDF's text could not be extracted")).toBeTruthy()
+    expect(leadShown()).toBe(`File: ${PDF}`)
+  })
+
   it("shows a thread that already knows the PDF even while its text is extracted again", async () => {
     api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "p2", cwd: PDF_CWD, kind: "pdf", hasUserMessage: true, pdfText: { state: "pending" } }))
     render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)

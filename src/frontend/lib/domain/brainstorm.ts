@@ -8,14 +8,13 @@
 // - An item's record fields are optional (`BrainstormItem`): items written before a field existed lack it; readers default it
 // - A graph node's cache token kinds are optional (`BrainstormGraphTokens`): an older factory sends only input and output;
 //   readers take an absent kind as unknown
-// - `work` (./workGraph.ts) and a plan's `after` are absent from an older factory's answer
+// - `work` and a plan's `after` are absent from an older factory's answer
 
 import type {
   BrainstormAnswer, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphNode,
-  GraphStatus, GraphTokens,
+  GraphStatus, GraphTokens, WorkGraph,
 } from "agent-factory/answers"
 import type { FactoryVersioned } from "./factory"
-import type { WorkGraph } from "./workGraph"
 
 /** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
 export type PlanNoteRecord = "point" | "feedback"
@@ -72,7 +71,7 @@ export type BrainstormGraphTokens = Pick<GraphTokens, "input" | "output"> & Part
 export type BrainstormGraphNode = Omit<GraphNode, "tokens"> & { tokens: BrainstormGraphTokens | null }
 
 /** The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens widened. */
-export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "graph"> & {
+export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "graph" | "work"> & {
   logs: { [R in BrainstormRecordName]: Omit<BrainstormLog, "items"> & { items: BrainstormItem<R>[] } }
   graph: Omit<BrainstormGraph, "nodes"> & { nodes: BrainstormGraphNode[] }
   /** The plans, waves and tasks with their dependencies; absent from an older factory. */

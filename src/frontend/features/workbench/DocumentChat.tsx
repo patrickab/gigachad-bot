@@ -117,7 +117,7 @@ function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => vo
  *   and context readout, then the file's threads and New session
  * - A new thread starts on the shown thread's model and thinking level
  * - `insertion` (a quote, a canvas screenshot) goes into the composer once the thread is ready
- * - A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`)
+ * - A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`); one whose extraction failed says so above the thread
  */
 export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted }: {
   chat: DocumentChatState
@@ -137,6 +137,7 @@ export function DocumentChat({ chat, width, onClose, modelProps, insertion, onIn
   return (
     <FilePanel label="Chat" bare onClose={onClose} width={width} actions={<div ref={setBar} className="flex min-w-0 flex-1" />}>
       {opened && error && <ErrorText className="px-4 pt-2">{error}</ErrorText>}
+      {opened?.pdfText?.state === "failed" && <ErrorText className="px-4 pt-2">The PDF&apos;s text could not be extracted</ErrorText>}
       {opened && !pending ? (
         <ThreadView
           key={opened.thread.threadId}

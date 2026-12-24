@@ -63,6 +63,7 @@ Facts:
 - [`src/frontend/features/pi/factoryDetail.ts`](../../features/pi/factoryDetail.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/fastLaneCards.ts`](../../features/pi/fastLaneCards.ts.md)
+- [`src/frontend/features/pi/planGraph/planGraphModel.ts`](../../features/pi/planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/pi/subagents.ts`](../../features/pi/subagents.ts.md)
 - [`src/frontend/features/pi/useFastLaneTasks.ts`](../../features/pi/useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](../../features/pi/useSessionWaves.ts.md)
@@ -80,9 +81,9 @@ Facts:
 | [`FactoryTask`](#interface-FactoryTask) | interface | ×10 | ×30 | A task as every client sees it (the core's `TaskView`). | `src/frontend/lib/domain/factory.ts:168-205` |
 | [`FactoryWave`](#interface-FactoryWave) | type | ×6 | ×12 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:330` |
 | [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×5 | ×12 | One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:313-315` |
+| [`formatCost`](#interface-formatCost) | function | ×5 | ×6 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:405-407` |
 | [`FactoryUsage`](#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:162` |
 | [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×4 | ×11 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:348` |
-| [`formatCost`](#interface-formatCost) | function | ×4 | ×5 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:405-407` |
 | [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×3 | ×5 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:342` |
 | [`FactoryListedTask`](#interface-FactoryListedTask) | type | ×3 | ×11 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:208-217` |
 | [`FactoryPlan`](#interface-FactoryPlan) | type | ×3 | ×5 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:362` |
@@ -169,6 +170,16 @@ export type FactoryTimelineEntry
 
 One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`.
 
+<a id="interface-formatCost"></a>
+
+**`formatCost`** · `src/frontend/lib/domain/factory.ts:405-407` · function · ×5 files · ×6 uses
+
+```ts
+export function formatCost(dollars: MaybeKnown): string
+```
+
+Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent.
+
 <a id="interface-FactoryUsage"></a>
 
 **`FactoryUsage`** · `src/frontend/lib/domain/factory.ts:162` · type · ×4 files · ×8 uses
@@ -188,16 +199,6 @@ export type FactoryWaveList
 ```
 
 `waves.list`; `brainstorm` is null outside a factory session.
-
-<a id="interface-formatCost"></a>
-
-**`formatCost`** · `src/frontend/lib/domain/factory.ts:405-407` · function · ×4 files · ×5 uses
-
-```ts
-export function formatCost(dollars: MaybeKnown): string
-```
-
-Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent.
 
 <a id="interface-FactoryAgentRow"></a>
 

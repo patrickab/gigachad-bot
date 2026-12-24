@@ -2,7 +2,7 @@
 
 The explorer's right panel: loads and shows the map's page of the selected file or directory.
 
-On a selection it shows at once what the graph already knows, then the full page when the server answers. A static copy takes the page straight from its embedded document. Links inside a page select the node they name.
+On a selection it shows at once what the graph already knows, then the full page when the server answers; a page already loaded for the current graph is shown directly. A static copy takes the page straight from its embedded document. Links inside a page select the node they name.
 
 Consumes:
 - The explorer store's selection, repository and graph events
@@ -23,10 +23,10 @@ State:
 - Module-level cache of pages by node id and the ids already requested, both cleared on every graph or repository event
 
 Facts:
-- After a graph reload the old page stays until the fresh one replaces it; scroll position and open interface rows, matched by name, are kept
+- After a graph reload the old page stays until the fresh one, or the stand-in of a failed load, replaces it; scroll position and open interface rows, matched by name, are kept; a selected node gone from the graph replaces the page with a notice at once
 - Interface rows of equal name on one page open together after such a refresh
-- A failed page load is retried only on the next selection of the node or graph reload
-- A failed first graph load is shown by client.ts; this panel stays empty then
+- A failed page load is retried on the next selection of the node, or when a graph arrives by reload or by entering the repository again
+- A failed first graph load is shown by client.ts; this panel then stays empty with a selection and shows its usual prompt without one
 
 ## Directory
 

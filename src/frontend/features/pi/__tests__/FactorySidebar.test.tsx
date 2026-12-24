@@ -67,6 +67,8 @@ const graphNode = (kind: BrainstormGraphNode["kind"], id: string, title: string,
  */
 const BRAINSTORM: Brainstorm = {
   ...SAMPLE, ...REF,
+  // Without the plan graph the panel shows the list these tests read
+  work: undefined,
   logs: {
     idea: { seq: 1, items: [idea("iA", "Map idea"), idea("iB", "Root idea"), idea("iP", "Parked idea", "yes")] },
     question: {

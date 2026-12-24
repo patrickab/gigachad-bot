@@ -236,7 +236,18 @@ interface EntityChange<T extends { id: string }> {
   afterIndex: number
 }
 
-const jsonEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+/** Whether two values are the same JSON. The key order does not count: the server's log stores entities as jsonb, which reorders their keys. */
+function jsonEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true // Not Object.is: -0 and 0 are the same JSON
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => jsonEqual(item, b[index]))
+  }
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  // A key holding undefined is no JSON, so it equals a missing one
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) => jsonEqual(left[key], right[key]))
+}
 
 /**
  * Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored.

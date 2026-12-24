@@ -20,7 +20,7 @@ import {
   type BrainstormPoint, type BrainstormQuestion, type BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
-import { planTree, tierOf, type PlanTree } from "./planTree"
+import { nodesInGraphOrder, planTree, tierOf, type PlanTree } from "./planTree"
 
 export const OVERVIEW_SECTIONS = ["needsYou", "building", "ideas", "landed", "parked"] as const
 export type OverviewSectionKey = (typeof OVERVIEW_SECTIONS)[number]
@@ -139,7 +139,11 @@ const AGENT_PARENT_KINDS: ReadonlySet<GraphNodeKind> = new Set(["wave", "task"])
 /** Live dots from least to most severe: the worst one wins. */
 const DOT_SEVERITY: readonly OverviewDot[] = ["notYet", "working", "blocked"]
 
-interface GraphIndex { nodeById: Map<string, BrainstormGraphNode>; childrenById: Map<string, BrainstormGraphNode[]> }
+interface GraphIndex {
+  nodeById: Map<string, BrainstormGraphNode>
+  positionById: Map<string, number>
+  childrenById: Map<string, BrainstormGraphNode[]>
+}
 interface RecordEntry<R extends BrainstormRecordName> { item: BrainstormItem<R>; node: BrainstormGraphNode }
 
 /** What reaches one idea or plan card, each in log order. */
@@ -164,9 +168,14 @@ function indexGraph(nodes: readonly BrainstormGraphNode[]): GraphIndex {
   const nodeById = new Map(nodes.map((node) => [node.id, node]))
   const childrenById = new Map<string, BrainstormGraphNode[]>()
   for (const node of nodes) {
-    for (const parentId of node.from) childrenById.set(parentId, [...(childrenById.get(parentId) ?? []), node])
+    for (const parentId of node.from) {
+      const siblings = childrenById.get(parentId)
+      if (siblings === undefined) childrenById.set(parentId, [node])
+      else siblings.push(node)
+    }
   }
-  return { nodeById, childrenById }
+  const positionById = new Map([...nodeById.keys()].map((id, position) => [id, position]))
+  return { nodeById, positionById, childrenById }
 }
 
 /** A log's items that have a graph node of their kind, in log order. */
@@ -347,7 +356,7 @@ function agentsBelow(starts: readonly BrainstormGraphNode[], index: GraphIndex):
     if (child.kind === "agent") agentIds.add(child.id)
     else if (AGENT_PARENT_KINDS.has(child.kind)) pending.push(...(index.childrenById.get(child.id) ?? []))
   }
-  return [...index.nodeById.values()].filter((node) => agentIds.has(node.id)).flatMap(agentEntry)
+  return nodesInGraphOrder(agentIds, index).flatMap(agentEntry)
 }
 
 const taskLine = (task: BrainstormGraphNode, index: GraphIndex): TaskLine => ({

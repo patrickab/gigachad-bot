@@ -36,7 +36,6 @@ Facts:
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
-- [`src/frontend/lib/domain/workGraph.ts`](../../lib/domain/workGraph.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 
@@ -51,7 +50,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×2 |  | `src/frontend/features/pi/useBrainstorm.ts:18-29` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:48-91` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/pi/useBrainstorm.ts:52-95` |
 
 <a id="interface-BrainstormData"></a>
 
@@ -63,7 +62,7 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:48-91` · function · ×1 files · ×1 uses
+**`useBrainstorm`** · `src/frontend/features/pi/useBrainstorm.ts:52-95` · function · ×1 files · ×1 uses
 
 ```ts
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData
@@ -72,6 +71,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
 The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
 
 - Kept current only while `isShown`, the app tab is in front and the page is visible; else the last answer stays
+- The factory's own changes show within `NOTICE_REST_MS`, an edit made here at once
 - A failed read keeps the last answer and sets `readError`
 - Every add, edit and purge runs as the session `origin`: the core refuses one without it
 - Every add and edit re-reads after it settles, then rejects with the call's error if it failed

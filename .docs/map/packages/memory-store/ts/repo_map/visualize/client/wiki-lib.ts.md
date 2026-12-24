@@ -16,11 +16,11 @@ Provides:
 Invariants:
 - Text reaches the HTML either escaped or through the caller's sanitising markdown renderer, never raw
 - Code spans of one-line strings become `<code>` only after escaping
-- A path is a link exactly when the graph holds its node; else it is plain text
+- A path in a list, the place line, a stale reason or an interface's location and importers is a link exactly when the graph holds its node, else plain text; the page title, the path a note was carried from and the path hint beside a directory page's interfaces are plain text
 
 Facts:
 - A page not read at detail full throws
-- Inline code is resolved relative to the page's directory first, then from the root, each also as a directory
+- Inline code is resolved relative to the page's directory first, then from the root, each also as a directory; in a directory page's Imports from and Imported by lists it is resolved from the root
 - Code blocks and code inside a link are never turned into node links
 - A file without a note shows its header comment's line instead
 - Interface names are used by wiki.ts to restore open rows after a refresh, so their class names are a contract between the two

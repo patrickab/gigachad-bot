@@ -5,7 +5,7 @@ The explorer's left sidebar: repository switcher, search button and the reposito
 It is the list-style way through a repository beside the canvas picture. Choosing a row selects that file or directory for the whole page, and a selection made elsewhere is opened and scrolled to in the tree.
 
 Consumes:
-- The explorer store's state and events, its only driver
+- The explorer store's state and events; folding, the keyboard cursor and the switcher menu follow user input directly, without the store
 - Tree model and visible rows from sidebar-lib.ts
 
 Provides:
@@ -15,7 +15,7 @@ Provides:
 Invariants:
 - Only rows of open directories exist in the DOM
 - A key with a modifier is left alone, so Alt+Left/Right stays history navigation
-- The open switcher menu consumes Esc, so client.ts does not also clear the selection
+- While the focus is inside the switcher, its open menu consumes Esc, so client.ts does not also clear the selection
 
 State:
 - Module-level variables hold the tree, open directories, rows and keyboard cursor: one sidebar per page, nothing persists

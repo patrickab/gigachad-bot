@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import suppress
+import hashlib
 import json
 from pathlib import Path
 import threading
@@ -410,7 +411,7 @@ def test_a_folder_without_latex_and_a_file_of_another_kind_are_refused(client, f
     assert fake.created == []
 
 
-def test_a_pdf_chat_names_its_extracted_text_or_says_it_is_pending(client, fake, vault, assets, documents, monkeypatch):
+def test_a_pdf_chat_names_its_extracted_text_or_says_it_is_pending_or_failed(client, fake, vault, assets, documents, monkeypatch):
     queued = []
     monkeypatch.setattr(extract_queue, "enqueue", lambda pdf: queued.append(pdf.name))
     pdf = vault / "paper.pdf"
@@ -419,6 +420,11 @@ def test_a_pdf_chat_names_its_extracted_text_or_says_it_is_pending(client, fake,
     pending = client.post("/api/workbench/chat", json={"path": str(pdf)}).json()
     assert pending["pdf_text"] == {"state": "pending", "path": None}
     assert queued == ["paper.pdf"]
+
+    failed_pdf = ("paper.pdf", hashlib.sha256(b"%PDF-1").hexdigest())
+    monkeypatch.setattr(extract_queue, "has_failed", lambda name, sha256: (name, sha256) == failed_pdf)
+    failed = client.post("/api/workbench/chat", json={"path": str(pdf)}).json()
+    assert failed["pdf_text"] == {"state": "failed", "path": None}
 
     assets.assets["Mineru/paper.md"] = StoredAsset("Mineru/paper.md", b"# Paper\n", "mineru_markdown", "text/markdown")
     ready = client.post("/api/workbench/chat", json={"path": str(pdf)}).json()

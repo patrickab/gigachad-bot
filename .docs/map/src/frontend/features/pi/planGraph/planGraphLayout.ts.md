@@ -34,8 +34,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×1 | ×2 | A closed card, the same for plans, waves and tasks: a title of up to three lines above a line with state and progress. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:23` |
-| [`FRAME_HEADER_HEIGHT`](#interface-FRAME_HEADER_HEIGHT) | constant | ×1 | ×1 | An open card keeps its card face in this strip, its children sit below. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:25` |
+| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×2 | ×3 | A closed card, the same for plans, waves and tasks: a title of up to two lines above a line with its state and one with… | `src/frontend/features/pi/planGraph/planGraphLayout.ts:23` |
+| [`FRAME_HEADER_HEIGHT`](#interface-FRAME_HEADER_HEIGHT) | constant | ×1 | ×1 | An open card keeps its title and one line with state and figures in this strip, its children sit below. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:25` |
 | [`FRAME_PADDING`](#interface-FRAME_PADDING) | constant | ×1 | ×1 | Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:28` |
 | [`PlacedCard`](#interface-PlacedCard) | interface | ×1 | ×4 | Absolute position; same shape the shared diagram parts nest. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:11` |
 | [`layoutPlanGraph`](#interface-layoutPlanGraph) | function | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphLayout.ts:36-54` |
@@ -44,13 +44,13 @@ Facts:
 
 <a id="interface-CARD_SIZE"></a>
 
-**`CARD_SIZE`** · `src/frontend/features/pi/planGraph/planGraphLayout.ts:23` · constant · ×1 files · ×2 uses
+**`CARD_SIZE`** · `src/frontend/features/pi/planGraph/planGraphLayout.ts:23` · constant · ×2 files · ×3 uses
 
 ```ts
 export const CARD_SIZE: Size
 ```
 
-A closed card, the same for plans, waves and tasks: a title of up to three lines above a line with state and progress.
+A closed card, the same for plans, waves and tasks: a title of up to two lines above a line with its state and one with its figures.
 
 <a id="interface-FRAME_HEADER_HEIGHT"></a>
 
@@ -60,7 +60,7 @@ A closed card, the same for plans, waves and tasks: a title of up to three lines
 export const FRAME_HEADER_HEIGHT
 ```
 
-An open card keeps its card face in this strip, its children sit below.
+An open card keeps its title and one line with state and figures in this strip, its children sit below.
 
 <a id="interface-FRAME_PADDING"></a>
 

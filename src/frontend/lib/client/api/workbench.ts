@@ -49,8 +49,8 @@ export interface WorkbenchChatLink {
   moved: string[]
 }
 
-/** A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: <path>`, G3), or `pending` while it is extracted. */
-export type WorkbenchPdfText = { state: "ready"; path: string } | { state: "pending" }
+/** A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: <path>`, G3), `pending` while it is extracted, or `failed` when it could not be. */
+export type WorkbenchPdfText = { state: "ready"; path: string } | { state: "pending" } | { state: "failed" }
 
 /** An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute folder of the template sets. */
 export interface OpenedWorkbenchChat {
@@ -80,7 +80,7 @@ export async function openWorkbenchChat({ path, threadId, new: fresh = false, mo
   const body = { path, thread_id: threadId ?? null, new: fresh, model: model ?? null }
   const opened = await dataOf(apiClient.POST("/api/workbench/chat", { body }))
   const pdf = opened.pdf_text
-  const pdfText: WorkbenchPdfText | null = !pdf ? null : pdf.state === "ready" && pdf.path ? { state: "ready", path: pdf.path } : { state: "pending" }
+  const pdfText: WorkbenchPdfText | null = !pdf ? null : pdf.state === "ready" && pdf.path ? { state: "ready", path: pdf.path } : { state: pdf.state === "failed" ? "failed" : "pending" }
   // The domain's thread summary is narrower than the schema's (`lib/domain/threads.ts` names why)
   const thread = opened.thread as ThreadSummary
   const hasUserMessage = await threadHasUserMessage(thread)
