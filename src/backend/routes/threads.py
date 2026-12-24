@@ -414,7 +414,7 @@ class _ThreadConnection:
             async for event in engine.events(thread_id, cursor):
                 last_event_type = event.get("type")
                 if last_event_type == "pending.updated":
-                    event = _without_merge_notes(event)
+                    event = _without_notes(event)
                 self.post({"type": "event", "threadId": thread_id, "event": event})
                 if last_event_type in SUMMARY_EVENT_TYPES:
                     announce_changed(self.user_id, thread_id)
@@ -437,10 +437,10 @@ class _ThreadConnection:
                 del self.subscriptions[thread_id]
 
 
-def _without_merge_notes(event: engine.Event) -> engine.Event:
+def _without_notes(event: engine.Event) -> engine.Event:
     """A `pending.updated` event with the waiting messages as the user typed them."""
     pending = cast("list[dict[str, str]]", event["pending"])
-    return event | {"pending": [message | {"text": thread_sends.without_merge_note(message["text"])} for message in pending]}
+    return event | {"pending": [message | {"text": thread_sends.without_notes(message["text"])} for message in pending]}
 
 
 class SubscribeFrame(ContractModel):
@@ -1091,7 +1091,7 @@ async def get_context_breakdown(thread_id: EngineThread) -> engine.ContextBreakd
 async def get_pending(thread_id: EngineThread) -> list[engine.PendingMessage]:
     """The messages waiting for delivery, oldest first, as the user typed them."""
     return [
-        message.model_copy(update={"text": thread_sends.without_merge_note(message.text)})
+        message.model_copy(update={"text": thread_sends.without_notes(message.text)})
         for message in await engine.pending_messages(thread_id)
     ]
 

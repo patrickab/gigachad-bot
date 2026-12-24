@@ -151,13 +151,10 @@ class FakeEngine:
         self.outcome: engine.TurnOutcome | None = None
         self.stuck_thread: str | None = None
         self.user_outcome: engine.TurnOutcome | None = None  # how the turn of the user's message ended
-<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
         self.reading: set[str] = set()
-=======
         self.latest = TURN
         self.pending: list[engine.PendingMessage] = []
         self.queued_outcome: engine.TurnOutcome | None = None  # how the turn of a queued message ended, unknown when None
->>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         if thread_id in self.unreadable:
@@ -196,14 +193,12 @@ class FakeEngine:
         self.messages.append(text)
         return USER_TURN
 
-<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
     async def command(self, thread_id: str, name: str, args: str) -> None:
         self.commands.append(name)
-=======
+
     async def take_back_pending(self, thread_id: str, message_id: str) -> engine.TakenBackMessage:
         self.user_outcome = engine.TurnOutcome("interrupted")
         return engine.TakenBackMessage(text=self.messages.pop(), images=[])
->>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
 
     async def latest_turn(self, thread_id: str) -> str:
         return self.latest
@@ -238,11 +233,18 @@ def factory(monkeypatch) -> FakeFactory:
 @pytest.fixture
 def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
-    for name in ("get_thread", "require_move", "move_thread", "inject", "send", "command", "latest_turn", "turn_outcome"):
-=======
-    for name in ("get_thread", "inject", "send", "take_back_pending", "latest_turn", "pending_messages", "turn_outcome"):
->>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
+    for name in (
+        "get_thread",
+        "require_move",
+        "move_thread",
+        "inject",
+        "send",
+        "command",
+        "take_back_pending",
+        "latest_turn",
+        "pending_messages",
+        "turn_outcome",
+    ):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -1362,6 +1364,32 @@ def test_a_message_to_the_idle_asking_thread_has_its_pending_merge_wait_for_the_
     assert asyncio.run(thread_workspaces.try_landing(pool, THREAD, before)) is None
     assert thread_workspaces.pending_follow_ups(pool)[THREAD].turn == USER_TURN
     assert factory.landings == []
+
+
+def test_a_message_queued_while_reading_is_taken_back_as_typed_and_the_merge_goes_on(client, pool, factory, fake_engine):
+    _click_merge(client)
+    asyncio.run(thread_sends.send(pool, THREAD, "how far is it?"))
+    fake_engine.status = "running"
+    asyncio.run(thread_sends.send(pool, THREAD, "and the docs?", mode="followUp"))
+    [sent] = fake_engine.messages[1:]
+    taken = asyncio.run(thread_sends.take_back(pool, THREAD, "p1"))
+
+    assert fake_engine.reading == {THREAD}
+    assert (sent != "and the docs?", taken.text) == (True, "and the docs?")
+    assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "landing"
+
+
+@pytest.mark.parametrize("is_reading", [False, True], ids=["stopped-before-the-click", "stopped-while-reading"])
+def test_a_stopped_turn_the_merge_does_not_depend_on_leaves_it_pending(client, pool, factory, fake_engine, is_reading):
+    fork = _share_workspace(pool)
+    fake_engine.status_by_thread = {fork: "running"} | ({THREAD: "running"} if is_reading else {})
+    _click_merge(client)  # waits for no turn when the thread is idle, else for the running one
+    fake_engine.status_by_thread, fake_engine.outcome = {}, FIXED
+    fake_engine.reading = {THREAD} if is_reading else set()
+    fake_engine.latest, fake_engine.queued_outcome = QUEUED_TURN, engine.TurnOutcome("interrupted")
+    _advance(pool)
+
+    assert (factory.landing_count, _notices(pool)) == (1, [])
 
 
 def test_a_merge_the_busy_factory_refused_stays_pending_and_starts_in_the_next_round(client, pool, factory, fake_engine):

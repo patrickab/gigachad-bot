@@ -3,17 +3,12 @@
 - Review (`review`): watch it, then hand its result to the thread's agent with what to do next
   - Changes requested: fix and review again or, after `MAX_REVIEWS`, leave the decision to the user
   - Approved: fix what is left. The merge follows once that turn completed, unless the agent held it for the user (`hold_merge`)
-<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
-- Merge (`fix`): a pending one lands once the turn it waits for, if any, completed and every session bound to the worktree
-  is idle (contract central-worktree-rule). Watch the landing; one that failed on gates or a conflict goes to the agent
-  with its detail unchanged, and the landing starts again under the same conditions, at most `MAX_FIX_ATTEMPTS` times
+- Merge (`fix`): a pending one lands once the turn it waits for, if any, and the asking thread's latest one completed, no
+  message waits in its queue and every session bound to the worktree is idle (contract central-worktree-rule). Watch the
+  landing; one that failed on gates or a conflict goes to the agent with its detail unchanged, and the landing starts again
+  under the same conditions, at most `MAX_FIX_ATTEMPTS` times
   - Until then it stays pending, also while the engine does not answer or the factory answers `busy`
-  - Only the asking thread's own turn calls it off by its end; how another session's turn ends does not matter
-=======
-- Merge (`fix`): a scheduled one lands once its turn and the latest one completed and the thread is idle. Watch the landing; one that
-  failed on gates or a conflict goes to the agent with its detail unchanged, and the landing starts again once that turn
-  completed and the thread is idle, at most `MAX_FIX_ATTEMPTS` times
->>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
+  - Only the asking thread's own turns call it off by their end; how a reading turn or another session's ends does not matter
   - After a conflict the target is merged into the worktree first, so the agent finds the markers
   - After the last attempt, or a fix turn that did not complete, the user is told what still fails
   - Every other failure ends it: the workspace's `last_land` shows it, and a notice when the agent was to be woken after it
@@ -567,21 +562,18 @@ async def _merge_target_in(pool: ConnectionPool, thread_id: str, place: TurnPlac
 async def _act_on_turn_end(
     pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp, outcome: engine.TurnOutcome
 ) -> None:
-<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
-    """Land once the turn that fixed or scheduled the merge completed and no session works; any other end calls it off."""
-=======
-    """Land once the turn that fixed or scheduled the merge completed and the thread is idle; any other end calls it off.
+    """Land once the turn that fixed or scheduled the merge completed and no session works; any other end calls it off.
 
     The turns that ran since count too: a queued message's may have been stopped halfway, and its work would land.
     """
     if outcome.status == "completed":
-        if not await _is_idle(thread_id) or await engine.pending_messages(thread_id):
+        # Asked without the folder's lock first: a merge that waits long neither holds messages back nor reads the workspace.
+        if not await thread_workspaces.are_sessions_idle(pool, thread_id):
             return
         latest_outcome = await _latest_outcome(thread_id, follow_up, outcome)
         if latest_outcome is None:
             return
         outcome = latest_outcome
->>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
     if outcome.status != "completed" and follow_up.is_scheduled_merge:
         await thread_workspaces.tell(pool, thread_id, f"The merge was called off: the agent's turn ended {outcome.status}.")
         await thread_workspaces.end_follow_up(pool, thread_id)
@@ -590,18 +582,20 @@ async def _act_on_turn_end(
         why = f"The agent's fix of the failed merge ended {outcome.status}, so the merge is not tried again."
         await _give_up_fix(pool, thread_id, why)
         return
-<<<<<<< 2100459f94d7917b4b985af05a6b0eafe405d985
-    # Asked without the folder's lock first: a merge that waits long neither holds messages back nor reads the workspace.
-    if await thread_workspaces.are_sessions_idle(pool, thread_id):
-        await _start_landing(pool, thread_id, follow_up)
-=======
     await _start_landing(pool, thread_id, follow_up)
 
 
 async def _latest_outcome(
     thread_id: str, follow_up: PendingFollowUp, outcome: engine.TurnOutcome
 ) -> engine.TurnOutcome | None:
-    """How the thread's latest turn ended, *outcome* when that is the one waited for; None while one runs again."""
+    """How the thread's latest turn in the worktree ended; None while a message is queued or a turn runs again.
+
+    *outcome* when that is the turn waited for, when the merge waits for none, or when the thread reads the main checkout.
+    """
+    if follow_up.turn is None or (await engine.get_thread(thread_id)).is_read_only:
+        return outcome
+    if await engine.pending_messages(thread_id):
+        return None
     latest_turn = await engine.latest_turn(thread_id)
     if latest_turn == follow_up.turn:
         return outcome
@@ -609,7 +603,6 @@ async def _latest_outcome(
         return await engine.turn_outcome(thread_id, latest_turn)
     except engine.ThreadNotFound:  # an entry that no turn made, e.g. a compaction of the idle thread
         return outcome
->>>>>>> 607c723ba7a021a54e66966f5c52fbe8d026466a
 
 
 async def _start_landing(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
