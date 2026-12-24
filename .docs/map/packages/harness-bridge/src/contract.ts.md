@@ -14,7 +14,8 @@ Invariants:
 - A cursor resumes only the kind of event scope it came from (one session, or all)
 - Every engine event about an item carries the whole item, not a delta
 - `btw` (a side question) and `handoff` (the work as a value of a schema) add nothing to the conversation, and no tool runs for a `btw`
-- `setAgent` and `moveSession` need no capability, so every engine has to implement them
+- `setAgent`, `moveSession` and `sessionUsage` need no capability, so every engine has to implement them
+- `sessionUsage` counts only completed turns of the current conversation and never the running one
 - A session created with a `beforeTool` hook stays gated for life; `attachHooks` must give that hook exactly for such sessions
 - A file copied into the agent dir must not equal, contain or lie under a linked entry
 

@@ -16,13 +16,17 @@ export function onPath(binary: string): string | null {
   return Bun.which(binary, { PATH: process.env.PATH ?? "" });
 }
 
+/** A runner's share of a busy CPU, next to the 100 of every other unit of the user: agents fill the cores nobody else needs. */
+const RUNNER_CPU_WEIGHT = 20;
+
 /** What a systemd user scope needs to reach the user manager; copied from the host when `env` lacks it. */
 const SYSTEMD_USER_ENV = ["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"];
 
 /**
  * The argv and environment of a runner. With `systemdRun` (on PATH) and the user manager reachable (`XDG_RUNTIME_DIR`)
  * it runs in a transient user scope of its own (`--collect`: unloaded even when it failed), outside the caller's
- * process group and control group: a restart of the service or the terminal the caller lived in leaves it. Else the
+ * process group and control group: a restart of the service or the terminal the caller lived in leaves it, and all it
+ * starts yields the CPU to the user's own programs (`RUNNER_CPU_WEIGHT`). Else the
  * command as it is (detached by `spawnDetached`). `systemd-run --scope` execs the command, so the spawned pid and its
  * command line are the runner's (`lockRunner` finds it).
  */
@@ -30,7 +34,7 @@ function runnerSpawn(command: string[], env: RunnerEnv, hostEnv: RunnerEnv, syst
   if (systemdRun === null || (env.XDG_RUNTIME_DIR ?? hostEnv.XDG_RUNTIME_DIR) === undefined) return { argv: command, env };
   const scopeEnv = { ...env };
   for (const key of SYSTEMD_USER_ENV) if (scopeEnv[key] === undefined && hostEnv[key] !== undefined) scopeEnv[key] = hostEnv[key];
-  return { argv: [systemdRun, "--user", "--scope", "--quiet", "--collect", "--", ...command], env: scopeEnv };
+  return { argv: [systemdRun, "--user", "--scope", "--quiet", "--collect", `--property=CPUWeight=${RUNNER_CPU_WEIGHT}`, "--", ...command], env: scopeEnv };
 }
 
 /** How long a scoped spawn must live to count: `systemd-run` that cannot reach the user manager exits sooner. */

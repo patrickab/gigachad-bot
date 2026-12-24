@@ -16,6 +16,7 @@ Invariants:
 - Every route needs host access and a request from a page of the app.
 - New kernels start only through the kernel route; the relay allows only restart, interrupt and end, plus sessions of kernels started that way.
 - The browser's credentials are replaced by the server's token before a request goes upstream.
+- File roots are asked in a worker thread, as they can run git per mounted clone.
 
 Facts:
 - Session requests are read whole, at most 64 KB, because their body is checked before it is forwarded.

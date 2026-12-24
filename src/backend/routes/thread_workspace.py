@@ -75,7 +75,7 @@ async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceSt
 
 @router.post("/{thread_id}/workspace/review", dependencies=[changes_thread])
 async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
-    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy), 409, None)):
+    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
         workspace = await factory_result(thread_workspaces.request_review(pool, thread_id))
     return await _state_of(workspace)
 
