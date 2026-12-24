@@ -73,7 +73,7 @@ const GIB = 2 ** 30;
 const CAP_BY_MEMORY: MemoryLadder = [
   { fromBytes: 0, size: 2 },
   { fromBytes: 24 * GIB, size: 10 },
-  { fromBytes: 48 * GIB, size: 30 },
+  { fromBytes: 48 * GIB, size: 40 },
 ];
 const SLOT_KEY_LENGTH = 12;
 const POLL_MS = 1000;
