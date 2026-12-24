@@ -345,8 +345,9 @@ stateDiagram-v2
 
 - The target is the branch of the supervisor's session; it is not chosen by the user.
 - A task's worktree is rebased onto its target when a run opens and again at merge.
-- A wave's branch is rebased onto the target before its review; the merged wave lands on the target as one commit
-  (a ref keeps its task commits).
+- A wave's branch is rebased onto the target before its review and at its merge, unless it has merge commits of its own:
+  then a moved target is merged in, so a conflict solved there does not come back. The merged wave lands on the target as
+  one commit (a ref keeps its task commits).
 - A landed plan is deployed by calling `redeploy.sh landed <kind> <repo dir> <branch> <commit>` of the production checkout; the hook that calls it lives in agent-factory.
 - Nothing reaches a live wave's branch except through that wave's tasks: `tasks.start` refuses it as a target.
 

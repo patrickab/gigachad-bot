@@ -3,7 +3,7 @@
 Shares an agent thread's token and cost sums between views and adds each ended turn to them.
 
 Consumes:
-- The thread usage route, which is expensive: the backend reads the whole transcript for it
+- The thread usage route, which is expensive: the Pi service behind the backend builds the whole conversation for it
 - The result carried by a thread's turn-ended event, passed in by the live thread
 
 Provides:

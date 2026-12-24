@@ -2,7 +2,7 @@
 
 React hook that opens and tracks the agent chat thread belonging to one file, LaTeX project or canvas
 
-Every document can have its own agent chat, linked to its path by the backend, so each device reopens the same thread. The desktop workbench and the phone's document view share this hook to decide which thread shows, what the first prompt must say about the file (the lead), and when sending has to wait.
+A document can have its own agent chat, linked to its path by the backend, so a view that remembers no thread of its own opens the file's active one on any device. The desktop workbench and the phone's document view share this hook to decide which thread shows, what the first prompt must say about the file (the lead), and when sending has to wait.
 
 Consumes:
 - The backend's workbench-chat contract: opening a path answers its thread, link, PDF text state and template folder

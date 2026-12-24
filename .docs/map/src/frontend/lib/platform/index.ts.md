@@ -1,8 +1,8 @@
 # `src/frontend/lib/platform/index.ts`
 
-The one place frontend code asks for things that differ between the web browser and the Linux desktop app.
+The frontend's shared entry point for things that differ between the web browser and the Linux desktop app.
 
-Feature code and the data layer use the platform object chosen here and never talk to Tauri, the desktop shell, themselves. The choice is made once, when the module loads.
+Feature code uses the platform object chosen here and never talks to Tauri, the desktop shell, itself. The data layer does not import it: `lib/clientSetup.ts` hands it the server address chosen here. The choice is made once, when the module loads.
 
 Consumes:
 - The presence of Tauri's injected globals, which decides for the desktop app
@@ -12,8 +12,8 @@ Provides:
 - A synchronous server origin: null in the browser and in an app without a chosen server
 
 Invariants:
-- `@tauri-apps/*` and the Tauri globals stay inside this folder; eslint enforces it
-- Setting origin or mode restarts the desktop app, so these promises settle only with a refusal
+- Modules reach `@tauri-apps/*`, `__TAURI__` and `__TAURI_INTERNALS__` only inside this folder, which eslint enforces; the inline head script in `app/layout.tsx` is a string eslint does not see and reads the Tauri globals itself
+- Setting origin or mode restarts the desktop app, so callers can act only on a refusal
 
 State:
 - One platform object per page, fixed at module load

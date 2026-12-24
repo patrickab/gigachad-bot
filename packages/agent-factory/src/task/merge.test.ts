@@ -1049,6 +1049,74 @@ describe("a task on a stack commit", () => {
     expect(gitIn(repo(), "show", "main:pred.txt")).toBe("one\ntwo");
   });
 
+  test("a stacked branch with merge commits is not replayed: its resolution lands, nothing of the stack", async () => {
+    const { worktree, stack } = stackedWorktree("stacked-merge");
+    const task = { ...(await taskIn(worktree)), baseSha: stack };
+    writeFileSync(join(worktree, "README.md"), "own version\n");
+    gitIn(worktree, "commit", "--quiet", "-am", "feat: own edit");
+    landPredecessor();
+    writeFileSync(join(repo(), "README.md"), "main version\n");
+    gitIn(repo(), "commit", "--quiet", "-am", "main edit");
+    expect(() => gitIn(worktree, "merge", "--quiet", "main")).toThrow();
+    writeFileSync(join(worktree, "README.md"), "resolved\n");
+    gitIn(worktree, "checkout", "--theirs", "pred.txt");
+    gitIn(worktree, "commit", "--quiet", "-am", "Merge main into stacked-merge");
+    const tip = gitIn(worktree, "rev-parse", "HEAD");
+    const target = gitIn(repo(), "rev-parse", "main");
+
+    const outcome = await mergeTask({ ...input(worktree, task, noGates), asIs: true });
+
+    expect(mergeData(outcome).ok).toBe(true);
+    expect(gitIn(repo(), "rev-parse", "main")).toBe(tip);
+    expect(gitIn(repo(), "show", "main:README.md")).toBe("resolved");
+    expect(gitIn(repo(), "diff", "--name-only", target, "main")).toBe("README.md");
+  });
+
+  test("a stacked branch holding its target keeps its deletion of a file both the stack and the target changed", async () => {
+    const lines = (first: string, last: string) => [first, ..."2345678", last, ""].join("\n");
+    const commitFile = (root: string, file: string, content: string) => {
+      writeFileSync(join(root, file), content);
+      gitIn(root, "add", "-A");
+      gitIn(root, "commit", "--quiet", "-m", `edit ${file}`);
+      return gitIn(root, "rev-parse", "HEAD");
+    };
+    commitFile(repo(), "long.txt", lines("1", "9"));
+    const worktree = addWorktree("stacked-delete");
+    commitFile(worktree, "proof.test.ts", "proof\n");
+    const stack = commitFile(worktree, "long.txt", lines("1", "stack"));
+    const task = { ...(await taskIn(worktree)), baseSha: stack };
+    gitIn(worktree, "rm", "--quiet", "long.txt");
+    gitIn(worktree, "commit", "--quiet", "-m", "feat: drop long.txt");
+    const target = commitFile(repo(), "long.txt", lines("main", "9"));
+    expect(() => gitIn(worktree, "merge", "--quiet", "main")).toThrow();
+    gitIn(worktree, "rm", "--quiet", "long.txt");
+    gitIn(worktree, "commit", "--quiet", "-m", "Merge main into stacked-delete");
+
+    const outcome = await mergeTask({ ...input(worktree, task, noGates), asIs: true });
+
+    expect(mergeData(outcome).ok).toBe(true);
+    expect(gitIn(repo(), "diff", "--name-status", target, "main")).toBe("D\tlong.txt");
+  });
+
+  test("a stacked task whose coder merged the target lands only its own change", async () => {
+    const { worktree, stack } = stackedWorktree("task-sm");
+    const task = { ...(await taskIn(worktree)), baseSha: stack };
+    writeFileSync(join(worktree, "own.txt"), "own\n");
+    gitIn(worktree, "add", "-A");
+    gitIn(worktree, "commit", "--quiet", "-m", "feat: own");
+    writeFileSync(join(repo(), "other.txt"), "other\n");
+    gitIn(repo(), "add", "-A");
+    gitIn(repo(), "commit", "--quiet", "-m", "main moves on");
+    gitIn(worktree, "merge", "--quiet", "--no-edit", "main");
+    landPredecessor();
+
+    const outcome = await mergeTask(input(worktree, task, noGates));
+
+    expect(outcome.result.kind).toBe("merged");
+    expect(gitIn(repo(), "diff", "--name-only", "main^", "main")).toBe("own.txt");
+    expect(gitIn(repo(), "show", "main:pred.txt")).toBe("one\ntwo");
+  });
+
   test("a conflict of a stacked task is aborted and leaves it on its stack commit", async () => {
     const { worktree, stack } = stackedWorktree("task-sc");
     const task = { ...(await taskIn(worktree)), baseSha: stack };

@@ -1,6 +1,6 @@
 # `src/frontend/hooks/useFollowFiles.ts`
 
-React hook that reports every change to a set of files and folders, whoever made the change
+React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents
 
 Open documents and builds have to react when an agent, a shell or another device edits a file. This hook joins the two sources of such changes: the disk watch for absolute paths and the sync feed for documents the backend stores under keys.
 

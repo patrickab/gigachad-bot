@@ -2,7 +2,7 @@
 
 Defines the storage contract for the app's files: what a store must offer, its errors and its key rules.
 
-Chats, projects and documents are addressed by logical keys such as `chat/x.json`, not by disk paths. Code that reads or writes them depends on this contract, so the same code works on the database and on a workspace folder.
+Chats, projects and documents are addressed by logical keys such as `chat/x.json`, not by disk paths. Code that reads or writes them depends on this contract; code that needs only its byte-level part, as architecture files do, works on the database and on a workspace folder alike.
 
 Provides:
 - The full store contract and a smaller byte-level one that a plain directory can meet
@@ -11,14 +11,14 @@ Provides:
 - Text helpers over a store
 
 Invariants:
-- A batch of writes and deletes is all or nothing: one stale revision aborts it
+- A batch of writes and deletes with a stale revision writes nothing; in the database any other failure undoes the whole batch too, in a workspace folder it can leave a part written
 - Every write replaces a file's metadata, and none given clears it, so metadata never describes older content
 - Metadata added later is stored only while the content's hash still matches, and gives no new revision
 
 Facts:
 - A write without an expected revision is unguarded and overwrites whatever is there
 - Backslashes count as separators, so Windows-style traversal is caught too
-- A directory can exist only through the files below it
+- A directory can be implied by the files below it, without an entry of its own
 - Metadata of None means none was stored with the current content, not that the file is missing
 
 ## Directory

@@ -8,7 +8,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 ## Boundaries
 
-- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/` and the chat-ui package. What a feature and a part both need, such as the top bar's fit, is defined here and supplied by the feature
+- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/`, the chat-ui package and, for the message box's formulas, the math rule in `src/frontend/components/content/markdown/math.ts`. What a feature and a part both need, such as the top bar's fit, is defined here and supplied by the feature
 - Any feature, app page or content viewer of the frontend may use these parts
 - The data table's props are a contract with plugins already written: add to them, never rename
 

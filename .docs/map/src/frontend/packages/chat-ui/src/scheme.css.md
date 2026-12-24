@@ -12,7 +12,7 @@ Invariants:
 
 Facts:
 - Edited by hand, no generator: a changed system scheme does not reach this file
-- With `~/.config/theme/palette.json` present, edits here have no visible effect
+- With a complete, readable `~/.config/theme/palette.json` on the backend's machine, edits here have no visible effect
 - Dark is the default; light applies with the `light` class on `<html>`
 
 ## Directory

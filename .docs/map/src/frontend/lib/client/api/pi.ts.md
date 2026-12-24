@@ -6,12 +6,12 @@ Consumes:
 - Backend routes under `/api/pi`
 
 Provides:
-- Git checkouts an agent session can start in
+- The folders an agent session can start in: those directly under `~/git` and `~/dev`, and Git checkouts elsewhere under `~`
 - File paths for `@` mentions, and a stored video's path to mention
 - The packages installed in the user's Pi settings
 
 Invariants:
-- Completion and pastes share one scope: a checkout under `~/git` by name, or an absolute folder
+- Completion and pastes share one scope: one of these repositories by name, or an absolute folder
 
 Facts:
 - At most 500 files come back and they are unranked; the UI ranks them

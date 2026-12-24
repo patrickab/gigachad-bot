@@ -4,7 +4,7 @@ The chat with a language model: conversation view, message box, attachments, too
 
 Each tab of the app can hold one chat, with its own messages, enabled tools and history file. The message box and its placement are also used by agent sessions, so a change to them shows in both.
 
-A message starts in the message box (`composer/`), which hands text and attachments to `useChatTurns.ts`. That step re-reads attached files that refer to a source on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace. `ChatContainer.tsx` draws the messages as question and answer pairs. After a completed answer, its diagrams and plots are stored as documents and `useChatPersistence.ts` saves the chat, provided it already has a history file; a cancelled or failed answer is not saved.
+A message starts in the message box (`composer/`), which hands text and attachments to `useChatTurns.ts`. That step re-reads attached files that refer to a source on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace. `ChatContainer.tsx` draws the messages as question and answer pairs. When an answer ends, completed, stopped or failed, `useChatPersistence.ts` saves the chat, provided it already has a history file; the diagrams and plots of a completed answer are stored as documents before that. A save that fails is told beside the message box.
 
 ## Boundaries
 
@@ -47,7 +47,7 @@ A message starts in the message box (`composer/`), which hands text and attachme
 | [`tools.ts`](chat/tools.ts.md)                               | The table of tools a chat can offer the model, with their labels, icons and which are on by default. |
 | [`useAttachmentLabel.ts`](chat/useAttachmentLabel.ts.md)     | Decides the name shown for a chat attachment, preferring the display name its project gave the file. |
 | [`useChatConfig.ts`](chat/useChatConfig.ts.md)               | Gives every tab the available models and system prompts, and saves changes to the model setup. |
-| [`useChatPersistence.ts`](chat/useChatPersistence.ts.md)     | Saves a tab's chat to its history file: save-as, quick save and autosave after each completed turn. |
+| [`useChatPersistence.ts`](chat/useChatPersistence.ts.md)     | Saves a tab's chat to its history file: save-as, quick save and the save after each turn. |
 | [`useChatPicker.ts`](chat/useChatPicker.ts.md)               | Loads the chat picker's data: the login's listed chats and search hits in their content. |
 | [`useChatTurns.ts`](chat/useChatTurns.ts.md)                 | Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments. |
 | [`useFilePicker.ts`](chat/useFilePicker.ts.md)               | Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one. |

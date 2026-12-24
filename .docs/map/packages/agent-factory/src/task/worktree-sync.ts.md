@@ -5,7 +5,8 @@ Merges a moved target branch into a running coder's worktree and refuses its fil
 Other work lands while a coder is busy, and a coder on an old base meets the conflicts only at its merge. Between its turns or runs, both coder hosts call the sync here, which brings the target's new commit in and keeps uncommitted work. The coder is told only when it has to act or read something.
 
 Consumes:
-- Facts about the target branch (is its tip green, which files the coder's work is affected by), handed in because this tier may not import the plan area
+- The target gate: whether the tip of the target is green, asked only outside a wave
+- Which commits landings produced and which files the coder's work is affected by, handed in because this tier may not import the plan area
 
 Provides:
 - The text the coder must read about a sync, or nothing

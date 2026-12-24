@@ -2,15 +2,14 @@
 
 Tells the data layer where the backend is and how to reach browser storage and page signals
 
-The data layer knows nothing about the browser or the desktop app. This file supplies that platform: which backend address to use, storage, animation frames, and online, focus and storage events. Every page that talks to the backend installs it before its first request.
+The data layer does not itself use page globals such as window, document or localStorage, nor the desktop app. This file supplies that platform: which backend address to use, storage, animation frames, and online, focus and storage events. Every page that talks to the backend installs it before its first request.
 
 Consumes:
 - The build-time API base setting, which can be a path for factory previews
-- The local dev backend's address, which next.config.mjs inlines as `process.env.LOCAL_BACKEND_API_BASE` and vitest.config.ts sets for tests
 - The server address the user chose in the desktop app
 
 Provides:
-- The backend address: the configured one, else the local dev backend on a loopback page, else the page's own /api
+- The backend address: in the desktop app /api on the chosen server; in the browser the configured one, else the local dev backend on a loopback page, else the page's own /api
 - Window signals that are listened to only while someone subscribes
 
 Invariants:

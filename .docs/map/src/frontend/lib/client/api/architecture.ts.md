@@ -13,7 +13,7 @@ Invariants:
 
 Facts:
 - Writes carry no revision: an operation that no longer fits the current model is rejected with 400, while a source save overwrites whatever the file held meanwhile
-- A source save or deletion is rejected when the remaining model would not parse or still uses what is deleted
+- A source save or deletion is rejected when the remaining model would not parse; connections and view entries that name a removed element are dropped with it instead of causing a rejection
 
 ## Directory
 

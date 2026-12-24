@@ -1,6 +1,6 @@
 # `src/lib/factory_cli.py`
 
-Runs the agent factory's actions for the backend by calling its command line tool once per request.
+Runs the agent factory's actions for the backend by calling its command line tool.
 
 The agent factory runs coding agents in the background and is a separate package with its own releases. The factory routes and the decision store reach it only through this module, which hands over parameters as JSON and turns refusals into typed errors. Running the installed tool anew each time means a newly promoted factory version is used without a backend restart.
 
@@ -11,12 +11,12 @@ Consumes:
 Provides:
 - The factory's JSON answer untouched, or a refusal with the factory's own code and hint
 - A distinct error when no factory command can be started
-- Shared reads: equal calls of the three lists every open page reloads use one process
+- Shared reads: equal calls of the three lists every open page reloads that arrive while one of them runs share the one process that starts after it
 
 Invariants:
 - Environment variables only the backend may have (database access, sockets, its virtualenv) must be listed as backend-only: started runners inherit the rest
 - A shared read never joins a run already under way, whose answer may predate the change asked about; it joins the next one
-- An error code is never invented: an unknown one becomes a 500 upstream failure
+- A refusal's unknown error code is not replaced by a known one: it becomes a 500 upstream failure. The module itself raises `invalid` for an empty origin, and `failed` for a timeout or a run without a factory answer
 
 State:
 - Running and waiting shared reads in memory per process, at most one of each per action, parameters and origin

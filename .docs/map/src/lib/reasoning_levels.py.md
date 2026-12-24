@@ -6,7 +6,7 @@ Consumes:
 - The thinking levels that genai-host's model catalogue lists per model
 
 Provides:
-- Effort levels for a stored model choice, empty when the gateway is down or lacks the model
+- Effort levels for a stored model choice, empty when the model cannot reason, the gateway lacks it, or the gateway is down and no answer from the last 60 s is cached
 - Request arguments that carry the effort, or nothing when it is off
 
 Facts:

@@ -10,7 +10,7 @@ Consumes:
 - The LaTeX annotation KaTeX puts inside its formulas
 
 Provides:
-- Markdown for a selection, or null when nothing is selected
+- Markdown for a selection, or null when nothing is selected or nothing of the selection can be copied
 - A document-wide copy handler for selections no single text contains
 - Code fences whose backtick run is longer than any inside the code
 

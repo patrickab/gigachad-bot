@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - Defaults live only here: the server never knows them
-- Changes made while a load is in flight win over the loaded values
+- Changes made while a load is in flight win over the loaded values, except one whose save failed before the load answered
 - During the import of old keys, a value already on the server wins
 
 State:
@@ -25,6 +25,7 @@ State:
 
 Facts:
 - A failed save is not reported: it reloads the settings, so the change reverts to the server's value
+- When the reload after a failed save fails too, the unsaved value stays shown and cached until the next successful load
 - A stored null counts as unset and gives the default
 - Old keys are read only on a browser without a cache and removed after a successful load
 - A setting changed before the first load succeeds writes the cache, so if that load fails the next page visit no longer uploads the old keys' values

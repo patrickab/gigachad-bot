@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - A checkpoint that writes manifest, current pointer and run records in one transaction
-- The asset hashes a chat references, or all chats except one
+- The asset hashes a chat references in the store's scope, or those of all chats and scopes except one chat or one scope of it
 
 Invariants:
 - Manifests may name only this app's content-addressed assets, and the workspace asset must match the workspace hash

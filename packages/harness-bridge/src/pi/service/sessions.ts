@@ -17,17 +17,19 @@
 //   read; it takes the writer lock then, which it may have to wait for: Pi is already writing
 // - Turn end order, on every path (settled, failed, refused, cancelled, process exit): the turn stops running and the
 //   turn-ended listeners are told synchronously, then the session is announced, and only then the turn's result
-//   resolves; so every event of a turn, its closing `session.updated` included, is logged before `awaitTurn` answers.
+//   resolves; so every event of a turn, its closing `session.updated` included, is logged before `awaitTurn` answers,
+//   also when it is asked after the turn stopped running (`unresolvedResults`). The live session logs `turn.ended` in
+//   the same synchronous step, right before the turn stops running: whoever sees it can send at once.
 //   A refused start waits for the live session to end the turn in event order before it fails the turn here
 // - `createSession` and every turn start hand the lock the session on disk, so a Pi outside the service holding the
 //   session refuses them `conflict` / `open_elsewhere` (contract `pi-open-elsewhere`); the refusal reaches `send`'s
 //   caller. So does `writeThroughPi`, the way another group writes an idle session through its Pi process.
 //   `withWriter` passes the bare id: what runs through it is not checked
 // - Outside writes: before each turn, a live session whose file holds entries its Pi does not (another writer
-//   appended them) is closed, so the turn starts a new Pi process that loads the file. As each turn ends, before it
-//   stops running, entries another writer appended while it ran give a `warning` notice (`addNotice`); a look that
-//   fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever rewritten, so no entry of either
-//   writer is lost
+//   appended them) is closed, so the turn starts a new Pi process that loads the file. As each turn ends, before
+//   `turn.ended` and before it stops running, entries another writer appended while it ran give a `warning` notice
+//   (`addNotice`); a look that fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever
+//   rewritten, so no entry of either writer is lost
 // - A session's `LiveSession` (Pi process, kept conversation, active turn) is held only while its process lives; the
 //   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
 //   entries show at once), through `sessionFiles`, the cache of parsed files every group reads stored entries from
@@ -123,6 +125,8 @@ export class Sessions {
   /** The parsed session files: how every operation group reads a stored session's entries. */
   readonly sessionFiles = new SessionFileCache();
   private readonly runningTurns = new Map<SessionId, RunningTurnState>();
+  /** The results `awaitTurn` waits for: of each running turn, and of an ended one until its session is announced. */
+  private readonly unresolvedResults = new Map<TurnId, Promise<TurnResult>>();
   private readonly liveSessions = new Map<SessionId, LiveSession>();
   private readonly turnEndedListeners: ((id: SessionId) => void)[] = [];
   private readonly liveSessionListeners: ((live: LiveSession) => void)[] = [];
@@ -268,13 +272,12 @@ export class Sessions {
   private listenerOf(live: LiveSession, turn: RunningTurnState): TurnListener {
     return {
       started: async () => void (await this.announceSession(live.id)),
-      // Throws nothing: the live session resolves the turn's end, which frees the writer lock, only after it.
-      ended: async (turnResult) => {
-        await this.noticeOutsideEntries(live, turn.id).catch((error: unknown) => {
+      // Neither of the two rejects: the live session resolves the turn's end, which frees the writer lock, only after both.
+      ending: () =>
+        this.noticeOutsideEntries(live, turn.id).catch((error: unknown) => {
           console.error(`Pi session ${live.id}: outside entries after turn ${turn.id} could not be read:`, error);
-        });
-        await turn.end(turnResult);
-      },
+        }),
+      ended: (turnResult) => turn.end(turnResult),
     };
   }
 
@@ -358,9 +361,9 @@ export class Sessions {
   }
 
   async awaitTurn(turnId: TurnId): Promise<TurnResult> {
+    const unresolvedResult = this.unresolvedResults.get(turnId);
+    if (unresolvedResult !== undefined) return unresolvedResult;
     const { session, key } = decodeTurnId(turnId);
-    const running = this.runningTurns.get(session);
-    if (running?.key === key) return running.result;
     const turn = (await this.conversationOf(session)).turns().find((candidate) => candidate.key === key);
     if (turn === undefined) throw new EngineError("not_found", `Unknown turn ${turnId}`);
     return turn.result ?? TURN_LEFT_WITHOUT_END;
@@ -501,6 +504,7 @@ export class Sessions {
       end: (result) => (ending ??= this.endRunningTurn(id, turn, () => ended.resolve(result))),
     };
     this.runningTurns.set(id, turn);
+    this.unresolvedResults.set(turn.id, turn.result);
     return turn;
   }
 
@@ -517,6 +521,7 @@ export class Sessions {
       // The turn's waiters hear of its end all the same; only the summary is missing from the event log.
       console.error(`Pi session ${id}: the session after turn ${turn.id} could not be announced:`, error);
     } finally {
+      this.unresolvedResults.delete(turn.id);
       resolveResult();
     }
   }

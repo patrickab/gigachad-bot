@@ -14,7 +14,7 @@ Consumes:
 Provides:
 - Engine calls, setup resolution, skill lookup and images over HTTP, live events over a websocket
 - The same guarded and refreshed connection for genai-host's own tool server, so there is no second one
-- A notice to one listener for each thread deleted through the HTTP call route
+- A notice to one listener for each thread deleted through the HTTP call route or after a failed grant binding
 - A log line for each engine call slower than 5 seconds, by method and outcome
 
 Invariants:
@@ -41,7 +41,7 @@ Facts:
 - An error body carries capability, field and harness but never the conflict reason; an error frame on the socket carries only code and message
 - Without GIGACHAD_OWN_THREADS_FILE there is no own-threads guard: every thread of the shared engine may be changed
 - Images leave as bytes under their id, but the images of a sent message arrive as base64; only `send` decodes them, so an image in a `btw` or `handoff` message reaches the engine as a string
-- When binding a grant fails, the grants are revoked and the call fails, but the thread already created stays in the engine
+- When binding a grant fails, the thread already created is deleted before the grants are revoked, since a bound factory grant is revoked only by its session; a failed deletion is logged and the caller gets the bind's error
 - Sending, injecting context, running or listing commands, `btw` and `handoff` first wait for the setup refresh; `rewind` and `removeTurn` may start an agent process without it; frozen threads skip it
 - With a preview model set, thread starts and model changes over HTTP and the setup refresh use that model, whatever was asked
 - With `resume=1` no event is sent until the client's first frame; without it events start from now

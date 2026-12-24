@@ -7,7 +7,7 @@ Consumes:
 - The `.git` markers on disk, read directly to notice that a folder's repository changed
 
 Provides:
-- Command output as text, with every failure turned into one error carrying git's own message
+- Command output as text, with a failed command, a timeout and an OS error turned into one error carrying the message; output that cannot be decoded raises `UnicodeDecodeError` instead
 - A yes/no probe for commands that may fail
 - The top of a work tree, and the primary checkout that all worktrees of a repository share
 - The primary checkout from memory, without a git process while the folder still belongs to the same git dir
@@ -22,7 +22,7 @@ State:
 Facts:
 - The default timeout is 10 seconds, so network operations must pass a longer one
 - The raw runner raises subprocess errors; only the text variant converts them to `GitError`
-- The probes answer None or False for any failure, a timeout included, not only outside a repository
+- The probes answer None or False for any `GitError`, a timeout included, not only outside a repository
 - For that reason a None from git is never remembered; a folder with no `.git` above it answers None without git
 - Remembered answers do not notice an edited `core.bare` or `core.worktree`
 - A bare clone or separate git directory has no primary checkout; the work tree's own top is returned

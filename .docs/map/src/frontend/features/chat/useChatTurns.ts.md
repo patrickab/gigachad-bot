@@ -2,28 +2,29 @@
 
 Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
 
-It sits between the chat view and the chat store. Before a send it re-reads referenced files and extracts text from uploads; after a completed answer it stores the answer's diagrams and plots as documents and autosaves the chat.
+It sits between the chat view and the chat store. Before a send it re-reads referenced files and extracts text from uploads; when the answer ends it autosaves the chat, after storing a completed answer's diagrams and plots as documents.
 
 Consumes:
 - The tab's configuration, prompts and enabled tools, which decide the request
-- The tab's save functions: one that rejects on failure, one that swallows it
+- The tab's save function, which rejects on failure
 - The app's undoable deletion
 
 Provides:
 - Send, resolving to whether the answer completed
 - Edit of a question, which replaces it and every later turn
 - Switching, removing and editing attachments of sent messages
-- The reason the last edit was not carried out
+- The reason the last edit was not carried out or the last autosave failed, which the tab also sets when a branch or another save fails; a send clears it
 
 Invariants:
 - An edit saves the shortened history first and touches the chat only when that succeeded
+- A stopped or failed answer is saved with its question, because the draft is already cleared
 - Removing a reference never deletes its source file; only uploads are deleted, after the undo window
-- An undo must not land in another chat loaded into the tab meanwhile
+- An undo must not land in another chat loaded into the tab meanwhile, nor a failed autosave be told there
 
 Facts:
 - Reads finish later than they start, so results are patched into the chat as it is then, not as it was
 - A question's attachments are all switched active again on send, also when an edit sends them again
-- When the request to extract text fails, the answer slot shows the failure and nothing is sent to the model; a PDF that MinerU could not parse is sent without its text and without a notice
+- When the request to extract text fails, the answer slot shows the failure, the pair is saved and nothing is sent to the model; a PDF that MinerU could not parse is sent without its text and without a notice
 
 ## Directory
 

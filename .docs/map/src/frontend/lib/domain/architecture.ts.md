@@ -18,9 +18,9 @@ Invariants:
 Facts:
 - A parse error's `line` is zero-based, as LikeC4 reports it
 - In a `layout` operation a null entry is a reset: the node returns to LikeC4's placement, the connection becomes straight
-- Removing from a view keeps the elements in the model; only `delete` removes them
+- Removing from a view keeps the elements in the model; of these operations only `delete` removes them
 - Only a view with `editable` (built from element includes and excludes alone) can take gestures; without `manual` LikeC4 lays it out afresh on every change
-- `created` holds one entry per operation: a new element's id, or the path of the file a create operation wrote
+- `created` holds one entry per operation: the id of an added element or file view, the path of the file a create operation wrote, null for any other
 
 ## Directory
 

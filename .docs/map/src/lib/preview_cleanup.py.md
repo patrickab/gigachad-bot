@@ -2,7 +2,7 @@
 
 Background job that stops unused live previews and removes those of finished workspaces
 
-A live preview is a running copy of the app for one factory workspace (a worktree an agent works in), with its own process, database and folder. Without this job previews would stay behind whenever nobody opens their thread again. The backend starts it for its whole lifetime, and it also triggers the more frequent upkeep of the app slots.
+A live preview runs the app from the folder of one factory workspace (a worktree an agent works in), with its own processes, state directory and, where the repository's preview section asks for one, database. Without this job previews would stay behind whenever nobody opens their thread again. A backend that is not itself a preview starts it for its whole lifetime, and it also triggers the more frequent upkeep of the app slots.
 
 Consumes:
 - The factory's `workspaces.list` answer, the only authority on which workspaces are still open
@@ -15,14 +15,14 @@ Provides:
 Invariants:
 - Candidates are collected before the factory is asked, so a workspace opened in between is never taken for an ended one
 - A failed listing or factory answer aborts the sweep before anything is dropped
-- Only ids that are full UUIDs are touched: test suites use other ids on the same server
+- Only previews whose workspace id is a full UUID are dropped, as test suites use other ids on the same server; stopping idle ones looks at every live preview's state
 
 State:
 - The two background tasks, in a module list
 
 Facts:
-- Every backend worker runs the job; overlapping sweeps are harmless because workspaces never reopen and drops take a lock
-- A preview selected again while the drop waited for the lock is left alone, as only its state names the processes to end
+- Every worker of a backend that is not itself a preview runs the job; overlapping sweeps are harmless because workspaces never reopen and drops take a lock
+- A preview selected between the two locked steps of a drop (ending it by its state, then removing what no state named) is left alone, as only its state names the processes to end
 - One preview that cannot be dropped is logged and left for the next sweep
 - Leftover databases are dropped with `FORCE`, which disconnects their users
 

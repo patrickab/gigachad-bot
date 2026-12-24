@@ -1,6 +1,6 @@
 # `src/frontend/lib/canvasRender.ts`
 
-Turns a saved canvas document into a JPEG, for screenshots, PDF export and attaching it to a chat
+Turns a saved canvas document into a JPEG to attach to a chat, and places its images for PDF export and screenshots
 
 It reads the stored canvas text, collects the images placed on it and hands everything to the canvas image exporter.
 
@@ -9,10 +9,10 @@ Consumes:
 - Raw file URLs of the backend for the images
 
 Provides:
-- A JPEG of the canvas, or null when it holds no ink, text or images
+- A JPEG of the canvas, or null when it holds no ink, text, image frame or exportable attachment with a path
 
 Facts:
-- Only image frames and exportable attachments with a path are drawn; other frames are left out
+- Image frames with a path are drawn; canvas, architecture and document windows with a path are handed on as images too, but the exporter skips a file that does not decode as one; PDF windows and page frames are left out
 
 ## Directory
 

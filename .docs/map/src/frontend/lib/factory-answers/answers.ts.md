@@ -1,22 +1,22 @@
 # `src/frontend/lib/factory-answers/answers.ts`
 
-Generated copy of the agent factory's answer types: the shape of all factory data the frontend reads.
+Generated copy of the agent factory's answer types: the shape of the published factory answers the frontend reads.
 
-The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of its read answers in one dependency-free file. This copy lets the frontend type waves (groups of tasks merged together), plans, brainstorms, insights, workspaces and map views without depending on the factory package. Its comments are the reference for what each field means and when it is null.
+The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of several of its answers in one dependency-free file. This copy lets the frontend type waves (groups of tasks merged together), plans, brainstorms, insights, workspaces and map views without depending on the factory package. Its comments say what many of the fields mean and when they are null; other fields have none.
 
 Consumes:
 - The agent-factory package's src/answers.ts at the commit named in line 1, copied by scripts/sync-factory-answers.sh
 
 Provides:
 - Types of the answers of waves.list, brainstorm.get, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync and map.agentView
-- The current version number of each versioned answer, for a client to compare with the version an answer carries
-- The closed value lists (model tiers, roles, gate kinds, runtime parts and the like) as runtime constants beside their types
+- The current version number of each versioned answer; the frontend's parser compares an answer's version with its own table instead, KNOWN_ANSWER_VERSIONS in lib/domain/factoryAnswers.ts
+- Some closed value lists (model tiers, roles, gate kinds, runtime parts and the like) as runtime constants beside their types; others, such as task states and wave stages, are types without a constant
 
 Invariants:
-- Never edited by hand: change agent-factory's src/answers.ts and rerun scripts/sync-factory-answers.sh
+- Never edited by hand: change agent-factory's src/answers.ts and, once a factory release holding the change is promoted, rerun scripts/sync-factory-answers.sh, which copies from that release
 - Imports nothing, so a client type-checks it without Bun, node or Pi types
-- A removed or retyped key path raises that answer's version; a break of brainstorm.get raises waves.list too, which nests it
-- null means unknown, never zero, in the insights figures; costs are unrounded dollars and durations milliseconds
+- A removed or retyped key path must raise that answer's version, but agent-factory's shape check notices a break only in paths its samples hold (orchestrators, for example, is empty there); a break of brainstorm.get raises waves.list too, which nests it
+- In the insights figures null means unknown or not applicable (the share of a zero whole, a per-task figure without done tasks, a section of the other scope), while a role whose agents' session files are all missing shows 0 tokens, turns and failed calls; costs are unrounded dollars and durations milliseconds
 
 Facts:
 - An answer without a version counts as version 1
@@ -26,7 +26,7 @@ Facts:
 - A wave can need the supervisor while running is true: read attention, not running
 - The time parts of a wave can exceed its total because parallel tasks sum; the runtime parts in insights partition the wall time exactly
 - A tree row's context is the output tokens of all the agent's calls, while an agent row's context is the tokens its session holds now
-- A tree row's id is the same at every read and starts with its group, so open state can be keyed on it
+- A tree row's id starts with its group and is the same at every read while the row stays in that group, so open state can be keyed on it; a row that moves to another group, such as an ended wave without a plan, gets a new id
 
 ## Directory
 

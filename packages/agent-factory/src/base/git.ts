@@ -80,9 +80,13 @@ export async function factoryPackageDir(exec: Exec, repo: string, commit: string
 /** The pathspec that narrows a log to the factory's package: none when it is the repository's root. */
 export const packagePathspec = (packageDir: string): string[] => (packageDir === "" ? [] : ["--", packageDir]);
 
-/** `git merge-tree --write-tree` of `theirs` onto `ours` from `base`: the tree and the conflicting paths. */
-export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: string, theirs: string): Promise<{ tree: string; conflicts: string[] }> {
-  const result = await exec(["git", "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", `--merge-base=${base}`, ours, theirs], { cwd, maxStdoutChars: 4_000_000 });
+/**
+ * `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting
+ * paths. `prefersOurs` takes `ours` where lines conflict.
+ */
+export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: string, theirs: string, { prefersOurs = false } = {}): Promise<{ tree: string; conflicts: string[] }> {
+  const preference = prefersOurs ? ["-X", "ours"] : [];
+  const result = await exec(["git", "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", ...preference, `--merge-base=${base}`, ours, theirs], { cwd, maxStdoutChars: 4_000_000 });
   if (result.killed || (result.exitCode !== 0 && result.exitCode !== 1)) throw new Error(`git merge-tree: ${result.output.trim()}`);
   const [tree = "", ...paths] = nulList(result.stdout);
   return { tree, conflicts: result.exitCode === 1 ? [...new Set(paths)] : [] };
@@ -163,10 +167,10 @@ export async function isAncestor(exec: Exec, root: string, ancestor: string, com
 type TaskBaseInput = Pick<TaskGit, "mainBranch" | "baseSha">;
 
 /**
- * The stack commit the task started on (`baseSha`): set while HEAD still descends from it and it is not on the target,
- * i.e. it holds predecessors' changes that are not the task's. Null otherwise, also once rebased off it or pruned.
+ * The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the
+ * target was merged into the branch. Null otherwise, also once rebased off it or pruned.
  */
-export async function stackBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string | null> {
+export async function stackInHistory(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string | null> {
   if (!task.baseSha) return null;
   // A stack commit a rebase left behind is unreachable and may be pruned.
   const isCommit = (await exec(["git", "cat-file", "-e", `${task.baseSha}^{commit}`], { cwd: root })).exitCode === 0;
@@ -174,6 +178,30 @@ export async function stackBase(exec: Exec, root: string, task: TaskBaseInput, h
   const isOnTarget = await isAncestor(exec, root, task.baseSha, `refs/heads/${task.mainBranch}`);
   if (isOnTarget) return null;
   return (await isAncestor(exec, root, task.baseSha, head)) ? task.baseSha : null;
+}
+
+/**
+ * The stack commit the task's own change sits on (`stackInHistory`): it holds predecessors' changes that are not the
+ * task's. Null once a merge brought in target commits it does not hold: the change then sits on those.
+ */
+export async function stackBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string | null> {
+  const stack = await stackInHistory(exec, root, task, head);
+  if (stack === null) return null;
+  const targetInHead = await git(exec, root, ["merge-base", head, `refs/heads/${task.mainBranch}`]);
+  return (await isAncestor(exec, root, targetInHead, stack)) ? stack : null;
+}
+
+/**
+ * What `head` and its target are merged from, a commit or a tree: their merge base, with the changes of a stack commit
+ * in `head`'s history on top, the target's lines where both conflict. Against it the stack's changes are no change of
+ * the branch, so only what the target itself holds of them stays.
+ */
+export async function targetMergeBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string> {
+  const targetInHead = await git(exec, root, ["merge-base", head, `refs/heads/${task.mainBranch}`]);
+  const stack = await stackInHistory(exec, root, task, head);
+  if (stack === null) return targetInHead;
+  const targetInStack = await git(exec, root, ["merge-base", stack, targetInHead]);
+  return (await mergeTrees(exec, root, targetInStack, targetInHead, stack, { prefersOurs: true })).tree;
 }
 
 /**

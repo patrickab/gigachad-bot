@@ -1,8 +1,8 @@
 # `src/frontend/components/diagram`
 
-Shared groundwork of diagrams drawn with React Flow: nested cards, camera, and connections routed around cards.
+Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections.
 
-A diagram feature brings its own cards, connections and look; what every such diagram needs beneath that lives here. The feature turns its cards into React Flow nodes with `nestedNodes.ts`; an editable diagram merges each rebuilt list into the live one, so selection and measurements survive. `useConnectionRoutes.ts` answers where each connection runs, and the feature draws the lines itself: an editable diagram hands over its live nodes and has all of them routed together, a read-only one with known card sizes hands over its cards and has each frame routed by itself. `useSurfaceCamera.ts` stands beside both and moves the view of a diagram that refits itself. Until the routing library has loaded, or when it cannot load, connections run unrouted between their attachment points.
+A diagram feature brings its own content; what every such diagram needs beneath that lives here. The feature turns its cards into React Flow nodes with `nestedNodes.ts` and draws each in the frame of `DiagramCard.tsx`, which holds the border, fill, selection and focus look; an editable diagram merges each rebuilt list into the live one, so selection and measurements survive. `DiagramSurface.tsx` shows them on a canvas to pan and zoom, for viewing or for editing; `useSurfaceCamera.ts` frames the first view and moves it afterwards, and `useDiagramDetail.ts` tells a card how much is readable at the current zoom. `useConnectionRoutes.ts` answers where each connection runs: an editable diagram hands over its live nodes and has all of them routed together, a read-only one with known card sizes hands over its cards and has each frame routed by itself. `DiagramLine.tsx` draws a connection along the answered points inside the feature's own edge type. `DiagramDetails.tsx` lays a diagram out with the details of the selected item, beside it or in a sheet below it by the room there is. Until the routing library has loaded, or when it cannot load, connections run unrouted between their attachment points.
 
 ## Boundaries
 
@@ -19,7 +19,7 @@ A diagram feature brings its own cards, connections and look; what every such di
 | ------------------------------------------------------------- | --- |
 | [`nestedNodes.ts`](diagram/nestedNodes.ts.md)                 | Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs. |
 | [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Routes a diagram's connections around its cards, skipping the work while nothing moved, as it can take seconds. |
-| [`useSurfaceCamera.ts`](diagram/useSurfaceCamera.ts.md)       | Controls the view of a React Flow diagram: when it refits, how it zooms, and what stays centred on resize. |
+| [`useSurfaceCamera.ts`](diagram/useSurfaceCamera.ts.md)       | The camera of every diagram surface: first view, zoom, pan, and holding or revealing a card. |
 
 ## Imports from
 

@@ -17,7 +17,7 @@ Invariants:
 - The accent colour marks only the single thing in focus, and a deck adds no colours of its own
 
 Facts:
-- Rules shared by all themes are not here but in the LaTeX agent's prompt, `templates/workbench/latex.md`
+- Rules shared by all themes live in the LaTeX agent's prompt, `templates/workbench/latex.md`; some are repeated here, such as the title as a claim and the source right under what is taken from elsewhere
 - Open-question marks from a draft do not exist in this theme and have to be settled before switching
 
 ## Directory

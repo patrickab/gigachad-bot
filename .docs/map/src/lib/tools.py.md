@@ -14,7 +14,7 @@ Provides:
 - A streamed chat reply with at most one tool call
 
 Invariants:
-- Tools without arguments take the request from the conversation in the context, so the caller must fill in history and message
+- Tools without arguments, except OCR, take the request from the conversation in the context, so the caller must fill in history and message
 
 Facts:
 - The tool descriptions and the guidance text are prompts: rewording them changes when a model calls a tool

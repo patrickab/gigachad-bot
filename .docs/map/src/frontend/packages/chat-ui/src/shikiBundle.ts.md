@@ -18,7 +18,7 @@ Invariants:
 - A language without an entry shows as plain text, even when another grammar embeds it
 
 Facts:
-- A grammar brings the grammars it embeds: Ruby alone brings some thirty (about 1.9 MB minified), C++ about 0.9 MB
+- A grammar brings the grammars it embeds: Ruby alone brings nineteen others (about 1.9 MB minified), C++ about 0.9 MB
 - The JSON import attribute on the LikeC4 grammar lets Node load it from the package
 
 ## Directory

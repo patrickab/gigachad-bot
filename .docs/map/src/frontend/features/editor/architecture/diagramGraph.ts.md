@@ -2,19 +2,20 @@
 
 Defines the graph the architecture editor edits and translates it to and from the LikeC4 model.
 
-The diagram works on plain boxes and connections, while the project's architecture is LikeC4 source that the editor changes through the server. This file turns a parsed view into a graph, makes the boxes fit their labels, and turns the difference between two graphs into operations for the server's C4 service.
+The diagram works on plain boxes and connections, while the project's architecture is LikeC4 source that the editor changes through the server. This file turns a parsed view into a graph, grows frames around children that lie outside them, and turns the difference between two graphs into operations for the server's C4 service.
 
 Consumes:
 - Views and the operation vocabulary shared with the C4 service
 
 Provides:
 - A list of operations for one edit, or a reason why the model cannot express it
-- A layout where cards fit their labels, siblings do not overlap and parents hold their children
+- A graph drawn at the positions and sizes the server answered, except for a frame with a child outside it
 - Draft ids that never collide with an element, since LikeC4 ids cannot contain `~`
 
 Invariants:
 - All positions are absolute, also for nested nodes
-- Fitting never shrinks a node, and returns untouched nodes as the same objects so nothing downstream sees a change
+- No card is moved or resized for its text, and siblings may overlap: diagrams open as they were saved
+- Growing frames returns untouched nodes as the same objects so nothing downstream sees a change
 - A rejected edit yields no operations at all, not a partial set
 - The layout operation comes last, after the operations that create, move or delete elements
 

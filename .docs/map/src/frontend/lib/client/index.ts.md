@@ -16,7 +16,7 @@ Invariants:
 - The layer uses no React, DOM-only globals, Tauri or `lib/platform`
 
 Facts:
-- Whole modules are re-exported: an export added to a listed module is public at once, a new module needs a line here
+- Whole modules are re-exported: an export added to a listed module is public at once, a new module needs a line here, or in `api/index.ts` when it holds backend calls
 - `http/request.ts` is deliberately not re-exported whole: only the error class and connection-pool functions come out, through `api/index.ts`
 
 ## Directory

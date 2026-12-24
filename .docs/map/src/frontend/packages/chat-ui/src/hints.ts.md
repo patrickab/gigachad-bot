@@ -1,6 +1,6 @@
 # `src/frontend/packages/chat-ui/src/hints.ts`
 
-Keyboard navigation like Vimium: pressing `f` labels every visible clickable, typing a label activates it.
+Keyboard navigation like Vimium: pressing `f` labels the visible, enabled clickables, typing a label activates it.
 
 The app shell installs it once for the whole page. It works on the DOM alone, so features need no code of their own for their buttons and links to get labels.
 
@@ -23,7 +23,7 @@ Facts:
 - Text fields get focus, everything else a click: focusing a button from a key press would leave a lasting focus ring
 - An element counts as visible only if the middle of its on-screen part is not covered
 - Label positions are fixed when the labels open; scrolling by script does not move or close them
-- While labels are open, every key without a modifier is swallowed, also those matching no label
+- While labels are open, keys pressed without Ctrl, Alt or Meta are swallowed, also those matching no label; lone modifier keys and IME composition pass
 - A custom clickable gets a label only with a listed role, a non-negative tabindex or a native clickable tag
 
 ## Directory

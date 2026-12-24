@@ -6,7 +6,7 @@ The data layer keeps shared data such as lists in resources outside React. These
 
 Consumes:
 - The data layer's resources and resource families, which hold the value and notify subscribers
-- The startup read mechanism, which shows a failed labelled read in a shared banner with retry and a time limit
+- The startup read mechanism, which limits a labelled read's time, repeats its first failure once by itself and shows the next one in a shared banner with retry
 
 Provides:
 - Load-once access: one read serves every consumer while the value is missing
@@ -18,7 +18,7 @@ Invariants:
 - The family snapshot must stay the same object while nothing changed, as the subscription compares by identity
 
 Facts:
-- A null label means a quiet read: its failure shows nowhere and is retried only when stale data is revalidated or the hook is enabled again
+- A null label means a quiet read: its failure shows nowhere, and it is read again when stale data is revalidated, the hook is enabled again or another consumer mounts
 - The on-mount variant skips the wait for the change feed
 - Family members that are not loaded are absent from the result, not present as undefined
 

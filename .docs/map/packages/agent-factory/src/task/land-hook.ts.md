@@ -23,6 +23,9 @@ State:
 - `land-hooks/` in the factory home: `<id>.json` the declaration, `<id>.log` the output, `<id>.exit` the exit code
 
 Facts:
+- A landing's push sends the landed commit, not the branch by name, so an unchecked commit made on the branch meanwhile stays local; a plan branch is pushed at its exact commit too
+- Git refuses the push of a commit older than the upstream's; when the tracking ref already holds the commit, a later landing took it along and the outcome is pushed, not refused
+- The push takes no merge lock
 - The file is also the runner process: started directly with a hook id it runs that hook's commands
 - A start that fails removes the declaration again, so a later start can run the hook
 - A refused push starts a job even without commands: it only carries the notice

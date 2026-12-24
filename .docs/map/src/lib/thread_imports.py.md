@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - Summary and transcript of a read-only import, for the thread routes
 - Which of the listed session ids thread lists leave out because their import already shows them
-- The session files under given roots that a user ran in a terminal, never the engine's own files
+- The session files under given roots that lie where terminal sessions do; copies of imports and files flat in a root are left out, but threads the Pi engine created are among them, which the caller must filter out
 
 Invariants:
 - History item ids carry the `history:` prefix so they never collide with engine item ids
@@ -28,7 +28,7 @@ Facts:
 - A read-only import's summary parses the whole file, since name and model can stand anywhere in it
 - The ending is matched with `split_part` and a join on `unnest`: a regular expression over all paths or `= ANY` on a long id list costs tens to hundreds of milliseconds
 - `read_history` answers a continuable import with an empty, complete transcript on purpose: the engine's transcript already holds the whole session
-- An original that got entries after the import's last sync stays listed beside its import; an import with no known sync time counts as synced and hides its original
+- An original that got entries after a continuable import's last sync stays listed beside its import; an import with no known sync time counts as synced and hides its original
 - When the original file is gone, a read-only import still hides that session id, a continuable one does not
 
 ## Directory

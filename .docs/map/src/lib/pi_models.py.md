@@ -2,7 +2,7 @@
 
 Lists the models Pi can serve and translates the app's stored model names into the gateway's names
 
-Backend chats run on the user's Pi logins (Pi is the coding agent the app builds on) through the completion gateway of genai-host, the app's Node-side service. This file reads that gateway's model list for the settings panel and for each model's reasoning effort levels, and maps a stored model selector to the id the gateway expects.
+Backend chats run through the completion gateway of genai-host, the app's Bun service, on the user's Pi logins (Pi is the coding agent the app builds on), Anthropic models through the program OMP instead when it is installed. This file reads that gateway's model list for the settings panel and for each model's reasoning effort levels, and maps a stored model selector to the id the gateway expects.
 
 Consumes:
 - The gateway's `/v1/models` list, with genai-host's bearer token

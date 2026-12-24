@@ -2,7 +2,7 @@
 
 Background queue that extracts the text and images of PDFs with MinerU, one at a time.
 
-MinerU is the PDF parser; parsing one PDF at a time keeps its servers from competing for resources. Callers queue a PDF by name and content hash, with callbacks that read it from the right user's library when its turn comes and store the finished parse there, and return at once. A failed PDF is remembered for ten minutes, because an open PDF is attached again every few seconds and would otherwise repeat a failing extraction without end.
+MinerU is the PDF parser; this queue parses one PDF at a time per backend process, so that its parses do not compete for resources, while a chat's parse of its uploads and the queues of other backend workers can run MinerU beside it. Callers queue a PDF by name and content hash, with callbacks that read it from the right user's library when its turn comes and store the finished parse there, and return at once. A failed PDF is remembered for ten minutes, because an open PDF is attached again every few seconds and would otherwise repeat a failing extraction without end.
 
 Consumes:
 - The MinerU parser, which answers a markdown file and an images folder
@@ -15,7 +15,7 @@ Provides:
 - Start and stop for the backend's lifetime
 
 Invariants:
-- The queue, the pending set and writes to the failure memory happen only on the worker's event loop once it runs, since asyncio queues are not thread-safe
+- From start until stop begins, the queue, the pending set and writes to the failure memory are touched only on the worker's event loop, since asyncio queues are not thread-safe; before and after that a request queues from its own thread
 - A failure is remembered before the PDF leaves the pending set, so no request in between can queue it again
 - The callbacks must not hold the PDF's bytes: it may wait for hours
 - The store callback must copy what it keeps: the output folder is deleted when it returns

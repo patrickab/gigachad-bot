@@ -5,7 +5,7 @@ Collects token usage and cost from all coding agents' session files and builds t
 Pi, OMP, Claude Code and Codex each write their sessions to disk in their own format, including sessions run in a terminal. A background job reads the changed files into the database every five minutes and sums them per day; the dashboard's report is then built from the daily sums alone, so it never scans files.
 
 Consumes:
-- Session files under Pi's agent folder, looked up at every refresh, and the host user's `~/.omp`, `~/.claude/projects` and `~/.codex/sessions`; a missing directory is skipped
+- Session files under the host user's `~/.pi/agent`, `~/.omp`, `~/.claude/projects` and `~/.codex/sessions`; a missing directory is skipped
 - The shared session file walker of `pi_session_files.py`, which leaves dependency folders out
 - Tables `usage_files`, `usage_records` and `usage_daily`
 
@@ -32,7 +32,7 @@ Facts:
 - Every backend process except a preview's refreshes on its own schedule; the advisory lock only serialises them
 - A preview reads session files only when a user asks for a refresh; on an empty database that parses all of them
 - The scan time a report shows is that of the answering process's own last refresh, or the current time when it had none
-- Cost is what the agent wrote into the file, else an estimate from a built-in price table by model family, else unpriced
+- Cost is what the agent wrote into the file when that is above zero, else an estimate from a built-in price table by model family, else unpriced
 - Prices match the first family name found in the model's name, so the order of the table matters
 - Claude Code repeats a message's usage on every content block's line, and Codex repeats a count without a new request; the parsers drop these repeats
 - Codex counts cached tokens within its input, so they are subtracted to keep input and cache read apart

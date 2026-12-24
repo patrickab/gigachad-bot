@@ -2,7 +2,7 @@
 
 Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
 
-The chat shows each tool's result in its own way. This file is the one place that knows the tools' names and the shape of their details, so the renderers and the chat turn need not.
+The chat shows each tool's result in its own way. This file maps each tool's name to the shape of its details, so the renderers and the chat turn need not know them.
 
 Consumes:
 - Tool-call records as the backend streams and stores them
@@ -11,7 +11,7 @@ Provides:
 - A typed payload per tool family, with missing or malformed main content given as null
 
 Invariants:
-- Tool names are read nowhere else; a new tool gets its case here
+- A new tool gets its case here, else its details do not show; its label, icon and default belong in the chat's tool table
 
 Facts:
 - An unknown name, for example from an older saved chat, becomes a generic payload and never an error

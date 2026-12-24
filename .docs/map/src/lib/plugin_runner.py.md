@@ -1,8 +1,8 @@
 # `src/lib/plugin_runner.py`
 
-Runs a plugin's server code in its project's own Python, and checks a plugin from the command line
+Runs a plugin's server code in its project's own Python if it has one, and checks a plugin from the command line
 
-A plugin adds a page or callable actions to one project, and its code needs that project's packages rather than the backend's. The plugin host therefore starts this script as a separate process with the project's interpreter and exchanges calls and results over stdin and stdout. Plugin authors, agents included, run the same script by hand to verify a plugin before using it.
+A plugin adds a page or callable actions to one project, and its code needs that project's packages rather than the backend's. The plugin host therefore starts this script as a separate process with the interpreter of the project's `.venv`, or the backend's own when there is none, and exchanges calls and results over stdin and stdout. Plugin authors, agents included, run the same script by hand to verify a plugin before using it.
 
 Consumes:
 - The plugin folder: `server.py` with its actions, `page.tsx`, and `plugin.json` when checking
@@ -10,8 +10,8 @@ Consumes:
 
 Provides:
 - The module `gigachad_plugin` for plugin code: `action`, `changed`, `project` and `data`
-- A JSON-lines protocol: first `ready` or `failed`, then one result or error per call id, plus `changed` messages
-- Page compilation to one script, also used in-process by the plugin host
+- A JSON-lines protocol: `ready` or `failed` once loading ended, then one result or error per call id, plus `changed` messages, which plugin code can send even before `ready`
+- Page compilation to one script, also used in-process by the backend worker that answers a page request
 - Results converted to plain JSON, with NaN and infinities as null
 
 Invariants:
@@ -25,7 +25,7 @@ Facts:
 - Stdin and stdout are swapped away before the plugin loads: its prints go to stderr and programs it starts cannot read or corrupt the protocol
 - The script removes its own folder from the import path, since backend files such as `git.py` would shadow the project's packages
 - At most 8 actions run at once, further calls wait
-- It ends when stdin closes, by a hard exit so that threads the plugin started cannot keep it alive
+- When stdin closes it first finishes the calls it has read, then ends by a hard exit so that threads the plugin started cannot keep it alive
 - Pages compile in production mode because the development JSX runtime is not among the externals
 
 ## Directory

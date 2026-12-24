@@ -7,34 +7,28 @@ A workspace is a separate worktree an agent edits in. Selecting one starts the p
 Consumes:
 - The `preview` section of the workspace folder's `factory.yaml`, in its live variant
 - The ports, lock, process handling and state folder of `lib.factory_preview`, including many of its private helpers
-- The preview gate's address from `lib.factory_preview`, which raises `PreviewError` when it cannot be worked out
-- The machine's `warmPreviews` setting, read at each selection before the lock is taken
 - The development database, copied when the section says `database: copy`
 
 Provides:
 - Selecting, reading the status of, stopping when idle and forgetting a workspace's preview
 - One address for the browser through the preview gate and one fixed address for the agent's own browser
-- A status read that does not raise for a missing gate address: a starting or running preview then reads failed, with the reason and no URL
 
 Invariants:
-- Ports, the agent's address and an empty-made database stay from the first selection until the preview is forgotten, also while it is stopped
-- A selection leaves at most `warmPreviews` previews of its repository running, but always the selected one, and stops only the least recently selected others of that repository
-- Every start except a restart after a crash gets a fresh database copy; a stop or a failed start drops the copy
+- The port of each name the section still has, the agent's address and an empty-made database stay from the first selection until the preview is forgotten, also while it is stopped; a section that changed to `database: copy` replaces that database at the next start
+- At most two previews per repository run; a selection stops only the least recently selected others of its own repository
+- With `database: copy` every start except a restart after a crash gets a fresh database copy; a stop or a start whose copy, setup or launch failed drops the copy, a start that only never became ready keeps it until the next selection or stop
 - State is changed only under the lock shared with task previews
-- A failure for a missing gate address is not stored, so the preview reads normally again once the address resolves
 
 State:
 - `state.json` per preview beside those of the task previews, under the key `live-<workspace id>`
-- One throwaway database per preview, `gigachad_preview_<key>` when it is a copy
+- One throwaway database `gigachad_preview_<key>` per preview whose section asks for a database, made empty or as a copy
 
 Facts:
-- A selection whose machine settings cannot be read fails before anything is started or stopped
-- A selection raises for a missing gate address where a status read answers failed, so it does not end in `status` but shares its inner steps
 - The database copy runs outside the lock in its own process, this module started with `python -m`, which then starts the preview's processes: selecting does not wait for it
 - The copying process turns SIGTERM into an interrupt, so that a stop also cancels a running `CREATE DATABASE`
 - After a preview was ready, a process that runs but does not answer counts as reloading; only an ended process is a crash, and the next status call or selection restarts it
 - A preview that failed before it was ready stays failed until it is selected again
-- An idle preview is kept while an agent's browser has it open, seen as an established connection to its gate port in `/proc/net/tcp`, so this check is bound to Linux and IPv4
+- An idle preview whose section has a review gate is kept while an agent's browser has it open, seen as an established connection to its gate port in `/proc/net/tcp`, so this check is bound to Linux and IPv4; without a review gate it is stopped all the same
 - Every call can block on subprocesses, the database and HTTP: async callers run them in a thread
 
 ## Directory

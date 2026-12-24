@@ -13,12 +13,12 @@ Consumes:
 Provides:
 - One result shape for every attached file: name, type, inline text or parsed markdown
 - For a PDF attached as a reference, whether its extraction failed recently or is still to come
-- Upload names that never collide: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for
+- Upload names not yet taken in the chat: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for; two uploads at the same moment can get the same name
 - The storage keys that deleting an upload has to remove, its markdown included
 
 Invariants:
 - A filename that would escape the chat's folder is refused
-- Store and file work of a parse runs off the event loop
+- Store and file work of a parse runs off the event loop, except creating and removing its temporary folder
 
 Facts:
 - `extractionFailed` is set only by the two reference attaches; uploads and their parse always answer false, also after a failed parse

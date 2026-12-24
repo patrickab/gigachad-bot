@@ -10,11 +10,11 @@ Consumes:
 
 Provides:
 - Clones in `~/git/<repository>` and worktrees in `~/git/worktrees/<repository>/<name>`
-- Creation of a branch with its worktree from an updated base branch
+- Creation of a branch with its worktree from a base branch, which is updated first when `origin` has it
 - Refusals with their own error types for a dirty worktree and an unmerged branch, both overridable by force
 
 Invariants:
-- Existing folders and branches are refused, never reused, when creating or cloning
+- Existing folders and branches are refused, never reused, when cloning or creating a branch with its worktree; opening the default branch reuses its checkout or its existing branch
 - The clone itself cannot be removed, and branch deletion never touches the remote
 - The base branch is only fast-forwarded; a diverged one makes creation fail
 

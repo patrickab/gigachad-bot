@@ -1,9 +1,11 @@
 /**
  * The fix tasks the factory adds itself: a wave's conflict tasks and the reviewer's `fix:` tasks. The fix of a plan's
  * landing stop lives with the landing (`plan-store.ts`), which names commits the way `commitSubjects` does here.
+ * - A wave's conflict is computed from the merge base its review and merge use (`targetMergeBase`): a predecessor's
+ *   changes in its stack commit are not the wave's, also once the target was merged into the branch
  * - A markers commit holds both sides of a conflict between markers; its fix task resolves them on a branch started there
  */
-import { git, mergeTrees, taskBase } from "../base/git.ts";
+import { git, mergeTrees, targetMergeBase, taskBase } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { Tier } from "../answers.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
@@ -15,7 +17,7 @@ import { validateTaskSpecs, waveTaskState, type TaskStates } from "./wave-tasks.
 const SUBJECTS_SHOWN = 20;
 
 /**
- * The events that send a wave whose rebase onto its target conflicted back to building: a
+ * The events that send a wave back to building when bringing its target in (`integrateTarget`) conflicted: a
  * `conflict` event (the branch's tip `head`, the target's tip `onto`, the conflicting files of their merge, else
  * `rebaseFiles`) and the task `conflict-<n>` that resolves it, its request naming the files and the subjects of both
  * sides' commits. Null once the wave had `CONFLICT_TASKS`: the conflict blocks it.
@@ -26,8 +28,9 @@ export async function conflictTask(fold: WaveFold, phase: "review" | "merge", re
   const { repo, branch, target } = fold;
   const head = await git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
   const onto = await git(runCommand, repo, ["rev-parse", `refs/heads/${target}`]);
-  const base = await taskBase(runCommand, repo, { mainBranch: target, baseSha: fold.base }, head);
-  const merged = await mergeTrees(runCommand, repo, base, onto, head);
+  const started = { mainBranch: target, baseSha: fold.base };
+  const base = await taskBase(runCommand, repo, started, head);
+  const merged = await mergeTrees(runCommand, repo, await targetMergeBase(runCommand, repo, started, head), onto, head);
   const files = merged.conflicts.length > 0 ? merged.conflicts : [...rebaseFiles];
   const subjects = (tip: string) => commitSubjects(repo, base, tip, files);
   let n = count + 1;
@@ -88,7 +91,7 @@ export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Pr
     return `${why} and its branch ${fold.branch} is still on ${fold.target}'s ${conflict.onto.slice(0, 12)}, checked out in a worktree: remove that worktree, put it back on ${conflict.head.slice(0, 12)}, then waves.retry`;
   }
   await git(runCommand, fold.repo, ["update-ref", "-m", `factory: ${fold.branch} back from ${fold.target}, ${conflict.key} cancelled`, `refs/heads/${fold.branch}`, conflict.head, conflict.onto]);
-  return `${why}: its branch ${fold.branch} is back on ${conflict.head.slice(0, 12)}; waves.retry rebases it again, or waves.cancel`;
+  return `${why}: its branch ${fold.branch} is back on ${conflict.head.slice(0, 12)}; waves.retry brings the target in again, or waves.cancel`;
 }
 
 /**
@@ -96,7 +99,7 @@ export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Pr
  * conflict markers left, one parent `onto`. Made in the repository, so no folder is needed.
  */
 export async function markersCommit(fold: WaveFold, conflict: WaveConflict): Promise<string> {
-  const base = await taskBase(runCommand, fold.repo, { mainBranch: fold.target, baseSha: fold.base }, conflict.head);
+  const base = await targetMergeBase(runCommand, fold.repo, { mainBranch: fold.target, baseSha: fold.base }, conflict.head);
   const merged = await mergeTrees(runCommand, fold.repo, base, conflict.onto, conflict.head);
   const subject = `chore: ${fold.tag}'s change on ${fold.target} with its conflict markers`;
   return git(runCommand, fold.repo, ["commit-tree", merged.tree, "-p", conflict.onto, "-m", subject]);

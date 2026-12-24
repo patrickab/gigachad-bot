@@ -15,14 +15,17 @@ Invariants:
 - A holder is identified by process id and start time, so a reused process id never looks like the old holder
 - Callers of `withLock` in one process queue per lock path in call order, since the file alone cannot tell them apart; `lockFile` called directly does not queue and fails as busy at once
 - A lock file appears complete or not at all: it is written aside and then linked into place
+- A stale lock is removed only while holding `<path>.takeover` and after reading it again under that lock; a removal outside it could delete the live lock of another taker and give two holders
 - An abort ends only the waiting, never work that already runs
 
 State:
 - The lock file on disk, holding `<pid> <start time>`
+- `<path>.takeover` beside it while a stale lock is being removed, a lock file of the same form
 - The queue of waiting callers per path, in this process's memory
 
 Facts:
-- A stale lock is first renamed and checked again, because another process can take the lock between reading and removing it
+- A takeover lock left by a crashed taker is itself stale and taken over the same way, through a takeover lock of its own
+- `lockFile` also fails as busy while another taker is removing the stale lock
 - The wait limit starts at the caller's turn, not while it queues behind callers of its own process
 - Work under a lock must not take the same lock again: it would wait for itself
 - It works on Linux only

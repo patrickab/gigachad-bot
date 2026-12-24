@@ -9,6 +9,7 @@
  *   default -> "unknown"; `export { a } from`, `export * as ns from` -> "re-export"
  * - Import forms: default, named (aliases, inline `type`), namespace, side effect, `import x = require()`,
  *   `export ... from`, `export * from`, dynamic `import("x")` and `require("x")` with a string literal
+ * - Two valid TypeScript forms the grammar cannot read are parsed as stand-ins of the same length (`parseableText`)
  * - Resolution: relative specifiers, else the `compilerOptions.paths` of the nearest tsconfig.json (before a
  *   jsconfig.json of the same directory); a config that is missing or does not parse gives no alias
  * - Documentation: a JSDoc block (`/**`) directly above, else the run of `//` lines directly above
@@ -25,11 +26,35 @@ const TYPESCRIPT_COUNTERPARTS: Record<string, string[]> = {
   ".cjs": [".cts"],
 };
 const CONFIG_FILE_NAMES = ["tsconfig.json", "jsconfig.json"];
-const VERSION = 3;
+const VERSION = 4;
 
 type Dialect = "typescript" | "javascript";
 
 const STRING = `(string (string_fragment) @import.source)`;
+
+/** A name in an import or export list; the javascript grammar gives `default` there as an unnamed token. */
+const LISTED_NAME = `[(_) "default"]`;
+
+/** `<typeof import(`: `import` as the first type argument of a call. */
+const IMPORT_AS_FIRST_TYPE_ARGUMENT = /(<\s*typeof\s+)import(?=\s*\()/g;
+/** `export type * from`. */
+const TYPE_ONLY_STAR_EXPORT = /(\bexport\s+)type(?=\s*\*\s*from\b)/g;
+/** An identifier as long as `import`; its node still gives the text `import`, by which the imports query finds it. */
+const IMPORT_STAND_IN = "_mport";
+const BLANKED_TYPE = " ".repeat("type".length);
+
+/**
+ * `content` with the two valid forms tree-sitter-typescript 0.23.2 cannot read replaced by equally long ones it can.
+ *
+ * - Remove it, and the `import` identifier in the imports query, once a release holds the fixes of these pull requests of
+ *   https://github.com/tree-sitter/tree-sitter-typescript: 383, 385 or 375 (`typeof import`), 358 or 360 (`export type *`)
+ * - Not covered: an import type without `typeof` as first type argument (`f<import("x").B>()`, read by 383) leaves the file with `errors`
+ * - A match in a string, template, comment or regular expression changes no token and gives no import: only the parser
+ *   sees the replacement
+ */
+function parseableText(content: string): string {
+  return content.replace(IMPORT_AS_FIRST_TYPE_ARGUMENT, `$1${IMPORT_STAND_IN}`).replace(TYPE_ONLY_STAR_EXPORT, `$1${BLANKED_TYPE}`);
+}
 
 /** Declarations by kind: each a node pattern capturing @definition.name and @definition.body. */
 function declarations(dialect: Dialect): [kind: string, pattern: string][] {
@@ -80,25 +105,26 @@ ${local.join("\n")}
 ((export_statement "default" value: (_) @_value) @definition
   (#not-match? @_value "^(async\\\\s+)?(function|class)")
   (#set! definition.name "default") (#set! definition.kind "unknown") (#set! definition.exported "true"))
-((export_statement (export_clause (export_specifier name: (_) @definition.name alias: (_)? @definition.alias)) source: (_)) @definition
+((export_statement (export_clause (export_specifier name: ${LISTED_NAME} @definition.name alias: ${LISTED_NAME}? @definition.alias)) source: (_)) @definition
   (#set! definition.kind "re-export") (#set! definition.exported "true"))
-((export_statement (namespace_export (_) @definition.name) source: (_)) @definition
+((export_statement (namespace_export ${LISTED_NAME} @definition.name) source: (_)) @definition
   (#set! definition.kind "re-export") (#set! definition.exported "true"))
 `;
 }
 
 function importsQuery(dialect: Dialect): string {
   const typescriptOnly = `
-(import_statement (import_require_clause (identifier) @import.binding source: ${STRING})) @import`;
+(import_statement (import_require_clause (identifier) @import.binding source: ${STRING})) @import
+((call_expression function: (identifier) @_function arguments: (arguments . ${STRING})) @import (#eq? @_function "import"))`;
   return `
 (import_statement source: ${STRING}) @import
 ((import_statement (import_clause (identifier) @import.alias) source: ${STRING}) @import (#set! import.name "default"))
-(import_statement (import_clause (named_imports (import_specifier name: (_) @import.name alias: (_)? @import.alias))) source: ${STRING}) @import
+(import_statement (import_clause (named_imports (import_specifier name: ${LISTED_NAME} @import.name alias: (_)? @import.alias))) source: ${STRING}) @import
 (import_statement (import_clause (namespace_import (identifier) @import.binding)) source: ${STRING}) @import
 ((export_statement source: ${STRING}) @import (#set! import.handsOn "true"))
-((export_statement (export_clause (export_specifier name: (_) @import.name alias: (_)? @import.alias)) source: ${STRING}) @import
+((export_statement (export_clause (export_specifier name: ${LISTED_NAME} @import.name alias: ${LISTED_NAME}? @import.alias)) source: ${STRING}) @import
   (#set! import.handsOn "true"))
-((export_statement (namespace_export (_) @import.binding) source: ${STRING}) @import (#set! import.handsOn "true"))
+((export_statement (namespace_export ${LISTED_NAME} @import.binding) source: ${STRING}) @import (#set! import.handsOn "true"))
 (call_expression function: (import) arguments: (arguments . ${STRING})) @import
 ((call_expression function: (identifier) @_function arguments: (arguments . ${STRING})) @import (#eq? @_function "require"))
 ${dialect === "typescript" ? typescriptOnly : ""}
@@ -106,7 +132,7 @@ ${dialect === "typescript" ? typescriptOnly : ""}
 }
 
 const LOCAL_EXPORTS_QUERY = `
-(export_statement (export_clause (export_specifier name: (_) @export.local alias: (_)? @export.name)) !source) @export
+(export_statement (export_clause (export_specifier name: ${LISTED_NAME} @export.local alias: ${LISTED_NAME}? @export.name)) !source) @export
 `;
 
 function localsQuery(dialect: Dialect): string {
@@ -265,7 +291,8 @@ const resolution: ImportResolution = {
 
 function scriptUnit(id: string, grammar: string, codeFence: string, extensions: readonly string[]): LanguageUnit {
   const dialect: Dialect = grammar === "javascript" ? "javascript" : "typescript";
-  return { id, extensions, grammar, codeFence, version: VERSION, queries: queriesOf(dialect), documentation, resolution };
+  const unit = { id, extensions, grammar, codeFence, version: VERSION, queries: queriesOf(dialect), documentation, resolution };
+  return dialect === "typescript" ? { ...unit, parseableText } : unit;
 }
 
 export const typescriptUnit = scriptUnit("typescript", "typescript", "ts", [".ts", ".mts", ".cts"]);

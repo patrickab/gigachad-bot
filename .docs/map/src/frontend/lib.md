@@ -36,7 +36,7 @@ Every page that talks to the backend first installs `clientSetup.ts`, which give
 | [`ambientCanvas.ts`](lib/ambientCanvas.ts.md)     | Shares the canvas of the app's animated background with windows that show the same picture |
 | [`answerSegments.ts`](lib/answerSegments.ts.md)   | Splits a stored chat answer into the model's reasoning and its answer text, in the order they were written. |
 | [`canvasExport.ts`](lib/canvasExport.ts.md)       | Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots |
-| [`canvasRender.ts`](lib/canvasRender.ts.md)       | Turns a saved canvas document into a JPEG, for screenshots, PDF export and attaching it to a chat |
+| [`canvasRender.ts`](lib/canvasRender.ts.md)       | Turns a saved canvas document into a JPEG to attach to a chat, and places its images for PDF export and screenshots |
 | [`chatTurn.ts`](lib/chatTurn.ts.md)               | Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message. |
 | [`clientSetup.ts`](lib/clientSetup.ts.md)         | Tells the data layer where the backend is and how to reach browser storage and page signals |
 | [`diff.ts`](lib/diff.ts.md)                       | Parses unified patches into numbered lines for every diff view, inline or side by side |

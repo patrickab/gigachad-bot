@@ -12,7 +12,7 @@ Provides:
 - Subscriptions for moves, changes, removals and closes, each returning its unsubscribe
 
 Invariants:
-- Whoever changes, moves or deletes a file on this device must announce it here: its own change events are filtered out of the feed
+- A change, move or deletion this device makes reaches the subscribers only when it is announced here, by the code that made it or by the disk watcher: its own change events are filtered out of the feed
 
 State:
 - The listener sets, in module memory

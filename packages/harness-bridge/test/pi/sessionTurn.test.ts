@@ -2,7 +2,8 @@
 // created session listed before it ran, a turn through the service with its marker in the session file, its items
 // live (also resumed from a cursor on a second connection) equal to the stored transcript, a message Pi handles
 // without a run ending its turn, a Pi process exiting right after its last records, a turn whose Pi process is gone as
-// the service looks for outside entries still ending and freeing its session, every event of a turn logged before
+// the service looks for outside entries still ending and freeing its session, a send made as soon as `turn.ended` is
+// seen (an extension makes the look for outside entries slow, so a session freed only after it fails), every event of a turn logged before
 // its awaitTurn resolves (the service's marks reads held through a named pipe make that order deterministic), and no
 // process left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -61,6 +62,21 @@ export default function exitAtEntriesRequest() {
   process.stdin.emit = (event, ...values) => {
     if (event === "data" && String(values[0]).includes('"type":"get_entries"')) process.exit(0);
     return emit(event, ...values);
+  };
+}
+`;
+
+/** How long `SLOW_ENTRIES_EXTENSION` keeps `get_entries` from Pi: far longer than a client needs from an event to its send. */
+const ENTRIES_DELAY_MS = 500;
+/** A Pi extension that hands Pi every `get_entries` request late, so the look for outside entries after a turn takes long. */
+const SLOW_ENTRIES_EXTENSION = `
+export default function slowEntries() {
+  const emit = process.stdin.emit.bind(process.stdin);
+  process.stdin.emit = (event, ...values) => {
+    const isEntriesRequest = event === "data" && String(values[0]).includes('"type":"get_entries"');
+    if (!isEntriesRequest) return emit(event, ...values);
+    setTimeout(() => emit(event, ...values), ${ENTRIES_DELAY_MS});
+    return true;
   };
 }
 `;
@@ -220,6 +236,52 @@ test("a turn ends and frees its session when its Pi process is gone as the servi
   const nextTurn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
   expect(decodeTurnId(nextTurn).session).toBe(exiting.id);
   expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+});
+
+test("a send made as soon as turn.ended is seen is accepted, however long the look for outside entries takes", async () => {
+  const extension = join(root, "slowEntries.mjs");
+  await writeFile(extension, SLOW_ENTRIES_EXTENSION);
+  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  const slow = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+  const events = engine.events({ session: slow.id })[Symbol.asyncIterator]();
+
+  await engine.send(slow.id, { message: [{ type: "text", text: fakePiPrompt("first", reply(FINAL_ANSWER)) }] });
+  await collect(events, isTurnEnded);
+  const nextTurn = await engine.send(slow.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
+
+  expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+});
+
+test("awaitTurn asked after turn.ended still answers only once the session is announced", async () => {
+  const announced = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
+  const events = engine.events({ session: announced.id })[Symbol.asyncIterator]();
+  const dialog = { kind: "confirm", title: "Go on?", message: "The turn waits here." } as const;
+  const turn = await engine.send(announced.id, { message: [{ type: "text", text: fakePiPrompt(askDialog(dialog)) }] });
+  const requested = (await collect(events, (event) => event.type === "dialog.requested")).at(-1) as DialogRequested;
+  const marksReads = await holdMarksReads();
+  let hasTurnEndArrived = false;
+  void collect(events, isTurnEnded).then(() => (hasTurnEndArrived = true));
+  await engine.answerDialog(requested.request.requestId, { confirmed: true });
+  // The read held once `turn.ended` arrived is the announcement of the session after the turn.
+  while (true) {
+    await marksReads.nextRead();
+    await engine.harnesses();
+    if (hasTurnEndArrived) break;
+    await marksReads.letThrough();
+  }
+
+  let hasTurnResultArrived = false;
+  const turnResult = engine.awaitTurn(turn).then((result) => {
+    hasTurnResultArrived = true;
+    return result;
+  });
+  // Reads the session file as an `awaitTurn` that does not wait would, so that one had answered by now.
+  await engine.transcript(announced.id);
+  const hasAnsweredBeforeAnnouncement = hasTurnResultArrived;
+  await marksReads.release();
+
+  expect(hasAnsweredBeforeAnnouncement).toBe(false);
+  expect((await turnResult).status).toBe("completed");
 });
 
 test("a session stream opened when awaitTurn resolved yields nothing of that turn", async () => {

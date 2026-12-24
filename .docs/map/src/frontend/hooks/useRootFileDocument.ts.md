@@ -2,7 +2,7 @@
 
 React hook that loads, edits, saves and follows one backend-served file for an editor
 
-Editors share it so that none can overwrite a file with a stale or blank version. It keeps the edited value beside the last stored one, writes in order, and reloads when an agent, a shell or another device changes the file.
+Editors share it so that a failed load does not end in a blank file being saved, and an older save does not land after a newer one. It keeps the edited value beside the last stored one, writes in order, and reloads when an agent, a shell or another device changes the file.
 
 Consumes:
 - The data layer's file reads, sync change feed and disk file watch
@@ -15,8 +15,8 @@ Provides:
 
 Invariants:
 - Saves and followed disk reads run one at a time in a single chain, so a slow old write never lands after a newer one and an own write's echo is recognised
-- A load failure leaves the value null, except a 404 the caller allows to start blank, so no blank document overwrites a stored file
-- An outside change replaces the value only while there are no unsaved edits
+- A load failure leaves the value as it was, null before the first load, except a 404 the caller allows to start blank, so no blank document overwrites a stored file
+- An outside change replaces the value only while there are no unsaved edits, checked after the read for disk files but before it for stored keys, where an edit made during the read is replaced
 
 State:
 - The edited value and unsaved flag live in component state; the last saved value and last disk text live in refs

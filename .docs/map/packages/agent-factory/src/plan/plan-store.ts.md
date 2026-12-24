@@ -8,11 +8,11 @@ Consumes:
 - The plan record and the specifications in the brainstorm that the plan names
 - The branch checked out in the repository at creation: it becomes the plan's target
 - The start's refusals in `plan-startable.ts`, run before the claim: they keep a foreign branch of the plan's name from being taken for a leftover
+- The shared fork of central branches (`central/fork.ts`), which makes the branch and worktree and undoes them when the store or its log cannot be written
 - The merge step's guarded branch move, which takes the branch's worktree along
 
 Provides:
 - A new plan store named `<repo dir>/<plan name>`, whose branch has the plan's name
-- The removal of a branch and worktree that a cut-off creation left
 - The order in which a plan's stores land, built-on repositories first
 - The Markdown of a specification that serves as its wave's goal
 - The plan-specific steps that declaring, updating and retrying a wave need
@@ -20,7 +20,7 @@ Provides:
 
 Invariants:
 - A store is created only after the plan record claimed it: creation deletes an existing branch of the plan's name as a leftover
-- A leftover branch holding commits its base lacks is refused, never deleted
+- A leftover branch is refused, never deleted, when it holds commits its target lacks or its worktree holds uncommitted changes that git does not ignore
 - The sync of central and wave branches with their source lives here; task and workspace worktrees sync in `task/worktree-sync.ts`, and a landing merges a target that moved meanwhile in `task/merge.ts`
 - A sync never rewrites the branch: nothing, a fast-forward, or a merge commit with the branch as first parent
 - A branch that moved during a sync is read again, up to a fixed number of attempts

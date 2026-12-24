@@ -2,14 +2,14 @@
 
 Reads how much of each model provider's subscription quota is used, for the app's usage display.
 
-The numbers come from genai-host, the service that holds the provider logins. Providers' usage endpoints often refuse for a while, so the last good report stands in for up to an hour.
+The numbers come from genai-host, the service that asks the providers with Pi's logins. Providers' usage endpoints often refuse for a while, so the last good report stands in for up to an hour.
 
 Consumes:
 - genai-host's GET /usage, authorized with its token; it caches answers for 60 s unless asked to refresh
 
 Provides:
 - One report per provider with the most used limit per time window and the minutes until it resets
-- An unavailable report once the last good one is older than an hour
+- An unavailable report when a provider's usage endpoint refused and no good report from the last hour is remembered
 - An error only when genai-host fails and no provider has a recent report
 
 Invariants:

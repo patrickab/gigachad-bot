@@ -16,8 +16,8 @@ Provides:
 - The source as a code block when rendering fails
 
 Invariants:
-- Only new content is fitted to the frame; a canvas resize or theme switch keeps the user's pan and zoom
-- Outside the canvas the map refits on resize only until the user pans or zooms
+- On the canvas only new content is fitted to the frame, a resize keeps the user's pan and zoom; a theme switch keeps them everywhere
+- Outside the canvas the map also refits on resize, until the wheel or a pointer press touches it; new content starts the refitting again
 
 State:
 - The markmap instance and its svg live in refs, outside React's rendering

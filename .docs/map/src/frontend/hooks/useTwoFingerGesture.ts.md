@@ -1,6 +1,6 @@
 # `src/frontend/hooks/useTwoFingerGesture.ts`
 
-React hook for two-finger pinch zoom and pan, the touch behaviour every canvas shares
+React hook for two-finger pinch zoom and pan, shared by the drawing canvas, diagrams, plots and the phone's PDF view
 
 It measures two touches and hands the caller a zoom ratio and the start and current centre; the caller moves its own camera from a snapshot taken when the second finger landed. Touch is ignored near pen use, so a resting palm does not move the canvas.
 

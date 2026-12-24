@@ -12,7 +12,7 @@ Consumes:
 
 Provides:
 - Sending in all three ways, waiting for a turn's result, and interrupting
-- The list of pending messages, taking one back with its content, and an event with the new list whenever it changes
+- The list of pending messages, taking one back with its content, and an event with the new list whenever it changes, also after a service crash, when crash recovery has the empty list announced
 - The summed token usage and cost of a session's completed turns
 - A signal right before Pi's queue is emptied for an interrupt, so injected context can be kept
 
@@ -39,7 +39,7 @@ Facts:
 - A steer Pi rejects raises an error notice in the session
 - A send carries no key of the caller's, so repeating one after a lost answer gives the agent the message twice, except a plain send repeated while its turn still runs, which is refused
 - A turn still starting is cancelled before Pi sees it, so the file never names it
-- Held messages count as busy, a check the service consults before a newer client may replace it
+- Held messages count as busy, a check the service consults before a newer client may replace it; a message is held only behind a recorded running turn, so the running-turn check already covers it
 - An output schema travels inside the prompt text; the pending list shows the text without it
 
 ## Directory

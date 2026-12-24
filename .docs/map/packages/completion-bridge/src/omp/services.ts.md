@@ -6,8 +6,7 @@ Completions through OMP need a broker that holds the credentials and a gateway t
 
 Consumes:
 - The `omp` binary on `PATH` and its credential store `agent/agent.db` under `PI_CONFIG_DIR` (default `~/.omp`)
-- The two services' addresses from the caller; `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND` win over them
-- `GENAI_HOST_OMP_GATEWAY`: `0` switches OMP off
+- `GENAI_HOST_OMP_GATEWAY` (`0` switches OMP off) and the bind addresses `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND`
 
 Provides:
 - The gateway's bearer token once both services answer
@@ -23,7 +22,7 @@ State:
 Facts:
 - The port is probed after the check for an exited child: a racing instance that won the port makes the own child exit, which is no failure
 - Whatever listens on the address is taken for the OMP service; nothing verifies it
-- A service gets 120 seconds to answer before its start fails
+- A service gets 120 seconds to answer before its start fails; when its process exits sooner and nothing answers on the address, the start fails at once
 - The gateway token is read from a file the gateway writes, so it is read only after the gateway answers
 
 ## Directory

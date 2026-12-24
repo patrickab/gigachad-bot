@@ -2,7 +2,7 @@
 
 Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export
 
-A canvas can hold live windows onto a PDF, another canvas, an architecture diagram or a document. Everything that differs between these kinds sits in one table here, so the rest of the canvas can treat them alike.
+A canvas can hold live windows onto a PDF, another canvas, an architecture diagram or a document. One table here holds how these kinds differ in title, default size, resizing, renaming and export; what a window shows is chosen by kind where it is drawn.
 
 Consumes:
 - The attachment kinds and default aspects of the canvas document model
@@ -12,9 +12,9 @@ Provides:
 - The title order: the window's own title, then the file's display or file name where the kind uses it, then the kind's name
 
 Facts:
-- Architecture sources have no rename: renaming such a window changes only its title, while the other kinds rename the backing file
+- Architecture sources have no rename: renaming such a window changes only its title, while the other kinds rename the backing file when the window has one
 - An architecture window without a title shows the generic name, never its file name
-- Only PDF windows are left out of the rendered canvas image
+- The image a chat gets of a canvas leaves out PDF windows; the files of other windows are tried as images, and one that does not decode is skipped
 
 ## Directory
 

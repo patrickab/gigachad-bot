@@ -13,7 +13,7 @@ Invariants:
 - Only a cell's source is edited in the notebook's JSON; outputs and every other field stay as they are
 
 Facts:
-- The agent never runs code: the user runs the cells in the browser
+- The prompt forbids the agent to run code, though its role has a shell: the user runs the cells in the browser
 
 ## Directory
 

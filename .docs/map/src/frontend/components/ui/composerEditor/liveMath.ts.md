@@ -4,20 +4,20 @@ Shows dollar-delimited formulas in the message draft rendered, and as source whi
 
 Consumes:
 - The markdown language's syntax tree, to leave code alone
+- The message renderer's rule for which dollar closes a single-dollar formula
 - KaTeX for rendering
 
 Provides:
 - Rendering never changes the draft's text; a click on a formula reveals its source
 
 Invariants:
-- Which dollar signs open and close inline math must match the message renderer's rule in components/content/markdown/math.ts: this is a separate copy, change both
 - The rendering must come from a state field: replacements spanning line breaks are not allowed from a view plugin
 
 State:
 - The rendered formulas, recomputed on every text, selection or syntax tree change
 
 Facts:
-- The two rules differ: here only a digit after a dollar stops it from closing, the message renderer also refuses a letter or `_`, so `"$HOME" "$PATH_X"` style text can render as a formula in the draft and stay text in the sent message
+- Draft and sent message still differ for dollars that touch, such as `$x$$y$`, an escaped dollar inside a formula, `$$` math over a blank line, a `<` right before a letter in a formula, and `\( \)`, which the draft leaves as text
 - Invalid formulas render as KaTeX's error output instead of throwing
 - An empty display formula and an escaped dollar stay plain text
 

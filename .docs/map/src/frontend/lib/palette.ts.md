@@ -10,7 +10,7 @@ Provides:
 - The active theme name, which is dark unless the root element says light
 
 Facts:
-- The fallback colours are a copy of the stylesheet's values and do not follow a change there
+- The fallback colours are fixed here, differ from the stylesheet's values except for the dark ink, and do not follow a change there
 - A colour is read once at call time, so drawings have to be redone after a theme switch
 
 ## Directory

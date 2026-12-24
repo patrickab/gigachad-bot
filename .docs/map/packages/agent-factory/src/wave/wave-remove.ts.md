@@ -7,6 +7,7 @@ This is what the waves.remove action runs on a wave (a group of coding tasks sha
 Consumes:
 - The wave's log, its task records and the list of open waves
 - The task removal rules, the same as for removing a single task
+- The shared clean-up of central branches (`central/fork.ts`), which decides whether the branch may be deleted
 
 Provides:
 - Removal of the wave with all its tasks, or a refusal that names what stands in the way
@@ -19,7 +20,7 @@ Invariants:
 
 Facts:
 - A wave that started but did not merge keeps its branch after removal
-- The branch is detached from an abandoned pool worktree first: git refuses to delete a branch that is checked out
+- Also a branch that stays is detached from an abandoned pool worktree
 - A merged wave's task commits stay reachable under their own git ref, which the factory never deletes
 
 ## Directory

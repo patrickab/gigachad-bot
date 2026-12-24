@@ -50,6 +50,48 @@ async function definitionOf(path: string, content: string, name: string): Promis
   return { kind: definition.kind, line: definition.startLine, signature: definition.signature, documentation: definition.documentation };
 }
 
+describe("valid forms older grammars or the current one report as errors", () => {
+  /** Each content also imports ./c after the form, which a broken parse can lose. */
+  const cases: [string, string, string[]][] = [
+    ["typeof import as a type argument", `const b = await original<typeof import("./b")>();`, TYPESCRIPT_UNITS],
+    ["typeof import as a type argument over several lines", `const b = original<\n  typeof import("./b")\n>();`, TYPESCRIPT_UNITS],
+    ["export type star", `export type * from "./b";`, TYPESCRIPT_UNITS],
+    ["import type in an alias", `type B = import("./b").B;`, TYPESCRIPT_UNITS],
+    ["HTML comment opener in a regular expression", `import "./b";\ntext.match(/<!--/g);`, ALL_UNITS],
+    ["& and ! in the text of a JSX attribute", `import "./b";\nconst a = <p className="[&_.turn]:m-0! [&::-webkit-swatch]:p-0" />;`, ["src/a.tsx", "src/a.jsx"]],
+  ];
+  test.each(cases)("%s", async (_form, form, paths) => {
+    for (const path of paths) {
+      const content = `${form}\nimport { c } from "./c";\n`;
+      expect((await analyse(path, content)).outcome).toBe("ok");
+      expect(await edgesOf(path, content, ["src/b.ts", "src/c.ts"])).toEqual(["src/b.ts", "src/c.ts"]);
+    }
+  });
+
+  test("the same text in a string, template, comment or regular expression gives no import and stays as written", async () => {
+    const content = [
+      `const b = original<typeof import("./b")>();`,
+      `export type * from "./c";`,
+      `import "./<typeof import(d)";`,
+      "/** f<typeof import('./d')>() and export type * from './d' */",
+      `export const text = 'f<typeof import("./d")>(); export type * from "./d"';`,
+      'const template = `f<typeof import("./d")>(); export type * from "./d"`;',
+      `const pattern = /<typeof import("d")|export type * from "d"/;`,
+    ].join("\n");
+    for (const path of TYPESCRIPT_UNITS) {
+      const analysis = await analyse(path, content);
+      expect(analysis.outcome).toBe("ok");
+      expect(analysis.imports.map(({ specifier }) => specifier)).toEqual(["./b", "./c", "./<typeof import(d)"]);
+      expect((await definitionOf(path, content, "text")).documentation).toBe("f<typeof import('./d')>() and export type * from './d'");
+    }
+  });
+
+  test("a file with such a form and a real syntax error keeps the outcome errors", async () => {
+    const content = `const b = original<typeof import("./b")>();\nexport function broken( {\n`;
+    for (const path of TYPESCRIPT_UNITS) expect((await analyse(path, content)).outcome).toBe("errors");
+  });
+});
+
 describe("resolution", () => {
   const cases: [string, string, string[], string[]][] = [
     ["the path itself", `import "./data.json";`, ["src/data.json"], ["src/data.json"]],
@@ -235,6 +277,8 @@ describe("kinds by keyword", () => {
     ["re-export list", `export { run } from "./run";`, "run", "re-export", ALL_UNITS],
     ["renamed re-export", `export { go as run } from "./run";`, "run", "re-export", ALL_UNITS],
     ["type re-export", `export type { Shape } from "./shape";`, "Shape", "re-export", TYPESCRIPT_UNITS],
+    ["re-export as default", `export { run as default } from "./run";`, "default", "re-export", ALL_UNITS],
+    ["local export list naming default", `function run() {}\nexport { run as default };`, "default", "function", ALL_UNITS],
     ["namespace re-export", `export * as tools from "./tools";`, "tools", "re-export", ALL_UNITS],
     ["star re-export", `export * from "./tools";`, "run", "unknown", ALL_UNITS],
   ];

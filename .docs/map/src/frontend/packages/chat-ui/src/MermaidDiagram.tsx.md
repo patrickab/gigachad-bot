@@ -15,8 +15,8 @@ Provides:
 - The wait before a diagram is drawn: none for the source it mounted with, 150 ms of rest for a changed one
 
 Invariants:
-- Mermaid renders run one at a time across the page: it is a singleton that corrupts on concurrent calls
-- Each render gets a fresh id: reusing one collides with the svg still in the page and fails
+- Mermaid renders run one at a time across the page
+- Each render gets a fresh id
 - Mermaid's strict security level stays on, because its svg goes into the page as raw HTML
 - A queued render that was superseded before it began is skipped
 
@@ -27,7 +27,7 @@ Facts:
 - Mermaid measures labels on a canvas, which ignores a CSS variable as font: it must get the resolved family
 - Formulas in labels need the separate math plugin, registered again before every render
 - Mermaid is initialized again before every render, so a theme switch never inherits old colors
-- Only mermaid's "base" theme respects custom colors; named themes ignore them
+- The app's colors are passed as theme variables on top of mermaid's "base" theme; the installed mermaid 13 applies such variables to its named themes too
 - On a theme switch the diagram in the old colors stays until the new one is drawn
 - The first prefix of a streamed fence counts as the mounted source, so it is drawn or rejected at once
 

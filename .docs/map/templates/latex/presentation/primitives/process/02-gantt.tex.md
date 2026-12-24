@@ -14,7 +14,7 @@ Invariants:
 
 Facts:
 - The optional number is the time elapsed so far: it places the mark and fills bars and milestones up to it; without it there is no mark
-- The build script opens the subsection "Timelines" at this id: renaming the file stops the build
+- The build script opens the subsection "Timelines" at this id: renaming the file, other than its number, stops the build
 
 ## Directory
 

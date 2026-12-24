@@ -217,6 +217,7 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
 
 - A file of any other language has no analysis: no imports, no definitions, no interfaces
 - A file that does not parse or parses with errors never fails a read: what its tree still gives is used, and it is listed in the snapshot's `diagnostics.parseErrorFiles` (see Reading the whole map)
+- Two valid TypeScript forms the grammar cannot read, `typeof import("x")` as a call's first type argument and `export type * from "x"`, are parsed as stand-ins of the same length; the rewrite and the upstream fixes that make it superfluous are described at `parseableText` in `ts/analysis/languages/typescript.ts`
 - Parallel parsing: the files a read's parse cache lacks are parsed on Bun worker threads (`ts/analysis/pool.ts`, worker entry `ts/analysis/worker.ts`); import resolution and cache writes stay on the calling thread, and the result is the same as on one thread, in the same order
   - `REPO_MAP_PARSE_WORKERS`: the most workers one analysis starts; unset or empty = available cores minus one; `0` = no worker, every file parsed on the calling thread in input order; anything but a non-negative integer fails the read with `invalid_setting`. Read at every analysis
   - Worker count: the square root of (files to parse / 62.5), rounded down, at most the setting, and none when that gives fewer than two, so a call of fewer than 250 files stays on the calling thread (1,000 files: 4 workers, 5,000 files: 8). It balances about 4 ms per file against about 0.25 s each worker adds to a cold read (WebAssembly runtime, grammars and queries compiled again per worker); the rule and its measurements are in the header of `ts/analysis/pool.ts`. A read answered wholly from the cache starts no worker
@@ -230,7 +231,7 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
   - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
   - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored; the former single file `extractions.json` is removed at the next write
 - Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the header of `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
-- Runtime dependencies: `web-tree-sitter` (MIT) and `tree-sitter-wasms` (its `package.json` states Unlicense); grammars are loaded from the installed packages, never downloaded
+- Runtime dependencies: `web-tree-sitter` (MIT) and `@vscode/tree-sitter-wasm` (MIT); grammars are loaded from the installed packages, never downloaded
 
 #### Read time on a large repository
 

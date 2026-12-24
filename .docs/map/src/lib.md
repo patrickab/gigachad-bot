@@ -45,7 +45,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`engine.py`](lib/engine.py.md)                                 | The backend's only client of the agent engine: creates, drives, lists and streams agent threads through genai-host. |
 | [`extract_queue.py`](lib/extract_queue.py.md)                   | Background queue that extracts the text and images of PDFs with MinerU, one at a time. |
 | [`factory_changes.py`](lib/factory_changes.py.md)               | Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll. |
-| [`factory_cli.py`](lib/factory_cli.py.md)                       | Runs the agent factory's actions for the backend by calling its command line tool once per request. |
+| [`factory_cli.py`](lib/factory_cli.py.md)                       | Runs the agent factory's actions for the backend by calling its command line tool. |
 | [`factory_images.py`](lib/factory_images.py.md)                 | Stores images attached to a factory task or message where the coding agent can open them. |
 | [`factory_preview.py`](lib/factory_preview.py.md)               | Starts, checks and stops running previews of a factory task's code, each with its own ports, database and data. |
 | [`factory_revert.py`](lib/factory_revert.py.md)                 | Reverts a merged factory task's commit in its repository, so deleting the task also removes its code. |
@@ -85,14 +85,14 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
 | [`pi_session_files.py`](lib/pi_session_files.py.md)             | Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app. |
 | [`plan_starts.py`](lib/plan_starts.py.md)                       | Background job that has the agent factory start approved plans whose start was missed. |
-| [`plugin_runner.py`](lib/plugin_runner.py.md)                   | Runs a plugin's server code in its project's own Python, and checks a plugin from the command line |
+| [`plugin_runner.py`](lib/plugin_runner.py.md)                   | Runs a plugin's server code in its project's own Python if it has one, and checks a plugin from the command line |
 | [`plugin_service.py`](lib/plugin_service.py.md)                 | Connects each backend worker to the one shared service that runs the project plugins |
 | [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | Stores a user's documents in PostgreSQL behind the app's file-like storage interface |
 | [`postgres_pool.py`](lib/postgres_pool.py.md)                   | Keeps the one pool of PostgreSQL connections that a backend process shares |
 | [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops unused live previews and removes those of finished workspaces |
-| [`process_owner.py`](lib/process_owner.py.md)                   | Makes sure programs the backend started never keep running after the backend itself has ended |
-| [`project_rename.py`](lib/project_rename.py.md)                 | Renames a project or moves one stored document, rewriting every stored reference to it in one transaction. |
+| [`process_owner.py`](lib/process_owner.py.md)                   | Ends programs the backend started and marked as its own, at its shutdown or at the next start after a crash |
+| [`project_rename.py`](lib/project_rename.py.md)                 | Renames a project or moves one stored document, rewriting references to it in the app's documents in one transaction. |
 | [`project_store.py`](lib/project_store.py.md)                   | Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder. |
 | [`prompt_store.py`](lib/prompt_store.py.md)                     | Stores the user's editable prompt library and expands the shared text blocks prompts include. |
 | [`provider_usage.py`](lib/provider_usage.py.md)                 | Reads how much of each model provider's subscription quota is used, for the app's usage display. |
@@ -123,7 +123,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`toolcalling.py`](lib/toolcalling.py.md)                       | Runs a chat turn in which the model may call at most one tool and then answers with its result. |
 | [`tools.py`](lib/tools.py.md)                                   | Defines the chat's built-in tools: web search, deep research, charts, diagrams, mind maps, OCR, workspace agent. |
 | [`ttl_cache.py`](lib/ttl_cache.py.md)                           | A small in-memory cache that keeps one computed value for a fixed number of seconds. |
-| [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP client for the backend's calls to other services such as the factory engine, C4 and Jupyter. |
+| [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer. |
 | [`usage_report.py`](lib/usage_report.py.md)                     | Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report. |
 | [`user_settings.py`](lib/user_settings.py.md)                   | Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device. |
 | [`web_search.py`](lib/web_search.py.md)                         | Web search for chats: turns a request into a search query and fetches citable evidence from the Brave search API. |

@@ -22,18 +22,18 @@ Provides:
 - Locks on follow-ups, folders and the move to another folder, freed when their process dies
 
 Invariants:
-- Only this module writes `thread_workspaces`
-- Apart from parking, only the opener's thread releases a bound workspace; forks and side questions share it with a row of their own
-- No landing starts while a session bound to the worktree works there, forks and side questions included: landing deletes the folder. A reading session does not count, and an engine that does not answer counts as work
+- In the running app only this module writes `thread_workspaces`; `scripts/dev-db-from-prod.sh` clears the follow-ups of a development database copied from production
+- Apart from parking, the backend releases a bound workspace only for the opener's thread; forks and side questions share it with a row of their own
+- This module starts no landing while a session bound to the worktree works there, forks and side questions included: landing deletes the folder. A reading session does not count, and an engine that does not answer counts as work
 - Whatever starts a turn in the worktree for the user holds the folder's lock and is refused once a merge is claimed; a landing checks the sessions, claims its step and calls the factory under the same lock
 - Locks are taken in the order continuation, folder; a holder of the folder's lock only tries the continuation lock, never waits for it
-- Parking takes no lock itself: its caller must hold the folder's
-- A follow-up step moves by a conditional UPDATE that exactly one caller wins
-- Every paused merge must be resumed by the caller that paused it
+- Parking does not take the folder's lock itself: its caller must hold it
+- A follow-up step moves by a conditional UPDATE that at most one caller wins
+- Every paused merge must be resumed by the caller that paused it, which holds the continuation lock from before the pause until after: without it a live pause reads as a dead worker's
 - The end notice is claimed by setting `ended_state` from NULL; a failure afterwards resets the claim so a later read retries
 - The binding to a fresh workspace changes last, so a failure in between leaves the ended one and the next try starts over
 - The planned turn after a landing must survive the change of binding: the row's follow-up is left untouched there
-- The context file stays until the workspace ended: the engine reads it at every turn
+- The context file stays until the workspace ended: the engine reads it whenever it starts the agent process of a session that names it
 - What an answer was made of is read before the factory is asked, so a change during the call makes the next read ask again
 
 State:
@@ -51,13 +51,13 @@ Facts:
 - A user message drops the turn planned after a landing, even when the message itself is then refused
 - A landed merge turns into a turn that wakes the agent only when it came from a review; a merge by click or by the agent's merge tool stores no notes and wakes nobody
 - Empty notes and no notes differ: with empty ones the agent is still woken, without any it is not
-- The engine refuses a turn that names a deleted context file, so a thread moved to read loses the file from its configuration
+- The engine cannot start an agent process whose definition names a deleted context file, so a thread moved to read loses the file from its configuration
 - When a reading thread returns to its worktree the engine move comes last, so one that failed is still found reading and tried again
 - A merge without review and one after an approved review are both stored as follow-up kind `fix`, with no attempt until a landing failed
 - A merge by click or by the agent's tool skips the gates, also after a fix; the merge after an approved review runs them
 - The agent gets 3 reviews before the user must have a say: a review click, a held merge or a fresh workspace resets the count, a message only once all are used up and nothing is pending
 - A hold drops a merge that did not start yet, or lets a running review go on without a merge after it; it can be lifted only until the review's result is being told
-- A worker that dies between pausing and resuming leaves the merge paused until the next message resumes it
+- A worker that dies between pausing and resuming leaves the merge in `answering` with the continuation lock free: `lib.workspace_follow_ups` ends it with a notice, unless a message resumes it first
 - Deleting the opener interrupts its own turn first, but is refused with nothing changed while another bound session works in the worktree
 - A failure to store the changelog entry or thread is only logged: it never stops a merge
 - A told conflict is compared by target and target commit: the same files with another commit are told again; files the factory told a running agent itself are not

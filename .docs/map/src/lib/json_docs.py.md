@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Tolerant reads with a fallback value, and a strict read that returns the revision
-- Writes guarded by an expected revision, and atomic writes and deletes of several documents
+- Writes guarded by an expected revision when the caller gives one, else the last writer wins, and atomic writes and deletes of several documents
 - Listing metadata that is computed and stored when missing or outdated
 
 Invariants:

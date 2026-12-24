@@ -18,12 +18,12 @@ Invariants:
 - Nested calls are listed parent before child: the depth computation relies on that order
 
 Facts:
-- After a `resync` frame the cursor is expired: read the items again and subscribe without a cursor
+- After a `resync` frame the cursor was refused as expired or invalid: read the items again and subscribe without a cursor
 - A `tool_notice` is shown live and never stored, so a reload loses it
 - A stored model choice on the retired Claude harness maps to Pi's `anthropic/<model>`, or to null when Pi does not list it
 - That mapping drops the thinking level when the Pi model does not offer it, while a new choice is clamped to medium or the highest offered
 - The model id `default` is a harness's own pick and names no model: it is chosen only when the harness lists no other
-- Threads start only on available harnesses with models whose id ends in `-bare`
+- The model pickers offer only available harnesses with models whose id ends in `-bare`; a new thread without a pick starts on the backend's default
 - A nested call without a result did not finish; one with an empty result succeeded
 - An imported thread with `continuable` false accepts no engine action
 - Some types are narrower than the schema (a search hit's item id, a command's description): the API module gets there by cast or by filling the gap

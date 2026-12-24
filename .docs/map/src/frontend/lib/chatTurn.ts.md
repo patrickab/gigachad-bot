@@ -2,7 +2,7 @@
 
 Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message.
 
-It is the part of a chat turn without any user interface, shared by the desktop chat, the phone's chat and the small assistant chat. It covers retrying a dead connection, folding stream events into the answer and closing off unfinished tool calls.
+It is the part of a chat turn without any user interface, shared by the desktop chat and the phone's chat; the small assistant chat uses only its history and streams replies itself. It covers retrying a dead connection, folding stream events into the answer and closing off unfinished tool calls.
 
 Consumes:
 - The data layer's chat stream, its event decoding and its connection pools

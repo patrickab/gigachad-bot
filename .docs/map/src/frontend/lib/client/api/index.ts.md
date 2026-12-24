@@ -10,7 +10,7 @@ Invariants:
 
 Facts:
 - `references.ts` is left out on purpose: it imports from this file, so listing it would make a cycle; the layer's entry exports it separately
-- A new route-family module is reachable only once it is listed here
+- Features reach a new route-family module once it is listed here
 
 ## Directory
 

@@ -5,7 +5,7 @@
  * - A queued wave starts on the target's tip, or on a stack commit of the waves it names that are not merged yet
  * - `cutWaveBranch` moves only a still empty wave branch; `wave-proof-gate.ts` uses it to prove a wave's base again
  */
-import { git, taskBase } from "../base/git.ts";
+import { git, targetMergeBase } from "../base/git.ts";
 import { type RunnerEnv, stackCommit } from "../task/launch.ts";
 import { runCommand } from "../base/run.ts";
 import type { WaveReason } from "../answers.ts";
@@ -125,7 +125,7 @@ async function waveStackCommit(repo: string, target: string, ids: readonly strin
     // A wave's landing deletes its branch: the wave merges now, the next poke starts on the target.
     if (read.exitCode !== 0) return null;
     const tip = read.output.trim();
-    const base = await taskBase(runCommand, repo, { mainBranch: stacked.target, baseSha: stacked.base }, tip);
+    const base = await targetMergeBase(runCommand, repo, { mainBranch: stacked.target, baseSha: stacked.base }, tip);
     changes.push({ base, tree: await git(runCommand, repo, ["rev-parse", `${tip}^{tree}`]) });
   }
   return stackCommit(runCommand, repo, target, changes);

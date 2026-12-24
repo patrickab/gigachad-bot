@@ -17,13 +17,15 @@ Invariants:
 - Harness, structured-output support and tool servers are checked before the session is created, so a refused run leaves none behind
 - Task and briefing travel only in the first message, never in the agent definition, which keeps the prompt prefix cacheable
 - Tool grants are bound to the session before the first message is sent
+- Every grant is revoked when creating the session, a bind or the first send fails, and the caller gets that failure unchanged
 - The run's own harness, model and thinking win over all other settings
 
 Facts:
+- A failing revoke is not reported: it shares its cause with a failing bind (the token state file) and would hide the first error
+- A failed bind or first send leaves the created session behind; only its grants are revoked
 - The handoff is asked for again only when the output is missing or invalid, never after an `error` or an interrupt
 - A harness without the `handoff` capability is not refused: the turn's own failure then stands
 - A result got by asking again carries `usage: null`, and the cost of asking goes only to the usage callback, also when asking failed
-- Grants are revoked only when creating the session fails; a failure of binding or of the first send leaves them in place
 - The handoff promise is marked handled at creation, so awaiting it late raises no unhandled rejection
 - The output is not validated again here: the engine's result is trusted
 - A failed turn counts as an invalid handoff unless its reason is `error`

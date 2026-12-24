@@ -5,7 +5,7 @@ Stores, opens, renames and releases workspaces: long-lived worktrees for agents 
 A workspace gives an outside agent its own branch and prepared folder, forked from the branch it will later land on. This file owns the record of each one, which the sync, review, landing and full-run steps read and update. The factory ends a workspace only by a landing or an explicit release, never on its own by age, because it may hold the only copy of its work; the app's backend asks for the release of one that rests unused.
 
 Consumes:
-- The slot pool: a workspace's folder is a slot pinned to it, within the machine's cap
+- The shared fork and clean-up of central branches (`central/fork.ts`): a workspace's folder is a pool slot pinned to it, within the machine's cap
 - The registered repositories; a workspace opens only in one of them, on a target branch that holds a `factory.yaml`
 - The turn locks that `workspace-turns.ts` writes
 
@@ -18,10 +18,10 @@ Provides:
 
 Invariants:
 - A record is written only under its lock; steps that must not meet a starting landing or review hold the lock throughout
-- A release without a landing first commits all open work but git-ignored files onto the branch, then frees the slot
+- Every release, also the one after a landing, first commits all open work but git-ignored files and untracked nested repositories onto the branch, then frees the slot
 - A release deletes the branch only when the target holds every commit of it
 - The commit message and changelog entry cannot change while the workspace lands or after it ended
-- A failed open unpins the slot and deletes the new branch
+- A failed open unpins the slot and deletes the new branch, but keeps an earlier workspace's branch it went on with
 - No release while a session holds a turn lock of the workspace: it fails as `busy` and changes nothing; an agent that announces no turns is not seen
 - Whether a turn runs must be read under the record's lock
 
@@ -29,8 +29,10 @@ State:
 - One JSON file per workspace under `workspaces/` in the factory home, with its locks beside it; released and landed ones stay on disk
 
 Facts:
+- After a landing, a branch that holds commits its target lacks, such as edits made during the landing, is named in `lastLand.detail`; that is written together with `landed`, so a waiting reader sees both
+- When committing the open work fails after a landing, the record still reads `landed` and the folder stays pinned to it
 - The listing leaves out landed and released workspaces, while a lookup by id still finds them
-- A release frees the slot before it clears the record's path: one cut short in between leaves a path another workspace can then hold
+- A release frees the slot before it clears the record's path: one cut short in between leaves a path another workspace can then hold; the repeated release commits open work only from a slot still pinned to the workspace, so it touches nothing in it
 - A full run recorded as `running` whose lock is free is shown as `error`; the record is read again after the lock check, as the runner writes the end before it gives up the lock
 - Only the default branch is published (push and after-land hook); any other target stays local
 - Open work is committed from a tree snapshot without touching index or files, so the commit holds it even in the middle of a rebase

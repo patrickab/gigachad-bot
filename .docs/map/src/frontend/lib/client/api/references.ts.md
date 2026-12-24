@@ -12,10 +12,10 @@ Provides:
 - One attach and one save that work for every kind of file
 
 Invariants:
-- Only text documents are written back: a PDF or image path throws, so a text edit never overwrites it
+- A PDF or image path throws on saving, so a text edit never overwrites it; any other extension counts as text
 
 Facts:
-- Absolute paths and `PDFs/` go through the file roots, which follow moved files; other keys are read by key
+- Absolute paths and `PDFs/` go through the file roots, which follow a mounted file that moved but not a library PDF; other keys are read by key
 - A text save to an unrecognised key throws rather than guessing a target
 - The MIME type is guessed from the extension and has to match the backend's guess for images, PDFs and markdown
 

@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - After the set is replaced, changes seen by the old set are no longer reported, even when already queued
-- A file below a watched folder is reported once, by the folder's watch
+- A file below a watched folder is reported once: by the folder's watch, or by its own when it is watched explicitly and the folder's watch skips it
 
 State:
 - Per watcher: the current stop signal, the queue of reports and the threads that have not ended

@@ -2,7 +2,7 @@
 
 Reads the owner's list of secrets that agent tools may use by name without asking.
 
-The owner lists names in a private file outside every repository, with a literal value or a reference into a password manager. The tools of genai-host, the service that runs the agents, ask for a value by name.
+The owner lists names in a private file, by default in their configuration folder, with a literal value or a reference into a password manager. The tools of genai-host, the service that gives agents their tools, ask for a value by name.
 
 Consumes:
 - The file at GIGACHAD_SECRETS_FILE, by default ~/.config/gigachad/secrets.env, with NAME=value lines
@@ -12,7 +12,7 @@ Provides:
 - The allowed names, and the value of one name fetched at the moment of use
 
 Invariants:
-- Error messages name the file, line number or mode, never a line's text, because it may hold a value
+- Error messages about the list name the file, line number or mode, and of a line's text only a repeated name, never its value
 - A file that group or others can access is refused as a whole
 
 Facts:

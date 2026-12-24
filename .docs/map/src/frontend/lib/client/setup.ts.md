@@ -2,7 +2,7 @@
 
 Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one.
 
-The data layer touches no browser or desktop API itself; the app hands it an adapter once at start. This lets the same layer run in the browser, the desktop app and tests.
+The data layer reaches storage, display frames, network signals and the server address through an adapter the app hands it once at start, not through the browser or desktop API itself. This lets the same layer run in the browser, the desktop app and tests.
 
 Consumes:
 - One platform adapter from the app, installed before the first request; the browser and desktop one is `lib/clientSetup.ts`
@@ -12,7 +12,7 @@ Provides:
 
 Invariants:
 - Storage implementations never throw; persistence is best effort
-- The API base is read at call time and never cached, because the desktop app's chosen server can change
+- The layer reads the API base at call time and never caches it, because the desktop app's chosen server can change; an open notebook's Jupyter connection keeps the address it was created with
 
 State:
 - The installed platform, on `globalThis` under a registered symbol

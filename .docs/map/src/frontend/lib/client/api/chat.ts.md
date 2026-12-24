@@ -3,7 +3,7 @@
 Backend calls for the plain chat: streaming a reply, saved histories, branches and search.
 
 Consumes:
-- The `/chat` event stream and the `/api/chat-histories` routes
+- The `/api/chat` event stream and the `/api/chat-histories` routes
 
 Provides:
 - A reply stream that can be aborted and iterated

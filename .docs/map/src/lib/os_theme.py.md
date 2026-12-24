@@ -2,7 +2,7 @@
 
 Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours
 
-The same palette file colours Neovim, Pi and this app, so text markup and code look alike in all three. When the file is missing or unusable, the app keeps the fallback colours shipped with the chat UI package.
+When the file is missing or unusable, the app keeps the fallback colours shipped with the chat UI package.
 
 Consumes:
 - `~/.config/theme/palette.json`: colour tables `dark` and `light`, and `markup` and `syntax` tables mapping a role to a colour key

@@ -14,21 +14,21 @@ Consumes:
 Provides:
 - A background task for the backend's lifetime: follow-ups every 2 seconds, target branches every 30 seconds, parking every 10 minutes, in every worker
 - An approved review is followed by the merge once the agent's turn completed, unless the agent held it for the user
-- A review that requests changes goes to the agent to fix and review again; after the last allowed one the user decides
+- A review that requests changes goes to the agent to fix and review again, or only to tell the user when the agent held the merge; after the last allowed one the user decides
 - A merge that failed on gates or a conflict goes to the agent and is tried again, a limited number of times; then the user is told what still fails
-- After a merge that followed a review, the agent is woken: in a fresh workspace when its review request asked for one, else in the repository's main checkout to report on the whole session, with its notes if it left any
+- After a merge that followed a review, the agent is woken, unless a message of the user came first: in a fresh workspace when its review request asked for one, else in the repository's main checkout to report on the whole session, with its notes if it left any
 - An agent that asked for a worktree is woken there with its task once its turn, the merge and its own follow-up are done
 - An open workspace whose threads all rested for an hour gives its slot back; its work stays on its branch, where the next message goes on
 
 Invariants:
 - A step with an effect is claimed in the database before it runs, so it happens at most once across workers and restarts
 - Only one worker advances a thread at a time, by a Postgres advisory lock that ends with its process
-- A row found in a claimed step under the lock means its worker died there: the effect is never repeated
+- A row found in a claimed step under the lock means its worker died there or failed unexpectedly: the effect is never repeated
 - A reading session is moved back before it is given work in the worktree, never while its reading turn runs
 - A review result or the wake-up after a merge is offered to the agent again only when the failure proves it did not arrive
 - Opening the fresh workspace happens before the waking step is claimed, since it can take long and doing it again finds it done
 - A workspace is parked only under its folder's lock, so no message starts a turn in it meanwhile, and never with a follow-up, a conflict or a process working in the folder
-- A merge that waits for a turn starts only once the asking thread's queue is empty and its latest turn completed too, since a queued message's turn may have been stopped halfway
+- A merge that waits for a turn of a thread in the worktree starts only once the asking thread's queue is empty and its latest turn completed too, since a queued message's turn may have been stopped halfway
 
 State:
 - Follow-ups and worktree requests live on the threads' database rows and survive a restart
@@ -36,23 +36,24 @@ State:
 - The pause of each thread's failing step is kept in memory per worker, so a restart tries it at once
 
 Facts:
-- An unexpected exception in a review or merge step leaves the step as it was; it is tried again without a limit, after a pause that doubles from 4 up to 60 seconds, and only the first failure is logged with a traceback
+- An unexpected exception in a review or merge step before the step is claimed leaves the step as it was; it is tried again without a limit, after a pause that doubles from 4 up to 60 seconds, and only the first failure is logged with a traceback; after the claim the step is settled like one whose worker died
 - The pause belongs to the exact stored follow-up: one that moved to another step is taken without waiting
 - The pause also holds after the cause is gone, so a merge goes on up to 60 seconds after an outage ended
 - The queries for pending work are not paused: they run every 2 seconds also while the database is down, with one log line each
-- While a review or landing runs, each round reads the workspace, which starts a factory process only after a change or every 30 seconds
+- While a review or landing runs, each round reads the workspace, which starts a factory process only on the first read, after a change, every 30 seconds, or when the workspace's record cannot be read
 - The follow-up is read again once a review's result is about to be told: a hold set or lifted until then decides what the text says about the merge
 - What the agent receives is injected context, never a user message
 - A failed wake-up uses up a budget of 15 tries: a busy factory or session costs one, an unreachable engine five when the wake-up opens a worktree, since each such try opened a real one, else one; any other failure ends it and the user is told
-- An engine that is down before anything was opened, or a turn that still runs, costs no try
+- An engine that is down before anything was opened, a text that provably did not reach the agent, or a turn that still runs, costs no try
 - The report turn reads the main checkout and takes no workspace slot
 - A sync before telling a review's result is done before the step is claimed, because it can take long and tells the agent nothing
 - A request to fix a failed merge that cannot be sent is not retried: the user is told and the merge given up
-- While a user's message is being sent (step `answering`) nothing is done: the send itself has the merge wait for the message's turn
-- A turn's outcome, also a failed or interrupted one's, comes only once the thread runs no turn, so the merge is called off only then
-- While the engine is unreachable a waiting merge keeps waiting; any other failure to read the turn counts as a failed turn and calls the merge off
+- While a user's message is sent or taken back (step `answering`) nothing is done as long as the thread's continuation lock is held: the send or take-back resumes the merge itself
+- A merge still in `answering` once that lock is free lost its worker: it ends with a notice asking the user to start it again, since the agent may have the message and its turn is unknown
+- A turn's outcome, also a failed or interrupted one's, comes only once the thread runs no turn, so a turn's end calls the merge off only then
+- While the engine is unreachable a waiting merge keeps waiting; any other failure to read the turn it waits for counts as a failed turn and calls the merge off
 - A landing that failed for a reason no fix can help ends here, with a notice to the user only when the agent was to be woken after it; the workspace's last landing shows it either way
-- A conflict is told only when no session works in the folder, under the folder's lock, which keeps it apart from a message being sent
+- A conflict is told on its own only when no session works in the folder, under the folder's lock, which keeps it apart from a message being sent; a review's result or a fix request takes one along without that check
 - Each workspace's conflict is read on its own, so one that cannot be read leaves the others alone; one the factory no longer knows is skipped without a log line
 - Processes of other users in a folder are not seen, so they do not keep it from being parked
 - Queue and latest turn are not looked at when the merge waits for no turn or the asking thread reads the main checkout: a turn stopped there leaves the merge pending

@@ -1,8 +1,8 @@
 # `src/lib/upstream.py`
 
-Shared HTTP client for the backend's calls to other services such as the factory engine, C4 and Jupyter.
+Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer.
 
-Each adapter to another service keeps its own address and answer models, while sending, error handling and answer validation are the same for all and live here. Routes can so turn any failure into a fitting HTTP answer without knowing which service failed.
+Each adapter to another service keeps its own address and answer models, while the kinds of failure and the answer validation are shared and live here. The C4 and repo-map adapters also send through it; the genai-host and Jupyter adapters send their requests themselves. Routes can so turn these failures into a fitting HTTP answer without knowing which service failed.
 
 Consumes:
 - One environment variable per service for its base URL, with a default

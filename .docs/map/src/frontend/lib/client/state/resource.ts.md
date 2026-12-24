@@ -13,7 +13,7 @@ Provides:
 - A reset of every value between tests, which modules keeping state beside a resource can join
 
 Invariants:
-- An answer whose request began before the latest invalidation or direct write never becomes the value
+- An answer whose request began in an earlier task than the latest invalidation or direct write never becomes the value
 - One caller's abort does not cancel the read for the others
 
 State:
@@ -23,7 +23,7 @@ Facts:
 - Invalidating a value nobody subscribes to forgets it; one never loaded is not read
 - A running request is awaited and followed by one more instead of being aborted, because the backend's list routes run to their end anyway; only a request older than 15 s is aborted as hung
 - An invalidation in the same task a request began in does not restart it
-- A failed re-read keeps the old value and is repeated only when `revalidateStale` runs
+- A failed re-read keeps the old value and is repeated when `revalidateStale` runs, or by the next load or invalidation
 - A family never drops a member, so invalidating all members covers every key ever used
 - An equality test, given to one resource or to a whole family, keeps the old object when the answer is the same, so nothing re-renders; without one every re-read notifies all subscribers
 - With an equality test a successful but equal re-read notifies nobody, so a subscriber cannot use notifications to learn that a read succeeded

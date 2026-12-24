@@ -2,7 +2,7 @@
 
 Maps a trusted login name to its database user and keeps track of the user's browser devices.
 
-Every request needs its user's id. A login seen for the first time is registered as a user here, with no separate sign-up.
+A request that acts for a user needs that user's id. A login seen for the first time is registered as a user here, with no separate sign-up.
 
 Consumes:
 - A login name that was already authenticated; nothing is verified here
@@ -12,7 +12,7 @@ Provides:
 - The user id for a login, creating user and device rows when needed
 
 Invariants:
-- A known login on a recently seen device only reads; a write happens at most once a minute per device
+- A known login only reads when its device was seen within the last minute or the request names no device; after that minute, concurrent requests write until the first write is committed
 
 Facts:
 - The read-first path is deliberate: writing on every request made concurrent requests queue on the same user row

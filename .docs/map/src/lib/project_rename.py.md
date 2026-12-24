@@ -1,8 +1,8 @@
 # `src/lib/project_rename.py`
 
-Renames a project or moves one stored document, rewriting every stored reference to it in one transaction.
+Renames a project or moves one stored document, rewriting references to it in the app's documents in one transaction.
 
-Projects and documents are linked from chats, notes, canvases and workbench files by key or path, so a plain rename would leave dead links. A project rename also moves the project's workbench folders (its document folders on the server's disk) and follows absolute paths into them.
+Projects and documents are linked from chats, notes, canvases and workbench files by key, path or upload URL, so a plain rename would leave dead links. A project rename also moves the project's workbench folders (its document folders on the server's disk) and follows absolute paths into them.
 
 Consumes:
 - The documents, assets, canvas_mutations and vault_roots tables of one user
@@ -18,12 +18,15 @@ Provides:
 Invariants:
 - The Python check for rewritable documents and its SQL counterpart must select the same keys
 - Only documents in the listed app namespaces with a known JSON or text suffix are rewritten; other content moves by key alone
-- Every rewritten reference contains the old key or slug literally: PostgreSQL searches the stored bytes for it and only matching documents are fetched
+- Every rewritten reference contains the old key or slug, literally or percent-encoded: PostgreSQL searches the stored text for it and only matching documents and canvas log values are fetched
 - A project rename always fetches the project catalog and the old project.json, which are parsed whether or not they match
 - Folders move before the database changes, and a folder that cannot move aborts the rename
 
 Facts:
 - Prose and similarly named projects must stay untouched: matching depends on the boundary patterns around keys and paths
+- Stored uploads are named by asset URL with whatever origin was active at upload time, so URLs match below any http(s) origin; the same path below a disk directory is left alone
+- Asset URLs hold the slug percent-encoded, so canvas log values are searched for that form of a non-ASCII slug too
+- Stored file viewer URLs (`/api/fileviewer/raw?path=...`) hold a document's key percent-encoded and are not rewritten by a rename or a relocation
 - The catalog entry is looked up by the new slug, because the generic rewrite has already changed its slug field
 - Canvas log values are rewritten too, otherwise replaying a canvas log would bring old references back
 - A search text holding quotes, backslashes or control characters reads every rewritable document and canvas log value, since JSON text escapes them; one with non-ASCII characters reads every rewritable document only, since jsonb text keeps them

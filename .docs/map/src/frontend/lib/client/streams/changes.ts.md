@@ -1,8 +1,8 @@
 # `src/frontend/lib/client/streams/changes.ts`
 
-Streams every change to the user's documents, assets and mounts, so open views follow other devices.
+Streams changes to the user's documents, assets and mounts, so open views follow other devices.
 
-The backend numbers each change. The page starts at the newest number and resumes from the last one it saw, so nothing is lost over a reconnect.
+The backend numbers each change. The page starts at the newest number and resumes from the last one it saw, so after a reconnect it gets the latest missed change of each resource.
 
 Consumes:
 - The backend's `/api/sync/stream` event stream
@@ -20,7 +20,7 @@ State:
 
 Facts:
 - This device's own writes are filtered out by default
-- If the first connection fails or names no start within 5 s, waiting reads go on and the next connection replays every change
+- If the first connection fails or names no start within 5 s, waiting reads go on and the next connection replays the latest change of each resource
 - A resumed connection ignores the announced head, because it still owes the replay up to it
 - Without EventSource (tests, server rendering) the promise resolves at once and subscriptions do nothing
 

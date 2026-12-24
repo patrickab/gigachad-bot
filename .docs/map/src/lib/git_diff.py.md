@@ -13,14 +13,14 @@ Provides:
 - The committed and the working text of one file for an editable diff, with a stated reason when that is impossible
 
 Invariants:
-- Files above 1 MB, binary files and, for editable diffs, non-UTF-8 files are refused
+- Editable diffs refuse files above 1 MB, binary files and non-UTF-8 files; patches leave out binary files, and the 1 MB limit applies to the file when it is untracked or added before the first commit, else to the patch
 - Editable diffs refuse paths that leave the folder or pass through a symlink
 
 Facts:
 - Limiting the status to one file hides staged renames, so a file that looks added triggers a full scan
 - Not being in a git repository gives None from the file list, which differs from an empty list of changes
-- A patch of None can mean unchanged, binary, too large or a failed git call
-- An empty new file gets a patch with one empty added line, while its line count says zero
+- A patch of None can mean unchanged, binary, too large or a failed `git diff`; a failed `git status` raises `GitError`
+- An empty file that is untracked, or added before the first commit, gets a patch with one empty added line, while its line count says zero
 - Files without a HEAD to compare to are turned into a hand-built patch that adds the whole content
 
 ## Directory

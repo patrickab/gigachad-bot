@@ -12,7 +12,7 @@ Provides:
 - The way out of the draft: switch the theme line and settle every open question first
 
 Facts:
-- It points to the follow-up guide as `.templates/presentation/STYLE.md`, while the LaTeX agent's prompt names the template folder by an absolute path in its first message
+- It points to the follow-up guide as `.templates/presentation/STYLE.md`, while the app names the template folder to the agent by an absolute path in the first message
 
 ## Directory
 

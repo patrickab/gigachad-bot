@@ -2,14 +2,14 @@
 
 React hooks that tell components how healthy the backend connection is and whether the backend is down
 
-The ambient connection indicators show this state and the message composers block on it. It separates one failing live stream from a backend that answers nothing at all.
+The ambient connection indicators show this state and the message composers block on it. It separates one failing live stream from a backend that is itself down.
 
 Consumes:
 - The data layer's aggregate stream state, which is the worst state of all its streams
 - The data layer's reachability request, used to confirm an outage
 
 Provides:
-- The backend counts as down only when a stream is reconnecting or offline and a plain request also goes unanswered
+- The backend counts as down only when a stream is reconnecting or offline and a plain request also gets no answer within 3 seconds or a server error (5xx)
 
 Invariants:
 - No reachability check runs while every stream is up; while one is down it repeats 2 seconds after each answer

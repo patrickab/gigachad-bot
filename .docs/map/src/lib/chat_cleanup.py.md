@@ -15,7 +15,7 @@ Invariants:
 - Cleanup runs only after the deletion committed; a failing deletion releases nothing
 
 Facts:
-- Sandbox failures are logged and not raised, because the chats are already gone; a failure while releasing references is raised and skips the sandbox cleanup
+- Sandbox failures are logged and not raised, because the chats are already gone; the reference tracker also logs failures while it releases a deleted chat's uploads and references, so the sandbox cleanup still runs
 
 ## Directory
 

@@ -27,7 +27,7 @@ State:
 Facts:
 - The timeout lives only in the waiting call, not in the row: when that call dies first, the request stays open until the user settles it or the thread's open requests are declined
 - Such a dead request still shows among the thread's open ones, but after an hour the thread no longer counts as waiting
-- The one hour maximum is not enforced on the timeout a caller passes to a request
+- The one hour maximum is not enforced here on the timeout a caller passes to a request: the tool server route refuses a longer one
 - The notification iterator must be closed before its connection: a suspended one holds the connection's lock and closing would hang
 - Errors are raised `from None` where the original one carries CLI output, since that may hold the secret
 - The first line of a failing CLI's error output becomes the message of the refusal

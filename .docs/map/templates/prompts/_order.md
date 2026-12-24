@@ -6,10 +6,10 @@ Consumes:
 - The names of the prompt files beside it, without `.md`
 
 Provides:
-- The order of the prompts, starting with the quick overview and ending with the empty prompt
+- The order a user's prompts start with, from the quick overview to the empty prompt; it is copied into the user's storage with the prompts, and only when none are stored there yet
 
 Facts:
-- All seven prompts are listed: a prompt that is added, renamed or removed needs its line changed here
+- All seven prompts are listed: a prompt without a line here is still shown, after the listed ones in alphabetical order
 
 ## Directory
 

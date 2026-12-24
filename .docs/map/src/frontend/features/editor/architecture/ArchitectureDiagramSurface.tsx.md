@@ -2,7 +2,7 @@
 
 The interactive architecture diagram canvas: draw, move, connect, label and delete boxes and connections.
 
-The architecture window mounts it for the view a LikeC4 file (`.c4`, architecture written as text) opens in. It knows nothing about LikeC4 or the server: it takes a graph, and hands an edit back as a whole new graph for its host to save, except the removal of elements from a saved view, which it hands over as their ids.
+The architecture window mounts it for the view a LikeC4 file (`.c4`, architecture written as text) opens in. It draws on the shared diagram surface, which owns the camera. It knows nothing about LikeC4 or the server: it takes a graph, and hands an edit back as a whole new graph for its host to save, except the removal of elements from a saved view, which it hands over as their ids.
 
 Consumes:
 - A graph with absolute node positions; the host must feed the edited graph back, since the surface keeps no saved copy of its own
@@ -22,7 +22,7 @@ Invariants:
 
 State:
 - React Flow's nodes and edges are a local copy re-synced from the graph; selection lives only there
-- The id of the node just created, claimed once by its card to open title editing
+- The id of the node just created, claimed once by its card, which opens title editing and brings the card into view
 
 Facts:
 - Only a selected card is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
@@ -30,6 +30,7 @@ Facts:
 - Where top-level drawing is off (a saved view), a node drawn outside every element is silently dropped
 - Deleting a connection is a model edit even in a saved view, where deleting a node only removes it from the view
 - Nodes are filled in a layout effect because their callbacks read refs, which render must not touch
+- The shared surface shows no canvas while the graph has no node, so a pen cannot draw the first one
 
 ## Directory
 

@@ -18,9 +18,11 @@ Invariants:
 - Nothing is written and nothing is parsed here
 
 Facts:
-- Git runs with `LC_ALL=C` because "not in a checkout" is recognised by the text of git's error message
+- Git runs with `LC_ALL=C` because "not in a checkout" and a broken ref are recognised by the text of git's messages
+- Git answers a damaged ref with the same exit code as an absent one; only its warning tells them apart
+- A ref is looked up without `^{commit}`, because peeling answers a missing commit object like an absent ref; reading the tree then fails as `unreadable`
 - Repository-location variables such as `GIT_DIR` are removed from git's environment, otherwise it would read another repository
-- No repository, no default branch or no file answers null; any other git failure throws `unreadable`
+- No repository, no default branch or no file answers null; any other failure git reports throws `unreadable`
 - In a linked worktree the answered path is the worktree's own, though the content comes from the shared default branch
 
 ## Directory

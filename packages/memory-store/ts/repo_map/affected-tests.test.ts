@@ -76,6 +76,31 @@ test("a module vitest's setup file imports affects every test below the setup fi
   expect(affected.tests).toEqual(expect.arrayContaining(["ts/a.test.ts", "ts/f.test.ts"]));
 });
 
+describe("a file whose valid syntax the grammar cannot read by itself", () => {
+  const SETUP_FILE = 'import "./c.ts";\nvoid original<typeof import("./e.ts")>();\n';
+
+  test("as vitest's setup file it does not make an unrelated change select every test", async () => {
+    const root = createGraphRepository();
+    writeRepositoryFile(root, "ts/vitest.setup.ts", SETUP_FILE);
+    commitAll(root, "vitest setup");
+
+    expect(await affectedBy(root, ["ts/a.ts"])).toEqual({ all: false, reason: null, tests: ["ts/a.test.ts"] });
+    expect((await affectedBy(root, ["ts/e.ts"])).tests).toContain("ts/f.test.ts");
+  });
+
+  test("a change to it selects its affected tests, with a real syntax error beside the form it answers all", async () => {
+    const root = createGraphRepository();
+    const validContent = 'export type * from "./c.ts";\nexport const b = original<typeof import("./e.ts")>();\n';
+    writeRepositoryFile(root, "ts/b.ts", validContent);
+    expect(await affectedBy(root, ["ts/b.ts"])).toEqual({ all: false, reason: null, tests: ["ts/b.test.ts"] });
+
+    writeRepositoryFile(root, "ts/b.ts", `${validContent}export const broken = (;\n`);
+    const answer = await affectedBy(root, ["ts/b.ts"]);
+    expect(answer.all).toBe(true);
+    expect(answer.reason).toStartWith("ts/b.ts: ");
+  });
+});
+
 describe("a Python src layout", () => {
   /** `tests/api` has a conftest.py of its own; `src/lib/tools` is a package whose `__init__.py` imports `registry`. */
   function createSourceLayoutRepository(): string {

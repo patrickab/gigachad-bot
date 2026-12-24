@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Closing of a Pi process 30 minutes after it started or its last turn ended, and on demand unless a turn runs
-- After a service crash: an end for each recorded turn, with the result its file holds or else failed, and an error notice
+- After a service crash: for each recorded turn an empty pending list, then, when the file names the turn, its end with the result the file holds or else failed, and an error notice saying that unread messages were lost
 - After a Pi crash during a turn: the pending messages dropped and an error notice, before the live session ends the turn
 - The close of an unneeded process that changing a session's setup also uses
 
@@ -29,6 +29,7 @@ Facts:
 - A turn whose marker never reached the file gets no end event, because no start event named it
 - A run Pi started by itself is recorded only once its marker was read
 - The recovery signals the whole process group, first to terminate, then to kill after a second
+- After a service crash nothing tells which messages waited, since they lived in the dead service's memory; a crash while no turn is recorded, such as before the next turn reached its Pi process, announces nothing
 
 ## Directory
 

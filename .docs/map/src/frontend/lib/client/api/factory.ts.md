@@ -2,7 +2,7 @@
 
 Backend calls to the agent factory: run any factory action, control task previews and read task diffs.
 
-The agent factory runs coding agents in the background. All of its actions go through one generic call; only previews, diffs and image uploads have routes of their own in the backend.
+The agent factory runs coding agents in the background. Its actions go through one generic call; previews, diffs, image uploads and the list of actions have routes of their own in the backend.
 
 Consumes:
 - The factory core's action route, whose answers the schema leaves untyped
@@ -17,7 +17,7 @@ Invariants:
 Facts:
 - The generic call's result type is the caller's claim and is not checked
 - A refusal's detail can say `{force: true}`: the same removal would pass with force
-- A preview is null when none was ever started
+- A preview is null when none was started or it was stopped
 
 ## Directory
 

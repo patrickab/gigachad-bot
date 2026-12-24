@@ -6,7 +6,7 @@ Entry: The diagram service process (`node server.ts`), called by the Python back
 LikeC4 is a JavaScript library, so the backend reaches it through this small Node process. Each request carries the full workspace sources and saved positions, and the answer depends on nothing else; the backend owns storage and revisions.
 
 Consumes:
-- `C4_SERVICE_PORT`, which its launcher names: a start without it fails; `C4_SERVICE_HOST`, by default 127.0.0.1
+- `C4_SERVICE_PORT`, which its launcher names: a start without it fails, 0 takes a free port; `C4_SERVICE_HOST`, by default 127.0.0.1
 - Requests holding `sources` (relative `.c4` paths to text) and optional `snapshots`; edits add `ops` and an optional `home` file
 
 Provides:
@@ -14,6 +14,7 @@ Provides:
 - `POST /apply`: the sources, snapshots and model after a batch of edits
 - `GET /health` for liveness checks
 - Status 422 with a message meant for the user when a request cannot be honoured, 500 with a generic one for anything else
+- A JSON line `ready` on stdout once it listens, with the port it really got
 
 Invariants:
 - Answers are a pure function of the request, which is what makes caching by body hash valid

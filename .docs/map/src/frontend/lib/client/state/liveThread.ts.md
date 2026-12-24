@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - One observable state per thread, shared by all its views
-- A re-read on request, which a caller needs after removing turns because the engine announces no removed items
+- A re-read on request, which a caller needs after a rewind because the engine announces no removed items
 - A revision that counts loads and ended turns, on which derived reads such as the context breakdown are read again
 - The thread's usage sums are told of each ended turn, each later load and each reconnect
 
@@ -30,7 +30,7 @@ Facts:
 - Events are applied in one batch per display frame, so a burst of deltas renders once
 - 409 from checkpoints or pending messages means the harness lacks them and reads as none; a failed context-usage read is ignored
 - Notices show for 6 s and come only from live events, so a reload never repeats them
-- An imported thread's earlier history is read again on every summary change, which only follows the display: continuing the thread uses the engine's copy from the import
+- An imported thread's earlier history is read again on every summary change; it holds items for a read-only import, while the engine's transcript holds the whole session of an import that can be continued
 - A new or forked thread is seeded with its summary, so its first view is not empty while the subscription reads
 - UI parts and tool status are kept across reloads and placed again, so they do not wait for their re-read
 - The agent's activity is cleared while the connection is not open; the next subscription brings the current one

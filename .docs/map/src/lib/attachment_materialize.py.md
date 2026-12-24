@@ -2,7 +2,7 @@
 
 Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy.
 
-Text and images are extracted from a PDF by MinerU, and the result is stored once per user, so that every chat and document using the PDF shares it. The attachment and document code asks here for a PDF's markdown; when none is stored yet, a background extraction is normally queued. This is the one place that writes the library's PDF and MinerU folders.
+Text and images are extracted from a PDF by MinerU, and the result is stored once per user, so that every chat and document using the PDF shares it. The attachment and document code asks here for a PDF's markdown; when none is stored yet, a background extraction is normally queued. This is the one place that stores content in the library's PDF and MinerU folders in the database; the workbench writes Nextcloud copies too, and the reference cleanup deletes unused library PDFs.
 
 Consumes:
 - The user's asset store, the authority for the library
@@ -22,14 +22,14 @@ Invariants:
 - Replacing a changed PDF drops the extraction before and after the write: before, so an interruption never leaves old text beside the new PDF; after, because a parse of the old PDF may have stored its text in between
 
 State:
-- PDFs, markdown and images as rows of the user's asset store; the Nextcloud files are only a convenience copy
+- PDFs, markdown and images as rows of the user's asset store; the Nextcloud files are copies, from which the workbench opens PDFs and their text
 
 Facts:
 - No markdown does not mean an extraction is running: bytes that failed recently are not queued again, and callers that parse themselves switch queueing off
 - An empty markdown is a finished extraction, not a missing one
 - Storing a PDF directly leaves its cached markdown in place, so changed content under a known name keeps the old extraction; only the replace and sync paths drop it
 - The check against given bytes also says yes when the library holds no PDF of that name
-- Storing a finished parse directly does not compare PDF hashes; only the background path does
+- Storing a finished parse directly does not compare PDF hashes; the background path and the parse of chat uploads compare them before they store
 - A Nextcloud copy that fails with an OS error is logged, never raised, because the database row counts
 - A chat's parse batch shares one images folder, so only images named `<stem>-<n>` belong to a PDF
 - Restoring also looks in the flat image folder that older extractions wrote

@@ -30,7 +30,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 
 ## Invariants every step keeps
 
-- Nothing reaches a target but a commit rebased onto it that passed the gates on exactly that tree; a target only fast-forwards
+- Nothing reaches a target but a commit that builds on its tip and passed the gates on exactly that tree; a target only fast-forwards
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed or an agent asks

@@ -18,7 +18,7 @@ Provides:
 
 Invariants:
 - Thread ownership is never checked here: every caller must check it, also for images, whose route serves any id
-- The directory's event stream is opened before any summary is fetched, and an event outranks a fetch still in flight
+- A list fetches summaries only once the directory's event stream has been opened, and a summary an event brought meanwhile outranks the list's fetch; reading, creating, forking or moving a single thread stores its answer without that check
 - A turn's result is awaited only once the thread runs no turn: genai-host keeps an abandoned wait open until the turn ends, so polling a running turn piles them up
 - A role is always sent when a thread is created: a null role means no tools, extensions or gateway
 - A dialog is answered only after checking that it is pending on the named thread, since the engine's call takes the dialog id alone
@@ -34,7 +34,7 @@ Facts:
 - Without the started directory (tests, scripts) a list asks the engine once per thread
 - The directory fetches each asked thread by itself and never reads the engine's paged list, although the comment above its retry constant says so
 - List calls run in bounded numbers: hundreds at once block the event loop and time out
-- A dialog is asked for only while the session runs, since asking idle threads would double a list's calls
+- For a summary, dialogs are asked for only while the session runs, since asking idle threads would double a list's calls
 - Listing all sessions covers every user and never reports a thread as waiting, because no dialogs are asked
 - Summaries built here leave `role` and `imported` empty: the engine's session shape read here carries neither
 - A turn's outcome reads as still open while the thread runs any turn, also when the asked turn ended before; for a turn queued on an idle thread the question gives up after 2 seconds

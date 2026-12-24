@@ -2,7 +2,7 @@
 
 Turns an agent's memory tool call into the readable summary and change lines shown in a transcript
 
-When a model lists, reads or changes stored memories, the chat and the agent tab each show the call as a row. Both take the text from here, so the same call reads the same in either place.
+The agent tab shows a call that listed, read or changed stored memories as a row with the text from here. The chat takes only the tool names, to label such calls in old saved chats: it no longer offers these tools.
 
 Consumes:
 - Raw tool call arguments, which are unchecked model output

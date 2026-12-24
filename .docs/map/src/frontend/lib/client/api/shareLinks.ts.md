@@ -15,7 +15,7 @@ Invariants:
 
 Facts:
 - The backend shows a secret once, on creation, and creating a link replaces the previous one
-- A visitor gets only the resource's name, never the owner's key
+- A visitor is told the resource's name and how to view it, never the owner's key
 
 ## Directory
 

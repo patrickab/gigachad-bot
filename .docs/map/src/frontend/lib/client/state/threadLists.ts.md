@@ -12,7 +12,7 @@ Provides:
 - New and forked threads whose first view shows their model at once
 
 Invariants:
-- Threads are created and forked through here: this seeds the new thread's live summary, which a bare route call does not
+- Coding threads are created and forked at a checkpoint through here: this seeds the new thread's live summary, which a bare route call does not; side questions and workbench chats start through other routes and are not seeded
 
 Facts:
 - Creating or forking does not touch the session lists: a new thread shows there once its `threads_changed` frame arrives

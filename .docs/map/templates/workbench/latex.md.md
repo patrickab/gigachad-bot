@@ -5,16 +5,16 @@ Instructions for the agent that edits a LaTeX project beside its live PDF: paper
 The user edits in Neovim while the agent works on the same files and the app rebuilds the PDF. Beside editing rules it holds the slide rules all themes share, and how to move a deck from the draft theme to the polished one.
 
 Consumes:
-- A first message that names the project folder, its root file and the folder of the template sets
+- A first message that names the project folder, its root file when one is known and the folder of the template sets
 - The `STYLE.md`, `skeleton.tex` and `template.toml` of the template sets
 
 Provides:
 - The prompt of the workbench role for LaTeX
-- The slide rules every theme follows; a theme's `STYLE.md` adds only its own
+- The slide rules every theme follows; a theme's `STYLE.md` adds its own and repeats some of these
 
 Invariants:
 - The formats of the first message and of a selection (`file:start-end` with quoted lines) must match what the app sends
-- Every `.tex` file except the root starts with a `% !TEX root` line
+- The agent starts every new `.tex` file it creates with a `% !TEX root` line; an existing file can lack it, since the app then looks for a root document in the file and its folder
 - The agent never compiles: the PDF rebuilds by itself on a file change
 
 Facts:

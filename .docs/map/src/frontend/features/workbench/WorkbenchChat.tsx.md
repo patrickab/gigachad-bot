@@ -10,7 +10,7 @@ Provides:
 - A page reload shows the same thread again, because the owner's tab keeps its id
 
 Invariants:
-- The chat opens only once the drawer is open, so browsing files starts no thread
+- The chat opens only once the drawer is open, which it is at first in every tab; browsing files starts no thread only after the user closed it
 - Each quote gets a new id, so quoting the same text twice inserts it twice
 
 ## Directory

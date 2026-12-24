@@ -2,24 +2,30 @@
 
 Reverts a merged factory task's commit in its repository, so deleting the task also removes its code.
 
-The owner can delete a task that was already merged and drop its code with it. A dry run first tells whether the revert applies cleanly, then the revert itself is committed in the repository's main checkout.
+The owner can delete a task that was already merged and drop its code with it. The task's record is gone once the revert runs, so a dry run first looks for the reasons git would refuse it, and the revert itself is then committed in the repository's main checkout.
 
 Consumes:
-- The commit of the task's last merge, as the factory reports it
+- The commit of the task's last merge and the task's target branch, as the factory reports them
 - git in the repository's main checkout
 
 Provides:
-- A conflict check that leaves the checkout untouched
-- A revert commit, or False when the commit was reverted already
-- An error that means the task must not be deleted
+- A dry run that leaves the checkout's files, its staged changes and any open git operation untouched
+- A revert commit, or False when the commit's change is gone from the target already
+- An error that means the task's code could not be dropped
 
 Invariants:
-- A commit that is not on the checked-out branch is refused: a wave lands its tasks as one commit, so deleting the task would keep its code
-- A failed revert is aborted, so the tree stays as it was
+- The task's target must be checked out in the main checkout, else the revert would land on another branch
+- A commit that is not on the target is refused: a wave lands its tasks as one commit, so deleting the task would keep its code
+- A revert, merge, cherry-pick or rebase that is open in the checkout refuses the revert; only a revert of the given commit that is open after its own revert failed is aborted
 
 Facts:
+- Only the one commit given is reverted: a task outside a wave that merged again after a follow-up message has an earlier commit that stays, and the factory's task view does not show it
+- Any staged change refuses the revert, as git does itself; an unstaged change does so only in a file the revert writes
+- Ignored files are checked apart from other changes: git would write over one at a path the revert adds back without a word
+- The dry run refreshes git's index, because its check compares file times and would take a merely touched file for a changed one
+- The real revert repeats the whole dry run, because the checkout can change while the task is removed
 - The dry run avoids touching files because a changed file reloads the dev server in the middle of the request
-- An earlier revert is recognised by git's standard message naming the full commit id, so a reworded revert message goes unseen
+- An earlier revert is recognised by git's standard message naming the full commit id, or by the reverted tree being the one checked out
 - The git calls block and have no timeout
 
 ## Directory

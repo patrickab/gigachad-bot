@@ -6,7 +6,7 @@ Consumes:
 - The shared block with the general format rules
 
 Provides:
-- Answers that name the flaw, its consequence and the alternative, without praise or hedging
+- Answers without praise or hedging: for a flawed idea the flaw, its consequence and the alternative, for a sound one a confirmation and improvements
 
 Facts:
 - For an ambiguous plan it asks diagnostic questions instead of guessing

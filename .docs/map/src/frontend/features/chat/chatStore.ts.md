@@ -11,6 +11,7 @@ Provides:
 - Messages, streaming flag and usage that views subscribe to
 - Synchronous updates: a read or send right after sees them
 - A streamed reply that can be cancelled; keeping it to one at a time is up to the caller, a send does not refuse a second one
+- What arrived of a cancelled or failed reply, handed to the sender's callback so it can be saved
 
 Invariants:
 - The empty answer must be the last message when a send starts, otherwise nothing is sent
@@ -20,7 +21,7 @@ State:
 - Messages, usage and streaming flag in memory per store; saving is done elsewhere
 
 Facts:
-- A send resolves to null when it was cancelled, failed or did not complete, so callers must not save then
+- A send resolves to null when it was cancelled, failed or did not complete; the unfinished callback runs then only if the chat still ends with that answer
 - Images sent with a request are switched inactive afterwards
 - Answer text is paced for display; tool and usage events land as they arrive
 

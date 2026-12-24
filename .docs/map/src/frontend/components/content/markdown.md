@@ -9,7 +9,7 @@ Editing never touches the rendered output. A click on a block or table cell open
 ## Boundaries
 
 - The parsing extensions used to find blocks and tables in the source must match the renderer's, or edits land on the wrong text
-- The rule for which dollar signs are math has a separate copy in src/frontend/components/ui/composerEditor/liveMath.ts: change both
+- The message box's live math (src/frontend/components/ui/composerEditor/liveMath.ts) takes the rule for which dollar closes a formula from here, so a change shows in drafts too
 - Features render markdown through the component in src/frontend/components/content; only the outline and the heading links are also used directly, by a chat answer that spans several texts
 
 ## Where to change

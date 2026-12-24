@@ -2,7 +2,7 @@
 
 Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device.
 
-Only what the user changed is kept on the server; the web frontend fills every unset setting with its own default, so defaults live in one place. Settings that belong to one device, such as panel widths and zoom, never come here.
+Only what the user changed is kept on the server; the web frontend fills every unset setting with its own default. Settings that belong to one device, such as panel widths and zoom, never come here.
 
 Consumes:
 - The `settings` jsonb column of the `users` table in PostgreSQL (`db/schema/0027_user_settings.sql`)
@@ -12,7 +12,7 @@ Provides:
 - Loading one user's settings and applying a partial change: a value stores it, null resets it to the default
 
 Invariants:
-- Unset settings are absent from the stored JSON; the default is applied only in `src/frontend/lib/settings/userSettings.ts`
+- Unset settings are absent from the stored JSON; the frontend's defaults are in `src/frontend/lib/settings/userSettings.ts`, repeated for theme and glass in the startup script of `app/layout.tsx`, and the sandbox takes the small model while the last model is unset
 - An update reads the row with `FOR UPDATE` and writes it in the same transaction, so concurrent changes to different settings are both kept
 
 State:

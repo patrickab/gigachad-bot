@@ -7,7 +7,7 @@ Consumes:
 - The project's display name for the file, if it has one
 
 Provides:
-- The preview follows every save and every agent edit
+- The preview follows saves and agent edits, except an edit that Neovim's session cannot take because it has stopped
 - Edits made in the preview are written to the file, and Neovim merges them like any outside change
 
 Invariants:

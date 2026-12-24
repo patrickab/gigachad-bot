@@ -2,7 +2,7 @@
 
 Builds PDFs from LaTeX files and works out which main document a file of a LaTeX project belongs to.
 
-Compiling runs `latexmk` in a hidden build folder beside the source and reports errors by file and line. Because a project is often split over several files, the module also finds the root document (the one that gets compiled) for any chapter, image or bibliography file.
+Compiling runs `latexmk` in the source's folder, with its output in a hidden build folder there, and reports errors by file and line. Because a project is often split over several files, the module also finds the root document (the one that gets compiled) for any chapter, image or bibliography file.
 
 Consumes:
 - `latexmk` and a TeX distribution on the host
@@ -16,7 +16,7 @@ Provides:
 
 Invariants:
 - One build at a time per source file within a process
-- A published PDF is never changed: each build gets a new name from its content hash, since the viewer reads it in byte ranges
+- A published PDF is never changed: a successful build is published under a name from its content hash, since the viewer reads it in byte ranges
 - The root document search never reads above the ceiling the caller gives
 
 State:

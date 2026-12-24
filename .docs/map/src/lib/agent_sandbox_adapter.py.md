@@ -2,7 +2,7 @@
 
 Lets async backend code run commands and scripts in the blocking native sandbox.
 
-The sandbox library is synchronous, so calling it directly would block the server's event loop. This adapter runs each call in a worker thread and defines the interface that sandbox users depend on instead of the library itself.
+The sandbox library is synchronous, so calling it directly would block the server's event loop. This adapter runs each call in a worker thread and defines the interface through which the sandbox service runs things; the types of invocations and results stay the library's own.
 
 Consumes:
 - The `agent_sandbox` package's `Sandbox`, whose run and script calls block

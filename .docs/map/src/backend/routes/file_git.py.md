@@ -15,6 +15,7 @@ Invariants:
 - Diffs work anywhere inside a file root or its worktrees, and for logins with host access in any linked git worktree on the host; worktree routes accept only a registered mount itself.
 
 Facts:
+- No route here asks for host access: a login that has a mount but no host access can still create and remove worktrees and branches of it.
 - The worktree listing runs two git commands per worktree one after the other, for agents' worktrees too, although the sidebar shows only the clone, the default branch's checkout, the selected one and mounted ones.
 - A diff of a worktree outside the mounts first lists the worktrees of every mounted clone to admit the path.
 - `counts=false` skips line counts and file stamps for a cheaper listing.

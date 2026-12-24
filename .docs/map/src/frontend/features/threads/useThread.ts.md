@@ -21,7 +21,7 @@ Invariants:
 - Waiting messages are taken off the queue before the interrupt, because the interrupt drops them
 
 Facts:
-- Rewinding and a real turn removal re-read the thread themselves, because the engine announces no removed items
+- A real turn removal re-reads the thread itself, because the engine announces no removed items
 - Forking answers the new thread; removing turns answers the dropped ones, and a dry run changes nothing
 - When a waiting message could not be taken back before a successful interrupt, only its text is returned and its images are lost; after a 404 the agent has it and nothing is returned
 - Such a returned text can be a duplicate if the agent read the message just before the stop

@@ -14,7 +14,7 @@ Invariants:
 Facts:
 - It is the only pattern without speaker notes
 - Entries are typed by hand: nothing links them to the short sources on the slides or to a bibliography file
-- The build script opens the subsection "Sources" at this id: renaming the file stops the build
+- The build script opens the subsection "Sources" at this id: renaming the file, other than its number, stops the build
 
 ## Directory
 

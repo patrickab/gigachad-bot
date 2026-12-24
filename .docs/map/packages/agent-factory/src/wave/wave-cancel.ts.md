@@ -1,26 +1,25 @@
 # `packages/agent-factory/src/wave/wave-cancel.ts`
 
-Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state
+Cancels a wave and cleans up after it: its scouts, its tasks, and a branch a conflict fix had moved
 
-A wave is a group of coding tasks sharing one branch. Behind the waves.cancel action, this stops the wave's runner, tells the waves that wait for it that they can never start, and puts back a branch that a conflict fix had moved. It also frees a branch that a dead runner left checked out in a pooled worktree, which removal and re-declaration of a wave need.
+A wave is a group of coding tasks sharing one branch. Behind the waves.cancel action, this stops the wave's runner, tells the waves that wait for it that they can never start, and puts back a branch that a conflict fix had moved.
 
 Consumes:
 - The wave's log and task records
-- The worktree pool's slot leases, to tell an abandoned worktree from one in use
 
 Provides:
 - The full cancellation of a wave, ending with its kept record
 - The clean-up alone; it does not stop the wave's runner, so that runner calls it for a wave stacked on a cancelled one, before it records the cancelled stage
-- Freeing a wave branch for deletion or renaming, only when the worktree holding it is a pool slot without an owner
 
 Invariants:
 - waves.cancel logs the cancelled stage before it stops anything, so a runner or poke that looks then starts nothing
-- A branch checked out in a worktree that is not an ownerless pool slot is left alone
 
 Facts:
 - The clean-up recognises an undo blocked by a worktree by the words "checked out" in the text from wave-fixes.ts: rewording that text hides the failure
 - A clean-up failure is thrown only after the wave is cancelled and its record kept: the error does not mean the cancel failed
 - A waiting wave that already started is only poked; one still queued gets the reason it can never start recorded
+- The wave's branch stays after a cancel
+- The freeing of a branch from a dead runner's folder is only passed on from `central/fork.ts`, for the declaration of a wave
 
 ## Directory
 

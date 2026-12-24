@@ -13,20 +13,13 @@ Provides:
 - A decision that is a pure function of processes and session facts, separate from reading them
 
 Invariants:
-- The service's own Pi processes never count: they are recognised as its descendants, so the process list must hold the ancestors of every Pi, also those that run no Pi
+- The service's own Pi processes never count: they are recognised as its descendants
 - A session whose file does not exist is held by nobody
-- No process data is cached: an exec changes a command line under the same pid and start time
-- Command lines are read whole: the session's name can stand at the end of a long one
-
-State:
-- One read buffer for the whole module, reused by every read and grown to the longest file; safe because each read is decoded synchronously before the next
 
 Facts:
-- The process list holds Pi processes and their ancestors only, not every running process
-- Reads are synchronous to save CPU and yield to the event loop after every 100 processes, because session events stream on the same loop
-- It is a heuristic: a terminal Pi whose command line names no session counts only once the file was written from outside after that Pi started
-- A Pi whose command line names a session holds that session only, even one in the same folder
-- A Pi in RPC mode that names no session holds only the one created within 30 seconds of its start
+- It is a heuristic: a terminal Pi whose command line names no session counts only for sessions of its working folder, and only once the file was written from outside after that Pi started
+- A Pi whose command line names a session holds only the sessions that name fits, no others in the same folder; a partial id fits every session whose id starts with it
+- A Pi in RPC mode that names no session holds only sessions of its working folder created up to 30 seconds after its start, and none when run with `--no-session`
 - Start times are derived from the uptime, so a changed wall clock shifts them; one second of tolerance is allowed
 - Processes that vanish or cannot be read are skipped, so another user's Pi is not seen
 

@@ -6,7 +6,7 @@ The desktop LaTeX workbench and the phone's document view both show a PDF that k
 
 Consumes:
 - The backend's LaTeX build request, whose answer names a PDF path, and which answers 503 when latexmk is not installed
-- Change reports for every file in the project folder
+- Change reports for the files in the project folder, except those the backend's watch skips, such as LaTeX build output
 
 Provides:
 - The latest good PDF's URL, which survives later failed builds
