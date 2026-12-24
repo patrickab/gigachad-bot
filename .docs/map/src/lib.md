@@ -6,15 +6,16 @@ The web routes call into these modules, which hold the rules, the stored state a
 
 User data goes through stores bound to one user: each change and its entry in the user's change log commit together, and other devices catch up from that log. Deleting something shared happens in two steps: the delete commits first, then a cleanup in `references.py` removes only what nothing else uses.
 
-A message to an agent passes `thread_sends.py`, which updates the thread's worktree (its own git checkout) and adds what the agent must know, then `engine.py` hands it to genai-host. `thread_workspaces.py` ties a thread to that worktree, and the background job `workspace_follow_ups.py` carries a started review or merge to its end, with its steps kept in the database so they survive a restart.
+A user's message to an agent passes `thread_sends.py`, which brings the thread's worktree (its own git checkout) up to date when the message starts a turn and adds what the agent must know; `engine.py` then hands it to genai-host. `thread_workspaces.py` records which thread works in which worktree and stores the steps still due after a review or merge was started. The background job `workspace_follow_ups.py` carries these out and wakes the agent afterwards. Each step is claimed in the database before it runs, so it survives a restart and is not done twice.
 
 ## Boundaries
 
 - The backend and its routes import this directory, and so does the LaTeX templates' preview script; `document_library.py` must stay free of route imports, else an import cycle arises
-- Every backend model call goes through `completions.py`, and everything done with an agent thread through `engine.py`
-- The agent factory is called only through `factory_cli.py`, which keeps the backend's credentials out of what it starts
+- Backend model calls go through `completions.py`, except deep research and the agent inside a sandbox container, which call the gateway themselves; everything done with an agent thread goes through `engine.py`
+- The agent factory's actions are called only through `factory_cli.py`, which keeps the backend's credentials out of what it starts
 - The engine client and most per-thread stores do not check who owns a thread: callers check it first with `thread_owners.py`
 - Keys of stored documents and assets are built only in `storage_namespace.py`; changing a layout orphans data already stored
+- `plugin_runner.py` runs under each project's own Python, so it uses only the standard library and must stay valid on Python 3.9
 
 ## Where to change
 

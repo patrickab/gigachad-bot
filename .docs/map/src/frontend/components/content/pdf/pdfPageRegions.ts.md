@@ -34,8 +34,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PageRegions`](#interface-PageRegions) | interface | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfPageRegions.ts:8` |
 | [`collectImageRects`](#interface-collectImageRects) | function | ×1 | ×1 | Walk a page's operator list and return the bounding box of every raster image (XObject / inline image). Used to punch… | `src/frontend/components/content/pdf/pdfPageRegions.ts:14-48` |
-| [`collectLinkRects`](#interface-collectLinkRects) | function | ×1 | ×1 | Bounding box of every link annotation, so link text keeps the PDF's own link color. | `src/frontend/components/content/pdf/pdfPageRegions.ts:51-65` |
-| [`rectMask`](#interface-rectMask) | function | ×1 | ×3 | CSS mask for a page-wide color layer: `holes` -> layer everywhere except `rects`, else -> layer only on `rects`. | `src/frontend/components/content/pdf/pdfPageRegions.ts:68-75` |
+| [`collectLinkRects`](#interface-collectLinkRects) | function | ×1 | ×1 | Bounding box of every link annotation, so link text keeps the PDF's own link color. | `src/frontend/components/content/pdf/pdfPageRegions.ts:51-67` |
+| [`rectMask`](#interface-rectMask) | function | ×1 | ×3 | CSS mask for a page-wide color layer: `holes` -> layer everywhere except `rects`, else -> layer only on `rects`. | `src/frontend/components/content/pdf/pdfPageRegions.ts:70-77` |
 | [`ImageRect`](#interface-ImageRect) | interface | ×0 | ×0 | image bbox as fractions of the page (0..1), so it survives zoom/width changes | `src/frontend/components/content/pdf/pdfPageRegions.ts:6` |
 
 <a id="interface-PageRegions"></a>
@@ -61,7 +61,7 @@ stencils); add OPS.paintImageMaskXObject if photos render as masks somewhere.
 
 <a id="interface-collectLinkRects"></a>
 
-**`collectLinkRects`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:51-65` · function · ×1 files · ×1 uses
+**`collectLinkRects`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:51-67` · function · ×1 files · ×1 uses
 
 ```ts
 export async function collectLinkRects(page: PdfPage): Promise<ImageRect[]>
@@ -71,7 +71,7 @@ Bounding box of every link annotation, so link text keeps the PDF's own link col
 
 <a id="interface-rectMask"></a>
 
-**`rectMask`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:68-75` · function · ×1 files · ×3 uses
+**`rectMask`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:70-77` · function · ×1 files · ×3 uses
 
 ```ts
 export function rectMask(rects: ImageRect[], holes: boolean): CSSProperties | undefined

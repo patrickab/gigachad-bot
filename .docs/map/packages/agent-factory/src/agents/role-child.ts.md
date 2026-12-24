@@ -8,6 +8,7 @@ Consumes:
 - A leased pi-slot (a reusable checkout with a warm Pi) at a detached commit
 - The agent engine when it is connected, else the slot's Pi host
 - The role's file, its composed context and the machine's tool server for its tools
+- The machine's global place file and the repository's committed `.agents/place.md`, layered with the role file into a new thread's setup
 
 Provides:
 - One run of a read-only role with automatic reruns after the provider's rate limit
@@ -21,6 +22,8 @@ Invariants:
 - A resumed session keeps the system prompt file written when it started, whatever the role's prompt says now
 - Scout, reviewer, architect and committer calls each start their own thread and revoke it afterwards, so a reviewer never sees an earlier review's diff; the orchestrator keeps its thread
 - The `factory` tools of a thread come from the role file, never from what a place file asks
+- The run's harness, model and thinking level win over every place file
+- An engine error during a turn ends the run as failed instead of throwing, so the folder is still compared and put back
 
 State:
 - `system-prompt.md` in the session folder
@@ -30,6 +33,8 @@ Facts:
 - Runs have no time limit: only a cancel ends one early
 - Five reruns wait from one minute doubling, about 31 minutes in all; `FACTORY_RATE_LIMIT_WAIT_MS` sets the first wait
 - On the engine, events are delivered only after the turn ended; on Pi they arrive live
+- A turn that ends without a valid typed result is asked for it outside the conversation, and that cost is recorded with the session
+- A first turn that failed counts as completed, without usage, when the thread still gave its typed result on being asked
 - The global place file is resolved from `$HOME` at each start, because the library default keeps the home the process started with, which breaks tests with their own home
 - A grant left over from a failed start must be revoked here, or the machine-wide tool server keeps it for its lifetime
 - The typed result is always null on Pi, so callers must also handle plain text

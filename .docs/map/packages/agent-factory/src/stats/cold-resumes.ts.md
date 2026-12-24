@@ -5,7 +5,7 @@ Finds and logs agent requests sent after the model's prompt cache expired, with 
 A cold resume is a request that comes so late that the provider has dropped the cached conversation and it is paid for again. The scan runs when a plan's report is written, over every agent session of the plan, and keeps the results in the plan's store with the reason the session was idle.
 
 Consumes:
-- Session entries of the plan's own agents, its waves' and their started tasks'
+- Session entries of the plan's own agents, its waves' and their started tasks', from session files and engine threads alike
 - Agent records, for each session's role
 - The wave's event log, to tell which kind of turn an orchestrator was resumed for
 
@@ -17,12 +17,15 @@ Invariants:
 - The assumed cache lifetime follows the retention the agents run with: 5 minutes short, 60 minutes long
 
 State:
-- `run/cold-resumes.jsonl` in the plan's memory store, append only
+- `run/cold-resumes.jsonl` in the plan's memory store
 
 Facts:
 - A request is cold only when idle longer than the lifetime, after a call of the same model since the last compaction, and when it read less from the cache than was cached
+- Idle time runs from the previous model call to the entry just before the request, not to the request's answer
 - Usage entries that are no message keep the cache warm but never count as resumes themselves
 - Extra cost is the tokens missed in the cache times the difference between the uncached rate and the cache read rate
+- The rates need costs split by kind, and a missing split counts as 0: engine threads report only a total, so their extra cost comes out as 0
+- A request right after a tool result is always put down to waiting for the tool, whatever the role
 
 ## Directory
 

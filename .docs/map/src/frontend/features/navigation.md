@@ -49,7 +49,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`useWorkspaceDocuments.ts`](navigation/useWorkspaceDocuments.ts.md)   | Lists each project's files and the loose notes for the sidebar, and creates, moves, uploads and deletes them. |
 | [`useWorkspaceSwitch.ts`](navigation/useWorkspaceSwitch.ts.md)         | Tracks which tab is in front and keeps the previous one visible while the two cross-fade. |
 | [`useWorktrees.tsx`](navigation/useWorktrees.tsx.md)                   | Lets the user see, pick, create and remove the git worktrees of a mounted repository in the sidebar. |
-| [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | Builds the rows of the sidebar's tree: projects with chats, canvases and files, and code folders with sessions. |
+| [`workspaceTree.ts`](navigation/workspaceTree.ts.md)                   | Builds the rows of the sidebar's tree: projects with chats, canvases, files and plugins, and code folders with sessions. |
 
 ## Imports from
 

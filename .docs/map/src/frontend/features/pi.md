@@ -76,7 +76,7 @@ The first message in an empty tab creates a thread, an agent conversation stored
 | [`ThreadTranscript.tsx`](pi/ThreadTranscript.tsx.md)                 | Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness. |
 | [`ThreadView.tsx`](pi/ThreadView.tsx.md)                             | The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel. |
 | [`ThreadWidgets.tsx`](pi/ThreadWidgets.tsx.md)                       | Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel. |
-| [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions |
+| [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions. |
 | [`VideoPreview.tsx`](pi/VideoPreview.tsx.md)                         | Shows the video frames a model was given for a pasted video, with their times and the file's metadata |
 | [`WaveAnalytics.tsx`](pi/WaveAnalytics.tsx.md)                       | Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one |
 | [`agentWindow.ts`](pi/agentWindow.ts.md)                             | Lets any view open a factory agent's floating window by the agent's handle, through a React context |

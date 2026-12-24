@@ -30,12 +30,11 @@ It wraps JupyterLab's notebook component so that notebooks use the app's look, m
 | [`NotebookDocument.tsx`](notebook/NotebookDocument.tsx.md) | Mount point of the notebook editor in a tab: loads it on demand and keeps it alive when the file is renamed. |
 | [`NotebookEditor.tsx`](notebook/NotebookEditor.tsx.md)     | The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar. |
 | [`NotebookToolbar.tsx`](notebook/NotebookToolbar.tsx.md)   | The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker. |
-| [`empty.css`](notebook/empty.css.md)                       | Empty stylesheet that stands in for the Jupyter packages' stylesheets the notebook editor does not use. |
-| [`markdownRenderer.tsx`](notebook/markdownRenderer.tsx.md) | Renders markdown cells and outputs of a notebook with the app's own markdown pipeline instead of JupyterLab's. |
 | [`notebook-theme.css`](notebook/notebook-theme.css.md)     | Gives the notebook editor the app's look: maps app colors and fonts onto JupyterLab's and hides unused chrome. |
 | [`notebookSync.ts`](notebook/notebookSync.ts.md)           | Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor. |
 | [`notebookText.ts`](notebook/notebookText.ts.md)           | Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back. |
 | [`notebookTextStore.ts`](notebook/notebookTextStore.ts.md) | Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in. |
+| [`outputRenderers.tsx`](notebook/outputRenderers.tsx.md)   | ? |
 | [`serviceManager.ts`](notebook/serviceManager.ts.md)       | Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets. |
 | [`syntaxHighlight.ts`](notebook/syntaxHighlight.ts.md)     | Colors code in notebook cells after the user's Neovim scheme, beyond what JupyterLab's highlighter can tell apart. |
 | [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | Stops a notebook's kernel once its last tab closes, for the whole app. |

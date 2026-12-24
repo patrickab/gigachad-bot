@@ -1,12 +1,13 @@
 # `src/frontend/features/navigation/workspaceTree.ts`
 
-Builds the rows of the sidebar's tree: projects with chats, canvases and files, and code folders with sessions.
+Builds the rows of the sidebar's tree: projects with chats, canvases, files and plugins, and code folders with sessions.
 
 It holds no state and calls no backend: the sidebar passes in the data and actions of its hooks, and this file decides which row exists, what it is called and what each click, drop or menu entry does. A project linked to a mounted folder becomes one row that carries both.
 
 Consumes:
 - Results of the sidebar's hooks for documents, projects, branches, code mounts and renames, typed by those hooks
 - Pending undo-delete keys (`project:`, `document:`, `history:`, `root:`), by which rows about to be deleted are hidden
+- Each project's plugins by project slug
 
 Provides:
 - The whole tree in order: projects, mounts without a visible project, the general scope, unmounted checkouts with sessions, unused checkouts
@@ -20,8 +21,11 @@ Invariants:
 
 Facts:
 - Rows of a closed disk folder are not built, only an empty list that marks it as expandable
+- The general scope shows only chats and canvases; files and plugins exist only under a project
+- The plugins folder appears only for a project with an entry in the plugin list; a broken plugin's row shows its error as description
 - A Markdown file extracted from a PDF has no row of its own and is deleted with the PDF; it is found by name, either stored or in the workbench's markdown folder
 - A mount dragged as a file reference is allowed only while it shows the clone itself, its path would be ambiguous otherwise
+- A mount's diff and changelog open for the folder it shows now, which can be a worktree, while archiving and removing act on the registered path
 - Stored project files have their own drag kind, so they drop on projects' files and code folders but never among chats or canvases
 - On a row merging a project and a mount, the mount's archive action is left out: the project's archive and delete stand for the whole row
 

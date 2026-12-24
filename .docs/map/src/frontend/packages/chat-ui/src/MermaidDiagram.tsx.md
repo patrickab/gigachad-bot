@@ -41,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block when it fails. Styled by… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:55-83` |
+| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block when it fails. Styled by… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:58-86` |
 
 <a id="interface-MermaidDiagram"></a>
 
-**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:55-83` · function · ×2 files · ×1 uses
+**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:58-86` · function · ×2 files · ×1 uses
 
 ```tsx
 export function MermaidDiagram({ code, theme }: { code: string; theme: ColorScheme })

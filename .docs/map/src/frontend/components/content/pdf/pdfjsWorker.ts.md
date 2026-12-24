@@ -24,3 +24,19 @@ Invariants:
 - [`src/frontend/components/content/PdfViewer.tsx`](../PdfViewer.tsx.md)
 - [`src/frontend/components/content/pdf/PdfPages.tsx`](PdfPages.tsx.md)
 - [`src/frontend/features/latex/present/PresentationWindow.tsx`](../../../features/latex/present/PresentationWindow.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`PDF_OPTIONS`](#interface-PDF_OPTIONS) | constant | ×3 | ×3 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
+
+<a id="interface-PDF_OPTIONS"></a>
+
+**`PDF_OPTIONS`** · `src/frontend/components/content/pdf/pdfjsWorker.ts:8` · constant · ×3 files · ×3 uses
+
+```ts
+export const PDF_OPTIONS
+```
+
+`options` of every react-pdf `Document`: one object, since a changed identity reloads the document.

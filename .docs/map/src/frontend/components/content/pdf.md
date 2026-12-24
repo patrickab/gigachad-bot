@@ -62,6 +62,7 @@ Page sizes are read first, so every page has a box of its final size and a known
 | [`RENDER_WIDTH`](pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×3 | ×4 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
 | [`PAGE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_SIDE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
+| [`PDF_OPTIONS`](pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×2 | ×2 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
 | [`readPageAspects`](pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×2 | ×2 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 | [`PdfLoadFailure`](pdf/PdfLoadFailure.tsx.md#interface-PdfLoadFailure) | function | ×1 | ×1 | `error` is what react-pdf's `onLoadError` got for `url`. | `src/frontend/components/content/pdf/PdfLoadFailure.tsx:12-17` |
 | [`PdfPageSlot`](pdf/PdfPageSlot.tsx.md#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` |
@@ -110,6 +111,14 @@ export const PAGE_SIDE_GAP
 ```
 
 Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
+
+**`PDF_OPTIONS`** · `src/frontend/components/content/pdf/pdfjsWorker.ts:8` · constant · ×2 files · ×2 uses
+
+```ts
+export const PDF_OPTIONS
+```
+
+`options` of every react-pdf `Document`: one object, since a changed identity reloads the document.
 
 **`readPageAspects`** · `src/frontend/components/content/pdf/pdfLayout.ts:13-22` · function · ×2 files · ×2 uses
 

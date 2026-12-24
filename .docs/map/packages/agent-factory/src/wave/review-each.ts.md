@@ -9,20 +9,22 @@ Consumes:
 - The wave's record with earlier reviews and passes, and its contracts from the plan's memory store
 - The gate proof of the wave's base, whose flaky tests are named so they are no finding against the wave
 - The reviewer role prompt at the wave's base commit, and the reviewer tier from the repository's settings at each run
+- The preview declaration of the reviewed commit's factory settings, for the final review
 - A pi-slot (a pooled working folder) at the reviewed commit for every run
 
 Provides:
 - The due task reviews, each runnable on its own so reviews of different tasks can run at the same time
 - The hand-over of recorded verdicts, or the reason that blocks the wave when a hand-over keeps failing
 - The final review with its recorded UI checks, and the text of the fix task made from its findings
+- The recorded time each reviewed task waited for its review to start
 
 Invariants:
 - A verdict is recorded in the wave's log before it is handed over, so a runner that died in between hands it over again
 - A second hand-over is harmless: the task applies a verdict only while it rests in review in that round
-- An approval or pass is held until every task it is stacked on has merged; a rejection goes out at once
+- An approval or pass is held until every task it is stacked on has merged; a rejected or failed review goes out at once
 - Only blocker and major findings reject
 - A review cut short by the runner's stop records nothing
-- The reviewer's model, prompt and tools stay the same at every resume of a Pi session, so its cached prefix holds
+- The role prompt is always read at the wave's base commit, so a resumed Pi session keeps its cached prefix
 
 State:
 - Reviewer sessions and screenshots in the wave's reviews directory; verdicts and passes as events in the wave's log
@@ -30,11 +32,12 @@ State:
 
 Facts:
 - On Pi a task keeps one reviewer session across its rounds; on the engine every review is a fresh thread that gets the earlier verdicts as text
+- The final review never shares a session with a task review, so its prompt carries the contracts in full and the earlier verdicts as text
 - A task whose change equals an earlier approved one, for example after a rebase only, is approved without running a reviewer
 - A later round shows only the difference to the tree judged last when the base is unchanged, but findings are checked against the task's whole change
-- A verdict blocks the wave after 3 failed hand-overs; a busy task lock uses up no try
+- A verdict blocks the wave after 3 hand-overs that left the task in review; a busy task lock uses up no try
 - The final review covers only done tasks: a cancelled task's request must not be demanded
-- Task reviews start no preview; only the final review runs the wave's UI check
+- Task reviews start no preview; only the final review of a user-visible change runs the wave's UI checks
 
 ## Directory
 

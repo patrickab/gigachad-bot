@@ -11,6 +11,7 @@ Provides:
 - Typed calls whose failures carry the backend's HTTP status, so callers can tell the cases apart
 - PUT /tools/secret-values/{requestId}, by which the backend hands over a secret answered by value
 - Thread config lookup and creation for the engine bridge's refresh at turn start
+- Starting a workspace's review, merging it at once and holding a merge that is still to come
 
 Invariants:
 - No secret value is logged or put into an error message

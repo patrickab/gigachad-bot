@@ -72,6 +72,7 @@ Facts:
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](../../features/mobile/chat/useChatSession.ts.md)
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../../features/navigation/ProviderUsage.tsx.md)
+- [`src/frontend/features/notebook/outputRenderers.tsx`](../../features/notebook/outputRenderers.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
@@ -106,8 +107,8 @@ Facts:
 | [`Usage`](#interface-Usage) | type | ×9 | ×21 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
 | [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×7 | ×16 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:132-143` |
 | [`ChatRequest`](#interface-ChatRequest) | type | ×6 | ×12 | The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional,… | `src/frontend/lib/domain/types.ts:182-184` |
+| [`PlotFigure`](#interface-PlotFigure) | interface | ×6 | ×7 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:52-56` |
 | [`ModelProvider`](#interface-ModelProvider) | type | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:193` |
-| [`PlotFigure`](#interface-PlotFigure) | interface | ×5 | ×6 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:52-56` |
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:191` |
 | [`plotFigureOf`](#interface-plotFigureOf) | function | ×4 | ×4 | The figure a `.json` document holds, null when it holds none. | `src/frontend/lib/domain/types.ts:69-81` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:195` |
@@ -182,6 +183,16 @@ export type ChatRequest
 The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional, prior
 messages are role and content pairs, and only `ToolName`s may be offered; empty or absent `tools` means a tool-free completion.
 
+<a id="interface-PlotFigure"></a>
+
+**`PlotFigure`** · `src/frontend/lib/domain/types.ts:52-56` · interface · ×6 files · ×7 uses
+
+```ts
+export interface PlotFigure
+```
+
+Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior.
+
 <a id="interface-ModelProvider"></a>
 
 **`ModelProvider`** · `src/frontend/lib/domain/types.ts:193` · type · ×5 files · ×12 uses
@@ -189,16 +200,6 @@ messages are role and content pairs, and only `ToolName`s may be offered; empty 
 ```ts
 export type ModelProvider
 ```
-
-<a id="interface-PlotFigure"></a>
-
-**`PlotFigure`** · `src/frontend/lib/domain/types.ts:52-56` · interface · ×5 files · ×6 uses
-
-```ts
-export interface PlotFigure
-```
-
-Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior.
 
 <a id="interface-ModelDefaults"></a>
 

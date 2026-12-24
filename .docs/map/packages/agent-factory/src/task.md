@@ -32,7 +32,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | Name                                             | Description |
 | ------------------------------------------------ | --- |
 | [`commit-writer.ts`](task/commit-writer.ts.md)   | Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff. |
-| [`commitmsg.ts`](task/commitmsg.ts.md)           | Defines the rules for commit messages the factory lands with: format, limits, prompts, parsing and fallback. |
+| [`commitmsg.ts`](task/commitmsg.ts.md)           | Defines the rules for the factory's commit messages and changelog entries: format, limits, prompts, parsing, fallback. |
 | [`core-test-kit.ts`](task/core-test-kit.ts.md)   | Shared test kit for the factory's process tests: temporary git repos, a scripted fake Pi agent and helpers. |
 | [`gates.ts`](task/gates.ts.md)                   | Runs a repository's gate commands (checks such as tests and lint) on a worktree and decides pass, flaky or fail. |
 | [`land-hook.ts`](task/land-hook.ts.md)           | Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands. |

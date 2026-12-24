@@ -2,14 +2,15 @@
 
 Starts an agent session from a role, sends its task and returns the role's structured result.
 
-This is how a consumer runs a role on any engine. It resolves the settings, gives the session access to the tool servers the role names, sends the first message and waits for the handoff, the result the role must return.
+This is how a consumer runs a role on any engine. It resolves the settings, gives the session access to the tool servers the role names, sends the first message and waits for the handoff, the result the role must return. When the turn's final message is no valid handoff, the agent is asked for it once more, so a slip in the format does not lose the run's work.
 
 Consumes:
 - A loaded role and an engine
 - The consumer's running tool servers, matched by the names the role uses
 
 Provides:
-- The new session at once, and a promise for the handoff that settles when the first turn ends
+- The new session at once, and a promise for the handoff of the first turn
+- The same wait with a second request for any turn sent with a schema, for callers that send turns themselves
 - Without a handoff schema the result is the turn's last assistant text
 
 Invariants:
@@ -19,6 +20,9 @@ Invariants:
 - The run's own harness, model and thinking win over all other settings
 
 Facts:
+- The handoff is asked for again only when the output is missing or invalid, never after an `error` or an interrupt
+- A harness without the `handoff` capability is not refused: the turn's own failure then stands
+- A result got by asking again carries `usage: null`, and the cost of asking goes only to the usage callback, also when asking failed
 - Grants are revoked only when creating the session fails; a failure of binding or of the first send leaves them in place
 - The handoff promise is marked handled at creation, so awaiting it late raises no unhandled rejection
 - The output is not validated again here: the engine's result is trusted

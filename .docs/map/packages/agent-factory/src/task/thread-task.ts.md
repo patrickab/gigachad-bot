@@ -2,7 +2,7 @@
 
 Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge.
 
-With the agent engine in use, the coder is a harness-bridge thread instead of a Pi process, and no factory plugin runs beside it. The task runner therefore drives the task flow from here through the thread's hooks: before a tool call, on token usage and at each run's end. Rounds, merges and message rules are the same shared operations the Pi coder uses.
+A coder can run as a harness-bridge thread instead of in a Pi session, where the factory's Pi extension would drive the task. The task runner then drives the task flow from here through the thread's hooks: before a tool call, on token usage and at each run's end. Rounds, merges and message rules are the same shared operations the Pi coder uses.
 
 Consumes:
 - The harness-bridge engine and its run hooks
@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - A task run that returns once the task rests, with the inbox's messages sent meanwhile
 - The same `factory-*` entries in the session file that a Pi coder leaves
+- The Pi-shaped events of each ended run, with its usage, for the runner
 
 Invariants:
 - Only this process writes the task log, and synchronously, so an entry is on disk before any reader is told of it
@@ -26,6 +27,8 @@ State:
 Facts:
 - A shell command's writes cannot be named, so the guard lets them pass; the round's check of the main checkout catches misplaced work
 - After the output limit stops a run, the coder gets one more run for its handoff, and that run's end blocks the round
+- The commit message is asked outside the conversation so later rounds do not pay for it; it becomes a turn of the thread when that gives no answer or a message is waiting
+- A run end carries the round on before its steps after a rate limit, with a growing wait, or when a sync of the worktree must be read by the coder
 - A failing run end ends the task `blocked`, because a task left `running` would keep the runner waiting
 - The exit code is 0 even when the command was refused: the refusal is only logged
 - A task found in a state that does not rest was interrupted, since a run is active only inside the runner that started it

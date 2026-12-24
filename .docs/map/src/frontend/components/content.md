@@ -75,8 +75,8 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | --- | --- | --- | --- | --- | --- |
 | [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×37 | ×60 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
 | [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` |
+| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
-| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×5 | ×6 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
 | [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×5 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
@@ -95,7 +95,8 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_SIDE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
-| [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-462` |
+| [`PDF_OPTIONS`](content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
+| [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-463` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 
 **`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×37 files · ×60 uses
@@ -114,15 +115,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:52-57` · function · ×5 files · ×5 uses
-
-```tsx
-export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">)
-```
-
-An `<img>` that shows `MissingFile` once its source fails to load.
-
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×5 files · ×6 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×6 files · ×7 uses
 
 ```tsx
 export const PlotElement
@@ -131,6 +124,14 @@ export const PlotElement
 Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can
  override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
  pan/zoom re-renders its host every frame while the figure stays the same object.
+
+**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:52-57` · function · ×5 files · ×5 uses
+
+```tsx
+export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">)
+```
+
+An `<img>` that shows `MissingFile` once its source fails to load.
 
 **`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×4 files · ×5 uses
 
@@ -290,7 +291,15 @@ export const PAGE_SIDE_GAP
 
 Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:75-462` · function · ×1 files · ×2 uses
+**`PDF_OPTIONS`** · `src/frontend/components/content/pdf/pdfjsWorker.ts:8` · constant · ×1 files · ×1 uses
+
+```ts
+export const PDF_OPTIONS
+```
+
+`options` of every react-pdf `Document`: one object, since a changed identity reloads the document.
+
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:75-463` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PdfViewer({

@@ -2,25 +2,31 @@
 
 Presents an agent engine thread as if it were a Pi session, so all readers handle both the same way.
 
-Factory agents run either in Pi, which writes session files, or as threads of the agent engine, which keeps its own transcript. Cost figures and views are written for Pi's format; this module translates a thread on demand instead of copying it to disk.
+Factory agents run either in Pi, which writes session files, or as threads of the agent engine, which keeps its own transcript. Cost figures and views are written for Pi's format; this module translates a thread on demand instead of copying it to disk. It also puts questions to a thread outside its conversation and records what they cost.
 
 Consumes:
 - Thread transcripts, turn results and status from the agent engine
 - The session's file and its list of threads
 
 Provides:
-- All entries of a session, from its file and every thread, in time order
+- All entries of a session, from its file, every thread and the questions asked outside turns, in time order
 - The translation of one turn into Pi messages and events, with the factory's tools under their bare names
+- An answer from a session's last thread outside its conversation, or null so that the caller asks in a turn instead
 
 Invariants:
 - This is the one reader of a session's entries: reading only the file misses everything done in threads
 - A turn's usage sits on its first assistant message only, so sums count each turn once
 - The last turn of a running thread is not awaited, so a view never blocks
 - A failed turn ends with an assistant error message, which the rate-limit check relies on
+- Every question asked outside a turn must have its usage recorded here, since no transcript holds that cost
+
+State:
+- `<session id>.btw.jsonl` in the session's folder: the usage of questions asked outside turns, append only
 
 Facts:
 - Without an engine, only the file's entries are returned and the gap is not reported; a thread the engine lost is skipped the same way
 - A turn that reports tokens but no cost gets cost 0, not unknown
+- The translated cost holds only a total, no split into input, cache read and cache write
 - Only completed turns carry usage: a failed or interrupted turn's spending does not appear
 - Reasoning and harness-native items are dropped
 

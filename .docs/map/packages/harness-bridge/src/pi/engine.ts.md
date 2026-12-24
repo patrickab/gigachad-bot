@@ -2,7 +2,7 @@
 
 The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service.
 
-Consumers of harness-bridge drive any coding agent through one `Engine` contract; this is the version for Pi. It holds no session state itself: sessions, turns and files belong to the service. Only run hooks and a few corrections to event streams happen on this side of the connection.
+Consumers of harness-bridge drive any coding agent through one `Engine` contract; this is the version for Pi. It holds no session state itself: sessions, turns and files belong to the service. Only run hooks, the handoff request and a few corrections to event streams are handled on this side of the connection.
 
 Consumes:
 - An open client connection to the Pi service
@@ -17,10 +17,12 @@ Invariants:
 - A session's event subscription is opened without waiting for the session check, so the check delays no event
 
 Facts:
+- A handoff has no service method: it is a side question (`btw`) with a schema and, unless the caller gives one, a default request to hand off the work
 - An operation an older, still busy service lacks rejects `outdated`, raised by the client; the header comment's `unavailable` is wrong
 - The deletion end of a session stream is made here because the wire protocol has no frame that ends one subscription
 - Capabilities come from this code, not from the running service, so an older service can lack a declared one
-- Sending joins the text parts with line breaks and passes images apart, so the order of text and images is lost
+- Messages and side questions join their text parts with line breaks and pass images apart, so the order of text and images is lost
+- A message without text and images is refused here, before the service is asked
 - Closing the engine ends this connection's run hooks; the service and its sessions keep running
 
 ## Directory

@@ -39,7 +39,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`review-preview.ts`](wave/review-preview.ts.md)             | Starts a running preview of the app around a wave's final review so the reviewer can check the UI in a browser. |
 | [`role-figures.ts`](wave/role-figures.ts.md)                 | Computes per agent role how a wave went: lines changed, tasks cut, review findings and tokens per report. |
 | [`scout-caller.ts`](wave/scout-caller.ts.md)                 | Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session. |
-| [`wave-build.ts`](wave/wave-build.ts.md)                     | Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns |
+| [`wave-build.ts`](wave/wave-build.ts.md)                     | Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns. |
 | [`wave-cancel.ts`](wave/wave-cancel.ts.md)                   | Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state |
 | [`wave-declare.ts`](wave/wave-declare.ts.md)                 | Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one |
 | [`wave-fixes.ts`](wave/wave-fixes.ts.md)                     | Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings |
@@ -48,7 +48,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`wave-process.ts`](wave/wave-process.ts.md)                 | Shared state and tools of the wave runner process: stop signal, stage changes, review worktree, background jobs |
 | [`wave-proof-gate.ts`](wave/wave-proof-gate.ts.md)           | Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks |
 | [`wave-queue.ts`](wave/wave-queue.ts.md)                     | Runs the queue of waves that wait for other waves: when each may start, on which commit, and why one never can |
-| [`wave-record.ts`](wave/wave-record.ts.md)                   | Defines a wave's event log and how its current state is computed from it, with the rules of each stage |
+| [`wave-record.ts`](wave/wave-record.ts.md)                   | Defines a wave's event log and how its current state is computed from it, with the rules of each stage. |
 | [`wave-remove.ts`](wave/wave-remove.ts.md)                   | Deletes a wave's record and tasks, and its branch only when no unmerged work can be lost |
 | [`wave-retry.ts`](wave/wave-retry.ts.md)                     | Restarts a blocked or interrupted wave at the right stage, by request or once its target branch passes checks again |
 | [`wave-review.ts`](wave/wave-review.ts.md)                   | Takes a built wave through its final checks and review and lands it on the target branch as one commit |

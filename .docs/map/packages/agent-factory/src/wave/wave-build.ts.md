@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/wave/wave-build.ts`
 
-Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns
+Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns.
 
 A wave is a group of coding tasks that share one branch; its orchestrator is the agent that writes and rules on those tasks. The wave's runner process looks here again and again until the wave can move on to its final review. Each look hands out finished review verdicts, starts tasks that are free to start, and launches task reviews and at most one orchestrator turn in the background, so a slow agent never holds up a start.
 
@@ -8,11 +8,13 @@ Consumes:
 - The wave's folded log and its tasks' live states, read anew at each look
 - The plan's document and the effect of an orchestrator's closing, handed down by the runner entry because plan/, pi/ and actions/ lie above wave
 - The gate proof of the wave's base: no task starts before it passed
+- The repository's factory settings, which say whether it keeps a changelog
 
 Provides:
 - One look at an orchestrating or building wave, answering whether to look again, wait for a poke or rest
 - The ruling turn of the orchestrator on a blocked task, or with no task on the wave's own rejection or failed suites
 - The decision when queued handoffs, syncs, messages and contract changes are worth waking the orchestrator for
+- The changelog entry of a reviewed wave, recorded in its log before the merge
 
 Invariants:
 - A wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it is stacked on has merged
@@ -20,6 +22,7 @@ Invariants:
 - No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave
 - An orchestrating wave never blocks on a failed proof or a failed launch; that is left to its building stage
 - A ruling's closing is logged before the ruling event, so the plan report reads the closing as it stands after the ruling
+- Writing the changelog entry never holds back the merge: a failure is recorded as an empty entry, which is not tried again
 
 Facts:
 - The factory never answers a coder's question itself: one the orchestrator left open gets a note to the supervisor
@@ -28,6 +31,7 @@ Facts:
 - Started tasks stacked on a cancelled task are cancelled too; the note about it doubles as the marker that stops a second cancel
 - A turn that ends without tasks keeps the wave orchestrating and resting until waves.message answers the orchestrator's question
 - A goal changed during a turn keeps the wave orchestrating instead of letting it build on the old goal
+- An orchestrating turn that changed files in its folder blocks the wave, even when it ended with a closing
 
 ## Directory
 

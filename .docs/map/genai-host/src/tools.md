@@ -45,7 +45,7 @@ At start, `host.ts` launches one tool server with every tool module listed in `i
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
-| [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's finished work reviewed and merged, or merged at once without checks. |
+| [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's finished work reviewed and merged, merged at once, or its coming merge held. |
 
 ## Imports from
 

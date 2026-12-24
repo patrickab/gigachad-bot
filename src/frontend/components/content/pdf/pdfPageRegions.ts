@@ -54,7 +54,9 @@ export async function collectLinkRects(page: PdfPage): Promise<ImageRect[]> {
   return annotations
     .filter((annotation) => annotation.subtype === "Link")
     .map((annotation) => {
-      const [x1, y1, x2, y2] = vp.convertToViewportRectangle(annotation.rect)
+      const [left, bottom, right, top] = annotation.rect
+      const [x1, y1] = vp.convertToViewportPoint(left, bottom)
+      const [x2, y2] = vp.convertToViewportPoint(right, top)
       return {
         left: Math.min(x1, x2) / vp.width,
         top: Math.min(y1, y2) / vp.height,

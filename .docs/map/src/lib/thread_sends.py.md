@@ -2,11 +2,11 @@
 
 Sends a user's message to an agent thread, first adding what the agent must know before its turn.
 
-Between the browser's send and the engine's turn, the app has things to settle: bring the thread's worktree up to date, tell the agent about a merge conflict, a new folder or a called-off merge, hand over output of commands the user ran, and expand a called skill. This module puts these in front of the user's text in a fixed order and makes sure a failed send does not lose them. The thread send route uses it; messages from the backend itself go to the engine directly.
+Between the browser's send and the engine's turn, the app has things to settle: bring the thread's worktree up to date, tell the agent about a merge conflict, a new folder or a merge about to follow, hand over output of commands the user ran, and expand a called skill. This module adds these to the user's text in a fixed order and makes sure a failed send does not lose them. The thread send route uses it; messages from the backend itself go to the engine directly.
 
 Consumes:
-- The thread's factory workspace (its own git worktree) and pending merge, through `lib.thread_workspaces`
-- Command output and widget errors waiting for the next send, through `lib.thread_ui_parts` and `lib.thread_shell`
+- The thread's factory workspace (its own git worktree), pending merge and planned turn, through `lib.thread_workspaces`
+- Output waiting for the next send, through `lib.thread_ui_parts` and `lib.thread_shell`
 - The engine: the skill library, the thread's status and the send itself
 
 Provides:
@@ -16,15 +16,19 @@ Provides:
 
 Invariants:
 - An expanded skill comes first in the message: the transcript folds a skill only at a message's start
-- The merge is called off before the workspace is looked up, so it can no longer start once the message is on its way
-- Sync and send run under the workspace's folder lock, so no other sync starts before the turn does
+- A scheduled merge is paused right before the send and always resumed after it: it then waits for the message's turn, or for its earlier turn when the send failed
 - The worktree is synced only when the message starts a turn: a merge would change the folder under a running one
-- Notes of a called-off merge or a new worktree count as told only after a send succeeded
+- The note of a new worktree counts as told only after a send succeeded
+- A user's message takes the place of the turn that would wake the agent after a landing, even when the send is then refused
 
 Facts:
+- Order of the text: skill, new worktree, conflict, command output, the user's text, then the note on how to hold a coming merge
+- The note on a coming merge stands after the user's text, although the header comment says it leads it
+- The planned turn is dropped twice, before and after the workspace is read: that read may be the first to notice the landing, which creates the planned turn
+- A message does not call a merge off: the agent is told to hold it when the user objects
+- The folder lock keeps other syncs away until the turn starts, but its result is not checked: when another holder keeps it past the wait limit, the send goes ahead without it
 - Pending output and conflict are marked told before the send and put back when it raises an `Exception`; a cancelled request is not covered by that
 - An unreadable skill library refuses the send before anything is changed; a skill name the library lacks goes out as typed, since the harness may know it
-- Even a refused send counts as the user having a say: it already reset the review count and called off a waiting merge
 
 ## Directory
 

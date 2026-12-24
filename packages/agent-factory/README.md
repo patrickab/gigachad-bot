@@ -61,7 +61,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a worktree in a pinne
 - Synced as above by the Pi extension; `targetMoved`: others moved a branch. `sync`: the host's call at a turn boundary. Markers set state `conflict`. A changed lockfile reinstalls
 - `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
 - Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
-- `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof
+- `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
 - `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
 - `rename`: `git branch -m`
 - `release`: commits open work, frees the slot; the branch stays until the target has its commits

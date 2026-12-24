@@ -76,8 +76,8 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×79 | ×288 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×55 | ×130 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×47 | ×217 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
-| [`git`](base/git.ts.md#interface-git) | function | ×39 | ×180 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×47 | ×221 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:172` |
+| [`git`](base/git.ts.md#interface-git) | function | ×39 | ×183 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
 | [`short`](base/util.ts.md#interface-short) | function | ×37 | ×171 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×31 | ×71 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:12` |
 | [`factoryHome`](base/settings.ts.md#interface-factoryHome) | function | ×27 | ×33 |  | `packages/agent-factory/src/base/settings.ts:246-248` |
@@ -118,6 +118,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`dollars`](base/util.ts.md#interface-dollars) | function | ×6 | ×28 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:106-108` |
 | [`onPath`](base/spawn.ts.md#interface-onPath) | function | ×6 | ×9 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:15-17` |
 | [`readJob`](base/job.ts.md#interface-readJob) | function | ×6 | ×8 |  | `packages/agent-factory/src/base/job.ts:68-73` |
+| [`snapshotTree`](base/git.ts.md#interface-snapshotTree) | function | ×6 | ×9 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a… | `packages/agent-factory/src/base/git.ts:112-129` |
 | [`taskBase`](base/git.ts.md#interface-taskBase) | function | ×6 | ×12 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:183-185` |
 | [`treeDiff`](base/git.ts.md#interface-treeDiff) | function | ×6 | ×6 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:245-257` |
 | [`FactoryConfig`](base/config.ts.md#interface-FactoryConfig) | interface | ×5 | ×10 |  | `packages/agent-factory/src/base/config.ts:18-57` |
@@ -129,7 +130,6 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`ls`](base/store.ts.md#interface-ls) | function | ×5 | ×7 | The listing of `dir` (the store's root when omitted): the CLI's text, its subdirectories, its memories then documents,… | `packages/agent-factory/src/base/store.ts:81-90` |
 | [`piUsage`](base/util.ts.md#interface-piUsage) | function | ×5 | ×5 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:134-138` |
 | [`repoDirName`](base/settings.ts.md#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/settings.ts:264-266` |
-| [`snapshotTree`](base/git.ts.md#interface-snapshotTree) | function | ×5 | ×8 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a… | `packages/agent-factory/src/base/git.ts:112-129` |
 | [`stopProcesses`](base/spawn.ts.md#interface-stopProcesses) | function | ×5 | ×5 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:126-142` |
 | [`CommandRunner`](base/run.ts.md#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:174-204` |
 | [`checkedOutBranch`](base/git.ts.md#interface-checkedOutBranch) | function | ×4 | ×4 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:45-50` |
@@ -258,7 +258,7 @@ One sentence with a code (`core.ts` names them).
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×47 files · ×217 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:172` · constant · ×47 files · ×221 uses
 
 ```ts
 export const runCommand: Exec
@@ -266,7 +266,7 @@ export const runCommand: Exec
 
 Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`.
 
-**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×39 files · ×180 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:26-33` · function · ×39 files · ×183 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -546,6 +546,15 @@ export function onPath(binary: string): string | null
 export async function readJob<R>(kind: JobKind<R>, id: string): Promise<Job<R>>
 ```
 
+**`snapshotTree`** · `packages/agent-factory/src/base/git.ts:112-129` · function · ×6 files · ×9 uses
+
+```ts
+export async function snapshotTree(exec: Exec, root: string): Promise<string>
+```
+
+Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a
+scratch copy of its index: the checkout's own index stays as it is.
+
 **`taskBase`** · `packages/agent-factory/src/base/git.ts:183-185` · function · ×6 files · ×12 uses
 
 ```ts
@@ -629,15 +638,6 @@ export function repoDirName(repo: string): string
 ```
 
 Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
-
-**`snapshotTree`** · `packages/agent-factory/src/base/git.ts:112-129` · function · ×5 files · ×8 uses
-
-```ts
-export async function snapshotTree(exec: Exec, root: string): Promise<string>
-```
-
-Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a
-scratch copy of its index: the checkout's own index stays as it is.
 
 **`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:126-142` · function · ×5 files · ×5 uses
 

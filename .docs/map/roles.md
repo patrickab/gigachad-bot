@@ -33,7 +33,7 @@ The coding role is the base, and every other role includes it and states only wh
 
 ## Entry points
 
-- [`roles/coding.role.md`](roles/coding.role.md.md) — Role `coding`, the default for threads in the Pi tab
+- [`roles/coding.role.md`](roles/coding.role.md.md) — Role `coding`, for threads in the Pi tab
 - [`roles/supervisor.role.md`](roles/supervisor.role.md.md) — Role `supervisor`
 - [`roles/workbench-canvas.role.md`](roles/workbench-canvas.role.md.md) — Role `workbench-canvas`
 - [`roles/workbench-latex.role.md`](roles/workbench-latex.role.md.md) — Role `workbench-latex`

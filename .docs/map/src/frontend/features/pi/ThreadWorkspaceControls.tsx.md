@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/ThreadWorkspaceControls.tsx`
 
-Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions
+Branch button in a thread's composer row: shows its git workspace's state and the review, merge and rename actions.
 
 A thread can work in its own workspace, a git branch in a separate worktree that is later merged into a target branch. This popover is where the owner sees how that branch stands and starts its diff, review or merge. The review itself runs through the thread's agent, so the popover closes and the chat shows what follows.
 
@@ -14,7 +14,7 @@ Provides:
 - Only the actions the factory accepts in the current state: review while open, merge while open or in conflict
 
 Invariants:
-- No action is offered while a follow-up is pending, a review or landing runs, or the workspace has ended
+- Review and merge are not offered while a follow-up (what the backend goes on with by itself) is pending, a review or landing runs, or the workspace has ended
 - An action's answer is set on the shared workspace resource, so all readers change at once
 - A pending follow-up takes precedence over the workspace's own state in the label
 
@@ -23,6 +23,7 @@ State:
 
 Facts:
 - "Merge now" skips review and gates
+- The diff stays available until the workspace ended, and renaming depends only on the state open or conflict, not on a pending follow-up
 - The branch name is edited in a contentEditable span that is remounted by a new key after each edit, because React does not track the typed text
 - Finishing an edit is guarded by a ref: the remount can blur the span again after Enter
 - The number of fix attempts shown is a constant here and must match the backend's limit

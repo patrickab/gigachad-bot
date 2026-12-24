@@ -13,13 +13,14 @@ Invariants:
 - It imports nothing, so a client type-checks it without Bun, node or Pi types
 - A removed or retyped key path of an answer raises its version; answer-shapes.json holds the committed shapes
 - A break of brainstorm.get raises waves.list too, which nests it
-- In the insights answer null means unknown; an unknown figure is never given as 0
+- In the insights answer an unknown figure is null, never 0
 
 Facts:
 - The answer of workspaces.get carries no `version` field although it is versioned; workspaces.list carries that version
 - The answer of map.agentView has no version at all
 - An answer without a version counts as version 1
 - A workspace's `releasesAt` is always null and stays only because removing the path would raise the version, which older clients refuse
+- A workspace's `landed` state is not its last change: the full gates on the landed commit go on and may start a fix task
 - A wave's parts of time can exceed its total because parallel tasks sum; the runtime breakdown of insights instead counts every instant once
 - `Usage.input` is uncached input only; cache reads and writes are counted beside it
 

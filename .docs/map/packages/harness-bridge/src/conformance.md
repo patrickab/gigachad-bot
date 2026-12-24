@@ -26,7 +26,7 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`btw.ts`](conformance/btw.ts.md)                           | Conformance suite: `handoff` gives a value of its schema, and `btw` answers with text or a typed value and its usage,… |
+| [`btw.ts`](conformance/btw.ts.md)                           | Conformance tests that asking an agent a side question or for a handoff leaves its conversation unchanged. |
 | [`capabilities.ts`](conformance/capabilities.ts.md)         | Conformance tests that operations a harness does not support are refused as unsupported, naming the capability. |
 | [`checkpoints.ts`](conformance/checkpoints.ts.md)           | Conformance tests for checkpoints: listing them, rewinding a session to one, and forking a session. |
 | [`commands.ts`](conformance/commands.ts.md)                 | Conformance tests for listing and running a harness's own slash commands in a session. |

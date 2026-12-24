@@ -1,6 +1,33 @@
 # `packages/memory-store/ts/changelog/index.ts`
 
-Library entry of the changelog plugin, published as `memory-store/changelog`: what each landing of a repository…
+Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
+Entry: Library import `memory-store/changelog`
+
+A landing is one merge onto a repository's branch. The agent factory's merge step hands in the texts and commits; this library keeps them in an append-only log for viewing and inserts them into the text of the repository's committed changelog file. It calls no model and knows nothing of git.
+
+Consumes:
+- Landing titles, texts, origins and commits from the caller
+- The append-only log and store creation of the memory-store core
+
+Provides:
+- A repository's newest landings as markdown, grouped by day, newest first
+- The text of a changelog file with new landings on top of today's section; the caller writes the file
+- Cleaning of a model-written text so that it cannot break the headings or hide the entries below it
+
+Invariants:
+- The changelog file is only added to, never rebuilt from the log: a fresh clone has the file without the log
+- A file that does not start with the marker line belongs to someone else and is refused
+- Callers pass landings oldest first
+
+State:
+- `changelog.jsonl` in the repository's store under the memory-store root
+
+Facts:
+- Neither recording nor inserting cleans a text: the caller must run it through `entryText` first
+- A text over 6000 characters is dropped whole, not shortened
+- Days are calendar days in the machine's local time zone
+- Only the log's rendering shows a landing's commit; the changelog file's entries carry none
+- Changing the marker line would make every existing changelog file refused
 
 ## Directory
 

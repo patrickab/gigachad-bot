@@ -11,7 +11,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useThemeName } from "@/hooks/useThemeName"
 import { dirName } from "@/lib/paths"
-import { appMarkdownFactory } from "./markdownRenderer"
+import { appMarkdownFactory, appPlotFactory } from "./outputRenderers"
 import type { NotebookTextStore } from "./notebookTextStore"
 import { NotebookToolbar } from "./NotebookToolbar"
 import { createNotebookServiceManager } from "./serviceManager"
@@ -62,7 +62,7 @@ export function NotebookEditor({ path, tabId, textStore }: { path: string; tabId
   const kernel = useNotebookKernel(path, file.initial !== null)
   const theme = useThemeName()
   const notebookDirectory = dirName(path)
-  const renderers = useMemo(() => [appMarkdownFactory(notebookDirectory)], [notebookDirectory])
+  const renderers = useMemo(() => [appMarkdownFactory(notebookDirectory), appPlotFactory], [notebookDirectory])
   const rootRef = useRef<HTMLDivElement>(null)
   const serviceManager = useNotebookServiceManager()
   useSaveShortcut(rootRef, file.save)

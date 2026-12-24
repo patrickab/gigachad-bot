@@ -1,6 +1,6 @@
 # `src/frontend/vitest.config.ts`
 
-Configures the frontend's unit tests: simulated browser, shared setup file and import aliases.
+Configures the frontend's unit tests: simulated browser, shared setup file, time limit and import aliases.
 
 Consumes:
 - `vitest.setup.ts`, run before every test file
@@ -10,10 +10,12 @@ Provides:
 
 Invariants:
 - The aliases match the paths in `tsconfig.json`
+- The time limit per test (15 s) stays longer than a single wait inside a test, which `vitest.setup.ts` sets to 8 s
 
 Facts:
 - Only `*.test.ts` and `*.test.tsx` files inside a `__tests__` folder are run; a test placed elsewhere is silently skipped
 - The `agent-factory/*` aliases point at committed copies kept in step by `scripts/sync-factory-answers.sh`
+- The time limit is generous so that a loaded machine does not fail tests that are only slow
 
 ## Directory
 

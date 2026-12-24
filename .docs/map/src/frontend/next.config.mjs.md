@@ -33,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/next.config.mjs:107-110` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/next.config.mjs:85-88` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/next.config.mjs:107-110` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/next.config.mjs:85-88` · function · ×0 files · ×0 uses
 
 ```js
 export default function config(phase)

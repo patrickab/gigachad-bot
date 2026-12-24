@@ -2,7 +2,7 @@
 
 Background driver that carries an agent workspace's review and merge through to the end without the user stepping in.
 
-A workspace is a separate Git worktree in which a chat thread's agent changes a repository. Once a review or merge is started, this polls the agent factory, hands the review's result or a failed merge back to the agent, and starts the merge when the agent's turn is done. It also reports moved target branches to the factory and has idle agents resolve conflicts a branch sync left. Without it a review's result would wait for the user to pass it on.
+A workspace is a separate Git worktree in which a chat thread's agent changes a repository. Once a review or merge is started, this polls the agent factory, hands the review's result or a failed merge back to the agent, starts the merge when the agent's turn is done, and wakes the agent afterwards to go on with planned work or to report. It also reports moved target branches to the factory and has idle agents resolve conflicts a branch sync left. Without it a review's result would wait for the user to pass it on.
 
 Consumes:
 - Pending follow-ups on the thread rows, read and moved only through `lib.thread_workspaces`
@@ -12,14 +12,17 @@ Consumes:
 
 Provides:
 - A background task for the backend's lifetime: follow-ups every 2 seconds, target branches every 30 seconds, in every worker
-- An approved review is followed by the merge, unless the user wrote since the review started
+- An approved review is followed by the merge once the agent's turn completed, unless the agent held it for the user
+- A review that requests changes goes to the agent to fix and review again; after the last allowed one the user decides
 - A merge that failed on gates or a conflict goes to the agent and is tried again, a limited number of times; then the user is told what still fails
+- After a merge that followed a review, the agent is woken: in a fresh workspace for the work it planned, else in the repository's main checkout to report on the whole session
 
 Invariants:
 - A step with an effect is claimed in the database before it runs, so it happens at most once across workers and restarts
 - Only one worker advances a thread at a time, by a Postgres advisory lock that ends with its process
 - A row found in a claimed step under the lock means its worker died there: the effect is never repeated
-- A message is offered to the agent again only when the failure proves it did not arrive
+- A review result or the wake-up after a merge is offered to the agent again only when the failure proves it did not arrive
+- Opening the fresh workspace happens before the waking step is claimed, since it can take long and doing it again finds it done
 
 State:
 - Follow-ups live on the threads' database rows and survive a restart
@@ -27,9 +30,14 @@ State:
 
 Facts:
 - What the agent receives is injected context, never a user message
+- A failed wake-up uses up a budget of 15 tries: a busy factory or a thread not yet back in the repository costs one, an unreachable engine during the wake-up five, since each such try opened a real worktree; any other failure ends it and the user is told
+- An engine that is down before anything was opened, or a turn that still runs, costs no try
+- The report turn takes no workspace slot; it waits until the thread left its landed folder, which other work may get
 - A sync before telling a review's result is done before the step is claimed, because it can take long and tells the agent nothing
+- A request to fix a failed merge that cannot be sent is not retried: the user is told and the merge given up
+- While a user's message is being sent (step `answering`) nothing is done: the send itself has the merge wait for the message's turn
 - While the engine is unreachable a waiting merge keeps waiting; any other failure to read the turn counts as a failed turn and calls the merge off
-- A landing that failed for a reason no fix can help ends silently here: the workspace's last landing shows it
+- A landing that failed for a reason no fix can help ends here, with a notice to the user only when the agent was to be woken after it; the workspace's last landing shows it either way
 - A conflict is told only when all threads of the folder are idle, under the folder's lock, which keeps it apart from a message being sent
 
 ## Directory

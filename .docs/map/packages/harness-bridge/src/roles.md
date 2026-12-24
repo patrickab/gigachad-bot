@@ -4,7 +4,7 @@ Loads reusable agent descriptions (roles) from files and runs them as agent sess
 
 A role is a file `<name>.role.md` that describes an agent: its prompt, tools, skills and default model, and optionally the structured result it must return, called its handoff. A consumer can run such a role on any engine without assembling the session itself.
 
-Loading merges the file with the base roles it includes, using the parser and merge of the neighbouring places code. Running first checks that the engine, the structured output and the named tool servers fit, so a refused run leaves no session behind. It then creates the session with access to its tools and sends task and briefing as the first message. The caller gets the session at once and a promise for the handoff, which settles when the first turn ends and fails when no valid result came.
+Loading merges the file with the base roles it includes, using the parser and merge of the neighbouring places code. Running first checks that the engine, the structured output and the named tool servers fit, so a refused run leaves no session behind. It then creates the session with access to its tools and sends task and briefing as the first message. The caller gets the session at once and a promise for the handoff of the first turn. When the handoff is missing or invalid, the agent is asked for it once more on engines that support this, but never after an error or an interrupt; the promise fails when no valid result came.
 
 ## Boundaries
 
@@ -12,7 +12,7 @@ Loading merges the file with the base roles it includes, using the parser and me
 
 ## Where to change
 
-- Change what a role run checks, sends first or returns: `packages/harness-bridge/src/roles/role.ts`, `packages/harness-bridge/src/roles/runRole.ts`
+- Change what a role run checks, sends first or returns, or when a missing result is asked for again: `packages/harness-bridge/src/roles/role.ts`, `packages/harness-bridge/src/roles/runRole.ts`
 
 ## Parent
 

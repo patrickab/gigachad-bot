@@ -514,6 +514,8 @@ thread-workspaces).
     - Changes requested: it fixes the valid findings and has them reviewed again. After the third review without approval it
       stops and the user decides; the backend refuses a fourth until the user wrote or clicked again. A message before that leaves the count alone
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
+    - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows
+      without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
     names the work left after the merge (`after_merge`); once it landed, the agent is woken with that in a fresh workspace
     - With nothing left it is woken to summarize the whole session for the user, in the repository's folder without a slot

@@ -1,23 +1,30 @@
 # `packages/agent-factory/src/task/commitmsg.ts`
 
-Defines the rules for commit messages the factory lands with: format, limits, prompts, parsing and fallback.
+Defines the rules for the factory's commit messages and changelog entries: format, limits, prompts, parsing, fallback.
 
-Task merges, wave and task declarations and workspace landings all need the same idea of a valid commit message. Messages a model writes are held to a strict conventional format; a message the user agreed to is only checked for what a commit can carry. The file is pure: no git, no agent, no I/O.
+Task merges, wave and task declarations and workspace landings all need the same idea of a valid commit message. Messages a model writes are held to a strict conventional format and carry the change's changelog entry below them; a message the user agreed to is only checked for what a commit can carry. The file is pure: no git, no agent, no I/O.
 
 Consumes:
+- memory-store's changelog text cleanup, which decides whether an entry is empty
 - The factory's error type, to refuse a bad title or agreed message as `invalid`
 
 Provides:
 - The format text given to the coder and the committer agent, matching what the parser accepts
+- The one description of what a changelog entry holds, for every agent that writes one
 - A parser that answers null for a model's invalid message, so the caller can fall back to the task title
 - A check of user-agreed messages that refuses with the exact reason instead of altering them
 
 Invariants:
 - The format text asked of models and the parser must describe the same format
 - Title at most 72 characters; body at most 50 lines and 4096 characters, since it goes to `git commit -m` as one argument
+- The changelog entry is split off at the `## Changelog` line and never becomes part of the commit text
 
 Facts:
 - A model's message needs a body of `- ` bullets: a title-only answer is rejected
+- An invalid message still yields its changelog entry: the fallback to the task title keeps it
+- Without a written entry the commit body serves as the changelog text
+- An agreed message is not split at `## Changelog`: such a section would be committed as body
+- Only a code fence around the whole answer is dropped, since a changelog entry may hold a fence of its own
 - The control-character check covers tabs and carriage returns too, so an agreed message with a tab is refused
 - The list of commit types stands twice, in the title pattern and in the format text: change both
 - The conventional-title check has no length limit; only the parser and the agreed-message check enforce one

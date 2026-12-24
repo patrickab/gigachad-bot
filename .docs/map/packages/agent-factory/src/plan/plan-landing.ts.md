@@ -2,17 +2,19 @@
 
 Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it.
 
-A plan's waves merge into a central branch of the plan; this is the step that brings that branch to the repository's target branch. It syncs with the target, has the checks proven, merges, then writes the plan's report and owner notes and tells the supervisor. What stops it, such as a conflict or a failing check, becomes a fix wave instead of an error where possible.
+A plan's waves merge into a central branch of the plan; this is the step that brings that branch to the repository's target branch. It syncs with the target, has the checks proven, merges, then writes the plan's report and owner notes, tells the supervisor and starts specifications that waited for the landing. What stops it, such as a conflict or a failing check, becomes a fix wave instead of an error where possible.
 
 Consumes:
 - The plan's waves, all of them merged or cancelled, and a merged wave for each of its specifications in this repository
 - The proof of the central branch's tip: a recorded run of the gates
 - The merge step that waves and tasks use as well
+- The plan store's cross-repository dependencies, linked for the proof and the merge gates
 - The plan report and the plan card, handed in by the caller because they lie above this tier
 
 Provides:
 - The answer of `plans.finish`: landed, waiting for a proof, waiting for the target's checkout, or handed to a fix wave
-- The rule which waves a landing covers first, used for the owner notes and the card
+- The rule which waves a landing covers first, used for the changelog, the owner notes and the card
+- One changelog entry per merged wave the landing covers first, in the order they merged
 - A push and the repository's `after_land` hooks after a fresh landing
 
 Invariants:
@@ -27,11 +29,13 @@ State:
 - The full output of a failed merge gate in `<factory home>/landings/`
 
 Facts:
+- Waiting landings finish by themselves: the runner of the plan's last ended wave calls again when the proof ends or the checkout is free
 - Uncommitted files of the target's checkout that collide make the landing wait: nothing moves, and the supervisor is told once per central tip
 - A conflict fix moves the central branch to a commit that holds conflict markers, on which the fix task then works
 - Declaring a fix wave also records `landing_failed`, so that the plan's end counts as handled
+- A fix wave needs a merged wave to start after; without one a stop fails the landing at once
 - A failed proof is never reused: once no fix wave is left, a new proof runs
-- A failed after-land hook start throws although the plan has landed; a failed report or owner notes are only told in the note
+- A failed after-land hook start throws although the plan has landed; a failed map render, report or owner notes are only told in the note
 - When the tip is on the target already, no report, card or push follows
 
 ## Directory

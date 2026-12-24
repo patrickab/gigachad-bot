@@ -8,7 +8,7 @@ Developers, the agent factory (which runs coding agents and merges their work) a
 Consumes:
 - A .venv here or in the main checkout, and node_modules at the root and in src/frontend
 - The import graph of packages/memory-store/ts/repo_map, to find the tests a change affects
-- A development or production PostgreSQL with its password in ~/.secrets, for a throwaway test database
+- A development or production PostgreSQL with its password in ~/.secrets, for a throwaway test database; POSTGRES_TEST_DATABASE_URL replaces it
 - The factory's test slots and job limits, when the `factory` command offers them
 - The network, mise and the WebKitGTK headers, for the desktop build only
 
@@ -31,12 +31,14 @@ State:
 
 Facts:
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
-- Desktop runs only when named or reached by --changed or --affected, and after all other steps, because its build rewrites files the types step reads
+- Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
+- Desktop starts after all other steps, because its build rewrites files the types step reads
 - Failed tests run once more; a pass on the rerun passes the step and prints a `flaky:` line
 - Without PostgreSQL the database tests skip and the step still passes, with a note in its log
 - Lint checks Python files against the merge base with origin/master only, since older code predates ruff's rules
 - Python files under packages/ are never linted: they are parser fixtures, some invalid on purpose
-- agent-factory's end-to-end scenarios are never run here
+- agent-factory's end-to-end scenarios run here only when named; the full, --changed and --affected runs leave them out
+- Named tests print the last 200 lines of each step, not the full output the header comment promises
 - The step list in the header comment omits `packages`, which is a step and runs by default
 
 ## Directory
