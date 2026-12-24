@@ -34,9 +34,10 @@ if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
 
+# NOT EXISTS, not NOT IN: `is_listed` runs per engine event, and NOT IN scans both tables whole each time.
 _HIDDEN = (
-    " AND thread_id NOT IN (SELECT thread_id FROM thread_side_questions)"
-    " AND thread_id NOT IN (SELECT thread_id FROM thread_factory_sessions)"
+    " AND NOT EXISTS (SELECT 1 FROM thread_side_questions side WHERE side.thread_id = agent_threads.thread_id)"
+    " AND NOT EXISTS (SELECT 1 FROM thread_factory_sessions factory WHERE factory.thread_id = agent_threads.thread_id)"
 )
 
 

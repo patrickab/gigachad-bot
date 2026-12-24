@@ -86,6 +86,37 @@ describe("useFactoryTasks", () => {
     expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"])
   })
 
+  it("holds a new wave's running task back until the wave list has the wave, but not a task of a wave no longer listed", async () => {
+    const ended = task("ended001", { wave: "long-ended", state: "done", running: false })
+    const started = task("started1", { wave: "wave1" })
+    core.listTasks.mockResolvedValue([ended])
+    const { result } = renderHook(() => useFactoryTasks(repo))
+    await waitFor(() => expect(result.current.tasks).toEqual([ended]))
+
+    let finishWaves: (waves: FactoryWave[]) => void = () => {}
+    core.listTasks.mockResolvedValue([ended, started])
+    core.listWaves.mockReturnValueOnce(new Promise((resolve) => { finishWaves = resolve }))
+    let refreshed: Promise<void> = Promise.resolve()
+    await act(async () => { refreshed = result.current.refresh() })
+    expect(result.current.tasks).toEqual([ended])
+
+    await act(async () => {
+      finishWaves([factoryWave("wave1")])
+      await refreshed
+    })
+    expect(result.current.tasks).toEqual([ended, started])
+  })
+
+  it("shows a new wave's running task when the wave list cannot be read", async () => {
+    const { result } = renderHook(() => useFactoryTasks(repo))
+    await waitFor(() => expect(core.listWaves).toHaveBeenCalledTimes(1))
+
+    core.listTasks.mockResolvedValue([task("started1", { wave: "wave1" })])
+    core.listWaves.mockRejectedValueOnce(new Error("Factory is down"))
+    await act(() => result.current.refresh())
+    expect(result.current.tasks.map((one) => one.id)).toEqual(["started1"])
+  })
+
   it("reads again on each factory change notice, observing the notices while mounted", async () => {
     const { unmount } = renderHook(() => useFactoryTasks(repo))
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(1))

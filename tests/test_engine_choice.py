@@ -289,8 +289,8 @@ def _record_continuable_import(postgres_pool, owners: ThreadOwners, thread_id: s
 
 def _record_synced_and_continued_imports(postgres_pool, owners: ThreadOwners, tmp_path: Path) -> None:
     """Two continuable imports whose originals were adopted, only the second's original got an entry after its sync."""
-    synced = _session_file(tmp_path / "synced.jsonl", "synced-original", LONG_AGO)
-    continued = _session_file(tmp_path / "continued.jsonl", "continued-original", LONG_AGO, LATER)
+    synced = _session_file(tmp_path / "2026-01-01T10-00-00-000Z_synced-original.jsonl", "synced-original", LONG_AGO)
+    continued = _session_file(tmp_path / "2026-01-01T10-00-00-000Z_continued-original.jsonl", "continued-original", LONG_AGO, LATER)
     _record_continuable_import(postgres_pool, owners, "synced-copy", synced)
     _record_continuable_import(postgres_pool, owners, "continued-copy", continued)
     owners.adopt("synced-original")

@@ -20,6 +20,7 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 
 PARENT = "parent"
 SIDE_QUESTION = "side-question"
+FACTORY_SESSION = "factory-session"
 
 
 def _summary(thread_id: str, parent_thread_id: str | None = None) -> engine.ThreadSummary:
@@ -126,6 +127,23 @@ def test_only_a_side_questions_items_leave_out_what_its_fork_inherited(fake, cli
 
     assert client.get(f"/api/threads/{SIDE_QUESTION}/items").json() == {"items": own}
     assert client.get(f"/api/threads/{PARENT}/items").json() == {"items": inherited + own}
+
+
+def test_only_an_ordinary_thread_is_listed(postgres_pool, user):
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register_side_question(SIDE_QUESTION, PARENT)
+    owners.register(FACTORY_SESSION)
+    with postgres_pool.connection() as connection:
+        connection.execute(
+            "INSERT INTO thread_factory_sessions (thread_id, session_file, role, caller_kind, caller_id)"
+            " VALUES (%s, '/sessions/factory.jsonl', 'coder', 'task', 'task-1')",
+            (FACTORY_SESSION,),
+        )
+
+    is_listed = {thread_id: owners.is_listed(thread_id) for thread_id in owners.owned()}
+
+    assert owners.listed() == [PARENT]
+    assert is_listed == {PARENT: True, SIDE_QUESTION: False, FACTORY_SESSION: False}
 
 
 def test_another_users_side_questions_stay_hidden(fake, client, postgres_pool, user):

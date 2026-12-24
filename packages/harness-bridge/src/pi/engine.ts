@@ -2,7 +2,7 @@
 // - Every operation of specifications 139 and 140 is delegated to a service method of a fixed name: the session
 //   methods (`SESSION_METHODS`) and those of the operation groups under `service/` (each names its methods in its module)
 // - `capabilities` is the union of the built-in operation groups' declarations (`PI_BARE_CAPABILITIES`); every
-//   operation a group serves is called as it is, a method an older running service lacks rejects `unavailable` there
+//   operation a group serves is called as it is, a method an older running service lacks rejects `outdated` there
 //   (`client.ts`)
 // - `send` joins the text parts of the message into Pi's prompt and passes its image parts and output schema through
 // - `events` of a session scope rejects `not_found` for an unknown session at its first `next()`; the service's event
@@ -44,6 +44,7 @@ import {
   type TranscriptItem,
   type TurnId,
   type TurnResult,
+  type TurnUsage,
   type UsageMeter,
   type UserContent,
 } from "harness-bridge";
@@ -168,6 +169,10 @@ export class PiEngine implements Engine {
 
   awaitTurn(turn: TurnId): Promise<TurnResult> {
     return this.connection.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn });
+  }
+
+  sessionUsage(id: SessionId): Promise<TurnUsage> {
+    return this.connection.call<TurnUsage>(TURN_CONTROL_METHODS.sessionUsage, { id });
   }
 
   transcript(id: SessionId, opts: { cursor?: Cursor; limit?: number } = {}): Promise<Page<TranscriptItem>> {

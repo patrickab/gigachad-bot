@@ -675,7 +675,7 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
 async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:
     """The ids lists show, newest registered first; without import originals their import shows."""
     listed = await asyncio.to_thread(owners.listed)
-    hidden_originals = await asyncio.to_thread(thread_imports.hidden_original_ids, imports)
+    hidden_originals = await asyncio.to_thread(thread_imports.hidden_original_ids, imports, listed)
     return [thread_id for thread_id in listed if thread_id not in hidden_originals]
 
 

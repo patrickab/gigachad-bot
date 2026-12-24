@@ -1,5 +1,5 @@
-// The Pi service's turn control: `send` with every delivery, `awaitTurn`, `interrupt`, `pendingMessages` and the
-// `pending.updated` events (capabilities `steer` and `queue`).
+// The Pi service's turn control: `send` with every delivery, `awaitTurn`, `sessionUsage`, `interrupt`,
+// `pendingMessages` and the `pending.updated` events (capabilities `steer` and `queue`).
 // - Queue: a follow-up sent while a turn runs is held here, never in Pi's follow-up queue, with the turn key chosen
 //   when it is queued; when the turn before it ends (`Sessions.onTurnEnded`) the oldest one starts as a turn of its
 //   own, behind its own turn marker. On an idle session it starts at once, as `send` does
@@ -16,12 +16,14 @@
 // - The pending list lives in the service's memory: a service restart forgets held follow-ups
 // - Output schema: appended to the prompt's text as the request `../structuredOutput.ts` writes, so it reaches the
 //   agent and the session file; a pending message shows the text without it
+// - `sessionUsage` builds the conversation once for all turns. The running turn is left out by its key: between two
+//   steps its messages read as a completed turn
 // - `dropPendingMessages` is the interrupt's drop, open to other groups (crash recovery, `onRunEnd`'s stop)
 // - `onDroppingUnreadCustomMessages`: a group whose custom messages Pi holds unread (injected context) hears of an
 //   interrupt right before its `clear_queue` drops them, so it can deliver them again once the turn ended
 // The operation group of turn control, listed in `sessionMethods.ts`, which creates the one `TurnControl` every group
 // gets; builds on `sessions.ts` (turns, live sessions) and `liveSession.ts` (Pi events, prompts).
-import type { JsonSchema, PendingMessage, SessionId, TurnId, TurnResult, UserContent } from "harness-bridge";
+import type { JsonSchema, PendingMessage, SessionId, TurnId, TurnResult, TurnUsage, UserContent } from "harness-bridge";
 
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import type { PiRecord } from "../piProcess";
@@ -40,6 +42,7 @@ import type { Sessions } from "./sessions";
 export const TURN_CONTROL_METHODS = {
   send: "turns.send",
   awaitTurn: "turns.await",
+  sessionUsage: "turns.sessionUsage",
   interrupt: "turns.interrupt",
   pendingMessages: "turns.pending",
 } as const;
@@ -78,6 +81,9 @@ const turnControlGroup: OperationGroup = {
     );
     service.registerMethod(TURN_CONTROL_METHODS.awaitTurn, (input: { turn: TurnId }) =>
       turnControl.awaitTurn(input.turn),
+    );
+    service.registerMethod(TURN_CONTROL_METHODS.sessionUsage, (input: { id: SessionId }) =>
+      turnControl.sessionUsage(input.id),
     );
     service.registerMethod(TURN_CONTROL_METHODS.interrupt, (input: { id: SessionId }) =>
       turnControl.interrupt(input.id),
@@ -131,6 +137,14 @@ export class TurnControl {
     const { session, key } = decodeTurnId(turn);
     const held = this.pendingBySession.get(session)?.followUps.find((followUp) => followUp.key === key);
     return held?.result.promise ?? this.sessions.awaitTurn(turn);
+  }
+
+  /** The summed usage of the session's completed turns, the running one left out. */
+  async sessionUsage(id: SessionId): Promise<TurnUsage> {
+    const conversation = await this.sessions.conversationOf(id);
+    const runningKey = this.sessions.runningTurnOf(id)?.key;
+    const endedTurns = conversation.turns().filter((turn) => turn.key !== runningKey);
+    return summedUsage(endedTurns.map((turn) => turn.result));
   }
 
   /** Ends the running turn `interrupted`; drops every pending message first. Idempotent. */
@@ -272,6 +286,20 @@ export class TurnControl {
     const pending = [...this.pendingOf(id).messages];
     this.api.appendEvent({ type: "pending.updated", session: id, at: new Date().toISOString(), pending });
   }
+}
+
+function summedUsage(results: readonly (TurnResult | undefined)[]): TurnUsage {
+  const sum: TurnUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
+  for (const result of results) {
+    if (result?.status !== "completed" || result.usage === null) continue;
+    const { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsd } = result.usage;
+    sum.inputTokens += inputTokens;
+    sum.outputTokens += outputTokens;
+    sum.cacheReadTokens += cacheReadTokens;
+    sum.cacheWriteTokens += cacheWriteTokens;
+    if (costUsd !== null) sum.costUsd = (sum.costUsd ?? 0) + costUsd;
+  }
+  return sum;
 }
 
 /** The pending message of `prompt`: the text the consumer sent, without an output request. */

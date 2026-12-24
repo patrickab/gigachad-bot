@@ -8,8 +8,12 @@ terminal bytes both ways, text frames carry JSON control messages:
 session (agent-proc's naming: the git top-level folder's name, holding only the running `agent-*` windows) as a grouped
 session that closes with the connection, `"finished"` runs `agent-proc browse`, a picker over the logs of finished runs.
 
-- client -> server: `{"type": "open", "rows", "cols", "cwd"?, "agents"?: "running"|"finished"}` first, then `{"type": "resize", "rows", "cols"}` and
+- client -> server: `{"type": "open", "rows", "cols", "cwd"?, "agents"?: "running"|"finished"}` first, then
+  `{"type": "resize", "rows", "cols"}`,
   `{"type": "escape"}` (Esc pressed: the shell gets it while a program runs in the foreground, else the browser is told to leave)
+  and `{"type": "processed", "bytes"}` (how many terminal bytes of this connection the page has processed so far). From the first
+  one on, output waits while more than `_MAX_UNPROCESSED_BYTES` are on their way: xterm discards what overruns it. A page
+  that never sends one, an older desktop app, is not held back
 - server -> client: `{"type": "leave"}` for an Esc at the shell's prompt, `{"type": "exit", "code"}` when the shell exits
 
 Leaving hangs up the shell's process group. Host code execution: the origin and host-access gate of `is_allowed_websocket`.
@@ -22,9 +26,9 @@ import contextlib
 import json
 import os
 from pathlib import Path
-from typing import Literal
 import pwd
 import subprocess
+from typing import Literal
 
 from fastapi import APIRouter, Depends, WebSocket
 from pydantic import BaseModel, Field, ValidationError
@@ -36,6 +40,8 @@ from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.pty_process import PtyProcess
 
 router = APIRouter(prefix="/api/terminal", tags=["terminal"])
+
+_MAX_UNPROCESSED_BYTES = 1024 * 1024
 
 
 class OpenMessage(BaseModel):
@@ -67,13 +73,43 @@ def start_directory(requested: str | None) -> Path:
     return Path.home()
 
 
-async def _relay_output(websocket: WebSocket, shell: PtyProcess) -> None:
+class _PageProgress:
+    """How far the page is behind the output sent to it."""
+
+    def __init__(self) -> None:
+        self._sent_bytes = 0
+        self._processed_bytes: int | None = None  # None until the page reports
+        self._may_send = asyncio.Event()
+        self._may_send.set()
+
+    def add_sent(self, byte_count: int) -> None:
+        self._sent_bytes += byte_count
+        self._update()
+
+    def set_processed(self, byte_count: int) -> None:
+        self._processed_bytes = byte_count
+        self._update()
+
+    async def wait_until_caught_up(self) -> None:
+        await self._may_send.wait()
+
+    def _update(self) -> None:
+        is_reporting = self._processed_bytes is not None
+        if is_reporting and self._sent_bytes - self._processed_bytes > _MAX_UNPROCESSED_BYTES:
+            self._may_send.clear()
+        else:
+            self._may_send.set()
+
+
+async def _relay_output(websocket: WebSocket, shell: PtyProcess, page: _PageProgress) -> None:
     while (output := await shell.read_output()) is not None:
         await websocket.send_bytes(output)
+        page.add_sent(len(output))
+        await page.wait_until_caught_up()
     await websocket.send_json({"type": "exit", "code": await shell.wait()})
 
 
-async def _relay_input(websocket: WebSocket, shell: PtyProcess) -> None:
+async def _relay_input(websocket: WebSocket, shell: PtyProcess, page: _PageProgress) -> None:
     while True:
         message = await websocket.receive()
         if message["type"] == "websocket.disconnect":
@@ -84,6 +120,8 @@ async def _relay_input(websocket: WebSocket, shell: PtyProcess) -> None:
         control = json.loads(message.get("text") or "{}")
         if control.get("type") == "resize":
             shell.resize(int(control["rows"]), int(control["cols"]))
+        elif control.get("type") == "processed":
+            page.set_processed(int(control["bytes"]))
         elif control.get("type") == "escape":
             if shell.is_in_foreground():
                 await websocket.send_json({"type": "leave"})
@@ -110,7 +148,8 @@ async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Dep
     else:
         argv = [login_shell(), "-l"]
     shell = PtyProcess.spawn(argv, cwd=directory, rows=opening.rows, cols=opening.cols)
-    relays = [asyncio.create_task(_relay_output(websocket, shell)), asyncio.create_task(_relay_input(websocket, shell))]
+    page = _PageProgress()
+    relays = [asyncio.create_task(_relay_output(websocket, shell, page)), asyncio.create_task(_relay_input(websocket, shell, page))]
     try:
         await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
     finally:

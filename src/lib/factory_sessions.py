@@ -18,7 +18,8 @@
   (`config.session_owner_login`), however many users exist. With no login configured or no row for it yet
   (`users` fills on a login's first request), the sweep adopts nothing and warns once per reason, again only after
   the owner resolved in between; it never creates a user or picks another one
-- One backend worker adopts at a time (a Postgres advisory lock)
+- Every backend worker sweeps, also at the same time: `ThreadOwners.adopt` lets one of them win each thread, and only
+  that one announces it
 """
 
 from __future__ import annotations
@@ -46,7 +47,6 @@ SWEEP_SECONDS = 30
 # A create, fork or side question registers its thread right after the engine made it; adoption waits this long.
 ADOPTION_GRACE_SECONDS = 60
 _AGENT_DIR = Path.home() / ".pi" / "agent"
-_LOCK_KEY = "factory_sessions.sweep"
 
 # Tells an owner's sockets that the thread's summary changed.
 Announce = Callable[[UUID, str], None]
@@ -80,21 +80,6 @@ def _owner(pool: ConnectionPool) -> UUID | None:
     return None
 
 
-async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int:
-    """Adopts every settled terminal session the engine knows and no user owns (`_adopt_sessions`); the number adopted.
-
-    0 without adopting while another worker holds the sweep lock.
-    """
-    with pool.connection() as connection:
-        (locked,) = connection.execute("SELECT pg_try_advisory_lock(hashtext(%s))", (_LOCK_KEY,)).fetchone()
-        if not locked:
-            return 0
-        try:
-            return await _adopt_sessions(pool, agent_dir, announce)
-        finally:
-            connection.execute("SELECT pg_advisory_unlock(hashtext(%s))", (_LOCK_KEY,))
-
-
 def _created_thread_ids() -> set[str] | None:
     """The record of created threads; None, warned once per reason, while it cannot be read."""
     global _warned_record_problem
@@ -110,7 +95,7 @@ def _created_thread_ids() -> set[str] | None:
     return created
 
 
-async def _adopt_sessions(pool: ConnectionPool, agent_dir: Path, announce: Announce | None) -> int:
+async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int:
     """Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted."""
     owner = await asyncio.to_thread(_owner, pool)
     if owner is None:

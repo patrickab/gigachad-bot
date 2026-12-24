@@ -815,16 +815,18 @@ describe("a commit that reaches the merged branch during its merge", () => {
     });
   }
 
-  test("one that arrives during the gates of every attempt fails the merge: the target untouched, every commit on its branch", async () => {
-    const { worktree, merge } = await centralWithGate(`name=$(git rev-parse HEAD).txt; ${commitArrives("$name")}`);
-    const before = gitIn(repo(), "rev-parse", "main");
+  for (const [gates, exitCode] of [["passing", 0], ["failing", 1]] as const) {
+    test(`one that arrives during the ${gates} gates of every attempt fails the merge: the target untouched, every commit on its branch`, async () => {
+      const { worktree, merge } = await centralWithGate(`name=$(git rev-parse HEAD).txt; ${commitArrives("$name")}; exit ${exitCode}`);
+      const before = gitIn(repo(), "rev-parse", "main");
 
-    const outcome = await mergeTask(merge);
+      const outcome = await mergeTask(merge);
 
-    expect(mergeData(outcome).ok).toBe(false);
-    expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
-    expect(gitIn(worktree, "log", "--format=%s", `-${MERGE_ATTEMPTS}`).split("\n").every((subject) => subject.startsWith("late "))).toBe(true);
-  });
+      expect(mergeData(outcome).ok).toBe(false);
+      expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
+      expect(gitIn(worktree, "log", "--format=%s", `-${MERGE_ATTEMPTS}`).split("\n").every((subject) => subject.startsWith("late "))).toBe(true);
+    });
+  }
 });
 
 describe("merges into two target branches", () => {

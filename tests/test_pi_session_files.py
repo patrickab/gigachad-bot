@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 
+import pytest
+
 from lib import pi_session_files
 
 SESSION_ID = "01a00000-0000-7000-8000-000000000001"
@@ -166,6 +168,40 @@ def test_reading_leaves_the_file_bytes_and_mtime_unchanged(tmp_path):
     pi_session_files.find_session_file(SESSION_ID, [tmp_path])
 
     assert (path.read_bytes(), path.stat().st_mtime_ns) == (content_before, mtime_before)
+
+
+HEADER_LINE = json.dumps(PI_ENTRIES[0]).encode() + b"\n"
+
+
+def _timed_line(timestamp: str, text: str = "") -> bytes:
+    return json.dumps({"type": "custom", "timestamp": timestamp, "data": text}).encode() + b"\n"
+
+
+LONG_TEXT = "x" * (5 * pi_session_files.FIRST_READ_STEP_BYTES)
+UNTIMED_LINES = b'{"type": "custom"}\n{"timestamp": 5}\n{"timestamp": ""}\n[1]\n' + HEADER_LINE
+
+
+@pytest.mark.parametrize(
+    ("content", "expected_time"),
+    [
+        pytest.param(HEADER_LINE + _timed_line("2") + _timed_line("1"), "1", id="last in file order, not the largest"),
+        pytest.param(HEADER_LINE + _timed_line("1") + _timed_line("2", LONG_TEXT), "2", id="longer than a read step"),
+        pytest.param(HEADER_LINE + _timed_line("1") + _timed_line("2", LONG_TEXT)[:-9], "1", id="long torn last line"),
+        pytest.param(HEADER_LINE + _timed_line("1") + b'{"timestamp": "2", "da', "1", id="torn last line"),
+        pytest.param(HEADER_LINE + _timed_line("1") + _timed_line("2").rstrip(), "2", id="no final newline"),
+        pytest.param(HEADER_LINE + _timed_line("1") + b"\n \n\n", "1", id="blank last lines"),
+        pytest.param(HEADER_LINE + _timed_line("1") + UNTIMED_LINES, "1", id="trailing entries without a timestamp"),
+        pytest.param(_timed_line("1") + UNTIMED_LINES * 2_000, "1", id="found on the first line, many steps back"),
+        pytest.param(HEADER_LINE + UNTIMED_LINES, None, id="no timestamp but the header's"),
+        pytest.param(b"", None, id="empty file"),
+    ],
+)
+def test_the_last_entry_time_read_from_the_end_is_the_one_of_the_whole_file(tmp_path, content, expected_time):
+    path = tmp_path / "session.jsonl"
+    path.write_bytes(content)
+
+    assert pi_session_files.read_last_entry_time(path) == expected_time
+    assert pi_session_files.read_session_facts(path).updated_at == expected_time
 
 
 def test_find_by_file_name_or_by_header(tmp_path):

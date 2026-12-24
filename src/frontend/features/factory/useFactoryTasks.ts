@@ -11,11 +11,22 @@ const NO_TASKS: FactoryTask[] = []
 const NO_WAVES: FactoryWave[] = []
 
 /**
+ * Whether the wave list is older than `task`: it lacks the wave of a running task.
+ * Only waves that ended over a day ago are left out of the list, and none of their tasks runs.
+ */
+function isAheadOfWaves(task: FactoryTask, waves: FactoryWave[]): boolean {
+  // `== null`: a task of an older core has no `wave`
+  if (task.wave == null || !task.running) return false
+  return !waves.some((wave) => wave.id === task.wave)
+}
+
+/**
  * Tasks of the repo at path `repo`, newest first, every task the core holds for it (started here or from the CLI), and
  * its waves.
  *
  * - Kept current by `useFactoryRead`, for every view of the repo together and only while one is visible
  * - Both lists stay empty until both were read, so no task of a wave shows outside it meanwhile
+ * - A running task whose wave is not listed yet is left out until the wave list has it, or failed to be read
  * - `refresh` reads both again, for a change this page made itself
  * - A failed read keeps the last tasks and waves and sets `error`, the next successful one clears it
  */
@@ -23,10 +34,12 @@ export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: Fa
   const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead("tasks.list", { repo })
   const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead("waves.list", { repo })
   const isRead = taskList !== undefined && waveList !== undefined
-  const tasks = useMemo(
-    () => isRead ? taskList.tasks.toSorted((left, right) => right.createdAt.localeCompare(left.createdAt)) : NO_TASKS,
-    [isRead, taskList],
-  )
+  const hasWavesFailure = wavesError !== null
+  const tasks = useMemo(() => {
+    if (!isRead) return NO_TASKS
+    const shown = taskList.tasks.filter((task) => hasWavesFailure || !isAheadOfWaves(task, waveList.waves))
+    return shown.toSorted((left, right) => right.createdAt.localeCompare(left.createdAt))
+  }, [isRead, taskList, waveList, hasWavesFailure])
 
   const refresh = useCallback(async () => { await Promise.all([refreshTasks(), refreshWaves()]) }, [refreshTasks, refreshWaves])
   return { tasks, waves: isRead ? waveList.waves : NO_WAVES, error: tasksError ?? wavesError, refresh }

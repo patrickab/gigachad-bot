@@ -41,7 +41,6 @@ def token_file(tmp_path, monkeypatch):
     path = tmp_path / "genai-host.token"
     path.write_text(f"{TOKEN}\n")
     monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-    engine._turn_usage.clear()
 
 
 class FakeEngine:
@@ -391,60 +390,43 @@ async def test_rewind_keeping_files_calls_the_engine_without_restoring_files(mon
     assert fake.args_of("rewind") == [[THREAD_ID, "cp-1", {"restoreFiles": False}]]
 
 
-def _usage(input_tokens: int, cost_usd: float | None) -> dict:
-    return {"inputTokens": input_tokens, "outputTokens": 10, "cacheReadTokens": 100, "cacheWriteTokens": 1, "costUsd": cost_usd}
+@pytest.mark.parametrize("cost_usd", [0.25, None])
+async def test_thread_usage_is_the_answer_of_one_engine_call(monkeypatch, cost_usd):
+    sums = {"inputTokens": 12, "outputTokens": 20, "cacheReadTokens": 200, "cacheWriteTokens": 2, "costUsd": cost_usd}
+    fake = _fake(monkeypatch, {"sessionUsage": sums})
 
+    usage = await engine.thread_usage(THREAD_ID)
 
-TURN_RESULTS = {
-    "t1": {"status": "completed", "usage": _usage(5, None)},
-    "t2": {"status": "completed", "usage": None},
-    "t3": {"status": "interrupted"},
-    "t4": {"status": "failed", "reason": "error", "message": "boom"},
-    "t5": {"status": "completed", "output": {"ok": True}, "usage": _usage(7, 0.25)},
-}
-
-
-def _usage_engine(monkeypatch, turns: list[str], status: str = "idle") -> FakeEngine:
-    transcript = {"items": [{"id": f"i{index}", "turn": turn} for index, turn in enumerate(turns)], "nextCursor": None}
-    answers = {
-        "getSession": SESSION | {"status": status},
-        "transcript": transcript,
-        "awaitTurn": lambda args: TURN_RESULTS[args[0]],
-    }
-    return _fake(monkeypatch, answers)
+    assert usage.model_dump(by_alias=True) == sums
+    assert fake.calls == [("sessionUsage", [THREAD_ID])]
 
 
 @pytest.mark.parametrize(
-    ("turns", "expected"),
-    [
-        ([], {"inputTokens": 0, "outputTokens": 0, "cacheReadTokens": 0, "cacheWriteTokens": 0, "costUsd": None}),
-        (["t1", "t1", "t2", "t3", "t4"], _usage(5, None)),
-        (
-            ["t1", "t1", "t2", "t5", "t5"],
-            {"inputTokens": 12, "outputTokens": 20, "cacheReadTokens": 200, "cacheWriteTokens": 2, "costUsd": 0.25},
-        ),
-    ],
+    ("code", "exception"),
+    [("outdated", engine.EngineOutdated), ("unsupported", engine.CapabilityUnsupported)],
+    ids=["engine without the method", "frozen thread"],
 )
-async def test_thread_usage_sums_the_usage_of_completed_turns(monkeypatch, turns, expected):
-    _usage_engine(monkeypatch, turns)
+async def test_thread_usage_the_engine_refuses_raises_instead_of_answering_zeros(monkeypatch, code, exception):
+    _fake(monkeypatch, {"sessionUsage": (engine.ERROR_STATUS[code], {"error": {"code": code, "message": "refused"}})})
 
-    usage = await engine.thread_usage(THREAD_ID)
+    with pytest.raises(exception):
+        await engine.thread_usage(THREAD_ID)
 
-    assert usage.model_dump(by_alias=True) == expected
+
+TURN_RESULTS = {
+    "t1": {"status": "completed", "usage": None},
+    "t3": {"status": "interrupted"},
+    "t4": {"status": "failed", "reason": "error", "message": "boom"},
+}
 
 
-async def test_thread_usage_reads_an_ended_turn_once_and_leaves_a_running_turn_out(monkeypatch):
-    fake = _usage_engine(monkeypatch, ["t1", "t2", "t5"], status="running")
-
-    await engine.thread_usage(THREAD_ID)
-    usage = await engine.thread_usage(THREAD_ID)
-
-    assert usage.input_tokens == 5
-    assert sorted(args[0] for args in fake.args_of("awaitTurn")) == ["t1", "t2"]
+def _turn_engine(monkeypatch, status: str) -> FakeEngine:
+    answers = {"getSession": SESSION | {"status": status}, "awaitTurn": lambda args: TURN_RESULTS[args[0]]}
+    return _fake(monkeypatch, answers)
 
 
 async def test_a_running_threads_turn_is_not_awaited(monkeypatch):
-    fake = _usage_engine(monkeypatch, ["t1"], status="running")
+    fake = _turn_engine(monkeypatch, status="running")
 
     outcomes = [await engine.turn_outcome(THREAD_ID, "t1") for _ in range(3)]
 
@@ -457,7 +439,7 @@ async def test_a_running_threads_turn_is_not_awaited(monkeypatch):
     [("idle", "t1", "completed"), ("idle", "t3", "interrupted"), ("failed", "t4", "failed")],
 )
 async def test_an_ended_turns_outcome_is_read_without_the_transcript(monkeypatch, thread_status, turn, turn_status):
-    fake = _usage_engine(monkeypatch, [turn], status=thread_status)
+    fake = _turn_engine(monkeypatch, status=thread_status)
 
     assert await engine.turn_outcome(THREAD_ID, turn) == engine.TurnOutcome(turn_status)
     assert fake.args_of("transcript") == []

@@ -594,7 +594,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 
 | Capability | Group | Operations |
 | --- | --- | --- |
-| `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages` (and the ungated `send`, `interrupt`, `awaitTurn`) |
+| `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages` (and the ungated `send`, `interrupt`, `awaitTurn`, `sessionUsage`) |
 | `images` | `images.ts` | images in `send`, `image` |
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
@@ -697,7 +697,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 
 **Reading a large session**
 - Measured on a generated session file of 43.3 MB (26,004 entries, 32,505 items): opening it takes about 150 to 170 ms warm (read 21 ms, parse 106 ms); that one open yields the first transcript page, the last page and the context usage
-- There is no index or cache of a conversation: every `transcript` page, `contextUsage`, `contextBreakdown` and `image` call on a session without a running turn reads and parses its file again (during a turn they are answered from the running Pi's conversation)
+- There is no index or cache of a conversation: every `transcript` page, `sessionUsage`, `contextUsage`, `contextBreakdown` and `image` call on a session without a running turn reads and parses its file again (during a turn they are answered from the running Pi's conversation)
 
 **Tests**
 - Every test runs on the fake Pi (`test/support/fakePi.ts`, Pi's RPC mode scripted by directives); none runs a real Pi or model

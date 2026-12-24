@@ -605,10 +605,12 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       gates.push(...gateRun.steps.map((step): GateData => ({ ...step, round, phase: "merge_gates" })));
       // The gates of a branch that moved under them ran on no commit's tree: neither their pass nor their failure counts.
       const isMovedInGates = await branchMovedFrom(head);
-      if (isMovedInGates && !isLastAttempt) continue;
+      if (isMovedInGates) {
+        if (!isLastAttempt) continue;
+        return fail(`${task.branch} moved during the merge gates of each of the ${MERGE_ATTEMPTS} attempts, the last time off ${head}`);
+      }
       const { failing } = gateRun;
       if (failing !== null) return { kind: "gate_failed", run: { ...gateRun, failing } };
-      if (isMovedInGates) return fail(`${task.branch} moved during the merge gates of each of the ${MERGE_ATTEMPTS} attempts, the last time off ${head}`);
       gatedOn = { onto, tree };
       // What lands is HEAD's tree: an `asIs` working tree must be what was gated.
       if (asIs && (await worktreeChanges(exec, root, false))) return { kind: "dirty" };

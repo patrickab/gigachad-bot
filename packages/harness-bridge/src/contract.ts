@@ -592,6 +592,13 @@ export interface Engine {
   interrupt(id: SessionId): Promise<void>;
   awaitTurn(turn: TurnId): Promise<TurnResult>;
   /**
+   * The sums of what `awaitTurn` answers for the ended turns of the current conversation (after a rewind: the turns left).
+   * - Counts only `completed` turns with a `usage`; the running turn is left out until it ended
+   * - `costUsd` is null when no counted turn reported a cost; without a counted turn every token count is 0
+   * - Needs no capability; an unknown session rejects `not_found`
+   */
+  sessionUsage(id: SessionId): Promise<TurnUsage>;
+  /**
    * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated`, `session.deleted`,
    * `dialog.requested` and `dialog.ended` of every session, and no other kind.
    * - Every `dialog.requested` is followed by exactly one `dialog.ended`, unless the engine's service ended in between

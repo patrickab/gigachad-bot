@@ -63,6 +63,7 @@ import {
   type TranscriptItem,
   type TurnId,
   type TurnResult,
+  type TurnUsage,
   type UsageMeter,
 } from "harness-bridge";
 import type { FrozenHarness, FrozenIndex, ThreadsStore } from "./threadsStore.ts";
@@ -173,6 +174,11 @@ export class PiThreadsEngine implements Engine {
   async awaitTurn(turn: TurnId): Promise<TurnResult> {
     await this.directory();
     return this.pi.awaitTurn(turn);
+  }
+
+  /** A frozen thread's store holds no usage, so it rejects `unsupported` instead of answering zeros. */
+  sessionUsage(id: SessionId): Promise<TurnUsage> {
+    return this.onPi(id, (session) => this.pi.sessionUsage(session));
   }
 
   events(scope: EventScope, from?: Cursor): AsyncIterable<EngineEvent> {

@@ -398,8 +398,27 @@ test("the connection passes setAgent to the engine; /engine/call refuses it but 
   expect([injected.status, refused.status]).toEqual([200, 400]);
 });
 
+test("sessionUsage answers a thread's sums over /engine/call", async () => {
+  const usage = { inputTokens: 10, outputTokens: 20, cacheReadTokens: 30, cacheWriteTokens: 40, costUsd: null };
+  const threads: unknown[] = [];
+  const engine = fakeEngine([], new FakeEventStream(), {
+    sessionUsage: async (thread: unknown) => {
+      threads.push(thread);
+      return usage;
+    },
+  });
+  const address = serve(createEngineBridge({ connect: async () => engine }));
+
+  const body = JSON.stringify({ method: "sessionUsage", args: ["session-1"] });
+  const response = await fetch(`http://${address}/engine/call`, { method: "POST", body });
+
+  expect([response.status, await response.json()]).toEqual([200, { result: usage }]);
+  expect(threads).toEqual(["session-1"]);
+});
+
 const THREAD_READS = [
   "getSession", "transcript", "checkpoints", "contextUsage", "contextBreakdown", "pendingDialogs", "pendingMessages",
+  "sessionUsage",
 ];
 const THREADLESS_READS = ["harnesses", "usage", "list", "search", "awaitTurn"];
 const THREAD_CHANGES = [
