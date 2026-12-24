@@ -9,10 +9,10 @@ Consumes:
 - The device's stored sidebar width
 
 Provides:
-- Calls completion once at most with the final text, also on key repeat or click plus shortcut
+- Calls completion once at most, also on key repeat or click plus shortcut, with the text as it is at that moment, which is partial while the stream still runs
 
 Invariants:
-- The caller must unmount the panel on completion: a running stream stops only then
+- The caller must unmount the panel on completion: confirming does not stop a running stream, unmounting does
 
 State:
 - The image is seeded from the prop once; a later prop change does not replace it

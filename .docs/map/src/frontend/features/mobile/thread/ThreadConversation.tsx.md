@@ -2,7 +2,7 @@
 
 An agent's conversation on the phone: live transcript, questions it asks, message field and model choice.
 
-Used by the phone's thread page and by the chat sheet of a workbench document. It decides whether a message starts a turn, steers the running one or is queued in the engine until the turn ends. For a session with its own git worktree it also shows whether the session works there or only reads the main checkout.
+Used by the phone's thread page and by the chat sheet of a workbench document. The message field says whether a message starts a turn, steers the running one or is queued in the engine until the turn ends; this file sends it that way or holds it in the browser. For a session with its own git worktree it also shows whether the session works there or only reads the main checkout.
 
 Consumes:
 - The live thread state and actions shared with the desktop, resumed by the data layer after sleep or network changes
@@ -10,16 +10,16 @@ Consumes:
 - The thread's shared workspace state, only to know whether the session has a workspace
 
 Provides:
-- Hooks for the caller to rewrite a message before it is sent and to learn that it went out
+- Hooks for the caller to rewrite a message before it is sent and to learn that it went out or was held
 - The session's place beside the model picker, nothing for a session without a workspace
 
 Invariants:
 - Thread state is read on every render and never copied, so a resumed thread redraws without loss or repetition
-- It selects only status, model, connection and the read-only mark; the transcript list alone re-renders per streamed text
+- It selects only status, model, connection, the loaded flag, the read error and the read-only mark; the transcript list alone re-renders per streamed text
 - The session's place follows the live summary's read-only mark, never the workspace's state
 
 Facts:
-- While a held message waits for an outdated engine, every new message is held behind it, which keeps the order
+- Once sending a held message has failed, every new message is held behind it without trying the engine, which keeps the order
 - A send refused because the engine is outdated is held as a follow-up instead of failing
 - Stop puts the texts of queued and held messages back into the draft
 - The draft holds no images: those of a message taken back are dropped, and the user is told

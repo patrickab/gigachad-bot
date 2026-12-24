@@ -6,26 +6,26 @@ Lets a user look into any factory agent (coder, documenter, orchestrator, review
 
 Consumes:
 - Agent handle `<role>:<id>`: the id is a task for coder and documenter, a wave for orchestrator and reviewer, a plan store for architect, a scout for scout
-- Agent rows of the factory's wave answers, matched by handle, for session ids and whether the agent works now
-- The shared factory read of `waves.list`, refreshed once per load; `plans.get` is called and parsed here. A failed or rejected answer becomes the shown error
+- Agent rows of the factory's wave answers, matched by handle, for session ids and whether the agent works now; a wave task's row is matched by task id, and whether it works comes from the task
+- The shared factory read of `waves.list`, refreshed once per load; `plans.get` is called and parsed here. A failed or rejected answer becomes the shown error, but a failed read of a wave task's sessions only leaves its session buttons out
 
 Provides:
-- One window for every agent role, with an error text for a handle it does not know
+- One window for coder, documenter, orchestrator, reviewer, architect and scout, with an error text for a handle it does not know
 
 Invariants:
 - The window must be keyed by handle
 - A task's repository has to be resolved with `tasks.get` before its brief can show: the task and its wave siblings come from that repository's list
 
 State:
-- The shown task (`h` and `l` move through the wave's started tasks) and the opened session live in the component
+- The shown task (`h` and `l` move through the wave's started tasks while the default wave list holds the wave) and the opened session live in the component
 
 Facts:
 - A wave task's session ids are read again with every growth of its output; until the answer the header shows no session buttons and an opened session stops polling
 - `j` scrolls up and `k` scrolls down, the reverse of vim
 - The key handler listens on the whole window and stands down while a text field has focus or a modifier is held
 - Overviews of orchestrator, reviewer, architect and scout are read once per handle and do not refresh while open
-- A task outside a wave has no agent row, so its own session id stands in
-- A scout's row is found through whoever sent it (wave, plan, session or task); without a known sender it has no session button
+- A task outside a wave is not looked up in the agent rows: its own session id stands in
+- A scout's row is found through whoever sent it (wave, plan, session or a wave's task); without a known sender, or sent by a task outside a wave, it has no session button
 
 ## Directory
 

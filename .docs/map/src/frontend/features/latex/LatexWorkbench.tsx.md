@@ -3,7 +3,7 @@
 The desktop LaTeX workbench: Neovim over a project's files beside its live-built PDF, with a chat about the project.
 Entry: Desktop LaTeX workbench tab
 
-Fills the shared workbench frame (editor, side pane, chat drawer) with everything LaTeX-specific. Opening a file reads its project, meaning its folder and root document; the root is built on open and after every change in the folder, and the PDF pane shows the result. Lookups run both ways between source lines and PDF spots (SyncTeX), and presentations can additionally get slides inserted and be presented.
+Fills the shared workbench frame (editor, side pane, chat drawer) with everything LaTeX-specific. Opening a file reads its project, meaning its folder and root document; the root is built on open and after changes in the folder, except to build output, `.git`, `node_modules` and editor scratch files, and the PDF pane shows the result. Lookups run both ways between source lines and PDF spots (SyncTeX), any built PDF can be presented, and presentations can additionally get slides inserted.
 
 Consumes:
 - The LaTeX project of the shown file from the backend: folder, root, candidate roots
@@ -17,7 +17,7 @@ Provides:
 
 Invariants:
 - The root builds, never merely the shown file
-- Slide insertion and gap choice exist only for presentation roots; gap choice and PDF double-click also need a Neovim editor
+- Slide insertion and gap choice exist only for presentation roots; both and the PDF double-click also need Neovim to be enabled
 
 Facts:
 - A failed build keeps the last good PDF; its message fills the pane only when no PDF exists

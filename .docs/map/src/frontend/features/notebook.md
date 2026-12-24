@@ -37,9 +37,9 @@ It wraps JupyterLab's notebook component so that notebooks use the app's look, m
 | [`outputRenderers.tsx`](notebook/outputRenderers.tsx.md)   | Shows Markdown and Plotly output in notebooks with the app's own components instead of JupyterLab's renderers. |
 | [`serviceManager.ts`](notebook/serviceManager.ts.md)       | Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets. |
 | [`syntaxHighlight.ts`](notebook/syntaxHighlight.ts.md)     | Colors code in notebook cells after the user's Neovim scheme, beyond what JupyterLab's highlighter can tell apart. |
-| [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | Stops a notebook's kernel once its last tab closes, for the whole app. |
+| [`useKernelShutdown.ts`](notebook/useKernelShutdown.ts.md) | Has the backend stop a notebook's kernel once its last tab in the app window closes. |
 | [`useNotebookFile.ts`](notebook/useNotebookFile.ts.md)     | Loads a notebook file, saves the editor's changes to it and merges in changes others write to disk. |
-| [`useNotebookKernel.ts`](notebook/useNotebookKernel.ts.md) | Starts or reuses the kernel of an open notebook and lets the user switch to another environment. |
+| [`useNotebookKernel.ts`](notebook/useNotebookKernel.ts.md) | Has the backend start or reuse the kernel of an open notebook and lets the user switch to another environment. |
 | [`webpackGlobals.ts`](notebook/webpackGlobals.ts.md)       | Declares a webpack global that the notebook library assigns, so it also loads under Turbopack. |
 
 ## Imports from

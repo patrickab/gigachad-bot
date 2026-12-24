@@ -2,7 +2,7 @@
 
 The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models.
 
-Shown inside the model dropdown in place of the pick list. Models from the user's Pi logins, subscription plans included, are added here with a click and join the same provider catalog as hand-entered ones, so nothing after the catalog needs to know where they came from.
+Shown inside the model dropdown in place of the pick list. Models from the user's Pi logins, subscription plans included, are added here with a click and join the same provider catalog as hand-entered ones; their row carries a source mark, by which the model dropdown splits it into one tab per login.
 
 Consumes:
 - The admin view's state and save functions, owned by the model dropdown
@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - All Pi picks share one provider row, found by its fixed label; the backend routes that row's prefix to genai-host's gateway
-- Provider labels are unique without regard to case: rows are keyed and patched by label
+- Rows are keyed and patched by their exact label: the add form refuses a label that differs from an existing one only in case, the backend and the Pi row do not check that
 
 Facts:
 - The Pi section is hidden when genai-host is not installed or the catalog could not be read; installed but unreachable shows a start hint instead

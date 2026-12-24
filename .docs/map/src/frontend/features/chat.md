@@ -33,7 +33,7 @@ A message starts in the message box (`composer/`), which hands text and attachme
 | [`preview/`](chat/preview.md)                                | Shows a chat attachment without leaving the conversation: a peek on hover, a full view, or editing in Neovim. |
 | [`ChatContainer.tsx`](chat/ChatContainer.tsx.md)             | The chat view: the conversation's question and answer pairs, the floating composer and attachment previews. |
 | [`ChatPair.tsx`](chat/ChatPair.tsx.md)                       | Draws one question and answer of a chat, open as a full card or collapsed as a short preview. |
-| [`ChatPicker.tsx`](chat/ChatPicker.tsx.md)                   | The Alt+C picker: finds any saved chat by title or content, with a preview, and opens it in the active tab. |
+| [`ChatPicker.tsx`](chat/ChatPicker.tsx.md)                   | The Alt+C picker: finds saved chats by title or content, with a preview, and opens them in the active tab. |
 | [`ChatPreview.tsx`](chat/ChatPreview.tsx.md)                 | Shows the last turns of a saved chat read-only, as the preview inside the chat picker. |
 | [`ComposerDock.tsx`](chat/ComposerDock.tsx.md)               | Positions the floating message composer: at the bottom of a conversation, or lifted under a greeting when it is empty. |
 | [`ContextUsage.tsx`](chat/ContextUsage.tsx.md)               | Shows in the top bar how much of the model's context window the chat's last turn used. |
@@ -47,8 +47,8 @@ A message starts in the message box (`composer/`), which hands text and attachme
 | [`tools.ts`](chat/tools.ts.md)                               | The table of tools a chat can offer the model, with their labels, icons and which are on by default. |
 | [`useAttachmentLabel.ts`](chat/useAttachmentLabel.ts.md)     | Decides the name shown for a chat attachment, preferring the display name its project gave the file. |
 | [`useChatConfig.ts`](chat/useChatConfig.ts.md)               | Gives every tab the available models and system prompts, and saves changes to the model setup. |
-| [`useChatPersistence.ts`](chat/useChatPersistence.ts.md)     | Saves a tab's chat to its history file: save-as, quick save and autosave after each turn. |
-| [`useChatPicker.ts`](chat/useChatPicker.ts.md)               | Loads the chat picker's data: all saved chats of the login and search hits in their content. |
+| [`useChatPersistence.ts`](chat/useChatPersistence.ts.md)     | Saves a tab's chat to its history file: save-as, quick save and autosave after each completed turn. |
+| [`useChatPicker.ts`](chat/useChatPicker.ts.md)               | Loads the chat picker's data: the login's listed chats and search hits in their content. |
 | [`useChatTurns.ts`](chat/useChatTurns.ts.md)                 | Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments. |
 | [`useFilePicker.ts`](chat/useFilePicker.ts.md)               | Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one. |
 | [`useProjectDocuments.ts`](chat/useProjectDocuments.ts.md)   | Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message. |

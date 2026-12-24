@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - Turn keys computed here must equal the transcript's: the prompt's item id, or `before-<first item id>` for items before the first prompt
-- A match is counted as the engine does: case-insensitive, non-overlapping, in user and assistant text only
+- Matches are looked for as the engine does, case-insensitive and in user and assistant text only; they are counted here, non-overlapping, as the engine answers only a thread's first match
 - `seq` rises on every jump, so the transcript scrolls once per jump and not on every render
 
 State:

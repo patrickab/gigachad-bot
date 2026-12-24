@@ -23,7 +23,7 @@ Invariants:
 Facts:
 - Reads finish later than they start, so results are patched into the chat as it is then, not as it was
 - A question's attachments are all switched active again on send, also when an edit sends them again
-- When text extraction fails, the answer slot shows the failure and nothing is sent to the model
+- When the request to extract text fails, the answer slot shows the failure and nothing is sent to the model; a PDF that MinerU could not parse is sent without its text and without a notice
 
 ## Directory
 

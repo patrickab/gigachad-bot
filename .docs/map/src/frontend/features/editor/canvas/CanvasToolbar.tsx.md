@@ -8,7 +8,7 @@ Consumes:
 - The top bar's drawing and view slots, when the surrounding tab offers both
 
 Provides:
-- The ink settings every new stroke is drawn with
+- The ink settings that new strokes on the canvas and on PDFs are drawn with
 - The pointer tool type: drawing by default, lasso selection and screenshot as exclusive modes
 
 Invariants:

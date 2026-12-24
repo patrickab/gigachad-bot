@@ -2,17 +2,17 @@
 
 Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view.
 
-The hook owns one backend Neovim session and the terminal that shows it; the component only displays that terminal. Text document editors and workbenches use it to edit files, handing over text, saves and commands. The socket is opened directly, outside the app's data layer, because it is an interactive terminal.
+The hook owns one backend Neovim session and the terminal that shows it; the component displays that terminal, or the stopped page over it. Text document editors and workbenches use it to edit files, handing over text, saves and commands. The socket is opened directly, outside the app's data layer, because it is an interactive terminal.
 
 Consumes:
 - The backend's Neovim session socket: binary frames are terminal output and keys, text frames are JSON messages
-- The clipboard helpers, which store a pasted screenshot beside the shown document
+- The clipboard helpers, which store a pasted screenshot in the image folder of the shown document: its LaTeX project's folder, or beside a Markdown file
 
 Provides:
 - Saving any buffer calls the caller's save with text and path; the text it resolves to replaces the buffer if it differs
 - A command reports whether the session took it, so callers can retry or show a refusal
 - Text handed over while the session opens is kept per path, the latest wins, and sent after the open frame
-- Changed text is merged by the session into a buffer's unsaved edits instead of replacing them
+- Changed text is merged by the session into a buffer's unsaved edits; where both changed the same lines the changed text replaces the edit
 - Quitting with exit code 0 calls the caller's quit; any other end shows a stopped page with a restart
 
 Invariants:

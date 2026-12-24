@@ -15,7 +15,7 @@ Invariants:
 
 Facts:
 - Content height is added up from the rows, because the body stretches to fill the card and its own height says nothing
-- Measuring waits for the next frame, to avoid a forced layout on every keystroke
+- Measuring the content's height and overflow waits for the next frame, to avoid a forced layout on every keystroke; the width of a new title is measured at once, during render
 - A word too long to wrap widens the card
 
 ## Directory

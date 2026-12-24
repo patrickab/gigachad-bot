@@ -2,7 +2,7 @@
 
 Ink rules for canvas and PDF writing: colours, widths, which pointer draws or erases, and how erasing hits.
 
-Pure functions and presets without any UI. They turn raw pointer events into strokes and decide what a press means, so that drawing feels the same on the canvas and on PDFs.
+Functions and presets without any UI. They turn raw pointer events into strokes and decide what a press means, so that drawing feels the same on the canvas and on PDFs.
 
 Provides:
 - One rule for what a press does: touch never inks, the pen's eraser end always erases, a stylus writes without a selected tool, the mouse needs one

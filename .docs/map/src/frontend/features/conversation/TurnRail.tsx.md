@@ -6,7 +6,7 @@ It stands in for the conversation column's hidden scrollbar. The hover preview i
 
 Consumes:
 - The conversation column's scroller and the turn-key attributes on its mounted cards, from which it reads the turn being read
-- The column's own body renderer and width, so the preview is laid out like the real card before scaling
+- The column's own body renderer and set width, so the preview is laid out like the real card before scaling, except in wide mode, where it keeps the set width
 
 Provides:
 - Asks the column to jump to a turn; the column does the mounting, opening and scrolling

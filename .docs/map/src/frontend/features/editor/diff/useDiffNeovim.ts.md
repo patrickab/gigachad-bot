@@ -15,7 +15,7 @@ Invariants:
 - The text last read or written must be recorded on every save, otherwise the change event of the editor's own save is pushed back into the buffer
 
 State:
-- The open document and the text last known to be on disk, for as long as the component lives
+- The open document until the editor closes, and the text last known to be on disk
 
 Facts:
 - The edited path is `<root>/<file>`; the diff viewer derives the active file from it

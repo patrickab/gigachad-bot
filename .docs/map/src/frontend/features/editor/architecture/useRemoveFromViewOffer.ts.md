@@ -11,7 +11,7 @@ Provides:
 - The elements the question is about, and the answer that settles it
 
 Invariants:
-- While the question is open, Enter anywhere in the window deletes and Escape keeps, whatever holds focus
+- While the question is open, Enter anywhere in the window deletes, whatever holds focus, and Escape keeps, unless a terminal holds focus or the tab is not in front
 - A change of view drops the open question
 
 State:

@@ -10,10 +10,10 @@ Consumes:
 - Messages from embedded slide applets that hand back keys they did not use
 
 Provides:
-- The same keys work whether the deck or an embedded applet holds the keyboard
+- The same keys work while an embedded applet holds the keyboard, as far as the applet hands them back
 
 Invariants:
-- Full screen is requested only from a key or click handler, because browsers demand a user gesture
+- Full screen is requested only from a key or click handler or for a key an applet handed back, because browsers demand a user gesture
 
 State:
 - The loaded PDF with its page aspects, and the count of timer resets, in component state

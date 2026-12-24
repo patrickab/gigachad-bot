@@ -2,7 +2,7 @@
 
 Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text.
 
-The single place that decides how an opened document shows. Notebooks do not pass through here: the tab opens them in their own workbench.
+Decides how a document opened in the document editor shows. PDFs, notebooks on disk, and the Markdown and LaTeX files the tab opens in the workbench do not pass through here: the tab gives them surfaces of their own.
 
 Consumes:
 - Path conventions: file kind by extension, architecture paths, and a leading slash meaning a file on disk

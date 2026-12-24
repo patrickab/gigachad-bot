@@ -6,7 +6,7 @@ Consumes:
 - The selection flags of the live diagram nodes, and the nodes themselves from the graph
 
 Provides:
-- Copies added to the graph and selected in place of their sources
+- Copies added to the graph; their sources are deselected, but the copies do not end up selected, since they are not among the live diagram nodes yet when the selection is set
 
 Invariants:
 - Shortcuts act only in the shown tab and never while the user types in a field

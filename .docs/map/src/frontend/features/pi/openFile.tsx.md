@@ -2,7 +2,7 @@
 
 Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row
 
-The repository's `/files` Pi extension can only write a message into the thread. This file reacts to that message: it opens the file once when the message arrives live, and leaves a small row in the transcript that opens the file again.
+In a thread the repository's `/files` Pi extension does not open the picked file itself but writes a message naming it. This file reacts to that message: it opens the file once when the message arrives live, and leaves a small row in the transcript that opens the file again.
 
 Consumes:
 - Pi `custom/open-file` transcript items with an absolute path in `details.path`, written by `pi-extensions/files.ts`

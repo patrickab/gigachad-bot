@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Skips re-rendering while its props hold, so a streamed frame re-renders the live turn only
-- A placeholder of 15vh with the turn's text for screen readers until the preview renders
+- A placeholder of 15vh until the preview renders, with the turn's text for screen readers when the caller passes it: the chat does, the agent thread view does not
 - Tags each card with its turn key, by which the column and the rail find turns in the DOM
 
 Invariants:

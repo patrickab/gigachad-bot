@@ -8,7 +8,7 @@ Consumes:
 - The canvas's collaboration, which owns loading, saving and retrying
 
 Provides:
-- Keeps the canvas editable while sync is interrupted, with a notice and a manual retry
+- Keeps the canvas editable while sync is interrupted, with a notice and a manual retry unless the browser reports that it is offline
 
 ## Directory
 

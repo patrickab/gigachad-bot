@@ -3,7 +3,7 @@
 The addresses of the phone UI's pages and the query parameters they carry.
 
 Provides:
-- The one place that names phone paths and their parameters
+- The one place in the code that builds links to phone pages; the pages name the parameters a second time to read them
 
 Invariants:
 - The app is a static export, so ids ride in the query string and never in a path segment

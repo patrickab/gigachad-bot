@@ -10,7 +10,7 @@ Consumes:
 - Whether its tab is frontmost, which gates the window-level key and paste listeners
 
 Provides:
-- One editing surface that behaves the same for every way a canvas is stored
+- One editing surface for every way a canvas is stored; nesting depth and a missing project change what it offers
 - Nested canvas windows: inline contents edit through the parent document, a referenced file opens its own collaboration
 - A collaboration-bound editor for file-backed windows and share links
 

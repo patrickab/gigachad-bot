@@ -6,6 +6,7 @@ Each supported language is a unit: tree-sitter queries plus a few small pure fun
 
 Provides:
 - The shape of a language unit and the meaning of every query capture and property
+- The optional stand-in text by which a unit makes valid forms readable that its grammar reports as errors
 - The list of directories above a path, a helper other parts of repo-map share
 
 Invariants:

@@ -12,7 +12,7 @@ Provides:
 
 Invariants:
 - While focused, the textarea owns Escape, so leaving a note does not close an enclosing overlay
-- Key presses in the textarea must not bubble: the canvas turns typed characters into new notes
+- Key presses in the textarea must not bubble: the canvas's window-level undo keys and Space handling do not skip text fields
 
 Facts:
 - Enter without the modifier key ends editing instead of inserting a line break

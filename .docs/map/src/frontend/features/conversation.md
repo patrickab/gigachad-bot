@@ -36,7 +36,6 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 
 ## Imports from
 
-- [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/navigation/`](navigation.md)
@@ -63,8 +62,8 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`ConversationTurn`](conversation/ConversationColumn.tsx.md#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:37-46` |
 | [`ToolCall`](conversation/tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:93-148` |
-| [`registerToolRenderer`](conversation/tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
-| [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
+| [`registerToolRenderer`](conversation/tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
+| [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](conversation/tools/types.ts.md#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
@@ -171,7 +170,7 @@ A turn's question, the same in the chat and in Pi: its content, and its actions 
 - Inside `TurnEditsPaused` no edit is offered, and an open editor or confirmation closes
 - The editor's draft lives in this component, which the column keys by the turn's key: a removed turn's draft goes with it
 
-**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:26-28` · function · ×3 files · ×2 uses
+**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:23-25` · function · ×3 files · ×2 uses
 
 ```ts
 export function registerToolRenderer(toolName: string, render: ToolRenderer): void
@@ -179,7 +178,7 @@ export function registerToolRenderer(toolName: string, render: ToolRenderer): vo
 
 Render `toolName`'s calls with `render`, in place of an earlier registration of that name.
 
-**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:31-34` · function · ×3 files · ×2 uses
+**`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:28-31` · function · ×3 files · ×2 uses
 
 ```ts
 export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallback: () => ReactNode): ReactNode

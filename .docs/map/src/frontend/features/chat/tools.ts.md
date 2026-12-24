@@ -2,7 +2,7 @@
 
 The table of tools a chat can offer the model, with their labels, icons and which are on by default.
 
-The composer's tool menu and the tool calls in the transcript both read this table, in this order.
+The composer's tool menu lists this table in its order; tool calls in the transcript take their label and icon from it.
 
 Consumes:
 - The names of the retired memory tools

@@ -2,7 +2,7 @@
 
 Draws the annotations of a PDF into its pages as vector shapes, for the annotated download
 
-The viewer keeps ink apart from the PDF, so a downloaded file would lack it. This writes the strokes into a copy so that they appear in any PDF reader where the viewer showed them.
+The viewer keeps ink apart from the PDF, so a downloaded file would lack it. This writes the strokes into a copy so that they appear in any PDF reader where the viewer showed them on the page; ink in the margin beside a page falls outside the page's box, which is not enlarged for it.
 
 Consumes:
 - Strokes in page units with the number of their page

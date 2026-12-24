@@ -6,7 +6,7 @@ With nothing selected it offers a scratch canvas that has no file yet and surviv
 
 Consumes:
 - Browser local storage for the scratch canvas
-- The document API, which creates the named canvas file
+- The document API, which creates the named canvas file or overwrites an existing one of that name
 
 Provides:
 - Restores the last scratch canvas on mount; corrupt stored content starts empty

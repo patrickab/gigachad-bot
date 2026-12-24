@@ -20,14 +20,14 @@ Invariants:
 - A project's folder is its linked root, else the mount whose folder name equals its slug, the backend architecture store's rule
 
 Facts:
-- Rows of a closed disk folder are not built, only an empty list that marks it as expandable
+- Rows of a closed folder inside a mount or LaTeX project folder are not built, only an empty list that marks it as expandable; the first level of the mount or LaTeX project folder itself is built even while it is closed
 - The general scope shows only chats and canvases; files and plugins exist only under a project
 - The plugins folder appears only for a project with an entry in the plugin list; a broken plugin's row shows its error as description
 - A Markdown file extracted from a PDF has no row of its own and is deleted with the PDF; it is found by name, either stored or in the workbench's markdown folder
 - A mount dragged as a file reference is allowed only while it shows the clone itself, its path would be ambiguous otherwise
 - A mount's diff and changelog open for the folder it shows now, which can be a worktree, while archiving and removing act on the registered path
 - Stored project files have their own drag kind, so they drop on projects' files and code folders but never among chats or canvases
-- On a row merging a project and a mount, the mount's archive action is left out: the project's archive and delete stand for the whole row
+- On a row merging a project and a mount, the mount's archive action is left out: the row offers the project's archive and delete, and once the project is archived the mount shows as a row of its own
 
 ## Directory
 

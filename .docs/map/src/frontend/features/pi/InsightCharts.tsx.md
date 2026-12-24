@@ -2,7 +2,7 @@
 
 Small hand-drawn chart kit for the factory's Analytics tab: bars, box plots, stacked bars and trends
 
-The analytics views map the factory's figures onto generic rows and points and hand them here to draw. Keeping the charts ignorant of the factory's data lets every view share one look and one way to show missing figures.
+The analytics views map the factory's figures onto generic rows and points and hand them here to draw. Keeping the charts ignorant of the factory's data lets the views that draw with them share one look; the swimlanes and the waiting shares draw their own bars.
 
 Consumes:
 - Plain rows, segments and points with a caller-supplied value formatter

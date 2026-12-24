@@ -20,7 +20,7 @@ Invariants:
 
 Facts:
 - The Neovim and host access hooks answer "unavailable" outside the provider, only the full settings hook throws
-- The animated background is null until the stored value is known, so an effect the user turned off never starts
+- The animated background is null until a value is known, from this browser's cached copy or the server, so an effect whose off setting is cached here does not start
 
 ## Directory
 

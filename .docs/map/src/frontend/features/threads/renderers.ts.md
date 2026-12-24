@@ -2,7 +2,7 @@
 
 The registry through which features add their own rendering for special items in an agent thread's transcript.
 
-Agent programs (harnesses) emit items only they know, such as messages from a Pi extension, and the app adds parts meant only for people, such as shell output. Features register how to draw them here, so the thread view needs no knowledge of any single harness.
+Agent programs (harnesses) emit items only they know, such as messages from a Pi extension, and the app adds parts meant only for people, such as shell output. Features register how to draw them here, which keeps that drawing out of the thread view; the view still recognises Pi's `custom/` items itself.
 
 Provides:
 - The last registration that matches an item wins; one without a harness matches all of them

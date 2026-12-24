@@ -23,7 +23,7 @@ Plugins are often written while they are shown, so an open tab keeps its plugin 
 | Name                                        | Description |
 | ------------------------------------------- | --- |
 | [`HtmlPage.tsx`](plugins/HtmlPage.tsx.md)   | Shows a plugin's HTML page in a sandboxed frame and lets it call that plugin's actions. |
-| [`LazyPlugin.ts`](plugins/LazyPlugin.ts.md) | Loads the plugin tab only when one is first opened, so no plugin code is in the start page's bundle. |
+| [`LazyPlugin.ts`](plugins/LazyPlugin.ts.md) | Loads the plugin tab only when one is first opened, so its code is not in the start page's bundle. |
 | [`PluginTab.tsx`](plugins/PluginTab.tsx.md) | The tab that shows a plugin's page, keeps the plugin running while open and reloads it when its files change. |
 | [`hostApi.ts`](plugins/hostApi.ts.md)       | Defines what a plugin's React page can import from the app, and runs the page's compiled code. |
 

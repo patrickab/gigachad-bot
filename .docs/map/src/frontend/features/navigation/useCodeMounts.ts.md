@@ -15,14 +15,14 @@ Provides:
 - The retry of the data layer's failed reads and the re-read of disk-backed project lists, once per tab switch
 
 Invariants:
-- The tree and worktrees are read only while the sidebar's content is shown; opening it and switching tabs read them again
+- The sidebar reads the tree and worktrees only while its content is shown; opening it and switching tabs read them again
 - The tab-switch retry is called from the always mounted frame: it covers the whole data layer, not only the sidebar
 
 State:
 - The last loaded tree, kept on screen until the tree for a newly picked worktree arrives, so the section never empties
 
 Facts:
-- No event reports changes on disk or in a worktree's status, so bringing a tab to the front triggers a re-read shared by every tab
+- No event reports a worktree's status or a change on disk that the app neither made nor watches, so bringing a tab to the front triggers a re-read shared by every tab
 - The worktree lists are read after the tree answered, because the tree names the mounts
 - A pending removal of a mount uses no component state, so it commits with the sidebar closed too
 

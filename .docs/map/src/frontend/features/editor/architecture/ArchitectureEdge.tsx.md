@@ -7,17 +7,17 @@ Consumes:
 
 Provides:
 - The context contract through which the surface places connections and permits edits; no `edit` in it means read-only
-- A bend preview during a drag and one saved bend when it ends
+- A bend preview during a drag and one saved bend when it ends, if the pointer moved the bend
 
 Invariants:
 - The meaning of a bend depends on the shape: offset from the midpoint between card centres when routed, from the endpoint line when curved and unrouted, from the middle lane when angled and unrouted
 - A bend drag still running at unmount is stopped, so its window listeners do not leak
 
 State:
-- The label being typed; it reaches the model once, when editing ends
+- The label being typed; it reaches the model once, on Enter or when the field loses focus, and Escape discards it
 
 Facts:
-- The unrouted shapes are the fallback until libavoid has loaded
+- The unrouted shapes are the fallback until libavoid has loaded, and after that for a connection it cannot route, such as one between an element and something inside it
 - The unrouted curve puts its control point at twice the bend, because a quadratic Bézier does not pass through its control point
 - Rough pencil strokes apply only to curved connections; angled ones are drawn crisp
 

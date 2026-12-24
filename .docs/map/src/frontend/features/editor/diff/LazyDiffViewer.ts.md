@@ -8,7 +8,7 @@ Provides:
 - The folder diff and the branch diff as separately loaded components without server rendering
 
 Invariants:
-- It must stay a module of its own: a static import of either view pulls the diff and review code into the start page's bundle
+- It must stay a module of its own: a static import of either view in code the start page loads pulls the diff and review code into its bundle; the factory task view, itself loaded on demand, imports the branch diff statically
 
 ## Directory
 

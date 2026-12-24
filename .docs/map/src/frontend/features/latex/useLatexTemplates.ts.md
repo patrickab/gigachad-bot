@@ -6,7 +6,7 @@ Consumes:
 - The backend's template set lookup for a root document
 
 Provides:
-- A theme only for presentations; the workbench shows its slide features exactly when a theme is present
+- A theme only for presentations; the workbench shows its slide features when a theme is present and Neovim is enabled
 
 Facts:
 - No root, a lookup still running and a failed lookup all count as no presentation, so a failure is silent

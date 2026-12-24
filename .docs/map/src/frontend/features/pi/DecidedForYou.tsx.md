@@ -2,10 +2,10 @@
 
 List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
 
-Factory agents settle some choices without asking. This list in the factory panel makes them visible with who decided and the rejected alternative, and sends the owner's correction back to the session.
+Factory agents settle some choices without asking. This list in the factory panel makes them visible with who decided and the rejected alternative, and sends the owner's correction to the backend, which stores it and passes it on to the task or wave that decided.
 
 Consumes:
-- `GET /api/decisions/decided` for the session, newest first as the backend orders it
+- `GET /api/decisions/decided`: every recorded decision, whichever session took it, plus the factory's decisions of this session, newest first as the backend orders it
 - The overrule endpoint, which needs the entry's id and its decider
 
 Provides:
@@ -20,7 +20,7 @@ State:
 - Entries and read error live in the hook, polled every 30 seconds while mounted
 
 Facts:
-- A stored correction is not necessarily delivered: the row shows sent, pending until the session can receive it, or failed with the reason
+- A stored correction is not necessarily delivered: the row shows sent, pending, or failed with the reason; pending means the decider is a plain session, to which the backend neither delivers nor later resends
 - Without a session only recorded decisions are read
 
 ## Directory

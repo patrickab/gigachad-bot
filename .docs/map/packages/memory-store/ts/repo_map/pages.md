@@ -55,7 +55,7 @@ A write names the version its writer read and is validated against the committed
 | [`latestOverviews`](pages/overviews.ts.md#interface-latestOverviews) | function | ×1 | ×2 | The latest version of each of `directories` that has one; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:132-144` |
 | [`overviewWithReasons`](pages/page.ts.md#interface-overviewWithReasons) | function | ×1 | ×1 | The latest overview of `directory` with its stale reasons for `contents`; null when it has none. | `packages/memory-store/ts/repo_map/pages/page.ts:148-155` |
 | [`readPage`](pages/page.ts.md#interface-readPage) | function | ×1 | ×0 | The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons. | `packages/memory-store/ts/repo_map/pages/page.ts:179-200` |
-| [`renderPage`](pages/render.ts.md#interface-renderPage) | function | ×1 | ×0 | The page as markdown: title, overview, files with headers, child directories; empty sections left out. | `packages/memory-store/ts/repo_map/pages/render.ts:61-67` |
+| [`renderPage`](pages/render.ts.md#interface-renderPage) | function | ×1 | ×0 | The page's title and overview as markdown. | `packages/memory-store/ts/repo_map/pages/render.ts:31-34` |
 
 **`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:293-295` · function · ×2 files · ×2 uses
 
@@ -137,10 +137,10 @@ export async function readPage(
 
 The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons.
 
-**`renderPage`** · `packages/memory-store/ts/repo_map/pages/render.ts:61-67` · function · ×1 files · ×0 uses
+**`renderPage`** · `packages/memory-store/ts/repo_map/pages/render.ts:31-34` · function · ×1 files · ×0 uses
 
 ```ts
-export function renderPage(page: Page): string
+export function renderPage({ directory, overview }: Pick<Page, "directory" | "overview">): string
 ```
 
-The page as markdown: title, overview, files with headers, child directories; empty sections left out.
+The page's title and overview as markdown.

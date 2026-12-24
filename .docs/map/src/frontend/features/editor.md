@@ -36,7 +36,7 @@ Tabs, chats, workbenches and the factory screens all open files, and this direct
 | [`AssistedConsoleEditor.tsx`](editor/AssistedConsoleEditor.tsx.md) | Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines. |
 | [`ConsoleEditor.tsx`](editor/ConsoleEditor.tsx.md)                 | Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers. |
 | [`DocumentEditor.tsx`](editor/DocumentEditor.tsx.md)               | Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text. |
-| [`DocumentPicker.tsx`](editor/DocumentPicker.tsx.md)               | Search window to attach a document, listing the current project's documents or all documents. |
+| [`DocumentPicker.tsx`](editor/DocumentPicker.tsx.md)               | Search window to attach a document, listing the current project's documents or those of all projects. |
 | [`EditorShell.tsx`](editor/EditorShell.tsx.md)                     | Frame of a document editor: an overlay that fills the pane, with a paper or transparent background. |
 | [`EditorSidebar.tsx`](editor/EditorSidebar.tsx.md)                 | AI help while editing: a chat sidebar that rewrites the whole document and a panel that rewrites a selection. |
 | [`EditorViewSwitch.tsx`](editor/EditorViewSwitch.tsx.md)           | The two switches between a document's text and its rendered view, for ordinary notes and for tool artifacts. |
@@ -50,7 +50,7 @@ Tabs, chats, workbenches and the factory screens all open files, and this direct
 | [`RootFileView.tsx`](editor/RootFileView.tsx.md)                   | Shows a file from disk in the tab's side panel by its type, and offers a read-only preview of any file. |
 | [`ShellTerminal.tsx`](editor/ShellTerminal.tsx.md)                 | Floating terminal windows, one per tab, running a login shell on the backend host. |
 | [`TextDocumentEditor.tsx`](editor/TextDocumentEditor.tsx.md)       | Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor. |
-| [`clipboardPaste.ts`](editor/clipboardPaste.ts.md)                 | Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files beside them. |
+| [`clipboardPaste.ts`](editor/clipboardPaste.ts.md)                 | Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files near them. |
 | [`neovimProtocol.ts`](editor/neovimProtocol.ts.md)                 | Defines the JSON messages between the browser and a Neovim session on the backend. |
 | [`terminalSlot.ts`](editor/terminalSlot.ts.md)                     | Places a running terminal in the page: attaches, focuses, resizes and recolours it, shared by Neovim and shell. |
 | [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals. |

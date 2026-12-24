@@ -17,7 +17,7 @@ Invariants:
 Facts:
 - A wave counts whole in every specification it serves, so specification costs need not add up to the plan's cost
 - Waves serving no specification are listed in a section of their own at the end of a plan
-- The text mirrors the factory package's task detail output and is not generated from it
+- The orchestrator and reviewer texts follow the factory package's task detail output but are not generated from it; the reviews here leave out its UI checks
 
 ## Directory
 

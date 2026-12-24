@@ -8,10 +8,10 @@ Consumes:
 - The preview's body from the caller, the same one the side panel shows, so restarts and crashes appear here too
 
 Provides:
-- A modal layer above every other overlay of the app, with a control that returns to gigachad
+- A modal layer above the app's own menus and dialogs, but below its click-through grain layer and the desktop app's "Updating…" pill, with a control that returns to gigachad
 
 Invariants:
-- Its layer (z-300) must stay above the app's highest overlay (z-200)
+- Its layer (z-300) must stay above the app's menus, dialogs and skip link, the highest of which is the skip link (z-200)
 
 Facts:
 - It does not check which tab is in front: its caller shows it only while the thread's tab is

@@ -1,12 +1,12 @@
 # `src/frontend/features/chat/composer/useComposerDraft.ts`
 
-Keeps each conversation's unsent message text, so it survives closing the tab or reloading.
+Keeps each conversation's unsent text over a reload, and a saved chat's or agent session's over closing its tab.
 
 Consumes:
 - A key naming the conversation: a chat's history file, a tab's new chat or an agent session
 
 Provides:
-- The draft text, the same in every message box of a conversation and in other browser tabs
+- The draft text, the same in every message box with the same key and in other browser tabs
 - The key forms for new chats and agent sessions
 - Dropping a conversation's draft together with its staged chips
 

@@ -10,7 +10,7 @@ Provides:
 
 Facts:
 - The order decides what shows: Plotly figure, image, PDF link, text, then a plain download link
-- Malformed figure data falls back to the next rendering instead of failing
+- A figure whose text is not valid JSON falls back to the next rendering instead of failing
 
 ## Directory
 

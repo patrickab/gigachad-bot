@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/useTaskDiff.ts`
 
-Loads the files a factory task has changed on its branch, ready for the diff view
+Loads the files a factory task has changed, uncommitted work included, ready for the diff view
 
 Consumes:
 - The backend's task diff: changed files with line counts and one unified diff against the task's base

@@ -35,20 +35,19 @@ Facts:
 | [`applyMemoryOps`](write.ts.md#interface-applyMemoryOps) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:5` |
 | [`createMemoryStore`](write.ts.md#interface-createMemoryStore) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:6` |
 | [`listMemories`](read.ts.md#interface-listMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:12` |
-| [`readMemories`](read.ts.md#interface-readMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:14` |
-| [`renderList`](read.ts.md#interface-renderList) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:16` |
+| [`readMemories`](read.ts.md#interface-readMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:13` |
+| [`renderList`](read.ts.md#interface-renderList) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:15` |
 | [`CreatedMemoryStore`](write.ts.md#interface-CreatedMemoryStore) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:7` |
-| [`DocumentEntry`](read.ts.md#interface-DocumentEntry) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:17` |
-| [`LogEntry`](read.ts.md#interface-LogEntry) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:18` |
-| [`Memory`](read.ts.md#interface-Memory) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:19` |
-| [`MemoryEntry`](read.ts.md#interface-MemoryEntry) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:20` |
+| [`DocumentEntry`](read.ts.md#interface-DocumentEntry) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:16` |
+| [`LogEntry`](read.ts.md#interface-LogEntry) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:17` |
+| [`Memory`](read.ts.md#interface-Memory) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:18` |
+| [`MemoryEntry`](read.ts.md#interface-MemoryEntry) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:19` |
 | [`MemoryFact`](memory.ts.md#interface-MemoryFact) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/memory.ts | `packages/memory-store/ts/store/index.ts:3` |
-| [`MemoryListing`](read.ts.md#interface-MemoryListing) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:21` |
+| [`MemoryListing`](read.ts.md#interface-MemoryListing) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:20` |
 | [`MemoryOp`](write.ts.md#interface-MemoryOp) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:8` |
 | [`StoreOptions`](paths.ts.md#interface-StoreOptions) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/store/index.ts:2` |
 | [`defaultRoot`](paths.ts.md#interface-defaultRoot) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/store/index.ts:2` |
-| [`readDocument`](read.ts.md#interface-readDocument) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:13` |
-| [`readMemory`](read.ts.md#interface-readMemory) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:15` |
+| [`readMemory`](read.ts.md#interface-readMemory) | re-export | ×0 | ×0 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:14` |
 
 <a id="interface-MemoryOpResult"></a>
 
@@ -76,13 +75,13 @@ Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-listM
 
 <a id="interface-readMemories"></a>
 
-**`readMemories`** · `packages/memory-store/ts/store/index.ts:14` · re-export · ×1 files · ×1 uses
+**`readMemories`** · `packages/memory-store/ts/store/index.ts:13` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-readMemories)
 
 <a id="interface-renderList"></a>
 
-**`renderList`** · `packages/memory-store/ts/store/index.ts:16` · re-export · ×1 files · ×1 uses
+**`renderList`** · `packages/memory-store/ts/store/index.ts:15` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-renderList)
 
@@ -94,25 +93,25 @@ Defined in [`packages/memory-store/ts/store/write.ts`](write.ts.md#interface-Cre
 
 <a id="interface-DocumentEntry"></a>
 
-**`DocumentEntry`** · `packages/memory-store/ts/store/index.ts:17` · re-export · ×0 files · ×0 uses
+**`DocumentEntry`** · `packages/memory-store/ts/store/index.ts:16` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-DocumentEntry)
 
 <a id="interface-LogEntry"></a>
 
-**`LogEntry`** · `packages/memory-store/ts/store/index.ts:18` · re-export · ×0 files · ×0 uses
+**`LogEntry`** · `packages/memory-store/ts/store/index.ts:17` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-LogEntry)
 
 <a id="interface-Memory"></a>
 
-**`Memory`** · `packages/memory-store/ts/store/index.ts:19` · re-export · ×0 files · ×0 uses
+**`Memory`** · `packages/memory-store/ts/store/index.ts:18` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-Memory)
 
 <a id="interface-MemoryEntry"></a>
 
-**`MemoryEntry`** · `packages/memory-store/ts/store/index.ts:20` · re-export · ×0 files · ×0 uses
+**`MemoryEntry`** · `packages/memory-store/ts/store/index.ts:19` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-MemoryEntry)
 
@@ -124,7 +123,7 @@ Defined in [`packages/memory-store/ts/store/memory.ts`](memory.ts.md#interface-M
 
 <a id="interface-MemoryListing"></a>
 
-**`MemoryListing`** · `packages/memory-store/ts/store/index.ts:21` · re-export · ×0 files · ×0 uses
+**`MemoryListing`** · `packages/memory-store/ts/store/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-MemoryListing)
 
@@ -146,14 +145,8 @@ Defined in [`packages/memory-store/ts/store/paths.ts`](paths.ts.md#interface-Sto
 
 Defined in [`packages/memory-store/ts/store/paths.ts`](paths.ts.md#interface-defaultRoot)
 
-<a id="interface-readDocument"></a>
-
-**`readDocument`** · `packages/memory-store/ts/store/index.ts:13` · re-export · ×0 files · ×0 uses
-
-Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-readDocument)
-
 <a id="interface-readMemory"></a>
 
-**`readMemory`** · `packages/memory-store/ts/store/index.ts:15` · re-export · ×0 files · ×0 uses
+**`readMemory`** · `packages/memory-store/ts/store/index.ts:14` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/store/read.ts`](read.ts.md#interface-readMemory)

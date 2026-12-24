@@ -22,7 +22,7 @@ State:
 Facts:
 - Held texts have no buttons: they are shown only
 - While one change runs, the buttons of all rows are disabled
-- The refusal line removes itself after 6 s, because the rows it concerned are often gone and nothing else would clear it
+- The refusal line goes away after 6 s or with the next change, because the rows it concerned are often gone
 - Only follow-ups offer sending now; a steer already goes into the running turn
 
 ## Directory

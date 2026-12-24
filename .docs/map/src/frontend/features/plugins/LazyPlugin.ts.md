@@ -1,6 +1,6 @@
 # `src/frontend/features/plugins/LazyPlugin.ts`
 
-Loads the plugin tab only when one is first opened, so no plugin code is in the start page's bundle.
+Loads the plugin tab only when one is first opened, so its code is not in the start page's bundle.
 
 Consumes:
 - The plugin tab component, imported on demand

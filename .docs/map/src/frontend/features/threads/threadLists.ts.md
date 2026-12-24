@@ -1,6 +1,6 @@
 # `src/frontend/features/threads/threadLists.ts`
 
-Gives components the catalogue of available agent engines and their models.
+Gives components the catalogue of agent engines and their models.
 
 Consumes:
 - The shared client-side harness catalogue

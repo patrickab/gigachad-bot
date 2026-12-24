@@ -14,7 +14,7 @@ Provides:
 - The key an embedded applet hands back, read from a `deck-key` message
 
 Invariants:
-- An applet is a link whose address carries `embed=1`; a video is a link whose address ends in a known video extension and carries no such mark
+- An applet is a link whose absolute address carries `embed=1`, a relative one does not count; a video is a link whose address ends in a known video extension and carries no such mark
 - The PDF must lie one folder below the project folder (its build folder), or relative videos resolve wrongly
 
 Facts:

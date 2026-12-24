@@ -2,7 +2,7 @@
 
 Turns the browser's text selection in a diff into the anchor of a review note
 
-Lets a person comment on exactly the code they marked. It takes only code from the selection, leaving out line numbers, signs and notes in between.
+Lets a person comment on exactly the code they marked. It leaves out line numbers, signs and review notes in between; in the unified view a hunk header or patch note inside the selection is taken along.
 
 Consumes:
 - The data attributes the diff's file sections put on each code cell

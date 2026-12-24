@@ -12,12 +12,12 @@ Provides:
 - Registration of its DOM element by path, which file jumps and scroll tracking use
 
 Invariants:
-- Props must be primitives or stable references: file and line list are memoized, and an inline callback or a new array re-renders the large line lists on every poll and scroll
+- Props must be primitives or stable references: file and line list are memoized; a new callback renders the file's section again whenever the viewer renders, a new notes or line array or actions object also its large line list
 - `data-index` is the index into the patch's `lines` array, not a line number
 
 Facts:
 - In side-by-side view a context line shows in both columns but its notes are rendered once
-- Only code cells carry `data-diff-code`; line numbers and signs stay outside so that they never enter a selected quote
+- Line numbers and signs stay outside the cells that carry `data-diff-code`, so that they never enter a selected quote; in the unified view hunk headers and patch notes carry it too
 - A new draft whose anchor can no longer be located in the lines is not rendered
 
 ## Directory

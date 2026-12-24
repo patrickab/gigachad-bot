@@ -29,7 +29,7 @@ State:
 
 Facts:
 - While the reader is away from the end the window's first turn is pinned, so appended turns do not unmount the ones being read
-- Until the reader first scrolls, clicks or types in the column, a resize observer keeps it at the end regardless of the pinned flag, because scroll anchoring shifts the view without a reader scroll
+- Until the reader first scrolls, clicks or types in the column, or a reveal, a jump to a turn or a move of the keyboard focus comes first, a resize observer keeps it at the end regardless of the pinned flag, because scroll anchoring shifts the view without a reader scroll
 - The clip that hides cards behind the top bar also clips hit-testing, so wheel events landing on the parent are forwarded to the scroller
 - Jumping to a turn re-reads its position every frame and holds it for 600 ms after landing: previews rendered on the way change heights, which a native smooth scroll would miss
 - Earlier turns load by scrolling only when the scroll position is above 0; at 0 on open it would race the first scroll to the end

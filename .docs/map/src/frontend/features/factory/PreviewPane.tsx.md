@@ -2,7 +2,7 @@
 
 Pane that starts, stops and shows a running preview of the app as a factory task changed it
 
-Lets the user try a task's result before it is merged. The backend serves the task's checkout on request; this pane waits for it and shows it in a frame.
+Lets the user try a task's result before it is merged. On request the backend serves a copy of the task's code, taken at that start; this pane waits for it and shows it in a frame.
 
 Consumes:
 - The backend's preview routes for a task: read, start, stop
@@ -15,7 +15,7 @@ State:
 
 Facts:
 - A failed read during starting does not end the polling: it counts as a poll and the next one follows
-- A preview without a url is treated as failed
+- A ready preview without a url is treated as failed
 
 ## Directory
 

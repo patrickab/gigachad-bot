@@ -22,7 +22,7 @@ State:
 Facts:
 - Status 404 (no match) and 403 (match in a file outside the mounts, e.g. a theme's) both read as an ordinary miss, not as an error
 - The marked slide gap disappears by itself when the root changes
-- The insertion line of a theme's chapter slide is its section command, since it has no frame end
+- The insertion line of a theme's chapter slide is its section command, or the last subsection command right below it, since it has no frame end
 
 ## Directory
 

@@ -36,13 +36,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SyncResult`](#interface-SyncResult) | interface | ×4 | ×2 |  | `packages/memory-store/ts/render/sync.ts:15-22` |
-| [`syncPages`](#interface-syncPages) | function | ×3 | ×2 | `pages`: path relative to `dir` (POSIX) -> the file's whole UTF-8 text. `dir` absolute. | `packages/memory-store/ts/render/sync.ts:38-54` |
+| [`SyncResult`](#interface-SyncResult) | interface | ×2 | ×1 |  | `packages/memory-store/ts/render/sync.ts:15-22` |
+| [`syncPages`](#interface-syncPages) | function | ×2 | ×1 | `pages`: path relative to `dir` (POSIX) -> the file's whole UTF-8 text. `dir` absolute. | `packages/memory-store/ts/render/sync.ts:38-54` |
 | [`SyncOptions`](#interface-SyncOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/sync.ts:24-27` |
 
 <a id="interface-SyncResult"></a>
 
-**`SyncResult`** · `packages/memory-store/ts/render/sync.ts:15-22` · interface · ×4 files · ×2 uses
+**`SyncResult`** · `packages/memory-store/ts/render/sync.ts:15-22` · interface · ×2 files · ×1 uses
 
 ```ts
 export interface SyncResult
@@ -50,7 +50,7 @@ export interface SyncResult
 
 <a id="interface-syncPages"></a>
 
-**`syncPages`** · `packages/memory-store/ts/render/sync.ts:38-54` · function · ×3 files · ×2 uses
+**`syncPages`** · `packages/memory-store/ts/render/sync.ts:38-54` · function · ×2 files · ×1 uses
 
 ```ts
 export async function syncPages(dir: string, pages: ReadonlyMap<string, string>, options: SyncOptions = {}): Promise<SyncResult>

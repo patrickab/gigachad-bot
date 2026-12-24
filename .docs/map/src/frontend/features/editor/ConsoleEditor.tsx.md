@@ -2,7 +2,7 @@
 
 Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers.
 
-The lowest layer of the non-Neovim text editing. The visible text is the highlighted backdrop; the text field above it is transparent and only takes the input and shows the caret.
+The lowest layer of the non-Neovim text editing. The visible text is the highlighted backdrop; the text field above it has transparent text: it takes the input and shows the caret and, while empty, the placeholder.
 
 Consumes:
 - The chat-ui package's highlighter and its list-key handling, the latter for Markdown only

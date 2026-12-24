@@ -2,7 +2,7 @@
 
 A live window on the canvas showing a PDF, document, architecture diagram or nested canvas.
 
-It is the card around the content: title bar, rename, fullscreen, remove and resize, plus the choice of viewer per kind of attachment. The windows are interactive HTML lying over the canvas and are not part of exports.
+It is the card around the content: title bar, rename, fullscreen, remove and resize, plus the choice of viewer per kind of attachment. The windows are interactive HTML lying over the canvas and are not part of exports, except that a canvas screenshot includes their rendered PDF pages.
 
 Consumes:
 - Zoom, last settled zoom and pan of the canvas, to position itself over the SVG

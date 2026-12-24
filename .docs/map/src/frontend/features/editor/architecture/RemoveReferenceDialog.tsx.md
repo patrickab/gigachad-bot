@@ -10,7 +10,7 @@ Provides:
 
 Facts:
 - It handles no keys itself: Enter and Escape come from the hook that makes the offer
-- It is portaled to the page body because the window sits inside the canvas's transform, which would confine a fixed overlay
+- It is portaled to the page body, outside the window and its ancestors, so none of them can confine its fixed overlay
 
 ## Directory
 

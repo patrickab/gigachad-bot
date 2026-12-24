@@ -2,7 +2,7 @@
 
 Live lists of the factory's tasks and waves per repository, and of task starts still on their way
 
-The board, the task screen and the agent window read tasks from here, so they always show the same. The lists come from the frontend's shared factory reads. Starts are kept here as launches, so a task appears the moment the user sends it, and a refusal stays visible until it is retried or dismissed.
+The board, the task screen and the agent window read tasks from here, so they show the same answers. The lists come from the frontend's shared factory reads. Starts are kept here as launches, so a task appears the moment the user sends it, and a refusal stays visible until it is retried or dismissed.
 
 Consumes:
 - The shared factory reads of `tasks.list` and `waves.list`, which pace and check the answers
@@ -10,13 +10,13 @@ Consumes:
 - The default `waves.list` leaves out only waves that ended over a day ago, and none of their tasks runs
 
 Provides:
-- A refresh of both lists that never settles on data older than the request
+- A refresh of both lists that settles once reads begun after the request ended; a failed one leaves the older data
 - The repository of a task whose opener does not know it
 - No running task without its listed wave, unless the last wave read failed
 
 Invariants:
 - Looking up a task by id finds it only after some view has read a list that holds it
-- A launch is removed only after the task list was read again, so its card does not blink out before the task's appears
+- The launch of an accepted start is removed only after a new read of the task list ended, so its card does not blink out before the task's appears, unless that read failed
 
 State:
 - Launches live in the module, keyed by repository path, and outlive the screens; a page reload loses them

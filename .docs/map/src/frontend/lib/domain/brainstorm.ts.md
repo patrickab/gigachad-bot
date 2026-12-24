@@ -71,13 +71,12 @@ Facts:
 | [`BrainstormPlan`](#interface-BrainstormPlan) | type | ×1 | ×4 |  | `src/frontend/lib/domain/brainstorm.ts:59` |
 | [`BrainstormQuestion`](#interface-BrainstormQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:57` |
 | [`DIFF_RECORDS`](#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:92` |
-| [`EDITABLE_FIELDS`](#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:107-120` |
+| [`EDITABLE_FIELDS`](#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:101-114` |
 | [`BrainstormStatus`](#interface-BrainstormStatus) | type | ×0 | ×0 | A graph node's status. "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a… | `src/frontend/lib/domain/brainstorm.ts:67` |
-| [`EditableFields`](#interface-EditableFields) | type | ×0 | ×0 |  | `src/frontend/lib/domain/brainstorm.ts:102` |
-| [`EditableText`](#interface-EditableText) | interface | ×0 | ×0 | A text field of a card; `isLines`: a string[] field edited one line per entry. | `src/frontend/lib/domain/brainstorm.ts:101` |
+| [`EditableFields`](#interface-EditableFields) | type | ×0 | ×0 |  | `src/frontend/lib/domain/brainstorm.ts:96` |
+| [`EditableText`](#interface-EditableText) | interface | ×0 | ×0 | A text field of a card; `isLines`: a string[] field edited one line per entry. | `src/frontend/lib/domain/brainstorm.ts:95` |
 | [`PlanNoteRecord`](#interface-PlanNoteRecord) | type | ×0 | ×0 | Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. | `src/frontend/lib/domain/brainstorm.ts:20` |
 | [`narrowBrainstorm`](#interface-narrowBrainstorm) | constant | ×0 | ×0 | Reads the answer's items by their record's fields: the factory writes them, the frontend trusts it without checking… | `src/frontend/lib/domain/brainstorm.ts:84` |
-| [`planStore`](#interface-planStore) | function | ×0 | ×0 | The plan store `plans.get` knows a brainstorm plan by: `&lt;repo dir>/&lt;plan_name>`, repo dir the last segment of… | `src/frontend/lib/domain/brainstorm.ts:95-98` |
 
 <a id="interface-BrainstormGraphNode"></a>
 
@@ -221,7 +220,7 @@ export const DIFF_RECORDS
 
 <a id="interface-EDITABLE_FIELDS"></a>
 
-**`EDITABLE_FIELDS`** · `src/frontend/lib/domain/brainstorm.ts:107-120` · constant · ×1 files · ×3 uses
+**`EDITABLE_FIELDS`** · `src/frontend/lib/domain/brainstorm.ts:101-114` · constant · ×1 files · ×3 uses
 
 ```ts
 export const EDITABLE_FIELDS: EditableFields
@@ -242,7 +241,7 @@ whose only plan is so.
 
 <a id="interface-EditableFields"></a>
 
-**`EditableFields`** · `src/frontend/lib/domain/brainstorm.ts:102` · type · ×0 files · ×0 uses
+**`EditableFields`** · `src/frontend/lib/domain/brainstorm.ts:96` · type · ×0 files · ×0 uses
 
 ```ts
 export type EditableFields
@@ -250,7 +249,7 @@ export type EditableFields
 
 <a id="interface-EditableText"></a>
 
-**`EditableText`** · `src/frontend/lib/domain/brainstorm.ts:101` · interface · ×0 files · ×0 uses
+**`EditableText`** · `src/frontend/lib/domain/brainstorm.ts:95` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EditableText<R extends BrainstormRecordName>
@@ -277,13 +276,3 @@ export const narrowBrainstorm
 ```
 
 Reads the answer's items by their record's fields: the factory writes them, the frontend trusts it without checking each item.
-
-<a id="interface-planStore"></a>
-
-**`planStore`** · `src/frontend/lib/domain/brainstorm.ts:95-98` · function · ×0 files · ×0 uses
-
-```ts
-export function planStore(ref: BrainstormRef, planName: string): string
-```
-
-The plan store `plans.get` knows a brainstorm plan by: `<repo dir>/<plan_name>`, repo dir the last segment of `ref.repo`.

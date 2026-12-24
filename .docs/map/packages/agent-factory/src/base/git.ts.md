@@ -10,7 +10,8 @@ Consumes:
 
 Provides:
 - Snapshots of a working tree, untracked files included, as a tree or commit without touching its index, branch or files
-- A task's base: the stack commit it started on while the branch still builds on it and it is not on the target, else the merge base
+- A task's base: the stack commit it started on while the branch builds on it, it is not on the target and no merge brought in newer target commits; else the merge base
+- The merge base for bringing the target into a stacked branch that has merge commits, against which the predecessors' changes are none of the branch's
 - Diffs with lockfiles last and renames listed as two paths
 - A patch id that ignores line numbers: a rebase keeps it unless the lines around the change differ
 

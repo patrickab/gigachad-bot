@@ -7,7 +7,7 @@ Provides:
 
 Facts:
 - The two line formats count input differently: the arrow form on cards adds cache reads, the in/out form of the timeline does not
-- Costs must go through the shared cost formatter of the factory domain, the only one the factory views use
+- Costs must go through the shared cost formatter of the factory domain, which the board, task and wave views use; the Pi tab's factory views and the agent window's reports use another
 
 ## Directory
 

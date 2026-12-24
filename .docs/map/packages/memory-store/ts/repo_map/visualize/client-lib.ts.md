@@ -55,16 +55,15 @@ Facts:
 | [`STATE_COLORS`](#interface-STATE_COLORS) | constant | ×2 | ×5 | One fixed colour per state, shared by every panel and the start page. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:38-43` |
 | [`STATE_ORDER`](#interface-STATE_ORDER) | constant | ×2 | ×5 | The order of the canvas legend and of the start page's counts: what needs attention first. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:35` |
 | [`FragmentTarget`](#interface-FragmentTarget) | interface | ×1 | ×3 | What the URL fragment names: a repository (null: the start view) and a selected node id within it. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:68-71` |
-| [`GraphLoad`](#interface-GraphLoad) | type | ×1 | ×1 | Where the load of one repository's graph stands on the start page. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:143-146` |
-| [`documentTitle`](#interface-documentTitle) | function | ×1 | ×2 | `&lt;selection> · &lt;repository> · repo-map`, `&lt;repository> · repo-map` or `repo-map`; the selection is the node id. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:126-130` |
+| [`GraphLoad`](#interface-GraphLoad) | type | ×1 | ×1 | Where the load of one repository's graph stands on the start page. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:138-141` |
+| [`documentTitle`](#interface-documentTitle) | function | ×1 | ×2 | `&lt;selection> · &lt;repository> · repo-map`, `&lt;repository> · repo-map` or `repo-map`; the selection is the node id. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:121-125` |
 | [`fragmentOf`](#interface-fragmentOf) | function | ×1 | ×1 | The fragment that names `target`; a selection without repository is dropped. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:79-85` |
-| [`parseErrorNotice`](#interface-parseErrorNotice) | function | ×1 | ×1 | The page's notice of files that parsed with errors; null for none, so nothing is shown. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:158-161` |
+| [`parseErrorNotice`](#interface-parseErrorNotice) | function | ×1 | ×1 | The page's notice of files that parsed with errors; null for none, so nothing is shown. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:153-156` |
 | [`parseFragment`](#interface-parseFragment) | function | ×1 | ×2 | What a fragment names. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:94-105` |
-| [`repositoryEntryHtml`](#interface-repositoryEntryHtml) | function | ×1 | ×2 | A start page entry: an available repository links to its graph, one that is not available shows its last path (`load`… | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:164-172` |
-| [`summarizeGraph`](#interface-summarizeGraph) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:150-155` |
-| [`RepositorySummary`](#interface-RepositorySummary) | interface | ×0 | ×0 | What the start page shows of an available repository, derived from its graph. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:135-140` |
+| [`repositoryEntryHtml`](#interface-repositoryEntryHtml) | function | ×1 | ×2 | A start page entry: an available repository links to its graph, one that is not available shows its last path (`load`… | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:159-167` |
+| [`summarizeGraph`](#interface-summarizeGraph) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:145-150` |
+| [`RepositorySummary`](#interface-RepositorySummary) | interface | ×0 | ×0 | What the start page shows of an available repository, derived from its graph. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:130-135` |
 | [`repositoryFragment`](#interface-repositoryFragment) | function | ×0 | ×0 | The fragment that shows a repository's graph without selection. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:116-118` |
-| [`repositoryOfFragment`](#interface-repositoryOfFragment) | function | ×0 | ×0 | The repository a fragment shows, null for the start page (rules of `parseFragment`). | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:121-123` |
 
 <a id="interface-escapeHtml"></a>
 
@@ -146,7 +145,7 @@ What the URL fragment names: a repository (null: the start view) and a selected 
 
 <a id="interface-GraphLoad"></a>
 
-**`GraphLoad`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:143-146` · type · ×1 files · ×1 uses
+**`GraphLoad`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:138-141` · type · ×1 files · ×1 uses
 
 ```ts
 export type GraphLoad
@@ -156,7 +155,7 @@ Where the load of one repository's graph stands on the start page.
 
 <a id="interface-documentTitle"></a>
 
-**`documentTitle`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:126-130` · function · ×1 files · ×2 uses
+**`documentTitle`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:121-125` · function · ×1 files · ×2 uses
 
 ```ts
 export function documentTitle(target: FragmentTarget): string
@@ -176,7 +175,7 @@ The fragment that names `target`; a selection without repository is dropped.
 
 <a id="interface-parseErrorNotice"></a>
 
-**`parseErrorNotice`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:158-161` · function · ×1 files · ×1 uses
+**`parseErrorNotice`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:153-156` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseErrorNotice(parseErrorFileCount: number): string | null
@@ -200,7 +199,7 @@ What a fragment names.
 
 <a id="interface-repositoryEntryHtml"></a>
 
-**`repositoryEntryHtml`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:164-172` · function · ×1 files · ×2 uses
+**`repositoryEntryHtml`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:159-167` · function · ×1 files · ×2 uses
 
 ```ts
 export function repositoryEntryHtml(repository: KnownRepository, load: GraphLoad): string
@@ -210,7 +209,7 @@ A start page entry: an available repository links to its graph, one that is not 
 
 <a id="interface-summarizeGraph"></a>
 
-**`summarizeGraph`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:150-155` · function · ×1 files · ×1 uses
+**`summarizeGraph`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:145-150` · function · ×1 files · ×1 uses
 
 ```ts
 export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummary
@@ -218,7 +217,7 @@ export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummar
 
 <a id="interface-RepositorySummary"></a>
 
-**`RepositorySummary`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:135-140` · interface · ×0 files · ×0 uses
+**`RepositorySummary`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:130-135` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RepositorySummary
@@ -235,13 +234,3 @@ export function repositoryFragment(name: string): string
 ```
 
 The fragment that shows a repository's graph without selection.
-
-<a id="interface-repositoryOfFragment"></a>
-
-**`repositoryOfFragment`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:121-123` · function · ×0 files · ×0 uses
-
-```ts
-export function repositoryOfFragment(fragment: string, openRepository: string | null = null): string | null
-```
-
-The repository a fragment shows, null for the start page (rules of `parseFragment`).

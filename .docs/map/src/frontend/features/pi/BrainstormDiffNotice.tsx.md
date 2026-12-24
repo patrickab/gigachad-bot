@@ -3,7 +3,7 @@
 Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card.
 
 Consumes:
-- The `brainstorm-diff` custom message: its details carry the repository and, per record kind, the first and last sequence number received
+- The `brainstorm-diff` custom message: its details carry the repository and, per record kind, the last sequence number seen before and the newest one read, equal when nothing was new
 
 Provides:
 - A transcript renderer for that message, registered as a side effect of importing the file

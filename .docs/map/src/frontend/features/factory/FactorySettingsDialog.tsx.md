@@ -2,11 +2,11 @@
 
 Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role
 
-Decides which models the factory's agents run on in a repository, and edits the user's list of models the factory may use at all. A tier (mini, small, big, huge) names a model size; each agent role is assigned a tier. The new-task dialog borrows its model options and loaders.
+Shows which models the factory's agents run on in a repository, and edits the user's list of models the factory may use at all. Saving the repository's settings fails: the factory refuses every `settings.set` and takes them only from the `settings` section of the `factory.yaml` committed on the default branch. A tier (mini, small, big, huge) names a model size; each agent role is assigned a tier. The new-task dialog borrows its model options and loaders.
 
 Consumes:
 - Factory commands `settings.get`, `settings.set`, `models.get` and `models.set`
-- The factory's own action schema for `settings.set`: which keys it accepts and the bounds of the round count
+- The factory's own action schema for `settings.set`: which keys it declares and the bounds of the round count
 - The gateway's model catalogue, which supplies the models that can be added
 
 Provides:
@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - An empty select value means the factory's default and is never written, so the repository keeps following the defaults
-- Rounds and preview are written only when the repository already held them or the user changed them
+- Rounds and preview are sent only when the repository already held them or the user changed them
 - Saving stays disabled until the settings and the action schema are loaded
 
 State:
@@ -24,7 +24,7 @@ State:
 Facts:
 - The factory models list is shared by every repository, although the dialog belongs to one
 - A changed models list is saved before the settings: a refused settings save leaves the new list in place
-- Stored keys the schema does not declare are dropped on save, since the factory would refuse them
+- Stored keys the schema does not declare are left out of the settings Save sends
 - In a coder tier list only the members and the last entry matter: the last one is the default tier
 
 ## Directory

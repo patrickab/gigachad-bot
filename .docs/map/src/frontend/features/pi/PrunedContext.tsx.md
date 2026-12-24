@@ -22,7 +22,7 @@ State:
 - Open summaries and the index live in one store per transcript, in memory only
 
 Facts:
-- Without reported freed tokens, counts are estimated at 4 characters per token of the calls' arguments and results
+- The count after a prune is an estimate even with reported freed tokens: 4 characters per token of the summary and the calls' stubs; freed tokens that are not reported are estimated at the same rate from the calls' arguments and results
 - Holding in place lasts 600 ms and ends at the reader's first wheel, touch or key
 
 ## Directory

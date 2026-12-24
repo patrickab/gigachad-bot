@@ -2,7 +2,7 @@
 
 How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context.
 
-The pieces for messages, reasoning and tool calls take plain values, so the phone's chat view uses them too; only the item renderer knows agent threads. Everything longer than a line is folded and opens on tap.
+The pieces for messages, reasoning and tool calls take plain values, so the phone's chat view uses those for messages and tool calls too; only the item renderer knows agent threads. Reasoning, tool calls and injected context are folded to one line and open on tap; messages and shell runs show in full.
 
 Consumes:
 - Thread items and the shared readers of their payloads, worded as on the desktop
@@ -12,7 +12,7 @@ Provides:
 - The rendering of every kind of thread item
 
 Invariants:
-- Desktop renderers are not used here, so a new kind of item or UI part needs its own rendering in this file
+- Desktop renderers are not used here, so a new kind of item needs its own rendering in this file; a new UI part shows as raw text or JSON until it gets one
 - Nothing depends on hover, and folds are at least 44 px high
 
 Facts:

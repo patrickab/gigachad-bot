@@ -2,14 +2,14 @@
 
 The phone's message field with Send and Stop, shared by agent threads and chats.
 
-While an agent is working, sessions that allow it let the user pick between steering the running turn and holding a follow-up until it ends. The composer only collects text; the session view decides what sending and stopping mean.
+While an agent is working, sessions that allow it let the user pick between steering the running turn and holding a follow-up until it ends. The composer collects the text and that pick; the session view decides what sending and stopping mean.
 
 Consumes:
 - Send and stop handlers of the session view, whose rejections it shows as text
 
 Provides:
 - The draft survives a failed send
-- Texts handed back on stop, i.e. held follow-ups, are put in front of the draft
+- Texts handed back on stop, i.e. unread steers and queued or held follow-ups, are put in front of the draft
 - Places for the session view's own controls and for content above the field, which can add text to the draft
 
 Invariants:

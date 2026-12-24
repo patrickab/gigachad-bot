@@ -1,8 +1,8 @@
 # `src/frontend/features/chat/useChatPersistence.ts`
 
-Saves a tab's chat to its history file: save-as, quick save and autosave after each turn.
+Saves a tab's chat to its history file: save-as, quick save and autosave after each completed turn.
 
-A chat without a history file is unsaved, and all saves but save-as do nothing for it. Save-as names the chat and gives the tab its file, after which turns are saved automatically.
+A chat without a history file is unsaved, and all saves but save-as do nothing for it. Save-as names the chat and gives the tab its file; turns sent after that are saved automatically once they complete, a reply already streaming at that moment is not.
 
 Consumes:
 - The tab's history file and title, and the chat's current messages and usage

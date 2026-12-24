@@ -15,7 +15,7 @@ Invariants:
 - The styles have high precedence, because JupyterLab's own highlighter is applied as well
 
 Facts:
-- `self`, `cls` and decorator names have no highlight tag in the grammar, so they are marked with CSS classes from the syntax tree
+- `self`, `cls` and decorator names have no highlight tag of their own in the grammar, so they are marked with CSS classes from the syntax tree
 - Marks cover only the visible ranges and are rebuilt when the document, the viewport or the syntax tree changes
 
 ## Directory

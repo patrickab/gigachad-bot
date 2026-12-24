@@ -8,7 +8,7 @@ Consumes:
 - The thread's browser view: canvas ref it draws frames into, connection and control status, open pages, and the input, control and viewport senders
 
 Provides:
-- Reports whether the panel is actually visible, which lets the caller stream only then
+- Reports whether the panel has a size, by which the caller streams: a hidden tab stops the stream, a collapsed file panel does not
 - Requests a page viewport that follows the panel's aspect ratio, debounced, at least desktop width and rounded to a step
 
 Invariants:
@@ -21,7 +21,7 @@ State:
 
 Facts:
 - Visibility is read from the panel's own size: a hidden pinned tab is display none and measures 0x0
-- While in control every key is prevented from reaching the app, Tab and shortcuts included
+- While in control the browser's default action of every key pressed on the canvas is prevented, but the event still reaches the app's document and window shortcuts: Tab also switches the app's tab
 - The list of open pages is for display only; pages cannot be switched from here
 
 ## Directory

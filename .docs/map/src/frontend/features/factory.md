@@ -30,7 +30,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | ------------------------------------------------------------------- | --- |
 | [`AgentPanel.tsx`](factory/AgentPanel.tsx.md)                       | Side panel of a factory task: what its coding agent did, and a box to send that agent a message |
 | [`AgentWindow.tsx`](factory/AgentWindow.tsx.md)                     | Floating window that shows one factory agent: its overview, and on request its session transcripts |
-| [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | Shows a repository's changelog: what each merge into its default branch changed, newest first. |
+| [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | Shows a repository's changelog: what each factory merge into its default branch changed, newest first. |
 | [`ConfigDraft.tsx`](factory/ConfigDraft.tsx.md)                     | Editor for the generated factory.yaml of a repository that does not have one yet |
 | [`FactoryBoard.tsx`](factory/FactoryBoard.tsx.md)                   | Board of a repository's factory tasks and waves in the columns Working, Merging and Finished |
 | [`FactorySettingsDialog.tsx`](factory/FactorySettingsDialog.tsx.md) | Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role |
@@ -54,7 +54,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`usage.ts`](factory/usage.ts.md)                                   | Formats token counts and spend of factory tasks and waves for display |
 | [`useFactoryRepos.ts`](factory/useFactoryRepos.ts.md)               | Finds the factory's registered repository for a folder, registering the folder first when needed |
 | [`useFactoryTasks.ts`](factory/useFactoryTasks.ts.md)               | Live lists of the factory's tasks and waves per repository, and of task starts still on their way |
-| [`useTaskDiff.ts`](factory/useTaskDiff.ts.md)                       | Loads the files a factory task has changed on its branch, ready for the diff view |
+| [`useTaskDiff.ts`](factory/useTaskDiff.ts.md)                       | Loads the files a factory task has changed, uncommitted work included, ready for the diff view |
 | [`useTaskSession.ts`](factory/useTaskSession.ts.md)                 | Loads a factory agent's session as a read-only transcript and keeps it current while the agent works |
 | [`useTaskTimeline.ts`](factory/useTaskTimeline.ts.md)               | Loads a factory task's history piece by piece as it grows, and groups it into rounds |
 | [`waveTree.ts`](factory/waveTree.ts.md)                             | Decides which board column a factory wave belongs to and nests waves by track and milestone |

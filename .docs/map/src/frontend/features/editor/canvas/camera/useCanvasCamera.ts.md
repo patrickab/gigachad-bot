@@ -17,7 +17,7 @@ Invariants:
 - All camera writes go through one setter that keeps refs and state in step
 - The returned zoom includes the host's zoom; limits of 0.15 to 3 apply to the canvas's own part
 - The restore of the starting view must run before the resize handling is set up, which records the frame it used
-- Every new gesture stops a glide or coast still running
+- A pan or two-finger gesture stops a glide or coast still running; a wheel step stops a coast and extends a running zoom glide
 
 State:
 - Zoom, offset and the running motion live in the component and are lost on unmount

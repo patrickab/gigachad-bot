@@ -8,14 +8,14 @@ Consumes:
 - The backend's list of reasoning levels per model
 
 Provides:
-- The effort to send for a model: `none` when it cannot reason, `medium` when it lacks the stored level
-- No control at all for a model that cannot reason or whose levels are still loading
+- The effort to send for a model: `none` when the backend lists no levels for it (it cannot reason, or the gateway is down or lacks it), `medium` when it lacks the stored level
+- No control at all for a model without listed levels or whose levels are still loading
 
 Invariants:
-- Every reasoning model offers `medium`: it is the fallback for a level the model lacks
+- `medium` is the fallback for a level the model lacks, without a check that the model offers it: the listed levels can lack `medium` too
 
 Facts:
-- While levels load, the stored effort is used as it is; the backend drops parameters the model does not support
+- While levels load, the stored effort is used as it is; the backend passes it on, and the gateway's Pi adapter clamps it to a level the model supports
 - The level `none` is shown to the user as "off"
 
 ## Directory

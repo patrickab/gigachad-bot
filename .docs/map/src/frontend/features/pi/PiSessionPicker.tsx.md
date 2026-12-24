@@ -17,14 +17,14 @@ Provides:
 Invariants:
 - Archived sessions show only at the Archive stop of the project filter; picking one there restores it first
 - Previews are read only for the highlighted row and its neighbours once the highlight rests, and a read is aborted when its row leaves that set
-- Delete acts only on its second press on the same row; any other key disarms it
+- Delete acts only on its second press on the same row; any other key disarms it, except Tab and Shift+Tab, which switch the project filter
 
 State:
 - Read previews with their row version, in a module-level map that outlives the panel and is never emptied
 - Rows being removed, the armed row, the query and the last action error, per mounted picker
 
 Facts:
-- Rows being removed are hidden at once under key plus archived state, so a restored row still shows in its new list; a failed removal brings the row back
+- Rows being removed are hidden at once under key plus archived state, so a restored row still shows in its new list unless this mounted picker had archived it before; a failed removal brings the row back
 - A preview read in progress finishes before a newer version is read, else a running thread's preview would never arrive
 - The preview of an open thread is a snapshot per row version, it does not stream
 - A failed preview is not read again until it is retried or its row was left

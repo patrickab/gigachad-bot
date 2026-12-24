@@ -2,7 +2,7 @@
 
 Handles pointer input on the drawing layer: pen strokes, erasing, and dragging a lasso or capture box.
 
-It sits on the canvas SVG and gets each press first; what it does not claim bubbles up to the container and pans. Finished strokes are committed to the document as one undo step each.
+It sits on the canvas SVG and gets a press before the canvas container does, except on frame controls and the selection shape, which keep theirs; what it does not claim bubbles up to the container and pans. Finished strokes are committed to the document as one undo step each.
 
 Consumes:
 - The selected ink settings, and the shared rules for which pointer draws or erases

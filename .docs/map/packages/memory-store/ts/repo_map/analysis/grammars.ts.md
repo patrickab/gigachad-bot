@@ -5,11 +5,12 @@ Loads the tree-sitter parser and its language grammars, and hands out syntax tre
 The single place that touches the parser library and finds its WebAssembly files, so the rest of the analysis stays independent of how they are packaged. The WebAssembly loads at first use, which keeps commands that parse nothing cheap.
 
 Consumes:
-- The installed packages `web-tree-sitter` (runtime) and `tree-sitter-wasms` (one wasm file per grammar)
+- The installed packages `web-tree-sitter` (runtime) and `@vscode/tree-sitter-wasm` (one wasm file per grammar)
 
 Provides:
 - Grammars and queries loaded or compiled once per thread
 - The installed package versions the parse cache keys its entries by
+- A tree parsed from a stand-in text of the same length whose nodes give the original text
 
 Invariants:
 - Callers free every tree they get
@@ -20,6 +21,7 @@ State:
 - Per thread: the runtime's initialisation, loaded grammars, and compiled queries per grammar
 
 Facts:
+- The original text reaches the nodes because the tree reads their text through the callback it was parsed with; parsing the stand-in as a plain string would show it in names and query predicates
 - Query compilation dominates a file's extraction time, so compiling per file would make reads far slower
 - A grammar that cannot load raises `grammar_unavailable`, an install defect; a grammar's failed load is forgotten, so a later call tries again, but a failed start of the runtime is kept and fails later calls too
 - Each worker thread loads and compiles its own copies

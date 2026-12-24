@@ -9,9 +9,9 @@ Consumes:
 - The app-wide undo-delete queue, which delays removals
 
 Provides:
-- Optimistic edits written strictly in the order they were made
-- Removals that can be undone until their undo window ends
-- Failed edits, e.g. a conflict with a change made elsewhere, as an error text
+- Optimistic edits written strictly in the order they were made, except removals, which join the queue only when their undo window ends
+- Removals that can be undone until their undo window ends, which another deletion or hiding the page does early
+- Failed edits, e.g. a conflict with a change made elsewhere, as an error text; a failed removal shows in the undo-delete notice instead
 
 Invariants:
 - A batch is built when it runs, not when it is queued: only then is the stored id of a just-added fact known

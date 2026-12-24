@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The check that a text is a `/btw` command, which is sent at once even while a run is active
-- The question's text with the prefix that keeps the fork from changing files
+- The question's text with the prefix that asks the fork not to change files
 - The fork as question, answer, follow-ups and status
 
 Invariants:

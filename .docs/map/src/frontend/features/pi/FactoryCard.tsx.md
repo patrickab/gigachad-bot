@@ -2,17 +2,17 @@
 
 Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan.
 
-The factory computes such a card (contract `cards`) and sends it with its notices. This component is the shared look for all of them: title with state, progress, cost and time, and when opened the tasks, specifications, changes, findings and text.
+The factory computes such a card (contract `cards`) and sends it with its notices and tool results; the card of a brainstorm diff is built in the frontend instead. This component is the shared look for all of them: title with state, progress, cost and time, and when opened the tasks, specifications, changes, findings and text.
 
 Consumes:
-- A card already parsed and validated by the factory card model, which also splits its body into changes and rows and counts its points
+- A card already parsed and validated by the factory card model, which also splits its body into changes and rows and reads the point counts out of the card's rows
 
 Provides:
 - The one rendering of factory cards, with optional title row actions and opening of a finding's file at its line
 - A two-cell layout for commit titles that aligns their conventional prefixes across a list
 
 Invariants:
-- Nothing is derived about the work here: states and numbers show as the factory computed them
+- States, progress, cost and time show as the factory computed them; the number of findings per severity is counted here
 - A card with attention tone starts open, every other one closed
 - A card without any body is a plain row that does not expand
 

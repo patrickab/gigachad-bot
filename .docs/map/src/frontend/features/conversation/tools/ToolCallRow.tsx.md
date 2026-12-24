@@ -2,7 +2,7 @@
 
 The default row for one tool call in a conversation: status and preview, expandable to its input and output.
 
-The chat and the agent thread transcript show tool calls this way unless the tool has a renderer of its own, and such renderers can reuse this row. Expanded, it also lists the calls a tool made while it ran, for example those of a codemode script.
+The desktop chat and agent thread transcript show tool calls this way unless the tool has a renderer of its own, and such renderers can reuse this row. Expanded, it also lists the calls a tool made while it ran, for example those of a codemode script.
 
 Consumes:
 - A tool call and its run in Pi's protocol shapes; the chat adapts its own calls to them
@@ -24,8 +24,8 @@ State:
 Facts:
 - Only edit tools start open, all others start collapsed
 - A diff shows only for a finished call that did not fail and whose result carries `details`, in place of the text output
-- The agent thread transcript passes a result without `details`, so an edit in a thread shows its one-line text and no diff
-- Images in a result are not shown here; the thread transcript shows them outside the fold. An otherwise empty output with images shows nothing instead of "(no output)"
+- The agent thread transcript passes the patch of a file change as `details.diff`, so a finished edit in a thread that carries one shows its diff
+- Images in a result are not shown here; the thread transcript shows them outside the fold. An otherwise empty output shows nothing instead of "(no output)" when the result holds image blocks, which neither the chat nor the thread transcript passes
 - A running call without output says "Running…", because "(no output)" would claim it had finished
 - A file preview opens only when the caller passes a file opener; URL schemes other than http(s) are never clickable
 - Arguments are compared shallowly because streaming re-parses them on every frame

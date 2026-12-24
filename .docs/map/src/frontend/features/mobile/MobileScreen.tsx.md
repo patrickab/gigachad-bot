@@ -1,6 +1,6 @@
 # `src/frontend/features/mobile/MobileScreen.tsx`
 
-The frame of every phone page: header with back link, title and connection state, scrolling body, bottom navigation.
+The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation.
 
 Consumes:
 - The data layer's aggregate connection state
@@ -11,7 +11,7 @@ Provides:
 - The bottom navigation between sessions, canvases and workbench on screens without a back link
 
 Invariants:
-- Every phone page must render this frame, or the data layer is not configured before the page's requests
+- A phone page that makes requests must render this frame, or the data layer is not configured before them; the `/m` entry page only redirects and does without
 - Touch targets are at least 44 px
 
 Facts:

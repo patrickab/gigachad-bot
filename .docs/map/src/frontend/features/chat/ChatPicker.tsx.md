@@ -1,11 +1,11 @@
 # `src/frontend/features/chat/ChatPicker.tsx`
 
-The Alt+C picker: finds any saved chat by title or content, with a preview, and opens it in the active tab.
+The Alt+C picker: finds saved chats by title or content, with a preview, and opens them in the active tab.
 
-Without a query it lists all chats of the login grouped by project, newest first. With one it lists chats whose title matches, then content hits; picking a hit opens the chat at that place.
+Without a query it lists the login's chats grouped by project, newest first, except those whose file or folder name starts with `_`. With one it lists chats whose title matches, then content hits; picking a hit opens the chat at that place.
 
 Consumes:
-- Every chat of the login and the backend's full-text chat search
+- The backend's listing of the login's chats and its full-text chat search
 - The project list, for group names and the project filter
 
 Provides:

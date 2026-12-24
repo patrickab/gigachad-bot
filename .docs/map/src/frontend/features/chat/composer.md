@@ -28,7 +28,7 @@ Unsent text and chips (labeled pieces of text such as a large paste or a file se
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`AttachmentChip.tsx`](composer/AttachmentChip.tsx.md)         | The small pill above the message box that stands for one attachment, with preview, remove and on/off. |
-| [`ChatInput.tsx`](composer/ChatInput.tsx.md)                   | The message box of every conversation: text, attachments, staged text chips, suggestions and sending. |
+| [`ChatInput.tsx`](composer/ChatInput.tsx.md)                   | The message box of desktop chats and agent threads: text, attachments, staged text chips, suggestions and sending. |
 | [`CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)         | The menu above the message box: suggestions while typing, or a choice the typed text filters. |
 | [`ComposerControls.tsx`](composer/ComposerControls.tsx.md)     | The message box's two menus: "+" for attaching things and the switches for the chat's tools. |
 | [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | Lets the user draw something for a message, attached as an image or turned into text by OCR first. |
@@ -37,7 +37,7 @@ Unsent text and chips (labeled pieces of text such as a large paste or a file se
 | [`TextChip.tsx`](composer/TextChip.tsx.md)                     | The pill above the message box for a staged piece of text, which can be peeked at, edited and removed. |
 | [`ToolMenuItem.tsx`](composer/ToolMenuItem.tsx.md)             | Rows and section headings of the message box's tool menu, each row a switch. |
 | [`composerChips.ts`](composer/composerChips.ts.md)             | Stores labeled pieces of text staged for a conversation's next message, such as a selection or large paste. |
-| [`useComposerDraft.ts`](composer/useComposerDraft.ts.md)       | Keeps each conversation's unsent message text, so it survives closing the tab or reloading. |
+| [`useComposerDraft.ts`](composer/useComposerDraft.ts.md)       | Keeps each conversation's unsent text over a reload, and a saved chat's or agent session's over closing its tab. |
 | [`useDraftAttachments.ts`](composer/useDraftAttachments.ts.md) | Manages the attachments of a message not yet sent: uploading, removing, previewing and editing them. |
 
 ## Imports from

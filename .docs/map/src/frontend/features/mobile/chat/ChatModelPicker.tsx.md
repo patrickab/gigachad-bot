@@ -6,7 +6,7 @@ Consumes:
 - The model catalog with its unavailable models and the saved provider order
 
 Provides:
-- Offers only models the gateway serves
+- Leaves out the models the gateway is known not to serve; while the backend cannot tell, it offers the whole catalog
 
 Facts:
 - A current model missing from the catalog still shows but cannot be picked again

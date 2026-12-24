@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Root chats only in the visible file list; branches are reached through their parent's metadata
-- Actions in a separate context whose value stays stable across history refreshes, so action-only consumers do not re-render
+- Actions except the move in a separate context whose value stays stable across history refreshes, so action-only consumers do not re-render
 - After a move, a map of every old path to its new path, descendants included
 - A cycle-safe check whether one chat is an ancestor of another
 
@@ -23,7 +23,7 @@ State:
 - None of its own: the list lives in the shared histories resource
 
 Facts:
-- The backend carries descendant branches along on a move and renames on collision, so new paths are found by comparing chat ids before and after, not computed from the target folder
+- The backend carries a root chat's descendant branches along on a move and renames on collision, so new paths are found by comparing chat ids before and after, not computed from the target folder
 - Histories count as loading only while there is neither a value nor an error
 
 ## Directory

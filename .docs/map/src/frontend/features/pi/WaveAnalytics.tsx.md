@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - Every figure comes from the answer; this file only formats it and maps it to chart rows
-- A null figure reads "unknown" and never 0
+- A null figure never reads 0: it is "unknown" in the headline, role table and charts, "not recorded" in the context, runtime and blocker views, and `?` in the per-agent table
 - A result loaded for an earlier scope never shows after the scope changed
 
 State:
@@ -25,7 +25,7 @@ Facts:
 - `waves.table` is not run through the answer parser, unlike `insights`
 - Reasoning tokens are part of the output tokens, so they are left out of the token stack
 - The per-task bars show the median, because the answer gives no mean
-- Specifications, trend and wall time by role appear only for all waves; swimlanes only for one wave
+- Specifications, trend and the chart of wall time by role appear only for all waves; swimlanes only for one wave
 
 ## Directory
 

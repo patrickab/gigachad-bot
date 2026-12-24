@@ -11,7 +11,7 @@ Provides:
 - A tree of tag prefixes with the number of waves, merged waves and summed usage at each level
 
 Facts:
-- A building wave has no column until one of its tasks is done: until then only its task cards show
+- A building wave has no column until one of its tasks is done, unless it is interrupted: until then only its task cards show
 - `waiting` is not a column of its own: the board draws it at the top of Working
 - Any stage not listed counts as merging, so a new factory stage lands there
 - The tree is built per column, so a track's counts cover only its waves in that column

@@ -7,7 +7,7 @@ Consumes:
 - The surface's one-time claim that opens a freshly created card in title editing
 
 Provides:
-- One change with title and bullets together when focus leaves the card
+- One change with title and bullets together when focus leaves the card and either differs from the model
 
 Invariants:
 - Typing touches only the drafts: saving a new node's title mid-edit would swap its id and drop the caret

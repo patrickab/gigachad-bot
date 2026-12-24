@@ -39,14 +39,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`listMemories`](#interface-listMemories) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:102-141` |
-| [`readMemories`](#interface-readMemories) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:229-239` |
+| [`readMemories`](#interface-readMemories) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:220-230` |
 | [`renderList`](#interface-renderList) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:143-170` |
 | [`DocumentEntry`](#interface-DocumentEntry) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:24` |
 | [`LogEntry`](#interface-LogEntry) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:25` |
 | [`Memory`](#interface-Memory) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:22` |
 | [`MemoryEntry`](#interface-MemoryEntry) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:23` |
 | [`MemoryListing`](#interface-MemoryListing) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:26-33` |
-| [`readDocument`](#interface-readDocument) | function | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:200-207` |
 | [`readMemory`](#interface-readMemory) | function | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:182-188` |
 
 <a id="interface-listMemories"></a>
@@ -59,7 +58,7 @@ export async function listMemories(memoryStore = "", path = "", options: StoreOp
 
 <a id="interface-readMemories"></a>
 
-**`readMemories`** · `packages/memory-store/ts/store/read.ts:229-239` · function · ×2 files · ×1 uses
+**`readMemories`** · `packages/memory-store/ts/store/read.ts:220-230` · function · ×2 files · ×1 uses
 
 ```ts
 export async function readMemories(
@@ -115,14 +114,6 @@ export interface MemoryEntry
 
 ```ts
 export interface MemoryListing
-```
-
-<a id="interface-readDocument"></a>
-
-**`readDocument`** · `packages/memory-store/ts/store/read.ts:200-207` · function · ×1 files · ×0 uses
-
-```ts
-export async function readDocument(memoryStore: string, path: string, options: StoreOptions = {}): Promise<string>
 ```
 
 <a id="interface-readMemory"></a>

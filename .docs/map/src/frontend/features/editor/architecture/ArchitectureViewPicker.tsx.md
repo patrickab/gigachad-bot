@@ -2,7 +2,7 @@
 
 The "Add to view" menu: picks model elements to show in a saved architecture view.
 
-A saved view shows only what it names, so elements from anywhere in the project have to be added to it by hand. The menu lists the whole model, grouped by the file that declares each element.
+A saved view shows only what its include rules reach, so an existing element they do not reach has to be added to it by hand. The menu lists the whole model, grouped by the file that declares each element.
 
 Consumes:
 - The project's model elements and the nodes the view already shows

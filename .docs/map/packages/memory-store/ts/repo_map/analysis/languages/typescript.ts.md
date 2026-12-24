@@ -10,12 +10,17 @@ Consumes:
 
 Provides:
 - Candidate files for an aliased import or one starting with `./` or `../` (a bare `.` or `..` gives none), tried as written, with an added extension, as the TypeScript source of a JavaScript extension, then as an index file
+- A stand-in text for two valid TypeScript forms the grammar cannot read: `typeof import()` as first type argument and `export type * from`
 
 Invariants:
 - VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
 - A query naming a TypeScript-only node must stay out of the JavaScript dialect
+- A stand-in text is exactly as long as the original, else positions shift and parsing throws
 
 Facts:
+- In the stand-in `import` becomes an identifier whose node still gives the text `import`; the imports query finds it by that text
+- An import type without `typeof` as first type argument (`f<import("x").B>()`) is not covered and leaves the file with outcome `errors`
+- The javascript grammar gives `default` in an import or export list as an unnamed token, which the wildcard `(_)` alone does not match
 - Only the nearest config's own `paths` count: `extends` is not followed
 - A package import such as a workspace package gives no candidate, so edges between workspace packages are missing unless an alias maps them
 - Exported destructuring declarations (`export const { a } = ...`) are not listed as definitions

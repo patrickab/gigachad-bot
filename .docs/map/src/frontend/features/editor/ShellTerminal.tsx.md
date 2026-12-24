@@ -23,7 +23,7 @@ State:
 
 Facts:
 - xterm discards writes once 50 MB wait in it, so output must not arrive faster than it is processed
-- Esc is decided by the backend: at the prompt it hides the window, while a program runs the program gets it, and a quick second Esc always hides
+- A single Esc is decided by the backend: at the prompt it hides the window, while a program runs the program gets it. A quick second Esc hides the window in the browser itself, without asking the backend
 - Copying needs a text field fallback, because the browser clipboard API is missing on plain http
 - Programs such as tmux copy through an escape sequence that is decoded here into the browser clipboard
 - The window stays black in light mode, since terminal colours and prompts need a dark background, and the theme is read from it

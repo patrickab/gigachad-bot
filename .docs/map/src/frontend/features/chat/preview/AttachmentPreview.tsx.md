@@ -14,7 +14,7 @@ Invariants:
 - Neovim is loaded on first use only: a static import puts the terminal in the start page's bundle
 
 Facts:
-- Neovim is offered whenever it is available; the user's preference only makes it the default view
+- For a text attachment Neovim is offered whenever it is available; the user's preference only makes it the default view
 - In the rendered view only markdown files can change, through their task checkboxes
 
 ## Directory

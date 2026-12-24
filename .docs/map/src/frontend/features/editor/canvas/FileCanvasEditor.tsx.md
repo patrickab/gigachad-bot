@@ -2,7 +2,7 @@
 
 Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file.
 
-Unlike a database canvas, such a file has no live collaboration: the whole document is read once and written back as text.
+Unlike a database canvas, such a file has no live collaboration: the whole document is read on opening, read again when the file changes on disk while nothing is unsaved, and written back as text.
 
 Consumes:
 - The root file document hook, which loads, tracks and writes the file's text
@@ -12,7 +12,7 @@ Provides:
 - Autosave one second after the last edit; the save shortcut (modifier plus S or Enter) writes at once
 
 Invariants:
-- A file that fails to load is never shown as an empty canvas, because autosave could then overwrite its content; only a confirmed-missing file starts blank
+- A file whose read fails is never shown as an empty canvas, because autosave could then overwrite its content; a confirmed-missing file starts blank, but so does one with invalid JSON or an unknown version
 
 Facts:
 - A forced save also writes unchanged text, an autosave skips it

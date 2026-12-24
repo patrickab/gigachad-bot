@@ -7,7 +7,7 @@ Consumes:
 - The shared routing of components/diagram
 
 Provides:
-- Card rectangles, attachment points and routes for every connection
+- Card rectangles and the attachment points of the connections between them; routes once libavoid has loaded, for the connections it can route
 - The edits a connection may make; absent when read-only
 
 State:

@@ -17,7 +17,7 @@ Invariants:
 
 Facts:
 - The axis ends at the latest known lane end, or start for a lane without one, not at the wave's own end
-- The gate-runs line always reads "not recorded", because the answer holds no gate runs per wave
+- The gate-runs line always reads "not recorded": the lanes hold no gate runs, and the answer's runtime part gives a wave's gates as run counts and summed times, without when they ran
 - A lane is a button only when a window opener is present
 
 ## Directory

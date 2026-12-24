@@ -9,7 +9,7 @@ Consumes:
 - The caller's edit and branch callbacks: without one, that action is not shown
 
 Provides:
-- A context flag that withholds editing in all turns below it while a reply streams
+- A context flag that withholds editing in all turns below it; the chat sets it while a reply streams, the agent thread view does not
 - An edit callback that runs only with a changed, non-empty text
 
 Invariants:

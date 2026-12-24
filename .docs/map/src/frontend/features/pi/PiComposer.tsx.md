@@ -19,7 +19,7 @@ Invariants:
 - A submit that settles `false` counts as refused, and the draft returns to the box
 - The follow-up mode must be read before anything is awaited in a send: the flag set by Alt+Enter is cleared as the same key press bubbles out
 - The draft and its chips are keyed by the session key
-- Images are never dropped: a shell command, /compact or the answer to a text question is refused while an image is attached
+- A send here does not leave attached images out: a shell command, /compact or the answer to a text question is refused while an image is attached
 
 State:
 - Draft and staged chips live in the chat composer's stores under the session's draft key
@@ -28,7 +28,7 @@ State:
 Facts:
 - Uploads go under the draft key with its slashes replaced: a launcher's key holds the repository's path, and the backend refuses slashes in an upload's conversation
 - Escape during a run is caught before the input sees it; open menus and dialogs still get it first through their own escape layers
-- Stopping a run puts the queued messages it hands back in front of the draft
+- Stopping a run puts the held texts the abort callback returns in front of the draft; messages the engine gives back arrive as an insertion, which appends them after the draft
 - A shell command does not use staged chips: they are staged again in a microtask, because the input clears them right after the send
 - While a text question is open, the next send is its answer and not a prompt; choice questions use the completion menu
 - Only images and videos are accepted; a video is sent as an `@path` mention, which the user's own Pi extension turns into frames

@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The attachment pill and the pill gathering inactive attachments
-- The common look of every chip above the composer
+- The common look of the attachment and text chips above the composer
 
 Facts:
 - With a context switch the icon is that switch; without one it belongs to the preview button

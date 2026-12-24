@@ -5,7 +5,7 @@ Screen of one factory task: session, brief, handoff, changes and preview, with i
 Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, timeline, diff, session) together, so each reads again when the task moves.
 
 Consumes:
-- The task from its repository's shared task list; nothing shows until that list holds it
+- The task from its repository's shared task list; until that list holds it the pane shows a loading text and the agent panel is missing
 - Factory commands `tasks.retry` and `tasks.cancel`
 
 Provides:
@@ -67,7 +67,6 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:66-161` |
 | [`taskRevision`](#interface-taskRevision) | function | ×1 | ×2 | What moves when the task's session grows: its state, its runner and its usage. | `src/frontend/features/factory/TaskView.tsx:50-53` |
-| [`taskCommands`](#interface-taskCommands) | function | ×0 | ×0 | The commands the header offers: those of the task `actions` the core accepts now. | `src/frontend/features/factory/TaskView.tsx:45-47` |
 
 <a id="interface-TaskView"></a>
 
@@ -98,13 +97,3 @@ export function taskRevision(task: FactoryTask | undefined): string
 ```
 
 What moves when the task's session grows: its state, its runner and its usage.
-
-<a id="interface-taskCommands"></a>
-
-**`taskCommands`** · `src/frontend/features/factory/TaskView.tsx:45-47` · function · ×0 files · ×0 uses
-
-```tsx
-export function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTaskCommand, boolean>
-```
-
-The commands the header offers: those of the task `actions` the core accepts now.

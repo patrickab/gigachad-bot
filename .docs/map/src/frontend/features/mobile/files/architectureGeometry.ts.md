@@ -3,7 +3,7 @@
 Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes.
 
 Consumes:
-- The desktop's rule for a connection's saved bend, so both draw the same curve
+- The desktop's rule for a connection's saved bend, so both pass the same point, though the desktop's routed path around it differs
 
 Provides:
 - Connection paths from box border to box border, with the place of their label
@@ -12,7 +12,7 @@ Invariants:
 - Screen position is diagram position times scale plus the camera offset
 
 Facts:
-- The phone never routes connections itself, so the desktop's routing library stays unloaded
+- The phone never routes connections itself, so the desktop routing library's WebAssembly is not loaded; the module with the bend rule still imports its JavaScript
 - Fitting never enlarges a diagram beyond 100%
 
 ## Directory

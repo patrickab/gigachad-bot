@@ -2,7 +2,7 @@
 
 Turns a thread's items into the list of subagents it started, with their status, cost, times and details.
 
-An agent can start child agents in three ways: in the background, in the foreground of a tool call, or as a child of its harness (the agent program that runs it). Each leaves different traces in the transcript; this file reads all three into one kind of row for the subagent roster. It also builds and reads the request for a background child's details, and formats durations, tokens and costs for other factory tables.
+An agent can start child agents in three ways: in the background, in the foreground of a tool call, or as a child of its harness (the agent program that runs it). Each leaves different traces in transcripts of earlier engines; the Pi engine makes no widget or `subagent` items and passes a tool result on as text, without its `details` JSON. This file reads all three into one kind of row for the subagent roster. It also builds and reads the request for a background child's details, and formats durations, tokens and costs for other factory tables.
 
 Consumes:
 - Items `widget/subagent-async` and `widget/subagent-inspect` of the pi-subagents extension: one line with a fixed prefix followed by JSON
@@ -21,7 +21,7 @@ Invariants:
 
 Facts:
 - Background children carry no tokens or cost; harness children carry only label and status
-- A harness child counts as running for as long as the turn that started it runs, and as done afterwards; its item's own status is not read
+- A harness child counts as running while a turn runs and no user message, a steer included, follows its item, and as done otherwise; its item's own status is not read
 - A row that was active and disappears from its source is shown as done, with the time it was noticed as its end
 - Only leaves of a background run become rows; host monitor steps are skipped
 - An unknown background state is shown as running

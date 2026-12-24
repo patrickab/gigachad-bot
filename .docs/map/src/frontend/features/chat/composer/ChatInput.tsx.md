@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/composer/ChatInput.tsx`
 
-The message box of every conversation: text, attachments, staged text chips, suggestions and sending.
+The message box of desktop chats and agent threads: text, attachments, staged text chips, suggestions and sending.
 
 Used by chat tabs, agent tabs and workbench chats, which switch features on and off through its props. It collects what the user wants to send and hands it over; what happens with the message is the owner's concern.
 
@@ -13,7 +13,7 @@ Provides:
 - A handle other features use to add files or stored attachments, change the text or focus the box
 
 Invariants:
-- A send that settles `false` or rejects puts text, chips and attachments back, ahead of anything typed meanwhile
+- A send that settles `false` or rejects puts text, chips and attachments back: the text ahead of anything typed meanwhile, chips and attachments after those added meanwhile
 - An open picker or suggestion menu gets every key before the editor
 - Nothing is sent while an upload runs or a PDF's extraction question is open
 
@@ -22,7 +22,7 @@ State:
 
 Facts:
 - Paste and drop are handled in the capture phase, before the editor's own handling
-- While the backend is down files are ignored and sending is paused, with a note above the text
+- While the backend is down pasted and dropped files are ignored and sending is paused, with a note above the text; files added through the handle still try to upload
 - Only the first pasted image is attached, and a large pasted text becomes a chip
 - Files can be dropped only where the owner stores videos
 

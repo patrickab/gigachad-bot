@@ -2,7 +2,7 @@
 
 Collects a user's review comments on a factory task's diff and sends them to its coder as one message
 
-Connects the editor's general diff commenting to the factory. The sent review opens a new round in which the coder works on the comments.
+Connects the editor's general diff commenting to the factory. The sent review opens a new round on a resting task; a running coder gets it as a follow-up, a coder waiting for an answer as that answer in the same round.
 
 Consumes:
 - The editor's review session, which holds notes, drafts and delivery
@@ -15,10 +15,10 @@ Invariants:
 - Sending is possible only while the factory accepts `tasks.message` for the task
 
 State:
-- Comments are stored by the review session under `factory-task:<taskId>`
+- Comments are stored by the review session in the browser's `localStorage` under `diff-review:factory-task:<taskId>`
 
 Facts:
-- Comments are discarded only when the task finishes while it is shown; a task opened already finished keeps them
+- Besides being sent or removed by the user, comments are discarded when the task finishes while it is shown; a task opened already finished keeps them
 - A failed send keeps the comments
 
 ## Directory
