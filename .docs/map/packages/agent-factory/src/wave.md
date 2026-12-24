@@ -50,7 +50,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`wave-proof-gate.ts`](wave/wave-proof-gate.ts.md)                     | Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks |
 | [`wave-queue.ts`](wave/wave-queue.ts.md)                               | Runs the queue of waves that wait for other waves: when each may start, on which commit, and why one never can |
 | [`wave-record.ts`](wave/wave-record.ts.md)                             | Defines a wave's event log and how its current state is computed from it, with the rules of each stage. |
-| [`wave-remove.ts`](wave/wave-remove.ts.md)                             | Deletes a wave's record and tasks, and its branch only when no unmerged work can be lost |
+| [`wave-remove.ts`](wave/wave-remove.ts.md)                             | Removes a wave and its tasks, and its branch only when no unmerged work can be lost; its log stays on disk |
 | [`wave-retry.ts`](wave/wave-retry.ts.md)                               | Restarts a blocked or interrupted wave at the right stage, by request or once its target branch passes checks again |
 | [`wave-review.ts`](wave/wave-review.ts.md)                             | Takes a built wave through its final checks and review and lands it on the target branch as one commit |
 | [`wave-runner.ts`](wave/wave-runner.ts.md)                             | The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide. |

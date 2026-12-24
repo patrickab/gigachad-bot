@@ -2,7 +2,7 @@
 
 Shared test kit for the factory's process tests: temporary git repos, a scripted fake Pi agent and helpers.
 
-Tests that start real task and wave runners need agents without calling a model. This kit writes a fake `pi` executable that plays each agent role from environment variables, gives every test its own factory home and repositories, and stops every process it started afterwards. The wave and scenario test kits build on it.
+Tests that start real task and wave runners need agents without calling a model. This kit writes a fake `pi` executable that plays each agent role from environment variables, gives every test its own factory home and repositories, and stops the task and wave runners and the agent hosts it started afterwards. The wave and scenario test kits build on it.
 
 Consumes:
 - The test preload set in bunfig.toml: loading throws when the factory home or memory-store root lies outside the temp dir
@@ -11,10 +11,9 @@ Consumes:
 
 Provides:
 - A per-file fixture: scratch dir, a fresh case dir and environment per test, runners and the hosts of pi-slots and reading folders stopped after each
-- A machine file per case with 64 pi-slots, which a test replaces to run with other cores or pi-slots; the runners it starts read the same file
 - A log of what the fake agents received and did, readable by kind from the test
 - Ready-made repositories, tasks, waves, plan stores and session files
-- Ids unique per run and per test, so concurrent test runs never match each other's runners
+- Ids with a random part per run, so concurrent test runs do not match each other's runners unless they draw the same 16 bits; the wave and task id helpers differ per test only inside a `caseTests` body, the fixed ids are shared by a file's tests
 - Releases in the case's own factory home with a copy of the package's code, so a test sees which release a runner started from
 
 Invariants:
@@ -26,12 +25,10 @@ State:
 - The fake agents' log lies in the case dir and is named by `FAKE_PI_LOG`
 
 Facts:
-- Setting the machine replaces the whole file: entries of an earlier call are gone, and pi-slots are 64 again unless named
-- A test file without the fixture passes its own directory for the machine file and restores `GIGACHAD_MACHINE_FILE` itself
 - The fake `pi` is program text inside a template literal: backslashes, backticks and `${` in it must be escaped
-- The fake `pi` ends itself once the dir of its log is gone, so it cannot outlive its test
+- The fake `pi` ends itself once the dir of its log is gone, which the fixture removes after the whole file: it can outlive its test, not the file
 - PATH drops every directory holding `agent-worktree`, so the real tool is never used
-- In host mode one warm fake `pi` serves all roles, so the rate-limit count is shared across assignments: use that knob for one role per host
+- The fake `pi` counts its rate limits per role over the test's whole log, so all assignments and all fake `pi`s of a test share each role's count
 - An engine service started for a test outlives the starting process: the test must stop it itself
 - Removing a home first restores write permission, because dependency checkouts are read-only
 - A made release copies only the factory's package; its dependencies are linked to the checkout's node_modules

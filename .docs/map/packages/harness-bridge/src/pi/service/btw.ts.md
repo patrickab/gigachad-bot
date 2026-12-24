@@ -13,7 +13,7 @@ Provides:
 - The answer's token usage, which no turn or session counts
 
 Invariants:
-- The writer lock is held only while an idle session's Pi process starts, so a turn can start while the question is answered
+- The writer lock is held only while an idle session's Pi process is started, or checked against the session file when one runs, so a turn can start while the question is answered
 
 State:
 - One answer file per question under `btw/` in the state directory, removed once read; leftovers are deleted when the service starts
@@ -21,7 +21,7 @@ State:
 Facts:
 - A model that calls a tool instead of answering gives `failed` with `tool_call`; the question tells it not to, and the tool never runs
 - A Pi process that ends while it answers (idle close, a new setup, a crash) gives `failed`, not a rejection
-- A schema that does not compile and a Pi process that cannot be started reject the call instead
+- A schema that does not compile, an unknown session, a session open in another Pi and a launch that cannot be prepared reject the call instead; a Pi command that cannot be run gives `failed`
 - An answer cut off early fails with `error`, also when text had arrived
 
 ## Directory

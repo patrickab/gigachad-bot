@@ -11,7 +11,7 @@ Provides:
 - The check that refuses to remove a task with unmerged commits unless forced
 
 Invariants:
-- A command to a resting task is sent only after its last runner has ended, else it fails as `busy`
+- `sendToRestingTask` sends its command only after the task's last runner has ended, else it fails as `busy`
 
 Facts:
 - Steps that read or change the task's wave belong to `wave/wave-task-steps.ts`, not here

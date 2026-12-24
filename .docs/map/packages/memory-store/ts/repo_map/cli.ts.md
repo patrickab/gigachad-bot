@@ -9,16 +9,16 @@ Consumes:
 - Command modules that each take the remaining arguments and answer an exit code
 
 Provides:
-- One failure form for all commands: exit 1 with `repo-map: <message>` on stderr
+- One failure form for a command that rejects: exit 1 with `repo-map: <message>` on stderr; `populate` catches its own failures and reports them as `repo-map populate: <message>` with exit 1 or 2
 - The same command line as a function that answers the exit code, which the tests call without starting a process
 
 Invariants:
-- Command modules are loaded only when chosen, so no subcommand loads the viewer
-- A command module writes to stdout only once its whole output is computed, so a failure leaves stdout empty
+- Command modules are loaded only when chosen, so no subcommand loads the viewer's server or page; `render` and `affected-tests` do load the viewer's graph module, for its rule on repositories that are not available
+- `guidance`, `render` and `affected-tests` write to stdout once their whole output is computed, so a failure before that leaves stdout empty; the viewer prints its URL before it serves, and a `populate` run that ends incomplete prints its report and exits 1
 - Importing the file runs no command: only the file the process was started with does, also when started through a symlink
 
 Facts:
-- Any first argument that is not a reserved subcommand goes to the viewer as a repository name or path, so a mistyped subcommand is reported as an unknown repository
+- Any first argument that is not a reserved subcommand goes to the viewer, as a flag or as a repository name or path, so a mistyped subcommand alone is reported as an unknown repository and one followed by a further argument as a usage error of the viewer
 - Usage errors (exit 2) are detected and reported by each command module, not here
 - The exit code is set without ending the process, so pending output still finishes
 

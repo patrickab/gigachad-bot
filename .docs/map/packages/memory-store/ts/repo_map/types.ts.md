@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/types.ts`
 
-Shared data shapes of directory pages and overviews, and the error type the whole repository map throws.
+Shared data shapes of directory pages and overviews, and the repository map's own error type with its codes.
 
 Defines what a directory's page and its overview (the stored text explaining a directory) contain, how an overview is written and why it counts as stale. The shapes of file notes are defined separately, beside the notes.
 

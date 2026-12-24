@@ -5,7 +5,7 @@ Background job that turns agent sessions started in the terminal into the owner'
 Sessions of the Pi coding agent opened in a terminal belong to no app user, so the app would not show them. Every 30 seconds this job, started with the backend, looks for settled ones on disk that no user owns, asks the engine about each, assigns them to the configured owner and announces them to the owner's open pages.
 
 Consumes:
-- The terminal session files under ~/.pi/agent/sessions
+- The terminal session files in the `sessions` folder of Pi's agent folder, looked up at every sweep
 - The engine's answer about each session left to adopt
 - The host-wide record of threads that backends created
 - The configured owner login, matched against the users table

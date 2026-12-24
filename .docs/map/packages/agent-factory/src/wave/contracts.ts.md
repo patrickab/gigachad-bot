@@ -2,11 +2,11 @@
 
 Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change.
 
-A contract is a set of agreed facts (or one document) in a plan's memory store that overrides the task text of the coders who reference it. This file puts contracts into a coder's first message, applies every write to them, and works out what changed so that running work does not continue on outdated text. Writes come from the contracts action, a wave's orchestrator or a plan's architect; the task runner also checks before each coder turn for edits made directly in the store.
+A contract is a set of agreed facts (or one document) in a plan's memory store that overrides the task text of the coders who reference it. This file puts contracts into a coder's first message, applies the factory's writes to them, and works out what changed so that running work does not continue on outdated text. Writes come from the contracts action, a wave's orchestrator or a plan's architect; the task runner also checks before each coder turn for edits made directly in the store.
 
 Consumes:
 - The plan's memory store: a contract is the directory run/contract/<name>/ of facts or the single document run/contract/<name>.md
-- Documents are read straight from their file under the memory-store root, because memory-store exports no document read
+- Documents are read straight from their file under the memory-store root, not through the document read memory-store exports
 - Task records: a stamp (sha256 per fact) of each contract the task was given, plus the change notes waiting for its next turn
 - The open waves' logs, for which waves list a contract and whether a wave is orchestrated (it has a goal)
 
@@ -15,11 +15,11 @@ Provides:
 - One write path for all authors: one store operation on one fact, creating a contract the store lacks
 - A contract event on every open wave of the plan that lists the changed contract; this event is what reaches the wave's orchestrator
 - The check before a coder turn: returns waiting notes and direct store edits as a follow-up text, or null
-- Validation of the contracts a new wave declares; core is put first whenever the store holds it
+- Validation of the contracts a new wave declares; core is put first when the store holds it, but a wave declared without contracts gets none
 
 Invariants:
-- Every apply and every check runs under the one contracts lock in the factory home, so a change is announced once
-- Tasks of an orchestrated wave only get the new stamp silently: their orchestrator passes the change on; tasks of a wave declared with tasks are told directly
+- Every apply and every check runs under the one contracts lock in the factory home, so a change is announced once; a direct edit no check saw before the next apply on that contract is not announced, because the apply stamps the whole contract
+- Tasks of an orchestrated wave only get the new stamp silently, except the task whose own check found a direct edit, which gets the note: their orchestrator passes the change on; started tasks of a wave declared with tasks are told directly unless they are done or cancelled
 - An orchestrator's own write never comes back to it as news: the event carries its wave as author
 - The rendered fact text must stay byte-stable, since stamps hash it: a changed rendering reads as a changed contract on every task
 - Contracts are ordered plan contracts first, then wave contracts, each by name, so the same contracts give the same prompt bytes for the prompt cache

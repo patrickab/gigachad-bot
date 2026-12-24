@@ -13,7 +13,6 @@ Provides:
 - Replay from a cursor and live delivery without a gap or a duplicate, since the switch is one synchronous step
 - The live values standing now, given to a session subscription right after its replay, also without a cursor
 - A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log (expired)
-- The cursor of now for a scope, so a client can resume without having seen an event
 
 Invariants:
 - Sequence numbers are reserved in blocks on disk before use, so a crash leaves gaps but never reuses a number
@@ -33,7 +32,7 @@ Facts:
 - A deletion is stored only in the all-sessions file and removes the session's own file, so replaying a deleted session's scope gives nothing
 - Steps of a growing item are replayed one by one, not merged
 - Replay reads the scope's whole file into memory and appends are synchronous
-- A sequence file that holds no number makes opening the log fail
+- A sequence file whose content is no whole number of at least 0 makes opening the log fail; an empty one counts as 0
 
 ## Directory
 
@@ -54,7 +53,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`EventScope`](#interface-EventScope) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:35` |
-| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:58-196` |
+| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:58-207` |
 | [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 | An event as session code appends it: the log gives it its cursor. | `packages/harness-bridge/src/pi/service/eventLog.ts:40` |
 
 <a id="interface-EventScope"></a>
@@ -67,7 +66,7 @@ export type EventScope
 
 <a id="interface-EventLog"></a>
 
-**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:58-196` · class · ×1 files · ×2 uses
+**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:58-207` · class · ×1 files · ×2 uses
 
 ```ts
 export class EventLog

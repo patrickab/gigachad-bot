@@ -71,8 +71,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`readArchitectLog`](#interface-readArchitectLog) | function | ×5 | ×5 |  | `packages/agent-factory/src/plan/architect.ts:55-58` |
 | [`ARCHITECT_PLAN_ENV`](#interface-ARCHITECT_PLAN_ENV) | constant | ×3 | ×4 |  | `packages/agent-factory/src/plan/architect.ts:35` |
+| [`architectJob`](#interface-architectJob) | constant | ×3 | ×4 | The architect of a plan store as a detached job: its record is the store's `log.jsonl`. | `packages/agent-factory/src/plan/architect.ts:66-80` |
 | [`ArchitectEvent`](#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:42-46` |
-| [`architectJob`](#interface-architectJob) | constant | ×2 | ×3 | The architect of a plan store as a detached job: its record is the store's `log.jsonl`. | `packages/agent-factory/src/plan/architect.ts:66-80` |
 | [`architectPending`](#interface-architectPending) | function | ×2 | ×2 | Whether the store's plan record asks for the architect and no turn of it ended done. | `packages/agent-factory/src/plan/architect.ts:88-94` |
 | [`ARCHITECT_DONE_TOOL`](#interface-ARCHITECT_DONE_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:36` |
 | [`architectContracts`](#interface-architectContracts) | function | ×1 | ×1 | The contracts of each specification from the store's last done architect turn; empty before one. | `packages/agent-factory/src/plan/architect.ts:97-100` |
@@ -98,6 +98,16 @@ export async function readArchitectLog(store: string): Promise<ArchitectEvent[]>
 export const ARCHITECT_PLAN_ENV
 ```
 
+<a id="interface-architectJob"></a>
+
+**`architectJob`** · `packages/agent-factory/src/plan/architect.ts:66-80` · constant · ×3 files · ×4 uses
+
+```ts
+export const architectJob: JobKind<ArchitectEvent[]>
+```
+
+The architect of a plan store as a detached job: its record is the store's `log.jsonl`.
+
 <a id="interface-ArchitectEvent"></a>
 
 **`ArchitectEvent`** · `packages/agent-factory/src/plan/architect.ts:42-46` · type · ×2 files · ×2 uses
@@ -105,16 +115,6 @@ export const ARCHITECT_PLAN_ENV
 ```ts
 export type ArchitectEvent
 ```
-
-<a id="interface-architectJob"></a>
-
-**`architectJob`** · `packages/agent-factory/src/plan/architect.ts:66-80` · constant · ×2 files · ×3 uses
-
-```ts
-export const architectJob: JobKind<ArchitectEvent[]>
-```
-
-The architect of a plan store as a detached job: its record is the store's `log.jsonl`.
 
 <a id="interface-architectPending"></a>
 

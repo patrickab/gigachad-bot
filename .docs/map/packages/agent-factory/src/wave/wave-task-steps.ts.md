@@ -2,24 +2,24 @@
 
 Finds a task by name and carries out the checked actions on it: start, message, retry, cancel and remove.
 
-The supervisor's and orchestrator's task actions end here. A task of a wave (a group of tasks built together) that has not started exists only in the wave's log, so messaging or cancelling it edits that log, while a started task is reached through its session and its runner.
+The supervisor's and orchestrator's calls of these actions end here. A task of a wave (a group of tasks built together) that has not started exists only in the wave's log, so messaging or cancelling it edits that log, while a started task is reached through its session and its runner.
 
 Consumes:
-- The refusal rules of task-views.ts: each action asks them before it acts
+- The refusal rules of task-views.ts: the checked message, retry, cancel and remove of a started task ask them before they act
 - The task lock, held by a task's live runner until it exits
 
 Provides:
-- One lookup for all callers: a task by id or unique prefix, or by wave plus the task's key or id
-- A task outside a wave is refused when its target is the branch of an open wave; only the wave's own tasks may reach it
+- One lookup for all callers: a task by id or unique prefix (a pending task by the first match, not checked for others), or by wave plus the task's key or id
+- A task outside a wave is refused when its target is the branch of an open wave
 - A supervisor's message to a task of an orchestrated wave is also recorded in the wave, so its orchestrator learns of it
 
 Invariants:
 - Cancelling stops the live runner before it takes the lock: two Pi processes must never share a session
-- The state check runs once without the task lock, so a refusal names the state and not the lock, and again under it
+- For retry and remove the state check runs once without the task lock, so a refusal names the state and not the lock, and again under it
 - Dropping a pending task also removes it from the tasks waiting for it, in the same append, else they would never start
 
 Facts:
-- There are two functions called messageTask: the one here checks and tells the wave, the one in task/launch.ts only delivers
+- There are two functions called messageTask: the one here checks and tells the wave, the one in task/launch.ts delivers without looking at the wave's stage
 - A message without a sender is the factory's own delivery: it gets no sender line and the orchestrator is not told
 - Pokes after an action are best effort: the action has happened already and a failed poke is ignored
 - A lone task's target branch is checked again just before its record is written, so a wave declared on it meanwhile wins

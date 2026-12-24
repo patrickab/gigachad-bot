@@ -5,12 +5,12 @@ Launches the tasks of a wave that are ready to start, on the right base commit, 
 The wave's background runner calls it on its building steps. Which tasks may start is decided in wave-tasks.ts; this file prepares their branches, launches their coders together and hands over messages that were queued while a task was pending.
 
 Consumes:
-- The models, roles and round limit resolved when the wave was declared; later changes of the stored settings do not reach its tasks
+- The models, roles and round limit resolved when the wave was declared; later changes of these in the stored settings do not reach its tasks, but the output token limits are read from the stored settings at each launch
 - The wave's proof gate: nothing starts before it has passed
 - The task's spec as the log holds it at launch, since tasks.update may have changed it after the scheduler looked
 
 Provides:
-- A task that waits for unmerged but reviewed tasks starts on a commit stacking their changes; every other one on the wave branch's tip
+- A task that waits for unmerged tasks that passed (their own review, or their round when they have none) starts on a commit stacking their changes; every other one but a conflict task on the wave branch's tip
 - A conflict task starts on the wave's change merged onto the moved target with the conflict markers left in
 
 Invariants:
@@ -21,7 +21,7 @@ Invariants:
 Facts:
 - Tasks start while the wave is building or orchestrating, although the function's comment names building only
 - A task record without its start event (a runner died in between) is adopted, found by the pending task's id
-- A task whose reviewed predecessors conflict with each other is skipped silently and tried again in a later step
+- A task whose reviewed predecessors conflict with each other or with the wave branch's tip is skipped silently and tried again in a later step
 - One failed launch does not undo the others: it throws only after all ended, naming each failed task
 - When the runner stops, launches in flight are undone and failures are not reported
 

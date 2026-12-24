@@ -7,7 +7,7 @@ Consumes:
 - The gate program in src/backend and the uvicorn of the checkout's Python environment
 
 Provides:
-- The gate on 127.0.0.1:30185, for run.sh in development and for production with `--prod`
+- The gate on the shared previewGate address of deploy/addresses.json, for run.sh in development and for production with `--prod`
 
 Invariants:
 - Development lets the local login pass; `--prod` admits only Tailnet logins that hold the host capability

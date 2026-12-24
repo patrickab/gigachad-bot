@@ -9,12 +9,12 @@ Consumes:
 - The end of turns and of Pi processes, which leave open dialogs without an asker
 
 Provides:
-- Open dialogs per session, each ended by exactly one event: answered, cancelled or timed out
+- Open dialogs per session, each ended by one event: answered, cancelled or timed out; those open when the service crashes get none
 - One status item per key, updated in place, and one item per notice, appended after the conversation in the transcript
 
 Invariants:
 - An answer that does not fit the dialog's kind is rejected and leaves the dialog open
-- Two kinds of extension request are no dialogs and are skipped here: tool approvals of a gated session and the engine extension's ask for held steers
+- Two kinds of extension request look like dialogs but are skipped here: tool approvals of a gated session and the engine extension's ask for held steers
 
 State:
 - Open dialogs, status lines and notices, all in the service's memory; a restart forgets them

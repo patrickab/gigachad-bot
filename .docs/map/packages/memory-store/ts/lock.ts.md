@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - A holder is identified by process id and start time, so a reused process id never looks like the old holder
-- Callers of one process queue per lock path in call order; the file alone cannot tell them apart
+- Callers of `withLock` in one process queue per lock path in call order, since the file alone cannot tell them apart; `lockFile` called directly does not queue and fails as busy at once
 - A lock file appears complete or not at all: it is written aside and then linked into place
 - An abort ends only the waiting, never work that already runs
 

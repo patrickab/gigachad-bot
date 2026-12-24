@@ -17,6 +17,7 @@ Invariants:
 - The capability name gigachad.local/cap/host is the one the backend's identity check reads
 
 Facts:
+- The caller names the ports: the script does not read deploy/addresses.json, and the ports in its usage text are examples
 - Usual calls: `8002` for the backend, `30185 8445` for the preview gate
 - The Serve port may be any port; the limit to 443, 8443 and 10000 applies to Funnel only
 

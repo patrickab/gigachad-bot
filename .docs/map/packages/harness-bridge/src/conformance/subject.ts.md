@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The contract between the suites and an adapter's tests: connection, workspaces, scenarios, tool names and expected meters
-- One engine connection per suite, opened before its tests and closed after them
+- Engine connections opened before a suite's tests and closed after them, one per call of the helper; some suites take two
 - The harness's declared capabilities, on which suites gate
 - Helpers to read events, await transcripts and catch expected rejections
 
@@ -19,8 +19,8 @@ Invariants:
 
 Facts:
 - The event reader's `until` first searches the events already read and answers the earliest match, so waiting for a repeated event returns the old one
-- Transcript items and tool outputs can land after a turn ended, so checks on them poll with `transcriptWhen`, which fails after 15 seconds
-- An optional scenario is needed once the harness declares the capability its comment names; the type does not enforce that
+- Transcript items and tool outputs can land after a turn ended, so some checks on them poll with `transcriptWhen`, which fails after 15 seconds
+- The comment of an optional scenario names the capability it belongs to; the type does not enforce that a harness declaring it has the scenario
 - Optional scenarios behave differently per suite when missing: some suites throw where the capability is declared, others skip silently
 - Without a way to end an idle harness process, the check that a new process starts with a replaced agent definition is skipped
 - A helper two suites need belongs here, not copied into each

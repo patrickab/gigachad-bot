@@ -16,7 +16,7 @@ Invariants:
 - It must stay above the agents layer, since it reads task and wave records
 
 Facts:
-- A folder in no owned pi-slot or reading folder falls back to the calling session, without plan or overrides
+- A folder in no owned pi-slot or reading folder, or in one a workspace or a scout owns, falls back to the calling session, without plan or overrides
 - A removed wave does not fail the start: a scout of the wave then has neither plan nor overrides, a scout of its task keeps the task's plan
 - A plan's scout gets no wave overrides
 

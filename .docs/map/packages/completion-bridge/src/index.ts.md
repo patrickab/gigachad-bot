@@ -9,7 +9,7 @@ Provides:
 - The contract's types, the error class and the function that combines the adapters into one bridge
 
 Invariants:
-- Nothing specific to Pi or OMP is exported or imported here
+- No code of Pi or OMP is imported here; the exported router knows only the names `pi` and `omp` and which model ids go to OMP
 
 ## Directory
 

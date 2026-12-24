@@ -43,14 +43,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ExplorationJob`](#interface-ExplorationJob) | type | ×4 | ×13 | What one scout works on. | `packages/memory-store/ts/repo_map/explore/types.ts:22-27` |
-| [`ExplorePassOptions`](#interface-ExplorePassOptions) | interface | ×4 | ×11 |  | `packages/memory-store/ts/repo_map/explore/types.ts:122-129` |
+| [`ExplorePassOptions`](#interface-ExplorePassOptions) | interface | ×4 | ×12 |  | `packages/memory-store/ts/repo_map/explore/types.ts:122-129` |
 | [`RecordedPass`](#interface-RecordedPass) | interface | ×4 | ×8 | What a pass supplies to run its scouts as recorded jobs. `paths` are the scout engine's keys: a workflow's name,… | `packages/memory-store/ts/repo_map/explore/types.ts:43-53` |
 | [`AcceptedReport`](#interface-AcceptedReport) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:55-59` |
+| [`RecordedOutcome`](#interface-RecordedOutcome) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/explore/types.ts:61-68` |
 | [`DecouplingOutcome`](#interface-DecouplingOutcome) | interface | ×2 | ×3 | The lists hold folders. | `packages/memory-store/ts/repo_map/explore/types.ts:93-100` |
 | [`DecouplingPlan`](#interface-DecouplingPlan) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:102-106` |
 | [`JudgeOutcome`](#interface-JudgeOutcome) | interface | ×2 | ×3 | The lists hold finding ids. | `packages/memory-store/ts/repo_map/explore/types.ts:109-115` |
 | [`JudgePlan`](#interface-JudgePlan) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:117-120` |
-| [`RecordedOutcome`](#interface-RecordedOutcome) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/explore/types.ts:61-68` |
 | [`WorkflowOutcome`](#interface-WorkflowOutcome) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:75-84` |
 | [`WorkflowPlan`](#interface-WorkflowPlan) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:86-90` |
 | [`LeftOver`](#interface-LeftOver) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/types.ts:70-73` |
@@ -70,7 +70,7 @@ What one scout works on.
 
 <a id="interface-ExplorePassOptions"></a>
 
-**`ExplorePassOptions`** · `packages/memory-store/ts/repo_map/explore/types.ts:122-129` · interface · ×4 files · ×11 uses
+**`ExplorePassOptions`** · `packages/memory-store/ts/repo_map/explore/types.ts:122-129` · interface · ×4 files · ×12 uses
 
 ```ts
 export interface ExplorePassOptions
@@ -92,6 +92,14 @@ What a pass supplies to run its scouts as recorded jobs. `paths` are the scout e
 
 ```ts
 export interface AcceptedReport
+```
+
+<a id="interface-RecordedOutcome"></a>
+
+**`RecordedOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:61-68` · interface · ×3 files · ×5 uses
+
+```ts
+export interface RecordedOutcome
 ```
 
 <a id="interface-DecouplingOutcome"></a>
@@ -128,14 +136,6 @@ The lists hold finding ids.
 
 ```ts
 export interface JudgePlan
-```
-
-<a id="interface-RecordedOutcome"></a>
-
-**`RecordedOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:61-68` · interface · ×2 files · ×4 uses
-
-```ts
-export interface RecordedOutcome
 ```
 
 <a id="interface-WorkflowOutcome"></a>

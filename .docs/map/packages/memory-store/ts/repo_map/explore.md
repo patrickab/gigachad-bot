@@ -63,10 +63,10 @@ All three start their agents through `recorded-jobs.ts`, which uses the scout en
 | [`exploreDecoupling`](explore/decoupling-pass.ts.md#interface-exploreDecoupling) | function | ×1 | ×1 | Examine every coupled folder in the scope that this exploration has not examined yet. | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:43-71` |
 | [`exploreWorkflows`](explore/workflow-pass.ts.md#interface-exploreWorkflows) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:66-90` |
 | [`findingsAt`](explore/findings.ts.md#interface-findingsAt) | function | ×1 | ×1 | The `findings` list of a report's block; throws an Error naming the entry that breaks a rule. | `packages/memory-store/ts/repo_map/explore/findings.ts:150-152` |
-| [`judgeFindings`](explore/judge-pass.ts.md#interface-judgeFindings) | function | ×1 | ×1 | Has every proposed finding in the scope judged; the outcome also holds what judges of an aborted run settled. | `packages/memory-store/ts/repo_map/explore/judge-pass.ts:35-61` |
+| [`judgeFindings`](explore/judge-pass.ts.md#interface-judgeFindings) | function | ×1 | ×1 | Has every due finding in the scope judged; the outcome also holds what judges of an aborted run settled. | `packages/memory-store/ts/repo_map/explore/judge-pass.ts:47-70` |
 | [`openRunExploration`](explore/findings.ts.md#interface-openRunExploration) | function | ×1 | ×1 | The memory_store path of the run's exploration, which is started when missing and else continued. | `packages/memory-store/ts/repo_map/explore/findings.ts:163-169` |
 | [`planDecoupling`](explore/decoupling-pass.ts.md#interface-planDecoupling) | function | ×1 | ×1 | What the pass would do now; scouts an aborted run left open are not waited for, their folders count as left. | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:74-83` |
-| [`planJudgement`](explore/judge-pass.ts.md#interface-planJudgement) | function | ×1 | ×1 | The groups judges would get now; judges an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/explore/judge-pass.ts:64-68` |
+| [`planJudgement`](explore/judge-pass.ts.md#interface-planJudgement) | function | ×1 | ×1 | The groups judges would get now; judges an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/explore/judge-pass.ts:98-102` |
 | [`planWorkflows`](explore/workflow-pass.ts.md#interface-planWorkflows) | function | ×1 | ×1 | What the pass would do by the scout log as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:93-97` |
 
 **`DecouplingOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:93-100` · interface · ×1 files · ×2 uses
@@ -163,13 +163,13 @@ export function findingsAt(value: unknown, place: string): FindingProposal[]
 
 The `findings` list of a report's block; throws an Error naming the entry that breaks a rule.
 
-**`judgeFindings`** · `packages/memory-store/ts/repo_map/explore/judge-pass.ts:35-61` · function · ×1 files · ×1 uses
+**`judgeFindings`** · `packages/memory-store/ts/repo_map/explore/judge-pass.ts:47-70` · function · ×1 files · ×1 uses
 
 ```ts
 export async function judgeFindings(options: ExplorePassOptions): Promise<JudgeOutcome>
 ```
 
-Has every proposed finding in the scope judged; the outcome also holds what judges of an aborted run settled.
+Has every due finding in the scope judged; the outcome also holds what judges of an aborted run settled.
 
 **`openRunExploration`** · `packages/memory-store/ts/repo_map/explore/findings.ts:163-169` · function · ×1 files · ×1 uses
 
@@ -187,7 +187,7 @@ export async function planDecoupling({ repositoryDir, scope, exploration }: Plan
 
 What the pass would do now; scouts an aborted run left open are not waited for, their folders count as left.
 
-**`planJudgement`** · `packages/memory-store/ts/repo_map/explore/judge-pass.ts:64-68` · function · ×1 files · ×1 uses
+**`planJudgement`** · `packages/memory-store/ts/repo_map/explore/judge-pass.ts:98-102` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planJudgement(options: Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">): Promise<JudgePlan>

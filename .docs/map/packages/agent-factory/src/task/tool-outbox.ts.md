@@ -2,7 +2,7 @@
 
 Hands a thread coder's notes and questions to the task runner through a file, and checks both.
 
-The tools of a coder thread run in another process than the task runner, but only the runner may write the task's log. The tools therefore append to an outbox file, which the runner empties at each run's end. The checks of a note or question also serve the Pi coder, so both hosts refuse the same calls with the same words.
+The tools of a coder thread run in another process than the task runner, but only the runner may write the task's log. The tools therefore append to an outbox file, whose new lines the runner reads at each run's end. The checks of a note or question also serve the Pi coder, so both hosts share these refusals and their words; the Pi tool also refuses a question asked beside another tool call or while a message is queued.
 
 Consumes:
 - The task's snapshot and record, for the checks
@@ -23,7 +23,7 @@ Facts:
 - The offset moves before the lines are returned, so a crash right after a drain loses them instead of repeating them
 - A note of kind `left` must name a point that appears as `[id]` in the task's request
 - A handover is not a note: it needs a wave and a receiving task and is carried out by the host
-- The order of the checks decides which refusal the coder reads and follows the Pi tool's
+- The order of the checks decides which refusal the coder reads and is the same for both hosts
 
 ## Directory
 

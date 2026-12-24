@@ -2,29 +2,29 @@
 
 Builds what clients see of a wave: its stage, tasks, agents, cost, allowed actions and whether it needs attention.
 
-A wave's log alone does not say whether its runner lives, what its tasks are doing or what its agents spent. This file joins those sources into one picture, which the user interface, the notifier, the wait action and the runner's own steps all read, so they agree on when a wave rests or needs the supervisor.
+A wave's log alone does not say whether its runner lives, what its tasks are doing or what its agents spent. This file joins those sources into one picture, which the user interface, the notifier and the wait action read, so they agree on when a wave rests or needs the supervisor; the runner's steps read their tasks' states from it but decide themselves when to rest.
 
 Consumes:
 - The wave's folded state, its task records and sessions, and its scouts
-- Agent records, the only source for which sessions belong to an agent
+- Agent records, the only source for which sessions belong to an orchestrator, reviewer or scout; a task's agent has the session its task record names
 - The runner's lock, for whether the wave runs or starts
 - The core budget and the pi-slot queue, for what the wave's runner waits for
 
 Provides:
 - One definition of a wave at rest and of a wave that needs the supervisor
 - One row builder for every kind of agent, so all listings show the same figures
-- The list of actions the wave allows now
+- Which of waves.add, waves.retry, waves.cancel and waves.remove the wave allows now
 
 Invariants:
 - The runner's liveness is read before the log: the other order would show a wave that just merged as interrupted
-- A lock held before its runner has it counts as alive: the wave is starting, not interrupted
-- The allowed actions repeat the actions' own checks and must change together with them
+- A lock held before its runner has it keeps a wave from counting as interrupted, since it is starting; it does not count as running yet, and a queued wave is judged without it
+- The allowed actions repeat the own checks of adding, cancelling and removing and must change together with them; retrying asks this list itself
 - Nothing above wave/ is imported; answers that join plans, brainstorms and the tree live in src/views/
 
 Facts:
 - The client's view is the folded state minus the fields named one by one in lookWave: a new field of that state reaches clients unless it is added there
 - A started task whose record was removed or is invalid counts as cancelled and its usage as unknown, not zero
-- A queued wave that can still start does not rest: a merge of the waves it waits for starts it
+- A queued wave that can still start does not rest, unless it counts as interrupted because no runner is left to poke it: the runner of a wave it waits for pokes it once that wave's tasks are merged into its branch
 - The reviewer is one agent over all its sessions: its usage is summed, its context is that of the session launched last
 - Listings pass in the waves they already read, else each look reads them all again; task records are read by the ids the wave names, never all
 

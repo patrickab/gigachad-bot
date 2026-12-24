@@ -3,7 +3,7 @@
 Shows how far the running factory release lags behind master and promotes master to the new release in the background.
 Entry: Background process that runs one promotion of the factory release
 
-The factory runs from a promoted release, not from the repository's working code. This file backs the status and promote actions a user interface offers for that: it says what a promotion would bring and whether one may start now, and runs it as a detached job because the scenario tests in it take minutes.
+Once a release was promoted, the factory runs from it, not from the repository's working code. This file backs the status and promote actions a user interface offers for that: it says what a promotion would bring and whether one may start now, and runs it as a detached job because the scenario tests in it take minutes.
 
 Consumes:
 - The repository's master, which must hold the factory's src/release.ts, else the call is refused
@@ -16,8 +16,8 @@ Provides:
 - A started promotion whose progress and log can be read later
 
 Invariants:
-- No promotion starts while any task or wave runner lives, whatever its repository
-- Only one promotion runs at a time: all share one job id, whose lock refuses a second
+- The promote action starts no promotion while any task or wave runner lives, whatever its repository; the promote command of release.ts, called directly, does not look at them
+- Only one promotion started by the action runs at a time: all share one job id, whose lock refuses a second; one started with release.ts directly is not refused but waits for release.ts's own lock
 - A promotion succeeded only when the current link points at the promoted commit
 
 State:

@@ -2,10 +2,10 @@
 
 Computes a wave's statistics table: tokens, time and cost of every agent, sums per role, and how the work flowed.
 
-It lets people compare what each agent of a wave (coders, reviewer, orchestrator, scouts) spent and where the wave lost time. A finished wave answers the table recorded at its end, so the figures outlive the session files; a live wave's table is computed on request.
+It lets people compare what each agent of a wave (coders, reviewer, orchestrator, scouts) spent and where the wave lost time. A finished wave answers the table recorded at its end, so the figures outlive the session files; the table of a live wave, or of a finished one without that record, is computed on request.
 
 Consumes:
-- Agent sessions found through the agent records; a chat thread's transcript is read as if it were a Pi session file
+- Agent sessions found through the agent records, a task agent's through its task's view; a chat thread's transcript is read as if it were a Pi session file
 - A task session's factory-task, factory-state and factory-gate entries, from which its state spans are rebuilt
 - The wave's events for when tasks were declared, when the first one started, when the review began and each task's verdicts
 
@@ -14,7 +14,7 @@ Provides:
 - Per task agent where its time went and its rounds with their cost, which insights cannot compute once the session files are gone
 
 Invariants:
-- Gate time is a span of its own and never counts as a coder's running time
+- In the flow, gate time is a span of its own and not a coder's running time; of a round whose gate entries differ in their timestamps, part of it still counts as running
 - No agent's brief or notice gets this table
 
 Facts:
@@ -22,7 +22,7 @@ Facts:
 - Gate entries of one round are written together at its end: entries of one timestamp are one batch, and their summed durations are laid out backwards from it
 - Token counts of tool arguments, tool results and text are estimates from character counts; the table carries a note saying so
 - A coder's time waiting for an answer comes from its task's state times and is added to the session's own waiting time
-- Figures are null for an agent without any readable session; its row still appears
+- Figures are null for an agent without any readable session; its row still appears, except an orchestrator's or that of a task whose record is gone
 
 ## Directory
 

@@ -30,14 +30,14 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | ------------------------------------------------------- | --- |
 | [`agent-view.ts`](views/agent-view.ts.md)               | Cleans paths and long ids out of text shown to agents and words factory errors with a way out. |
 | [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md) | Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks. |
-| [`cards.ts`](views/cards.ts.md)                         | Builds the card of every factory event and the text, one-liner and short notice an agent reads from it. |
+| [`cards.ts`](views/cards.ts.md)                         | Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them. |
 | [`plan-answer.ts`](views/plan-answer.ts.md)             | Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost. |
 | [`plan-card.ts`](views/plan-card.ts.md)                 | Builds the short card that tells the supervisor a plan has landed on its target branch. |
 | [`session-widget.ts`](views/session-widget.ts.md)       | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
 | [`task-detail.ts`](views/task-detail.ts.md)             | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |
 | [`tree-input.ts`](views/tree-input.ts.md)               | Gathers from the factory's state everything the work tree and agents table show, and what notifications judge. |
 | [`view-fixtures.ts`](views/view-fixtures.ts.md)         | Ready-made example data for the factory's tests, and the sample answers that guard its published answer format. |
-| [`view-rows.ts`](views/view-rows.ts.md)                 | Turns the factory's state into the tree of work (now, plans, history) and the agents table every surface shows. |
+| [`view-rows.ts`](views/view-rows.ts.md)                 | Turns the factory's state into the work tree (now, plans, history) and agents table of the wave listing and Pi panel. |
 | [`wave-answers.ts`](views/wave-answers.ts.md)           | Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in. |
 
 ## Imports from
@@ -95,7 +95,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`answerSamples`](views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:599-609` |
 | [`architectDetail`](views/task-detail.ts.md#interface-architectDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:128-143` |
 | [`blockedTasksCard`](views/cards.ts.md#interface-blockedTasksCard) | function | ×1 | ×1 | Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log. | `packages/agent-factory/src/views/cards.ts:204-216` |
-| [`brainstormAnswer`](views/brainstorm-answer.ts.md#interface-brainstormAnswer) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:54-103` |
+| [`brainstormAnswer`](views/brainstorm-answer.ts.md#interface-brainstormAnswer) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:54-107` |
 | [`cardsToRule`](views/session-widget.ts.md#interface-cardsToRule) | function | ×1 | ×1 | The count of a session branch's cards waiting for a ruling: per subject the latest `factory-notice`, when its card's… | `packages/agent-factory/src/views/session-widget.ts:41-61` |
 | [`changeRow`](views/cards.ts.md#interface-changeRow) | function | ×1 | ×1 | The row naming a changed part: added, removed or changed, by path and section. | `packages/agent-factory/src/views/cards.ts:890-893` |
 | [`clicked`](views/session-widget.ts.md#interface-clicked) | function | ×1 | ×2 | The state after `click`; `detail` leaves it as it is. | `packages/agent-factory/src/views/session-widget.ts:156-172` |
@@ -364,7 +364,7 @@ export function blockedTasksCard(tasks: readonly TaskView[], title: string): Fac
 
 Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log.
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:54-103` · function · ×1 files · ×1 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:54-107` · function · ×1 files · ×1 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>

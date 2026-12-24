@@ -5,7 +5,7 @@ Collects token usage and cost from all coding agents' session files and builds t
 Pi, OMP, Claude Code and Codex each write their sessions to disk in their own format, including sessions run in a terminal. A background job reads the changed files into the database every five minutes and sums them per day; the dashboard's report is then built from the daily sums alone, so it never scans files.
 
 Consumes:
-- Session files under the host user's `~/.pi/agent`, `~/.omp`, `~/.claude/projects` and `~/.codex/sessions`; a missing directory is skipped
+- Session files under Pi's agent folder, looked up at every refresh, and the host user's `~/.omp`, `~/.claude/projects` and `~/.codex/sessions`; a missing directory is skipped
 - The shared session file walker of `pi_session_files.py`, which leaves dependency folders out
 - Tables `usage_files`, `usage_records` and `usage_daily`
 

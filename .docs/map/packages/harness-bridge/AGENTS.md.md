@@ -8,7 +8,7 @@ Consumes:
 - The section "Principle: a versatile adapter" of the package's README, which holds the full rule and its checks
 
 Provides:
-- The boundary rule for consumers: gigachad-bot and agent-factory import nothing of an engine, only this package's contract
+- The boundary rule for consumers: gigachad-bot and agent-factory import no engine types, this package's contract holds what they need; to connect, both import `connectPi` from `harness-bridge/pi`
 - The check command for the package: `factory/gates.sh packages` runs its types and tests
 
 ## Directory

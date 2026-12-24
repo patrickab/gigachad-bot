@@ -13,7 +13,7 @@ Provides:
 - The recorded conflict of the workspace, which decides between the states `open` and `conflict`
 
 Invariants:
-- No file changes under a running tool: a sync from outside does nothing while any session is in a turn, one at a step does nothing while another session is
+- No file changes under a running tool of a session that announces its turns: a sync from outside does nothing while any such session is in a turn, one at a step does nothing while another is. A sync the host asks for does not see an agent that announces none
 - The whole sync holds the record's lock, so no landing or release starts during the merge
 - While the worktree holds conflict markers no further commit is merged: resolving the older text would drop the newer change
 - A conflict with a tip that is not green is told to nobody

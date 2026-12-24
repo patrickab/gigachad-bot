@@ -13,7 +13,7 @@ Provides:
 
 Facts:
 - Usage may be announced before or after the turn's end, so the stream helpers wait for both in either order
-- The rewind tests need a subject whose usage differs between the first and second turn
+- The rewind test that reads the usage back needs a subject whose usage differs between the first and second turn
 - Rewinds restore files only where the harness declares `fileRestore`
 
 ## Directory

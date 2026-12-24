@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Proof that an injection is stored and announced exactly once as its own item, never as a user message or pending message
-- Proof that without `idleContext` an injection that should not start a turn is refused and adds nothing
+- Proof that without `idleContext` an injection into an idle session that should not start a turn is refused and adds nothing
 - Proof that an injection overtaken by an interrupt starts no turn and reaches the agent once with the next turn
 
 Invariants:

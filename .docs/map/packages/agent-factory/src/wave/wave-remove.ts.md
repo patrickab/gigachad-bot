@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/wave/wave-remove.ts`
 
-Deletes a wave's record and tasks, and its branch only when no unmerged work can be lost
+Removes a wave and its tasks, and its branch only when no unmerged work can be lost; its log stays on disk
 
 This is what the waves.remove action runs on a wave (a group of coding tasks sharing one branch). It refuses while a runner drives the wave, while other waves depend on it, or while a task's work would be dropped without permission.
 

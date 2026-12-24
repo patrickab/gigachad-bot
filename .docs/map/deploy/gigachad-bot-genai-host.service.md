@@ -13,11 +13,11 @@ Consumes:
 
 Provides:
 - genai-host on port 8301 and its tool server on 8321, talking to the production backend on 8002
-- A tool-server state directory of production's own (~/.local/state/gigachad-bot/prod-tools)
+- A tool-server state directory of production's own: gigachad-bot/prod-tools in the user's state folder (systemd's %S)
 
 Invariants:
 - Ports and tool state differ from development's genai-host (8300, 8320, backend 8001), since both run on one host
-- The port here equals the one the backend unit names in GIGACHAD_GENAI_HOST_URL
+- Its literal ports equal the production entries of deploy/addresses.json (tests/test_deploy_units.py), and the backend unit names the same genai-host port
 - It is ordered after the Pi engine unit, so the engine answers before genai-host's first connect: genai-host only uses a running engine and never starts one
 
 Facts:

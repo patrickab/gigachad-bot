@@ -2,7 +2,7 @@
 
 Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 
-A program can create a session whose tool calls it wants to decide itself. In such sessions Pi loads this extension, which stops each call, asks the service, and lets the tool run only on an explicit allowance.
+A program can create a session whose tool calls it wants to decide itself. In such sessions Pi loads this extension, which stops each gated call, asks the service, and lets the tool run only on an explicit allowance.
 
 Consumes:
 - Pi's `tool_call` event, which Pi awaits without a time limit before a tool runs

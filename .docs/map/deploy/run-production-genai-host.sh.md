@@ -16,6 +16,7 @@ Invariants:
 - Secrets load before the environment file, so an exported secret wins over the same name in that file
 
 Facts:
+- Ports or backend address missing from the environment fall back to development's in run-genai-host.sh
 - The script always sets GIGACHAD_ENV_FILE, so a missing environment file is an error here
 - Without GIGACHAD_TOOLS_TOKEN in ~/.secrets or the environment file the tool server runs without that fixed token
 - It shares development's token file and ~/.pi/agent, since both run as one host user

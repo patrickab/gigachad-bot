@@ -2,7 +2,7 @@
 
 Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
 
-Both the user memory's topic pages and the repository map's pages are generated files that must follow their source. Each passes the complete set of pages and this brings the folder in line.
+The repository map's pages are generated files that must follow their source. The map's renderer passes the complete set of pages and this brings the folder in line.
 
 Consumes:
 - Page texts by relative path, complete for the part of the folder they own
@@ -17,7 +17,7 @@ Invariants:
 
 Facts:
 - Without an owned list everything under the folder counts as owned: any file that is no page is deleted
-- A run is not atomic; a failed one is repaired by running it again
+- A run is not atomic; a failed one is repaired by running it again, except where a page's path collides with an existing folder or needs a folder where a file lies: pages are written before leftovers are removed, so each run fails there
 - Empty owned folders are removed, the target folder itself never
 
 ## Directory

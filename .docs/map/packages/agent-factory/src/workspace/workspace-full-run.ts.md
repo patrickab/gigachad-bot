@@ -2,7 +2,7 @@
 
 Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
 
-A landing only waits for the quicker blocking checks; the complete ones (`merge_gates`) run afterwards on the landed commit. This file wraps the landing, follows that run to its end and stores the result in the workspace's record. When a check fails on the default branch, it starts one standalone factory task that repairs the branch, unless an earlier repair task is still unfinished.
+A landing waits at most for the quicker blocking checks; the complete ones (`merge_gates`) run afterwards on the landed commit. This file wraps the landing, follows that run to its end and stores the result in the workspace's record. When a check fails on the default branch, it starts one standalone factory task that repairs the branch, unless an earlier repair task is still unfinished.
 
 Consumes:
 - `merge_gates` of the landed commit's factory configuration; without any there is no full run and the dependents are synced directly

@@ -50,9 +50,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`approvedSpecifications`](#interface-approvedSpecifications) | function | ×2 | ×2 | The approved plan record `planName` and its specifications, highest priority first; null when it is not approved.… | `packages/agent-factory/src/plan/plan-startable.ts:31-51` |
 | [`requireStartable`](#interface-requireStartable) | function | ×2 | ×2 | Throws unless the approved plan may start: every refusal is checked before anything is created. | `packages/agent-factory/src/plan/plan-startable.ts:84-105` |
+| [`storeOf`](#interface-storeOf) | constant | ×2 | ×12 | The name of the plan store of `planName` in `repo`. | `packages/agent-factory/src/plan/plan-startable.ts:75` |
 | [`ApprovedPlan`](#interface-ApprovedPlan) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-startable.ts:25` |
 | [`ApprovedSpecification`](#interface-ApprovedSpecification) | type | ×1 | ×24 | One specification as approval sees it, with the ids of the plan's specifications it builds on and the supervisor's… | `packages/agent-factory/src/plan/plan-startable.ts:24` |
-| [`storeOf`](#interface-storeOf) | constant | ×1 | ×11 | The name of the plan store of `planName` in `repo`. | `packages/agent-factory/src/plan/plan-startable.ts:75` |
 
 <a id="interface-approvedSpecifications"></a>
 
@@ -75,6 +75,16 @@ export async function requireStartable(planName: string, approved: ApprovedPlan)
 
 Throws unless the approved plan may start: every refusal is checked before anything is created.
 
+<a id="interface-storeOf"></a>
+
+**`storeOf`** · `packages/agent-factory/src/plan/plan-startable.ts:75` · constant · ×2 files · ×12 uses
+
+```ts
+export const storeOf
+```
+
+The name of the plan store of `planName` in `repo`.
+
 <a id="interface-ApprovedPlan"></a>
 
 **`ApprovedPlan`** · `packages/agent-factory/src/plan/plan-startable.ts:25` · type · ×1 files · ×1 uses
@@ -92,13 +102,3 @@ export type ApprovedSpecification
 ```
 
 One specification as approval sees it, with the ids of the plan's specifications it builds on and the supervisor's estimate.
-
-<a id="interface-storeOf"></a>
-
-**`storeOf`** · `packages/agent-factory/src/plan/plan-startable.ts:75` · constant · ×1 files · ×11 uses
-
-```ts
-export const storeOf
-```
-
-The name of the plan store of `planName` in `repo`.

@@ -20,8 +20,8 @@ Invariants:
 - No agent runs in the review folder: the final reviewer gets a folder of its own at the same commit
 - Nothing between the reviewer's start and the suite reads the review folder's path: another holder can have the folder by then
 - The suite runs only while the branch's tip is the reviewed commit; otherwise the step repeats from the rebase
-- A landing that already happened is recognised from git and finished, never made twice
-- The merge skips its gates only on the exact commit they passed on after the review
+- A landing that already happened is recognised from git and finished instead of made again, as long as the target's tip is still that landing
+- The merge skips its gates on the exact commit they passed on after the review; where the repository's merge_gates equal its gates, also while base and tree are those the merge began with or last passed on
 - A landed merge is recorded even while the runner stops
 - An empty diff counts as merged unless a conflict had moved the branch and tasks are done: then the change was lost and the wave blocks
 
@@ -29,10 +29,10 @@ State:
 - The output of the last failed suite, in suite-output.log in the wave's folder
 
 Facts:
-- The suite runs once, after the approval: a rejected round costs no suite
+- The suite runs after the approval, so a rejected round costs no suite; the merge runs it again when the commit to land is another one
 - The approval is recorded before the review folder is taken again: a runner that stops while queued for it does not review again
 - A retry on a commit already approved skips the review and goes on to the suite
-- The final review is skipped for a wave given one already reviewed task without a UI check due; the factory's own repair tasks do not count
+- The final review is skipped for a wave given one already reviewed task without a UI check due; the factory's own repair tasks do not add to that number, but one that passed without a review brings the final review back
 - After its closing task for minor findings a wave is reviewed again only if a task no reviewer judged passed since the last approval
 - A reviewer that edited its worktree voids its own verdict and the wave blocks
 - Changing the commit message format breaks recognising an earlier landing of several commits, which compares the message exactly

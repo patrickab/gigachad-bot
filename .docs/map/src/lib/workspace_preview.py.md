@@ -7,18 +7,21 @@ A workspace is a separate worktree an agent edits in. Selecting one starts the p
 Consumes:
 - The `preview` section of the workspace folder's `factory.yaml`, in its live variant
 - The ports, lock, process handling and state folder of `lib.factory_preview`, including many of its private helpers
+- The preview gate's address from `lib.factory_preview`, which raises `PreviewError` when it cannot be worked out
 - The machine's `warmPreviews` setting, read at each selection before the lock is taken
 - The development database, copied when the section says `database: copy`
 
 Provides:
 - Selecting, reading the status of, stopping when idle and forgetting a workspace's preview
 - One address for the browser through the preview gate and one fixed address for the agent's own browser
+- A status read that does not raise for a missing gate address: a starting or running preview then reads failed, with the reason and no URL
 
 Invariants:
 - Ports, the agent's address and an empty-made database stay from the first selection until the preview is forgotten, also while it is stopped
 - A selection leaves at most `warmPreviews` previews of its repository running, but always the selected one, and stops only the least recently selected others of that repository
 - Every start except a restart after a crash gets a fresh database copy; a stop or a failed start drops the copy
 - State is changed only under the lock shared with task previews
+- A failure for a missing gate address is not stored, so the preview reads normally again once the address resolves
 
 State:
 - `state.json` per preview beside those of the task previews, under the key `live-<workspace id>`
@@ -26,6 +29,7 @@ State:
 
 Facts:
 - A selection whose machine settings cannot be read fails before anything is started or stopped
+- A selection raises for a missing gate address where a status read answers failed, so it does not end in `status` but shares its inner steps
 - The database copy runs outside the lock in its own process, this module started with `python -m`, which then starts the preview's processes: selecting does not wait for it
 - The copying process turns SIGTERM into an interrupt, so that a stop also cancels a running `CREATE DATABASE`
 - After a preview was ready, a process that runs but does not answer counts as reloading; only an ended process is a crash, and the next status call or selection restarts it

@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Parsing and shape checks that answer `undefined` or false for bad data instead of throwing
-- One paging rule for all lists, rejecting a bad cursor or limit as `invalid_input`
+- One paging rule for the session list and the transcript, rejecting a bad cursor or limit as `invalid_input`; search takes over the limit check and has no cursor
 
 Invariants:
 - It is internal: no package entry exports it

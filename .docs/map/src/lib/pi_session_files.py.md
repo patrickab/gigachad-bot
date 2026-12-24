@@ -5,7 +5,7 @@ Reads the session files that terminal Pi and OMP leave on disk, to list and show
 Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench and threads imported from such files; the usage report finds its files with the same folder walk.
 
 Consumes:
-- Pi and OMP session logs in JSON Lines format under the session roots in the home directory; OMP puts a `title` line before the session header
+- Pi and OMP session logs in JSON Lines format under the session roots: folders of Pi's agent folder, the memory store and OMP's folder in the home directory; OMP puts a `title` line before the session header
 
 Provides:
 - Listing of top-level sessions, newest change first

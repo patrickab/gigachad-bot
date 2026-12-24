@@ -12,16 +12,16 @@ Provides:
 - The format text given to the coder and the committer agent, matching what the parser accepts
 - The one description of what a changelog entry holds, for every agent that writes one
 - A parser that answers null for a model's invalid message, so the caller can fall back to the task title
-- A check of user-agreed messages that refuses with the exact reason instead of altering them
+- A check of user-agreed messages that refuses with the exact reason instead of altering them, but for trailing whitespace, which it drops
 
 Invariants:
 - The format text asked of models and the parser must describe the same format
-- Title at most 72 characters; body at most 50 lines and 4096 characters, since it goes to `git commit -m` as one argument
-- The changelog entry is split off at the `## Changelog` line and never becomes part of the commit text
+- In a model's or an agreed message: title at most 72 characters; body at most 50 lines and 4096 characters, since it goes to `git commit -m` as one argument
+- In a model's message the changelog entry is split off at the `## Changelog` line and never becomes part of the commit text
 
 Facts:
 - A model's message needs a body of `- ` bullets: a title-only answer is rejected
-- An invalid message still yields its changelog entry: the fallback to the task title keeps it
+- An invalid message of a task's coder still yields its changelog entry: the fallback to the task title keeps it; a workspace landing reads its answers with the parser alone and loses the entry
 - Without a written entry the commit body serves as the changelog text
 - An agreed message is not split at `## Changelog`: such a section would be committed as body
 - Only a code fence around the whole answer is dropped, since a changelog entry may hold a fence of its own

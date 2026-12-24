@@ -14,13 +14,13 @@ Provides:
 - Log reads that report a damaged line as `store_malformed`, naming file and line
 
 Invariants:
-- Resolving a store creates at most the checkout record and its directory
-- A failure to write the checkout record never changes the answer or fails the caller
+- Resolving a store creates at most the checkout record and its directory, with the parent directories that are missing
+- A failure to write the checkout record never changes the answer or makes resolving fail; the viewer, `render` and `affected-tests` commands then refuse a repository given as a directory when it is not on the list of known ones
 - Every writer prepares the store before its first append
 - A damaged log is reported, never repaired or rewritten by a read
 
 State:
-- `.repo-map-checkout.json` in each store directory holds the absolute path of the primary checkout; it is rewritten only when that path changes
+- `.repo-map-checkout.json` in each store directory holds the absolute path of the primary checkout; it is rewritten only when that path changes or the record cannot be read
 
 Facts:
 - Preparing takes the lock shared by all stores of the root only while the store is missing, so appends to existing stores do not wait for writers of other repositories
@@ -63,7 +63,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`resolveStore`](#interface-resolveStore) | function | ×14 | ×25 | The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory. | `packages/memory-store/ts/repo_map/store.ts:49-55` |
-| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×13 | ×40 |  | `packages/memory-store/ts/repo_map/store.ts:33-36` |
+| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×13 | ×41 |  | `packages/memory-store/ts/repo_map/store.ts:33-36` |
 | [`KnownRepository`](#interface-KnownRepository) | interface | ×9 | ×20 | A repository repo-map was used for: a store under the memory-store root that holds a checkout record. | `packages/memory-store/ts/repo_map/store.ts:39-46` |
 | [`listRepositories`](#interface-listRepositories) | function | ×6 | ×6 | Every known repository under the root (default memory-store's), sorted by name by code unit. | `packages/memory-store/ts/repo_map/store.ts:80-87` |
 | [`prepareStoreForAppend`](#interface-prepareStoreForAppend) | function | ×4 | ×6 | Make `store` ready for its first append. | `packages/memory-store/ts/repo_map/store.ts:105-108` |
@@ -81,7 +81,7 @@ The store of the repository `repositoryDir` is in; creates nothing but the check
 
 <a id="interface-ResolvedStore"></a>
 
-**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:33-36` · interface · ×13 files · ×40 uses
+**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:33-36` · interface · ×13 files · ×41 uses
 
 ```ts
 export interface ResolvedStore extends StoreOptions

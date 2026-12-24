@@ -6,8 +6,8 @@ Pi's session files know messages, not the engine's turns, and the service needs 
 
 Consumes:
 - Pi's extension API: commands, custom entries and messages, session tree navigation, active tools, run and message events, the messages of each model request
-- Commands the service sends as prompts, with a turn key or JSON as argument
-- The service's answer to the steer dialog, which says that the steers it held are queued in Pi
+- Commands the service sends as prompts, with a turn key, JSON or nothing as argument
+- The service's answer to the steer dialog, which ends Pi's wait; the service also gives it when it held no steer, kept its steers held or its time limit for handing them over passed
 
 Provides:
 - Turn marker, turn-handled, steer and rewind records in the session file
@@ -31,7 +31,7 @@ State:
 Facts:
 - Runtime imports are limited to Pi's own packages and Node's file module, loaded only while a question is asked: Pi loads the file by path into its own process, where harness-bridge does not resolve, and the service imports it for its constants
 - Pi waits after a model answer until the service answers the steer dialog or the run is aborted, because Pi reads steers right after that handler
-- A side question repeats the session's last request with the same prompt, tools, model and level, so the provider's prompt cache is reused
+- A side question repeats the session's last request with the same prompt and tools and with the session's current model and level, so the provider's prompt cache is reused unless model or level changed since
 - Before the first request of a process, or after a rewind or compaction dropped what it held, the question is built from the session file instead
 - A side question that repeats the last request while a run goes on leaves out newer messages, since they can hold a tool call without its result
 - A user message that is not the first after a marker is recorded as a steer, just before Pi appends the message

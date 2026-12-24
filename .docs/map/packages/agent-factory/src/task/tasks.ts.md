@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Reading, writing, listing and removing task records
-- The lock that whoever checks a task's state and then acts on it must hold
+- The lock that whoever checks a task's state and then starts a runner on it or removes it must hold; a message to a live runner goes to its inbox without it
 - The rules for tags, which group tasks by path-like prefixes
 - Reading only the records of known task ids, and finding a task by its id or unique prefix without parsing the others
 
@@ -22,11 +22,11 @@ State:
 
 Facts:
 - Listing skips invalid records silently, while reading one by id throws
-- Removing a task keeps its branch and its session file
+- Removing a record here keeps the task's branch and its session file; the action that removes a task deletes the branch too
 - A record without a role is a coder's
 - The stored start command is sent again when a task that never reached a state is retried
 - Finding a task by its session reads every record
-- Listing reads every record ever written, so a caller that knows its ids asks for those alone
+- Listing reads every record not yet removed, so a caller that knows its ids asks for those alone
 
 ## Directory
 

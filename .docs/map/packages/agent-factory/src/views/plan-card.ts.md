@@ -16,7 +16,7 @@ Invariants:
 - Refused for a plan that has not landed, `not_found` for a store without a plan
 
 Facts:
-- Cost and time cover the whole plan with its own agents, while the counts cover only this landing's waves
+- The cost covers all waves of this plan store and the plan's own agents there, the time runs from the first start to the last end of those waves without the plan's own agents, while the counts cover only this landing's waves
 - Decisions are counted distinct across the covered waves
 - The owner notes row holds the file's real path
 

@@ -14,7 +14,7 @@ Provides:
 - The open workspace as it is, with no job started, while its last approval covers the same worktree tree, target tip and merge base
 
 Invariants:
-- The job counts as running while the record's state is `reviewing`: the runner must leave that state before it gives up its lock
+- While the record's state is `reviewing` the job counts as running with its lock held and as interrupted without: the runner must leave that state before it gives up its lock
 - The snapshot's git ref must stay until the review ended, so that a resumed review judges the same state
 
 State:

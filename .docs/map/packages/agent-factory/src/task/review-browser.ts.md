@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - The output text of one browser command, or for a screenshot the path of the saved file
-- A refusal before anything runs when the call would leave the preview
+- A refusal before anything runs when `open` names another origin or a command or option is not allowed; a page that navigates away, as after a click, is held only by agent-browser's allowed domain
 
 Invariants:
 - Every run carries the review's session and the preview host as the only allowed domain

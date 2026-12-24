@@ -6,7 +6,7 @@ Consumes:
 - Pi's own command listing, asked of the session's Pi process, which is started when none runs
 
 Provides:
-- The command list without the engine's internal commands, so those can be neither seen nor run by a client
+- The command list without the engine's internal commands, so running one by name is refused as unknown; a message whose text starts with such a command is not filtered
 - A prompt template or skill runs as a turn of its own and answers that turn; it is refused while a turn runs
 - An extension command runs at once, also during a turn, and answers no turn
 

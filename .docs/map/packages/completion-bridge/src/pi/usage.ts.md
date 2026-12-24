@@ -2,14 +2,14 @@
 
 Reads how much of the Anthropic and Mistral subscription quotas is used, cached for 60 seconds.
 
-It feeds the quota part of the bridge: it asks each provider the user is logged in to and maps the different answers to common windows with a used percentage and reset time.
+It feeds the quota part of the bridge: it asks each of these two providers the user is logged in to and maps the different answers to common windows with a used percentage and reset time.
 
 Consumes:
 - Pi's logins: Anthropic's OAuth subscription and Mistral's API key
 - Anthropic's undocumented `GET /api/oauth/usage` and Mistral's `GET /v1/billing/budget`
 
 Provides:
-- One report per provider with a credential; a login or endpoint that fails gives a report with an error and status instead
+- One report each for Anthropic and Mistral when it has that credential; a login or endpoint that fails gives a report with an error and status instead
 - A rejection only when Pi's runtime itself does not start and so no provider can be read
 
 Invariants:

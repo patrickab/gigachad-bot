@@ -7,7 +7,7 @@ The agent then sees the information as context instead of as a user message. An 
 Consumes:
 - The engine extension's inject command inside Pi, which stores the injection as a custom message
 - Pi's run start and message end events, which show when a steered injection can be sent and when it was read
-- Turn control's mark on a turn being interrupted, and its signal right before Pi's queue is emptied for an interrupt
+- Turn control's mark on a turn being interrupted, and its signal right before an interrupt empties Pi's queue
 
 Provides:
 - Delivery of a validated injection, answering whether it went into a running turn, started one or was added idle
@@ -17,7 +17,6 @@ Provides:
 Invariants:
 - An injection is steered only after Pi's run of that turn began; earlier it would land before the turn's user message
 - Nothing is steered into a turn once its interrupt was requested
-- An injection that arrives while a turn runs is judged by that turn without a read before: a read could outlast a whole interrupt
 - A steered injection counts as unread until Pi's message end carries the same details
 - An injection an interrupt overtook is kept in the conversation and never starts a turn, whatever it asked for
 - A redelivered injection keeps its stored details, so its transcript item keeps its turn
@@ -27,9 +26,10 @@ State:
 
 Facts:
 - Pi can be idle again before the service took its settled event; the inject command then starts a new run inside the stopped turn
+- The running turn is read on arrival, before any await: the reads before delivery can outlast a whole interrupt
 - Injections with equal details are interchangeable when matching what Pi read
 - After a turn that ended without an interrupt, Pi's queue may still hold an unread injection: a turn already running again reads it, else the queue is emptied before redelivery
-- A redelivery that fails is only logged to stderr, so that injection is lost
+- A redelivery that fails is only logged to stderr, so that injection and those of the same turn still to be redelivered after it are lost
 - An idle append is refused while a Pi outside the service holds the session, as a turn start is
 - The summary must be one line; empty text or summary is rejected
 
