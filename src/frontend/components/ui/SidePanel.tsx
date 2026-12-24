@@ -5,7 +5,7 @@
 // - `scrollerRef` hands out the scrolling element itself (e.g. the Brainstorm panel saves and restores its `scrollTop`)
 "use client"
 
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
@@ -27,17 +27,18 @@ export const SIDEBAR_CARD_CLASS = "rounded-2xl bg-surface shadow-[var(--shadow-p
  * - The content keeps its open width while the card eases, the card clips it, so it slides with the edge instead of reflowing
  * - A drag sets both at once and reports the final width through `onWidthChange`, external changes never fight it
  */
-function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: ((width: number) => void) | undefined, maxWidth: number) {
+function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: ((width: number) => void) | undefined, maxWidth: number, onShut: (() => void) | undefined) {
   const cardWidth = useMotionValue(open ? width : 0)
   const contentWidth = useMotionValue(width)
   /** Ends the running drag's listeners and body styles, null while not dragging. */
   const stopDrag = useRef<(() => void) | null>(null)
   const reduceMotion = useReducedMotion()
+  const settled = useEffectEvent(() => { if (!open) onShut?.() })
 
   useEffect(() => {
     if (stopDrag.current) return
     if (open) contentWidth.set(width)
-    const controls = animate(cardWidth, open ? width : 0, { duration: reduceMotion ? 0 : EASE_S, ease: "easeOut" })
+    const controls = animate(cardWidth, open ? width : 0, { duration: reduceMotion ? 0 : EASE_S, ease: "easeOut", onComplete: () => settled() })
     return controls.stop
   }, [open, width, cardWidth, contentWidth, reduceMotion])
   // A drag cut short by unmounting (e.g. closing the tab) must not leave the app unselectable
@@ -73,24 +74,27 @@ function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: 
  * A sidebar card floating at the `side` edge of the window, the app's one sidebar shape.
  *
  * - Opens and closes by easing its width, the gutter to the edge and its opacity follow, the content slides with the edge
- * - Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech
+ * - Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech;
+ *   `onShut` lets the owner stop costly content once it can no longer be seen
  * - `onWidthChange` makes the inner edge a drag handle between `MIN_WIDTH` and `maxWidth`, the owner keeps the width
  * - Scrolling content goes in a `SidePanelScroll`
  */
-export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, label, className, children, ref }: {
+export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, label, className, children, ref }: {
   side: Side
   open: boolean
   /** Open width in px. */
   width: number
   onWidthChange?: (width: number) => void
   maxWidth?: number
+  /** Runs once the closing animation ended, when the content can no longer be seen. */
+  onShut?: () => void
   /** Accessible name of the panel landmark. */
   label?: string
   className?: string
   children: ReactNode
   ref?: Ref<HTMLElement>
 }) {
-  const { cardWidth, contentWidth, handlePointerDown } = usePanelWidth(side, open, width, onWidthChange, maxWidth)
+  const { cardWidth, contentWidth, handlePointerDown } = usePanelWidth(side, open, width, onWidthChange, maxWidth, onShut)
   const gutter = useTransform(cardWidth, (px) => Math.min(GUTTER_PX, px))
   return (
     <motion.aside

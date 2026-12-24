@@ -14,7 +14,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal
 vi.mock("@/features/editor/FilePanel", () => ({
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
-vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: () => null }))
+vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: ({ root }: { root: string }) => <p>diff of {root}</p> }))
 vi.mock("@/features/editor/diff/useReviewSession", () => ({
   useReviewSession: (_root: string, target: typeof fakes.target) => {
     fakes.target = target
@@ -61,6 +61,11 @@ afterEach(() => {
 })
 
 describe("useThreadWorkspace", () => {
+  it("shows the branch's diff in the tab once the diff view has loaded", async () => {
+    await openDiffTab(OPEN)
+    expect(await screen.findByText("diff of ws/session")).toBeInTheDocument()
+  })
+
   it("reads the diff again on each Diff click and on Reload", async () => {
     await openDiffTab(OPEN)
     await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(1))

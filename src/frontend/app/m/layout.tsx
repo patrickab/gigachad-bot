@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   manifest: appPath("/manifest.webmanifest"),
   appleWebApp: { capable: true, title: "GigaChad", statusBarStyle: "black-translucent" },
   icons: {
-    icon: appPath("/assets/icon.png"),
+    icon: appPath("/icons/icon-192.png"),
     apple: appPath("/icons/apple-touch-icon.png"),
   },
 }

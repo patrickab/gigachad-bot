@@ -42,24 +42,6 @@ interface TabContentProps {
 }
 
 /**
- * Keep `--under-left` and `--under-right` on the tab's main area: the px between it and the app's left edge (the sidebar's share with its gutter, left of the tab stack)
- * and between it and the tab's right edge (the file panel's). A surface running under the sidebars (`runsUnderSidebars`) extends its body by them, the cards float over it.
- */
-export function measureSidebarInsets(main: HTMLElement): (() => void) | undefined {
-  if (typeof ResizeObserver === "undefined") return
-  const tab = main.parentElement!
-  const stack = main.closest<HTMLElement>("[data-tab-stack]")
-  const update = () => {
-    main.style.setProperty("--under-left", `${(stack?.offsetLeft ?? 0) + main.offsetLeft}px`)
-    main.style.setProperty("--under-right", `${tab.clientWidth - main.offsetLeft - main.offsetWidth}px`)
-  }
-  const observer = new ResizeObserver(update)
-  observer.observe(main)
-  observer.observe(tab)
-  return () => observer.disconnect()
-}
-
-/**
  * One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts.
  * Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a history refresh re-renders only the tabs whose context changed.
  */
@@ -85,11 +67,9 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
     if (!main) return
     setMainArea(main)
     const unregister = registerContentArea?.(main)
-    const stopMeasuring = measureSidebarInsets(main)
     return () => {
       setMainArea(null)
       unregister?.()
-      stopMeasuring?.()
     }
   }, [registerContentArea])
   // Without a composer anchor the scene sits at the middle of the area between the sidebars, not of the window

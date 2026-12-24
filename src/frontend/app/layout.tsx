@@ -44,7 +44,7 @@ const symbolsNerdFont = localFont({
 export const metadata: Metadata = {
   title: "GigaChad Bot",
   description: "Personal AI chat interface with branching, deep research, and multi-model support",
-  icons: appPath("/assets/icon.png"),
+  icons: appPath("/icons/icon-192.png"),
   openGraph: {
     title: "GigaChad Bot",
     description: "Personal AI chat interface",

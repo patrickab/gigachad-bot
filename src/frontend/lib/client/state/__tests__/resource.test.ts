@@ -2,10 +2,14 @@ import { describe, expect, it, vi } from "vitest"
 import type { ChangeEvent } from "../../streams/changes"
 import { createResource, refresh, resetResources, resourceFamily, revalidateStale } from "../resource"
 
-const feed = vi.hoisted(() => ({ listeners: [] as ((event: ChangeEvent) => void)[], listProjects: vi.fn() }))
+const feed = vi.hoisted(() => ({
+  listeners: [] as ((event: ChangeEvent) => void)[], listProjects: vi.fn(), fileRootTree: vi.fn(), fetchWorktrees: vi.fn(),
+}))
 vi.mock("../../api", async (importOriginal) => ({
   ...await importOriginal<object>(),
   listProjects: feed.listProjects,
+  fileRootTree: feed.fileRootTree,
+  fetchWorktrees: feed.fetchWorktrees,
   listChatHistories: async () => ({ files: [] }),
   fetchBranchMeta: async () => ({}),
 }))
@@ -248,6 +252,25 @@ describe("resourceFamily", () => {
     expect(lengths("ab").get()).toBeUndefined()
   })
 
+  it("keeps a member's value and notifies nobody when a re-read answers the same, by its `same`", async () => {
+    const names = resourceFamily(
+      vi.fn<() => Promise<string[]>>().mockResolvedValueOnce(["a"]).mockResolvedValueOnce(["a"]).mockResolvedValueOnce(["b"]),
+      { same: (current, next) => current.join() === next.join() },
+    )
+    const member = names("key")
+    const first = await member.load()
+    const listener = vi.fn()
+    member.subscribe(listener)
+
+    await refresh(member)
+    expect(member.get()).toBe(first)
+    expect(listener).not.toHaveBeenCalled()
+
+    await refresh(member)
+    expect(member.get()).toEqual(["b"])
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
   it("lists the members it created", () => {
     const lengths = resourceFamily(async (key) => key.length)
     expect(lengths.members()).toEqual([])
@@ -317,6 +340,36 @@ describe("resetResources", () => {
     resetResources()
     expect(single.get()).toBeUndefined()
     expect(family("kept").get()).toBeUndefined()
+  })
+})
+
+describe("revalidateMounts", () => {
+  it("reads mount trees and worktrees again and replaces only a changed one", async () => {
+    const { revalidateMounts, rootTreeResource, worktreesResource } = await import("../resources")
+    const tree = (name: string) => ({ tree: [{ name, path: `/repo/${name}` }] })
+    const worktrees = (branch: string) => ({ worktrees: [{ path: "/repo", branch }] })
+    feed.fileRootTree.mockImplementation(async () => tree("a.md"))
+    feed.fetchWorktrees.mockImplementation(async () => worktrees("main"))
+    const members = [rootTreeResource(""), worktreesResource("/repo")]
+    const held = await Promise.all(members.map((member) => member.load()))
+    const listener = vi.fn()
+    members.forEach((member) => member.subscribe(listener))
+    const revalidate = async () => {
+      revalidateMounts()
+      await Promise.all(members.map((member) => member.load()))
+    }
+
+    await revalidate()
+    expect(feed.fileRootTree).toHaveBeenCalledTimes(2)
+    expect(feed.fetchWorktrees).toHaveBeenCalledTimes(2)
+    members.forEach((member, index) => expect(member.get()).toBe(held[index]))
+    expect(listener).not.toHaveBeenCalled()
+
+    feed.fileRootTree.mockImplementation(async () => tree("b.md"))
+    feed.fetchWorktrees.mockImplementation(async () => worktrees("feature"))
+    await revalidate()
+    expect(members.map((member) => member.get())).toEqual([tree("b.md").tree, worktrees("feature")])
+    expect(listener).toHaveBeenCalledTimes(2)
   })
 })
 
