@@ -57,9 +57,9 @@ Except for the agent browser's stream, each one supplies only how to open its co
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
 | [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×4 | ×4 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:97-104` |
 | [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
-| [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×3 | ×3 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
 | [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:33-38` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
+| [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
 | [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:32-53` |
 | [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:53-57` |
 | [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:25-30` |
@@ -109,14 +109,6 @@ export function subscribeToChanges(listener: Listener, { ownDevice = false }: { 
 
 Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe function.
 
-**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:217-227` · function · ×3 files · ×3 uses
-
-```ts
-export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
-```
-
-Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the unobserve.
-
 **`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:33-38` · interface · ×2 files · ×3 uses
 
 ```ts
@@ -132,6 +124,14 @@ export interface BrowserStatus
 ```
 
 Who controls the browser, as genai-host reports it on open and on every change.
+
+**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:217-227` · function · ×2 files · ×2 uses
+
+```ts
+export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
+```
+
+Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the unobserve.
 
 **`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:32-53` · function · ×2 files · ×2 uses
 

@@ -31,9 +31,12 @@ Editing never touches the rendered output. A click on a block or table cell open
 | [`Outline.tsx`](markdown/Outline.tsx.md)                 | Shows a table of contents beside a long markdown text, with a link to each heading. |
 | [`SortableTable.tsx`](markdown/SortableTable.tsx.md)     | Read-only markdown tables whose rows the reader can sort by clicking a column header. |
 | [`TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md) | Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns. |
+| [`addresses.ts`](markdown/addresses.ts.md)               | Which link and image addresses of a text without a folder of its own may leave it: the last step after Streamdown's… |
 | [`anchors.ts`](markdown/anchors.ts.md)                   | Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it. |
 | [`boxGlyphs.ts`](markdown/boxGlyphs.ts.md)               | Shows box characters such as ☐ and ☑ in model-written markdown as real checkboxes. |
 | [`components.tsx`](markdown/components.tsx.md)           | Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams. |
+| [`formulas.tsx`](markdown/formulas.tsx.md)               | Formulas in rendered markdown: KaTeX's own markup, drawn once per formula however often the text around it is parsed… |
+| [`hast.ts`](markdown/hast.ts.md)                         | The rendered markdown tree (hast) as the app's own steps read it: the fields they use, and the text of a node. |
 | [`literalTags.ts`](markdown/literalTags.ts.md)           | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
 | [`markdownTables.ts`](markdown/markdownTables.ts.md)     | Finds the tables in a markdown source and writes edits of a cell, row or column back into it. |
 | [`math.ts`](markdown/math.ts.md)                         | Decides which dollar signs in markdown are math and which are money or shell variables. |
@@ -46,26 +49,43 @@ Editing never touches the rendered output. A click on a block or table cell open
 ## Imported by
 
 - [`src/frontend/components/content/`](../content.md)
+- [`src/frontend/features/chat/messages/`](../../features/chat/messages.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
+| [`followAnchorLink`](markdown/anchors.ts.md#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`BlockLayer`](markdown/BlockLayer.tsx.md#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:44-118` |
-| [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:26-39` |
-| [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:28-55` |
+| [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
+| [`FORMULA_COMPONENTS`](markdown/formulas.tsx.md#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:78` |
 | [`TASK_CHECKBOX`](markdown/boxGlyphs.ts.md#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
-| [`anchorTarget`](markdown/anchors.ts.md#interface-anchorTarget) | function | ×1 | ×1 | What `href` (`#slug`) names inside `root`. | `src/frontend/components/content/markdown/anchors.ts:32-40` |
 | [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:57-69` |
-| [`jumpTo`](markdown/anchors.ts.md#interface-jumpTo) | function | ×1 | ×1 | Smooth unless the user prefers reduced motion. Opens the toggles the element is folded in. | `src/frontend/components/content/markdown/anchors.ts:14-18` |
 | [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. | `src/frontend/components/content/markdown/math.ts:72-85` |
-| [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:45-83` |
+| [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-91` |
+| [`rehypeFormulas`](markdown/formulas.tsx.md#interface-rehypeFormulas) | function | ×1 | ×1 | Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. | `src/frontend/components/content/markdown/formulas.tsx:41-43` |
+| [`rehypeSafeAddresses`](markdown/addresses.ts.md#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:65-67` |
 | [`remarkBoxGlyphs`](markdown/boxGlyphs.ts.md#interface-remarkBoxGlyphs) | function | ×1 | ×1 | Remark plugin: box characters become read-only checkboxes. | `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` |
 | [`remarkHtmlMath`](markdown/math.ts.md#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:129-131` |
 | [`remarkLiteralTags`](markdown/literalTags.ts.md#interface-remarkLiteralTags) | function | ×1 | ×1 | Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text. | `src/frontend/components/content/markdown/literalTags.ts:82-92` |
 | [`sourceTables`](markdown/markdownTables.ts.md#interface-sourceTables) | function | ×1 | ×1 | The pipe tables of `source` in document order. Empty when it also holds raw HTML tables: rendered tables could then not… | `src/frontend/components/content/markdown/markdownTables.ts:42-65` |
 | [`useTableEditing`](markdown/TableCellEditor.tsx.md#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` |
 | [`withTask`](markdown/sourceBlocks.ts.md#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:69-74` |
+
+**`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:30-57` · function · ×2 files · ×2 uses
+
+```tsx
+export function Outline({ root }: { root: RefObject<HTMLDivElement | null> })
+```
+
+**`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:55-63` · function · ×2 files · ×2 uses
+
+```ts
+export function followAnchorLink(event: MouseEvent<Element>): boolean
+```
+
+Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
 
 **`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:44-118` · function · ×1 files · ×1 uses
 
@@ -78,7 +98,7 @@ export function BlockLayer({ root, readSource, writeSource, onEditingChange }: {
 })
 ```
 
-**`EDITABLE_TABLE_COMPONENTS`** · `src/frontend/components/content/markdown/components.tsx:26-39` · constant · ×1 files · ×1 uses
+**`EDITABLE_TABLE_COMPONENTS`** · `src/frontend/components/content/markdown/components.tsx:31-44` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const EDITABLE_TABLE_COMPONENTS: Components
@@ -86,10 +106,10 @@ export const EDITABLE_TABLE_COMPONENTS: Components
 
 Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx handles both).
 
-**`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:28-55` · function · ×1 files · ×1 uses
+**`FORMULA_COMPONENTS`** · `src/frontend/components/content/markdown/formulas.tsx:78` · constant · ×1 files · ×1 uses
 
 ```tsx
-export function Outline({ root }: { root: RefObject<HTMLDivElement | null> })
+export const FORMULA_COMPONENTS: Components
 ```
 
 **`TASK_CHECKBOX`** · `src/frontend/components/content/markdown/boxGlyphs.ts:20` · constant · ×1 files · ×1 uses
@@ -99,14 +119,6 @@ export const TASK_CHECKBOX
 ```
 
 Selects task checkboxes, which have a `[ ]` in the source.
-
-**`anchorTarget`** · `src/frontend/components/content/markdown/anchors.ts:32-40` · function · ×1 files · ×1 uses
-
-```ts
-export function anchorTarget(root: Element, href: string): Element | null
-```
-
-What `href` (`#slug`) names inside `root`.
 
 **`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:57-69` · function · ×1 files · ×1 uses
 
@@ -119,14 +131,6 @@ preceded by a non-space and, stricter than pandoc, not followed by a letter, dig
 Every other `$` becomes `\$`, so "costs $5 and $10" stays text.
 Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
 
-**`jumpTo`** · `src/frontend/components/content/markdown/anchors.ts:14-18` · function · ×1 files · ×1 uses
-
-```ts
-export function jumpTo(element: Element)
-```
-
-Smooth unless the user prefers reduced motion. Opens the toggles the element is folded in.
-
 **`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:72-85` · function · ×1 files · ×1 uses
 
 ```ts
@@ -135,7 +139,7 @@ export function normalizeMathDelimiters(input: string): string
 
 Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences.
 
-**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:45-83` · function · ×1 files · ×1 uses
+**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-91` · function · ×1 files · ×1 uses
 
 ```tsx
 export function proseComponents(renderers: CodeRenderers): Components
@@ -143,6 +147,22 @@ export function proseComponents(renderers: CodeRenderers): Components
 
 Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them.
 Fenced code goes to `renderers`, links and images are LaTeXMarkdown.tsx's own.
+
+**`rehypeFormulas`** · `src/frontend/components/content/markdown/formulas.tsx:41-43` · function · ×1 files · ×1 uses
+
+```tsx
+export function rehypeFormulas()
+```
+
+Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw.
+
+**`rehypeSafeAddresses`** · `src/frontend/components/content/markdown/addresses.ts:65-67` · function · ×1 files · ×1 uses
+
+```ts
+export function rehypeSafeAddresses()
+```
+
+Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked.
 
 **`remarkBoxGlyphs`** · `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` · function · ×1 files · ×1 uses
 

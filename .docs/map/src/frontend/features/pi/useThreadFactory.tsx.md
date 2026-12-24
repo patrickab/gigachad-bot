@@ -49,13 +49,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:22-29` |
-| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:58-114` |
-| [`importedPiSessionId`](#interface-importedPiSessionId) | function | ×0 | ×0 | The original Pi session id of a thread imported from a Pi session file, else null. | `src/frontend/features/pi/useThreadFactory.tsx:34-38` |
+| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:28-35` |
+| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:64-120` |
+| [`importedPiSessionId`](#interface-importedPiSessionId) | function | ×0 | ×0 | The original Pi session id of a thread imported from a Pi session file, else null. | `src/frontend/features/pi/useThreadFactory.tsx:40-44` |
 
 <a id="interface-ThreadFactory"></a>
 
-**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:22-29` · interface · ×1 files · ×1 uses
+**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:28-35` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ThreadFactory
@@ -63,7 +63,7 @@ export interface ThreadFactory
 
 <a id="interface-useThreadFactory"></a>
 
-**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:58-114` · function · ×1 files · ×1 uses
+**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:64-120` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadFactory(threadId: string, repo: string): ThreadFactory
@@ -73,7 +73,7 @@ The Factory panel and top bar fields of thread `threadId`, whose folder is `repo
 
 <a id="interface-importedPiSessionId"></a>
 
-**`importedPiSessionId`** · `src/frontend/features/pi/useThreadFactory.tsx:34-38` · function · ×0 files · ×0 uses
+**`importedPiSessionId`** · `src/frontend/features/pi/useThreadFactory.tsx:40-44` · function · ×0 files · ×0 uses
 
 ```tsx
 export function importedPiSessionId(state: LiveThreadState): string | null

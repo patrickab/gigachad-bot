@@ -852,9 +852,12 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── Outline.tsx               Shows a table of contents beside a long markdown text, with a link to each heading.
 │   │   │   │   │   ├── SortableTable.tsx         Read-only markdown tables whose rows the reader can sort by clicking a column header.
 │   │   │   │   │   ├── TableCellEditor.tsx       Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns.
+│   │   │   │   │   ├── addresses.ts              Which link and image addresses of a text without a folder of its own may leave it: the last step after Streamdown's…
 │   │   │   │   │   ├── anchors.ts                Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it.
 │   │   │   │   │   ├── boxGlyphs.ts              Shows box characters such as ☐ and ☑ in model-written markdown as real checkboxes.
 │   │   │   │   │   ├── components.tsx            Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams.
+│   │   │   │   │   ├── formulas.tsx              Formulas in rendered markdown: KaTeX's own markup, drawn once per formula however often the text around it is parsed…
+│   │   │   │   │   ├── hast.ts                   The rendered markdown tree (hast) as the app's own steps read it: the fields they use, and the text of a node.
 │   │   │   │   │   ├── literalTags.ts            Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting.
 │   │   │   │   │   ├── markdownTables.ts         Finds the tables in a markdown source and writes edits of a cell, row or column back into it.
 │   │   │   │   │   ├── math.ts                   Decides which dollar signs in markdown are math and which are money or shell variables.
@@ -941,6 +944,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── ComposerDock.tsx              Positions the floating message composer: at the bottom of a conversation, or lifted under a greeting when it is empty.
 │   │   │   │   ├── ContextUsage.tsx              Shows in the top bar how much of the model's context window the chat's last turn used.
 │   │   │   │   ├── EnabledToolsContext.tsx       Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats.
+│   │   │   │   ├── answerSegments.ts             Splits a chat answer into its reasoning and its text, in the order the model wrote them.
 │   │   │   │   ├── attachToComposer.ts           Attaches an existing file to the chat composer as a live reference to its source.
 │   │   │   │   ├── attachments.ts                The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to.
 │   │   │   │   ├── chatStore.ts                  Holds one tab's chat messages and usage, and streams the model's reply into them.
@@ -1207,6 +1211,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── FileMountPicker.tsx           Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link.
 │   │   │   │   ├── ProviderUsage.tsx             Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
 │   │   │   │   ├── Sidebar.tsx                   The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed.
+│   │   │   │   ├── SidebarBody.tsx               The open sidebar's content: one tree of projects, chats, files and code folders, plus agent sessions, usage, settings.
 │   │   │   │   ├── SidebarContext.tsx            Shares whether the sidebar is open and how wide it is, remembered on this device.
 │   │   │   │   ├── TabManager.tsx                Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item.
 │   │   │   │   ├── TabPicker.tsx                 The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs.
@@ -1362,7 +1367,6 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view.
 │   │   │   │   ├── useThread.ts                  Connects a view to one agent thread: its live transcript and status, and every action a user can take on it.
 │   │   │   │   ├── useThreadFollowUps.ts         Queues messages written while an agent is still working and sends them one by one as its turns end.
-│   │   │   │   ├── useThreadReviewTarget.ts      Lets a diff review be sent to an agent thread that works in the reviewed folder.
 │   │   │   │   ├── useThreadSecrets.ts           Keeps the list of secrets an agent thread is asking for and sends the user's answers.
 │   │   │   │   └── useThreadShell.ts             Runs a shell command the user typed with `!` or `!!` in an agent thread's folder.
 │   │   │   └── workbench/                        The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.

@@ -53,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:87-173` |
+| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:93-180` |
 
 <a id="interface-FileViewer"></a>
 
-**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:87-173` · function · ×2 files · ×2 uses
+**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:93-180` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FileViewer({

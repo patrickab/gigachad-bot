@@ -23,10 +23,7 @@ Provides:
 - [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](useCollaborativeCanvas.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useModeLabel.ts`](../../../hooks/useModeLabel.ts.md)
-- [`src/frontend/lib/canvasExport.ts`](../../../lib/canvasExport.ts.md)
-- [`src/frontend/lib/canvasRender.ts`](../../../lib/canvasRender.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
 ## Imported by
@@ -37,11 +34,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocumentEditor`](#interface-CanvasDocumentEditor) | function | ×0 | ×0 | Database canvas: the collaboration hook owns loading and saving. | `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:19-72` |
+| [`CanvasDocumentEditor`](#interface-CanvasDocumentEditor) | function | ×0 | ×0 | Database canvas: the collaboration hook owns loading and saving. | `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:15-46` |
 
 <a id="interface-CanvasDocumentEditor"></a>
 
-**`CanvasDocumentEditor`** · `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:19-72` · function · ×0 files · ×0 uses
+**`CanvasDocumentEditor`** · `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:15-46` · function · ×0 files · ×0 uses
 
 ```tsx
 export function CanvasDocumentEditor({ path, slug, onClose, onModeLabel }: DocumentEditorProps)

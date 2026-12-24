@@ -50,7 +50,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`DiagramEdge`](#interface-DiagramEdge) | interface | ×4 | ×6 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:21-29` |
 | [`DiagramNode`](#interface-DiagramNode) | interface | ×4 | ×16 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:5-19` |
-| [`DiagramGraph`](#interface-DiagramGraph) | interface | ×3 | ×7 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:31-34` |
+| [`DiagramGraph`](#interface-DiagramGraph) | interface | ×3 | ×8 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:31-34` |
 | [`isDraft`](#interface-isDraft) | constant | ×3 | ×4 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:38` |
 | [`nextDraftId`](#interface-nextDraftId) | function | ×2 | ×3 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:40-45` |
 | [`diffGraph`](#interface-diffGraph) | function | ×1 | ×1 | Turns one surface edit into operations. A delete names only the nodes and connections the surface removed, and the C4… | `src/frontend/features/editor/architecture/diagramGraph.ts:156-213` |
@@ -75,7 +75,7 @@ export interface DiagramNode
 
 <a id="interface-DiagramGraph"></a>
 
-**`DiagramGraph`** · `src/frontend/features/editor/architecture/diagramGraph.ts:31-34` · interface · ×3 files · ×7 uses
+**`DiagramGraph`** · `src/frontend/features/editor/architecture/diagramGraph.ts:31-34` · interface · ×3 files · ×8 uses
 
 ```ts
 export interface DiagramGraph

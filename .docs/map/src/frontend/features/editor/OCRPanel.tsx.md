@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OCRPanel`](#interface-OCRPanel) | function | ×0 | ×0 |  | `src/frontend/features/editor/OCRPanel.tsx:23-164` |
+| [`OCRPanel`](#interface-OCRPanel) | function | ×0 | ×0 |  | `src/frontend/features/editor/OCRPanel.tsx:25-166` |
 
 <a id="interface-OCRPanel"></a>
 
-**`OCRPanel`** · `src/frontend/features/editor/OCRPanel.tsx:23-164` · function · ×0 files · ×0 uses
+**`OCRPanel`** · `src/frontend/features/editor/OCRPanel.tsx:25-166` · function · ×0 files · ×0 uses
 
 ```tsx
 export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps)

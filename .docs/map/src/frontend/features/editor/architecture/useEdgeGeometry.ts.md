@@ -44,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEdgeGeometry`](#interface-useEdgeGeometry) | function | ×1 | ×1 | Where the surface's connections run: card rectangles from the live flow nodes, edge attachments and libavoid routes,… | `src/frontend/features/editor/architecture/useEdgeGeometry.ts:12-52` |
+| [`useEdgeGeometry`](#interface-useEdgeGeometry) | function | ×1 | ×1 | Where the surface's connections run: card rectangles from the live flow nodes, edge attachments and libavoid routes,… | `src/frontend/features/editor/architecture/useEdgeGeometry.ts:40-93` |
 
 <a id="interface-useEdgeGeometry"></a>
 
-**`useEdgeGeometry`** · `src/frontend/features/editor/architecture/useEdgeGeometry.ts:12-52` · function · ×1 files · ×1 uses
+**`useEdgeGeometry`** · `src/frontend/features/editor/architecture/useEdgeGeometry.ts:40-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function useEdgeGeometry({ nodes, edges, edgeStyle, flow, readOnly, onPathChange, onLabelChange }: {

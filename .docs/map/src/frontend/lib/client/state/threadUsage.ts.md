@@ -32,21 +32,33 @@ Facts:
 - [`src/frontend/lib/client/api/index.ts`](../api/index.ts.md)
 - [`src/frontend/lib/client/state/resource.ts`](resource.ts.md)
 - [`src/frontend/lib/client/state/threadTypes.ts`](threadTypes.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md)
 
 ## Imported by
 
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
+- [`src/frontend/lib/client/state/liveThread.ts`](liveThread.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cacheHitRateOf`](#interface-cacheHitRateOf) | function | ×1 | ×1 | Share of the prompt tokens served from cache, null while there are none. | `src/frontend/lib/client/state/threadUsage.ts:14-17` |
-| [`threadUsageResource`](#interface-threadUsageResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/threadUsage.ts:9-11` |
+| [`threadUsageResource`](#interface-threadUsageResource) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/threadUsage.ts:25-27` |
+| [`cacheHitRateOf`](#interface-cacheHitRateOf) | function | ×1 | ×1 | Share of the prompt tokens served from cache, null while there are none. | `src/frontend/lib/client/state/threadUsage.ts:57-60` |
+| [`countEndedTurn`](#interface-countEndedTurn) | function | ×1 | ×1 | Count a turn that just ended in the thread's sums; without sums read yet nothing is made up. | `src/frontend/lib/client/state/threadUsage.ts:46-54` |
+| [`markUsageReconnected`](#interface-markUsageReconnected) | function | ×1 | ×1 | The thread's events resume after a gap: its next ended turn may be one the sums already hold. | `src/frontend/lib/client/state/threadUsage.ts:41-43` |
+
+<a id="interface-threadUsageResource"></a>
+
+**`threadUsageResource`** · `src/frontend/lib/client/state/threadUsage.ts:25-27` · function · ×2 files · ×2 uses
+
+```ts
+export function threadUsageResource(threadId: string): Resource<ThreadUsage>
+```
 
 <a id="interface-cacheHitRateOf"></a>
 
-**`cacheHitRateOf`** · `src/frontend/lib/client/state/threadUsage.ts:14-17` · function · ×1 files · ×1 uses
+**`cacheHitRateOf`** · `src/frontend/lib/client/state/threadUsage.ts:57-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function cacheHitRateOf(usage: ThreadUsage): number | null
@@ -54,10 +66,22 @@ export function cacheHitRateOf(usage: ThreadUsage): number | null
 
 Share of the prompt tokens served from cache, null while there are none.
 
-<a id="interface-threadUsageResource"></a>
+<a id="interface-countEndedTurn"></a>
 
-**`threadUsageResource`** · `src/frontend/lib/client/state/threadUsage.ts:9-11` · function · ×1 files · ×1 uses
+**`countEndedTurn`** · `src/frontend/lib/client/state/threadUsage.ts:46-54` · function · ×1 files · ×1 uses
 
 ```ts
-export function threadUsageResource(threadId: string): Resource<ThreadUsage>
+export function countEndedTurn(threadId: string, result: TurnResult): void
 ```
+
+Count a turn that just ended in the thread's sums; without sums read yet nothing is made up.
+
+<a id="interface-markUsageReconnected"></a>
+
+**`markUsageReconnected`** · `src/frontend/lib/client/state/threadUsage.ts:41-43` · function · ×1 files · ×1 uses
+
+```ts
+export function markUsageReconnected(threadId: string): void
+```
+
+The thread's events resume after a gap: its next ended turn may be one the sums already hold.

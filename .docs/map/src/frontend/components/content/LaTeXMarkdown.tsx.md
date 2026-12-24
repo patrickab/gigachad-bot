@@ -48,9 +48,11 @@ Facts:
 - [`src/frontend/components/content/markdown/BlockLayer.tsx`](markdown/BlockLayer.tsx.md)
 - [`src/frontend/components/content/markdown/Outline.tsx`](markdown/Outline.tsx.md)
 - [`src/frontend/components/content/markdown/TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md)
+- [`src/frontend/components/content/markdown/addresses.ts`](markdown/addresses.ts.md)
 - [`src/frontend/components/content/markdown/anchors.ts`](markdown/anchors.ts.md)
 - [`src/frontend/components/content/markdown/boxGlyphs.ts`](markdown/boxGlyphs.ts.md)
 - [`src/frontend/components/content/markdown/components.tsx`](markdown/components.tsx.md)
+- [`src/frontend/components/content/markdown/formulas.tsx`](markdown/formulas.tsx.md)
 - [`src/frontend/components/content/markdown/literalTags.ts`](markdown/literalTags.ts.md)
 - [`src/frontend/components/content/markdown/markdownTables.ts`](markdown/markdownTables.ts.md)
 - [`src/frontend/components/content/markdown/math.ts`](markdown/math.ts.md)
@@ -118,12 +120,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×38 | ×61 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×38 | ×61 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×38 files · ×61 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×38 files · ×61 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -133,7 +135,7 @@ Render markdown with KaTeX math, diagrams and optional editing via `onContentCha
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` · interface · ×10 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×10 files · ×18 uses
 
 ```tsx
 export interface FileLinks

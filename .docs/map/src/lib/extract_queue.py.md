@@ -42,20 +42,40 @@ Facts:
 
 - [`src/backend/server.py`](../backend/server.py.md)
 - [`src/lib/attachment_materialize.py`](attachment_materialize.py.md)
+- [`src/lib/attachments.py`](attachments.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StoreParse`](#interface-StoreParse) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:21` |
-| [`enqueue`](#interface-enqueue) | function | ×0 | ×0 | Queue a PDF for background extraction, unless these bytes are already queued or extracting. *store* persists the parse. | `src/lib/extract_queue.py:57-62` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:18` |
-| [`start`](#interface-start) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:73-76` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:79-88` |
+| [`FAILURE_MEMORY_SECONDS`](#interface-FAILURE_MEMORY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:30` |
+| [`PdfKey`](#interface-PdfKey) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:28` |
+| [`StoreParse`](#interface-StoreParse) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:25` |
+| [`enqueue`](#interface-enqueue) | function | ×0 | ×0 | Queue a PDF for background extraction. *store* persists the parse. | `src/lib/extract_queue.py:88-98` |
+| [`has_failed`](#interface-has_failed) | function | ×0 | ×0 | Whether extracting these bytes failed within the last `FAILURE_MEMORY_SECONDS`, so that `enqueue` skips them. | `src/lib/extract_queue.py:59-61` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:22` |
+| [`start`](#interface-start) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:109-112` |
+| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:115-124` |
+
+<a id="interface-FAILURE_MEMORY_SECONDS"></a>
+
+**`FAILURE_MEMORY_SECONDS`** · `src/lib/extract_queue.py:30` · constant · ×0 files · ×0 uses
+
+```python
+FAILURE_MEMORY_SECONDS
+```
+
+<a id="interface-PdfKey"></a>
+
+**`PdfKey`** · `src/lib/extract_queue.py:28` · constant · ×0 files · ×0 uses
+
+```python
+PdfKey
+```
 
 <a id="interface-StoreParse"></a>
 
-**`StoreParse`** · `src/lib/extract_queue.py:21` · constant · ×0 files · ×0 uses
+**`StoreParse`** · `src/lib/extract_queue.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 StoreParse
@@ -63,17 +83,30 @@ StoreParse
 
 <a id="interface-enqueue"></a>
 
-**`enqueue`** · `src/lib/extract_queue.py:57-62` · function · ×0 files · ×0 uses
+**`enqueue`** · `src/lib/extract_queue.py:88-98` · function · ×0 files · ×0 uses
 
 ```python
 def enqueue(name: str, content: bytes, store: StoreParse) -> None
 ```
 
-Queue a PDF for background extraction, unless these bytes are already queued or extracting. *store* persists the parse.
+Queue a PDF for background extraction. *store* persists the parse.
+
+- Skipped while these bytes are queued or extracting, or when they failed recently (`has_failed`)
+- Hashes *content* on the calling thread, so call it off the event loop
+
+<a id="interface-has_failed"></a>
+
+**`has_failed`** · `src/lib/extract_queue.py:59-61` · function · ×0 files · ×0 uses
+
+```python
+def has_failed(name: str, content: bytes) -> bool
+```
+
+Whether extracting these bytes failed within the last `FAILURE_MEMORY_SECONDS`, so that `enqueue` skips them.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/extract_queue.py:18` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/extract_queue.py:22` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -81,7 +114,7 @@ log
 
 <a id="interface-start"></a>
 
-**`start`** · `src/lib/extract_queue.py:73-76` · function · ×0 files · ×0 uses
+**`start`** · `src/lib/extract_queue.py:109-112` · function · ×0 files · ×0 uses
 
 ```python
 async def start() -> None
@@ -89,7 +122,7 @@ async def start() -> None
 
 <a id="interface-stop"></a>
 
-**`stop`** · `src/lib/extract_queue.py:79-88` · function · ×0 files · ×0 uses
+**`stop`** · `src/lib/extract_queue.py:115-124` · function · ×0 files · ×0 uses
 
 ```python
 async def stop() -> None

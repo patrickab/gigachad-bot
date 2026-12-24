@@ -56,7 +56,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FilePatch`](#interface-FilePatch) | type | ×7 | ×7 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
-| [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | Poll the changed files of `root` and fetch each file's patch whenever its stamp changes. | `src/frontend/features/editor/diff/useRootDiff.ts:22-62` |
+| [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | Poll the changed files of `root` and fetch each file's patch whenever its stamp changes. | `src/frontend/features/editor/diff/useRootDiff.ts:24-74` |
 
 <a id="interface-FilePatch"></a>
 
@@ -68,7 +68,7 @@ export type FilePatch
 
 <a id="interface-useRootDiff"></a>
 
-**`useRootDiff`** · `src/frontend/features/editor/diff/useRootDiff.ts:22-62` · function · ×1 files · ×1 uses
+**`useRootDiff`** · `src/frontend/features/editor/diff/useRootDiff.ts:24-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRootDiff(root: string, revision: number): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> }
