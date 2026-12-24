@@ -87,7 +87,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`lookWave`](#interface-lookWave) | function | ×18 | ×27 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:166-226` |
 | [`waveTaskViews`](#interface-waveTaskViews) | function | ×9 | ×12 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:68-91` |
-| [`taskView`](#interface-taskView) | function | ×8 | ×17 |  | `packages/agent-factory/src/wave/wave-views.ts:42-44` |
+| [`taskView`](#interface-taskView) | function | ×8 | ×18 |  | `packages/agent-factory/src/wave/wave-views.ts:42-44` |
 | [`WaveLook`](#interface-WaveLook) | type | ×6 | ×10 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:130` |
 | [`taskWave`](#interface-taskWave) | function | ×3 | ×4 | What the task's view reads of its wave (`TaskWave`): null outside one, `removed` when its wave is gone. `known`: the… | `packages/agent-factory/src/wave/wave-views.ts:30-40` |
 | [`byStarted`](#interface-byStarted) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/wave-views.ts:158-160` |
@@ -130,7 +130,7 @@ own. A started task whose record is gone (removed) or invalid counts as `cancell
 
 <a id="interface-taskView"></a>
 
-**`taskView`** · `packages/agent-factory/src/wave/wave-views.ts:42-44` · function · ×8 files · ×17 uses
+**`taskView`** · `packages/agent-factory/src/wave/wave-views.ts:42-44` · function · ×8 files · ×18 uses
 
 ```ts
 export async function taskView(record: TaskRecord): Promise<TaskView>

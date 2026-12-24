@@ -227,6 +227,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── job.ts                        The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end.
 │   │   │   │   ├── lock.ts                       Pid locks of the factory's background runners and the one way such a runner is started.
 │   │   │   │   ├── models.ts                     Keeps the user's list of models the factory may use, and the /factory models command that edits it.
+│   │   │   │   ├── release-call.ts               The one step into the CLI of a factory root (contract release-starts): a fresh process with that root's code.
+│   │   │   │   ├── release-users.ts              Marks of the processes that loaded the plugin from a release: a Pi session does not name the release in its command…
 │   │   │   │   ├── run-facts.ts                  Records and reads the measurements of factory runs: launches, prompts, prices, gate runs, waits and merges.
 │   │   │   │   ├── run.ts                        Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment.
 │   │   │   │   ├── session-move.ts               Lets a Pi agent session resume in another work folder without losing its prompt cache.

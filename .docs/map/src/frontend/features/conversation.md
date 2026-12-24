@@ -65,7 +65,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:93-148` |
 | [`registerToolRenderer`](conversation/tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:26-28` |
 | [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:31-34` |
-| [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/tools/types.ts:5` |
+| [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](conversation/tools/types.ts.md#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, duration; expanded shows input, output and… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:140-271` |
@@ -186,7 +186,7 @@ export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallbac
 
 `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one.
 
-**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×3 uses
+**`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ImageContent
