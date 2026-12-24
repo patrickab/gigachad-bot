@@ -3,6 +3,8 @@
  *
  * - An item is open from `recordStartedCheck` until `settleCheck` fills its `settlement` in one append, so a scout's
  *   checked pages, corrections and wrong documentation are stored together or not at all
+ * - An item names the exploration its scout was started for, so that whichever run collects it knows where its findings go;
+ *   the findings themselves live only there
  * - A check counts for exactly the text and source it was made on (`isChecked`): the digests hold no version, author or
  *   time, so confirming a page keeps it checked
  *   - Changing what a digest is computed from makes every page unchecked again
@@ -29,6 +31,7 @@ const checkRecord = record("check", {
   fields: {
     scout_id: line({ required: true }),
     pages: json<PageState[]>(),
+    exploration: line({ nullable: true }),
     /** Null while the check is open. */
     settlement: json<Settlement>({ nullable: true }),
   },
@@ -85,22 +88,22 @@ const isBelow = (directory: DirectoryPath, filePath: string): boolean =>
 export async function readCheckLog(store: ResolvedStore): Promise<{ open: StartedCheck[]; settled: SettledCheck[] }> {
   const open: StartedCheck[] = [];
   const settled: SettledCheck[] = [];
-  for (const { scout_id: scoutId, pages, settlement } of await readStoreLog(checkLog(store))) {
-    if (settlement === null) open.push({ scoutId, pages });
+  for (const { scout_id: scoutId, pages, exploration, settlement } of await readStoreLog(checkLog(store))) {
+    if (settlement === null) open.push({ scoutId, pages, exploration });
     else settled.push({ scoutId, ...settlement });
   }
   return { open, settled };
 }
 
 /** Remember a scout as open; throws when the log already holds a check of it. */
-export async function recordStartedCheck(store: ResolvedStore, { scoutId, pages }: StartedCheck): Promise<void> {
+export async function recordStartedCheck(store: ResolvedStore, { scoutId, pages, exploration }: StartedCheck): Promise<void> {
   const log = checkLog(store);
   await readStoreLog(log);
   await prepareStoreForAppend(store);
   await log.appendWith(({ items }) => {
     const isRecorded = items.some((item) => item.scout_id === scoutId);
     if (isRecorded) throw new Error(`the check of scout ${scoutId} is already recorded in ${log.file}`);
-    return [{ op: "add", data: { scout_id: scoutId, pages, settlement: null } }];
+    return [{ op: "add", data: { scout_id: scoutId, pages, exploration, settlement: null } }];
   }, authorOf(scoutId));
 }
 

@@ -50,5 +50,5 @@ export interface GroupOutcome {
   scoutRuns: ScoutRun[];
 }
 
-/** One pass of a run: the notes of files, the overviews of directories, or the check of both against the source. */
-export type PassName = "notes" | "overviews" | "check";
+/** One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or a search for findings about the code (workflows, decoupling) and its judges. */
+export type PassName = "notes" | "overviews" | "check" | "workflows" | "decoupling" | "judge";

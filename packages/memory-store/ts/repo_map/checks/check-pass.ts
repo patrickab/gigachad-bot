@@ -3,26 +3,36 @@
  *
  * - A verdict counts only when it fits the stored map (`refusalOf`); a refused page gets the engine's one retry, unless
  *   its source changed, since no retry could be accepted then
+ * - With an `exploration` the scouts also report findings about the code; a report without that list is unusable then
  * - Consumes the scout engine (../populate/scout-rounds.ts), populate's measuring, splitting, packing and grouping,
- *   ./records.ts (what was checked, which scouts are open) and ./verdicts.ts (the report's block)
+ *   ./records.ts (what was checked, which scouts are open), ./verdicts.ts (the report's block), and for findings
+ *   ../explore/findings.ts (their rules and form) and `memory-store/exploration` (where they are stored)
  * - Provides `checkNotes`, `checkOverviews` and `planCheck` to `repo-map populate`
  * - Invariants:
  *   - Every scout is recorded before it is waited for and settled as soon as it ended, so an aborted run loses no result
- *   - Open scouts of an earlier run are collected before a page is chosen; a page whose scout may still run gets no other one
+ *   - Findings go to the exploration their scout was started for, whether or not its pages count, and are stored before
+ *     the check is settled: an abort in between loads the report again, which adds nothing twice
+ *   - Findings for an exploration deleted meanwhile are dropped, else their scout would stay open and fail every later run
+ *   - Open scouts of an earlier run are collected before a page is chosen; a page whose scout may still run gets no other
+ *     one, be it a check scout or the page's writer (`heldPaths`)
  *   - Both scouts of a job are judged against the text before the first one, which the retry's scout is shown
  *   - Overviews run one depth at a time, deepest first, each depth planned from the map as it is then
  *   - The concern overrules two rules of the scout's standing prompt: that header comments and current overviews are
  *     reliable, and that the note of every file read is written or confirmed
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
+import { addFindings, type FindingProposal } from "memory-store/exploration";
+import { MemoryStoreError } from "../../plugin-kit.ts";
+import { FINDING_RULES, FINDINGS_FORM } from "../explore/findings.ts";
 import { noteStates } from "../notes/read.ts";
 import { noteLines } from "../notes/render.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { isInScope, measureTokens } from "../populate/measure.ts";
 import { depthOf, estimatedTokens, groupDirectories, readDirectoryViewTexts } from "../populate/overview-views.ts";
-import { splitIntoParts, writeGroupPack } from "../populate/pack.ts";
-import { awaitScout, runScoutJobs, type ScoutPass, type ScoutRequest } from "../populate/scout-rounds.ts";
+import { writeGroupPack, writeParts } from "../populate/pack.ts";
+import { REPORT_SHAPE_RULES } from "../populate/report-block.ts";
+import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutPass, type ScoutRequest } from "../populate/scout-rounds.ts";
 import { splitIntoGroups } from "../populate/split.ts";
 import type { ScoutRun } from "../populate/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
@@ -38,6 +48,7 @@ import {
   type PageState,
   type PageVerdict,
   type SourceLine,
+  type StartedCheck,
   type UncheckedPage,
   type Verdicts,
   type WrongDocumentation,
@@ -46,6 +57,7 @@ import { parseVerdicts } from "./verdicts.ts";
 
 const ROOT_DIRECTORY = "";
 const ROOT_LABEL = ".";
+const HELD_REASON = "its writing scout may still run";
 const ABSOLUTE_WORDS = ["only", "never", "every", "always"];
 /** One of the words on its own: not in a compound such as read-only, nor in a path or a flag. */
 const ABSOLUTE_WORD = new RegExp(`(?<![\\w/-])(${ABSOLUTE_WORDS.join("|")})(?![\\w/-])`, "i");
@@ -78,6 +90,8 @@ interface RunJudgement {
   /** Of the checked pages. */
   corrections: Correction[];
   wrongDocumentation: WrongDocumentation[];
+  /** Added to the exploration. */
+  findingCount: number;
 }
 
 export function checkNotes(options: CheckPassOptions): Promise<CheckOutcome> {
@@ -111,21 +125,30 @@ async function check(kind: PageKind, options: CheckPassOptions): Promise<CheckOu
       return isHeld || checked.includes(path);
     });
 
+  const heldPaths = new Set(options.heldPaths);
   const started: CheckGroupOutcome[] = [];
   const alreadyChecked: string[] = [];
   const uncheckable: UncheckedPage[] = [];
   for (const requestedPaths of rounds) {
-    const paths = requestedPaths.filter((path) => !isLeftToCollected(path));
+    const paths = requestedPaths.filter((path) => !heldPaths.has(path) && !isLeftToCollected(path));
     const plan = await planRound(kind, options, run.store, paths);
     alreadyChecked.push(...plan.alreadyChecked);
     uncheckable.push(...plan.uncheckable);
     const firstIndex = collected.length + started.length + 1;
     started.push(...(await runGroups(run, plan.groups, firstIndex)));
   }
+  const held = rounds.flat().filter((path) => heldPaths.has(path) && !isLeftToCollected(path));
+  if (held.length > 0) started.push(heldGroup(kind, collected.length + started.length + 1, held));
   return { groups: [...withoutPagesOf(started, collected), ...started], alreadyChecked, uncheckable };
 }
 
-/** `collected` without the unchecked pages a scout of `started` took over: how those ended is told there. */
+/** Pages no scout was started for, because the one that writes them may still run. */
+function heldGroup(kind: PageKind, index: number, paths: readonly string[]): CheckGroupOutcome {
+  const pages = paths.map((path) => ({ path }));
+  return groupOutcome(kind, index, [], [refusedJudgement(pages, HELD_REASON)]);
+}
+
+/** `collected` without the unchecked pages a group of `started` took over: how those ended is told there. */
 function withoutPagesOf(started: readonly CheckGroupOutcome[], collected: readonly CheckGroupOutcome[]): CheckGroupOutcome[] {
   const takenOver = new Set(started.flatMap(({ checked, unchecked }) => [...checked, ...unchecked.map((page) => page.path)]));
   return collected.map((group) => ({ ...group, unchecked: group.unchecked.filter((page) => !takenOver.has(page.path)) }));
@@ -186,13 +209,13 @@ async function overviewGroups({ repositoryDir, targetTokens }: PlanOptions, dire
 async function collectOpenChecks(run: CheckRun): Promise<CheckGroupOutcome[]> {
   const { open } = await readCheckLog(run.store);
   const openOfKind = open.filter(({ pages }) => pages.some((page) => page.kind === run.kind));
-  return Promise.all(
-    openOfKind.map(async ({ scoutId, pages }, position) => {
-      const scoutRun = await awaitScout(run.options.factoryCommand, scoutId);
-      const judgement = await settleRun(run, pages, scoutRun);
-      return groupOutcome(run.kind, position + 1, [scoutRun], [judgement]);
-    }),
-  );
+  const positions = openOfKind.map((_, position) => position);
+  return mapWithConcurrency(positions, MAX_CONCURRENT_SCOUTS, async (position) => {
+    const started = openOfKind[position];
+    const scoutRun = await awaitScout(run.options.factoryCommand, started.scoutId);
+    const judgement = await settleRun(run, started, scoutRun);
+    return groupOutcome(run.kind, position + 1, [scoutRun], [judgement]);
+  });
 }
 
 /** Whether the log holds the scout; the factory can answer a start with a scout it already runs on the same concern. */
@@ -204,7 +227,7 @@ async function hasCheckOf(store: ResolvedStore, scoutId: string, states: readonl
 /** One job per group; outcomes in group order, numbered from `firstIndex`. */
 async function runGroups(run: CheckRun, groups: readonly string[][], firstIndex: number): Promise<CheckGroupOutcome[]> {
   const { kind, store, options } = run;
-  const { repositoryDir, factoryCommand, workDirectory } = options;
+  const { repositoryDir, factoryCommand, workDirectory, exploration } = options;
   if (groups.length === 0) return [];
 
   const pagesBefore = await readStoredPages(repositoryDir, kind, groups.flat());
@@ -219,10 +242,10 @@ async function runGroups(run: CheckRun, groups: readonly string[][], firstIndex:
     },
     started: async (scoutId, paths) => {
       const isRecorded = await hasCheckOf(store, scoutId, ["open", "settled"]);
-      if (!isRecorded) await recordStartedCheck(store, { scoutId, pages: statesBefore(paths) });
+      if (!isRecorded) await recordStartedCheck(store, { scoutId, pages: statesBefore(paths), exploration });
     },
     missedOf: async (paths, scoutRun) => {
-      const judgement = await settleRun(run, statesBefore(paths), scoutRun);
+      const judgement = await settleRun(run, { pages: statesBefore(paths), exploration }, scoutRun);
       judgements.set(scoutRun, judgement);
       return paths.filter((path) => judgement.refusals.get(path)?.isRetryUseful);
     },
@@ -245,9 +268,20 @@ function groupOutcome(kind: PageKind, index: number, scoutRuns: ScoutRun[], judg
     checked: judgements.flatMap(({ checked }) => checked.map((page) => page.path)),
     unchecked: uncheckedPages(kind, judgements),
     corrections: judgements.flatMap(({ corrections }) => corrections),
-    wrongDocumentation: judgements.flatMap(({ wrongDocumentation }) => wrongDocumentation),
+    wrongDocumentation: withoutRepeats(judgements.flatMap(({ wrongDocumentation }) => wrongDocumentation)),
+    findingCount: judgements.reduce((sum, { findingCount }) => sum + findingCount, 0),
     scoutRuns,
   };
+}
+
+/** Each wrong claim of a place once, as named first: a job's two scouts can meet the same docstring. */
+function withoutRepeats(wrongDocumentation: readonly WrongDocumentation[]): WrongDocumentation[] {
+  const keyOf = ({ place, claim }: WrongDocumentation): string => JSON.stringify([place.path, place.line, claim]);
+  const firstByKey = new Map<string, WrongDocumentation>();
+  for (const entry of wrongDocumentation) {
+    if (!firstByKey.has(keyOf(entry))) firstByKey.set(keyOf(entry), entry);
+  }
+  return [...firstByKey.values()];
 }
 
 /** The pages no judgement accepted, each with its last reason. */
@@ -259,29 +293,53 @@ function uncheckedPages(kind: PageKind, judgements: readonly RunJudgement[]): Un
 
 // Judging a report
 
-/** Judges a scout's report and settles its check, unless the scout may still run. */
-async function settleRun(run: CheckRun, pagesBefore: readonly PageState[], scoutRun: ScoutRun): Promise<RunJudgement> {
+/** Stores the findings of a scout's report, judges its verdicts and settles its check, unless the scout may still run. */
+async function settleRun(
+  run: CheckRun,
+  { pages: pagesBefore, exploration }: Omit<StartedCheck, "scoutId">,
+  scoutRun: ScoutRun,
+): Promise<RunJudgement> {
   if (scoutRun.mayStillRun) return refusedJudgement(pagesBefore, scoutRun.failure ?? "its scout may still run");
 
-  const judgement = await judgeRun(run, pagesBefore, scoutRun);
-  const { checked, corrections, wrongDocumentation } = judgement;
   const { scoutId } = scoutRun;
+  const verdicts = verdictsOf(scoutRun, exploration !== null);
+  const findings = typeof verdicts === "string" ? [] : (verdicts.findings ?? []);
+  const isStoringFindings = exploration !== null && findings.length > 0;
+  const findingCount = isStoringFindings ? await storeFindings(run.store, exploration, findings, `scout:${scoutId}`) : 0;
+
+  const judgement = { ...(await judgeVerdicts(run, pagesBefore, verdicts)), findingCount };
+  const { checked, corrections, wrongDocumentation } = judgement;
   const hasOpenCheck = scoutId !== null && (await hasCheckOf(run.store, scoutId, ["open"]));
   if (hasOpenCheck) await settleCheck(run.store, { scoutId, checked, corrections, wrongDocumentation });
   return judgement;
 }
 
-function refusedJudgement(pages: readonly PageState[], reason: string): RunJudgement {
-  const refusals = new Map(pages.map((page) => [page.path, { reason, isRetryUseful: true }]));
-  return { checked: [], refusals, corrections: [], wrongDocumentation: [] };
+/** How many of `findings` were added; none when the exploration was deleted since the scout started. */
+async function storeFindings(store: ResolvedStore, exploration: string, findings: readonly FindingProposal[], by: string): Promise<number> {
+  try {
+    return (await addFindings(exploration, findings, by, { root: store.root })).length;
+  } catch (error) {
+    const isExplorationDeleted = error instanceof MemoryStoreError && error.code === "not_found";
+    if (!isExplorationDeleted) throw error;
+    return 0;
+  }
 }
 
-async function judgeRun({ kind, options }: CheckRun, pagesBefore: readonly PageState[], scoutRun: ScoutRun): Promise<RunJudgement> {
+function refusedJudgement(pages: readonly Pick<PageState, "path">[], reason: string): RunJudgement {
+  const refusals = new Map(pages.map((page) => [page.path, { reason, isRetryUseful: true }]));
+  return { checked: [], refusals, corrections: [], wrongDocumentation: [], findingCount: 0 };
+}
+
+/** `verdicts` as text: why the report has no usable ones. */
+async function judgeVerdicts(
+  { kind, options }: CheckRun,
+  pagesBefore: readonly PageState[],
+  verdicts: Verdicts | string,
+): Promise<Omit<RunJudgement, "findingCount">> {
   const { repositoryDir } = options;
-  const verdicts = verdictsOf(scoutRun);
   const pagesNow = await readStoredPages(repositoryDir, kind, pagesBefore.map((page) => page.path));
   const wrongDocumentation = typeof verdicts === "string" ? [] : verdicts.wrongDocumentation;
-  const judgement: RunJudgement = { checked: [], refusals: new Map(), corrections: [], wrongDocumentation };
+  const judgement: Omit<RunJudgement, "findingCount"> = { checked: [], refusals: new Map(), corrections: [], wrongDocumentation };
 
   for (const pageBefore of pagesBefore) {
     const { path } = pageBefore;
@@ -307,12 +365,14 @@ async function judgeRun({ kind, options }: CheckRun, pagesBefore: readonly PageS
   return judgement;
 }
 
-/** The report's verdicts, or as text why it has no usable ones. */
-function verdictsOf({ failure, report }: ScoutRun): Verdicts | string {
+/** The report's verdicts, or as text why it has no usable ones; an exploring scout owes the list of findings too. */
+function verdictsOf({ failure, report }: ScoutRun, isExploring: boolean): Verdicts | string {
   if (failure !== null) return failure;
   if (report === null) return "its scout gave no report";
   try {
-    return parseVerdicts(report);
+    const verdicts = parseVerdicts(report);
+    const isFindingsListMissing = isExploring && verdicts.findings === null;
+    return isFindingsListMissing ? "the json block has no list `findings`" : verdicts;
   } catch (error) {
     return (error as Error).message;
   }
@@ -392,6 +452,7 @@ async function prepareRequest(
   deliveryDirectory: string,
 ): Promise<ScoutRequest> {
   const { repositoryDir } = options;
+  const isExploring = options.exploration !== null;
   await mkdir(deliveryDirectory, { recursive: true });
   const pageTexts = paths.map((path) => `===== ${pageLabel(path)} =====\n${entryOf(pagesBefore, path).text}\n`);
   const pageParts = await writeParts(deliveryDirectory, "pages", pageTexts.join("\n"));
@@ -403,7 +464,9 @@ async function prepareRequest(
       ...CHECKING_RULES,
       ...ERROR_PATTERNS,
       ...correctingRules(kind),
-      ...REPORT_RULES,
+      ...(isExploring ? [...EXPLORING_RULES, ...FINDING_RULES] : []),
+      ...reportRules(isExploring),
+      ...(isExploring ? FINDINGS_FORM : []),
     ].join("\n");
 
   if (kind === "note") {
@@ -413,14 +476,6 @@ async function prepareRequest(
   const viewTexts = await readDirectoryViewTexts(repositoryDir, paths);
   const viewParts = await writeParts(deliveryDirectory, "views", paths.map((path) => entryOf(viewTexts, path)).join("\n"));
   return { concern: concernOf(viewParts), writes: paths.map(pageLabel), length: "full" };
-}
-
-/** Writes `text` as part files that each fit one Read call; their paths in reading order. */
-async function writeParts(directory: string, name: string, text: string): Promise<string[]> {
-  const parts = splitIntoParts(text);
-  const partPaths = parts.map((_, position) => join(directory, `${name}-${String(position + 1).padStart(3, "0")}.txt`));
-  await Promise.all(parts.map((part, position) => writeFile(partPaths[position], part)));
-  return partPaths;
 }
 
 /** A page as a scout names it, in its writes and in its verdicts. */
@@ -535,11 +590,19 @@ function correctingRules(kind: PageKind): string[] {
   ];
 }
 
-const REPORT_RULES = [
-  "## Your report",
+/** What an exploring scout is told before the rules for findings. */
+const EXPLORING_RULES = [
+  "## Second task: findings about the code",
   "",
-  "RESULT is one line. ANSWERS holds one fenced `json` block in the form below and nothing after it. Leave out every other section. The block is read by a program:",
+  "- The pages come first: check and correct all of them as described above, with the same care as without this task",
+  "- Then record what the source you read for them showed about the code itself, by the rules below",
+  "- A page that needs several unrelated purposes to describe its file or folder is a hint of mixed concerns: look at the code behind it",
+  "- You change no code, and a finding is no error of a page: it does not go into `errors`",
   "",
+];
+
+const reportRules = (isExploring: boolean): string[] => [
+  ...REPORT_SHAPE_RULES,
   "```json",
   "{",
   '  "pages": [',
@@ -554,12 +617,14 @@ const REPORT_RULES = [
   "  ],",
   '  "documentation": [',
   '    { "path": "src/file.ts", "line": 22, "claim": "text as it stands", "correction": "what is true", "kind": "absolute", "evidence": [{ "path": "src/other.ts", "line": 1 }] }',
-  "  ]",
+  ...(isExploring ? ["  ],", '  "findings": []'] : ["  ]"]),
   "}",
   "```",
   "",
-  "- One fault in the block makes all of it worthless, for every page: keep to the form, with valid JSON and double quotes inside a text escaped",
-  "- All four lists are always there, as `[]` when empty: `pages` and `documentation` once, `errors` and `absolutes` in every page",
+  isExploring
+    ? "- All five lists are always there, as `[]` when empty: `pages`, `documentation` and `findings` once, `errors` and `absolutes` in every page"
+    : "- All four lists are always there, as `[]` when empty: `pages` and `documentation` once, `errors` and `absolutes` in every page",
+  ...(isExploring ? ["- `findings`: its entries have the form shown at the end; they go into this same block, there is no second one"] : []),
   "- `pages` holds every page listed above exactly once",
   "- `verdict`: `corrected` when the text stored at the end differs from the text in the `pages` files, with one error for each change; `holds`, without errors, when it is the same word for word",
   `- \`kind\`: one of ${ERROR_KINDS.join(", ")}`,

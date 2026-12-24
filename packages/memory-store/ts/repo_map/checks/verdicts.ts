@@ -4,41 +4,25 @@
  * - Checks the block's shape only; whether a verdict fits the stored page is judged by the check pass
  * - Refuses the whole block at its first fault, with an error naming the place, so nothing half read is recorded
  * - The block names the root overview "."; it is answered as "", the map's own path for it
- * - Consumes the shapes of ts/checks/types.ts; provides `parseVerdicts` to the check pass
+ * - `findings` is null for a block without that list: whether one is required depends on the run, so the caller decides
+ * - Consumes the shapes of ts/checks/types.ts, the block's readers of ts/populate/report-block.ts and the findings'
+ *   reader of ts/explore/findings.ts; provides `parseVerdicts` to the check pass
  */
+import { findingsAt } from "../explore/findings.ts";
+import { choiceAt, lastJsonBlock, listAt, objectAt, textAt, wrongValue } from "../populate/report-block.ts";
 import { ERROR_KINDS, type ErrorKind, type PageVerdict, type SourceLine, type Verdicts, type WrongDocumentation } from "./types.ts";
 
-const BLOCK_START = /^\s*```json\s*$/;
-const BLOCK_END = /^\s*```\s*$/;
 const ROOT_IN_REPORT = ".";
 const VERDICTS = ["holds", "corrected"] as const;
 
-type JsonObject = Record<string, unknown>;
-
 /** Throws an Error saying what is wrong with the block. */
 export function parseVerdicts(report: string): Verdicts {
-  const block = objectAt(parseJson(lastJsonBlock(report)), "the block");
+  const block = objectAt(lastJsonBlock(report), "the block");
   return {
     pages: listAt(block.pages, "pages", pageVerdictAt),
     wrongDocumentation: listAt(block.documentation, "documentation", wrongDocumentationAt),
+    findings: block.findings === undefined ? null : findingsAt(block.findings, "findings"),
   };
-}
-
-function lastJsonBlock(report: string): string {
-  const lines = report.split("\n");
-  const start = lines.findLastIndex((line) => BLOCK_START.test(line));
-  if (start === -1) throw new Error("the report has no fenced json block with verdicts");
-  const end = lines.findIndex((line, index) => index > start && BLOCK_END.test(line));
-  if (end === -1) throw new Error("the last json block of the report is not closed");
-  return lines.slice(start + 1, end).join("\n");
-}
-
-function parseJson(blockText: string): unknown {
-  try {
-    return JSON.parse(blockText);
-  } catch (error) {
-    throw new Error(`the last json block of the report is no valid JSON: ${(error as Error).message}`);
-  }
 }
 
 function pageVerdictAt(value: unknown, place: string): PageVerdict {
@@ -58,7 +42,7 @@ function wrongDocumentationAt(value: unknown, place: string): WrongDocumentation
 }
 
 /** What an error of a page and a wrong documentation have in common. */
-function claimErrorAt(error: JsonObject, place: string): PageVerdict["errors"][number] {
+function claimErrorAt(error: Record<string, unknown>, place: string): PageVerdict["errors"][number] {
   const evidence = listAt(error.evidence, `${place}.evidence`, sourceLineAt);
   if (evidence.length === 0) throw new Error(`${place}.evidence is empty, expected at least one source line`);
   return {
@@ -86,29 +70,3 @@ function correctionAt(value: unknown, place: string): string {
   if (typeof value !== "string") throw wrongValue(value, place, "a text");
   return value;
 }
-
-function textAt(value: unknown, place: string): string {
-  const isFilledText = typeof value === "string" && value.trim() !== "";
-  if (!isFilledText) throw wrongValue(value, place, "a non-empty text");
-  return value;
-}
-
-function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice {
-  const choice = choices.find((candidate) => candidate === value);
-  if (choice === undefined) throw wrongValue(value, place, `one of ${choices.join(", ")}`);
-  return choice;
-}
-
-function listAt<Entry>(value: unknown, place: string, entryAt: (entry: unknown, place: string) => Entry): Entry[] {
-  if (!Array.isArray(value)) throw wrongValue(value, place, "a list");
-  return value.map((entry, index) => entryAt(entry, `${place}[${index}]`));
-}
-
-function objectAt(value: unknown, place: string): JsonObject {
-  const isObject = typeof value === "object" && value !== null && !Array.isArray(value);
-  if (!isObject) throw wrongValue(value, place, "an object");
-  return value as JsonObject;
-}
-
-const wrongValue = (value: unknown, place: string, expected: string): Error =>
-  new Error(`${place} is ${JSON.stringify(value) ?? "missing"}, expected ${expected}`);

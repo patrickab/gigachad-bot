@@ -1,5 +1,7 @@
 /**
  * The report of an exploration: its confirmed findings as Markdown by rank and area, its rejected ones as one line each.
+ * Confirmed map errors stand in a section of their own, so that the ranks hold only findings about the code. So do
+ * findings with a boundary, together per boundary whatever their rank, so that work can be planned per boundary.
  * Pure: `records.ts` gives the types and the order of ranks and statuses, the caller the items.
  *
  * The texts come from models, so nothing in them may reach past their own finding:
@@ -12,6 +14,7 @@
  */
 import { RANKS, STATUSES, type Exploration, type Finding } from "./records.ts";
 
+const BOUNDARY_SEPARATOR = " | ";
 const LINE_BREAK = /\r\n|\r|\n/;
 /** A line that opens a code fence: its marker, then its info string, which holds no backtick after a backtick marker. */
 const FENCE_OPENING = /^\s*(?:(`{3,})[^`]*|(~{3,}).*)$/s;
@@ -88,10 +91,13 @@ function head(exploration: Exploration, findings: readonly Finding[]): string[] 
   ];
 }
 
+const hasBoundary = (finding: Finding): boolean => finding.boundary.length > 0;
+
 function findingSection(finding: Finding): string[] {
+  const rankEntry = hasBoundary(finding) ? `- Rank: ${finding.rank}\n` : "";
   return [
     `#### ${finding.id}: ${inline(finding.title)}`,
-    `- Kind: ${finding.kind}\n- Place: ${location(finding)}`,
+    `${rankEntry}- Kind: ${finding.kind}\n- Place: ${location(finding)}`,
     labelled("Evidence", finding.evidence),
     labelled("Proposed change", finding.proposed_change),
     labelled("Expected gain", finding.expected_gain),
@@ -100,15 +106,47 @@ function findingSection(finding: Finding): string[] {
   ];
 }
 
-function rankSection(rank: Finding["rank"], confirmed: readonly Finding[]): string[] {
-  const ranked = confirmed.filter((finding) => finding.rank === rank);
-  if (ranked.length === 0) return [];
-  const areas = [...new Set(ranked.map((finding) => finding.area))].toSorted((a, b) => a.localeCompare(b, "en"));
+/** Findings in full under `heading`, grouped by area; nothing when there are none. */
+function sectionByArea(heading: string, findings: readonly Finding[]): string[] {
+  if (findings.length === 0) return [];
+  const areas = [...new Set(findings.map((finding) => finding.area))].toSorted((a, b) => a.localeCompare(b, "en"));
   const areaSections = areas.flatMap((area) => {
-    const inArea = ranked.filter((finding) => finding.area === area);
+    const inArea = findings.filter((finding) => finding.area === area);
     return [`### ${inline(area)}`, ...inArea.flatMap(findingSection)];
   });
-  return [`## ${rank.charAt(0).toUpperCase()}${rank.slice(1)}`, ...areaSections];
+  return [`## ${heading}`, ...areaSections];
+}
+
+function rankSection(rank: Finding["rank"], codeFindings: readonly Finding[]): string[] {
+  const heading = `${rank.charAt(0).toUpperCase()}${rank.slice(1)}`;
+  return sectionByArea(heading, codeFindings.filter((finding) => finding.rank === rank));
+}
+
+/** Orders folders, and boundaries as `boundaryName` writes them, so that a folder comes right before those inside it. */
+function byPath(left: string, right: string): number {
+  // Both separators sort before every character of a name: `src/a/b` belongs before `src/a-b`.
+  const [leftKey, rightKey] = [left, right].map((path) => path.replaceAll(BOUNDARY_SEPARATOR, "\u0000").replaceAll("/", "\u0001"));
+  if (leftKey === rightKey) return 0;
+  return leftKey! < rightKey! ? -1 : 1;
+}
+
+/** The same for every order in which a finding names the folders. */
+function boundaryName(finding: Finding): string {
+  return [...new Set(finding.boundary)].toSorted(byPath).join(BOUNDARY_SEPARATOR);
+}
+
+function byRank(left: Finding, right: Finding): number {
+  return RANKS.indexOf(left.rank) - RANKS.indexOf(right.rank);
+}
+
+function decouplingSection(findings: readonly Finding[]): string[] {
+  if (findings.length === 0) return [];
+  const boundaries = [...new Set(findings.map(boundaryName))].toSorted(byPath);
+  const boundarySections = boundaries.flatMap((boundary) => {
+    const aboutBoundary = findings.filter((finding) => boundaryName(finding) === boundary);
+    return [`### ${inline(boundary)}`, ...aboutBoundary.toSorted(byRank).flatMap(findingSection)];
+  });
+  return ["## Decoupling", ...boundarySections];
 }
 
 function rejectedSection(rejected: readonly Finding[]): string[] {
@@ -121,10 +159,15 @@ function rejectedSection(rejected: readonly Finding[]): string[] {
 /** The report of `exploration` over `findings`, given in the order they were added. */
 export function reportMarkdown(exploration: Exploration, findings: readonly Finding[]): string {
   const confirmed = findings.filter((finding) => finding.status === "confirmed");
+  const mapErrors = confirmed.filter((finding) => finding.kind === "map error");
+  const decouplingFindings = confirmed.filter(hasBoundary);
+  const codeFindings = confirmed.filter((finding) => finding.kind !== "map error" && !hasBoundary(finding));
   const rejected = findings.filter((finding) => finding.status === "rejected");
   const blocks = [
     ...head(exploration, findings),
-    ...RANKS.flatMap((rank) => rankSection(rank, confirmed)),
+    ...RANKS.flatMap((rank) => rankSection(rank, codeFindings)),
+    ...decouplingSection(decouplingFindings),
+    ...sectionByArea("Map errors", mapErrors),
     ...rejectedSection(rejected),
   ];
   return `${blocks.join("\n\n")}\n`;

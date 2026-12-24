@@ -13,7 +13,7 @@ import { readPage, writeOverview } from "../pages/page.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import type { OverviewPartsWrite } from "../types.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
-import type { PageKind, SettledCheck } from "./types.ts";
+import type { PageKind, SettledCheck, StartedCheck } from "./types.ts";
 
 const WRITER = { role: "coder", id: "writer" };
 const CONFIRMER = { role: "scout", id: "confirmer" };
@@ -65,7 +65,7 @@ async function pageState(kind: PageKind, path: string) {
 
 async function checkPage(kind: PageKind, path: string): Promise<void> {
   const page = await pageState(kind, path);
-  await recordStartedCheck(store, { scoutId: SCOUT, pages: [page] });
+  await recordStartedCheck(store, { scoutId: SCOUT, pages: [page], exploration: null });
   await settleCheck(store, { scoutId: SCOUT, checked: [page], corrections: [], wrongDocumentation: [] });
 }
 
@@ -108,22 +108,28 @@ describe("the check log", () => {
       corrections: [{ kind: "note", path: NOTED_FILE, ...finding }],
       wrongDocumentation: [{ place: evidence[0]!, ...finding }],
     };
-    await recordStartedCheck(store, { scoutId: SCOUT, pages: [page] });
-    await recordStartedCheck(store, { scoutId: "scout-2", pages: [page] });
+    await recordStartedCheck(store, { scoutId: SCOUT, pages: [page], exploration: null });
+    await recordStartedCheck(store, { scoutId: "scout-2", pages: [page], exploration: null });
     await settleCheck(store, settled);
 
-    expect(await readCheckLog(store)).toEqual({ open: [{ scoutId: "scout-2", pages: [page] }], settled: [settled] });
+    expect(await readCheckLog(store)).toEqual({ open: [{ scoutId: "scout-2", pages: [page], exploration: null }], settled: [settled] });
+  });
+
+  test("a started check keeps the exploration it was started for", async () => {
+    const started: StartedCheck = { scoutId: SCOUT, pages: [], exploration: "repository/explorations/first" };
+    await recordStartedCheck(store, started);
+    expect((await readCheckLog(store)).open).toEqual([started]);
   });
 
   test("a malformed log fails the read and the append and keeps its bytes", async () => {
-    await recordStartedCheck(store, { scoutId: SCOUT, pages: [] });
+    await recordStartedCheck(store, { scoutId: SCOUT, pages: [], exploration: null });
     const logFile = join(store.directory, "checks.jsonl");
     const damagedText = `${readFileSync(logFile, "utf8")}<<<<<<< HEAD\n`;
     writeFileSync(logFile, damagedText);
 
     const settlement: SettledCheck = { scoutId: SCOUT, checked: [], corrections: [], wrongDocumentation: [] };
     await expect(readCheckLog(store)).rejects.toMatchObject({ code: "store_malformed" });
-    await expect(recordStartedCheck(store, { scoutId: "scout-2", pages: [] })).rejects.toMatchObject({ code: "store_malformed" });
+    await expect(recordStartedCheck(store, { scoutId: "scout-2", pages: [], exploration: null })).rejects.toMatchObject({ code: "store_malformed" });
     await expect(settleCheck(store, settlement)).rejects.toMatchObject({ code: "store_malformed" });
     expect(readFileSync(logFile, "utf8")).toBe(damagedText);
   });

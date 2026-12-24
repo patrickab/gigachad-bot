@@ -6,9 +6,11 @@
  * - `scouts.get` answers the scouts an aborted run left open, with the report the plan holds for them
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { readFindings, type FindingProposal } from "memory-store/exploration";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { FINDING_RULES, openRunExploration } from "../explore/findings.ts";
 import { readNote } from "../notes/read.ts";
 import { writeNote } from "../notes/write.ts";
 import { readPage, writeOverview } from "../pages/page.ts";
@@ -23,6 +25,18 @@ const AUTHOR = { role: "coder", id: "writer" };
 const NOTED_FILE = "a/x.ts";
 const OPEN_SCOUT = "open-scout";
 const EVIDENCE = { path: NOTED_FILE, line: 1 };
+const FINDING: Omit<FindingProposal, "boundary"> = {
+  title: "The value is kept twice",
+  kind: "structure",
+  area: "a",
+  file: NOTED_FILE,
+  line: 1,
+  evidence: "a/x.ts:1 and a/b/y.ts:1 hold it.",
+  proposed_change: "Keep it in one place.",
+  expected_gain: "One place to change.",
+  added_complexity: "One import.",
+  rank: "medium",
+};
 const ERROR = { claim: "Wrong text.", correction: "Right text.", kind: "wrong-actor", evidence: [EVIDENCE] };
 
 /** What the scout does with one page. */
@@ -39,6 +53,10 @@ interface FakePlan {
   retry?: Record<string, PageAct>;
   /** The first scout's report in place of the one with its verdicts. */
   firstReport?: string;
+  /** The wrong documentation both scouts of a job list; default none. */
+  documentation?: object[];
+  /** The findings of the first scout and of the retry; default: a report without that list. */
+  findings?: { first?: object[]; retry?: object[] };
   /** The id of a scout the factory joins the start to, instead of a new one. */
   joinedScout?: string;
   /** The reports of the scouts an aborted run left open; any other `scouts.get` fails. */
@@ -149,6 +167,18 @@ describe("checkNotes", () => {
     expect(retry.concern).toContain("no fenced json block");
   }, TEST_TIMEOUT_MS);
 
+  test("wrong documentation both scouts of a job met is listed once, another claim of the same line kept", async () => {
+    await writeTestNote(NOTED_FILE, "Text.");
+    const claims = ["Never fails.", "Runs once."];
+    const documentation = claims.map((claim) => ({ ...EVIDENCE, claim, correction: "", kind: "absolute", evidence: [EVIDENCE] }));
+    writePlan({ first: { [NOTED_FILE]: { verdict: null } }, documentation });
+
+    const outcome = await checkNotes(options());
+
+    expect(startedScouts()).toHaveLength(2);
+    expect(outcome.groups[0].wrongDocumentation.map(({ claim }) => claim)).toEqual(claims);
+  }, TEST_TIMEOUT_MS);
+
   test("a scout an aborted run left open is collected, not started anew", async () => {
     await writeTestNote(NOTED_FILE, "Wrong text.");
     await leaveScoutOpen();
@@ -206,6 +236,82 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 });
 
+describe("an exploring check", () => {
+  let exploration: string;
+
+  beforeEach(async () => {
+    exploration = await openRunExploration(store, "first");
+    await writeTestNote(NOTED_FILE, "Text.");
+  });
+
+  const findingTitles = async (): Promise<string[]> =>
+    (await readFindings(exploration, { root: store.root })).map(({ title }) => title);
+
+  test("findings are stored also when a page of the same report is refused", async () => {
+    await writeTestNote("c/z.ts", "Text.");
+    const noVerdict = { [NOTED_FILE]: { verdict: null } };
+    writePlan({ first: noVerdict, retry: noVerdict, findings: { first: [FINDING], retry: [FINDING, { ...FINDING, title: "Another" }] } });
+
+    const outcome = await checkNotes(options({ exploration }));
+
+    expect(outcome.groups).toMatchObject([{ checked: ["c/z.ts"], unchecked: [{ path: NOTED_FILE }], findingCount: 2 }]);
+    expect(await findingTitles()).toEqual([FINDING.title, "Another"]);
+  }, TEST_TIMEOUT_MS);
+
+  test("a report without a findings list gets a retry", async () => {
+    writePlan({ findings: { retry: [] } });
+
+    const outcome = await checkNotes(options({ exploration }));
+
+    expect(startedScouts().map(({ isRetry }) => isRetry)).toEqual([false, true]);
+    expect(outcome.groups).toMatchObject([{ checked: [NOTED_FILE], unchecked: [], findingCount: 0 }]);
+  }, TEST_TIMEOUT_MS);
+
+  test("a scout left open delivers into its own exploration when a run without one collects it, a second load adds nothing", async () => {
+    const holds = { path: NOTED_FILE, verdict: "holds", errors: [], absolutes: [] };
+    const report = reportOf([holds], [FINDING]);
+    const secondScout = "second-scout";
+    writePlan({ openReports: { [OPEN_SCOUT]: report, [secondScout]: report } });
+    await leaveScoutOpen(OPEN_SCOUT, exploration);
+
+    const outcome = await checkNotes(options());
+
+    expect(outcome.groups).toMatchObject([{ checked: [NOTED_FILE], findingCount: 1 }]);
+    expect(await findingTitles()).toEqual([FINDING.title]);
+
+    await leaveScoutOpen(secondScout, exploration);
+    expect((await checkNotes(options())).groups).toMatchObject([{ checked: [NOTED_FILE], findingCount: 0 }]);
+    expect(await findingTitles()).toEqual([FINDING.title]);
+  }, TEST_TIMEOUT_MS);
+
+  test("a scout left open whose exploration was deleted is settled without its findings", async () => {
+    const holds = { path: NOTED_FILE, verdict: "holds", errors: [], absolutes: [] };
+    writePlan({ openReports: { [OPEN_SCOUT]: reportOf([holds], [FINDING]) } });
+    await leaveScoutOpen(OPEN_SCOUT, exploration);
+    rmSync(join(store.directory, "explorations"), { recursive: true });
+
+    const outcome = await checkNotes(options());
+
+    expect(outcome.groups).toMatchObject([{ checked: [NOTED_FILE], findingCount: 0 }]);
+    expect((await readCheckLog(store)).open).toEqual([]);
+  }, TEST_TIMEOUT_MS);
+
+  test("only with an exploration the concern asks for findings, of notes and of overviews", async () => {
+    await writeTestOverview("a", "Text.");
+    writePlan({ findings: { first: [] } });
+
+    await checkNotes(options({ exploration }));
+    await checkOverviews(options({ exploration }));
+    writeRepositoryFile(repositoryDir, NOTED_FILE, "export const value = 2;\n");
+    await checkNotes(options());
+    await checkOverviews(options());
+
+    const concerns = startedScouts().map(({ concern }) => concern);
+    expect(concerns.map((concern) => concern.includes(FINDING_RULES.join("\n")))).toEqual([true, true, false, false]);
+    expect(concerns.map((concern) => /finding/i.test(concern))).toEqual([true, true, false, false]);
+  }, TEST_TIMEOUT_MS);
+});
+
 describe("checkOverviews", () => {
   beforeEach(async () => {
     for (const directory of ["a/b", "a", "c", ""]) await writeTestOverview(directory, "Wrong text.");
@@ -239,6 +345,7 @@ function options(overrides: Partial<CheckPassOptions> = {}): CheckPassOptions {
     targetTokens: LARGE_TARGET_TOKENS,
     scope: [],
     pages: [],
+    exploration: null,
     ...overrides,
   };
 }
@@ -256,13 +363,14 @@ async function writeTestOverview(directory: string, summary: string): Promise<vo
 }
 
 /** The log as a run leaves it that was aborted while its scout checked the noted file. */
-async function leaveScoutOpen(): Promise<void> {
+async function leaveScoutOpen(scoutId = OPEN_SCOUT, exploration: string | null = null): Promise<void> {
   const states = await readPageStates(repositoryDir, "note");
-  await recordStartedCheck(store, { scoutId: OPEN_SCOUT, pages: [states.get(NOTED_FILE)!] });
+  await recordStartedCheck(store, { scoutId, pages: [states.get(NOTED_FILE)!], exploration });
 }
 
-function reportOf(pages: object[]): string {
-  return ["RESULT", "Done.", "", "ANSWERS", "```json", JSON.stringify({ pages, documentation: [] }), "```"].join("\n");
+/** Without `findings` the block has no such list. */
+function reportOf(pages: object[], findings?: object[]): string {
+  return ["RESULT", "Done.", "", "ANSWERS", "```json", JSON.stringify({ pages, documentation: [], findings }), "```"].join("\n");
 }
 
 function writePlan(plan: FakePlan): void {
@@ -331,7 +439,7 @@ for (const page of pages) {
   if (act.verdict !== null) verdicts.push({ path: page, ...(act.verdict ?? { verdict: "holds", errors: [], absolutes: [] }) });
   if (act.isNamedTwice) verdicts.push(verdicts.at(-1));
 }
-const report = "\`\`\`json\\n" + JSON.stringify({ pages: verdicts, documentation: [] }) + "\\n\`\`\`\\n";
+const report = "\`\`\`json\\n" + JSON.stringify({ pages: verdicts, documentation: plan.documentation ?? [], findings: plan.findings?.[isRetry ? "retry" : "first"] }) + "\\n\`\`\`\\n";
 answer(plan.joinedScout ?? crypto.randomUUID(), isRetry ? report : plan.firstReport ?? report);
 `;
 }

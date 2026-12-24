@@ -20,6 +20,7 @@ function finding(id: string, fields: Partial<Finding> = {}): Finding {
     expected_gain: "a right total",
     added_complexity: "none",
     rank: "high",
+    boundary: [],
     status: "confirmed",
     status_reason: "reproduced",
     duplicate_of: "",
@@ -52,6 +53,58 @@ test("confirmed findings are grouped by rank in the fixed order, then by area", 
     "### cart",
     "#### finding-1: title of finding-1",
   ]);
+});
+
+test("confirmed findings about the same folders stand under one boundary with their rank, the highest first", () => {
+  const decoupling = (id: string, rank: Finding["rank"], ...boundary: string[]) => finding(id, { kind: "structure", rank, boundary });
+  const report = reportMarkdown(exploration, [
+    decoupling("finding-1", "medium", "src/store", "src/routes"),
+    decoupling("finding-2", "critical", "src/routes", "src/store"),
+    decoupling("finding-3", "high", "src/routes-old", "src/store"),
+    decoupling("finding-4", "high", "src/store", "src/routes/api"),
+    finding("finding-5", { kind: "map error" }),
+    finding("finding-6"),
+  ]);
+  expect(headings(report)).toEqual([
+    "# Exploration report",
+    "## High",
+    "### cart",
+    "#### finding-6: title of finding-6",
+    "## Decoupling",
+    "### src/routes | src/store",
+    "#### finding-2: title of finding-2",
+    "#### finding-1: title of finding-1",
+    "### src/routes/api | src/store",
+    "#### finding-4: title of finding-4",
+    "### src/routes-old | src/store",
+    "#### finding-3: title of finding-3",
+    "## Map errors",
+    "### cart",
+    "#### finding-5: title of finding-5",
+  ]);
+  expect(report.match(/(?<=^- Rank: ).*$/gm)).toEqual(["critical", "medium", "high", "high"]);
+});
+
+test("a report without a confirmed boundary has no section for decoupling", () => {
+  const proposed = finding("finding-2", { kind: "structure", boundary: ["src/store", "src/routes"], status: "proposed" });
+  expect(headings(reportMarkdown(exploration, [finding("finding-1"), proposed]))).not.toContain("## Decoupling");
+});
+
+test("confirmed map errors stand in a section of their own after the ranks", () => {
+  const codeFinding = finding("finding-2", { rank: "medium" });
+  const rejected = finding("finding-3", { kind: "map error", status: "rejected" });
+  const report = reportMarkdown(exploration, [finding("finding-1", { kind: "map error", rank: "critical" }), codeFinding, rejected]);
+  expect(headings(report)).toEqual([
+    "# Exploration report",
+    "## Medium",
+    "### cart",
+    "#### finding-2: title of finding-2",
+    "## Map errors",
+    "### cart",
+    "#### finding-1: title of finding-1",
+    "## Rejected",
+  ]);
+  expect(headings(reportMarkdown(exploration, [codeFinding, rejected]))).not.toContain("## Map errors");
 });
 
 test("every status is counted, zeros included", () => {

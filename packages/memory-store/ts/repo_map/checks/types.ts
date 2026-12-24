@@ -3,9 +3,10 @@
  *
  * - A page is one stored file note or one stored directory overview; its path is repository-relative, "" the root overview
  * - The record shapes are stored as JSON in the map's store, so changing one changes what earlier records mean
- * - Consumes the scout run of ts/populate/types.ts (type only)
+ * - Consumes the scout run of ts/populate/types.ts and the finding of the exploration plugin (types only)
  * - Provides the shapes to the other modules of ts/checks and to the report of `repo-map populate`
  */
+import type { FindingProposal } from "memory-store/exploration";
 import type { ScoutRun } from "../populate/types.ts";
 
 export type PageKind = "note" | "overview";
@@ -52,6 +53,8 @@ export interface StartedCheck {
   scoutId: string;
   /** As they were before the job's first scout. */
   pages: PageState[];
+  /** The memory_store path of the exploration its findings go to, whichever run collects the scout; null: it was asked for none. */
+  exploration: string | null;
 }
 
 export interface SettledCheck {
@@ -73,6 +76,8 @@ export interface PageVerdict {
 export interface Verdicts {
   pages: PageVerdict[];
   wrongDocumentation: WrongDocumentation[];
+  /** What an exploring scout found about the code; null when the block has no such list. */
+  findings: FindingProposal[] | null;
 }
 
 export interface UncheckedPage {
@@ -91,11 +96,13 @@ export interface CheckGroupOutcome {
   unchecked: UncheckedPage[];
   corrections: Correction[];
   wrongDocumentation: WrongDocumentation[];
+  /** Findings added to the exploration, without those it held already. */
+  findingCount: number;
   scoutRuns: ScoutRun[];
 }
 
 export interface CheckOutcome {
-  /** One group per collected earlier scout, then per started job. */
+  /** One group per collected earlier scout, then per started job; last, when there are any, the held pages (`heldPaths`) as one group without scouts, all unchecked. */
   groups: CheckGroupOutcome[];
   /** Skipped: checked before against unchanged text and source; not the pages of a collected scout, which its group holds. */
   alreadyChecked: string[];
@@ -112,6 +119,10 @@ export interface CheckPassOptions {
   scope: readonly string[];
   /** Exactly these pages, a directory without what lies below it, "" = root; empty = use `scope`. */
   pages: readonly string[];
+  /** Of the kind checked, "" = root: pages whose writing scout may still run. They get no scout and stay unchecked. Default none. */
+  heldPaths?: readonly string[];
+  /** The memory_store path of the started exploration the scouts report findings into; null: they are asked for none. */
+  exploration: string | null;
 }
 
 /** What a check would do, for a dry run. */

@@ -6,8 +6,9 @@
  *   and a ScoutPass, whose `prepare` writes the delivery and whose `missedOf` checks through repo-map
  *   - `scouts.start` without `wait` answers at once; `scouts.get` with `wait` answers after at most 15 minutes, also for
  *     a scout that still runs, so it is repeated until the scout ended or SCOUT_TIME_LIMIT_MS is over
- * - Provides `runScoutJobs`, used by the notes pass (./fan-out.ts) and the overviews pass, and `awaitScout` for a scout
- *   started earlier
+ * - Provides `runScoutJobs` to the notes pass (./fan-out.ts), the overviews pass (./overview-pass.ts), the check pass
+ *   (../checks/check-pass.ts) and the exploring passes (through ../explore/recorded-jobs.ts); the last two also use
+ *   `awaitScout` for a scout started earlier, and `mapWithConcurrency` to keep the limit when they await several
  * - Invariants:
  *   - At most MAX_CONCURRENT_SCOUTS scouts run at once, from start to end: a scout queued inside the factory would use up
  *     its time limit before it ran
@@ -245,7 +246,7 @@ function parsedAnswer(stdout: string): FactoryAnswer | null {
 }
 
 /** `transform` over `items` with at most `concurrency` calls open at once; results in item order. */
-async function mapWithConcurrency<Item, Result>(
+export async function mapWithConcurrency<Item, Result>(
   items: readonly Item[],
   concurrency: number,
   transform: (item: Item) => Promise<Result>,
