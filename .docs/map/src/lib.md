@@ -82,6 +82,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Safely edits the provider list in Pi's model configuration file, `models.json` |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
 | [`pi_session_files.py`](lib/pi_session_files.py.md)             | Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app |
+| [`plan_starts.py`](lib/plan_starts.py.md)                       | Approved plans whose start was missed (machine off, process died) start without any chat or client open: a background… |
 | [`plugin_runner.py`](lib/plugin_runner.py.md)                   | Runs a plugin's server code in its project's own Python, and checks a plugin from the command line |
 | [`plugin_service.py`](lib/plugin_service.py.md)                 | Connects each backend worker to the one shared service that runs the project plugins |
 | [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |

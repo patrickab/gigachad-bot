@@ -54,6 +54,7 @@ Facts:
 - [`packages/agent-factory/src/agents/context-launcher.ts`](../agents/context-launcher.ts.md)
 - [`packages/agent-factory/src/pi/factory-agent.ts`](../pi/factory-agent.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](../stats/insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-roles.ts`](../stats/insights-roles.ts.md)
@@ -77,10 +78,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`recordRunFact`](#interface-recordRunFact) | function | ×11 | ×14 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:196-202` |
 | [`RunFacts`](#interface-RunFacts) | type | ×6 | ×8 |  | `packages/agent-factory/src/base/run-facts.ts:61-71` |
+| [`appendToolFailure`](#interface-appendToolFailure) | function | ×3 | ×3 |  | `packages/agent-factory/src/base/run-facts.ts:119-123` |
 | [`GateFact`](#interface-GateFact) | type | ×2 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:40-47` |
 | [`LaunchFact`](#interface-LaunchFact) | type | ×2 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:29-36` |
 | [`PromptPartInput`](#interface-PromptPartInput) | type | ×2 | ×2 | A part of an agent's first context as its writer has it; the store keeps its text once by hash. | `packages/agent-factory/src/base/run-facts.ts:74` |
-| [`appendToolFailure`](#interface-appendToolFailure) | function | ×2 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:119-123` |
 | [`MergeFact`](#interface-MergeFact) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:57` |
 | [`PlanSpecInputs`](#interface-PlanSpecInputs) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:51-55` |
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:38` |
@@ -114,6 +115,14 @@ Appends one fact; never throws: a failed write is a tool failure of the factory 
 export type RunFacts
 ```
 
+<a id="interface-appendToolFailure"></a>
+
+**`appendToolFailure`** · `packages/agent-factory/src/base/run-facts.ts:119-123` · function · ×3 files · ×3 uses
+
+```ts
+export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
+```
+
 <a id="interface-GateFact"></a>
 
 **`GateFact`** · `packages/agent-factory/src/base/run-facts.ts:40-47` · type · ×2 files · ×9 uses
@@ -139,14 +148,6 @@ export type PromptPartInput
 ```
 
 A part of an agent's first context as its writer has it; the store keeps its text once by hash.
-
-<a id="interface-appendToolFailure"></a>
-
-**`appendToolFailure`** · `packages/agent-factory/src/base/run-facts.ts:119-123` · function · ×2 files · ×2 uses
-
-```ts
-export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
-```
 
 <a id="interface-MergeFact"></a>
 

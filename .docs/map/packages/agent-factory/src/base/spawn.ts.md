@@ -73,7 +73,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](#interface-RunnerEnv) | type | ×34 | ×79 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:12` |
+| [`RunnerEnv`](#interface-RunnerEnv) | type | ×35 | ×81 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:12` |
 | [`onPath`](#interface-onPath) | function | ×9 | ×11 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:15-17` |
 | [`stopProcesses`](#interface-stopProcesses) | function | ×6 | ×6 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:130-146` |
 | [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:103-110` |
@@ -81,7 +81,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:12` · type · ×34 files · ×79 uses
+**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:12` · type · ×35 files · ×81 uses
 
 ```ts
 export type RunnerEnv

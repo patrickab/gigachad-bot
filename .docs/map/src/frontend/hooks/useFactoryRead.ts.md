@@ -35,6 +35,7 @@ Facts:
 
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
+- [`src/frontend/features/pi/FactorySidebar.tsx`](../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](../features/pi/useBrainstorm.ts.md)
 - [`src/frontend/features/pi/useFastLaneTasks.ts`](../features/pi/useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](../features/pi/useSessionWaves.ts.md)
@@ -43,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryRead`](#interface-useFactoryRead) | function | ×5 | ×6 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
+| [`useFactoryRead`](#interface-useFactoryRead) | function | ×6 | ×7 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
 
 <a id="interface-useFactoryRead"></a>
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×5 files · ×6 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×6 files · ×7 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(

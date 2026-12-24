@@ -275,14 +275,19 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── feedback.ts                   Keeps what agents report as having cost them time or context, filed under the plan they worked for.
 │   │   │   │   ├── owner-notes.ts                Writes a plan's owner notes: what the person who asked for the change can now do, should know and must decide.
 │   │   │   │   ├── plan-approval.ts              Turns an approved plan into work once its turn comes: its stores, a wave per specification and changed goals.
+│   │   │   │   ├── plan-due.ts                   Starts every approved plan that nothing holds back any more, and tells the owner once about plans that stay behind.
 │   │   │   │   ├── plan-landing.ts               Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it.
+│   │   │   │   ├── plan-links.ts                 The links between plans: how a plan record's `after` names the plans it waits for, and which written `after` is refused…
 │   │   │   │   ├── plan-points.ts                Keeps a plan's list of open review remarks and hands the minor ones to tasks that fix them.
 │   │   │   │   ├── plan-stage.ts                 What happens to a plan when one of its waves ends: start what became possible, or land the finished plan.
+│   │   │   │   ├── plan-standing.ts              The standing of a brainstorm's plans: whether each is a draft, waits, may start, runs, landed, was cancelled or is…
+│   │   │   │   ├── plan-startable.ts             What decides whether an approved plan's start is refused: the approved plan as its start sees it…
 │   │   │   │   ├── plan-state.ts                 Records what happened to a plan (declared, landed, failed to land) and answers its current state.
 │   │   │   │   ├── plan-store.ts                 Creates and reads a plan's store, branch and specifications, and merges the target branch into the plan's branch.
 │   │   │   │   ├── plan-views.ts                 Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost.
 │   │   │   │   ├── sync-facts.ts                 Decides whether a new target commit is safe to merge into running work, which files matter to it, and what to tell it.
-│   │   │   │   └── target-sync.ts                Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
+│   │   │   │   ├── target-sync.ts                Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
+│   │   │   │   └── work-graph.ts                 The work graph of a brainstorm (contract work-graph): its plans, their waves and those waves' tasks as nodes with one…
 │   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
 │   │   │   │   ├── app-claims.ts                 Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool.
 │   │   │   │   ├── pi-slot-host-runner.ts        Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it.
@@ -898,6 +903,10 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── usePdfPageWindow.ts       Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
 │   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place.
 │   │   │   │   └── plotTheme.ts                  Decides the colors, height and layout defaults of agent-made charts so they match the app's theme.
+│   │   │   ├── diagram/                          Shared groundwork of diagrams drawn with React Flow: nested cards, camera, and connections routed around cards.
+│   │   │   │   ├── nestedNodes.ts                Cards nested in cards, for every diagram drawn with React Flow: a diagram's own graph keeps absolute positions, React…
+│   │   │   │   ├── useConnectionRoutes.ts        Routes a diagram's connections around its cards. Routing everything can take seconds on a dense diagram, so it only…
+│   │   │   │   └── useSurfaceCamera.ts           The camera of a diagram drawn with React Flow. React Flow keeps the viewport; this decides when to refit, zoom and…
 │   │   │   └── ui/                               The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor.
 │   │   │       ├── AmbientCopy.tsx               Shows the app's animated background inside a floating window, lined up with the background around it.
 │   │   │       ├── ArchitectureIcon.tsx          The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style.
@@ -1060,7 +1069,6 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   │   ├── useEdgeGeometry.ts        Gives the architecture diagram's connections their routes and edits, including a bend while it is dragged.
 │   │   │   │   │   ├── useNodeClipboard.ts       Keyboard copy, paste and duplicate for the selected cards of the architecture diagram.
 │   │   │   │   │   ├── useRemoveFromViewOffer.ts  Removes elements from a saved architecture view, then offers to delete them from the model as well.
-│   │   │   │   │   ├── useSurfaceCamera.ts       Controls the architecture diagram's zoom, pan and fit, and keeps the view steady when its frame changes.
 │   │   │   │   │   └── useSurfaceDrawing.ts      Pen drawing and lasso selection on the architecture diagram: a closed loop becomes a box or a selection.
 │   │   │   │   ├── canvas/                       The infinite drawing canvas: handwriting, text notes, pages, images and live document windows, edited together live.
 │   │   │   │   │   ├── CanvasContextMenu.tsx     The canvas's long-press menu, offering to paste a clipboard image at the pressed point.
@@ -1334,6 +1342,16 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── mapAgentView.ts               Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
 │   │   │   │   ├── notifications.ts              Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row
+│   │   │   │   ├── planGraph/                    The graph of the agent factory's plans, waves and tasks: what it shows, how it connects, the selected card's details.
+│   │   │   │   │   ├── LazyPlanGraph.ts          The plan graph's client-only entry point, loaded on first render.
+│   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing surface and the details strip of the selected card, beside it or below…
+│   │   │   │   │   ├── PlanGraphCard.tsx         A card of the plan graph as a React Flow node: one look for plans, waves and tasks, closed as a box, open as the header…
+│   │   │   │   │   ├── PlanGraphConnection.tsx   A connection of the plan graph as a React Flow edge, from a dependency to the card waiting for it.
+│   │   │   │   │   ├── PlanGraphDetails.tsx      The strip of the plan graph's selected card: what the card may shorten in full, its links in both directions, and for a…
+│   │   │   │   │   ├── PlanGraphSurface.tsx      The plan graph's drawing surface: plans from left to right, each opening in place into its waves and tasks, on a…
+│   │   │   │   │   ├── StateDot.tsx              The dot of a node's state in the plan graph, shared by the card and the details strip so that a state has one colour.
+│   │   │   │   │   ├── planGraphLayout.ts        Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card…
+│   │   │   │   │   └── planGraphModel.ts         The plan graph's model: what of the factory's `work` graph (lib/domain/workGraph.ts) is drawn, and what belongs to a…
 │   │   │   │   ├── planTree.ts                   Builds a plan card's tree of specifications, tasks and agents with their status, timing, tokens and cost
 │   │   │   │   ├── renderers.ts                  Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript.
 │   │   │   │   ├── repoWiki.ts                   Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
@@ -1531,6 +1549,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── types.ts                      Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows
 │   │   │   │   ├── usageReport.ts                Types of the usage dashboard's report: cost and tokens by provider, model, day and project
 │   │   │   │   ├── viewport.ts                   Camera maths for zoomable, pannable surfaces: converting between screen and world points, zooming and resizing
+│   │   │   │   ├── workGraph.ts                  The factory's one graph of plans, waves and tasks (contract work-graph): `work` of the `brainstorm.get` answer.
 │   │   │   │   └── workbench.ts                  Decides which files open in the LaTeX and Markdown workbench and updates their paths when a project is renamed
 │   │   │   ├── download.ts                       Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app
 │   │   │   ├── drawing.ts                        Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision
@@ -1663,6 +1682,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       ├── pi_models_json.py                     Safely edits the provider list in Pi's model configuration file, `models.json`
 │       ├── pi_pastes.py                          Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
 │       ├── pi_session_files.py                   Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app
+│       ├── plan_starts.py                        Approved plans whose start was missed (machine off, process died) start without any chat or client open: a background…
 │       ├── plugin_runner.py                      Runs a plugin's server code in its project's own Python, and checks a plugin from the command line
 │       ├── plugin_service.py                     Connects each backend worker to the one shared service that runs the project plugins
 │       ├── plugins.py                            Finds the plugins of each project and starts, watches and stops the processes behind them

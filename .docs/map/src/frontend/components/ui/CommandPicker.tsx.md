@@ -58,14 +58,15 @@ Facts:
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../../features/pi/planGraph/PlanGraphDetails.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`CommandPicker`](#interface-CommandPicker) | function | ×4 | ×4 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:428-437` |
-| [`CommandPicker`](#interface-CommandPicker) | function | ×3 | ×3 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
-| [`PickerGroup`](#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
+| [`PickerGroup`](#interface-PickerGroup) | interface | ×4 | ×6 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`useProjectFilter`](#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
 | [`isRemoveRowKey`](#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:91-95` |
 | [`neighbourKey`](#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:98-101` |
@@ -76,19 +77,9 @@ Facts:
 | [`PickerKeyContext`](#interface-PickerKeyContext) | interface | ×0 | ×0 | The shown rows of a picker for a key handler: `keys` in order, `highlight` moves the highlight to one of them. | `src/frontend/components/ui/CommandPicker.tsx:88` |
 | [`pickerLayout`](#interface-pickerLayout) | function | ×0 | ×0 | Where a picker with a preview goes: the preview of `aspect` centered on the window, the finder card beside it on its… | `src/frontend/components/ui/CommandPicker.tsx:128-139` |
 
-<a id="interface-FloatingPicker"></a>
-
-**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:428-437` · function · ×4 files · ×4 uses
-
-```tsx
-export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerListProps<T> & { onClose: () => void; panelClassName?: string })
-```
-
-Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See `PickerList`.
-
 <a id="interface-CommandPicker"></a>
 
-**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×3 files · ×3 uses
+**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×4 files · ×4 uses
 
 ```tsx
 export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
@@ -104,9 +95,19 @@ export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassNam
 
 Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
 
+<a id="interface-FloatingPicker"></a>
+
+**`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:428-437` · function · ×4 files · ×4 uses
+
+```tsx
+export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerListProps<T> & { onClose: () => void; panelClassName?: string })
+```
+
+Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See `PickerList`.
+
 <a id="interface-PickerGroup"></a>
 
-**`PickerGroup`** · `src/frontend/components/ui/CommandPicker.tsx:27` · interface · ×3 files · ×5 uses
+**`PickerGroup`** · `src/frontend/components/ui/CommandPicker.tsx:27` · interface · ×4 files · ×6 uses
 
 ```tsx
 export interface PickerGroup<T>

@@ -40,6 +40,7 @@ Facts:
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
+- [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 - [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](../wave/wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
@@ -59,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:30-202` |
+| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:42-215` |
 
 <a id="interface-WAVES"></a>
 
-**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:30-202` · constant · ×1 files · ×1 uses
+**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:42-215` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES

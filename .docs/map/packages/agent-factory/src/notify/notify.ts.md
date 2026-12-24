@@ -65,21 +65,21 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Notice`](#interface-Notice) | type | ×11 | ×18 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:32` |
-| [`scoutNoticeKey`](#interface-scoutNoticeKey) | function | ×3 | ×4 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:290-292` |
+| [`scoutNoticeKey`](#interface-scoutNoticeKey) | function | ×3 | ×4 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:294-296` |
 | [`NamespaceNotices`](#interface-NamespaceNotices) | type | ×2 | ×2 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:44` |
 | [`LookedItems`](#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:41` |
 | [`NoticeWave`](#interface-NoticeWave) | type | ×1 | ×3 | A wave as notifications judge it: its view and the kinds and times of its log's events. `noticedAt`: when a notice of… | `packages/agent-factory/src/notify/notify.ts:38` |
-| [`foldedNotices`](#interface-foldedNotices) | function | ×1 | ×1 | One quiet line per plan (null: no plan) for the `folded` notices: how many, the waves and tasks they concern, where the… | `packages/agent-factory/src/notify/notify.ts:372-381` |
+| [`foldedNotices`](#interface-foldedNotices) | function | ×1 | ×1 | One quiet line per plan (null: no plan) for the `folded` notices: how many, the waves and tasks they concern, where the… | `packages/agent-factory/src/notify/notify.ts:376-385` |
 | [`groupBlockedTasks`](#interface-groupBlockedTasks) | function | ×1 | ×1 | `pending` (notices not delivered yet) with the blocks of one cause grouped: the blocks within `BLOCK_GROUP_WINDOW_MS`… | `packages/agent-factory/src/notify/notify.ts:88-111` |
-| [`isFoldable`](#interface-isFoldable) | function | ×1 | ×1 | Whether `notice` only informs of a state older than the session's last turn (`lastTurnAt`): it arrives folded. | `packages/agent-factory/src/notify/notify.ts:360-364` |
-| [`openWork`](#interface-openWork) | function | ×1 | ×1 |  | `packages/agent-factory/src/notify/notify.ts:386-391` |
+| [`isFoldable`](#interface-isFoldable) | function | ×1 | ×1 | Whether `notice` only informs of a state older than the session's last turn (`lastTurnAt`): it arrives folded. | `packages/agent-factory/src/notify/notify.ts:364-368` |
+| [`openWork`](#interface-openWork) | function | ×1 | ×1 |  | `packages/agent-factory/src/notify/notify.ts:390-395` |
 | [`orchestratorQuestionKey`](#interface-orchestratorQuestionKey) | function | ×1 | ×1 | The notice key of the orchestrator's last own question that no `message` event follows. | `packages/agent-factory/src/notify/notify.ts:227-230` |
-| [`peerNotices`](#interface-peerNotices) | function | ×1 | ×1 | What other sessions' work (`peers`: their tasks and wave files) did that `origin`'s `open` work on the same repository… | `packages/agent-factory/src/notify/notify.ts:398-423` |
-| [`pendingNotices`](#interface-pendingNotices) | function | ×1 | ×1 | The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,… | `packages/agent-factory/src/notify/notify.ts:300-352` |
+| [`peerNotices`](#interface-peerNotices) | function | ×1 | ×1 | What other sessions' work (`peers`: their tasks and wave files) did that `origin`'s `open` work on the same repository… | `packages/agent-factory/src/notify/notify.ts:402-427` |
+| [`pendingNotices`](#interface-pendingNotices) | function | ×1 | ×1 | The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,… | `packages/agent-factory/src/notify/notify.ts:304-356` |
 | [`taskNotice`](#interface-taskNotice) | function | ×1 | ×1 |  | `packages/agent-factory/src/notify/notify.ts:63-70` |
 | [`waveNotice`](#interface-waveNotice) | function | ×1 | ×1 |  | `packages/agent-factory/src/notify/notify.ts:136-176` |
 | [`BLOCK_GROUP_WINDOW_MS`](#interface-BLOCK_GROUP_WINDOW_MS) | constant | ×0 | ×0 | Time in which blocks of one cause reach the supervisor as one notice; the first block's notice waits for it. | `packages/agent-factory/src/notify/notify.ts:73` |
-| [`OpenWork`](#interface-OpenWork) | type | ×0 | ×0 | A session's open work: each unfinished task's and wave's repository, target branch and start. | `packages/agent-factory/src/notify/notify.ts:384` |
+| [`OpenWork`](#interface-OpenWork) | type | ×0 | ×0 | A session's open work: each unfinished task's and wave's repository, target branch and start. | `packages/agent-factory/src/notify/notify.ts:388` |
 
 <a id="interface-Notice"></a>
 
@@ -96,7 +96,7 @@ context. `needsAnswer`: its task or wave needs attention as `tasks.wait` judges 
 
 <a id="interface-scoutNoticeKey"></a>
 
-**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:290-292` · function · ×3 files · ×4 uses
+**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:294-296` · function · ×3 files · ×4 uses
 
 ```ts
 export function scoutNoticeKey(id: string): string
@@ -137,7 +137,7 @@ it was last sent (epoch ms), absent before the first.
 
 <a id="interface-foldedNotices"></a>
 
-**`foldedNotices`** · `packages/agent-factory/src/notify/notify.ts:372-381` · function · ×1 files · ×1 uses
+**`foldedNotices`** · `packages/agent-factory/src/notify/notify.ts:376-385` · function · ×1 files · ×1 uses
 
 ```ts
 export function foldedNotices(origin: string, folded: readonly Notice[]): Notice[]
@@ -159,7 +159,7 @@ of the earliest are one notice naming each task, keyed by the earliest's and cov
 
 <a id="interface-isFoldable"></a>
 
-**`isFoldable`** · `packages/agent-factory/src/notify/notify.ts:360-364` · function · ×1 files · ×1 uses
+**`isFoldable`** · `packages/agent-factory/src/notify/notify.ts:364-368` · function · ×1 files · ×1 uses
 
 ```ts
 export function isFoldable(notice: Notice, lastTurnAt: string | null): boolean
@@ -169,7 +169,7 @@ Whether `notice` only informs of a state older than the session's last turn (`la
 
 <a id="interface-openWork"></a>
 
-**`openWork`** · `packages/agent-factory/src/notify/notify.ts:386-391` · function · ×1 files · ×1 uses
+**`openWork`** · `packages/agent-factory/src/notify/notify.ts:390-395` · function · ×1 files · ×1 uses
 
 ```ts
 export function openWork(tasks: readonly TaskView[], waves: readonly NoticeWave[]): OpenWork
@@ -187,7 +187,7 @@ The notice key of the orchestrator's last own question that no `message` event f
 
 <a id="interface-peerNotices"></a>
 
-**`peerNotices`** · `packages/agent-factory/src/notify/notify.ts:398-423` · function · ×1 files · ×1 uses
+**`peerNotices`** · `packages/agent-factory/src/notify/notify.ts:402-427` · function · ×1 files · ×1 uses
 
 ```ts
 export function peerNotices(origin: string, open: OpenWork, waves: readonly NoticeWave[], peers: { tasks: readonly TaskView[]; waves: readonly WaveFile[] }): Notice[]
@@ -199,7 +199,7 @@ blocked by `infra`, a contract of its `waves` changed by another session's `cont
 
 <a id="interface-pendingNotices"></a>
 
-**`pendingNotices`** · `packages/agent-factory/src/notify/notify.ts:300-352` · function · ×1 files · ×1 uses
+**`pendingNotices`** · `packages/agent-factory/src/notify/notify.ts:304-356` · function · ×1 files · ×1 uses
 
 ```ts
 export function pendingNotices(
@@ -212,7 +212,7 @@ export function pendingNotices(
 ```
 
 The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,
-`gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes need no answer), delivered or not: waves first, then tasks, then
+`gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer), delivered or not: waves first, then tasks, then
 each namespace's by `namespaceNotices` (none without it).
 `receiver`: the session the notices of origin-less waves and tasks go to (a plan's, contract supervisor-notice-routing); null: they go to nobody.
 
@@ -250,7 +250,7 @@ Time in which blocks of one cause reach the supervisor as one notice; the first 
 
 <a id="interface-OpenWork"></a>
 
-**`OpenWork`** · `packages/agent-factory/src/notify/notify.ts:384` · type · ×0 files · ×0 uses
+**`OpenWork`** · `packages/agent-factory/src/notify/notify.ts:388` · type · ×0 files · ×0 uses
 
 ```ts
 export type OpenWork

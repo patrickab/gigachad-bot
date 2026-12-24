@@ -65,12 +65,16 @@ Facts:
 - [`src/frontend/features/pi/brainstormOverview.ts`](brainstormOverview.ts.md)
 - [`src/frontend/features/pi/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/pi/fastLaneCards.ts`](fastLaneCards.ts.md)
+- [`src/frontend/features/pi/planGraph/LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/features/pi/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](useSessionWaves.ts.md)
+- [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/decisions.ts`](../../lib/domain/decisions.ts.md)
+- [`src/frontend/lib/domain/workGraph.ts`](../../lib/domain/workGraph.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/storage.ts`](../../lib/storage.ts.md)
@@ -84,36 +88,38 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards, or the open document with the way back in their… | `src/frontend/features/pi/FactorySidebar.tsx:338-526` |
-| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:85` |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:174-238` |
-| [`PlanGroup`](#interface-PlanGroup) | type | ×0 | ×0 |  | `src/frontend/features/pi/FactorySidebar.tsx:97` |
-| [`isPlanGroupOpenAtFirst`](#interface-isPlanGroupOpenAtFirst) | function | ×0 | ×0 | Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. | `src/frontend/features/pi/FactorySidebar.tsx:123-127` |
-| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:156-163` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way… | `src/frontend/features/pi/FactorySidebar.tsx:367-586` |
+| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:93` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:190-260` |
+| [`PlanGroup`](#interface-PlanGroup) | type | ×0 | ×0 |  | `src/frontend/features/pi/FactorySidebar.tsx:113` |
+| [`isPlanGroupOpenAtFirst`](#interface-isPlanGroupOpenAtFirst) | function | ×0 | ×0 | Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. | `src/frontend/features/pi/FactorySidebar.tsx:139-143` |
+| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:172-179` |
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:338-526` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:367-586` · function · ×0 files · ×0 uses
 
 ```tsx
-export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null, isShown = true }: {
+export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null, view = "tree", isShown = true }: {
   brainstormRef: BrainstormRef
   /** The session the owner's changes are made from. */
   origin: string | null
   scrollerRef: RefObject<HTMLDivElement | null>
-  /** The list shows only what these sessions own; null: everything. */
+  /** The list and the graph show only what these sessions own; null: everything. */
   shownOwnerIds?: ReadonlySet<string> | null
+  /** `graph` falls back to the list while the answer has no `work`. */
+  view?: PlanView
   /** False while mounted but hidden: the brainstorm and the fast-lane tasks are then not read. */
   isShown?: boolean
 })
 ```
 
-The read error, the Decide inbox and the brainstorm's groups of cards, or the open document with the way back in their place.
+The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way back in their place.
 `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
 
 <a id="interface-FactoryPanelContent"></a>
 
-**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:85` · type · ×0 files · ×0 uses
+**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:93` · type · ×0 files · ×0 uses
 
 ```tsx
 export type FactoryPanelContent
@@ -123,7 +129,7 @@ What the factory panel shows of the session's factory.
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:174-238` · function · ×0 files · ×0 uses
+**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:190-260` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
@@ -145,7 +151,7 @@ The session's factory as the first tab of the tab's file panel; a new non-null `
 
 <a id="interface-PlanGroup"></a>
 
-**`PlanGroup`** · `src/frontend/features/pi/FactorySidebar.tsx:97` · type · ×0 files · ×0 uses
+**`PlanGroup`** · `src/frontend/features/pi/FactorySidebar.tsx:113` · type · ×0 files · ×0 uses
 
 ```tsx
 export type PlanGroup
@@ -153,7 +159,7 @@ export type PlanGroup
 
 <a id="interface-isPlanGroupOpenAtFirst"></a>
 
-**`isPlanGroupOpenAtFirst`** · `src/frontend/features/pi/FactorySidebar.tsx:123-127` · function · ×0 files · ×0 uses
+**`isPlanGroupOpenAtFirst`** · `src/frontend/features/pi/FactorySidebar.tsx:139-143` · function · ×0 files · ×0 uses
 
 ```tsx
 export function isPlanGroupOpenAtFirst(group: PlanGroup, cardCount: number): boolean
@@ -163,7 +169,7 @@ Whether a group the owner has not toggled shows open: Building always, Planning 
 
 <a id="interface-listedCards"></a>
 
-**`listedCards`** · `src/frontend/features/pi/FactorySidebar.tsx:156-163` · function · ×0 files · ×0 uses
+**`listedCards`** · `src/frontend/features/pi/FactorySidebar.tsx:172-179` · function · ×0 files · ×0 uses
 
 ```tsx
 export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]

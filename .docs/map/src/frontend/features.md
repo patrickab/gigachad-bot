@@ -51,6 +51,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 - [`src/frontend/components/content/`](components/content.md)
 - [`src/frontend/components/content/markdown/`](components/content/markdown.md)
 - [`src/frontend/components/content/pdf/`](components/content/pdf.md)
+- [`src/frontend/components/diagram/`](components/diagram.md)
 - [`src/frontend/components/ui/`](components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](components/ui/file-tree.md)
 - [`src/frontend/contexts/`](contexts.md)

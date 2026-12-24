@@ -59,6 +59,8 @@ Facts:
 - [`packages/agent-factory/src/pi/task-detail-tui.ts`](../pi/task-detail-tui.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](plan-views.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
@@ -67,7 +69,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readArchitectLog`](#interface-readArchitectLog) | function | ×3 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:56-59` |
+| [`readArchitectLog`](#interface-readArchitectLog) | function | ×5 | ×5 |  | `packages/agent-factory/src/plan/architect.ts:56-59` |
 | [`ARCHITECT_PLAN_ENV`](#interface-ARCHITECT_PLAN_ENV) | constant | ×2 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:36` |
 | [`ArchitectEvent`](#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:43-47` |
 | [`architectJob`](#interface-architectJob) | constant | ×2 | ×3 | The architect of a plan store as a detached job: its record is the store's `log.jsonl`. | `packages/agent-factory/src/plan/architect.ts:67-81` |
@@ -82,7 +84,7 @@ Facts:
 
 <a id="interface-readArchitectLog"></a>
 
-**`readArchitectLog`** · `packages/agent-factory/src/plan/architect.ts:56-59` · function · ×3 files · ×3 uses
+**`readArchitectLog`** · `packages/agent-factory/src/plan/architect.ts:56-59` · function · ×5 files · ×5 uses
 
 ```ts
 export async function readArchitectLog(store: string): Promise<ArchitectEvent[]>

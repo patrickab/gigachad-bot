@@ -24,7 +24,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
-- [`src/frontend/features/editor/architecture/useSurfaceCamera.ts`](../features/editor/architecture/useSurfaceCamera.ts.md)
+- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../features/editor/canvas/camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../features/mobile/canvas/CanvasViewer.tsx.md)
 - [`src/frontend/features/mobile/files/PdfFileView.tsx`](../features/mobile/files/PdfFileView.tsx.md)

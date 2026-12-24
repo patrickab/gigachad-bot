@@ -58,17 +58,19 @@ Facts:
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/owner-notes.ts`](../plan/owner-notes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](../plan/plan-stage.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
+- [`packages/agent-factory/src/plan/work-graph.ts`](../plan/work-graph.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
-- [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
@@ -105,18 +107,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`waveFinal`](#interface-waveFinal) | constant | ×23 | ×44 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
-| [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×143 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:247-293` |
-| [`WaveFile`](#interface-WaveFile) | interface | ×21 | ×54 |  | `packages/agent-factory/src/wave/wave-record.ts:214-218` |
+| [`waveFinal`](#interface-waveFinal) | constant | ×24 | ×45 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
+| [`WaveFile`](#interface-WaveFile) | interface | ×22 | ×60 |  | `packages/agent-factory/src/wave/wave-record.ts:214-218` |
+| [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×144 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:247-293` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×34 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:212` |
 | [`WaveEvent`](#interface-WaveEvent) | type | ×11 | ×34 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:111-178` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×7 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:95` |
 | [`FoldedTask`](#interface-FoldedTask) | type | ×4 | ×9 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:224-244` |
 | [`waveClosed`](#interface-waveClosed) | constant | ×4 | ×4 |  | `packages/agent-factory/src/wave/wave-record.ts:71` |
+| [`waveTasksMerged`](#interface-waveTasksMerged) | constant | ×4 | ×5 | A wave whose tasks are all merged into its branch: a wave after it may start on its change (`afterLook`). | `packages/agent-factory/src/wave/wave-record.ts:73` |
 | [`EndedFold`](#interface-EndedFold) | type | ×3 | ×9 | An ended wave's fold with its kept record. | `packages/agent-factory/src/wave/wave-record.ts:307` |
 | [`openOrchestratorQuestionIndex`](#interface-openOrchestratorQuestionIndex) | function | ×3 | ×3 | The index of the orchestrator's last own question that no `message` event follows; -1 when none. | `packages/agent-factory/src/wave/wave-record.ts:524-527` |
 | [`orchestratorTurnAt`](#interface-orchestratorTurnAt) | function | ×3 | ×3 | The turn recorded by the wave's latest orchestrator launch at or before `at`; null: none, or one launched without a… | `packages/agent-factory/src/wave/wave-record.ts:496-500` |
-| [`waveTasksMerged`](#interface-waveTasksMerged) | constant | ×3 | ×3 | A wave whose tasks are all merged into its branch: a wave after it may start on its change (`afterLook`). | `packages/agent-factory/src/wave/wave-record.ts:73` |
 | [`OrchestratorTurn`](#interface-OrchestratorTurn) | type | ×2 | ×2 | What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, the wave's changelog… | `packages/agent-factory/src/wave/wave-record.ts:493` |
 | [`OwnerNote`](#interface-OwnerNote) | type | ×2 | ×2 | An entry of a wave's closing that the owner sees, uses or must decide. | `packages/agent-factory/src/wave/wave-record.ts:108` |
 | [`OwnerNoteSection`](#interface-OwnerNoteSection) | type | ×2 | ×4 | The owner-notes section an orchestrator's entry marked `owner` goes to: owner_changes, deviations, limits, follow_ups… | `packages/agent-factory/src/wave/wave-record.ts:106` |
@@ -153,29 +155,29 @@ Facts:
 
 <a id="interface-waveFinal"></a>
 
-**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:69` · constant · ×23 files · ×44 uses
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:69` · constant · ×24 files · ×45 uses
 
 ```ts
 export const waveFinal
 ```
 
+<a id="interface-WaveFile"></a>
+
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:214-218` · interface · ×22 files · ×60 uses
+
+```ts
+export interface WaveFile
+```
+
 <a id="interface-WaveFold"></a>
 
-**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:247-293` · interface · ×22 files · ×143 uses
+**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:247-293` · interface · ×22 files · ×144 uses
 
 ```ts
 export interface WaveFold extends WaveDeclaration
 ```
 
 Everything of a `WaveView` that needs no task state, and the last stage event's `detail`.
-
-<a id="interface-WaveFile"></a>
-
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:214-218` · interface · ×21 files · ×54 uses
-
-```ts
-export interface WaveFile
-```
 
 <a id="interface-NewWaveEvent"></a>
 
@@ -229,6 +231,16 @@ started, and a later `tasks` event dropped it (it could never start, or `tasks.c
 export const waveClosed
 ```
 
+<a id="interface-waveTasksMerged"></a>
+
+**`waveTasksMerged`** · `packages/agent-factory/src/wave/wave-record.ts:73` · constant · ×4 files · ×5 uses
+
+```ts
+export const waveTasksMerged
+```
+
+A wave whose tasks are all merged into its branch: a wave after it may start on its change (`afterLook`).
+
 <a id="interface-EndedFold"></a>
 
 **`EndedFold`** · `packages/agent-factory/src/wave/wave-record.ts:307` · type · ×3 files · ×9 uses
@@ -258,16 +270,6 @@ export function orchestratorTurnAt(events: readonly WaveEvent[], at: string): Or
 ```
 
 The turn recorded by the wave's latest orchestrator launch at or before `at`; null: none, or one launched without a turn.
-
-<a id="interface-waveTasksMerged"></a>
-
-**`waveTasksMerged`** · `packages/agent-factory/src/wave/wave-record.ts:73` · constant · ×3 files · ×3 uses
-
-```ts
-export const waveTasksMerged
-```
-
-A wave whose tasks are all merged into its branch: a wave after it may start on its change (`afterLook`).
 
 <a id="interface-OrchestratorTurn"></a>
 

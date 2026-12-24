@@ -1,0 +1,125 @@
+# `src/frontend/components/diagram`
+
+Shared groundwork of diagrams drawn with React Flow: nested cards, camera, and connections routed around cards.
+
+A diagram feature brings its own cards, connections and look; what every such diagram needs beneath that lives here. The feature turns its cards into React Flow nodes with `nestedNodes.ts`; an editable diagram merges each rebuilt list into the live one, so selection and measurements survive. `useConnectionRoutes.ts` answers where each connection runs, and the feature draws the lines itself: an editable diagram hands over its live nodes and has all of them routed together, a read-only one with known card sizes hands over its cards and has each frame routed by itself. `useSurfaceCamera.ts` stands beside both and moves the view of a diagram that refits itself. Until the routing library has loaded, or when it cannot load, connections run unrouted between their attachment points.
+
+## Boundaries
+
+- Knows nothing of any diagram's content, such as architecture kinds, saved bends or plans
+- Pulls React Flow and libavoid into the importer's bundle, so features load their diagram on demand
+
+## Parent
+
+- [`src/frontend/components/`](../components.md)
+
+## Contents
+
+| Name                                                          | Description |
+| ------------------------------------------------------------- | --- |
+| [`nestedNodes.ts`](diagram/nestedNodes.ts.md)                 | Cards nested in cards, for every diagram drawn with React Flow: a diagram's own graph keeps absolute positions, React… |
+| [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Routes a diagram's connections around its cards. Routing everything can take seconds on a dense diagram, so it only… |
+| [`useSurfaceCamera.ts`](diagram/useSurfaceCamera.ts.md)       | The camera of a diagram drawn with React Flow. React Flow keeps the viewport; this decides when to refit, zoom and… |
+
+## Imports from
+
+- [`src/frontend/hooks/`](../hooks.md)
+- [`src/frontend/lib/domain/`](../lib/domain.md)
+
+## Imported by
+
+- [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
+- [`src/frontend/features/pi/planGraph/`](../features/pi/planGraph.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:11` |
+| [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:10` |
+| [`nestCards`](diagram/nestedNodes.ts.md#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such… | `src/frontend/components/diagram/nestedNodes.ts:33-50` |
+| [`FALLBACK_SIZE`](diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card React Flow has not measured yet, and of a card's first render. | `src/frontend/components/diagram/nestedNodes.ts:9` |
+| [`reconcile`](diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | Rebuild flow items from the graph, carrying over only what React Flow owns. A blind replace clears selection and drops… | `src/frontend/components/diagram/nestedNodes.ts:77-88` |
+| [`useConnectionRoutes`](diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:67-92` |
+| [`useFrameRoutes`](diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:149-171` |
+| [`useSurfaceCamera`](diagram/useSurfaceCamera.ts.md#interface-useSurfaceCamera) | function | ×1 | ×1 | The surface's camera: fitting, wheel and pinch zoom, and keeping the view steady while the frame resizes or the host… | `src/frontend/components/diagram/useSurfaceCamera.ts:18-78` |
+
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:11` · constant · ×2 files · ×2 uses
+
+```ts
+export const MAX_ZOOM
+```
+
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:10` · constant · ×2 files · ×2 uses
+
+```ts
+export const MIN_ZOOM
+```
+
+The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`.
+
+**`nestCards`** · `src/frontend/components/diagram/nestedNodes.ts:33-50` · function · ×2 files · ×2 uses
+
+```ts
+export function nestCards<Card extends NestableCard, Content extends object>(cards: readonly Card[], contentOf: (card: Card) => Content): Array<Content & NodePlacement>
+```
+
+React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such as `type` and `data`.
+
+**`FALLBACK_SIZE`** · `src/frontend/components/diagram/nestedNodes.ts:9` · constant · ×1 files · ×1 uses
+
+```ts
+export const FALLBACK_SIZE
+```
+
+The size of a card React Flow has not measured yet, and of a card's first render.
+
+**`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:77-88` · function · ×1 files · ×2 uses
+
+```ts
+export function reconcile<T extends { id: string }>(current: T[], next: T[]): T[]
+```
+
+Rebuild flow items from the graph, carrying over only what React Flow owns. A
+blind replace clears selection and drops measurements on every edit, making
+edges jump and handles fade mid-interaction. Merging the other way round is
+just as wrong: it would keep keys the rebuilt item deliberately omits, e.g. a
+stale `parentId` after a node is dropped out of its frame.
+
+**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:67-92` · function · ×1 files · ×1 uses
+
+```ts
+export function useConnectionRoutes(nodes: readonly RoutableNode[], connections: readonly DiagramConnection[]): ConnectionRoutes
+```
+
+Where the connections between the live flow nodes run. The arguments may be new objects on every render.
+
+**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:149-171` · function · ×1 files · ×1 uses
+
+```ts
+export function useFrameRoutes(cards: readonly NestableCard[], connections: readonly DiagramConnection[], framePadding: number): Routes
+```
+
+Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates.
+
+- An open frame is an obstacle like any card for its siblings; its contents are routed apart
+- Routes are kept relative to their frame, so a frame that moves as a whole is not routed again
+- `framePadding`: the free space above and below a frame's contents, which its routes may use but not leave
+- Until the router has loaded, connections run straight to their cards
+
+**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:18-78` · function · ×1 files · ×1 uses
+
+```ts
+export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ flow, viewportRef, onNodesChange, autoFit, hostScale, readOnly }: {
+  flow: ReactFlowInstance<FlowNode, FlowEdge> | null
+  viewportRef: RefObject<HTMLDivElement | null>
+  onNodesChange: (changes: NodeChange<FlowNode>[]) => void
+  autoFit: boolean
+  hostScale: number
+  readOnly: boolean
+})
+```
+
+The surface's camera: fitting, wheel and pinch zoom, and keeping the view
+steady while the frame resizes or the host canvas zooms. Read-only leaves the
+pinch to React Flow (`zoomOnPinch`).

@@ -42,6 +42,7 @@ Facts:
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/decision_asks.py`](decision_asks.py.md)
+- [`src/lib/plan_starts.py`](plan_starts.py.md)
 - [`src/lib/preview_cleanup.py`](preview_cleanup.py.md)
 - [`src/lib/thread_shell.py`](thread_shell.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
