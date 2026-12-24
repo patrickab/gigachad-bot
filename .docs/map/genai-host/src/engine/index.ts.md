@@ -6,7 +6,7 @@ The backend never talks to the agent engine directly; it calls this bridge. Beyo
 
 Consumes:
 - harness-bridge's Pi engine, extended with the stored moved and frozen threads
-- The engine service started by the keeper process (`piService.ts`): this bridge only uses a running one
+- A running engine service, which only the keeper process (`piService.ts`) starts or replaces
 - The place resolver, which combines role, project and user settings into a thread's setup
 - The gigachad tool server and the factory grants, for a thread's tool access
 - GIGACHAD_PREVIEW_MODEL and GIGACHAD_OWN_THREADS_FILE, set for preview copies of the app
@@ -15,26 +15,31 @@ Provides:
 - Engine calls, setup resolution, skill lookup and images over HTTP, live events over a websocket
 - The same guarded and refreshed connection for genai-host's own tool server, so there is no second one
 - A notice to one listener for each deleted thread
-- One log line per engine call over five seconds, from HTTP or the connection, with its method and outcome; the same threshold serves the server's slow-request log
+- A log line for each engine call slower than 5 seconds, by method and outcome
 
 Invariants:
-- It never starts or replaces the engine service: one in genai-host's cgroup would end with genai-host's next restart, and every running turn with it
-- The wait for the keeper stays below the backend's 10 s request timeout and above the keeper's connect interval
 - A new engine method reaches the backend only when it is added to the callable list; setting a thread's definition is never open to HTTP
 - A method that may start a thread's agent process must be on the process-starting list too, or it runs with an outdated setup
 - A thread started with a role takes harness, model and thinking from the resolved setup; naming them at top level is refused
 - Every call from outside or from the tool server passes the own-threads guard before the refresh and the engine
 - Tool grants are issued before the thread is created and revoked when creating or binding fails
 - The event cursor travels in the first websocket frame, never in the URL
-- The slow-call log never holds arguments: they carry user text
+- This process never starts or replaces the engine service: its turns would end with genai-host's next restart
+- The slow-call log never holds a call's arguments, which contain user text
 
 State:
 - The lazy engine connection, dropped after an `unavailable` error so the next use reconnects
 
 Facts:
-- awaitTurn is never logged as slow: it waits for a turn to end by design
+- One call that fails `unavailable`, for whatever thread, closes the shared connection: every other open event socket then closes normally, without an error frame
+- The result of a websocket send is not checked and no backpressure limit is set, so Bun's default holds: past 16 MB buffered for a socket, events are dropped without a sign
+- While no engine service runs, a call waits up to 8 seconds for the keeper to bring one up; the wait stays below the backend's 10 second request timeout
+- `awaitTurn` is left out of the slow-call log, since it waits for a turn's end by design
+- `server.ts` leaves the call route out of its own slow-request log, because the call is logged here by method
+- Arguments and results are passed on without a check of their shape: only the method name and that the arguments are a list are validated
+- An error body carries capability, field and harness but never the conflict reason; an error frame on the socket carries only code and message
 - Without GIGACHAD_OWN_THREADS_FILE there is no own-threads guard: every thread of the shared engine may be changed
-- Images leave as bytes under their id, but the images of a sent message arrive as base64
+- Images leave as bytes under their id, but the images of a sent message arrive as base64; only `send` decodes them, so an image in a `btw` or `handoff` message reaches the engine as a string
 - When binding a grant fails, the grants are revoked and the call fails, but the thread already created stays in the engine
 - Calls that may start an agent process, listing commands included, first wait for the setup refresh; frozen threads skip it
 - With a preview model set, every thread start and model change uses that model, whatever was asked

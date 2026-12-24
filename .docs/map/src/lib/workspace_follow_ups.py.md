@@ -2,20 +2,22 @@
 
 Background driver that carries an agent workspace's review and merge through to the end without the user stepping in.
 
-A workspace is a separate Git worktree in which a chat thread's agent changes a repository. Once a review or merge is started, this polls the agent factory, hands the review's result or a failed merge back to the agent, starts the merge when the agent's turn is done, and wakes the agent afterwards to go on with planned work or to report. It also reports moved target branches to the factory and has idle agents resolve conflicts a branch sync left. Without it a review's result would wait for the user to pass it on.
+A workspace is a separate Git worktree in which a chat thread's agent changes a repository. Once a review or merge is started, this polls the agent factory, hands the review's result or a failed merge back to the agent, starts the merge when the agent's turn is done, and wakes the agent afterwards to go on with planned work or to report. It also reports moved target branches to the factory, has idle agents resolve conflicts a branch sync left, and parks workspaces nobody uses. Without it a review's result would wait for the user to pass it on.
 
 Consumes:
 - Pending follow-ups on the thread rows, read and moved only through `lib.thread_workspaces`
 - The agent factory's call for reporting moved targets; workspaces are read through `lib.thread_workspaces`, which remembers unchanged answers
-- The engine that runs agent threads: injecting context, a thread's status and how a turn ended
-- A check from the backend for threads a preview did not create, whose follow-ups it leaves alone
+- The engine that runs agent threads: injecting context, a thread's status, its last change and how a turn ended
+- Linux /proc, to tell whether a process works in a folder about to be parked
+- A check from the backend for threads a preview did not create, whose follow-ups and workspaces it leaves alone
 
 Provides:
-- A background task for the backend's lifetime: follow-ups every 2 seconds, target branches every 30 seconds, in every worker
+- A background task for the backend's lifetime: follow-ups every 2 seconds, target branches every 30 seconds, parking every 10 minutes, in every worker
 - An approved review is followed by the merge once the agent's turn completed, unless the agent held it for the user
 - A review that requests changes goes to the agent to fix and review again; after the last allowed one the user decides
 - A merge that failed on gates or a conflict goes to the agent and is tried again, a limited number of times; then the user is told what still fails
-- After a merge that followed a review, the agent is woken: in a fresh workspace for the work it planned, else in the repository's main checkout to report on the whole session
+- After a merge that followed a review, the agent is woken: in a fresh workspace when its review request asked for one, else in the repository's main checkout to report on the whole session, with its notes if it left any
+- An open workspace whose threads all rested for an hour gives its slot back; its work stays on its branch, where the next message goes on
 
 Invariants:
 - A step with an effect is claimed in the database before it runs, so it happens at most once across workers and restarts
@@ -23,6 +25,7 @@ Invariants:
 - A row found in a claimed step under the lock means its worker died there: the effect is never repeated
 - A review result or the wake-up after a merge is offered to the agent again only when the failure proves it did not arrive
 - Opening the fresh workspace happens before the waking step is claimed, since it can take long and doing it again finds it done
+- A workspace is parked only under its folder's lock, so no message starts a turn in it meanwhile, and never with a follow-up, a conflict or a process working in the folder
 
 State:
 - Follow-ups live on the threads' database rows and survive a restart
@@ -35,6 +38,7 @@ Facts:
 - The pause also holds after the cause is gone, so a merge goes on up to 60 seconds after an outage ended
 - The query for pending follow-ups is not paused: it runs every 2 seconds also while the database is down, with one log line each
 - While a review or landing runs, each round reads the workspace, which starts a factory process only after a change or every 30 seconds
+- The follow-up is read again once a review's result is about to be told: a hold set or lifted until then decides what the text says about the merge
 - What the agent receives is injected context, never a user message
 - A failed wake-up uses up a budget of 15 tries: a busy factory or a thread not yet back in the repository costs one, an unreachable engine during the wake-up five, since each such try opened a real worktree; any other failure ends it and the user is told
 - An engine that is down before anything was opened, or a turn that still runs, costs no try
@@ -47,6 +51,7 @@ Facts:
 - A landing that failed for a reason no fix can help ends here, with a notice to the user only when the agent was to be woken after it; the workspace's last landing shows it either way
 - A conflict is told only when all threads of the folder are idle, under the folder's lock, which keeps it apart from a message being sent
 - Each workspace's conflict is read on its own, so one that cannot be read leaves the others alone; one the factory no longer knows is skipped without a log line
+- Processes of other users in a folder are not seen, so they do not keep it from being parked
 
 ## Directory
 

@@ -2,21 +2,22 @@
 
 Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it.
 
-One page can show many markdown texts with equal headings, so links are resolved within their own text instead of through page-wide ids.
+One page can show many markdown texts with equal headings, so links are resolved within a root element instead of through page-wide ids. The root is one text, or an element that holds the several texts of one chat answer.
 
 Consumes:
-- The rendered headings and explicit ids or names in one markdown root
+- The rendered headings and explicit ids or names of the texts in the root
 
 Provides:
-- GitHub-style slugs for all headings, repeated ones numbered
-- The target element of a `#slug` link, or null
-- Scrolling to an element that opens the folded sections around it and respects reduced motion
+- GitHub-style slugs for all headings, repeated ones numbered across the root's texts
+- A click handler that follows a `#slug` link: it scrolls there, opens the folded sections around the target and respects reduced motion
 
 Invariants:
 - Explicit ids and names win over heading slugs
 - Ids are also matched with the `user-content-` prefix, which the sanitizer puts before ids written in the markdown
+- Of a root that is no text itself, only texts that are its direct children count: reasoning lies deeper and stays out
 
 Facts:
+- The click handler ignores a click already handled, so a root around a text only gets the links the text could not resolve
 - A heading's formula appears twice in the page (KaTeX and MathML), so the title takes only the visible copy
 - A heading without any slug characters is called `section`
 

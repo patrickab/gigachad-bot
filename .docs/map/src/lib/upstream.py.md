@@ -38,6 +38,7 @@ Facts:
 - [`src/backend/reverse_proxy.py`](../backend/reverse_proxy.py.md)
 - [`src/backend/routes/jupyter.py`](../backend/routes/jupyter.py.md)
 - [`src/backend/routes/plugins.py`](../backend/routes/plugins.py.md)
+- [`src/backend/routes/repo_map.py`](../backend/routes/repo_map.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/upstream.py`](../backend/routes/upstream.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
@@ -61,29 +62,39 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×12 | ×22 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×13 | ×23 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×11 | ×25 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×10 | ×16 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
-| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×10 | ×24 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
+| [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/upstream.py:52-60` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/upstream.py:70-75` |
 | [`validate_answer`](#interface-validate_answer) | function | ×3 | ×4 | The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad field… | `src/lib/upstream.py:83-90` |
 | [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/upstream.py:21` |
-| [`UpstreamClient`](#interface-UpstreamClient) | class | ×2 | ×2 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
 | [`upstream_url`](#interface-upstream_url) | function | ×2 | ×2 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/upstream.py:47-49` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/upstream.py:18-20` |
 | [`close_clients`](#interface-close_clients) | function | ×0 | ×0 | Close the pooled connections of every `UpstreamClient` (the app's shutdown). | `src/lib/upstream.py:159-164` |
 
 <a id="interface-UpstreamUnavailable"></a>
 
-**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×12 files · ×22 uses
+**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×13 files · ×23 uses
 
 ```python
 class UpstreamUnavailable(Exception)
 ```
 
 The upstream service does not answer.
+
+<a id="interface-UpstreamRequestFailed"></a>
+
+**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×11 files · ×25 uses
+
+```python
+class UpstreamRequestFailed(Exception)
+```
+
+The upstream service refused the request, `status` and `message` are its own.
 
 <a id="interface-UpstreamContractError"></a>
 
@@ -95,16 +106,6 @@ class UpstreamContractError(Exception)
 
 The upstream service answered with a shape the adapter does not know.
 
-<a id="interface-UpstreamRequestFailed"></a>
-
-**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×10 files · ×24 uses
-
-```python
-class UpstreamRequestFailed(Exception)
-```
-
-The upstream service refused the request, `status` and `message` are its own.
-
 <a id="interface-tls_context"></a>
 
 **`tls_context`** · `src/lib/upstream.py:42-44` · function · ×4 files · ×4 uses
@@ -114,6 +115,16 @@ def tls_context() -> ssl.SSLContext
 ```
 
 The one TLS context of the process: building one per client reloads the CA bundle each time.
+
+<a id="interface-UpstreamClient"></a>
+
+**`UpstreamClient`** · `src/lib/upstream.py:93-156` · class · ×3 files · ×3 uses
+
+```python
+class UpstreamClient
+```
+
+One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout.
 
 <a id="interface-error_message"></a>
 
@@ -162,16 +173,6 @@ The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractE
 ```python
 TIMEOUT_SECONDS
 ```
-
-<a id="interface-UpstreamClient"></a>
-
-**`UpstreamClient`** · `src/lib/upstream.py:93-156` · class · ×2 files · ×2 uses
-
-```python
-class UpstreamClient
-```
-
-One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout.
 
 <a id="interface-upstream_url"></a>
 

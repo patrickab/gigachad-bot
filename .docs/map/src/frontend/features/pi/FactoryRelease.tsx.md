@@ -6,6 +6,7 @@ The factory runs from a promoted release, not straight from its repository's mas
 
 Consumes:
 - The shared factory read of the release status and the promote action, always for the factory's own repository rather than the session's
+- The caller's word on whether the panel is shown; whether the app tab is in front it asks itself
 
 Provides:
 - A wrapper around the panel's tab row that starts no factory process while nothing changes or while it is hidden
@@ -20,7 +21,7 @@ State:
 - The start time of the watched promotion, in component state; the status itself is held by the shared factory read
 
 Facts:
-- The file panel hides the row behind its other tabs without unmounting it, so visibility comes from the row's own width; a test without layout must give elements a width or nothing is read
+- The row's own size cannot tell whether it is visible: a collapsed file panel keeps its content mounted at full width
 - A click on the button starts no status read of its own: the polling it switches on begins with one, and the button stays blocked until that answer
 - After a successful promotion open Pi sessions still need /reload to use the new release
 - The button uses aria-disabled instead of disabled and guards its click handler, so removing that guard would let a blocked promotion through

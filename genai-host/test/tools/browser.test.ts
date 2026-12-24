@@ -278,6 +278,22 @@ describe("idle release", () => {
     await otherHost.releaseIdle();
     expect(agentBrowser.isRunning).toBe(true);
   });
+
+  test("releaseAll closes a watched browser and one of an earlier genai-host, never one of another genai-host", async () => {
+    await callBrowser({ command: "open example.com" });
+    await mkdir(agentBrowser.profileDirectory, { recursive: true });
+    await startSessions("other-profiles").releaseAll();
+    expect(agentBrowser.isRunning).toBe(true);
+
+    sessions.viewerOpened(TEST_SESSION);
+    await sessions.releaseAll();
+    expect(agentBrowser.isRunning).toBe(false);
+
+    await callBrowser({ command: "open example.com" });
+    await startSessions("profiles").releaseAll();
+    expect(agentBrowser.isRunning).toBe(false);
+    expect(existsSync(agentBrowser.profileDirectory)).toBe(true);
+  });
 });
 
 describe("drawing on the GPU", () => {

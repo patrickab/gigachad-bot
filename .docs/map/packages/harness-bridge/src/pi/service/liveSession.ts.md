@@ -25,11 +25,14 @@ State:
 - The kept conversation, the active turn, the streaming message and how far the file was looked at, for the life of the process
 
 Facts:
+- Only the engine starts turns here: a run a Pi extension starts on an idle session gets no turn events, its items carry the id of the last, already ended turn, and its settling is ignored
 - Pi sends only deltas of a streaming message, so the message is rebuilt here from its start and each delta
+- Deltas of tool-call arguments and Pi's partial tool results are not used: a call shows empty input until its arguments are complete, and a result shows only once the tool ended
 - Previews are limited to one per 250 ms unless a new item appears, because the event log stores every step of a growing item
 - A block shown in a preview and missing in the final message stays announced: no event removes an item
 - Pi restores model and thinking level only for a branch that holds a message, so for others they are passed at launch
 - A prompt Pi handles without a run never settles; a record is written for it and the turn is ended explicitly
+- A turn whose process dies before its marker was taken gets an end event without a start event
 - After a rewind the conversation is read anew from the file, so nothing of an abandoned turn stays
 - A compaction arrives without its stored entry, which is therefore fetched from Pi
 

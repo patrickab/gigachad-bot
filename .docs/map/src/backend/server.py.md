@@ -18,8 +18,10 @@ Invariants:
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
 - The compression middleware must stay inside CORS, so that 304 and gzipped answers carry the CORS headers
 - A preview's backend must not run the preview cleanup, and runs workspace follow-ups only for its own threads
+- The malloc limits are set before the worker's threads start
 
 Facts:
+- glibc's malloc is limited by a call in the worker, not by `MALLOC_*` variables, because the programs the backend starts would inherit those
 - A preview's backend does not start the periodic usage refresh: on a fresh database it would parse every session file of the host
 - The default thread pool is widened to 64: streaming chats and editor sessions hold threads for long and starved short calls
 - At start it stops child processes that a crashed earlier backend left running
@@ -61,6 +63,7 @@ Facts:
 - [`src/backend/routes/pi.py`](routes/pi.py.md)
 - [`src/backend/routes/plugins.py`](routes/plugins.py.md)
 - [`src/backend/routes/projects.py`](routes/projects.py.md)
+- [`src/backend/routes/repo_map.py`](routes/repo_map.py.md)
 - [`src/backend/routes/share_links.py`](routes/share_links.py.md)
 - [`src/backend/routes/sync.py`](routes/sync.py.md)
 - [`src/backend/routes/terminal.py`](routes/terminal.py.md)
@@ -95,16 +98,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:94` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:142` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:170-171` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:105-139` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:84` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:97-101` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:95` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:143` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:171-172` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:106-140` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:85` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:98-102` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:94` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:95` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
@@ -112,7 +115,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:142` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:143` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -120,7 +123,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:170-171` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:171-172` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -128,7 +131,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:105-139` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:106-140` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -136,7 +139,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:84` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:85` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -144,7 +147,7 @@ log
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:97-101` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:98-102` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None

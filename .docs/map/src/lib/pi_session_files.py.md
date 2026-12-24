@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - Listing of top-level sessions, newest change first
 - A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed
+- The time of a file's last entry, read from the end of the file without parsing the rest
 - Item ids that stay the same on every read of the same file
 - Image bytes for the `/api/threads/legacy/...` URLs the transcript contains
 - A walk over session folders that leaves out `.git`, `node_modules`, `.venv` and the folders the caller names
@@ -17,6 +18,7 @@ Provides:
 Invariants:
 - Session files are only ever opened for reading: a running agent may still be writing them
 - Unknown entry types yield no item and never fail the read
+- The last entry time read from the end equals the one of the session facts: the last entry in file order with a timestamp, not the largest, the session header left out
 
 Facts:
 - The listing opens every file's header on each call and keeps no cache; walking the folders costs about twice as much as the headers

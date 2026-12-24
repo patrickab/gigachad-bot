@@ -19,8 +19,8 @@ State:
 
 Facts:
 - The poll runs every 2 s while a landing, review, follow-up or preview start is under way, else every 10 s
-- A thread without a workspace or with a released one is read when a watch starts, but not polled
-- A landed workspace is still polled, for its full check run and because the next message replaces it
+- A thread without a workspace is read when a watch starts, but not polled
+- A landed or released workspace is still polled, because the next message replaces it; a landed one also for its full check run
 - Visibility is not considered here: the React binding stops watching while the page is hidden or the tab is behind another
 
 ## Directory

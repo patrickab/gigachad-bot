@@ -13,13 +13,14 @@ Provides:
 
 Invariants:
 - A thread has one subscriber: a second subscription replaces the first, so views share a thread through `liveThread.ts`
-- A subscriber asked to reload reads the items after the subscribe was sent, so no event falls between the two
+- A subscriber is asked to reload only after the subscribe frame was sent
 - A cursor the server refused is forgotten and never retried
 
 State:
 - The open socket, the watched threads with their cursors and retry timers, and the observers, in module memory
 
 Facts:
+- The server does not confirm a subscribe: the reload's HTTP reads can be answered before the engine subscription stands, so sending the frame first does not by itself rule out a missed event
 - A thread's cursor lives here and not in the shared reconnect core, which knows only one cursor per stream
 - An error frame resubscribes only that thread with backoff, except 404, which is not retried until the socket reopens
 - Observers do not keep the socket open unless they ask to hold it
