@@ -11,11 +11,11 @@
 // - Reads of one file run one after another: concurrent ones share the first one's read, yet each checks the file for
 //   itself. Joining a running read instead would answer a caller that just wrote the file its content before the write
 // - What it answers is shared and deeply frozen: changing it throws. A later read never changes an earlier answer
-// - Memory: see `MAX_CACHED_FILE_BYTES`
-// Held by `sessions.ts` (`sessionFiles`), used by its operation groups and `liveSession.ts`. `search.ts` scans raw text
-// itself and parses only the files that match through here, so a search over every file does not fill the cache. The
-// catalogue keeps its own index: it covers every file, persists, and keeps facts instead of entries; both share the
-// change checks of `../files.ts`.
+// - Memory: bounded by `MAX_CACHED_FILE_BYTES`; a file no read asked for in `UNUSED_FILE_RELEASE_MS` is released
+// Held by `sessions.ts` (`sessionFiles`), used by its operation groups and `liveSession.ts`. `search.ts` reads
+// and parses files itself, never through here, so a search over every file does not fill the cache. The catalogue keeps
+// its own index: it covers every file, persists, and keeps facts instead of entries; both share the change checks of
+// `../files.ts`.
 import { fileStats, hasGrown, isUnchanged, NEWLINE, readBytes, type FileStats } from "../files";
 import { parseEntries, parseSessionFile, type PiEntry, type PiSessionHeader } from "../sessionFile";
 
@@ -26,6 +26,8 @@ import { parseEntries, parseSessionFile, type PiEntry, type PiSessionHeader } fr
  *   with text beyond Latin-1, which takes two bytes per character
  */
 export const MAX_CACHED_FILE_BYTES = 256 * 1024 * 1024;
+/** How long a file stays cached after its last read; reading one anew costs little (285 ms for 100 MB). */
+export const UNUSED_FILE_RELEASE_MS = 5 * 60_000;
 /** Bytes before an append that must be unchanged: more than a line's end, so another content does not match by chance. */
 const TAIL_BYTES = 1024;
 
@@ -51,6 +53,7 @@ export class SessionFileCache {
   readonly reads = { wholeFiles: 0, bytes: 0 };
   /** Least recently used first. */
   private readonly cachedFiles = new Map<string, CachedFile>();
+  private readonly releaseTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly pendingReads = new Map<string, Promise<CachedFile>>();
 
   constructor(private readonly maxCachedFileBytes = MAX_CACHED_FILE_BYTES) {}
@@ -69,6 +72,8 @@ export class SessionFileCache {
 
   /** Frees what is kept of `file`. */
   forget(file: string): void {
+    clearTimeout(this.releaseTimers.get(file));
+    this.releaseTimers.delete(file);
     this.cachedFiles.delete(file);
   }
 
@@ -109,12 +114,15 @@ export class SessionFileCache {
 
   /** Keeps `cached` as the most recently used file and drops the least recently used ones beyond the bound. */
   private keep(file: string, cached: CachedFile): void {
-    this.cachedFiles.delete(file);
+    this.forget(file);
     this.cachedFiles.set(file, cached);
+    const releaseTimer = setTimeout(() => this.forget(file), UNUSED_FILE_RELEASE_MS);
+    releaseTimer.unref();
+    this.releaseTimers.set(file, releaseTimer);
     let cachedBytes = [...this.cachedFiles.values()].reduce((sum, { size }) => sum + size, 0);
     for (const [leastRecentlyUsed, { size }] of this.cachedFiles) {
       if (cachedBytes <= this.maxCachedFileBytes) return;
-      this.cachedFiles.delete(leastRecentlyUsed);
+      this.forget(leastRecentlyUsed);
       cachedBytes -= size;
     }
   }

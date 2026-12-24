@@ -9,8 +9,7 @@
 - Images are URLs under `/api/threads/legacy/...`; `read_image` answers their bytes
 - `read_session_facts` gives a file's summary facts (name, model, thinking level, last entry time) for read-only
   imported threads; it scans every entry, any branch, last one wins
-- `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines, file mtime and a byte
-  search for Pi's `session_info` name, cached per path while size and mtime stay
+- `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines and file mtime only
 - Never writes, locks or moves a file: files are only opened for reading
 - Used by `backend.routes.threads` (legacy routes), `backend.routes.workbench` and `lib.thread_imports`
 """
@@ -83,21 +82,11 @@ class SessionFacts:
 
 @dataclass(frozen=True)
 class SessionListing:
-    """One top-level session file as `list_sessions` answers it.
-
-    `name` is Pi's last `session_info` name, `first_prompt` the start of its first user message.
-    """
+    """One top-level session file as `list_sessions` answers it."""
 
     path: Path
     header: SessionHeader
-    name: str | None
     updated_at: datetime
-    first_prompt: str | None = None
-
-    @property
-    def title(self) -> str:
-        """The file's name, else its first prompt (as Pi's resume list), else empty."""
-        return self.name or self.header.title or self.first_prompt or ""
 
     @property
     def is_archived(self) -> bool:
@@ -173,15 +162,6 @@ def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
     return sorted(listings, key=lambda listing: listing.updated_at, reverse=True)
 
 
-_FileStamp = tuple[int, int]
-# Path -> (size, mtime_ns), the file's name and first prompt: both are read again only from files that changed.
-_names_by_path: dict[Path, tuple[_FileStamp, str | None, str | None]] = {}
-_SESSION_INFO_MARK = b'"session_info"'
-_USER_ROLE_MARK = b'"user"'
-# A first prompt longer than this is cut: it only has to tell sessions apart in a list.
-FIRST_PROMPT_CHARS = 120
-
-
 def _listing(path: Path) -> SessionListing | None:
     header = read_session_header(path)
     if header is None:
@@ -190,63 +170,7 @@ def _listing(path: Path) -> SessionListing | None:
         stat = path.stat()
     except OSError:
         return None
-    stamp = (stat.st_size, stat.st_mtime_ns)
-    cached = _names_by_path.get(path)
-    if cached is None or cached[0] != stamp:
-        # OMP names its sessions in the title line, which the header read gives.
-        name = None if header.source == "omp" else _read_session_name(path)
-        cached = _names_by_path[path] = (stamp, name, _read_first_prompt(path))
-    updated_at = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
-    return SessionListing(path=path, header=header, name=cached[1], updated_at=updated_at, first_prompt=cached[2])
-
-
-def _read_first_prompt(path: Path) -> str | None:
-    """The first user message's text on one line, cut to `FIRST_PROMPT_CHARS`; only lines holding the role marker are parsed."""
-    try:
-        content = path.read_bytes()
-    except OSError:
-        return None
-    position = content.find(_USER_ROLE_MARK)
-    while position != -1:
-        line_start = content.rfind(b"\n", 0, position) + 1
-        line_end = content.find(b"\n", position)
-        line_end = len(content) if line_end == -1 else line_end
-        line = _parse_line(content[line_start:line_end])
-        message = line.get("message") if line is not None else None
-        if isinstance(message, dict) and message.get("role") == "user":
-            text = " ".join(_message_text(message.get("content")).split())
-            if text:
-                return text[:FIRST_PROMPT_CHARS]
-        position = content.find(_USER_ROLE_MARK, line_end)
-    return None
-
-
-def _message_text(content: JsonValue) -> str:
-    """The text of a message's content: a string, or the text parts of a part list."""
-    if isinstance(content, str):
-        return content
-    if not isinstance(content, list):
-        return ""
-    return " ".join(part["text"] for part in content if isinstance(part, dict) and isinstance(part.get("text"), str))
-
-
-def _read_session_name(path: Path) -> str | None:
-    """Pi's last `session_info` name; only lines holding the marker are parsed."""
-    try:
-        content = path.read_bytes()
-    except OSError:
-        return None
-    name = None
-    position = content.find(_SESSION_INFO_MARK)
-    while position != -1:
-        line_start = content.rfind(b"\n", 0, position) + 1
-        line_end = content.find(b"\n", position)
-        line_end = len(content) if line_end == -1 else line_end
-        line = _parse_line(content[line_start:line_end])
-        if line is not None and line.get("type") == "session_info":
-            name = _string_or_none(line.get("name")) or name
-        position = content.find(_SESSION_INFO_MARK, line_end)
-    return name
+    return SessionListing(path=path, header=header, updated_at=datetime.fromtimestamp(stat.st_mtime, tz=UTC))
 
 
 def read_transcript(path: Path, session_id: str) -> SessionTranscript:

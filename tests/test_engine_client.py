@@ -443,16 +443,44 @@ async def test_thread_usage_reads_an_ended_turn_once_and_leaves_a_running_turn_o
     assert sorted(args[0] for args in fake.args_of("awaitTurn")) == ["t1", "t2"]
 
 
-async def test_a_turns_outcome_carries_its_last_assistant_text(monkeypatch):
-    items = [
-        {"id": "i1", "turn": "t1", "type": "assistant", "text": "I look first."},
-        {"id": "i2", "turn": "t1", "type": "assistant", "text": "The brief.\n"},
-        {"id": "i3", "turn": "t1", "type": "assistant", "text": " "},
-        {"id": "i4", "turn": "t2", "type": "assistant", "text": "A later turn."},
-    ]
-    _fake(monkeypatch, {"awaitTurn": TURN_RESULTS["t1"], "transcript": {"items": items, "nextCursor": None}})
+async def test_a_running_threads_turn_is_not_awaited(monkeypatch):
+    fake = _usage_engine(monkeypatch, ["t1"], status="running")
 
-    assert await engine.turn_outcome(THREAD_ID, "t1") == engine.TurnOutcome("completed", "The brief.")
+    outcomes = [await engine.turn_outcome(THREAD_ID, "t1") for _ in range(3)]
+
+    assert outcomes == [None, None, None]
+    assert fake.args_of("awaitTurn") == []
+
+
+@pytest.mark.parametrize(
+    ("thread_status", "turn", "turn_status"),
+    [("idle", "t1", "completed"), ("idle", "t3", "interrupted"), ("failed", "t4", "failed")],
+)
+async def test_an_ended_turns_outcome_is_read_without_the_transcript(monkeypatch, thread_status, turn, turn_status):
+    fake = _usage_engine(monkeypatch, [turn], status=thread_status)
+
+    assert await engine.turn_outcome(THREAD_ID, turn) == engine.TurnOutcome(turn_status)
+    assert fake.args_of("transcript") == []
+
+
+async def test_the_outcome_of_an_unknown_turn_is_not_found(monkeypatch):
+    unknown_turn = (404, {"error": {"code": "not_found", "message": "no turn"}})
+    _fake(monkeypatch, {"getSession": SESSION | {"status": "idle"}, "awaitTurn": unknown_turn})
+
+    with pytest.raises(engine.ThreadNotFound):
+        await engine.turn_outcome(THREAD_ID, "gone")
+
+
+async def test_a_turn_queued_on_an_idle_thread_has_no_outcome(monkeypatch):
+    async def answer_all_but_the_turn(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content)["method"] == "awaitTurn":
+            await asyncio.Event().wait()
+        return httpx.Response(200, json={"result": SESSION | {"status": "idle"}})
+
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(answer_all_but_the_turn))
+    monkeypatch.setattr(engine, "OPEN_TURN_WAIT_SECONDS", 0.1)
+
+    assert await engine.turn_outcome(THREAD_ID, "t1") is None
 
 
 async def test_a_turn_that_still_runs_has_no_outcome(monkeypatch):

@@ -45,9 +45,9 @@
   - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
     resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
-    `session.updated` / `session.deleted` events of every listed thread (contract client-data-layer): a subscription's
-    relay announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is
-    open) the rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
+    the `SUMMARY_EVENT_TYPES` events of every listed thread (contract client-data-layer): a subscription's relay
+    announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is open) the
+    rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
   - `secrets_changed`, `ui_parts_changed`, `tool_status_changed` and `tool_notice` reach every socket subscribed to
     the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
     (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), ready before the
@@ -143,8 +143,8 @@ CURSOR_EXPIRED = "cursor_expired"
 # The refusal of a send the browser holds and repeats (`features/threads/useThreadFollowUps.ts`).
 ENGINE_OUTDATED = "engine_outdated"
 INVALID_INPUT = "invalid_input"
-# Engine events after which the thread's summary differs: lists re-read it.
-SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
+# Engine events after which the thread's summary differs: lists re-read it. An open dialog makes a thread `waiting`.
+SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted", "dialog.requested", "dialog.ended"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
 SECRET_REQUEST_NOT_FOUND = "Secret request not found"
 CHANGES_LISTEN_RETRY_SECONDS = 5

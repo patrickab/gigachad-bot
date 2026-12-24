@@ -243,6 +243,23 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   expect(harness).toEqual({ id: "claude-bare" as HarnessId, label: "Claude", capabilities: new Set(), models: [] });
 });
 
+test("without a limit every thread comes in one page, newest first, from one listing of Pi", async () => {
+  const minuteOfFebruary = (minute: number) => new Date(Date.UTC(2026, 1, 1, 0, minute)).toISOString();
+  const nativeSessions = Array.from({ length: 60 }, (_, minute) => summary(`native-${minute}`, { updatedAt: minuteOfFebruary(minute) }));
+  const movedSession = summary("pi-planning", { updatedAt: minuteOfFebruary(30) });
+  const pi = new FakePi([...nativeSessions, movedSession]);
+  const engine = new PiThreadsEngine({ pi: pi.engine, store: await populatedStore() });
+
+  const page = await engine.list();
+
+  const nativeNewestFirst = nativeSessions.map((session) => String(session.id)).reverse();
+  const newerThanMoved = nativeNewestFirst.slice(0, 29);
+  const sameAgeOrOlder = nativeNewestFirst.slice(29);
+  expect(page.items.map((thread) => String(thread.id))).toEqual([...newerThanMoved, "old-planning", ...sameAgeOrOlder, "claude-work", "pi-unstarted"]);
+  expect(page.nextCursor).toBeNull();
+  expect(pi.calls.filter((call) => call.method === "list")).toHaveLength(1);
+});
+
 test("only a frozen thread is told frozen", async () => {
   const engine = new PiThreadsEngine({ pi: fakePi().engine, store: await populatedStore() });
 

@@ -592,8 +592,10 @@ export interface Engine {
   interrupt(id: SessionId): Promise<void>;
   awaitTurn(turn: TurnId): Promise<TurnResult>;
   /**
-   * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated` and `session.deleted`
-   * only. A cursor resumes only the scope kind it came from: one of the other kind rejects `invalid_input`.
+   * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated`, `session.deleted`,
+   * `dialog.requested` and `dialog.ended` of every session, and no other kind.
+   * - Every `dialog.requested` is followed by exactly one `dialog.ended`, unless the engine's service ended in between
+   * - A cursor resumes only the scope kind it came from: one of the other kind rejects `invalid_input`
    */
   events(scope: { session: SessionId } | { all: true }, from?: Cursor): AsyncIterable<EngineEvent>;
   transcript(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>>;

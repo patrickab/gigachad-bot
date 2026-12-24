@@ -184,7 +184,7 @@ class FakeEngine:
         return "turn"
 
     async def turn_outcome(self, thread_id, turn_id) -> engine.TurnOutcome:
-        return engine.TurnOutcome("completed", None)
+        return engine.TurnOutcome("completed")
 
     async def command(self, thread_id, name, args) -> None:
         pass

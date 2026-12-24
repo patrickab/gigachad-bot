@@ -26,7 +26,8 @@
  * Invariants:
  * - The store is only read: nothing writes it at runtime
  * - `list` merges Pi's whole listing with the frozen threads and pages them itself (newest first, ties by id), each
- *   thread once; `search` answers each thread once, Pi's matches first
+ *   thread once; every page costs a whole listing of Pi, so a call without a limit answers everything in one page
+ * - `search` answers each thread once, Pi's matches first
  *
  * Accepted limit: run hooks reach Pi as given, their callbacks see Pi's session ids (genai-host registers none).
  */
@@ -83,8 +84,6 @@ type ThreadDirectory = {
 };
 
 type Route = { engine: "pi"; session: SessionId } | { engine: "frozen"; thread: SessionSummary };
-
-const DEFAULT_PAGE_SIZE = 50;
 
 export class PiThreadsEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability>;
@@ -397,7 +396,7 @@ function frozenTitleMatches(directory: ThreadDirectory, query: string, opts: Sea
 /** One page of a stored transcript; a cursor is the offset of the page's first item, no limit pages to the end. */
 function storedTranscriptPage(items: TranscriptItem[], opts: { cursor?: Cursor; limit?: number } = {}): Page<TranscriptItem> {
   const start = opts.cursor === undefined ? 0 : decodeOffsetCursor(opts.cursor);
-  const end = opts.limit === undefined ? items.length : start + pageSizeOf(opts.limit);
+  const end = start + pageSizeOf(opts.limit);
   const nextCursor = end < items.length ? (String(end) as Cursor) : null;
   return { items: items.slice(start, end), nextCursor };
 }
@@ -495,8 +494,9 @@ function newestFirst(first: SortKey, second: SortKey): number {
   return second.id < first.id ? -1 : second.id > first.id ? 1 : 0;
 }
 
+/** The checked limit; without one a page has no end. */
 function pageSizeOf(limit: number | undefined): number {
-  if (limit === undefined) return DEFAULT_PAGE_SIZE;
+  if (limit === undefined) return Infinity;
   if (!Number.isInteger(limit) || limit < 1) throw new EngineError("invalid_input", `A limit must be a positive integer, got ${limit}`);
   return limit;
 }

@@ -1,7 +1,7 @@
 // Extension dialogs and status items of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and
 // state dirs: a dialog is announced and listed, its answer reaches the extension and the turn goes on, wrong answers
 // reject, a dialog whose Pi process ends is no longer listed, and status lines show as one item per key, live and in
-// the transcript. No process is left after the service stops.
+// the transcript, also once the Pi process that set them ended. No process is left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -232,6 +232,34 @@ test(
 
       const stored = (await engine.transcript(session)).items.filter((item) => item.type === "status");
       expect(stored).toEqual([buildChanged!.item, lintSet!.item]);
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a status line is cleared when its Pi process ends, and set again by the next process it is the same item",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(session);
+    const setBuildLine = async (text: string) => {
+      const turn = await send(session, fakePiPrompt(setStatusLine("build", text), reply("done")));
+      expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    };
+    try {
+      await setBuildLine("1 running");
+      await execFileAsync("pkill", ["-KILL", "-f", session]);
+      await events.until((event) => isStatusEvent(event) && event.item.text === null);
+      const { items } = await engine.transcript(session);
+      expect(items.filter((item) => item.type === "status")).toEqual([]);
+
+      await setBuildLine("2 running");
+      await events.until((event) => isStatusEvent(event) && event.item.text === "2 running");
+      const [set, cleared, setAgain] = events.seen.filter(isStatusEvent);
+      expect(cleared).toMatchObject({ type: "item.updated", item: { ...set!.item, text: null } });
+      expect(setAgain).toMatchObject({ type: "item.updated", item: { ...set!.item, text: "2 running" } });
     } finally {
       await events.close();
     }

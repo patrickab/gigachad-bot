@@ -1,9 +1,11 @@
-"""Terminal Pi sessions become the owner's threads: a background sweep adopts each settled one the engine lists.
+"""Terminal Pi sessions become the owner's threads: a background sweep adopts each settled one the engine knows.
 
 - Adoption, in development and production: every terminal session (`thread_imports.terminal_sessions`: a file in the
-  live session root, never an engine-created thread's file) that `engine.list_sessions` answers, that no user owns and
-  that was created at least `ADOPTION_GRACE_SECONDS` ago becomes the owner's thread (`ThreadOwners.adopt`), announced
-  to the adopting worker's sockets through the `announce` callback the backend hands to `start`
+  live session root, never an engine-created thread's file) that no user owns, that the engine knows under its file's
+  id and that was created at least `ADOPTION_GRACE_SECONDS` ago becomes the owner's thread (`ThreadOwners.adopt`),
+  announced to the adopting worker's sockets through the `announce` callback the backend hands to `start`
+- The files are looked at first and the engine is asked per session left to adopt, so a sweep with none, the usual
+  one, makes no engine call. A session moved from the retired engine answers under its old thread id: never adopted
 - Engine-created threads are never adopted: development and production share one engine but not a database, so an
   unowned one may be the other instance's user's thread. Files an earlier engine wrote flat into the session root fall
   outside the terminal layout; the Pi engine nests its threads like terminal sessions, so the record of created
@@ -79,7 +81,7 @@ def _owner(pool: ConnectionPool) -> UUID | None:
 
 
 async def sweep(pool: ConnectionPool, agent_dir: Path = _AGENT_DIR, announce: Announce | None = None) -> int:
-    """Adopts every settled terminal session the engine lists and no user owns (`_adopt_sessions`); the number adopted.
+    """Adopts every settled terminal session the engine knows and no user owns (`_adopt_sessions`); the number adopted.
 
     0 without adopting while another worker holds the sweep lock.
     """
@@ -109,7 +111,7 @@ def _created_thread_ids() -> set[str] | None:
 
 
 async def _adopt_sessions(pool: ConnectionPool, agent_dir: Path, announce: Announce | None) -> int:
-    """Makes every settled terminal session the engine lists and no user owns the owner's thread; the number adopted."""
+    """Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted."""
     owner = await asyncio.to_thread(_owner, pool)
     if owner is None:
         return 0
@@ -117,23 +119,37 @@ async def _adopt_sessions(pool: ConnectionPool, agent_dir: Path, announce: Annou
     if created is None:
         return 0
     owners = ThreadOwners(pool, owner)
-    sessions = await engine.list_sessions()
     listings = await asyncio.to_thread(terminal_sessions, terminal_session_roots(agent_dir))
-    terminal_session_ids = {listing.header.session_id for listing in listings} - created
     registered = await asyncio.to_thread(owners.registered)
+    candidate_ids = {listing.header.session_id for listing in listings} - created - registered
+    sessions = await _known_sessions(candidate_ids)
     created_before = datetime.now(UTC) - timedelta(seconds=ADOPTION_GRACE_SECONDS)
     adoptable = [
         session.thread_id
         for session in sessions
-        if session.thread_id in terminal_session_ids
-        and session.thread_id not in registered
-        and datetime.fromisoformat(session.created_at) < created_before
+        if datetime.fromisoformat(session.created_at) < created_before
     ]
     adopted = [thread_id for thread_id in adoptable if await asyncio.to_thread(owners.adopt, thread_id)]
     if announce is not None:
         for thread_id in adopted:
             announce(owner, thread_id)
     return len(adopted)
+
+
+async def _known_sessions(session_ids: set[str]) -> list[engine.ThreadSummary]:
+    """The sessions the engine serves under these very ids, newest first."""
+    sessions: list[engine.ThreadSummary] = []
+    for session_id in session_ids:
+        with contextlib.suppress(engine.ThreadNotFound):
+            session = await engine.get_thread(session_id)
+            is_served_under_its_own_id = session.thread_id == session_id
+            if is_served_under_its_own_id:
+                sessions.append(session)
+    return sorted(
+        sessions,
+        key=lambda session: (datetime.fromisoformat(session.updated_at), session.thread_id),
+        reverse=True,
+    )
 
 
 async def _sweep_forever(pool: ConnectionPool, announce: Announce) -> None:

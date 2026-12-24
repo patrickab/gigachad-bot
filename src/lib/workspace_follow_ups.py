@@ -35,7 +35,8 @@
     lock, a row found in a claimed step is one whose worker died in it: the effect is never repeated
   - A review's result that provably did not reach the engine is offered again, since the agent waits for it
 - Rounds overlap, so a slow send or factory call of one thread holds back no other. A turn that still runs is not awaited:
-  each round asks for its outcome anew, without the lock since asking has no effect
+  each round asks for its outcome anew, without the lock since asking has no effect. The outcome, also a failed turn's,
+  comes only once the thread runs no turn
 - A step that raised is tried again without end, after a pause that doubles up to `MAX_RETRY_SECONDS`; only its first failure is
   logged with a traceback. Each worker keeps its own pauses in memory, and a follow-up that moved on starts without one
 - However many follow-ups are pending, a round waits for the database off the event loop only, and a step at work keeps no
@@ -323,7 +324,7 @@ async def _turn_outcome(thread_id: str, follow_up: PendingFollowUp) -> engine.Tu
         return None
     except _ENGINE_FAILURES as exc:
         log.warning("The turn a merge of thread %s waits for cannot be read: %s", thread_id, exc)
-        return engine.TurnOutcome(status="failed", text=None)
+        return engine.TurnOutcome(status="failed")
 
 
 async def _advance_fix(

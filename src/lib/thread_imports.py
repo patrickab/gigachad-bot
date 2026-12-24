@@ -8,7 +8,7 @@
   `read_history` their items, both from the original file through `lib.pi_session_files`
 - `hidden_original_ids` names the originals lists leave out beside their import
 - Original files are only read; a file that is gone yields None, never an error
-- `terminal_sessions` lists the session files a user ran in a terminal, for adoption (`lib.factory_sessions`)
+- `terminal_sessions` lists the session files a user ran in a terminal, header lines only, for adoption (`lib.factory_sessions`)
 - Used by `backend.routes.threads`, `backend.routes.workbench` and `lib.factory_sessions`
 """
 

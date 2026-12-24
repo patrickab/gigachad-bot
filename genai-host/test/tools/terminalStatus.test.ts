@@ -1,12 +1,12 @@
 /**
  * The `terminal` tool's status line (contract thread-features-seams, "genai-host -> backend"): key `agent-proc`, text
  * `<n> running` per session, set only when the count changes, cleared (null) when the last process ends, and reported
- * again by a restarted genai-host. Hermetic: a tmux socket and state directory per test, the tmux server killed afterwards.
+ * again by a restarted genai-host, which also reports what ended while it was down. Hermetic: a tmux socket and state directory per test, the tmux server killed afterwards.
  * The watcher's own timer is slowed down so each test drives its passes through `poll()`.
  */
 import { afterEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createProcessTools, type ProcessTools, type ProcessToolsOptions } from "../../src/tools/process";
@@ -15,6 +15,8 @@ import { fakeToolDeps, startToolServer, TEST_SESSION, type FakeToolDeps, type Te
 const MANUAL_POLL_INTERVAL_MS = 600_000;
 const WAIT_TIMEOUT_MS = 10_000;
 const WAIT_STEP_MS = 50;
+/** Covers the two seconds a finished run's window still holds its name. */
+const RESTARTED_NAME_TEST_TIMEOUT_MS = 15_000;
 const STATUS_KEY = "agent-proc";
 
 type Terminal = { deps: FakeToolDeps; processTools: ProcessTools; server: TestToolServer };
@@ -74,6 +76,20 @@ async function waitForLastStatus(terminal: Terminal, text: string | null): Promi
   }
 }
 
+/** The run files in `options`' state directory whose name ends with `suffix`. */
+async function runFiles(options: ProcessToolsOptions, suffix: string): Promise<string[]> {
+  const paths = await readdir(options.stateDirectory, { recursive: true });
+  return paths.filter((path) => path.endsWith(suffix)).map((path) => join(options.stateDirectory, path));
+}
+
+async function waitForRunFile(options: ProcessToolsOptions, suffix: string): Promise<void> {
+  const deadline = Date.now() + WAIT_TIMEOUT_MS;
+  while ((await runFiles(options, suffix)).length === 0) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for a file ending with ${suffix}`);
+    await Bun.sleep(WAIT_STEP_MS);
+  }
+}
+
 test("reports the running count only when it changes and clears it when the last process ends", async () => {
   const terminal = await startTerminal(await terminalOptions());
 
@@ -104,3 +120,45 @@ test.each(RESTART_CASES)("a restarted genai-host reports the line again with $ca
 
   expect(statusTexts(restarted)).toEqual([expected]);
 });
+
+test("after a restart a run that ended meanwhile is reported once and later passes read no finished run", async () => {
+  const options = await terminalOptions();
+  const earlier = await startTerminal(options);
+  await run(earlier, { op: "start", name: "reported", command: "true" });
+  await waitForLastStatus(earlier, null);
+  const releaseFile = join(options.stateDirectory, "release");
+  await run(earlier, { op: "start", name: "meanwhile", command: `until [ -e '${releaseFile}' ]; do sleep 0.05; done; exit 3` });
+  earlier.processTools.close();
+  await Bun.write(releaseFile, "");
+  await waitForRunFile(options, "meanwhile.exit");
+
+  const restarted = await startTerminal(options);
+  await restarted.processTools.poll();
+  // A pass that still read these runs would find their exits unreported and report them again
+  for (const reportedMark of await runFiles(options, ".reported")) await rm(reportedMark);
+  await restarted.processTools.poll();
+
+  expect(restarted.deps.injections.map(({ context }) => context.summary)).toEqual(["agent-meanwhile exited 3"]);
+  expect(statusTexts(restarted)).toEqual([null]);
+  const listed = await restarted.server.callTool("terminal", { op: "list" });
+  expect(listed.text.split("\n").map((row) => row.split("\t").slice(0, 2)).sort()).toEqual([
+    ["agent-meanwhile", "exited 3"],
+    ["agent-reported", "exited 0"],
+  ]);
+});
+
+test("a finished name started again is watched again", async () => {
+  const terminal = await startTerminal(await terminalOptions());
+  await run(terminal, { op: "start", name: "job", command: "exit 3" });
+  await waitForLastStatus(terminal, null);
+  // The window outlives the exit code, and the name is taken until it is gone
+  const deadline = Date.now() + WAIT_TIMEOUT_MS;
+  while ((await terminal.server.callTool("terminal", { op: "start", name: "job", command: "exit 4" })).isError) {
+    if (Date.now() > deadline) throw new Error("timed out waiting for the name to be free");
+    await Bun.sleep(WAIT_STEP_MS);
+  }
+  await waitForLastStatus(terminal, "1 running");
+  await waitForLastStatus(terminal, null);
+
+  expect(terminal.deps.injections.map(({ context }) => context.summary)).toEqual(["agent-job exited 3", "agent-job exited 4"]);
+}, RESTARTED_NAME_TEST_TIMEOUT_MS);

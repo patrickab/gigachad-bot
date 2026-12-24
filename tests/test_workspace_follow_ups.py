@@ -33,7 +33,7 @@ TURN = "turn-1"
 BRIEF = "The user wanted a form; plain HTML was deliberate."
 GATE_FAILURE = "the gate pytest failed: fix the worktree, then land again\nE  assert {1} == {2}\n\nRerun only this: `pytest -k one`\n"
 FINDINGS = ["src/a.py:3 major: loses the note", "src/b.py minor: typo", "src/c.py minor: name"]
-FIXED = engine.TurnOutcome("completed", None)
+FIXED = engine.TurnOutcome("completed")
 
 
 class FakeFactory:
@@ -774,7 +774,7 @@ def test_a_scheduled_merge_that_fails_goes_to_the_agent(client, pool, factory, f
 
 
 def test_a_scheduled_merge_is_called_off_with_its_turn(client, pool, factory, fake_engine):
-    fake_engine.outcome = engine.TurnOutcome("interrupted", None)
+    fake_engine.outcome = engine.TurnOutcome("interrupted")
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
     _advance(pool, rounds=2)
 
@@ -955,9 +955,9 @@ def _refuse_injection(fake_engine: FakeEngine) -> None:
     fake_engine.failure = engine.CapabilityUnsupported(409, "no injection", "injectContext")
 
 
-def _end_turn(status: engine.TurnStatus, text: str | None) -> Callable[[FakeEngine], None]:
+def _end_turn(status: engine.TurnStatus) -> Callable[[FakeEngine], None]:
     def arrange(fake_engine: FakeEngine) -> None:
-        fake_engine.outcome = engine.TurnOutcome(status, text)
+        fake_engine.outcome = engine.TurnOutcome(status)
 
     return arrange
 
@@ -966,8 +966,8 @@ def _end_turn(status: engine.TurnStatus, text: str | None) -> Callable[[FakeEngi
     "arrange",
     [
         pytest.param(_refuse_injection, id="refused"),
-        pytest.param(_end_turn("failed", None), id="failed"),
-        pytest.param(_end_turn("interrupted", "half a fix"), id="interrupted"),
+        pytest.param(_end_turn("failed"), id="failed"),
+        pytest.param(_end_turn("interrupted"), id="interrupted"),
     ],
 )
 def test_without_a_completed_fix_nothing_lands_and_the_failure_is_told(
