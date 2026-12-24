@@ -242,6 +242,29 @@ describe("ChatInput drawing", () => {
   })
 })
 
+describe("ChatInput attachments of one name", () => {
+  afterEach(cleanup)
+
+  const reference: Attachment = { name: "notes.md", mime: "text/markdown", url: "/raw/docs/notes.md", vaultPath: "/docs/notes.md", active: true }
+  const stored: Attachment = { name: "notes.md", mime: "text/markdown", url: "/att/notes.md", active: true }
+
+  it.each([
+    { order: "reference first", attached: [reference, stored] },
+    { order: "upload first", attached: [stored, reference] },
+    { order: "reference attached twice", attached: [stored, reference, reference] },
+  ])("keeps the upload's stored name, by which the backend finds it, and renames the reference ($order)", async ({ attached }) => {
+    const onSend = vi.fn<(text: string, attachments: Attachment[]) => void>()
+    const ref = { current: null as import("../ChatInput").ChatInputHandle | null }
+    render(<ChatInput ref={ref} chatId="c1" onSend={onSend} />)
+    act(() => attached.forEach((attachment) => ref.current?.addAttachment(attachment)))
+    pressKey(composerEditor(), "Enter", { ctrlKey: true })
+
+    const sentNames = Object.fromEntries(onSend.mock.calls[0][1].map(({ url, name }) => [url, name]))
+    expect(sentNames).toEqual({ [stored.url]: "notes.md", [reference.url]: "notes (2).md" })
+    expect(onSend.mock.calls[0][1]).toHaveLength(2)
+  })
+})
+
 describe("ChatInput PDF extraction choice", () => {
   afterEach(cleanup)
 

@@ -1,4 +1,6 @@
 // The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
+// - Chips, removal and preview tell attachments apart by name, so every intake goes through `withAttached`, which keeps names unique
+// - The chat backend finds an upload by its stored name, so a file reference gives way to an upload
 "use client"
 
 import { useCallback, useRef, useState } from "react"
@@ -14,6 +16,25 @@ export type StoreFile = (file: File) => Promise<Attachment>
 export interface PendingUpload {
   id: number
   attachment: Attachment
+}
+
+/** `name`, or `stem (N).ext` with the first free N from 2 when one of `attachments` has it. */
+function freeName(name: string, attachments: Attachment[]): string {
+  const takenNames = new Set(attachments.map((attachment) => attachment.name))
+  const extension = /(?<=.)\.[^.]*$/.exec(name)?.[0] ?? ""
+  const stem = name.slice(0, name.length - extension.length)
+  let candidate = name
+  for (let number = 2; takenNames.has(candidate); number++) candidate = `${stem} (${number})${extension}`
+  return candidate
+}
+
+/** `attachments` followed by `added`, one of the two renamed when its name is taken: uploads are numbered per conversation, so one from elsewhere can share it. */
+function withAttached(attachments: Attachment[], added: Attachment): Attachment[] {
+  const holder = attachments.find(({ name }) => name === added.name)
+  const doesHolderGiveWay = holder?.vaultPath && !added.vaultPath
+  if (!doesHolderGiveWay) return [...attachments, { ...added, name: freeName(added.name, attachments) }]
+  const renamedHolder = { ...holder, name: freeName(holder.name, attachments) }
+  return [...attachments.map((attachment) => attachment === holder ? renamedHolder : attachment), added]
 }
 
 /** The composer's draft attachments: uploads in flight, intake, removal, and the full preview of one of them. */
@@ -32,13 +53,11 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
   const replaceNamed = (name: string, update: (attachment: Attachment) => Attachment) =>
     setAttachments((prev) => prev.map((a) => a.name === name ? update(a) : a))
 
-  /** Add `attachment`, replacing a draft attachment of the same name. */
+  /** Add `attachment`, replacing the draft's copy of the same file (`url`), which keeps its name. */
   const add = useCallback((attachment: Attachment) => setAttachments((prev) => {
-    const existing = prev.findIndex((a) => a.name === attachment.name)
-    if (existing < 0) return [...prev, attachment]
-    const copy = [...prev]
-    copy[existing] = attachment
-    return copy
+    const isAttached = prev.some(({ url }) => url === attachment.url)
+    if (!isAttached) return withAttached(prev, attachment)
+    return prev.map((a) => a.url === attachment.url ? { ...attachment, name: a.name } : a)
   }), [])
   const remove = useCallback((name: string) => setAttachments((prev) => prev.filter((a) => a.name !== name)), [])
   const clear = useCallback(() => setAttachments([]), [])
@@ -56,7 +75,7 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
     }
     store(file).then(
       (att) => settle(() => {
-        setAttachments((prev) => [...prev, att])
+        setAttachments((prev) => withAttached(prev, att))
         if (att.mime === "application/pdf") setUnchosen((prev) => new Set(prev).add(att.name))
       }),
       (reason: unknown) => settle(() => setUploadError(`Could not upload ${name}: ${describeError(reason)}`)),

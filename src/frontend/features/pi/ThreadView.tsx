@@ -6,7 +6,9 @@
 // - Model and thinking reach the header (`renderHeader`) as Pi model controls (`threadModelControls`): a Pi model's slug is
 //   `<provider>/<id>`, which the catalog dropdown names it by; a model of another harness has no catalog entry and shows in no dropdown
 // - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's (Alt+Enter while running: after the turn).
-//   Images go as base64 (`OutgoingImage`)
+//   Images go as base64 (`OutgoingImage`). A command call has no place for them: with images a prompt or skill command is sent as
+//   a message, which Pi expands too, any other command is refused; both are decided on the read command list
+// - A first message (`firstSubmit`) that fails goes into this thread's composer, text and images
 // - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
 //   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit), `search`, `contextBreakdown`,
 //   `composerRoster` (subagents), `aside` (factory and btw panels)
@@ -40,10 +42,10 @@ import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { isEngineOutdated } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
-import { isBtwCommand } from "./btw"
+import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
-import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
+import { imageRefusal, PiComposer, returnedMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, typedPrompt, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
 import type { ExtensionDialog, PiCommand, PiModel } from "./types"
@@ -139,24 +141,24 @@ function toneOf(summary: ThreadSummary | null, isConnected: boolean): StatusTone
 
 // ---- Composer
 
-const loadCommands = (threadId: string) => fetchThreadCommands(threadId)
+const NO_COMMANDS: PiCommand[] = []
 
 function piCommandOf(command: ThreadCommand): PiCommand {
   const source = command.source === "prompt" || command.source === "skill" ? command.source : "extension"
   return { name: command.name, description: command.description, source }
 }
 
-/** The thread's commands for the composer's `/` completion, none until loaded or when the list fails. */
-function useThreadCommands(threadId: string): PiCommand[] {
-  const loaded = useLoaded(threadId, loadCommands).value
-  return useMemo(() => (loaded ?? []).map(piCommandOf), [loaded])
+async function loadCommands(threadId: string): Promise<PiCommand[]> {
+  const commands = await fetchThreadCommands(threadId)
+  return commands.map(piCommandOf)
 }
 
 /** `/name args` naming a listed command, as that command's call; null for any other text. */
-function commandCallOf(text: string, commands: PiCommand[]): { name: string; args: string } | null {
+function commandCallOf(text: string, commands: PiCommand[]): { name: string; args: string; source: PiCommand["source"] } | null {
   const match = /^\/(\S+)\s*([\s\S]*)$/.exec(text.trim())
-  if (!match || !commands.some((command) => command.name === match[1])) return null
-  return { name: match[1], args: match[2] }
+  const command = match && commands.find(({ name }) => name === match[1])
+  if (!command) return null
+  return { name: command.name, args: match[2], source: command.source }
 }
 
 /** The thread's pending messages as the composer's queue: steers as steering, follow-ups after the ones the view holds. */
@@ -251,16 +253,16 @@ export interface ThreadViewProps {
   onInserted?: () => void
   lead?: string
   onLeadSent?: () => void
-  /** Submitted once the thread is read (a new thread's first message), then reported through `onFirstSubmitted`. */
+  /** Submitted once the thread is read (a new thread's first message) and reported through `onFirstSubmitted`; a failed one goes into the composer. */
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
-  /** A launched prompt, shown as a card until the transcript holds a prompt; `onPromptShown` tells the owner it does. */
+  /** A launched prompt, shown as a card until the transcript holds a prompt or the first message failed; `onPromptSettled` tells the owner. */
   pendingPrompt?: string | null
-  onPromptShown?: () => void
+  onPromptSettled?: () => void
   /** Runs a `!` (`context` true: the next message's context) or `!!` command; absent, shell commands are refused. */
   onShell?: (command: string, context: boolean) => Promise<void>
-  /** Takes a `/btw` side question instead of the thread. */
-  onSideQuestion?: (text: string) => void
+  /** Takes a `/btw` side question and its images instead of the thread; rejects when it was not delivered. */
+  onSideQuestion?: (text: string, images: OutgoingImage[]) => Promise<void>
   /** Holds Alt+Enter sends while the thread runs; absent, they go to the harness's own queue. */
   followUps?: ThreadFollowUps
   turnActions?: ThreadTurnActions
@@ -282,7 +284,7 @@ export interface ThreadViewProps {
  */
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
-  firstSubmit = null, onFirstSubmitted, pendingPrompt = null, onPromptShown, onShell, onSideQuestion, followUps, turnActions, search,
+  firstSubmit = null, onFirstSubmitted, pendingPrompt = null, onPromptSettled, onShell, onSideQuestion, followUps, turnActions, search,
   contextBreakdown, composerRoster, aside,
 }: ThreadViewProps) {
   const openFile = useOpenFile()
@@ -303,8 +305,10 @@ export function ThreadView({
   const actions = useThreadActions(threadId)
   const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
-  const commands = useThreadCommands(threadId)
+  // Undefined until read or when the read failed
+  const readCommands = useLoaded(threadId, loadCommands).value
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [returned, setReturned] = useState<PiInsertion | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const isRunning = status === "running"
   // A message sent and a model turn that ended count as the tab's activity (the tab picker's order)
@@ -329,8 +333,8 @@ export function ThreadView({
   }
 
   useEffect(() => {
-    if (hasPrompt) onPromptShown?.()
-  }, [hasPrompt, onPromptShown])
+    if (hasPrompt) onPromptSettled?.()
+  }, [hasPrompt, onPromptSettled])
 
   // The lead already sent: one the owner has not cleared yet never leads a second prompt
   const sentLead = useRef<string | null>(null)
@@ -371,10 +375,24 @@ export function ThreadView({
     return true
   }
 
-  const sendPrompt = async (text: string, images: OutgoingImage[], mode: PiSubmit["mode"]) => {
+  const refuseImages = (what: string): false => {
+    setNotice({ id: "images", text: imageRefusal(what), tone: "warning" })
+    return false
+  }
+
+  /** Send `text` as the command or message it is; false when it was refused. */
+  const sendPrompt = async (text: string, images: OutgoingImage[], mode: PiSubmit["mode"]): Promise<boolean> => {
+    const hasImages = images.length > 0
+    const needsReadCommands = hasImages && text.startsWith("/")
+    const commands = readCommands ?? (needsReadCommands ? await loadCommands(threadId) : NO_COMMANDS)
     const commandCall = commandCallOf(text, commands)
-    if (commandCall) return actions.command(commandCall.name, commandCall.args)
-    const isLeadOwed = lead !== sentLead.current
+    if (commandCall && !hasImages) {
+      await actions.command(commandCall.name, commandCall.args)
+      return true
+    }
+    if (commandCall?.source === "extension") return refuseImages(`/${commandCall.name}`)
+    // A led command would no longer open the message, and so not be expanded
+    const isLeadOwed = !commandCall && lead !== sentLead.current
     const ledText = withLead(text, isLeadOwed ? lead : undefined)
     const isHeld = followUps !== undefined && ((isRunning && mode === "followUp") || followUps.waiting !== null)
     if (isHeld) followUps.hold(ledText, images)
@@ -388,6 +406,7 @@ export function ThreadView({
       sentLead.current = lead ?? null
       onLeadSent?.()
     }
+    return true
   }
 
   const submit = async ({ action, images, mode }: PiSubmit): Promise<boolean> => {
@@ -400,28 +419,32 @@ export function ThreadView({
         else await actions.command("compact", action.instructions ?? "")
         return true
       }
+      const outgoing = images.map(({ mimeType, data }) => ({ mimeType, data }))
       if (onSideQuestion && isBtwCommand(action.text)) {
-        onSideQuestion(action.text)
+        if (outgoing.length > 0 && parseSideQuestion(action.text) === null) return refuseImages("/btw without a question")
+        await onSideQuestion(action.text, outgoing)
         return true
       }
-      const outgoing = images.map(({ mimeType, data }) => ({ mimeType, data }))
-      await sendPrompt(action.text, outgoing, mode)
-      return true
+      return await sendPrompt(action.text, outgoing, mode)
     } catch (reason) {
       showError(reason)
       return false
     }
   }
 
-  const submitFirst = useEffectEvent((first: PiSubmit) => {
-    void submit(first)
+  const submitFirst = useEffectEvent(async (first: PiSubmit) => {
+    const submission = submit(first)
+    // Before it settles: a view mounted again meanwhile must not send it twice
     onFirstSubmitted?.()
+    if (await submission) return
+    setReturned(returnedMessage(first.action, first.images.map(({ attachment }) => attachment)))
+    onPromptSettled?.()
   })
   const isFirstSent = useRef(false)
   useEffect(() => {
     if (!firstSubmit || isFirstSent.current || !isLoaded) return
     isFirstSent.current = true
-    submitFirst(firstSubmit)
+    void submitFirst(firstSubmit)
   }, [firstSubmit, isLoaded])
 
   const interrupt = async () => {
@@ -475,15 +498,15 @@ export function ThreadView({
             files={files ?? { cwd }}
             running={isRunning}
             disabled={!isLoaded}
-            commands={commands}
+            commands={readCommands ?? NO_COMMANDS}
             dialog={composerDialog(dialog)}
             queue={composerQueue(pending, followUps?.texts ?? [])}
             notices={notices}
             statusLines={statusLines}
             editorText={null}
             roster={roster}
-            insertion={insertion}
-            onInserted={onInserted}
+            insertion={returned ?? insertion}
+            onInserted={returned ? () => setReturned(null) : onInserted}
             leading={composerLeading?.(header)}
             trailing={composerTrailing?.(header)}
             onSubmit={submit}

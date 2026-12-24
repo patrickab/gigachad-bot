@@ -1,5 +1,7 @@
 // The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,
 // pasted videos). Its draft and chips live under `piDraftKey(sessionKey)`, which deleting the session forgets.
+// - Images are never dropped: a send that cannot carry them (`!`, `/compact`, a dialog's answer) is refused with a notice
+// - A message that left another composer and failed comes back as an insertion (`returnedMessage`)
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
@@ -13,6 +15,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
+import { describeError } from "@/lib/utils"
 import { composerAction, type ComposerAction } from "./composerInput"
 import { useSkillCommands } from "./useSkillCommands"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
@@ -36,10 +39,15 @@ const PASTED_VIDEO_SCHEME = "pi-paste:"
 
 const CONFIRM_OPTIONS = ["Yes", "No"]
 
+/** An image block with the attachment it was read from, which shows it as a composer chip again when its message fails. */
+export interface AttachedImage extends ImageContent {
+  attachment: Attachment
+}
+
 /** One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter follows up). */
 export interface PiSubmit {
   action: ComposerAction
-  images: ImageContent[]
+  images: AttachedImage[]
   mode: QueueMode
 }
 
@@ -57,8 +65,17 @@ function dialogPicker(dialog: ExtensionDialog | undefined, answer: PiComposerPro
   }
 }
 
+export function imagesAmong(attachments: Attachment[]): Attachment[] {
+  return attachments.filter(({ mime }) => mime.startsWith("image/"))
+}
+
+/** Why a send with images was refused; `what` names the command that has no place for them. */
+export function imageRefusal(what: string): string {
+  return `${what} takes no images`
+}
+
 /** `attachment` (an image) as a Pi image block. */
-export async function imageOf(attachment: Attachment): Promise<ImageContent> {
+export async function imageOf(attachment: Attachment): Promise<AttachedImage> {
   const blob = localFile(attachment.url) ?? await fetchBytes(attachment.url)
   const reader = new FileReader()
   const { promise, resolve, reject } = Promise.withResolvers<string>()
@@ -66,7 +83,7 @@ export async function imageOf(attachment: Attachment): Promise<ImageContent> {
   reader.onerror = () => reject(reader.error)
   reader.readAsDataURL(blob)
   const dataUrl = await promise
-  return { type: "image", data: dataUrl.slice(dataUrl.indexOf(",") + 1), mimeType: attachment.mime }
+  return { type: "image", data: dataUrl.slice(dataUrl.indexOf(",") + 1), mimeType: attachment.mime, attachment }
 }
 
 /** The files of `scope` for `@` completion, unranked (the composer ranks them), empty until loaded or when the list fails. */
@@ -81,12 +98,26 @@ const loadScopeFiles = (key: string) => fetchPiFiles(JSON.parse(key) as PiFileSc
  *
  * - `text` with a `label` is staged as a composer chip, without one it is appended to the draft
  * - `files` are attached like pasted files, images go to Pi as image blocks, videos are mentioned like pasted ones
+ * - `attachments` are stored already and become chips as they are
  */
 export interface PiInsertion {
   id: number
   text: string
   label?: string
   files?: File[]
+  attachments?: Attachment[]
+}
+
+/** The text a user types for `action`. */
+function typedText(action: ComposerAction): string {
+  if (action.kind === "bash") return `${action.excludeFromContext ? "!!" : "!"}${action.command}`
+  if (action.kind === "compact") return ["/compact", action.instructions].filter(Boolean).join(" ")
+  return action.text
+}
+
+/** A message that could not be sent, as the insertion that puts it back into a composer: its text and its images as chips. */
+export function returnedMessage(action: ComposerAction, attachments: Attachment[]): PiInsertion {
+  return { id: Date.now(), text: typedText(action), attachments }
 }
 
 /** Put `insertion` into the composer of `draftKey` once `enabled`, focus it, then report it through `onInserted`. */
@@ -100,6 +131,7 @@ function useInsertion(insertion: PiInsertion | null, enabled: boolean, draftKey:
     if (insertion.text && insertion.label) stageChip(draftKey, { label: insertion.label, text: insertion.text })
     else if (insertion.text) input?.updateText((draft) => (draft ? `${draft}\n\n${insertion.text}` : insertion.text))
     if (insertion.files?.length) input?.addFiles(insertion.files)
+    insertion.attachments?.forEach((attachment) => input?.addAttachment(attachment))
     input?.focus()
     reportInserted()
   }, [insertion, enabled, draftKey, inputRef])
@@ -152,6 +184,8 @@ const INLINE_STATUSES: Record<string, { view: AgentView; title: string; icon: Re
 export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, queue, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const inputRef = useRef<ChatInputHandle>(null)
   const draftKey = piDraftKey(sessionKey)
+  // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
+  const uploadFolder = draftKey.replaceAll("/", "-")
   const chips = useComposerChips(draftKey)
   const files = useScopeFiles(fileScope)
   const { complete, commandNames } = useSkillCommands(commands, files)
@@ -187,13 +221,28 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
     const mentions = attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)
     const text = [typed, ...mentions].filter(Boolean).join(" ")
     const mode: QueueMode = followUpRef.current ? "followUp" : "steer"
-    if (textDialog) return onAnswerDialog(textDialog.id, { value: text })
+    const imageAttachments = imagesAmong(attachments)
+    const refuseImages = (what: string) => {
+      setRefusal(imageRefusal(what))
+      return false
+    }
+    if (textDialog) {
+      if (imageAttachments.length > 0) return refuseImages("An answer")
+      return onAnswerDialog(textDialog.id, { value: text })
+    }
     const staged = chips.chips
     const action = composerAction(text, staged.map((chip) => chip.text))
+    if (action.kind !== "prompt" && imageAttachments.length > 0) return refuseImages(action.kind === "compact" ? "/compact" : "A shell command")
     // `ChatInput` clears the chips right after this send: a command did not use them, so they wait for the next message
     if (action.kind === "bash" && staged.length > 0) queueMicrotask(() => staged.forEach((chip) => stageChip(draftKey, chip)))
     setRefusal(null)
-    const images = action.kind === "prompt" ? await Promise.all(attachments.filter((attachment) => attachment.mime.startsWith("image/")).map(imageOf)) : []
+    let images: AttachedImage[]
+    try {
+      images = await Promise.all(imageAttachments.map(imageOf))
+    } catch (reason) {
+      setRefusal(`Could not read an attached image: ${describeError(reason)}`)
+      return false
+    }
     return (await onSubmit({ action, images, mode })) ?? true
   }
 
@@ -249,7 +298,7 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
       </div>
       <ChatInput
         ref={inputRef}
-        chatId={draftKey}
+        chatId={uploadFolder}
         draftKey={draftKey}
         onSend={handleSend}
         disabled={disabled}

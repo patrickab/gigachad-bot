@@ -1,8 +1,10 @@
+// Tests of the thread view over a faked `useThread`: transcript rows, sends and commands with images, turn actions, live state.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
 import { registerItemRenderer } from "@/features/threads/renderers"
-import { ApiError, type LiveNotice, type PendingMessage, type ThreadItem, type Transcript } from "@/lib/client"
+import { ApiError, fetchThreadCommands, keepLocalFile, type LiveNotice, type PendingMessage, type ThreadItem, type Transcript } from "@/lib/client"
+import type { PiInsertion } from "../PiComposer"
 import { ThreadView } from "../ThreadView"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -106,6 +108,89 @@ describe("ThreadView", () => {
     sendText("and the method?")
     await waitFor(() => expect(fake.send).toHaveBeenLastCalledWith("and the method?", [], "prompt"))
     expect(onLeadSent).toHaveBeenCalledOnce()
+  })
+
+  describe("a /command with an image", () => {
+    const COMMANDS = [
+      { name: "review", description: "", source: "prompt" as const },
+      { name: "skill:frogs", description: "", source: "skill" as const },
+      { name: "deploy", description: "", source: "extension" as const },
+    ]
+    const SENT_IMAGE = { mimeType: "image/png", data: btoa("frog") }
+
+    function withImage(): PiInsertion {
+      const attachment = { name: "img-01.png", mime: "image/png", url: "/api/files/chat/c1/att/img-01.png", active: true }
+      keepLocalFile(attachment.url, new File(["frog"], attachment.name, { type: attachment.mime }))
+      return { id: 1, text: "", attachments: [attachment] }
+    }
+
+    async function sendWithImage(text: string) {
+      await screen.findByRole("button", { name: "Preview img-01.png" })
+      sendText(text)
+    }
+
+    async function expectKept(text: string) {
+      await waitFor(() => expect(draftText(composerEditor())).toBe(text))
+      expect(screen.getByRole("button", { name: "Preview img-01.png" })).toBeTruthy()
+      expect(fake.send).not.toHaveBeenCalled()
+      expect(fake.command).not.toHaveBeenCalled()
+    }
+
+    it.each([
+      { source: "prompt", text: "/review the sketch" },
+      { source: "skill", text: "/skill:frogs name it" },
+    ])("is sent as typed with its image when it is a $source command", async ({ text }) => {
+      vi.mocked(fetchThreadCommands).mockResolvedValueOnce(COMMANDS)
+      render(<ThreadView threadId="t1" cwd="/work/pdf" lead={PDF_LEAD} insertion={withImage()} />)
+
+      await sendWithImage(text)
+
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith(text, [SENT_IMAGE], "prompt"))
+      expect(fake.command).not.toHaveBeenCalled()
+    })
+
+    it("is refused and kept when it is an extension command", async () => {
+      vi.mocked(fetchThreadCommands).mockResolvedValueOnce(COMMANDS)
+      render(<ThreadView threadId="t1" cwd="/work/pdf" insertion={withImage()} />)
+
+      await sendWithImage("/deploy now")
+
+      expect(await screen.findByText("/deploy takes no images")).toBeTruthy()
+      await expectKept("/deploy now")
+    })
+
+    it("is kept with the error while the command list cannot be read, and decided once it can", async () => {
+      vi.mocked(fetchThreadCommands).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("No command list"))
+      render(<ThreadView threadId="t1" cwd="/work/pdf" insertion={withImage()} />)
+
+      await sendWithImage("/deploy now")
+      expect(await screen.findByText("No command list")).toBeTruthy()
+      await expectKept("/deploy now")
+
+      vi.mocked(fetchThreadCommands).mockResolvedValueOnce(COMMANDS)
+      sendText("/deploy now")
+      expect(await screen.findByText("/deploy takes no images")).toBeTruthy()
+      await expectKept("/deploy now")
+    })
+
+    it("hands a /btw question's image to the side question", async () => {
+      const onSideQuestion = vi.fn(async () => {})
+      render(<ThreadView threadId="t1" cwd="/work/pdf" insertion={withImage()} onSideQuestion={onSideQuestion} />)
+
+      await sendWithImage("/btw what is this")
+
+      await waitFor(() => expect(onSideQuestion).toHaveBeenCalledWith("/btw what is this", [SENT_IMAGE]))
+    })
+
+    it("is kept with the error when its /btw question was not delivered", async () => {
+      const onSideQuestion = vi.fn(async () => { throw new Error("Could not fork") })
+      render(<ThreadView threadId="t1" cwd="/work/pdf" insertion={withImage()} onSideQuestion={onSideQuestion} />)
+
+      await sendWithImage("/btw what is this")
+
+      expect(await screen.findByText("Could not fork")).toBeTruthy()
+      await expectKept("/btw what is this")
+    })
   })
 
   describe("a rejected turn action", () => {

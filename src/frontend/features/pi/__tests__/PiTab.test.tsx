@@ -2,14 +2,15 @@
 // readouts, the thread parts it plugs into `ThreadView`, and a tab still naming a pre-thread Pi session. The backend's thread routes
 // and socket are faked (`fakeThreadBackend`), factory calls per test through `answerRoutes`; `ThreadView` is the real one, spied.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import { useState } from "react"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { composerEditor, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import type { Harness, ThreadDefaults } from "@/lib/domain/threads"
 import { setUserSetting } from "@/lib/settings/userSettings"
-import type { ModelsResponse } from "@/lib/domain/types"
-import { resetResources } from "@/lib/client"
-import { PiTab, useLaunchHarness } from "../PiTab"
+import type { Attachment, ModelsResponse, PiView } from "@/lib/domain/types"
+import { keepLocalFile, resetResources } from "@/lib/client"
+import { PiTab, useLaunchHarness, type PiLaunch } from "../PiTab"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
 import { THREAD_DEFAULTS, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
@@ -58,6 +59,20 @@ function topBarSlots() {
   const topBar = document.body.appendChild(document.createElement("div"))
   const slot = () => topBar.appendChild(document.createElement("div"))
   return { thinking: slot(), model: slot(), usage: slot(), brainstorm: null }
+}
+
+/** An uploaded image, readable from the page's own copy, and the block the backend gets for it. */
+function uploadedImage(): { attachment: Attachment; sent: { mimeType: string; data: string } } {
+  const attachment = { name: "img-01.png", mime: "image/png", url: "/api/files/chat/c1/att/img-01.png", active: true }
+  keepLocalFile(attachment.url, new File(["frog"], attachment.name, { type: attachment.mime }))
+  return { attachment, sent: { mimeType: "image/png", data: btoa("frog") } }
+}
+
+/** A tab that follows its own view changes and drops a launch once it is settled, as the app's tab does. */
+function OwnedPiTab({ firstLaunch }: { firstLaunch: PiLaunch }) {
+  const [view, setView] = useState<PiView>(NEW_VIEW)
+  const [launch, setLaunch] = useState<PiLaunch | null>(firstLaunch)
+  return <PiTab view={view} onViewChange={setView} modelProps={MODEL_PROPS} launch={launch} onLaunched={() => setLaunch(null)} />
 }
 
 /** The props the tab last rendered `ThreadView` with. */
@@ -191,6 +206,15 @@ describe("PiTab", () => {
     expect(stored.get("gigachad:draft:pi:new:/w/repo")).toBe("half a thought")
   })
 
+  it("uploads an empty tab's image under a conversation without slashes, which the backend refuses", async () => {
+    render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
+    const image = new File(["frog"], "frog.png", { type: "image/png" })
+    fireEvent.paste(composerEditor(), { clipboardData: { files: [image], items: [{ type: image.type, getAsFile: () => image }], getData: () => "" } })
+
+    const uploadUrl = () => vi.mocked(fetch).mock.calls.map(([input]) => new URL(String(input))).findLast(({ pathname }) => pathname.endsWith("/files/upload"))
+    await waitFor(() => expect(uploadUrl()?.searchParams.get("chat_id")).toBe("pi:new:-w-repo"))
+  })
+
   it("shows a chat's launch as a prompt card while its thread starts on the chat's model", async () => {
     backend.create = () => new Promise(() => {})
     render(<PiTab
@@ -254,6 +278,47 @@ describe("PiTab", () => {
     await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
     sendText("hello")
     expect(await screen.findByText("/w/repo is not a folder")).toHaveClass("text-danger")
+  })
+
+  it("puts a launch whose thread cannot be created into the composer, a resend starts on the launch's model", async () => {
+    const { attachment, sent } = uploadedImage()
+    backend.create = async () => Response.json({ detail: "The engine is down" }, { status: 503 })
+    render(<OwnedPiTab firstLaunch={{ text: "what is this", attachments: [attachment], model: "openrouter/acme/model-x", thinking: "high" }} />)
+
+    expect(await screen.findByText("The engine is down")).toHaveClass("text-danger")
+    expect(await screen.findByRole("button", { name: "Preview img-01.png" })).toBeInTheDocument()
+    expect(draftText(composerEditor())).toBe("what is this")
+    expect(screen.queryByRole("button", { name: "what is this" })).toBeNull()
+
+    backend.create = null
+    pressKey(composerEditor(), "Enter")
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(2))
+    const [launched, resent] = bodiesOf("POST", "/threads")
+    expect(launched).toEqual({ cwd: "/w/repo", model: { harness: "pi-bare", model: "openrouter/acme/model-x", thinking: null } })
+    expect(resent).toEqual(launched)
+    await waitFor(() => expect(threadViewProps().threadId).toBe("t-new"))
+    socket()
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "what is this", images: [sent], mode: "prompt" }]))
+  })
+
+  it("puts a first message whose send failed into the created thread's composer, a resend goes to that thread", async () => {
+    const { attachment, sent } = uploadedImage()
+    let isSendRefused = true
+    answerRoutes((path) => (path === "/threads/t-new/send" && isSendRefused ? Response.json({ detail: "The send failed" }, { status: 500 }) : null))
+    render(<OwnedPiTab firstLaunch={{ text: "what is this", attachments: [attachment] }} />)
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
+    await waitFor(() => expect(threadViewProps().threadId).toBe("t-new"))
+    socket()
+
+    expect(await screen.findByText("The send failed")).toHaveClass("text-danger")
+    expect(await screen.findByRole("button", { name: "Preview img-01.png" })).toBeInTheDocument()
+    expect(draftText(composerEditor())).toBe("what is this")
+    await waitFor(() => expect(threadViewProps().pendingPrompt).toBeNull())
+
+    isSendRefused = false
+    pressKey(composerEditor(), "Enter")
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "what is this", images: [sent], mode: "prompt" }]))
+    expect(bodiesOf("POST", "/threads")).toHaveLength(1)
   })
 
   it("shows a large paste as a chip above the thread's composer and sends it with the prompt", async () => {
