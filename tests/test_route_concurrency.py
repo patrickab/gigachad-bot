@@ -68,7 +68,7 @@ async def test_a_blocked_store_read_does_not_stall_other_requests(path: str, dep
 @pytest.mark.parametrize(
     ("path", "upload", "results"),
     [
-        ("/api/files/upload?chat_id=c1", {"file": ("a.txt", b"x", "text/plain")}, {"list": [], "write": None}),
+        ("/api/files/upload?chat_id=c1", {"file": ("a.txt", b"x", "text/plain")}, {"list": [], "stat": None, "write": None}),
         ("/api/files/parse?chat_id=c1&filenames=a.txt", None, {"read": SimpleNamespace(content=b"x")}),
     ],
 )

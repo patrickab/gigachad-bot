@@ -4,6 +4,7 @@ PDFs also go into the shared library (``attachment_materialize``), which caches 
 """
 
 import asyncio
+import hashlib
 import logging
 from pathlib import Path, PurePosixPath
 import tempfile
@@ -15,9 +16,10 @@ from lib.asset_store import AssetStore
 from lib.attachment_materialize import (
     OnMarkdown,
     cached_markdown,
+    is_library_pdf,
     materialize,
+    replace_library_pdf,
     store_library_output,
-    store_library_pdf,
     sync_library_pdf,
 )
 from lib.data_store import StorageNotFoundError, validate_key
@@ -154,13 +156,18 @@ class ChatUploads:
             name = self._image_name(filename)
         else:
             name = self._free_name(filename)
+        kind = kind_of(name, mime)
+        replaced = self._assets.stat(self._key(name)) if kind == "pdf" else None
+        # A replaced upload's text belongs to the old file, and goes first so a failed upload can be repeated.
+        # Without one, `<stem>.md` is a file of the user's own.
+        if replaced is not None and replaced.sha256 != hashlib.sha256(content).hexdigest():
+            self._assets.delete(_sidecar_key(self._key(name)))
         self._assets.write("upload", self._key(name), content, mime=mime)
         result = AttachResult(name=name, mime=mime)
-        kind = kind_of(name, mime)
         if kind == "text":
             result.content = decode_text(content)
         elif kind == "pdf":
-            store_library_pdf(self._assets, name, content)
+            replace_library_pdf(self._assets, name, content)
         return result
 
     async def parse(self, filenames: list[str]) -> list[AttachResult]:
@@ -204,7 +211,10 @@ class ChatUploads:
         kind = kind_of(filename)
         if kind != "pdf":
             return AttachResult(name=filename, mime=mime, parsedMd=decode_text(content) if kind == "text" else None)
-        parsed_md = materialize(filename, content, self._assets, enqueue_on_miss=False)
+        # Another chat may have replaced the library's PDF of this name: its text is not this upload's.
+        parsed_md = None
+        if is_library_pdf(self._assets, filename, content):
+            parsed_md = materialize(filename, content, self._assets, enqueue_on_miss=False)
         if parsed_md is not None:
             return self._with_sidecar(filename, parsed_md)
         pdf_path = work / Path(filename).name
@@ -212,7 +222,8 @@ class ChatUploads:
         return pdf_path
 
     def _store_parsed(self, filename: str, pdf_path: Path, md_path: Path, images_dir: Path) -> AttachResult:
-        store_library_output(self._assets, pdf_path.stem, md_path, images_dir)
+        if is_library_pdf(self._assets, filename, pdf_path.read_bytes()):
+            store_library_output(self._assets, pdf_path.stem, md_path, images_dir)
         return self._with_sidecar(filename, md_path.read_text(encoding="utf-8"))
 
     def _with_sidecar(self, filename: str, parsed_md: str) -> AttachResult:

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ModelRole, StoredSettings, TaskRole, Tier } from "../answers.ts";
-import { agentConfig, checkSettings, committedSettings, factoryExtensions, loadDefaults, registeredRepos, registerRepo, resolveSettings, roleModel, taskCoderTier } from "./settings.ts";
+import { agentConfig, checkSettings, committedSettings, factoryExtensions, factoryHome, loadDefaults, registeredRepos, registerRepo, resolveSettings, roleModel, taskCoderTier } from "./settings.ts";
 import { FactoryError } from "./util.ts";
 import { commitSettings, git, GIT_ENV, restoreEnv } from "../task/core-test-kit.ts";
 
@@ -142,6 +142,16 @@ async function writeAgentsFile(text: string): Promise<void> {
   await mkdir(dirname(agentsPath()), { recursive: true });
   await writeFile(agentsPath(), text);
 }
+
+test("factoryHome of a launched session's agent dir is the folder its link names, so socket paths stay short", async () => {
+  const home = join(agentDir, "factory");
+  await mkdir(home, { recursive: true });
+  const launched = join(agentDir, "launch", "session", "agent");
+  await mkdir(launched, { recursive: true });
+  await symlink(home, join(launched, "factory"));
+  process.env.PI_CODING_AGENT_DIR = launched;
+  expect(factoryHome()).toBe(await realpath(home));
+});
 
 test("the shipped defaults.yaml names no extension, tool or fragment file", () => {
   expect(agentConfig()).toEqual({ extensions: [], readingTools: [], hiddenTools: [], prompts: {}, fastPrompts: {} });

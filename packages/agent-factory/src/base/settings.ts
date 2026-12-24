@@ -14,7 +14,7 @@
  *   agent dir and a changed file reach the next launch. A wrong key fails naming the file and the key
  * - `factoryExtensions` resolves and checks the configured extensions: a missing one fails the launch, never pi's install
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { readdir, readlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
@@ -243,8 +243,13 @@ function installedExtension(source: string): string {
   return path;
 }
 
+/**
+ * The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of
+ * its own whose `factory` links to the user's, and below that long path a slot host's socket exceeds the unix limit.
+ */
 export function factoryHome(): string {
-  return join(piAgentDir(), "factory");
+  const home = join(piAgentDir(), "factory");
+  return existsSync(home) ? realpathSync(home) : home;
 }
 
 /** The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. */

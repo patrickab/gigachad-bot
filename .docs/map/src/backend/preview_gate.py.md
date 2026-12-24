@@ -39,16 +39,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/preview_gate.py:124-127` |
-| [`is_allowed`](#interface-is_allowed) | function | ×0 | ×0 | Whether the request comes from the local dev login or a Tailnet login holding the host capability. | `src/backend/preview_gate.py:48-51` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/preview_gate.py:117-121` |
-| [`proxy`](#interface-proxy) | function | ×0 | ×0 |  | `src/backend/preview_gate.py:79-94` |
-| [`proxy_websocket`](#interface-proxy_websocket) | function | ×0 | ×0 |  | `src/backend/preview_gate.py:97-113` |
-| [`upstream_target`](#interface-upstream_target) | function | ×0 | ×0 | Loopback authority (`127.0.0.1:&lt;port>`) and request target of the preview a path names, None for any other path. | `src/backend/preview_gate.py:54-68` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/preview_gate.py:151-154` |
+| [`is_allowed`](#interface-is_allowed) | function | ×0 | ×0 | Whether the request comes from the local dev login or a Tailnet login holding the host capability. | `src/backend/preview_gate.py:52-60` |
+| [`is_same_origin`](#interface-is_same_origin) | function | ×0 | ×0 | Whether the `Origin` a browser sent is the gate's own, the address the request itself went to. | `src/backend/preview_gate.py:63-66` |
+| [`is_trusted_request`](#interface-is_trusted_request) | function | ×0 | ×0 | Whether no other site sent *request*, except as a plain navigation (a link, the app's preview frame). | `src/backend/preview_gate.py:69-75` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/preview_gate.py:144-148` |
+| [`proxy`](#interface-proxy) | function | ×0 | ×0 |  | `src/backend/preview_gate.py:103-120` |
+| [`proxy_websocket`](#interface-proxy_websocket) | function | ×0 | ×0 |  | `src/backend/preview_gate.py:123-140` |
+| [`upstream_target`](#interface-upstream_target) | function | ×0 | ×0 | Loopback authority (`127.0.0.1:&lt;port>`) and request target of the preview a path names, None for any other path. | `src/backend/preview_gate.py:78-92` |
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/preview_gate.py:124-127` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/preview_gate.py:151-154` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -56,7 +58,7 @@ app
 
 <a id="interface-is_allowed"></a>
 
-**`is_allowed`** · `src/backend/preview_gate.py:48-51` · function · ×0 files · ×0 uses
+**`is_allowed`** · `src/backend/preview_gate.py:52-60` · function · ×0 files · ×0 uses
 
 ```python
 def is_allowed(connection: HTTPConnection) -> bool
@@ -64,9 +66,29 @@ def is_allowed(connection: HTTPConnection) -> bool
 
 Whether the request comes from the local dev login or a Tailnet login holding the host capability.
 
+<a id="interface-is_same_origin"></a>
+
+**`is_same_origin`** · `src/backend/preview_gate.py:63-66` · function · ×0 files · ×0 uses
+
+```python
+def is_same_origin(connection: HTTPConnection) -> bool
+```
+
+Whether the `Origin` a browser sent is the gate's own, the address the request itself went to.
+
+<a id="interface-is_trusted_request"></a>
+
+**`is_trusted_request`** · `src/backend/preview_gate.py:69-75` · function · ×0 files · ×0 uses
+
+```python
+def is_trusted_request(request: Request) -> bool
+```
+
+Whether no other site sent *request*, except as a plain navigation (a link, the app's preview frame).
+
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/preview_gate.py:117-121` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/preview_gate.py:144-148` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(app: Starlette) -> AsyncIterator[None]
@@ -74,7 +96,7 @@ async def lifespan(app: Starlette) -> AsyncIterator[None]
 
 <a id="interface-proxy"></a>
 
-**`proxy`** · `src/backend/preview_gate.py:79-94` · function · ×0 files · ×0 uses
+**`proxy`** · `src/backend/preview_gate.py:103-120` · function · ×0 files · ×0 uses
 
 ```python
 async def proxy(request: Request) -> Response
@@ -82,7 +104,7 @@ async def proxy(request: Request) -> Response
 
 <a id="interface-proxy_websocket"></a>
 
-**`proxy_websocket`** · `src/backend/preview_gate.py:97-113` · function · ×0 files · ×0 uses
+**`proxy_websocket`** · `src/backend/preview_gate.py:123-140` · function · ×0 files · ×0 uses
 
 ```python
 async def proxy_websocket(websocket: WebSocket) -> None
@@ -90,7 +112,7 @@ async def proxy_websocket(websocket: WebSocket) -> None
 
 <a id="interface-upstream_target"></a>
 
-**`upstream_target`** · `src/backend/preview_gate.py:54-68` · function · ×0 files · ×0 uses
+**`upstream_target`** · `src/backend/preview_gate.py:78-92` · function · ×0 files · ×0 uses
 
 ```python
 def upstream_target(connection: HTTPConnection) -> tuple[str, str] | None

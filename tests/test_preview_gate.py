@@ -57,7 +57,30 @@ def test_lets_the_local_dev_login_through_without_tailnet_headers(upstream, monk
     monkeypatch.setenv("GIGACHAD_ENV", "development")
     monkeypatch.setenv("GIGACHAD_DEV_USER", "dev")
 
-    assert _request("GET", "/preview/8101/", {}).status_code == 200
+    assert _request("GET", "/preview/8101/", {"host": "127.0.0.1:30185"}).status_code == 200
+    # DNS rebinding: a foreign name that resolves to loopback.
+    assert _request("GET", "/preview/8101/", {"host": "evil.example:30185"}).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("method", "headers", "status"),
+    [
+        ("GET", {"origin": "https://evil.example"}, 403),
+        ("POST", {"origin": "https://evil.example"}, 403),
+        ("POST", {"origin": "null"}, 403),
+        # The app itself, on another port of the same host.
+        ("POST", {"origin": "https://gigachad-backend.tail.ts.net"}, 403),
+        ("GET", {"sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors"}, 403),
+        ("GET", {"sec-fetch-site": "same-site", "sec-fetch-mode": "navigate"}, 200),
+        ("GET", {"sec-fetch-site": "same-origin", "sec-fetch-mode": "cors"}, 200),
+        ("POST", {}, 200),
+    ],
+)
+def test_other_sites_may_only_navigate_to_a_preview(upstream, method, headers, status):
+    login = {name: value for name, value in TAILNET.items() if name != "origin"}
+
+    assert _request(method, "/preview-api/8100/api/chats", login | headers).status_code == status
+    assert len(upstream) == (status == 200)
 
 
 def test_frontend_paths_keep_their_base_path_and_reach_the_preview_as_its_own_origin(upstream):
@@ -144,6 +167,19 @@ def test_refuses_websockets_without_a_host_login(echo_preview):
         TestClient(preview_gate.app) as client,
         pytest.raises(WebSocketDisconnect) as refused,
         client.websocket_connect(f"/preview-api/{echo_preview}/api/terminal/session", headers={"host": HOST}),
+    ):
+        pass
+
+    assert refused.value.code == 1008
+
+
+@pytest.mark.parametrize("origin", ["https://evil.example", "null", None])
+def test_refuses_websockets_of_other_sites(echo_preview, origin):
+    headers = {name: value for name, value in TAILNET.items() if name != "origin"} | ({"origin": origin} if origin else {})
+    with (
+        TestClient(preview_gate.app) as client,
+        pytest.raises(WebSocketDisconnect) as refused,
+        client.websocket_connect(f"/preview-api/{echo_preview}/api/terminal/session", headers=headers),
     ):
         pass
 
