@@ -5,7 +5,7 @@
  *   (factory calls, check, one retry), `splitIntoParts` of ./pack.ts and repo-map's `readDirectories` (overview state)
  * - Provides `writeOverviews` (the pass) and `predictOverviewGroups` (its estimate for --dry-run), used by populate
  * - Invariants:
- *   - A depth starts only after every scout of the depth below returned; its candidates and view texts are read then,
+ *   - A depth starts only after every scout of the depth below ended or ran over the engine's time limit; its candidates and view texts are read then,
  *     so a parent made stale by a child written below is a candidate and its view shows the child's new overview
  *   - A scout may write exactly its group's directories (`writes`, the root sent as ".")
  *   - A group's parts go to `<workDirectory>/overviews-<group index>`, its retry's to `-retry`, read anew there

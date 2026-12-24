@@ -22,6 +22,7 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
 - Files of a store, all add-only memory-store logs:
   - `overviews/<directory path>.jsonl`: one log per directory with an overview, every version of it; the root's is `overviews/.root.jsonl`
   - `notes/<repository-relative path>.jsonl`: one log per noted file
+  - `checks.jsonl`: one item per scout that checked pages: the pages it was given, those it checked with the text and source they had, and its corrections
   - A write appends to its subject's log only and never rewrites another file
   - A write creates the memory-store store when it is missing; a read creates nothing but the checkout record, the store directory holding it and the parse cache (see Source analysis)
   - Moving the files byte for byte keeps every version with its author and time
@@ -31,7 +32,7 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
   - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the latest, and the new version goes to the directory's own log
   - Legacy ids (`overview-<n>`) never equal new ones (`directory-overview-<n>`)
 - memory-store keeps a lock file `<log without .jsonl>.lock` (and short-lived temporary files) beside a log while it appends; they are no part of the store's content
-- Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `.repo-map-cache/`, `overviews.jsonl`, `overviews/` and `notes/` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
+- Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `.repo-map-cache/`, `overviews.jsonl`, `overviews/`, `notes/` and `checks.jsonl` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, memory-store's `.memory_store` marker) are not repo-map's
 - A `.repo-map/` directory an earlier `repo-map init` left in a checkout is ignored: never read as a store, never written or removed, and its files never show in the map; to keep its versions, copy its `overviews.jsonl`, `overviews/` and `notes/` by hand to `~/.pi/memory_store/<repository>/`
 - Every read of a store log is checked; the file is never reset, truncated or rewritten:
   - A terminated line that is no JSON object (git conflict markers included): the read fails with `store_malformed`, naming the file and line
@@ -926,26 +927,34 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 ## Filling the map
 
-`repo-map populate` has factory scouts write what the map lacks, in two passes; it calls no model itself and takes no git action.
+`repo-map populate` has factory scouts write what the map lacks and other scouts check every page (a stored note or overview) against the source; it calls no model itself and takes no git action.
 
 1. **Notes**: Repomix counts the tokens of every file without a note or with a stale one, the files are split into groups of about `--target` tokens (default 40,000) along the directory tree, and one scout per group gets its full source and writes one note per file
-2. **Overviews**: from the deepest directories up to the root, one scout per group of directories (`--overview-target`, default 25,000 estimated tokens) writes their overviews from the notes, child overviews, interfaces and imports; it reads no source
+2. **Check of the notes**: scouts that did not write a note compare it with the source, claim by claim, and correct it in the map
+3. **Overviews**: from the deepest directories up to the root, one scout per group of directories (`--overview-target`, default 25,000 estimated tokens) writes their overviews from the notes, child overviews, interfaces and imports; it reads no source
    - What still needs an overview is read from the directories alone, before each depth and after its scouts; the view texts take one whole read per depth, to form the groups, and one more per group and per retry, so each scout sees the map as it is then
-3. **Render and report**: `.docs` is rendered, and the report on stdout names every path still missed, each scout failure and the cost
+4. **Check of the overviews**: likewise, from the deepest directories up to the root
+5. **Render and report**: `.docs` is rendered, and the report on stdout names every path still missed, every page left unchecked with the reason, every correction with its evidence, wrong docstrings, comments and READMEs the scouts met (listed, never changed), each scout failure and the cost
 
-- `--rewrite` writes every note and overview anew, `--path` limits both passes to paths (their ancestors' overviews stay as they are), `--dry-run` prints the groups only
-- `repomix` (for the notes pass) and `factory` must be on PATH. Scouts run the installed factory release with the settings of the repository's default branch: changed writer rules and `roles.scout` reach them only once landed and promoted
-- At most four scouts at once: the factory's 15-minute wait runs from the call. A group with missed paths gets one retry for those paths
-- Files Repomix leaves out (binary, ignored by git or `.repomixignore`) are reported as skipped and do not fail the run; the same holds for a file above 100,000 tokens (a notebook with its outputs), which no scout could read whole
+- `--rewrite` writes every note and overview anew, `--path` limits every pass to paths (their ancestors' overviews stay as they are), `--dry-run` prints the groups only, those of the overviews and of the checks from the map as it is now: pages the run would write first are not in the checks
+- `--only notes` and `--only overviews` write without a check; `--only check` checks the existing notes, then the existing overviews, and writes no missing page; `--rewrite` is refused with it
+- `--page <file or directory>` (repeatable, `.` is the root) limits `--only check` to exactly these pages: a file's note, a directory's overview without what lies below; not together with `--path`
+  - A trial on two pages: `repo-map populate <name> --only check --page src/lib --page src/lib/store.py`
+- A page is checked again only when its text or its source changed since it was checked; confirming it is no change. The source of an overview is every file of the map below its directory
+- An aborted run is continued by running the same command again: what was written or checked stays, and the check first waits for every scout an earlier check left open, also for pages outside its `--path` or `--page`, and uses its result
+  - A check scout still running after its hour leaves its pages unchecked; the next run with a check collects it the same way
+- `repomix` (for the notes pass and the check) and `factory` must be on PATH. Scouts run the installed factory release with the settings of the repository's default branch: changed writer rules and `roles.scout` reach them only once landed and promoted
+- At most four scouts at once, each for at most one hour. A group with missed or unchecked paths gets one retry for those paths, unless its scout ran over the hour: it still runs and may still write
+- Files Repomix leaves out (binary, ignored by git or `.repomixignore`) are reported as skipped, their notes as not checkable, and do not fail the run; the same holds for a file above 100,000 tokens (a notebook with its outputs), which no scout could read whole
 - Overviews are written against `HEAD`: a directory that is not committed is reported as missed
-- Exit codes: 0 complete, 1 something missed or failed underway (the work directory is kept and named), 2 usage or a missing requirement
+- Exit codes: 0 complete, 1 something missed, left unchecked or failed underway (the work directory is kept and named), 2 usage or a missing requirement
 
 ## Command line
 
 ```
 repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]
 repo-map guidance [<repo-path>]
-repo-map populate <name or path> [--path <path>]... [--rewrite] [--only notes|overviews] [--target <tokens>] [--overview-target <tokens>] [--dry-run]
+repo-map populate <name or path> [--path <path>]... [--rewrite] [--only notes|overviews|check] [--page <file or directory>]... [--target <tokens>] [--overview-target <tokens>] [--dry-run]
 repo-map render <name or path> [--out <dir>]
 repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]
 ```
@@ -954,7 +963,7 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
 | --- | --- |
 | `repo-map [<name>\|<path>] [flags]` | the viewer: prints its URL, then serves it until SIGINT or SIGTERM; with `--export` the path of the static copy's `index.html` (see Viewer) |
 | `repo-map guidance [<repo-path>]` | prints what a note writer of the repository receives: the writer rules, then the repository's writer instructions when it has some (see File notes, Writer instructions); `<repo-path>` is any directory inside a git worktree, default the current directory |
-| `repo-map populate <name or path> [flags]` | fills the map through factory scouts, then renders it (see Filling the map) |
+| `repo-map populate <name or path> [flags]` | fills the map through factory scouts, has it checked against the source, then renders it (see Filling the map) |
 | `repo-map render <name or path> [--out <dir>]` | renders the map like `renderMap` (see Rendered map); once done prints `written <path>` and `removed <path>`, one per line, relative to the output directory; when files parsed with errors, stderr gets `<n> files parsed with errors:` and then one line per file, its path indented by two spaces |
 | `repo-map affected-tests <name or path> [--base <commit>] [--format <text\|json>] [<changed path>...]` | answers like `affectedTests` (see Affected tests); the argument follows `render`'s rule, every further one is a changed path relative to the repository root. Text: one test path per line, sorted, empty when none, or `all` on the first line and the reason on the second; `--format json`: the answer object on one line |
 

@@ -1,31 +1,36 @@
 /**
  * The run of `repo-map populate`: resolves the repository, checks the preflight, runs the notes pass (measure -> split -> fan
- * out), then the overviews pass (./overview-pass.ts), then the render and the report.
+ * out), the check of the notes, the overviews pass (./overview-pass.ts), the check of the overviews, the render and the report.
  *
- * - Consumes ./measure.ts, ./split.ts, ./fan-out.ts, ./overview-pass.ts, ./report.ts and repo-map's
- *   `readRepository`, `renderMap`, `headCommit` and `listRepositories`
+ * - Consumes ./measure.ts, ./split.ts, ./fan-out.ts, ./overview-pass.ts, ./report.ts, the check pass
+ *   (../checks/check-pass.ts) and repo-map's `readRepository`, `renderMap`, `headCommit` and `listRepositories`
  * - Provides `populate` and `PreflightError`, used by ../cli/populate.ts
- * - `scope` limits both passes to the given paths; the overviews of their ancestors are left alone
- * - `only` runs one pass; `--rewrite` reaches both passes; `--dry-run` starts no scout and lists the groups of every
- *   pass that would run, the overviews groups predicted from the map as it is now
+ * - `scope` limits every pass to the given paths, the overviews of their ancestors are left alone; `pages` limits the check
+ *   to exactly these pages
+ * - `only` runs one pass, the check being one of both kinds of page; `--rewrite` reaches the two writing passes;
+ *   `--dry-run` starts no scout and lists the groups of every pass that would run, those of the overviews and of the
+ *   checks predicted from the map as it is now
+ * - The notes are checked before the overviews are written, because overviews are written from them
  * - Invariants:
  *   - The work directory is a `mkdtemp` under the system temp directory, never inside the repository; removed when
  *     the run completes, kept and named in the report or the error otherwise
- *   - Complete means no file and no directory missed; what was written is kept either way and the render runs
- *     whenever the passes returned
+ *   - Complete means no file and no directory missed and no page left unchecked, uncheckable pages aside; what was
+ *     written is kept either way and the render runs whenever the passes returned
  *   - The only paths written inside the repository are `.docs/module-map.md` and `.docs/map/**`, by repo-map's
  *     `renderMap`; populate writes no file there itself; `--dry-run` writes nothing there
- *   - `repomix` is required on PATH only when the notes pass runs, `factory` unless the run is a dry run
+ *   - `repomix` is required on PATH only when the notes pass or the check runs, `factory` unless the run is a dry run
  *   - Usage and preflight problems throw PreflightError before any work starts; other errors are failures underway
  */
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { headCommit, listRepositories, readRepository, renderMap, type FileView } from "../index.ts";
+import { checkNotes, checkOverviews, planCheck } from "../checks/check-pass.ts";
+import type { CheckOutcome, CheckPassOptions, CheckPlan, PageKind } from "../checks/types.ts";
+import { headCommit, listRepositories, readRepository, renderMap, type DirectoryView, type FileView } from "../index.ts";
 import { populateGroups } from "./fan-out.ts";
 import { isInScope, measureTokens, populationCandidates } from "./measure.ts";
 import { predictOverviewGroups, writeOverviews, type OverviewGroupOutcome } from "./overview-pass.ts";
-import { dryRunListing, runReport, type FileCounts, type PassSummary } from "./report.ts";
+import { dryRunListing, runReport, type CheckSummary, type FileCounts, type PassSummary } from "./report.ts";
 import { splitIntoGroups } from "./split.ts";
 import type { Group, GroupOutcome, PassName, SizedFile } from "./types.ts";
 
@@ -35,20 +40,22 @@ const MILLISECONDS_PER_SECOND = 1000;
 export interface PopulateOptions {
   /** A repository path, or the name of a repository repo-map knows. */
   repository: string;
-  /** Tokens per notes group. */
+  /** Tokens per group of notes, written or checked. */
   targetTokens: number;
-  /** Estimated tokens of view text per overviews group. */
+  /** Estimated tokens of view text per group of overviews, written or checked. */
   overviewTargetTokens: number;
   /** Every file and every directory of the map is a candidate and is written anew. */
   isRewrite: boolean;
   isDryRun: boolean;
-  /** Repository-relative files or directories the run is limited to, both passes; empty for the whole repository. */
+  /** Repository-relative files or directories the run is limited to, every pass; empty for the whole repository. */
   scope: readonly string[];
-  /** The one pass to run; null runs both. */
+  /** Exactly the pages to check, "" the root overview, instead of those in `scope`; empty unless `only` is the check. */
+  pages: readonly string[];
+  /** The one pass to run; null runs all. */
   only: PassName | null;
 }
 
-/** report: the text for stdout; isComplete: no file and no directory was missed (always true for a dry run). */
+/** report: the text for stdout; isComplete: no file and no directory was missed and no page left unchecked (always true for a dry run). */
 export interface PopulateResult {
   report: string;
   isComplete: boolean;
@@ -123,7 +130,8 @@ function runsPass(options: PopulateOptions, passName: PassName): boolean {
 
 /** The factory command resolved on PATH, null for a dry run, which needs none. */
 function preflight(options: PopulateOptions): string | null {
-  if (runsPass(options, "notes") && Bun.which("repomix") === null) throw new PreflightError("repomix is not on PATH");
+  const needsRepomix = runsPass(options, "notes") || runsPass(options, "check");
+  if (needsRepomix && Bun.which("repomix") === null) throw new PreflightError("repomix is not on PATH");
   if (options.isDryRun) return null;
   const factoryCommand = Bun.which("factory");
   if (factoryCommand === null) throw new PreflightError("factory is not on PATH");
@@ -132,23 +140,31 @@ function preflight(options: PopulateOptions): string | null {
 
 async function run(context: RunContext): Promise<PopulateResult> {
   const { repositoryDir, options, factoryCommand, workDirectory } = context;
-  const filesBefore = (await readRepository(repositoryDir)).files;
-  const unknownPath = options.scope.find((path) => !filesBefore.some((file) => isInScope(file.path, [path])));
-  if (unknownPath !== undefined) throw new PreflightError(`--path ${unknownPath} holds no file of the map`);
+  const { files: filesBefore, directories } = await readRepository(repositoryDir);
+  refuseUnknownPaths(options, filesBefore, directories);
   const notesPlan = runsPass(options, "notes") ? await planNotes(context, filesBefore) : null;
   if (factoryCommand === null) return dryRun(context, notesPlan);
 
   const notes =
     notesPlan === null ? null : await timedPass(() => runNotesPass(context, factoryCommand, filesBefore, notesPlan.groups));
+  const noteCheck = runsPass(options, "check") ? await timedCheck(() => checkNotes(checkOptions("note", context, factoryCommand))) : null;
   const overviews = runsPass(options, "overviews") ? await timedPass(() => runOverviewsPass(context, factoryCommand)) : null;
+  const overviewCheck = runsPass(options, "check")
+    ? await timedCheck(() => checkOverviews(checkOptions("overview", context, factoryCommand)))
+    : null;
   const render = await renderMap(repositoryDir);
   const filesAfter = (await readRepository(repositoryDir)).files;
 
   const outcomes = [...(notes?.outcomes ?? []), ...(overviews?.outcomes ?? [])];
-  const isComplete = outcomes.every((outcome) => outcome.missed.length === 0);
+  const checkGroups = [...(noteCheck?.groups ?? []), ...(overviewCheck?.groups ?? [])];
+  const isEverythingWritten = outcomes.every((outcome) => outcome.missed.length === 0);
+  const isEverythingChecked = checkGroups.every((group) => group.unchecked.length === 0);
+  const isComplete = isEverythingWritten && isEverythingChecked;
   const report = runReport({
     notes,
+    noteCheck,
     overviews,
+    overviewCheck,
     skipped: notesPlan?.skipped ?? [],
     tooLarge: notesPlan?.tooLarge ?? [],
     countsBefore: fileCounts(filesBefore),
@@ -158,6 +174,15 @@ async function run(context: RunContext): Promise<PopulateResult> {
     keptWorkDirectory: isComplete ? null : workDirectory,
   });
   return { report, isComplete };
+}
+
+/** Throws for a path of the scope or a page that the map does not have. */
+function refuseUnknownPaths(options: PopulateOptions, files: readonly FileView[], directories: readonly DirectoryView[]): void {
+  const unknownPath = options.scope.find((path) => !files.some((file) => isInScope(file.path, [path])));
+  if (unknownPath !== undefined) throw new PreflightError(`--path ${unknownPath} holds no file of the map`);
+  const mapPaths = new Set([...files, ...directories].map((entry) => entry.path));
+  const unknownPage = options.pages.find((page) => !mapPaths.has(page));
+  if (unknownPage !== undefined) throw new PreflightError(`--page ${unknownPage} is neither a file nor a directory of the map`);
 }
 
 async function planNotes(context: RunContext, filesBefore: readonly FileView[]): Promise<NotesPlan> {
@@ -171,7 +196,14 @@ async function dryRun(context: RunContext, notesPlan: NotesPlan | null): Promise
   const overviewGroups = runsPass(options, "overviews")
     ? await predictOverviewGroups(repositoryDir, options.overviewTargetTokens, options.isRewrite, options.scope)
     : null;
-  const report = dryRunListing({ notesGroups: notesPlan?.groups ?? null, overviewGroups, skipped: notesPlan?.skipped ?? [], tooLarge: notesPlan?.tooLarge ?? [] });
+  const report = dryRunListing({
+    notesGroups: notesPlan?.groups ?? null,
+    noteCheck: await planCheckIfRun("note", context),
+    overviewGroups,
+    overviewCheck: await planCheckIfRun("overview", context),
+    skipped: notesPlan?.skipped ?? [],
+    tooLarge: notesPlan?.tooLarge ?? [],
+  });
   return { report, isComplete: true };
 }
 
@@ -190,6 +222,27 @@ function runOverviewsPass(context: RunContext, factoryCommand: string): Promise<
   const { repositoryDir, workDirectory, options } = context;
   const { overviewTargetTokens: targetTokens, isRewrite, scope } = options;
   return writeOverviews({ repositoryDir, targetTokens, isRewrite, scope, workDirectory, factoryCommand });
+}
+
+/** null when the run has no check. */
+async function planCheckIfRun(kind: PageKind, context: RunContext): Promise<CheckPlan | null> {
+  return runsPass(context.options, "check") ? planCheck(kind, checkPlanOptions(kind, context)) : null;
+}
+
+function checkOptions(kind: PageKind, context: RunContext, factoryCommand: string): CheckPassOptions {
+  return { ...checkPlanOptions(kind, context), factoryCommand };
+}
+
+function checkPlanOptions(kind: PageKind, context: RunContext): Omit<CheckPassOptions, "factoryCommand"> {
+  const { repositoryDir, workDirectory, options } = context;
+  const targetTokens = kind === "note" ? options.targetTokens : options.overviewTargetTokens;
+  return { repositoryDir, workDirectory, targetTokens, scope: options.scope, pages: options.pages };
+}
+
+async function timedCheck(runCheck: () => Promise<CheckOutcome>): Promise<CheckSummary> {
+  const startedAt = performance.now();
+  const outcome = await runCheck();
+  return { ...outcome, wallTimeSeconds: secondsSince(startedAt) };
 }
 
 async function timedPass<Outcome>(runPass: () => Promise<Outcome[]>): Promise<PassSummary<Outcome>> {

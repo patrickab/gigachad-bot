@@ -2,10 +2,12 @@
  * Tests of `repo-map populate` end to end: ../cli.ts runs as a child process on a temp git repository.
  *
  * - Fake `repomix` and fake `factory` (bun scripts of the test) go first on PATH; the real ones never run
- *   - The fake factory plays both kinds of scout through repo-map, except the paths in FAKE_FACTORY_OMIT:
- *     - a call with `writes` is an overviews scout: a structured overview for each of its directories (writeOverview)
+ *   - The fake factory plays every kind of scout through repo-map, except the paths in FAKE_FACTORY_OMIT:
+ *     - a call whose concern starts with "Check these" is a check scout: every page holds, but for the overviews of
+ *       FAKE_FACTORY_CORRECT, which it corrects; it names the calls "check-notes" and "check-overviews"
+ *     - another call with `writes` is an overviews scout: a structured overview for each of its directories (writeOverview)
  *     - any other call is a notes scout: a note for each file of its pack's content hash header (writeNote)
- *   - It logs one line per call: the kind of scout it played
+ *   - It logs one line per call: the kind of scout it played, then for a check its pages
  * - repo-map's store root (MEMORY_STORE_ROOT) and the system temp directory (TMPDIR) point into the test's world
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -154,6 +156,64 @@ describe("repo-map populate", () => {
     }
   }, TEST_TIMEOUT_MS);
 
+  test("a full run checks the notes before the overviews are written, then the overviews, and renders what the check corrected", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+
+    const result = await runCli([repositoryDir, "--target", TARGET_TOKENS], { FAKE_FACTORY_CORRECT: "lib" });
+
+    expect(result.exitCode).toBe(0);
+    const kinds = factoryCallKinds();
+    const kindsInOrder = kinds.filter((kind, position) => kind !== kinds[position - 1]);
+    expect(kindsInOrder).toEqual(["notes", "check-notes", "overviews", "check-overviews"]);
+    expect(readFileSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH), "utf8")).toContain("Corrected overview of lib");
+    expect(result.stdout).toContain("Corrected overview of lib");
+  }, TEST_TIMEOUT_MS);
+
+  test("--only check checks the existing pages, writes no missing one and fails only while a page is left unchecked", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    await writePagesOfSource();
+
+    const failedRun = await runCli([repositoryDir, "--only", "check"], { FAKE_FACTORY_OMIT: "src/a.ts" });
+    const completeRun = await runCli([repositoryDir, "--only", "check"]);
+
+    expect(failedRun.exitCode).toBe(EXIT_FAILED);
+    expect(failedRun.stdout).toContain("src/a.ts: the report has no verdict on it");
+    expect(completeRun.exitCode).toBe(0);
+    expect(factoryCalls()).toEqual([
+      "check-notes src/a.ts src/b.ts",
+      "check-notes src/a.ts",
+      "check-overviews src",
+      "check-notes src/a.ts",
+    ]);
+    expect(await unwrittenPaths()).toEqual(["lib/c.ts"]);
+    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual(["", "lib"]);
+  }, TEST_TIMEOUT_MS);
+
+  test("--page checks exactly the named pages", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    await writePagesOfSource();
+
+    const directoryRun = await runCli([repositoryDir, "--only", "check", "--page", "src/"]);
+    const fileRun = await runCli([repositoryDir, "--only", "check", "--page", "./src/b.ts", "--page", "."]);
+
+    expect(directoryRun.exitCode).toBe(0);
+    expect(fileRun.exitCode).toBe(0);
+    expect(factoryCalls()).toEqual(["check-overviews src", "check-notes src/b.ts"]);
+    expect(fileRun.stdout).toContain(".: no stored overview");
+  }, TEST_TIMEOUT_MS);
+
+  test("--dry-run of a check starts no scout and names the pages it would check", async () => {
+    createGitRepository(repositoryDir, REPOSITORY_FILES);
+    await writePagesOfSource();
+
+    const result = await runCli([repositoryDir, "--only", "check", "--dry-run"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(factoryCallCount()).toBe(0);
+    expect(result.stdout).toContain("1. src/a.ts, src/b.ts");
+    expect(result.stdout).toContain("1. src\n");
+  }, TEST_TIMEOUT_MS);
+
   test("--dry-run calls no factory, writes nothing into the repository and prints the groups of both passes", async () => {
     createGitRepository(repositoryDir, REPOSITORY_FILES);
 
@@ -208,6 +268,11 @@ describe("repo-map populate", () => {
   test.each([
     ["an unknown --only value", ["--only", "render"]],
     ["a non-positive --overview-target", ["--overview-target", "0"]],
+    ["--rewrite with --only check", ["--only", "check", "--rewrite"]],
+    ["--page without --only check", ["--page", "src"]],
+    ["--page with --path", ["--only", "check", "--page", "src", "--path", "src"]],
+    ["an empty --page", ["--only", "check", "--page", ""]],
+    ["a --page outside the map", ["--only", "check", "--page", "src", "--page", "gone"]],
   ])("%s ends with a usage error", async (_, flags) => {
     createGitRepository(repositoryDir, REPOSITORY_FILES);
 
@@ -304,9 +369,23 @@ async function noteVersions(): Promise<Map<string, string | undefined>> {
   return new Map(entries.map((entry) => [entry.path, entry.note?.version]));
 }
 
-/** The kind of scout of each factory call ("notes" or "overviews"), in call order. */
-function factoryCallKinds(): string[] {
+/** Gives src/ and its files their pages without a check, lib/ and the root none, and forgets the calls that took. */
+async function writePagesOfSource(): Promise<void> {
+  for (const passName of ["notes", "overviews"]) {
+    const { exitCode } = await runCli([repositoryDir, "--only", passName, "--path", "src"]);
+    expect(exitCode).toBe(0);
+  }
+  writeFileSync(factoryCallLogPath, "");
+}
+
+/** Each factory call in call order: the kind of scout, then for a check its pages. */
+function factoryCalls(): string[] {
   return readFileSync(factoryCallLogPath, "utf8").split("\n").filter(Boolean);
+}
+
+/** The kind of scout of each factory call: "notes", "overviews", "check-notes" or "check-overviews". */
+function factoryCallKinds(): string[] {
+  return factoryCalls().map((call) => call.split(" ")[0]);
 }
 
 function factoryCallCount(): number {
@@ -385,7 +464,7 @@ console.log(lines.join("\\n") + "\\n");
   );
 }
 
-/** A bun script playing `factory scouts.start - --call`: a notes or an overviews scout, skipping FAKE_FACTORY_OMIT. */
+/** A bun script playing `factory scouts.start - --call`: a notes, an overviews or a check scout, skipping FAKE_FACTORY_OMIT. */
 function writeFakeFactory(): void {
   const repoMapEntry = join(import.meta.dir, "../index.ts");
   writeExecutable(
@@ -395,22 +474,49 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { readRepository, repoStoreName, writeNote, writeOverview } from ${JSON.stringify(repoMapEntry)};
 
 const params = JSON.parse(await Bun.stdin.text());
-const isOverviewsScout = params.writes !== undefined;
-appendFileSync(${JSON.stringify(factoryCallLogPath)}, (isOverviewsScout ? "overviews" : "notes") + "\\n");
-const omitted = new Set((process.env.FAKE_FACTORY_OMIT ?? "").split(",").filter(Boolean));
+const pageKind = params.writes === undefined ? "notes" : "overviews";
+const isCheckScout = params.concern.startsWith("Check these");
+const pathsOf = (variable) => new Set((process.env[variable] ?? "").split(",").filter(Boolean));
+const omitted = pathsOf("FAKE_FACTORY_OMIT");
+const corrected = pathsOf("FAKE_FACTORY_CORRECT");
+let report = null;
 
-if (isOverviewsScout) {
+function log(call) {
+  appendFileSync(${JSON.stringify(factoryCallLogPath)}, call + "\\n");
+}
+
+async function writeFakeOverview(directory, summary) {
   const store = await repoStoreName(params.repo);
+  const { directories } = await readRepository(params.repo);
+  const base = directories.find((view) => view.path === directory)?.overview?.version ?? null;
+  const parts = { summary, description: "Written by the fake scout." };
+  const result = await writeOverview({ store, repositoryDir: params.repo, directory, base, author: { role: "scout", id: "fake" }, parts });
+  if (!result.ok) throw new Error("overview of " + directory + " refused");
+}
+
+async function verdictOf(path) {
+  if (!corrected.has(path)) return { path, verdict: "holds", errors: [], absolutes: [] };
+  const correction = "Corrected overview of " + path;
+  await writeFakeOverview(path, correction);
+  const error = { claim: "Fake overview of " + path, correction, kind: "other", evidence: [{ path: "src/a.ts", line: 1 }] };
+  return { path, verdict: "corrected", errors: [error], absolutes: [] };
+}
+
+if (isCheckScout) {
+  const pageLines = params.concern.slice(0, params.concern.indexOf("\\n\\n")).split("\\n").slice(1);
+  const checkedPaths = pageLines.map((line) => line.slice("- ".length));
+  log(["check-" + pageKind, ...checkedPaths].join(" "));
+  const pages = [];
+  for (const path of checkedPaths) if (!omitted.has(path)) pages.push(await verdictOf(path));
+  report = ["\`\`\`json", JSON.stringify({ pages, documentation: [] }), "\`\`\`"].join("\\n");
+} else if (pageKind === "overviews") {
+  log(pageKind);
   for (const writesEntry of params.writes) {
     const directory = writesEntry === "." ? "" : writesEntry;
-    if (omitted.has(directory)) continue;
-    const { directories } = await readRepository(params.repo);
-    const base = directories.find((view) => view.path === directory)?.overview?.version ?? null;
-    const parts = { summary: "Fake overview of " + directory, description: "Written by the fake scout." };
-    const result = await writeOverview({ store, repositoryDir: params.repo, directory, base, author: { role: "scout", id: "fake" }, parts });
-    if (!result.ok) throw new Error("overview of " + directory + " refused");
+    if (!omitted.has(directory)) await writeFakeOverview(directory, "Fake overview of " + directory);
   }
 } else {
+  log(pageKind);
   const firstPartPath = params.concern.match(/^- (\\S*part-001\\.txt)$/m)[1];
   const headerLines = readFileSync(firstPartPath, "utf8").split("\\n").slice(1);
   const hashedFiles = headerLines.slice(0, headerLines.findIndex((line) => !line.includes("\\t"))).map((line) => line.split("\\t"));
@@ -422,7 +528,7 @@ if (isOverviewsScout) {
     });
   }
 }
-const scout = { id: crypto.randomUUID(), state: "done", error: null, interrupted: false, usage: { cost: 0.5 }, report: null };
+const scout = { id: crypto.randomUUID(), state: "done", error: null, interrupted: false, usage: { cost: 0.5 }, report };
 console.log(JSON.stringify({ result: { scout, timedOut: false, joined: false } }));
 `,
   );
