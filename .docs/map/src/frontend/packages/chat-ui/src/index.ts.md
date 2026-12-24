@@ -33,7 +33,6 @@ Facts:
 - [`src/frontend/components/ui/InlineText.tsx`](../../../components/ui/InlineText.tsx.md)
 - [`src/frontend/components/ui/composerEditor/markdownEditing.ts`](../../../components/ui/composerEditor/markdownEditing.ts.md)
 - [`src/frontend/features/chat/ChatPair.tsx`](../../../features/chat/ChatPair.tsx.md)
-- [`src/frontend/features/chat/answerSegments.ts`](../../../features/chat/answerSegments.ts.md)
 - [`src/frontend/features/chat/preview/AttachmentView.tsx`](../../../features/chat/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../../features/chat/toolRenderers.tsx.md)
 - [`src/frontend/features/conversation/ConversationTurnCard.tsx`](../../../features/conversation/ConversationTurnCard.tsx.md)
@@ -44,6 +43,7 @@ Facts:
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](../../../features/workbench/quote.ts.md)
+- [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 
 ## Interfaces
 

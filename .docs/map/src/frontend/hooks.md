@@ -54,6 +54,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useResource.ts`](hooks/useResource.ts.md)                 | React hooks that subscribe components to shared backend data and trigger its first load |
 | [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | React hook that loads, edits, saves and follows one backend-served file for an editor |
 | [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | React hook that tracks the text selected inside a container, for a floating action beside the selection |
+| [`useSmoothText.ts`](hooks/useSmoothText.ts.md)             | ? |
 | [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | React hook for dictation: records the microphone and turns speech into text in an input field |
 | [`useStore.ts`](hooks/useStore.ts.md)                       | React hook that subscribes a component to a small shared store, or to one part of its value |
 | [`useStoredJson.ts`](hooks/useStoredJson.ts.md)             | React hook for a validated JSON value kept in browser storage and synced across components and tabs |
@@ -120,7 +121,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×15 | ×16 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×13 | ×17 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×10 | ×10 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×11 | ×11 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
@@ -159,6 +160,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×1 | ×1 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up. | `src/frontend/hooks/useSmoothText.ts:18-32` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-242` |
 
 **`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×35 files · ×53 uses
@@ -219,7 +221,7 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×10 files · ×10 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×11 files · ×11 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number
@@ -604,6 +606,16 @@ export function usePageVisible(): boolean
 ```
 
 Whether the page is visible: not in a background browser tab or a minimized window.
+
+**`useSmoothText`** · `src/frontend/hooks/useSmoothText.ts:18-32` · function · ×1 files · ×1 uses
+
+```ts
+export function useSmoothText(text: string): string
+```
+
+`text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up.
+
+A text first seen shows whole, so does one that changed other than by growing, and every one under reduced motion.
 
 **`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:133-242` · function · ×1 files · ×1 uses
 

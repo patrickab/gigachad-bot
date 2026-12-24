@@ -64,6 +64,29 @@ async def send(
     return await _send_in_folder(pool, thread_id, text, images, mode, None, skill_block=skill_block)
 
 
+async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
+    """A message still waiting, taken off the queue, to be changed and sent again: without the merge note `send` adds anew.
+
+    The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
+    """
+    turn = None
+    # Paused before the message is taken: the merge must not read its turn's end as the agent's.
+    is_merge_to_follow = await thread_workspaces.pause_merge(pool, thread_id)
+    try:
+        # Read before too: once the message is off the queue, a failure would lose it.
+        latest_turn = await engine.latest_turn(thread_id) if is_merge_to_follow else None
+        message = await engine.take_back_pending(thread_id, message_id)
+        turn = latest_turn
+    finally:
+        await thread_workspaces.resume_merge(pool, thread_id, turn)
+    return message.model_copy(update={"text": without_merge_note(message.text)})
+
+
+def without_merge_note(text: str) -> str:
+    """A sent message as the user knows it, without the note on the merge that follows."""
+    return text.removesuffix(f"\n\n{MERGE_FOLLOWS}")
+
+
 async def _workspace_for_message(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
     """The workspace the message's turn runs in; the turn planned after a landing is called off."""
     # Dropped also when the send is refused: the user may object to the planned work.

@@ -37,6 +37,7 @@ import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 import { isToolApprovalRequest } from "./toolHooks";
+import { isSteerOpening } from "./turnControl";
 
 /** The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. */
 export const DIALOG_METHODS = {
@@ -118,7 +119,7 @@ class ExtensionUi {
   }
 
   private takePiEvent(live: LiveSession, event: PiRecord): void {
-    if (event.type !== "extension_ui_request" || isToolApprovalRequest(live, event)) return;
+    if (event.type !== "extension_ui_request" || isToolApprovalRequest(live, event) || isSteerOpening(event)) return;
     switch (event.method) {
       case "select":
       case "confirm":

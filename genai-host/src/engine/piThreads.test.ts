@@ -222,11 +222,16 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   const secondPage = await engine.transcript(claudeWork, { cursor: firstPage.nextCursor!, limit: 1 });
   const image = await engine.image(CLAUDE_IMAGE);
   const unknownImageCode = await rejectionCode(engine.image("no such image" as ImageId));
+  const events = engine.events({ session: claudeWork })[Symbol.asyncIterator]();
+  const firstEvent = events.next();
+  const whileOpen = await Promise.race([firstEvent, Bun.sleep(50).then(() => "silent")]);
+  await events.return?.();
   const liveState = {
     checkpoints: await engine.checkpoints(claudeWork),
     pendingMessages: await engine.pendingMessages(claudeWork),
     pendingDialogs: await engine.pendingDialogs(claudeWork),
-    events: await collected(engine.events({ session: claudeWork })),
+    whileOpen,
+    afterReturn: await firstEvent,
   };
   const changeCodes = {
     send: await rejectionCode(engine.send(claudeWork, { message: [{ type: "text", text: "go on" }] })),
@@ -244,7 +249,7 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   expect(secondPage.nextCursor).toBeNull();
   expect([...image]).toEqual([7, 8]);
   expect(unknownImageCode).toBe("not_found");
-  expect(liveState).toEqual({ checkpoints: [], pendingMessages: [], pendingDialogs: [], events: [] });
+  expect(liveState).toEqual({ checkpoints: [], pendingMessages: [], pendingDialogs: [], whileOpen: "silent", afterReturn: { value: undefined, done: true } });
   expect(changeCodes).toEqual({ send: "unsupported", setModel: "unsupported", archive: "unsupported", sendToFrozenPiThread: "unsupported" });
   expect(piHarness?.capabilities).toEqual(new Set(["archive"]));
   expect(harness).toEqual({ id: "claude-bare" as HarnessId, label: "Claude", capabilities: new Set(), models: [] });

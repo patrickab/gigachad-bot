@@ -6,7 +6,7 @@
 import type { components } from "../generated/openapi"
 import type {
   Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
-  OutgoingImage, PendingMessage, SendMode, SkillSummary, ThreadBranches, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
+  OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 import type { UsageGranularity, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
@@ -206,6 +206,17 @@ export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRu
 /** The messages waiting for delivery, oldest first; 409 when the harness has neither steer nor queue. */
 export function fetchThreadPending(threadId: ThreadId, signal?: AbortSignal): Promise<PendingMessage[]> {
   return dataOf(apiClient.GET("/api/threads/{thread_id}/pending", { params: { path: { thread_id: threadId } }, signal }))
+}
+
+/** Take a waiting message off the queue and answer its content; 409 once the agent is taking it, 404 once it is gone. */
+export function takeBackThreadMessage(threadId: ThreadId, messageId: string): Promise<TakenBackMessage> {
+  const path = { thread_id: threadId, message_id: messageId }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/pending/{message_id}/take-back", { params: { path } }))
+}
+
+/** Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. */
+export function steerThreadMessage(threadId: ThreadId, messageId: string): Promise<void> {
+  return postVoid(threadPath(threadId, `/pending/${encodeURIComponent(messageId)}/steer`), {})
 }
 
 /** Where the thread's context tokens go; 409 when the harness cannot tell. */

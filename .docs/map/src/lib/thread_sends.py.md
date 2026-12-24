@@ -55,6 +55,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:38-41` |
 | [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:47-64` |
+| [`take_back`](#interface-take_back) | function | ×0 | ×0 | A message still waiting, taken off the queue, to be changed and sent again: without the merge note `send` adds anew. | `src/lib/thread_sends.py:67-82` |
+| [`without_merge_note`](#interface-without_merge_note) | function | ×0 | ×0 | A sent message as the user knows it, without the note on the merge that follows. | `src/lib/thread_sends.py:85-87` |
 
 <a id="interface-MERGE_FOLLOWS"></a>
 
@@ -79,3 +81,25 @@ async def send(
 ```
 
 Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn.
+
+<a id="interface-take_back"></a>
+
+**`take_back`** · `src/lib/thread_sends.py:67-82` · function · ×0 files · ×0 uses
+
+```python
+async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage
+```
+
+A message still waiting, taken off the queue, to be changed and sent again: without the merge note `send` adds anew.
+
+The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
+
+<a id="interface-without_merge_note"></a>
+
+**`without_merge_note`** · `src/lib/thread_sends.py:85-87` · function · ×0 files · ×0 uses
+
+```python
+def without_merge_note(text: str) -> str
+```
+
+A sent message as the user knows it, without the note on the merge that follows.

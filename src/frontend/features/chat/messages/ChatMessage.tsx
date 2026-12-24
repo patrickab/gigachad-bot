@@ -13,7 +13,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { Outline } from "@/components/content/markdown/Outline"
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
-import { segmentsHead, splitAnswer } from "@/features/chat/answerSegments"
+import { segmentsHead, splitAnswer } from "@/lib/answerSegments"
 import { MessageAttachments } from "./MessageAttachments"
 import type { Attachment } from "@/lib/domain/types"
 

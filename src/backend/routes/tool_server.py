@@ -39,7 +39,13 @@ from lib.project_store import project_states
 from lib.secret_allow_list import AllowListRefused, SecretNameUnknown
 from lib.thread_configs import ThreadConfig
 from lib.thread_owners import ThreadNotOwned
-from lib.thread_secrets import OutcomeState, SecretHandleUnusable, SecretReferenceRefused, SecretRequestNotFound
+from lib.thread_secrets import (
+    MAX_REQUEST_TIMEOUT_SECONDS,
+    OutcomeState,
+    SecretHandleUnusable,
+    SecretReferenceRefused,
+    SecretRequestNotFound,
+)
 from lib.thread_tool_status import NoticeLevel, ToolNotice
 from lib.thread_ui_parts import UiPart
 from lib.thread_workspaces import (
@@ -53,7 +59,6 @@ from lib.thread_workspaces import (
 )
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
-MAX_REQUEST_TIMEOUT_SECONDS = 3600
 UNAUTHORIZED = "genai-host's bearer token is required"
 WORKSPACE_REFUSALS = (
     (NoThreadWorkspace, 409, "This session works in no workspace of its own: there is nothing to review or merge."),

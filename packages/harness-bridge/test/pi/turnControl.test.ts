@@ -27,6 +27,7 @@ import { transcriptWhen } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import {
   busyUntilAborted,
+  failingTurn,
   FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
@@ -42,6 +43,8 @@ const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 const STEER_TEXT = "steered in while the turn runs";
+/** A skill call as the application writes it out. */
+const SKILL_STEER = '<skill name="review" location="/skills/review/SKILL.md">\nLook closely.\n</skill>\n\nthe diff';
 const QUEUED_TEXT = "queued behind the running turn";
 
 let root: string;
@@ -158,6 +161,109 @@ test(
     } finally {
       await events.close();
     }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "steers sent before the agent takes one reach it as one user item, a command by itself",
+  async () => {
+    const session = await newSession();
+    const turn = await send(session, holdSteer());
+    for (const text of ["first", "second", "/note", "third", SKILL_STEER]) await send(session, text, "steer");
+    expect((await engine.pendingMessages(session)).map((message) => message.text)).toEqual(["first", "second", "/note", "third", SKILL_STEER]);
+    expect((await engine.awaitTurn(turn)).status).toBe("completed");
+
+    const { items } = await engine.transcript(session);
+    const texts = items.flatMap((item) => (item.type === "user" ? item.content.map((part) => (part.type === "text" ? part.text : "")) : []));
+    expect(texts.slice(1)).toEqual(["first\n\nsecond", "/note", "third", SKILL_STEER]);
+    expect(new Set(items.map((item) => item.turn))).toEqual(new Set([turn]));
+    expect(await engine.pendingMessages(session)).toEqual([]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a pending message taken back answers its content and never reaches the agent",
+  async () => {
+    const session = await newSession();
+    const image = { type: "image", mimeType: "image/png", data: new Uint8Array([1, 2, 3]) } as const;
+    const turn = await send(session, holdSteer());
+    await engine.send(session, { message: [{ type: "text", text: "with an image" }, image], delivery: "steer" });
+    await send(session, "kept", "steer");
+    const queuedTurn = await send(session, QUEUED_TEXT, "queue");
+    const [steer, , followUp] = await engine.pendingMessages(session);
+
+    expect(await engine.takeBackPending(session, steer!.id)).toEqual([{ type: "text", text: "with an image" }, image]);
+    expect(await engine.takeBackPending(session, followUp!.id)).toEqual([{ type: "text", text: QUEUED_TEXT }]);
+    expect(await engine.awaitTurn(queuedTurn)).toEqual({ status: "interrupted" });
+    await expect(engine.takeBackPending(session, steer!.id)).rejects.toMatchObject({ code: "not_found" });
+    expect((await engine.awaitTurn(turn)).status).toBe("completed");
+
+    const { items } = await engine.transcript(session);
+    expect(items.filter((item) => item.type === "user")).toHaveLength(2);
+    expect(userItemsHolding(items, "kept")).toHaveLength(1);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a steer behind an injected context stays held, so it can be taken back while the agent works on the injection",
+  async () => {
+    const session = await newSession();
+    const image = { type: "image", mimeType: "image/png", data: new Uint8Array([1, 2, 3]) } as const;
+    const turn = await send(session, slowReply());
+    const injection = { summary: "a process ended", source: { kind: "process", name: "test" }, outcome: "info", react: true, text: slowReply() } as const;
+    expect(await engine.injectContext(session, injection)).toEqual({ into: "running", turn });
+    await engine.send(session, { message: [{ type: "text", text: STEER_TEXT }, image], delivery: "steer" });
+    await send(session, "kept", "steer");
+    await transcriptWhen(engine, session, (items) => items.some((item) => item.type === "context_injected"));
+
+    const [steer] = await engine.pendingMessages(session);
+    expect(await engine.takeBackPending(session, steer!.id)).toEqual([{ type: "text", text: STEER_TEXT }, image]);
+
+    expect((await engine.awaitTurn(turn)).status).toBe("completed");
+    const { items } = await engine.transcript(session);
+    expect(userItemsHolding(items, "kept").map((item) => item.turn)).toEqual([turn]);
+    expect(userItemsHolding(items, STEER_TEXT)).toEqual([]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a follow-up made a steer reaches the running turn, whose result its own turn awaits",
+  async () => {
+    const session = await newSession();
+    const turn = await send(session, holdSteer());
+    const queuedTurn = await send(session, QUEUED_TEXT, "queue");
+    const [followUp] = await engine.pendingMessages(session);
+
+    await engine.steerPending(session, followUp!.id);
+    expect(await engine.pendingMessages(session)).toEqual([{ ...followUp!, delivery: "steer" }]);
+    expect(await engine.awaitTurn(queuedTurn)).toEqual(await engine.awaitTurn(turn));
+
+    const { items } = await engine.transcript(session);
+    expect(userItemsHolding(items, QUEUED_TEXT).map((item) => item.turn)).toEqual([turn]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "steers a failed turn left unread start the next turn, before a follow-up",
+  async () => {
+    const session = await newSession();
+    const failing = fakePiPrompt(streamedText(["about", " to", " fail"], { pauseMs: 200 }), failingTurn("no luck"));
+    const turn = await send(session, failing);
+    const queuedTurn = await send(session, QUEUED_TEXT, "queue");
+    await send(session, "one", "steer");
+    await send(session, "two", "steer");
+
+    expect((await engine.awaitTurn(turn)).status).toBe("failed");
+    expect((await engine.awaitTurn(queuedTurn)).status).toBe("completed");
+    const { items } = await engine.transcript(session);
+    const steered = userItemsHolding(items, "one\n\ntwo")[0];
+    expect(steered?.turn).not.toBe(turn);
+    expect(items.indexOf(steered!)).toBeLessThan(items.indexOf(userItemsHolding(items, QUEUED_TEXT)[0]!));
   },
   TURN_TIMEOUT_MS,
 );
