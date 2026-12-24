@@ -11,9 +11,14 @@
 // - A session whose file does not exist yet is held by nobody: nothing outside can have written it
 // - Trap: start times come from `/proc/<pid>/stat` and `/proc/uptime`; a wall clock moved since boot shifts them,
 //   hence `START_TIME_TOLERANCE_MS`
+// - Cost: the check runs before every session write, so of most processes only `cmdline` is read; `stat` and `cwd`
+//   only of Pi processes, `stat` also of their ancestors. The reads are synchronous, which costs less CPU than
+//   asynchronous ones on `/proc`, and yield to the event loop between batches, as every session's events stream on it
 // Used by `writerLock.ts` at the start of every `withWriter` that names a session on disk.
-import { readdir, readFile, readlink } from "node:fs/promises";
+import { closeSync, openSync, readlinkSync, readSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import type { SessionId } from "harness-bridge";
 
@@ -55,8 +60,15 @@ const CLOCK_TICKS_PER_SECOND = 100;
 const PI_PROGRAM_NAME = "pi";
 /** 1-based field of `/proc/<pid>/stat`, counted as `proc(5)` does. */
 const STAT_FIELD = { parentPid: 4, startTime: 22 } as const;
+/** The parent pid of a process that has none. */
+const NO_PARENT_PID = 0;
 /** Errors of a process that ended or is not ours while it is read: it is skipped. */
 const VANISHED_PROCESS_CODES = new Set(["ENOENT", "ESRCH", "EACCES", "EPERM"]);
+/** How many processes are read before the event loop gets a turn: about a millisecond. */
+const PROCESSES_PER_BATCH = 100;
+const INITIAL_READ_BUFFER_BYTES = 4096;
+/** Reused by every read of a `/proc` file, which is decoded before the next one starts; grows to the longest file. */
+let readBuffer = Buffer.allocUnsafe(INITIAL_READ_BUFFER_BYTES);
 
 /** Pi's own arguments when `argv` runs Pi, `null` when it is no Pi process. */
 export function piArgumentsOf(argv: readonly string[], piCommand: readonly string[]): string[] | null {
@@ -131,7 +143,7 @@ function isDescendantOf(pid: number, ancestorPid: number, parentOf: Map<number, 
   return false;
 }
 
-/** Every running process from `/proc` (`processDirectory`), with the cwd of those running Pi. */
+/** The running Pi processes from `/proc` (`processDirectory`), then those of their ancestors that run no Pi. */
 export async function listProcesses(
   piCommand: readonly string[],
   processDirectory = PROCESS_DIRECTORY,
@@ -142,24 +154,52 @@ export async function listProcesses(
   ]);
   const bootedAtMs = Date.now() - Number.parseFloat(uptime) * 1000;
   const pids = directoryNames.filter((name) => /^\d+$/.test(name)).map(Number);
-  const processes = await Promise.all(pids.map((pid) => readProcess(join(processDirectory, String(pid)), pid, bootedAtMs, piCommand)));
-  return processes.filter((process) => process !== null);
+  const read = (pid: number, scope: ReadScope) =>
+    readProcess(`${processDirectory}/${pid}`, pid, bootedAtMs, piCommand, scope);
+
+  const piProcesses: ProcessEntry[] = [];
+  for (let start = 0; start < pids.length; start += PROCESSES_PER_BATCH) {
+    if (start > 0) await yieldToEventLoop();
+    for (const pid of pids.slice(start, start + PROCESSES_PER_BATCH)) {
+      const process = read(pid, "pi only");
+      if (process !== null) piProcesses.push(process);
+    }
+  }
+  return withAncestors(piProcesses, (pid) => read(pid, "any"));
 }
 
-async function readProcess(
+/** `processes` and every ancestor `read` still finds; a chain ends at an ancestor that vanished. */
+function withAncestors(processes: ProcessEntry[], read: (pid: number) => ProcessEntry | null): ProcessEntry[] {
+  const known = new Map(processes.map((process) => [process.pid, process]));
+  for (const { parentPid } of processes) {
+    let ancestorPid = parentPid;
+    while (ancestorPid !== NO_PARENT_PID && !known.has(ancestorPid)) {
+      const ancestor = read(ancestorPid);
+      if (ancestor === null) break;
+      known.set(ancestorPid, ancestor);
+      ancestorPid = ancestor.parentPid;
+    }
+  }
+  return [...known.values()];
+}
+
+/** Whether a process that runs no Pi is of interest: only as an ancestor. */
+type ReadScope = "pi only" | "any";
+
+/** The process in `directory`; `null` when it vanished, is not readable or is outside `scope`. */
+function readProcess(
   directory: string,
   pid: number,
   bootedAtMs: number,
   piCommand: readonly string[],
-): Promise<ProcessEntry | null> {
+  scope: ReadScope,
+): ProcessEntry | null {
   try {
-    const [stat, commandLine] = await Promise.all([
-      readFile(join(directory, "stat"), "utf8"),
-      readFile(join(directory, "cmdline"), "utf8"),
-    ]);
-    const argv = commandLine.split("\0").slice(0, -1);
+    const argv = readProcessFile(`${directory}/cmdline`).split("\0").slice(0, -1);
     const isPi = piArgumentsOf(argv, piCommand) !== null;
-    const cwd = isPi ? await readlink(join(directory, "cwd")) : null;
+    if (!isPi && scope === "pi only") return null;
+    const cwd = isPi ? readlinkSync(`${directory}/cwd`) : null;
+    const stat = readProcessFile(`${directory}/stat`);
     // The command name in parentheses may hold spaces: fields are counted after its closing parenthesis.
     const fieldsAfterName = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
     const statField = (field: number) => Number(fieldsAfterName[field - 3]);
@@ -168,5 +208,20 @@ async function readProcess(
   } catch (error) {
     if (VANISHED_PROCESS_CODES.has((error as NodeJS.ErrnoException).code ?? "")) return null;
     throw error;
+  }
+}
+
+/** The whole text of a `/proc` file. Its size is not known ahead: a read that leaves room in the buffer reached the end. */
+function readProcessFile(path: string): string {
+  const descriptor = openSync(path, "r");
+  try {
+    let length = readSync(descriptor, readBuffer, 0, readBuffer.length, null);
+    while (length === readBuffer.length) {
+      readBuffer = Buffer.concat([readBuffer], readBuffer.length * 2);
+      length += readSync(descriptor, readBuffer, length, readBuffer.length - length, null);
+    }
+    return readBuffer.toString("utf8", 0, length);
+  } finally {
+    closeSync(descriptor);
   }
 }

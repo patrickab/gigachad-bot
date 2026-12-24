@@ -1,11 +1,11 @@
 // Injected context on the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: an
 // injection into a running turn read in it; on an idle session `react: false` adds one item without a turn and a
-// later turn's agent holds it, `react: true` starts a turn opened by it; an injection an interrupt overtakes starts no
-// turn, is in the transcript once and reaches the agent with the next turn once; an idle injection on a session an
+// later turn's agent holds it, `react: true` starts a turn opened by it; an injection an interrupt overtakes, or that
+// arrives while one stops the turn, starts no turn, is in the transcript once and reaches the agent with the next turn once; an idle injection on a session an
 // orphaned stand-in for a terminal Pi holds is refused open_elsewhere; no process left after the service stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -32,9 +32,11 @@ import {
   busyUntilAborted,
   FAKE_PI_MODEL,
   fakePiNativeCommand,
+  fakePiPrompt,
   revealInjectedContext,
   revealPrompt,
   revealSteer,
+  streamedText,
 } from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
@@ -257,6 +259,72 @@ test(
     } finally {
       await events.close();
     }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** A turn an interrupt stopped: its Pi is idle, but the service takes it for running until `settledRelease` exists. */
+async function turnBeingStopped(session: SessionId) {
+  const settledRelease = join(root, `settled-${session}`);
+  const turn = await send(session, busyUntilAborted({ settledHeldBy: settledRelease }));
+  const interrupted = engine.interrupt(session);
+  await waitFor(() => Bun.file(`${settledRelease}.asked`).exists());
+  return { turn, interrupted, settledRelease };
+}
+
+/** The injection started no turn, and the next turn's agent holds it once. */
+async function expectKeptForNextTurn(session: SessionId, stoppedTurn: TurnId, injection: InjectedContext): Promise<void> {
+  const laterTurn = await send(session, revealInjectedContext());
+  expect(await engine.awaitTurn(laterTurn)).toMatchObject({ status: "completed" });
+  expect(await heldInjectedTexts(session, laterTurn)).toEqual([injection.text]);
+  expect((await fileConversationOf(session)).turns().map((turn) => turn.id)).toEqual([stoppedTurn, laterTurn]);
+}
+
+test(
+  "an injection that arrives when the interrupted run ended but its turn did not starts no run in that turn",
+  async () => {
+    const session = await newSession();
+    const { turn, interrupted, settledRelease } = await turnBeingStopped(session);
+    // A run it started would still be going when the service looks whether the turn ended.
+    const text = fakePiPrompt(streamedText(["on", " it"], { pauseMs: 200 }));
+    const injection: InjectedContext = { ...INJECTION, text, react: true };
+
+    const injected = engine.injectContext(session, injection);
+    // Twice what the injection may read: the second starts once the first is done, so the injection had its turn.
+    await engine.getSession(session);
+    await engine.getSession(session);
+    await writeFile(settledRelease, "");
+    await interrupted;
+
+    expect(await engine.awaitTurn(turn)).toEqual({ status: "interrupted" });
+    expect(await injected).toEqual({ into: "idle" });
+    await expectKeptForNextTurn(session, turn, injection);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "an injection that arrives after an interrupt starts no turn when a slow read lets the stopped turn end first",
+  async () => {
+    const session = await newSession();
+    const { turn, interrupted, settledRelease } = await turnBeingStopped(session);
+    const injection: InjectedContext = { ...INJECTION, react: true };
+    // Every read of a session reads its marks; from a FIFO the read waits until the writer closes it.
+    const marksFile = join(stateDir, "marks.json");
+    await execFileAsync("mkfifo", [marksFile]);
+
+    const injected = engine.injectContext(session, injection);
+    await writeFile(settledRelease, "");
+    const marksWriter = await open(marksFile, "w");
+    await rm(marksFile);
+    await waitFor(async () => (await engine.getSession(session)).status === "idle");
+    await marksWriter.write("{}");
+    await marksWriter.close();
+    await interrupted;
+
+    expect(await engine.awaitTurn(turn)).toEqual({ status: "interrupted" });
+    expect(await injected).toEqual({ into: "idle" });
+    await expectKeptForNextTurn(session, turn, injection);
   },
   TURN_TIMEOUT_MS,
 );
