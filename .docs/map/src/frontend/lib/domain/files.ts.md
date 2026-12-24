@@ -41,7 +41,6 @@ Facts:
 - [`src/frontend/features/navigation/useGitStatus.ts`](../../features/navigation/useGitStatus.ts.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../../features/navigation/useWorktrees.tsx.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../../features/navigation/workspaceTree.ts.md)
-- [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/repoWiki.ts`](../../features/pi/repoWiki.ts.md)
 - [`src/frontend/lib/client/api/fileroots.ts`](../client/api/fileroots.ts.md)
@@ -56,8 +55,8 @@ Facts:
 | [`FileTreeNode`](#interface-FileTreeNode) | type | ×6 | ×13 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
 | [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×6 | ×8 |  | `src/frontend/lib/domain/files.ts:51` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
-| [`mountOf`](#interface-mountOf) | constant | ×4 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`RootFile`](#interface-RootFile) | type | ×3 | ×5 |  | `src/frontend/lib/domain/files.ts:8` |
+| [`mountOf`](#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`DirectoryListing`](#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:39` |
 | [`Worktree`](#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:41` |
 | [`WorktreeList`](#interface-WorktreeList) | type | ×1 | ×1 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:44` |
@@ -89,16 +88,6 @@ export type RootDiffFiles
 export type DiffStatus
 ```
 
-<a id="interface-mountOf"></a>
-
-**`mountOf`** · `src/frontend/lib/domain/files.ts:14` · constant · ×4 files · ×8 uses
-
-```ts
-export const mountOf
-```
-
-Registered path of a file-root node: its mount when set, else its own path.
-
 <a id="interface-RootFile"></a>
 
 **`RootFile`** · `src/frontend/lib/domain/files.ts:8` · type · ×3 files · ×5 uses
@@ -106,6 +95,16 @@ Registered path of a file-root node: its mount when set, else its own path.
 ```ts
 export type RootFile
 ```
+
+<a id="interface-mountOf"></a>
+
+**`mountOf`** · `src/frontend/lib/domain/files.ts:14` · constant · ×3 files · ×7 uses
+
+```ts
+export const mountOf
+```
+
+Registered path of a file-root node: its mount when set, else its own path.
 
 <a id="interface-DirectoryListing"></a>
 

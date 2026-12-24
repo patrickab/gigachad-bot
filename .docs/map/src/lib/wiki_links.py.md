@@ -32,6 +32,7 @@ Facts:
 
 ## Imports
 
+- [`src/lib/file_walk.py`](file_walk.py.md)
 - [`src/lib/mime.py`](mime.py.md)
 
 ## Imported by
@@ -42,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolve_wiki_content`](#interface-resolve_wiki_content) | function | ×1 | ×2 | Rewrite the wiki links of *content*, read at *source_path*, against *roots*; *contains* admits a resolved path. | `src/lib/wiki_links.py:38-74` |
+| [`resolve_wiki_content`](#interface-resolve_wiki_content) | function | ×1 | ×2 | Rewrite the wiki links of *content*, read at *source_path*, against *roots*; *contains* admits a resolved path. | `src/lib/wiki_links.py:73-110` |
 
 <a id="interface-resolve_wiki_content"></a>
 
-**`resolve_wiki_content`** · `src/lib/wiki_links.py:38-74` · function · ×1 files · ×2 uses
+**`resolve_wiki_content`** · `src/lib/wiki_links.py:73-110` · function · ×1 files · ×2 uses
 
 ```python
 def resolve_wiki_content(content: str, source_path: str, roots: Iterable[Path], contains: Callable[[Path], bool]) -> str

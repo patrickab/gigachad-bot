@@ -2,16 +2,17 @@
  * The host of a pi-slot: `bun pi-slot-host-runner.ts <slot dir> <host lock>`, started by `startAgent` with `startRunner`.
  * - Keeps one `pi --mode rpc` running in the slot's folder and runs one assignment at a time in it, without a restart
  * - Serves the caller protocol of `pi-slot-host.ts` on `host.sock`; a second connection gets `busy`
- * - Ends on SIGTERM, after `HOST_IDLE_MS` without a connection, or when its pi exits: pi first, then the lock
+ * - Ends on SIGTERM, after `HOST_IDLE_MS` without a connection, or when its pi exits: `host.json` first, so no caller
+ *   takes it for a running host, then pi, the lock last
  */
+import { rmSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { unlockFile } from "../base/lock.ts";
 import { AGENT_VALUE_NAMES, ASSIGNMENT_ENV } from "../pi/agent-values.ts";
-import { codeStamp, hostPaths, type Assignment, type CallerLine, type HostLine, type PiEvent, type RunEnd } from "./pi-slot-host.ts";
+import { codeStamp, hostPaths, readLines, type Assignment, type CallerLine, type HostLine, type PiEvent, type RunEnd } from "./pi-slot-host.ts";
 import { AGENT_ROLE_ENV, CACHE_RETENTION, extensionArgs } from "../agents/agent-roles.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { FactoryError, writeAtomic } from "../base/util.ts";
@@ -190,8 +191,8 @@ function armIdleTimer(): void {
 
 const server = createServer((socket) => {
   const own: Connection = { socket, send: (line) => socket.destroyed || socket.write(`${JSON.stringify(line)}\n`) };
-  socket.on("error", () => {}); // `close` follows
   if (connection !== null) {
+    socket.on("error", () => {});
     own.send({ type: "error", code: "busy", message: `the pi-slot host of ${slotDir} runs another assignment` });
     socket.end();
     return;
@@ -208,20 +209,21 @@ const server = createServer((socket) => {
       socket.end();
     });
   };
-  createInterface({ input: socket }).on("line", (text) => enqueue(() => handleCaller(own, JSON.parse(text) as CallerLine)));
+  readLines(socket, (text) => enqueue(() => handleCaller(own, JSON.parse(text) as CallerLine)));
   socket.on("close", () => enqueue(() => closeAssignment(own)));
 });
 
-/** pi first (SIGTERM, SIGKILL after a grace), then the socket, the host's files and the lock. */
+/** `host.json` and the listening first, then pi (SIGTERM, SIGKILL after a grace), the other files and the lock. */
 async function stop(reason: string): Promise<void> {
   if (isStopping) return;
   isStopping = true;
   console.log(`pi-slot host ${process.pid} ends: ${reason}`);
+  rmSync(paths.hostFile, { force: true });
   server.close();
   pi.kill("SIGTERM");
   const hasExited = await Promise.race([pi.exited.then(() => true), Bun.sleep(PI_STOP_GRACE_MS).then(() => false)]);
   if (!hasExited) pi.kill("SIGKILL");
-  for (const path of [paths.socket, paths.hostFile, paths.assignment]) await rm(path, { force: true });
+  for (const path of [paths.socket, paths.assignment]) await rm(path, { force: true });
   await unlockFile(hostLock);
   process.exit(0);
 }

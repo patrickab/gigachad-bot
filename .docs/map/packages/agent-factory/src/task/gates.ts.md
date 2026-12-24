@@ -42,7 +42,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/changed-tests.ts`](../../scripts/changed-tests.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
@@ -69,9 +68,9 @@ Facts:
 | [`GateTree`](#interface-GateTree) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/gates.ts:82-98` |
 | [`gateStep`](#interface-gateStep) | function | ×1 | ×1 | A command's result as a gate step (`flaky` null: it did not pass on a rerun). | `packages/agent-factory/src/task/gates.ts:236-240` |
 | [`innerReruns`](#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`… | `packages/agent-factory/src/task/gates.ts:112-126` |
-| [`rerunsTrailer`](#interface-rerunsTrailer) | function | ×1 | ×1 | The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran… | `packages/agent-factory/src/task/gates.ts:104-106` |
 | [`GateVerdict`](#interface-GateVerdict) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/gates.ts:27` |
 | [`RERUNS_MARK`](#interface-RERUNS_MARK) | constant | ×0 | ×0 | The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step reran itself, passing then (`flaky`) or… | `packages/agent-factory/src/task/gates.ts:101` |
+| [`rerunsTrailer`](#interface-rerunsTrailer) | function | ×0 | ×0 | The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran… | `packages/agent-factory/src/task/gates.ts:104-106` |
 | [`testCounts`](#interface-testCounts) | function | ×0 | ×0 | The tests the last summary line of `output` counts; null without one. | `packages/agent-factory/src/task/gates.ts:156-171` |
 | [`testSelection`](#interface-testSelection) | function | ×0 | ×0 | The last valid selection line of `output`; null without one. | `packages/agent-factory/src/task/gates.ts:50-65` |
 
@@ -170,16 +169,6 @@ export function innerReruns(output: string): { flaky: string[]; failing: string[
 What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`
 (failed again), `reran` whether it reran anything.
 
-<a id="interface-rerunsTrailer"></a>
-
-**`rerunsTrailer`** · `packages/agent-factory/src/task/gates.ts:104-106` · function · ×1 files · ×1 uses
-
-```ts
-export function rerunsTrailer(flaky: readonly string[], reran: readonly string[]): string | null
-```
-
-The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran nothing.
-
 <a id="interface-GateVerdict"></a>
 
 **`GateVerdict`** · `packages/agent-factory/src/task/gates.ts:27` · type · ×0 files · ×0 uses
@@ -197,6 +186,16 @@ export const RERUNS_MARK
 ```
 
 The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step reran itself, passing then (`flaky`) or failing again (`reran`).
+
+<a id="interface-rerunsTrailer"></a>
+
+**`rerunsTrailer`** · `packages/agent-factory/src/task/gates.ts:104-106` · function · ×0 files · ×0 uses
+
+```ts
+export function rerunsTrailer(flaky: readonly string[], reran: readonly string[]): string | null
+```
+
+The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran nothing.
 
 <a id="interface-testCounts"></a>
 

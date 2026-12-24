@@ -65,9 +65,9 @@ A program connects through `index.ts`; the client starts the service if none run
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](pi/client.ts.md#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:179-190` |
+| [`stopService`](pi/client.ts.md#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:181-192` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:179-190` · function · ×1 files · ×1 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:181-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

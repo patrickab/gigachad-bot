@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from typing import TYPE_CHECKING, Any
 
-from lib.data_store import DataStore, Entry, Meta, Revision, StorageNotFoundError, overwrite_text
-from lib.json_io import dump_json
+from lib.data_store import DataStore, Entry, Meta, Revision, StorageNotFoundError, overwrite_bytes
+from lib.json_io import dump_json, load_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -25,7 +24,7 @@ class JsonDocs:
         """Parsed JSON at *key*, *default* when it is missing or malformed."""
         try:
             content, _ = self._store.read_bytes(key)
-            return json.loads(content.decode("utf-8"))
+            return load_json(content)
         except StorageNotFoundError:
             return default
         except ValueError:
@@ -60,21 +59,21 @@ class JsonDocs:
     def read_with_revision(self, key: str) -> tuple[Any, Revision]:
         """Parsed JSON at *key* plus its revision. StorageNotFoundError when missing, ValueError when malformed."""
         content, revision = self._store.read_bytes(key)
-        return json.loads(content.decode("utf-8")), revision
+        return load_json(content), revision
 
     def write(self, key: str, data: JsonValue, *, expected: Revision | None = None, meta: Meta | None = None) -> Revision:
         """Store *data* in the shared JSON format with its *meta*, guarded by *expected* when given."""
-        return self._store.write_bytes(key, _encode(data), expected=expected, meta=meta)
+        return self._store.write_bytes(key, dump_json(data), expected=expected, meta=meta)
 
     def overwrite(self, key: str, data: JsonValue) -> Revision:
         """Store *data* over the current value of *key*, guarded by the revision read just before."""
-        return overwrite_text(self._store, key, dump_json(data))
+        return overwrite_bytes(self._store, key, dump_json(data))
 
     def apply(
         self, writes: Iterable[tuple[str, JsonValue]], deletes: Sequence[str] = (), *, meta: Mapping[str, Meta] | None = None
     ) -> list[Revision]:
         """Write (with ``meta[key]`` where given) and delete several documents in one unguarded transaction, the last writer wins."""
-        return self._store.apply([(key, _encode(data), None) for key, data in writes], list(deletes), meta=meta)
+        return self._store.apply([(key, dump_json(data), None) for key, data in writes], list(deletes), meta=meta)
 
     def mkdir(self, key: str) -> None:
         self._store.mkdir(key)
@@ -92,14 +91,9 @@ class JsonDocs:
         self._store.delete(key, recursive=recursive)
 
 
-def _encode(data: JsonValue) -> bytes:
-    """*data* in the stored byte format."""
-    return dump_json(data).encode("utf-8")
-
-
 def _parse(content: bytes, default: object) -> Any:  # noqa: ANN401 - untyped until the caller checks it
     """*content* parsed as JSON, *default* when it is malformed."""
     try:
-        return json.loads(content.decode("utf-8"))
+        return load_json(content)
     except ValueError:
         return default

@@ -272,21 +272,23 @@ class ProjectStore:
         return {"status": "ok"}
 
     def save_tab(self, slug: str, filename: str, data: dict[str, Any]) -> dict[str, str]:
+        """Save the chat and record its tab; `project.json` is written only when the tab is new or its name or title changed."""
         self._require(slug)
         self._chats.save(f"{slug}/{filename}", data)
         tab_name = data.get("tab_name")
         title = data.get("title")
 
-        def change(project_data: dict[str, Any]) -> dict[str, Any]:
+        given_labels = {key: label for key, label in (("name", tab_name), ("title", title)) if label is not None}
+
+        def change(project_data: dict[str, Any]) -> dict[str, Any] | None:
             tabs = project_data.get("tabs", [])
             existing = next((t for t in tabs if t["filename"] == filename), None)
-            if existing:
-                if tab_name is not None:
-                    existing["name"] = tab_name
-                if title is not None:
-                    existing["title"] = title
-                return project_data
-            return {**project_data, "tabs": [*tabs, {"filename": filename, "name": tab_name, "title": title}]}
+            if existing is None:
+                return {**project_data, "tabs": [*tabs, {"filename": filename, "name": tab_name, "title": title}]}
+            updated = {**existing, **given_labels}
+            if updated == existing:
+                return None
+            return {**project_data, "tabs": [updated if tab is existing else tab for tab in tabs]}
 
         self._update_project(slug, change)
         return {"status": "ok"}

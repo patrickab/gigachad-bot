@@ -217,7 +217,7 @@ function repoWithFiles(count: number): string {
   return repo;
 }
 
-type BatchDetails = { written: { path: string }[]; refused: { path: string; reason: string }[] };
+type BatchDetails = { written: { path: string; version: string }[]; refused: { path: string; reason: string }[] };
 
 test("a batch writes each note on its own: a wrong hash refuses only its entry", async () => {
   const repo = repoWithFiles(2);
@@ -234,12 +234,32 @@ test("a batch writes each note on its own: a wrong hash refuses only its entry",
   expect(details.written.map((entry) => entry.path)).toEqual(["src/f0.ts", "src/a.ts"]);
   expect(details.refused.map((entry) => entry.path)).toEqual(["src/f1.ts"]);
   expect(details.refused[0]!.reason).not.toBe("");
+  const [first, last] = details.written;
+  expect(answer.content[0].text.split("\n")).toEqual([
+    "written 2, refused 1",
+    `src/f0.ts: written, version ${first!.version}`,
+    `src/f1.ts: refused: ${details.refused[0]!.reason}`,
+    `src/a.ts: written, version ${last!.version}`,
+  ]);
   expect((await readNote(repo, "src/f1.ts", { store: "repo" })).note).toBeNull();
   expect((await readNote(repo, "src/a.ts", { store: "repo" })).note).toMatchObject({ summary: NOTE.summary, author: CODER.author });
   expect(await noteUses()).toEqual([
     ["task-1", "src/f0.ts", "write"],
     ["task-1", "src/f1.ts", "refused"],
     ["task-1", "src/a.ts", "write"],
+  ]);
+});
+
+test("a batch whose shared read fails records every note as refused", async () => {
+  const repo = repoWithFiles(1);
+  const context = await mapToolContext(repo, await headCommit(repo), CODER);
+  const tools = mapTools({ ...context, cwd: join(caseDir, "missing") });
+  const notes = ["src/f0.ts", "src/a.ts"].map((file) => ({ file, contentHash: "0".repeat(64), ...NOTE }));
+
+  expect((await tools.write({ notes })).isError).toBe(true);
+  expect(await noteUses()).toEqual([
+    ["task-1", "src/f0.ts", "refused"],
+    ["task-1", "src/a.ts", "refused"],
   ]);
 });
 

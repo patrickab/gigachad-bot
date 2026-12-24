@@ -1,6 +1,7 @@
 {
   "extends": "../genai-host/tsconfig.json",
   "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.cache/pi-extensions.tsbuildinfo",
     "typeRoots": [
       "../node_modules/@types"
     ],

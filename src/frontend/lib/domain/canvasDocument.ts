@@ -194,11 +194,12 @@ function migrateTexts(texts: LegacyText[] | undefined): CanvasText[] {
   return (texts ?? []).map((t) => ({ ...t, width: t.width ?? TEXT_DEFAULT_WIDTH, height: t.height ?? TEXT_DEFAULT_HEIGHT }))
 }
 
+/** Upgrade to the current shape. Unknown top-level fields stay, so a save never loses what a newer version stored. */
 function migrate(d: LegacyDoc): CanvasDocument {
+  const { pages, imageEmbeds, pdfEmbeds, ...kept } = d
   if (Array.isArray(d.frames)) {
     return {
-      version: 1,
-      viewport: d.viewport,
+      ...kept,
       frames: d.frames,
       strokes: migrateStrokes(d.strokes),
       attachments: (d.attachments ?? []).map(migrateAttachment),
@@ -206,10 +207,10 @@ function migrate(d: LegacyDoc): CanvasDocument {
     }
   }
   const frames: CanvasFrame[] = []
-  for (const p of d.pages ?? []) frames.push({ id: p.id, kind: "page", x: p.x, y: p.y, width: A4_WIDTH })
-  for (const im of d.imageEmbeds ?? []) frames.push({ id: im.id, kind: "image", x: im.x, y: im.y, width: im.width, path: im.path })
-  const attachments: CanvasAttachment[] = (d.pdfEmbeds ?? []).map((e) => ({ id: e.id, kind: "pdf", x: e.x, y: e.y, width: e.width, path: e.path }))
-  return { version: 1, viewport: d.viewport, frames, strokes: migrateStrokes(d.strokes), attachments, texts: migrateTexts(d.texts) }
+  for (const p of pages ?? []) frames.push({ id: p.id, kind: "page", x: p.x, y: p.y, width: A4_WIDTH })
+  for (const im of imageEmbeds ?? []) frames.push({ id: im.id, kind: "image", x: im.x, y: im.y, width: im.width, path: im.path })
+  const attachments: CanvasAttachment[] = (pdfEmbeds ?? []).map((e) => ({ id: e.id, kind: "pdf", x: e.x, y: e.y, width: e.width, path: e.path }))
+  return { ...kept, frames, strokes: migrateStrokes(d.strokes), attachments, texts: migrateTexts(d.texts) }
 }
 
 /** Parse and migrate a saved canvas, returning an empty document for invalid JSON or unknown versions. */

@@ -52,7 +52,7 @@ Facts:
 | [`FileContent`](#interface-FileContent) | class | ×2 | ×9 |  | `src/backend/routes/schemas.py:58-60` |
 | [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×12 |  | `src/backend/routes/schemas.py:54-55` |
 | [`FileMeta`](#interface-FileMeta) | class | ×2 | ×14 | A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree. | `src/backend/routes/schemas.py:35-41` |
-| [`OkResponse`](#interface-OkResponse) | class | ×2 | ×3 | An acknowledgement, always `{"ok": true}`. | `src/backend/routes/schemas.py:20-23` |
+| [`OkResponse`](#interface-OkResponse) | class | ×2 | ×6 | An acknowledgement, always `{"ok": true}`. | `src/backend/routes/schemas.py:20-23` |
 | [`RootFile`](#interface-RootFile) | class | ×2 | ×7 | A file under a file root, or a worktree checkout named by its branch. | `src/backend/routes/schemas.py:63-67` |
 | [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*. | `src/backend/routes/schemas.py:44-46` |
 | [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder entry *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:49-51` |
@@ -131,7 +131,7 @@ A listed document. A folder entry (`mime` is `inode/directory`) carries `childre
 
 <a id="interface-OkResponse"></a>
 
-**`OkResponse`** · `src/backend/routes/schemas.py:20-23` · class · ×2 files · ×3 uses
+**`OkResponse`** · `src/backend/routes/schemas.py:20-23` · class · ×2 files · ×6 uses
 
 ```python
 class OkResponse(BaseModel)

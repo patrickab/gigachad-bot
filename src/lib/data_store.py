@@ -115,13 +115,14 @@ def read_text_or(store: DataStore, key: str, default: str | None = None) -> str 
         return default
 
 
-def overwrite_text(store: DataStore, key: str, content: str) -> Revision:
+def overwrite_bytes(store: DataStore, key: str, content: bytes) -> Revision:
     """Write *content* over the current value of *key*, guarded by the revision read just before."""
-    try:
-        revision = read_text(store, key)[1]
-    except StorageNotFoundError:
-        revision = None
-    return write_text(store, key, content, expected=revision)
+    current = store.stat(key)
+    return store.write_bytes(key, content, expected=current.revision if current else None)
+
+
+def overwrite_text(store: DataStore, key: str, content: str) -> Revision:
+    return overwrite_bytes(store, key, content.encode("utf-8"))
 
 
 def validate_key(key: str, *, allow_empty: bool = False) -> str:

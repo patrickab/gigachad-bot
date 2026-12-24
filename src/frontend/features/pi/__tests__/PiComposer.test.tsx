@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
-import { fetchPiFiles, pastePiVideo, type PiFileScope } from "@/lib/client"
+import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -17,6 +17,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPiFiles: vi.fn(async () => ["src/app.ts"]),
   fetchSkills: vi.fn(async () => [{ name: "repomix", description: "Regenerate the docs" }]),
   pastePiVideo: vi.fn(async (video: File) => `.pi/pastes/20261119-120000-${video.name}`),
+  uploadFile: vi.fn(),
 }))
 
 const SESSION = "s1"
@@ -256,6 +257,50 @@ describe("PiComposer", () => {
     third.update({ disabled: false, insertion: { id: 9, text: "", files: [doc] } })
     expect(await screen.findByRole("alert")).toHaveTextContent("notes.pdf")
     expect(screen.queryByText("notes.pdf", { selector: "button *" })).toBeNull()
+  })
+
+  it.each([
+    { text: "/compact", notice: "/compact takes no images" },
+    { text: "!make test", notice: "A shell command takes no images" },
+  ])("refuses $text with an image and keeps both, then sends a message without the image", async ({ text, notice }) => {
+    const attachment = { name: "img-01.png", mime: "image/png", url: "/api/files/chat/c1/att/img-01.png", active: true }
+    keepLocalFile(attachment.url, new File(["frog"], attachment.name, { type: attachment.mime }))
+    const { onSubmit, textbox, send } = renderComposer({ insertion: { id: 10, text: "", attachments: [attachment] } })
+    const removeImage = await screen.findByRole("button", { name: "Remove img-01.png" })
+
+    send(text)
+    expect(await screen.findByText(notice)).toBeInTheDocument()
+    await waitFor(() => expect(draftText(textbox)).toBe(text))
+    expect(screen.getByRole("button", { name: "Preview img-01.png" })).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.click(removeImage.isConnected ? removeImage : screen.getByRole("button", { name: "Remove img-01.png" }))
+    send("hello")
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ action: { kind: "prompt", text: "hello" }, images: [], mode: "steer" }))
+    expect(screen.queryByText(notice)).toBeNull()
+  })
+
+  it("keeps an attached image of the same name when a failed message's image comes back", async () => {
+    const imageOfChat = (chatId: string) => ({ name: "img-01.png", mime: "image/png", url: `/api/files/chat/${chatId}/att/img-01.png`, active: true })
+    const { update } = renderComposer({ insertion: { id: 11, text: "", attachments: [imageOfChat("own")] } })
+    await screen.findByRole("button", { name: "Preview img-01.png" })
+    update({ disabled: false, insertion: { id: 12, text: "", attachments: [imageOfChat("launching")] } })
+    expect(await screen.findAllByRole("button", { name: /^Preview img-01( \(2\))?\.png$/ })).toHaveLength(2)
+  })
+
+  it("keeps a returned image when a new upload of the same name follows, each removable on its own", async () => {
+    const imageOfChat = (chatId: string) => ({ name: "img-01.png", mime: "image/png", url: `/api/files/chat/${chatId}/att/img-01.png`, active: true })
+    vi.mocked(uploadFile).mockResolvedValueOnce(imageOfChat("own"))
+    const { textbox } = renderComposer({ insertion: { id: 13, text: "", attachments: [imageOfChat("launching")] } })
+    await screen.findByRole("button", { name: "Preview img-01.png" })
+
+    const screenshot = new File(["s"], "shot.png", { type: "image/png" })
+    fireEvent.paste(textbox, { clipboardData: { files: [screenshot], items: [{ type: "image/png", getAsFile: () => screenshot }], getData: () => "" } })
+    expect(await screen.findByRole("button", { name: "Preview img-01 (2).png" })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove img-01.png" }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Preview img-01.png" })).toBeNull())
+    expect(screen.getByRole("button", { name: "Preview img-01 (2).png" })).toBeInTheDocument()
   })
 
   it("does not offer the OCR drawing, whose markdown output it would refuse", () => {

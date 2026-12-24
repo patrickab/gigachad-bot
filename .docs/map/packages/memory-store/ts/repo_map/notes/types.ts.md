@@ -52,21 +52,23 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileView`](#interface-FileView) | interface | ×9 | ×14 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
-| [`FileInterface`](#interface-FileInterface) | interface | ×8 | ×30 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:110-136` |
+| [`FileInterface`](#interface-FileInterface) | interface | ×8 | ×30 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:121-147` |
 | [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
 | [`FileEntry`](#interface-FileEntry) | interface | ×7 | ×15 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
 | [`FileStatus`](#interface-FileStatus) | type | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
 | [`ContentHash`](#interface-ContentHash) | type | ×6 | ×18 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
-| [`DirectoryView`](#interface-DirectoryView) | interface | ×6 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:138-142` |
+| [`DirectoryView`](#interface-DirectoryView) | interface | ×6 | ×9 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
 | [`FileNote`](#interface-FileNote) | interface | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
 | [`NoteRead`](#interface-NoteRead) | interface | ×6 | ×11 | One file read whole. | `packages/memory-store/ts/repo_map/notes/types.ts:84-87` |
-| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×6 | ×16 |  | `packages/memory-store/ts/repo_map/notes/types.ts:144-152` |
-| [`InterfaceKind`](#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `packages/memory-store/ts/repo_map/notes/types.ts:107` |
-| [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×4 | ×11 | `commit`: the tree read; omitted = the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:90` |
+| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×6 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:155-163` |
+| [`InterfaceKind`](#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `packages/memory-store/ts/repo_map/notes/types.ts:118` |
+| [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×4 | ×13 | `commit`: the tree read; omitted = the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:90` |
 | [`NoteText`](#interface-NoteText) | interface | ×2 | ×1 | The text of a note as its writer supplies it. | `packages/memory-store/ts/repo_map/notes/types.ts:48-61` |
 | [`NoteWrite`](#interface-NoteWrite) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:92-98` |
-| [`NotesConfirm`](#interface-NotesConfirm) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:100-104` |
-| [`SnapshotDiagnostics`](#interface-SnapshotDiagnostics) | interface | ×2 | ×2 | What the reads of a snapshot could not parse cleanly. | `packages/memory-store/ts/repo_map/notes/types.ts:155-158` |
+| [`NoteWriteResult`](#interface-NoteWriteResult) | type | ×2 | ×2 | The entry of an accepted note, or what `writeNote` throws for a refused one. | `packages/memory-store/ts/repo_map/notes/types.ts:109` |
+| [`NotesConfirm`](#interface-NotesConfirm) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:111-115` |
+| [`NotesWrite`](#interface-NotesWrite) | interface | ×2 | ×2 | Many notes of one author, checked against one read of the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:101-106` |
+| [`SnapshotDiagnostics`](#interface-SnapshotDiagnostics) | interface | ×2 | ×2 | What the reads of a snapshot could not parse cleanly. | `packages/memory-store/ts/repo_map/notes/types.ts:166-169` |
 | [`NoteVersion`](#interface-NoteVersion) | type | ×1 | ×0 | Opaque; compare for equality only. | `packages/memory-store/ts/repo_map/notes/types.ts:22` |
 
 <a id="interface-FileView"></a>
@@ -79,7 +81,7 @@ export interface FileView extends FileEntry
 
 <a id="interface-FileInterface"></a>
 
-**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:110-136` · interface · ×8 files · ×30 uses
+**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:121-147` · interface · ×8 files · ×30 uses
 
 ```ts
 export interface FileInterface
@@ -125,7 +127,7 @@ sha256 hex of a file's bytes; opaque: pass back what a read gave.
 
 <a id="interface-DirectoryView"></a>
 
-**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:138-142` · interface · ×6 files · ×8 uses
+**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-153` · interface · ×6 files · ×9 uses
 
 ```ts
 export interface DirectoryView
@@ -151,7 +153,7 @@ One file read whole.
 
 <a id="interface-RepositorySnapshot"></a>
 
-**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:144-152` · interface · ×6 files · ×16 uses
+**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:155-163` · interface · ×6 files · ×19 uses
 
 ```ts
 export interface RepositorySnapshot
@@ -159,7 +161,7 @@ export interface RepositorySnapshot
 
 <a id="interface-InterfaceKind"></a>
 
-**`InterfaceKind`** · `packages/memory-store/ts/repo_map/notes/types.ts:107` · type · ×5 files · ×5 uses
+**`InterfaceKind`** · `packages/memory-store/ts/repo_map/notes/types.ts:118` · type · ×5 files · ×5 uses
 
 ```ts
 export type InterfaceKind
@@ -169,7 +171,7 @@ What an interface row offers, by the export or definition keyword; "interface" i
 
 <a id="interface-NotesReadOptions"></a>
 
-**`NotesReadOptions`** · `packages/memory-store/ts/repo_map/notes/types.ts:90` · type · ×4 files · ×11 uses
+**`NotesReadOptions`** · `packages/memory-store/ts/repo_map/notes/types.ts:90` · type · ×4 files · ×13 uses
 
 ```ts
 export type NotesReadOptions
@@ -195,17 +197,37 @@ The text of a note as its writer supplies it.
 export interface NoteWrite extends NoteText, Partial<StoreOptions>
 ```
 
+<a id="interface-NoteWriteResult"></a>
+
+**`NoteWriteResult`** · `packages/memory-store/ts/repo_map/notes/types.ts:109` · type · ×2 files · ×2 uses
+
+```ts
+export type NoteWriteResult
+```
+
+The entry of an accepted note, or what `writeNote` throws for a refused one.
+
 <a id="interface-NotesConfirm"></a>
 
-**`NotesConfirm`** · `packages/memory-store/ts/repo_map/notes/types.ts:100-104` · interface · ×2 files · ×1 uses
+**`NotesConfirm`** · `packages/memory-store/ts/repo_map/notes/types.ts:111-115` · interface · ×2 files · ×1 uses
 
 ```ts
 export interface NotesConfirm extends Partial<StoreOptions>
 ```
 
+<a id="interface-NotesWrite"></a>
+
+**`NotesWrite`** · `packages/memory-store/ts/repo_map/notes/types.ts:101-106` · interface · ×2 files · ×2 uses
+
+```ts
+export interface NotesWrite extends Partial<StoreOptions>
+```
+
+Many notes of one author, checked against one read of the working tree.
+
 <a id="interface-SnapshotDiagnostics"></a>
 
-**`SnapshotDiagnostics`** · `packages/memory-store/ts/repo_map/notes/types.ts:155-158` · interface · ×2 files · ×2 uses
+**`SnapshotDiagnostics`** · `packages/memory-store/ts/repo_map/notes/types.ts:166-169` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface SnapshotDiagnostics

@@ -11,7 +11,7 @@ scenario(
   async (c) => {
     const before = c.git("rev-parse", "main");
     const task = await c.act("tasks.start", { title: "feat: add b", request: "add b.txt" });
-    const waited = await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+    const waited = await c.wait({ ids: [task.id] });
     expect(waited.timedOut).toBe(false);
     const done = await c.act("tasks.get", { id: task.id });
     expect(done.state).toBe("done");
@@ -32,14 +32,14 @@ scenario(
   })(),
   async (c) => {
     const task = await c.act("tasks.start", { title: "feat: add c", request: "add c.txt", overrides: { maxRounds: 2 } });
-    await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+    await c.wait({ ids: [task.id] });
     const blocked = await c.act("tasks.get", { id: task.id });
     expect([blocked.state, blocked.reason]).toEqual(["blocked", "max_rounds: gates"]);
     expect(c.calls[1].prompt).toContain("NEED-C");
     await c.until(() => c.notices.length > 0);
     expect(events(c.notices)).toEqual([`task:${task.id}:blocked`]);
     await c.act("tasks.retry", { id: task.id });
-    await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+    await c.wait({ ids: [task.id] });
     expect((await c.act("tasks.get", { id: task.id })).state).toBe("done");
     expect(c.git("show", "main:c.txt")).toBe("3");
   },
@@ -51,13 +51,13 @@ scenario(
   ({ prompt }) => (prompt.includes("ANSWER-B") ? [write("b.txt", "b\n")] : [{ name: "factory_ask_supervisor", args: { question: "which file?" } }]),
   async (c) => {
     const task = await c.act("tasks.start", { title: "feat: add b", request: "add a file" });
-    const waited = await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+    const waited = await c.wait({ ids: [task.id] });
     expect(waited.attention).toEqual([task.id]);
     const asking = await c.act("tasks.get", { id: task.id });
     expect([asking.state, asking.question]).toEqual(["waiting_answer", "which file?"]);
     await c.until(() => c.notices.length > 0);
     await c.act("tasks.message", { id: task.id, text: "ANSWER-B" });
-    await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+    await c.wait({ ids: [task.id] });
     const done = await c.act("tasks.get", { id: task.id });
     expect([done.state, done.round]).toEqual(["done", 1]);
     expect(events(c.notices)).toEqual([`task:${task.id}:waiting_answer`]);
@@ -69,7 +69,7 @@ scenario(
   ({ prompt }) => (prompt.includes(COMMIT_MESSAGE_PROMPT) ? "feat: add c\n\n- c.txt" : [write(prompt.includes("FOLLOW-C") ? "c.txt" : "b.txt", "x\n")]),
   async (c) => {
     const task = await c.act("tasks.start", { title: "feat: add b", request: "add b.txt" });
-    await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+    await c.wait({ ids: [task.id] });
     const first = await c.act("tasks.get", { id: task.id });
     expect([first.state, first.actions.includes("tasks.message")]).toEqual(["done", true]);
     // The target moves on: the follow-up starts from the target's tip.
@@ -77,7 +77,7 @@ scenario(
     c.git("add", "d.txt");
     c.git("commit", "--quiet", "-m", "chore: add d");
     await c.act("tasks.message", { id: task.id, text: "FOLLOW-C" });
-    await c.act("tasks.wait", { ids: [task.id], timeoutMs: 30_000 });
+    await c.wait({ ids: [task.id] });
     const done = await c.act("tasks.get", { id: task.id });
     expect([done.state, done.round]).toEqual(["done", 2]);
     expect(c.git("log", "--format=%s", "main")).toBe("feat: add c\nchore: add d\nfeat: add b\ninit");

@@ -5,6 +5,8 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "../../node_modules/.cache/harness-bridge.tsbuildinfo",
     "skipLibCheck": true,
     "types": ["bun"]
   },

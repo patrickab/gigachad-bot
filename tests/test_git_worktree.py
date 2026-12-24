@@ -266,8 +266,16 @@ def test_clone_route_mounts_the_clone_and_reports_refusals(remote):
     cloned = client.post("/api/fileroots/clone", json={"url": remote.links[1]})
     again = client.post("/api/fileroots/clone", json={"url": remote.links[1]})
     invalid = client.post("/api/fileroots/clone", json={"url": "nonsense"})
+    listed = client.get("/api/fileroots/roots")
 
     assert cloned.status_code == 200
     assert saved == [[str((remote.home / "repo").resolve())]]
-    assert [node["name"] for node in cloned.json()["tree"]] == ["repo"]
+    assert listed.json() == {"roots": [str((remote.home / "repo").resolve())]}
     assert (again.status_code, invalid.status_code) == (400, 400)
+
+
+def test_root_list_leaves_out_a_registered_folder_that_no_longer_exists(tmp_path):
+    roots = mounted_roots(tmp_path / "gone", tmp_path)
+    client = route_client(file_roots_route.router, overrides={file_roots_route.get_file_roots: roots})
+
+    assert client.get("/api/fileroots/roots").json() == {"roots": [str(tmp_path.resolve())]}

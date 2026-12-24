@@ -37,12 +37,7 @@ export interface ImportRecord {
   specifier: string;
   /** 1-based line of the statement. */
   line: number;
-  /**
-   * Repository-relative paths the specifier may map to, in resolution order, whether or not they exist; [] without import resolution
-   * or for an external module.
-   */
-  candidates: string[];
-  /** The files of `AnalysisContext.files` the first candidate with any gives, the importing file left out, sorted. */
+  /** The file of `AnalysisContext.files` the specifier maps to; [] for none, an external module or the importing file itself. */
   resolved: string[];
   /** The names the statement takes; [] when it names nothing (whole module, namespace, side effect, include, package). */
   names: ImportedName[];

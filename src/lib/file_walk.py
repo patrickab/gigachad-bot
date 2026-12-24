@@ -3,12 +3,17 @@
 `.gitignore` files count from the listed directory downward with git's precedence: the last matching pattern wins
 and deeper files override shallower ones. Ignored folders are never entered and directory symlinks never followed.
 LaTeX build output (`latex.is_build_output`) is never listed.
+
+pathspec decides, but it tests a `.gitignore`'s patterns one by one, most of a listing's cost. Most entries match none,
+so one regular expression of all patterns sorts those out first (`_Gitignore`).
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import os
 from pathlib import Path
+import re
 from typing import TYPE_CHECKING
 
 from pathspec import GitIgnoreSpec
@@ -20,10 +25,38 @@ if TYPE_CHECKING:
 
 # Directories that hold app internals (e.g. Obsidian's) or noise rather than files, skipped even without a .gitignore.
 _SKIP_DIRS = frozenset({".obsidian", ".trash", ".git", "node_modules"})
-# Each layer is one directory's `.gitignore`: (directory path with a trailing separator, compiled patterns), outermost first.
-_IgnoreLayers = tuple[tuple[str, GitIgnoreSpec], ...]
+# pathspec opens this named group in its patterns, and one expression cannot hold a group name twice.
+_PATHSPEC_NAMED_GROUP = "(?P<ps_d>"
+
+
+@dataclass(frozen=True, slots=True)
+class _Gitignore:
+    """One compiled `.gitignore`: its *spec* and *any_pattern*, which finds exactly the paths some pattern matches."""
+
+    spec: GitIgnoreSpec
+    any_pattern: re.Pattern[str]
+
+    @classmethod
+    def parse(cls, text: str) -> _Gitignore | None:
+        """The patterns of *text*, None when it holds none."""
+        spec = GitIgnoreSpec.from_lines(text.splitlines())
+        expressions = [pattern.regex.pattern for pattern in spec.patterns if pattern.regex is not None]
+        if not expressions:
+            return None
+        alternatives = "|".join(f"(?:{expression})" for expression in expressions)
+        return cls(spec, re.compile(alternatives.replace(_PATHSPEC_NAMED_GROUP, "(?:")))
+
+    def verdict(self, relative_path: str) -> bool | None:
+        """Whether the path is ignored (True) or re-included (False), None when no pattern matches it."""
+        if self.any_pattern.search(relative_path) is None:
+            return None
+        return self.spec.check_file(relative_path).include
+
+
+# Each layer is one directory's `.gitignore`: (directory path with a trailing separator, its patterns), outermost first.
+_IgnoreLayers = tuple[tuple[str, _Gitignore], ...]
 # Compiled `.gitignore` files by path with the stat stamp they were read at, so a listing recompiles only edited ones.
-_compiled_gitignores: dict[str, tuple[tuple[int, ...], GitIgnoreSpec | None]] = {}
+_compiled_gitignores: dict[str, tuple[tuple[int, ...], _Gitignore | None]] = {}
 _MAX_COMPILED_GITIGNORES = 1024
 
 
@@ -34,23 +67,23 @@ def _with_gitignore(directory: Path | str, inherited: _IgnoreLayers) -> _IgnoreL
         stat = os.stat(path)
     except OSError:
         return inherited
-    spec = _compiled_gitignore(path, (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, stat.st_ino))
-    return inherited if spec is None else (*inherited, (os.path.join(directory, ""), spec))
+    gitignore = _compiled_gitignore(path, (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, stat.st_ino))
+    return inherited if gitignore is None else (*inherited, (os.path.join(directory, ""), gitignore))
 
 
-def _compiled_gitignore(path: str, stamp: tuple[int, ...]) -> GitIgnoreSpec | None:
-    """Compiled patterns of the `.gitignore` at *path*, None when unreadable, reused while its *stamp* is unchanged."""
+def _compiled_gitignore(path: str, stamp: tuple[int, ...]) -> _Gitignore | None:
+    """The `.gitignore` at *path*, None when unreadable or without patterns, reused while its *stamp* is unchanged."""
     cached = _compiled_gitignores.get(path)
     if cached is not None and cached[0] == stamp:
         return cached[1]
     try:
-        spec = GitIgnoreSpec.from_lines(Path(path).read_text(encoding="utf-8").splitlines())
+        gitignore = _Gitignore.parse(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
-        spec = None
+        gitignore = None
     if len(_compiled_gitignores) >= _MAX_COMPILED_GITIGNORES:
         _compiled_gitignores.clear()
-    _compiled_gitignores[path] = (stamp, spec)
-    return spec
+    _compiled_gitignores[path] = (stamp, gitignore)
+    return gitignore
 
 
 def _is_ignored(path: str, is_dir: bool, layers: _IgnoreLayers) -> bool:
@@ -60,9 +93,9 @@ def _is_ignored(path: str, is_dir: bool, layers: _IgnoreLayers) -> bool:
     `relative_to` was most of a listing's cost).
     """
     ignored = False
-    for prefix, spec in layers:
+    for prefix, gitignore in layers:
         relative = path[len(prefix):].replace(os.sep, "/")
-        verdict = spec.check_file(f"{relative}/" if is_dir else relative).include
+        verdict = gitignore.verdict(f"{relative}/" if is_dir else relative)
         if verdict is not None:
             ignored = verdict
     return ignored

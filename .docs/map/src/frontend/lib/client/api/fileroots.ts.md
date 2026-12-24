@@ -36,21 +36,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:53-56` |
-| [`writeRootFile`](#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:48-50` |
-| [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:24-26` |
-| [`fileRootTree`](#interface-fileRootTree) | function | ×2 | ×2 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:20-22` |
-| [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:39-41` |
-| [`cloneFileRoot`](#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:29-31` |
+| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:59-62` |
+| [`writeRootFile`](#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:54-56` |
+| [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
+| [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:45-47` |
+| [`cloneFileRoot`](#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:35-37` |
+| [`fileRootPaths`](#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:20-23` |
+| [`fileRootTree`](#interface-fileRootTree) | function | ×1 | ×1 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:26-28` |
 | [`fileRootsEnabled`](#interface-fileRootsEnabled) | function | ×1 | ×1 | Whether any file root is mounted, without listing its files. | `src/frontend/lib/client/api/fileroots.ts:15-17` |
 | [`listRootFiles`](#interface-listRootFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
-| [`readFileRootRendered`](#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:43-46` |
-| [`removeFileRoot`](#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:33-36` |
-| [`attachRootFile`](#interface-attachRootFile) | function | ×0 | ×0 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/client/api/fileroots.ts:59-71` |
+| [`readFileRootRendered`](#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:49-52` |
+| [`removeFileRoot`](#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:39-42` |
+| [`attachRootFile`](#interface-attachRootFile) | function | ×0 | ×0 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/client/api/fileroots.ts:65-77` |
 
 <a id="interface-loadFileViewerText"></a>
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:53-56` · function · ×9 files · ×14 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:59-62` · function · ×9 files · ×14 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -60,7 +61,7 @@ Read a file's text content (markdown / unknown-treated-as-text).
 
 <a id="interface-writeRootFile"></a>
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:48-50` · function · ×6 files · ×6 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:54-56` · function · ×6 files · ×6 uses
 
 ```ts
 export async function writeRootFile(path: string, content: string): Promise<void>
@@ -68,25 +69,15 @@ export async function writeRootFile(path: string, content: string): Promise<void
 
 <a id="interface-addFileRoot"></a>
 
-**`addFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:24-26` · function · ×2 files · ×2 uses
+**`addFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:30-32` · function · ×2 files · ×2 uses
 
 ```ts
-export async function addFileRoot(path: string): Promise<RootTree>
+export async function addFileRoot(path: string): Promise<void>
 ```
-
-<a id="interface-fileRootTree"></a>
-
-**`fileRootTree`** · `src/frontend/lib/client/api/fileroots.ts:20-22` · function · ×2 files · ×2 uses
-
-```ts
-export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree>
-```
-
-Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
 
 <a id="interface-browseDirectories"></a>
 
-**`browseDirectories`** · `src/frontend/lib/client/api/fileroots.ts:39-41` · function · ×1 files · ×1 uses
+**`browseDirectories`** · `src/frontend/lib/client/api/fileroots.ts:45-47` · function · ×1 files · ×1 uses
 
 ```ts
 export async function browseDirectories(path: string): Promise<DirectoryListing>
@@ -96,13 +87,33 @@ List a backend directory for picking a workspace; `~` is the backend user's home
 
 <a id="interface-cloneFileRoot"></a>
 
-**`cloneFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:29-31` · function · ×1 files · ×1 uses
+**`cloneFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
-export async function cloneFileRoot(url: string): Promise<RootTree>
+export async function cloneFileRoot(url: string): Promise<void>
 ```
 
 Clone an https or ssh git link into `~/git/<repository>` on the backend host and mount it.
+
+<a id="interface-fileRootPaths"></a>
+
+**`fileRootPaths`** · `src/frontend/lib/client/api/fileroots.ts:20-23` · function · ×1 files · ×1 uses
+
+```ts
+export async function fileRootPaths(): Promise<string[]>
+```
+
+The absolute paths of the mounts that exist, without listing their files.
+
+<a id="interface-fileRootTree"></a>
+
+**`fileRootTree`** · `src/frontend/lib/client/api/fileroots.ts:26-28` · function · ×1 files · ×1 uses
+
+```ts
+export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree>
+```
+
+Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
 
 <a id="interface-fileRootsEnabled"></a>
 
@@ -124,7 +135,7 @@ export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: bo
 
 <a id="interface-readFileRootRendered"></a>
 
-**`readFileRootRendered`** · `src/frontend/lib/client/api/fileroots.ts:43-46` · function · ×1 files · ×1 uses
+**`readFileRootRendered`** · `src/frontend/lib/client/api/fileroots.ts:49-52` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readFileRootRendered(path: string): Promise<string>
@@ -132,15 +143,15 @@ export async function readFileRootRendered(path: string): Promise<string>
 
 <a id="interface-removeFileRoot"></a>
 
-**`removeFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:33-36` · function · ×1 files · ×1 uses
+**`removeFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:39-42` · function · ×1 files · ×1 uses
 
 ```ts
-export async function removeFileRoot(path: string): Promise<RootTree>
+export async function removeFileRoot(path: string): Promise<void>
 ```
 
 <a id="interface-attachRootFile"></a>
 
-**`attachRootFile`** · `src/frontend/lib/client/api/fileroots.ts:59-71` · function · ×0 files · ×0 uses
+**`attachRootFile`** · `src/frontend/lib/client/api/fileroots.ts:65-77` · function · ×0 files · ×0 uses
 
 ```ts
 export async function attachRootFile(path: string): Promise<Attachment>

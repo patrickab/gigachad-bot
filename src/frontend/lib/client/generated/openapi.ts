@@ -1355,6 +1355,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fileroots/roots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Roots
+         * @description The mounts that exist as folders, in their registered order, without walking them.
+         */
+        get: operations["list_roots_api_fileroots_roots_get"];
+        put?: never;
+        /** Add Root */
+        post: operations["add_root_api_fileroots_roots_post"];
+        /** Remove Root */
+        delete: operations["remove_root_api_fileroots_roots_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fileroots/tree": {
         parameters: {
             query?: never;
@@ -1370,24 +1392,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/fileroots/roots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Root */
-        post: operations["add_root_api_fileroots_roots_post"];
-        /** Remove Root */
-        delete: operations["remove_root_api_fileroots_roots_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5481,6 +5485,11 @@ export interface components {
             /** Files */
             files: components["schemas"]["RootFile"][];
         };
+        /** RootListResponse */
+        RootListResponse: {
+            /** Roots */
+            roots: string[];
+        };
         /** RootsEnabledResponse */
         RootsEnabledResponse: {
             /** Enabled */
@@ -9208,11 +9217,9 @@ export interface operations {
             };
         };
     };
-    list_tree_api_fileroots_tree_get: {
+    list_roots_api_fileroots_roots_get: {
         parameters: {
-            query?: {
-                worktree?: string[] | null;
-            };
+            query?: never;
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
@@ -9229,7 +9236,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileTreeResponse"];
+                    "application/json": components["schemas"]["RootListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -9266,7 +9273,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileTreeResponse"];
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -9284,6 +9291,41 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tree_api_fileroots_tree_get: {
+        parameters: {
+            query?: {
+                worktree?: string[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -9338,7 +9380,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileTreeResponse"];
+                    "application/json": components["schemas"]["OkResponse"];
                 };
             };
             /** @description Validation Error */

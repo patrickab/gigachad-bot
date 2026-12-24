@@ -326,7 +326,9 @@ describe("a wave never waits silently (invariant 8)", () => {
   }, 30_000);
 
   test("a task that fails to launch blocks the wave (infra, the error in its stage event), the one launched beside it stays; waves.retry builds again", async () => {
-    // The after_create hook fails in a pi-slot at the branch of a task titled "Fail ..." only.
+    // The after_create hook fails in a new pi-slot at the branch of a task titled "Fail ..." only. d keeps running: at
+    // rest it frees its slot, where a slower c would start without the hook, and it needs attention or pokes the wave.
+    process.env.FAKE_PI_HOLD = "1";
     const repo = await waveRepo('hooks:\n  after_create:\n    - ["sh", "-c", "case $(git rev-parse --abbrev-ref HEAD) in fail-*) exit 1;; esac"]\ngates:\n  - ["true"]\n');
     const task = (key: string, title: string) => ({ key, title, request: title, after: ["a"], id: crypto.randomUUID() });
     await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [task("c", "Fail c"), task("d", "Add d")] });

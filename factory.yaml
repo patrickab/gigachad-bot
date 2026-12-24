@@ -5,14 +5,16 @@
 # `node_modules` for `src/frontend` and the root bun workspace. So `after_create` has nothing to install, and tests and previews of a
 # worktree run on the main checkout's packages.
 settings:
-  # Every tier runs on Opus: the owner wants quality over cost in this repository.
+  # Quality over cost in this repository: every tier runs on Opus, `huge` on Fable for the architects. Orchestrators
+  # whose goal names no path of the map use `huge` too.
   models:
     mini: anthropic/claude-opus-5-6
     small: anthropic/claude-opus-5-6
     big: anthropic/claude-opus-5-6
-    huge: anthropic/claude-opus-5-6
+    huge: anthropic/claude-fable-5-2
   roles:
     scout: big
+    architect: huge
 hooks:
   # A worktree the factory adds itself (a wave's review worktree) does not come from `agent-worktree` and has no
   # `node_modules`: copy the main checkout's, each under a name outside the tree until it is whole, so a gate never sees

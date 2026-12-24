@@ -1,9 +1,11 @@
 // `/btw` side questions on an agent thread (contracts pi-tab-threads, thread-tab-parts), shown in `BtwTab` as on a Pi session.
 // - A question forks the thread at its latest checkpoint (`postSideQuestion`, hidden from every thread list), then goes to
-//   the fork with `sideQuestionText`; the thread itself is untouched. Follow-ups go to the same fork
+//   the fork with `sideQuestionText` and the images attached to it; the thread itself is untouched. Follow-ups go to the same fork
 // - The panel's state is the forks' transcripts (`btw.ts` `sideQuestionThread`), each held live through `liveThread`; the
 //   forks are re-read from the backend per thread, so the panel survives a reload
 // - Cancel interrupts the fork, dismiss deletes it; a failed action shows as the side question's error
+// - A question that does not reach its fork rejects `onSideQuestion`, so the composer takes the message back; the panel does not
+//   list it, and a fork already made is deleted: the resend makes its own
 // - `tab-wiring` passes `onSideQuestion` and `panel` (into `aside`) to `ThreadView`
 "use client"
 
@@ -11,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
-  liveThread, type ThreadSummary, type Transcript, deleteThread, fetchSideQuestions, interruptThread,
+  liveThread, type OutgoingImage, type ThreadSummary, type Transcript, deleteThread, fetchSideQuestions, interruptThread,
   postSideQuestion, sendToThread,
 } from "@/lib/client"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -20,22 +22,17 @@ import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread
 import { describeError } from "@/lib/utils"
 
 export interface ThreadSideQuestion {
-  /** Takes a `/btw <question>` composer text; any other text is ignored. */
-  onSideQuestion: (text: string) => void
+  /** Takes a `/btw <question>` composer text and its images, any other text is ignored; rejects when the question did not reach its fork. */
+  onSideQuestion: (text: string, images: OutgoingImage[]) => Promise<void>
   /** The side-question tab of the file panel, null while there is none. */
   panel: ReactNode | null
 }
 
-/**
- * What only this view knows: per fork the question just asked (shown until the fork's transcript holds it) and why its
- * last action failed, plus the questions whose fork could not be made (shown as failed until dismissed).
- */
-interface LocalState { askedQuestions: Record<string, string>; failures: Record<string, string>; failedAsks: BtwThread[] }
+/** What only this view knows: per fork the question just asked (shown until the fork's transcript holds it) and why its last action failed. */
+interface LocalState { askedQuestions: Record<string, string>; failures: Record<string, string> }
 
 const NO_FORKS: ThreadSummary[] = []
-const NO_LOCAL_STATE: LocalState = { askedQuestions: {}, failures: {}, failedAsks: [] }
-/** Marks the id of a question whose fork could not be made: it has no thread to delete. */
-const FAILED_ASK_PREFIX = "failed-ask:"
+const NO_LOCAL_STATE: LocalState = { askedQuestions: {}, failures: {} }
 const selectCwd = (state: { summary: ThreadSummary | null }) => state.summary?.cwd ?? null
 
 /** The transcripts of `threadIds`, each held live while mounted. */
@@ -75,51 +72,43 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
     setLocal((previous) => ({ ...previous, failures: { ...previous.failures, [forkId]: describeError(reason) } }))
   }, [])
 
-  const send = useCallback((forkId: string, question: string) => {
+  const removeFork = useCallback((forkId: string) => {
+    setRead((previous) => ({ ...previous, forks: previous.forks.filter((fork) => fork.threadId !== forkId) }))
+  }, [])
+
+  const followUp = useCallback((forkId: string, question: string) => {
     setLocal((previous) => ({
       ...previous, failures: Object.fromEntries(Object.entries(previous.failures).filter(([failedForkId]) => failedForkId !== forkId)),
     }))
     sendToThread(forkId, sideQuestionText(question), [], "prompt").catch((reason: unknown) => setFailure(forkId, reason))
   }, [setFailure])
 
-  const onSideQuestion = useCallback((text: string) => {
+  const onSideQuestion = useCallback(async (text: string, images: OutgoingImage[]) => {
     const question = parseSideQuestion(text)
     if (question === null) return
-    postSideQuestion(threadId).then(
-      (fork) => {
-        setRead((previous) => ({ threadId, forks: [...(previous.threadId === threadId ? previous.forks : []), fork] }))
-        setLocal((previous) => ({ ...previous, askedQuestions: { ...previous.askedQuestions, [fork.threadId]: question } }))
-        send(fork.threadId, question)
-      },
-      (reason: unknown) => {
-        const createdAt = new Date().toISOString()
-        const failedAsk: BtwThread = {
-          id: `${FAILED_ASK_PREFIX}${createdAt}`, question, answer: "", status: "error", error: describeError(reason), followUps: [], createdAt,
-        }
-        setLocal((previous) => ({ ...previous, failedAsks: [...previous.failedAsks, failedAsk] }))
-      },
-    )
-  }, [threadId, send])
+    const fork = await postSideQuestion(threadId)
+    setRead((previous) => ({ threadId, forks: [...(previous.threadId === threadId ? previous.forks : []), fork] }))
+    setLocal((previous) => ({ ...previous, askedQuestions: { ...previous.askedQuestions, [fork.threadId]: question } }))
+    try {
+      await sendToThread(fork.threadId, sideQuestionText(question), images, "prompt")
+    } catch (reason) {
+      removeFork(fork.threadId)
+      // Best effort: a fork left behind is in no list and shows nothing without a question
+      deleteThread(fork.threadId).catch(() => {})
+      throw reason
+    }
+  }, [threadId, removeFork])
 
   const actions = useMemo<BtwActions>(() => ({
-    followUp: send,
+    followUp,
     cancel: (forkId) => void interruptThread(forkId).catch((reason: unknown) => setFailure(forkId, reason)),
-    dismiss: (id) => {
-      if (id.startsWith(FAILED_ASK_PREFIX)) {
-        setLocal((previous) => ({ ...previous, failedAsks: previous.failedAsks.filter((failedAsk) => failedAsk.id !== id) }))
-        return
-      }
-      deleteThread(id).then(
-        () => setRead((previous) => ({ ...previous, forks: previous.forks.filter((fork) => fork.threadId !== id) })),
-        (reason: unknown) => setFailure(id, reason),
-      )
-    },
-  }), [send, setFailure])
+    dismiss: (forkId) => void deleteThread(forkId).then(() => removeFork(forkId), (reason: unknown) => setFailure(forkId, reason)),
+  }), [followUp, removeFork, setFailure])
 
-  const forkThreads = forks
+  const threads = forks
     .map((fork) => sideQuestionThread(fork, transcripts.get(fork.threadId), local.askedQuestions[fork.threadId], local.failures[fork.threadId]))
     .filter((thread): thread is BtwThread => thread !== null)
-  const threads = [...forkThreads, ...local.failedAsks].sort((first, second) => first.createdAt.localeCompare(second.createdAt))
+    .sort((first, second) => first.createdAt.localeCompare(second.createdAt))
   const fileLinks = useMemo<FileLinks | undefined>(() => (cwd === null ? undefined : { base: cwd, open: openFile }), [cwd, openFile])
   const panel = threads.length > 0 ? <BtwTab threads={threads} actions={actions} fileLinks={fileLinks} /> : null
   return { onSideQuestion, panel }

@@ -36,8 +36,11 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
 - Every read of a store log is checked; the file is never reset, truncated or rewritten:
   - A terminated line that is no JSON object (git conflict markers included): the read fails with `store_malformed`, naming the file and line
   - An unterminated last line that does not parse is an append in flight or torn by a crash and is skipped; memory-store repairs it on its next append
-- Only a read that opens the failing file fails: a page of another directory still reads, a read of the whole map (`readRepository`, the viewer's graph of that repository) fails
-- A write to a subject reads its log first and fails the same way, writing nothing
+- Only a read that opens the damaged log fails; which read opens what is the table under Reading the whole map:
+  - A damaged note log fails every read of the whole map and a read of some files that asks for its file; a read of the directories alone never fails for one
+  - A damaged note log stored under a path outside the read's tree fails a read only when a file it asks for has no note of its own (it may carry a moved file's note, see Moved files)
+  - A damaged overview log of any directory of the tree fails the reads of the whole map and of the directories alone, and the pages of its directory and its parent; a damaged legacy `overviews.jsonl` fails every read of overviews
+- A write to a subject reads its log first and fails the same way, writing nothing to it; in a batch (`writeNotes`) only that note is refused
 
 ### Checkout record
 
@@ -146,6 +149,11 @@ A note describes one file of the module map in the store, beside its source; the
   - Checked against the working tree; refused with `content_changed` when the file's content differs from that hash: read the file again, then write
   - The tool computes the baseline (the file's content hash and the content hash of each file it imports), the version and the time
   - Summary, description and every list line are stored trimmed
+- Write several: `writeNotes` with one author and a list of notes, each with its path, text and `contentHash`; prefer it to a loop over `writeNote`, which reads the tree again for every note
+  - All notes are checked against one read of the working tree, taken at the start; a file edited during the batch is stored with the baseline of that read, so the next read shows its note stale
+  - Answers one result per note, in the given order: `{ path, entry }`, or `{ path, error }` with the error `writeNote` throws for that note
+  - A refused note stores nothing and blocks no other; each accepted one adds one version, so a path named twice gets two, in the given order
+  - An invalid author or a failure of the shared read rejects the whole call before anything is written
 - Confirm: `confirmNotes` when the latest text still holds: one new version per path with the confirming author, the time and the baseline as the working tree is now
   - A confirmation stores baseline, author and time and no copy of the text; the text in force stays that of the latest version with text
   - A `writeNote` whose trimmed text equals the text in force (all parts, entry included, lists in their order) is stored as a confirmation
@@ -264,13 +272,13 @@ Second change: files parsed on worker threads (see Parallel parsing above), meas
 
 #### Import resolution
 
-An edge goes only to a file of the read's tree, never to the file itself; anything that resolves to none is ignored.
+Each module path an import names resolves to one file at most: the first in the order below that is in the read's tree. When that is the importing file itself, or none exists, it gives no edge.
 
 - TypeScript and JavaScript (`ts tsx mts cts js jsx mjs cjs`)
   - Forms: `import ... from "s"`, `import "s"`, `export ... from "s"`, `import("s")`, `require("s")`; type-only forms count too; statements may span lines
   - Relative specifiers (`./`, `../`) resolve against the importing file's directory
   - Aliases: `compilerOptions.paths` (exact or one `*`, targets in order) and `baseUrl` of the nearest `tsconfig.json`, else `jsconfig.json`, in the file's directory or above; `extends` is not followed; a config that does not parse gives no alias
-  - A candidate resolves to, first match wins: the path itself; the path plus `.ts .tsx .mts .cts .d.ts .js .jsx .mjs .cjs`; for a `.js .jsx .mjs .cjs` path its TypeScript counterpart; `index` with one of those extensions inside the path
+  - A path resolves to the first of these that is a file of the tree: the path itself; the path plus `.ts .tsx .mts .cts .d.ts .js .jsx .mjs .cjs`; for a `.js .jsx .mjs .cjs` path its TypeScript counterpart; `index` with one of those extensions inside the path
   - Package specifiers are ignored; a string or comment gives no edge
 - Python (`py`)
   - Forms: `import a.b` (comma lists, `as` ignored), `from a.b import x, y` (also parenthesised over several lines), relative forms with leading dots
@@ -312,12 +320,14 @@ An interface row is a name a file offers, with the files importing it. The same 
 ### API
 
 ```ts
-import { readNote, writeNote, confirmNotes, noteStates, readNoteVersions, renderNote } from "memory-store/repo-map";
+import { readNote, writeNote, writeNotes, confirmNotes, noteStates, readNoteVersions, renderNote } from "memory-store/repo-map";
 
 const read = await readNote(dir, "ts/git.ts");                  // { commit } reads another tree
 console.log(renderNote(read));                                  // markdown: state, hash, note, imports, importers
 await writeNote({ repositoryDir: dir, path: "ts/git.ts", contentHash: read.contentHash!, author: { role: "coder", id: "c-1" },
   summary: "The git helpers: the only place that starts a git process.", description: "", consumes: [], provides: [] });
+const results = await writeNotes({ repositoryDir: dir, author: { role: "coder", id: "c-1" }, notes });  // each: path, contentHash and the text parts
+const refused = results.filter((result) => "error" in result);
 await confirmNotes({ repositoryDir: dir, paths: ["ts/git.ts"], author: { role: "reviewer", id: "r-1" } });
 const stale = (await noteStates(dir, changedPaths, { commit })).filter((entry) => entry.status.state === "stale");
 const history = await readNoteVersions(dir, "ts/git.ts");     // every version, oldest first
@@ -333,17 +343,17 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 
 ### Errors
 
-`RepoMapError` with `code`; the message says what was wrong and what is expected. `writeNote` checks author, text, path and content hash, in this order, before anything is written:
+`RepoMapError` with `code`; the message says what was wrong and what is expected. `writeNote` checks in this order, before anything is written: the author, then it reads the working tree, then text, path and content hash. So when the text is invalid and the read fails too, the read's error is reported. `writeNotes` checks each note in the same order and answers its refusal in that note's result.
 
 - `invalid_author`: as for overviews
 - `invalid_note`: summary or entry empty, several lines or over 120 characters; a list line empty or several lines; the message names the part
-- `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `confirmNotes`), or not a normalised repository-relative path (`readNoteVersions`)
+- `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `writeNotes`, `confirmNotes`), or not a normalised repository-relative path (`readNoteVersions`)
 - `content_changed`: the file's content is not that of `contentHash`, also when the file has no content
 - `no_note`: `confirmNotes` names a path with neither a note of its own nor a carried one
 - `invalid_instructions`: the repository's writer instructions are over their limit (see Writer instructions)
 - `store_malformed`: a store log that does not read (see Where things are stored)
-- `grammar_unavailable`: an installed grammar package cannot be loaded (an install defect, run `bun install`), in any read that analyses source
-- `invalid_setting`: `REPO_MAP_PARSE_WORKERS` is set to anything but a non-negative integer, in any read that analyses source
+- `grammar_unavailable`: an installed grammar package cannot be loaded (an install defect, run `bun install`), in any read or write that analyses source
+- `invalid_setting`: `REPO_MAP_PARSE_WORKERS` is set to anything but a non-negative integer, in any read or write that analyses source
 
 Other failures (git, an unknown commit, I/O) propagate as plain `Error`.
 
@@ -403,6 +413,40 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 - Entry candidates: files that nothing imports (`importedBy` empty); no separate operation
 - `interfaces`: every interface row of every file (see Interfaces), sorted by path, then name; `importedBy` holds the importers from every directory, possibly none
 - `diagnostics.parseErrorFiles`: the files of the map whose text parsed with errors or gave no tree, sorted
+
+### Reading the directories alone
+
+The contract `repo-map-reads` (memory-store `gigachad-bot/perf-storage`, `run/contract/repo-map-reads.md`) owns `readDirectories` and `writeNotes`.
+
+```ts
+import { directoryMapViewOf, readDirectories, repositoryIndexOf } from "memory-store/repo-map";
+
+const read = await readDirectories(dir);                             // { commit } and store options as everywhere
+const index = repositoryIndexOf(read, { files: false });             // what readRepositoryIndex(dir) answers
+const view = directoryMapViewOf(read, "ts/pages", "description");    // one entry of readMapViews
+const header = read.headers.get("ts/git.ts");                        // null without header comment, undefined for no file of the map
+```
+
+- `directories` equals `readRepository`'s at the same tree and store; `headers` holds every file of the map with its whole header comment
+- `repositoryIndexOf` and `directoryMapViewOf` are pure: a caller needing several answers reads once and derives them all
+  - On a directories read only without files, resp. at `summary` and `description`; the index with files and `full` need the snapshot of `readRepository`. The types enforce this: a cast around them fails at run time
+
+### What a read opens
+
+| Read | Note logs | Overview logs | Source analysed |
+| --- | --- | --- | --- |
+| `readRepository`, `readRepositoryIndex` with files, `readMapViews` of directories at `full`, `renderMap`, the viewer's graph, pages and search index | every file's | every directory's | every file |
+| `readDirectories`, `readRepositoryIndex` without files, `readMapViews` of directories at `summary` and `description` | none | every directory's | none |
+| `readNote`, `readMapViews` of files at `full` | the asked files' | none | every file (for `importedBy`) |
+| `noteStates`, `readMapViews` of files at `summary` and `description`, `readModuleMap` | the asked (shown) files' | none | the asked (shown) files |
+| `readPage` | the directory's own files' | the directory's and its children's | the directory's own files |
+| `readNoteVersions` | the one path's | none | none |
+| `affectedTests` | none | none | every file, tests included |
+
+- Every file, every directory: of the read's tree; the overview log of a directory outside it is never opened
+- A read that opens note logs, except `readNoteVersions`, also opens every note log stored under a path outside the tree when one of its files has no note of its own
+- A read that opens overview logs also opens a legacy `overviews.jsonl`
+- A full view of a small directory therefore costs a read of the whole map: its importers can be anywhere
 
 ## Views of the map
 
@@ -645,11 +689,13 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 ### Reload
 
 - No loop, no timer, no event stream on the server: each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
-  - `/api/repositories` and `/api/graph` always read fresh
-  - `/api/page` and `/api/search-index` may answer from the last snapshot of the repository, kept per repository, when a check at the request shows it unchanged: the git index and `.repomapignore`, every tree file (inode, size, mtime, ctime) and every store file but the parse cache; else a fresh read. The answer equals a fresh read's
-  - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen
+  - `/api/repositories` always reads fresh
+  - `/api/graph`, `/api/page` and `/api/search-index` answer from the last snapshot of the repository, one kept per repository and shared by the three, while a check at the request shows it unchanged; else the server reads the whole map again and keeps that. The answer equals a fresh read's
+    - The check compares inode, size, mtime and ctime of the git index, `.repomapignore`, every tree file and every store file but the parse cache
+    - Requests arriving during a read share it; a failed read is not kept
+  - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen in all three answers; fetching again does not correct it, only the next change the check sees does
 - While a repository's graph is shown, the page fetches it again in a loop, one fetch at a time
-  - Pause after each fetch: at least 1 second and at least ten times that fetch's duration, so reading costs a bounded share of one core
+  - Pause after each fetch: at least 10 seconds and at least ten times that fetch's duration, so an open page costs a bounded share of one core
   - An answer with the same text changes nothing; a different one is shown with layout and camera kept when the nodes and edges are the same, the selection kept, and a toast that the map was updated; kept pages and the search index are dropped
   - A failed fetch keeps the shown graph and marks the live indicator as not live; the loop goes on
   - The loop ends when the view leaves that repository
@@ -884,6 +930,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 1. **Notes**: Repomix counts the tokens of every file without a note or with a stale one, the files are split into groups of about `--target` tokens (default 40,000) along the directory tree, and one scout per group gets its full source and writes one note per file
 2. **Overviews**: from the deepest directories up to the root, one scout per group of directories (`--overview-target`, default 25,000 estimated tokens) writes their overviews from the notes, child overviews, interfaces and imports; it reads no source
+   - What still needs an overview is read from the directories alone, before each depth and after its scouts; the view texts take one whole read per depth, to form the groups, and one more per group and per retry, so each scout sees the map as it is then
 3. **Render and report**: `.docs` is rendered, and the report on stdout names every path still missed, each scout failure and the cost
 
 - `--rewrite` writes every note and overview anew, `--path` limits both passes to paths (their ancestors' overviews stay as they are), `--dry-run` prints the groups only

@@ -5,7 +5,8 @@
 //   the service holds the subscription, so no run end after that is missed; earlier ones are not reported
 // - The stream resumes from its last cursor when the connection to the service is lost (the service was replaced or
 //   restarted), so a run end in between is still reported; a `cursor_expired` resumes from now. It gives up after
-//   `MAX_RESUME_ATTEMPTS` failures in a row, or when the session is gone
+//   `MAX_RESUME_ATTEMPTS` failures in a row, or when the session is gone. Reaching a service again ends the row: while
+//   a newer client replaces the services older clients start, a connection is lost several times without any event
 // - `onRunEnd`: one call per `turn.ended`, in order, one at a time; `result` is the event's (what `awaitTurn`
 //   answers), `finalText` the turn's last non-blank assistant item: from the events when this follower saw the turn
 //   start, else from the transcript. `continue` sends the message, queued behind a turn that started meanwhile;
@@ -177,8 +178,16 @@ class ToolCallDecider {
 
   private async poll(): Promise<void> {
     let failedAttempts = 0;
+    let isReconnectNeeded = false;
     while (!this.isStopped) {
       try {
+        if (isReconnectNeeded) {
+          // Answered at once, unlike the long poll: it tells a service reached again from one that stays away.
+          const gateQuery: IsGatedInput = { id: this.session };
+          await this.connection.call<boolean>(TOOL_HOOK_METHODS.isGated, gateQuery);
+          isReconnectNeeded = false;
+          failedAttempts = 0;
+        }
         const query: NextCallInput = { id: this.session, deciding: [...this.deciding] };
         const waiting = await this.connection.call<NextCall>(TOOL_HOOK_METHODS.nextCall, query);
         failedAttempts = 0;
@@ -188,6 +197,7 @@ class ToolCallDecider {
         if (this.isStopped || !isConnectionLost || failedAttempts === MAX_RESUME_ATTEMPTS) break;
         failedAttempts += 1;
         await Bun.sleep(RESUME_PAUSE_MS);
+        isReconnectNeeded = true;
       }
     }
     this.stop();
@@ -283,6 +293,7 @@ class SessionFollower {
           await this.engine.getSession(this.session);
           this.openEvents();
           isReopenNeeded = false;
+          failedAttempts = 0;
         }
         const step = await this.events!.next();
         if (step.done) break;

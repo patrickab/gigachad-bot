@@ -44,7 +44,7 @@ Facts:
 | [`splitPath`](#interface-splitPath) | function | ×6 | ×11 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
 | [`StoreOptions`](#interface-StoreOptions) | interface | ×5 | ×14 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
 | [`insideRoot`](#interface-insideRoot) | function | ×5 | ×7 | `path` unchanged; refuses it when symlinks take it out of the (resolved) root. | `packages/memory-store/ts/store/paths.ts:99-105` |
-| [`isMemoryStore`](#interface-isMemoryStore) | function | ×4 | ×4 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
+| [`isMemoryStore`](#interface-isMemoryStore) | function | ×5 | ×5 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
 | [`LOCKS_DIR`](#interface-LOCKS_DIR) | constant | ×3 | ×2 |  | `packages/memory-store/ts/store/paths.ts:8` |
 | [`shown`](#interface-shown) | function | ×3 | ×11 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:47-49` |
 | [`checkDeclared`](#interface-checkDeclared) | function | ×2 | ×3 | Reads and writes reach the memory_store top level or a declared directory, never through a nested memory_store. | `packages/memory-store/ts/store/paths.ts:168-181` |
@@ -98,7 +98,7 @@ export async function insideRoot(root: string, path: string): Promise<string>
 
 <a id="interface-isMemoryStore"></a>
 
-**`isMemoryStore`** · `packages/memory-store/ts/store/paths.ts:74-76` · function · ×4 files · ×4 uses
+**`isMemoryStore`** · `packages/memory-store/ts/store/paths.ts:74-76` · function · ×5 files · ×5 uses
 
 ```ts
 export async function isMemoryStore(folder: string): Promise<boolean>

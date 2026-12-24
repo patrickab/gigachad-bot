@@ -8,7 +8,7 @@
  * - `transition` is the pure core (tested in app.test.ts); `createExplorerApp` is the imperative shell around it
  * - Every repository change bumps `viewGeneration`; a load of an older generation ends without effect, so a `graph`
  *   event always belongs to `state.repository`
- * - Reload loop (served page only): fetch, pause max(1 s, 10 × the fetch's duration), fetch again; an answer equal to the
+ * - Reload loop (served page only): fetch, pause max(10 s, 10 × the fetch's duration), fetch again; an answer equal to the
  *   last one changes nothing, a different one is a `graph` event with `isReload: true`; the selection stays as the
  *   fragment names it
  * - Beyond the contract: `state.loadError` with its `loadError` event reports the failed load the current view depends
@@ -118,7 +118,7 @@ function navigationTransition(state: ExplorerState, target: FragmentTarget, sour
 // --- Imperative shell ------------------------------------------------------------
 
 const THEME_KEY = "repo-map-theme";
-const MIN_RELOAD_PAUSE_MS = 1000;
+const MIN_RELOAD_PAUSE_MS = 10_000;
 const RELOAD_PAUSE_PER_FETCH_DURATION = 10;
 const MOUSE_BUTTON_BACK = 3;
 const MOUSE_BUTTON_FORWARD = 4;

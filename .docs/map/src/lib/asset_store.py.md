@@ -57,13 +57,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssetStore`](#interface-AssetStore) | class | ×15 | ×55 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
+| [`AssetStore`](#interface-AssetStore) | class | ×15 | ×57 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`Asset`](#interface-Asset) | class | ×5 | ×10 |  | `src/lib/asset_store.py:40-48` |
 | [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/asset_store.py:27` |
 
 <a id="interface-AssetStore"></a>
 
-**`AssetStore`** · `src/lib/asset_store.py:51-186` · class · ×15 files · ×55 uses
+**`AssetStore`** · `src/lib/asset_store.py:51-186` · class · ×15 files · ×57 uses
 
 ```python
 class AssetStore

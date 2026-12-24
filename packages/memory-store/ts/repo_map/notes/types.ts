@@ -97,6 +97,17 @@ export interface NoteWrite extends NoteText, Partial<StoreOptions> {
   author: Author;
 }
 
+/** Many notes of one author, checked against one read of the working tree. */
+export interface NotesWrite extends Partial<StoreOptions> {
+  repositoryDir: string;
+  author: Author;
+  /** `contentHash`: the content the writer read, as in NoteWrite. */
+  notes: (NoteText & { path: string; contentHash: ContentHash })[];
+}
+
+/** The entry of an accepted note, or what `writeNote` throws for a refused one. */
+export type NoteWriteResult = { path: string; entry: FileEntry } | { path: string; error: Error };
+
 export interface NotesConfirm extends Partial<StoreOptions> {
   repositoryDir: string;
   paths: string[];

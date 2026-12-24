@@ -58,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×55 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:10` |
+| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×57 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:10` |
 | [`RepoMapError`](#interface-RepoMapError) | class | ×11 | ×27 |  | `packages/memory-store/ts/repo_map/types.ts:129-150` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×10 | ×16 | Root: memory-store root, passed through. | `packages/memory-store/ts/repo_map/types.ts:104-107` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×10 | ×17 | Root: memory-store root, passed through. | `packages/memory-store/ts/repo_map/types.ts:104-107` |
 | [`Overview`](#interface-Overview) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:58-73` |
-| [`Author`](#interface-Author) | interface | ×5 | ×7 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:13-16` |
+| [`Author`](#interface-Author) | interface | ×5 | ×8 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:13-16` |
 | [`StaleReason`](#interface-StaleReason) | type | ×5 | ×9 | Why an overview is stale; `path` is repository-relative. | `packages/memory-store/ts/repo_map/types.ts:22-24` |
 | [`PageFile`](#interface-PageFile) | interface | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/types.ts:75-83` |
 | [`OverviewParts`](#interface-OverviewParts) | interface | ×3 | ×10 | The parts of a directory overview. | `packages/memory-store/ts/repo_map/types.ts:35-44` |
@@ -76,7 +76,7 @@ Facts:
 
 <a id="interface-DirectoryPath"></a>
 
-**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:10` · type · ×12 files · ×55 uses
+**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:10` · type · ×12 files · ×57 uses
 
 ```ts
 export type DirectoryPath
@@ -94,7 +94,7 @@ export class RepoMapError extends Error
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:104-107` · interface · ×10 files · ×16 uses
+**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:104-107` · interface · ×10 files · ×17 uses
 
 ```ts
 export interface StoreOptions
@@ -112,7 +112,7 @@ export interface Overview
 
 <a id="interface-Author"></a>
 
-**`Author`** · `packages/memory-store/ts/repo_map/types.ts:13-16` · interface · ×5 files · ×7 uses
+**`Author`** · `packages/memory-store/ts/repo_map/types.ts:13-16` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface Author

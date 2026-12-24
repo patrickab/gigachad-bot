@@ -8,6 +8,7 @@ Handlers are plain `def`: they walk directories and read files synchronously,
 so FastAPI runs them in its threadpool instead of blocking the event loop.
 """
 
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -48,6 +49,10 @@ class FileTreeResponse(BaseModel):
     tree: list[FileTreeNode]
 
 
+class RootListResponse(BaseModel):
+    roots: list[str]
+
+
 class RootBody(BaseModel):
     path: str
 
@@ -73,6 +78,12 @@ def roots_enabled(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> Roots
     return RootsEnabledResponse(enabled=roots.enabled)
 
 
+@router.get("/roots", response_model=RootListResponse)
+def list_roots(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootListResponse:
+    """The mounts that exist as folders, in their registered order, without walking them."""
+    return RootListResponse(roots=[root for root in roots.roots() if Path(root).is_dir()])
+
+
 @router.get("/tree", response_model=FileTreeResponse)
 def list_tree(
     roots: Annotated[FileRoots, Depends(get_file_roots)], worktree: Annotated[list[str] | None, Query()] = None
@@ -85,28 +96,28 @@ def list_tree(
 _MOUNTING = host_access_only("mounting host folders")
 
 
-@router.post("/roots", response_model=FileTreeResponse, dependencies=[_MOUNTING])
-def add_root(body: RootBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> FileTreeResponse:
+@router.post("/roots", response_model=OkResponse, dependencies=[_MOUNTING])
+def add_root(body: RootBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]:
     with http_errors((ValueError, 400, None)):
         folder = roots.add_root(body.path)
     repository_index.add(folder)  # a mounted folder holds Pi sessions
-    return FileTreeResponse(enabled=roots.enabled, tree=roots.tree())
+    return {"ok": True}
 
 
-@router.post("/clone", response_model=FileTreeResponse, dependencies=[_MOUNTING])
-def clone_root(body: CloneBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> FileTreeResponse:
+@router.post("/clone", response_model=OkResponse, dependencies=[_MOUNTING])
+def clone_root(body: CloneBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]:
     """Clone an https or ssh repository link into `~/git/<repository>`, mount it and offer it to Pi sessions."""
     with http_errors((GitError, 400, None)):
         folder = git_worktree.clone_repository(body.url)
     roots.add_root(str(folder))
     repository_index.add(folder)
-    return FileTreeResponse(enabled=roots.enabled, tree=roots.tree())
+    return {"ok": True}
 
 
-@router.delete("/roots", response_model=FileTreeResponse)
-def remove_root(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depends(get_file_roots)]) -> FileTreeResponse:
+@router.delete("/roots", response_model=OkResponse)
+def remove_root(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]:
     roots.remove_root(path)
-    return FileTreeResponse(enabled=roots.enabled, tree=roots.tree())
+    return {"ok": True}
 
 
 @router.get("/browse", response_model=DirectoryListing, dependencies=[_MOUNTING])

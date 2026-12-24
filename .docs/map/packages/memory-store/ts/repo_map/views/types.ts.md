@@ -37,21 +37,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DirectoryMapView`](#interface-DirectoryMapView) | interface | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:68-80` |
+| [`DirectoryMapView`](#interface-DirectoryMapView) | interface | ×6 | ×9 |  | `packages/memory-store/ts/repo_map/views/types.ts:68-80` |
 | [`DirectoryFull`](#interface-DirectoryFull) | interface | ×5 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:54-66` |
 | [`FileMapView`](#interface-FileMapView) | interface | ×4 | ×6 |  | `packages/memory-store/ts/repo_map/views/types.ts:38-52` |
 | [`IndexDirectory`](#interface-IndexDirectory) | interface | ×4 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:23-31` |
 | [`IndexFile`](#interface-IndexFile) | interface | ×4 | ×8 |  | `packages/memory-store/ts/repo_map/views/types.ts:15-21` |
-| [`MapViewEntry`](#interface-MapViewEntry) | type | ×4 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:88` |
+| [`MapViewEntry`](#interface-MapViewEntry) | type | ×4 | ×8 |  | `packages/memory-store/ts/repo_map/views/types.ts:88` |
 | [`DirectoryState`](#interface-DirectoryState) | type | ×3 | ×2 | State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current. | `packages/memory-store/ts/repo_map/views/types.ts:11` |
 | [`MapViewRequest`](#interface-MapViewRequest) | type | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:90` |
-| [`RepositoryIndex`](#interface-RepositoryIndex) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/views/types.ts:33-36` |
-| [`MapDetail`](#interface-MapDetail) | type | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/views/types.ts:13` |
-| [`UnknownMapPath`](#interface-UnknownMapPath) | interface | ×2 | ×2 | A path of the request that is no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/views/types.ts:83-86` |
+| [`RepositoryIndex`](#interface-RepositoryIndex) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/views/types.ts:33-36` |
+| [`MapDetail`](#interface-MapDetail) | type | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/views/types.ts:13` |
+| [`UnknownMapPath`](#interface-UnknownMapPath) | interface | ×2 | ×4 | A path of the request that is no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/views/types.ts:83-86` |
 
 <a id="interface-DirectoryMapView"></a>
 
-**`DirectoryMapView`** · `packages/memory-store/ts/repo_map/views/types.ts:68-80` · interface · ×6 files · ×7 uses
+**`DirectoryMapView`** · `packages/memory-store/ts/repo_map/views/types.ts:68-80` · interface · ×6 files · ×9 uses
 
 ```ts
 export interface DirectoryMapView
@@ -91,7 +91,7 @@ export interface IndexFile
 
 <a id="interface-MapViewEntry"></a>
 
-**`MapViewEntry`** · `packages/memory-store/ts/repo_map/views/types.ts:88` · type · ×4 files · ×7 uses
+**`MapViewEntry`** · `packages/memory-store/ts/repo_map/views/types.ts:88` · type · ×4 files · ×8 uses
 
 ```ts
 export type MapViewEntry
@@ -117,7 +117,7 @@ export type MapViewRequest
 
 <a id="interface-RepositoryIndex"></a>
 
-**`RepositoryIndex`** · `packages/memory-store/ts/repo_map/views/types.ts:33-36` · interface · ×3 files · ×3 uses
+**`RepositoryIndex`** · `packages/memory-store/ts/repo_map/views/types.ts:33-36` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface RepositoryIndex
@@ -125,7 +125,7 @@ export interface RepositoryIndex
 
 <a id="interface-MapDetail"></a>
 
-**`MapDetail`** · `packages/memory-store/ts/repo_map/views/types.ts:13` · type · ×2 files · ×3 uses
+**`MapDetail`** · `packages/memory-store/ts/repo_map/views/types.ts:13` · type · ×2 files · ×6 uses
 
 ```ts
 export type MapDetail
@@ -133,7 +133,7 @@ export type MapDetail
 
 <a id="interface-UnknownMapPath"></a>
 
-**`UnknownMapPath`** · `packages/memory-store/ts/repo_map/views/types.ts:83-86` · interface · ×2 files · ×2 uses
+**`UnknownMapPath`** · `packages/memory-store/ts/repo_map/views/types.ts:83-86` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface UnknownMapPath

@@ -1,7 +1,7 @@
 """Tests for ``lib.extract_queue`` — the background MinerU extraction worker.
 
-Extraction is decoupled from any pre-existing disk file: ``enqueue`` takes
-the PDF's bytes directly and the worker spools its own temp file. A finished
+A waiting PDF holds no bytes: the worker reads the library copy when its turn
+comes and spools its own temp file, no disk file needs to exist. A finished
 parse is persisted into the requesting user's Postgres library cache; the
 on-disk Nextcloud mirror is a write-only convenience copy, never read back.
 """
@@ -13,13 +13,16 @@ import time
 
 import pytest
 
-from lib.attachment_materialize import materialize
-from lib.attachments import attach_host_file, attach_library_pdf
+from lib.attachments import attach_host_file, attach_library_pdf, sync_pdf
 import lib.extract_queue as extract_queue
-from lib.storage_namespace import library_markdown
+from lib.storage_namespace import library_markdown, library_pdf
 from tests.support.documents import documents_root_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
+
+
+def _queued_pdf(name: str) -> extract_queue.QueuedPdf:
+    return extract_queue.QueuedPdf(name, "sha256", read=lambda: b"%PDF body", store=lambda *_: None)
 
 
 async def test_worker_persists_a_finished_parse_into_postgres(tmp_path, asset_store, monkeypatch):
@@ -37,7 +40,7 @@ async def test_worker_persists_a_finished_parse_into_postgres(tmp_path, asset_st
 
     monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
 
-    assert materialize("report.pdf", b"%PDF body", asset_store) is None
+    assert sync_pdf(asset_store, "report.pdf", b"%PDF body") is None
     await extract_queue.start()
     await extract_queue.stop()
 
@@ -51,11 +54,30 @@ async def test_worker_survives_a_failed_parse(asset_store, monkeypatch):
 
     monkeypatch.setattr(extract_queue.mineru, "parse_pdf", failing_parse_pdf)
 
-    materialize("broken.pdf", b"%PDF body", asset_store)
+    sync_pdf(asset_store, "broken.pdf", b"%PDF body")
     await extract_queue.start()
     await extract_queue.stop()
 
     assert asset_store.list("Mineru") == []
+
+
+async def test_a_waiting_pdf_replaced_or_deleted_in_the_library_is_not_parsed(asset_store, monkeypatch):
+    parsed = []
+
+    async def fake_parse_pdf(pdf_path: Path, output_dir: Path):
+        parsed.append((pdf_path.name, pdf_path.read_bytes()))
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
+
+    sync_pdf(asset_store, "replaced.pdf", b"%PDF old")
+    sync_pdf(asset_store, "deleted.pdf", b"%PDF gone")
+    sync_pdf(asset_store, "replaced.pdf", b"%PDF new")
+    asset_store.delete(library_pdf("deleted.pdf"))
+    await extract_queue.start()
+    await extract_queue.stop()
+
+    assert parsed == [("replaced.pdf", b"%PDF new")]
 
 
 async def test_a_failed_pdf_is_reported_and_not_extracted_again_until_its_time_is_over(tmp_path, asset_store, monkeypatch):
@@ -102,7 +124,7 @@ async def test_enqueue_from_a_thread_wakes_the_idle_worker(monkeypatch):
 
     def enqueue_and_wait() -> bool:
         time.sleep(0.1)  # the loop is asleep in select
-        extract_queue.enqueue("thread.pdf", b"%PDF thread", lambda *_: None)
+        extract_queue.enqueue(_queued_pdf("thread.pdf"))
         return parsed.wait(timeout=2)
 
     monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
@@ -125,7 +147,7 @@ async def test_the_same_pdf_enqueued_from_two_threads_is_parsed_once(monkeypatch
         raise RuntimeError("stop here")
 
     def enqueue() -> None:
-        extract_queue.enqueue("twice.pdf", b"%PDF twice", lambda *_: None)
+        extract_queue.enqueue(_queued_pdf("twice.pdf"))
 
     monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
     monkeypatch.setattr(extract_queue, "_queue", asyncio.Queue())  # an earlier test's idle worker bound the old one to its loop

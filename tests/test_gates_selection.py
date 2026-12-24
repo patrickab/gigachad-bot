@@ -1,22 +1,29 @@
-"""Which steps and tests factory/gates.sh selects for a change, read from its dry run, and how it judges flaky tests.
+"""Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, and that
+a run leaves nothing behind.
 
 Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones.
 """
 
 from collections.abc import Callable, Iterator
+import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import time
 
 import pytest
 
-from tests.shell import REPOSITORY, environment_with
+from tests.conftest import still_running
+from tests.shell import REPOSITORY, environment_with, fake_command
 
 STEPS = "lint|types|python|frontend|genai-host|packages|openapi|desktop"
 STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", re.M | re.S)
 BROAD_SUITE_FILES = 40
+RUN_START_SECONDS = 120
+CLEAN_UP_SECONDS = 30
 
 
 def git(directory: Path, *arguments: str) -> str:
@@ -41,9 +48,10 @@ def repository_copy(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def gates_result(repository: Path, *arguments: str, **variables: str) -> subprocess.CompletedProcess[str]:
-    """A finished run with an empty home: no secrets, so no database."""
+    """A finished run with an empty home and a Docker without images, so it starts no database."""
     home = repository.parent / "home"
     home.mkdir(exist_ok=True)
+    fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
     environment = environment_with(home, HOME=str(home), FACTORY_SLOT_HELD="1", **variables)
     command = ["bash", "factory/gates.sh", *arguments]
     return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
@@ -106,6 +114,13 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
     assert steps["packages"].count("bun run types") == len(list((REPOSITORY / "packages").glob("*/package.json")))
     assert "lint" not in steps
     assert not re.search(r"bun run gates", steps["packages"])
+
+
+def test_the_full_run_leaves_the_factory_scenarios_to_its_release(repository_copy) -> None:
+    packages_step = run_gates(repository_copy, "--dry-run", "packages")
+
+    assert "./src/task/gates.test.ts" in packages_step
+    assert "src/scenarios/" not in packages_step
 
 
 @pytest.mark.parametrize(
@@ -210,10 +225,118 @@ def test_a_package_test_file_that_fails_again_is_all_the_rerun_line_names(reposi
     assert run.stderr.splitlines()[-1] == "rerun: factory/gates.sh packages/sample/b.test.ts"
 
 
-def test_a_flaky_file_does_not_hide_a_run_that_broke_off(repository_copy, sample_package) -> None:
+@pytest.mark.parametrize(
+    ("workers", "rerun_target"),
+    [("1", "packages/sample:test"), ("2", "packages/sample/b.test.ts")],
+    ids=["the only worker: the run broke off", "one of two workers: the other files ran"],
+)
+def test_a_flaky_file_does_not_hide_one_that_ends_its_worker(repository_copy, sample_package, workers, rerun_target) -> None:
     (sample_package / "b.test.ts").write_text(EXITING_TEST)
 
-    run = gates_result(repository_copy, "packages/sample:test")
+    run = gates_result(repository_copy, "packages/sample:test", FACTORY_TEST_JOBS=workers)
 
     assert run.returncode == 1
-    assert "packages/sample:test" in run.stderr.splitlines()[-1]
+    assert rerun_target in run.stderr.splitlines()[-1].split()
+
+
+@pytest.fixture
+def genai_host_samples(repository_copy: Path) -> Iterator[Path]:
+    """A folder of genai-host whose a.test.ts is flaky."""
+    samples = repository_copy / "genai-host/samples"
+    samples.mkdir()
+    (samples / "a.test.ts").write_text(FLAKY_TEST)
+    yield samples
+    shutil.rmtree(samples)
+
+
+def test_a_genai_host_test_file_that_passes_alone_is_flaky(repository_copy, genai_host_samples) -> None:
+    output = run_gates(repository_copy, "genai-host/samples/a.test.ts")
+
+    assert re.search(r"^flaky: .*genai-host/samples/a\.test\.ts$", output, re.M)
+
+
+@pytest.mark.parametrize("failing_test", [FAILING_TEST, EXITING_TEST], ids=["fails", "exits"])
+def test_genai_host_test_files_that_fail_again_are_all_the_rerun_line_names(repository_copy, genai_host_samples, failing_test) -> None:
+    """The second one to run again is named too, also when it exits without naming a failure."""
+    (genai_host_samples / "b.test.ts").write_text(FAILING_TEST)
+    (genai_host_samples / "c.test.ts").write_text(failing_test)
+    samples = [f"genai-host/samples/{name}.test.ts" for name in "abc"]
+
+    run = gates_result(repository_copy, *samples, FACTORY_TEST_JOBS="2")
+
+    assert run.returncode == 1
+    assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
+
+
+# Leaves a process in a session of its own, then ends or waits to be killed, as its file name says.
+OWNED_RUN_TEST = """
+import os, subprocess, tempfile, time
+from pathlib import Path
+
+def test_runs() -> None:
+    process = subprocess.Popen(["sleep", "600"], start_new_session=True)
+    started = Path(os.environ["HOME"]) / "started"
+    started.with_suffix(".part").write_text(f"{process.pid} {tempfile.mkdtemp()} {os.environ['POSTGRES_TEST_DATABASE_URL']}")
+    started.with_suffix(".part").rename(started)
+    if "killed" in Path(__file__).name:
+        time.sleep(600)
+"""
+
+
+def run_containers(temp_dir: Path) -> list[str]:
+    """The containers of the runs whose temp folder lies in *temp_dir*."""
+    command = ["docker", "ps", "--all", "--filter", "label=gigachad-gates", "--format", '{{.Label "gigachad-gates"}}']
+    folders = subprocess.run(command, text=True, capture_output=True, check=True).stdout.split()
+    return [folder for folder in folders if folder.startswith(f"{temp_dir}/")]
+
+
+def postgres_image() -> str:
+    """The image compose.yaml names, which gates.sh starts its database from."""
+    return re.search(r"^\s*image:\s*(postgres:\S+)", (REPOSITORY / "compose.yaml").read_text(), re.M).group(1)
+
+
+def has_postgres_image() -> bool:
+    command = ["docker", "image", "inspect", postgres_image()]
+    return shutil.which("docker") is not None and subprocess.run(command, capture_output=True, check=False).returncode == 0
+
+
+def wait_for(is_met: Callable[[], bool], seconds: float) -> bool:
+    deadline = time.monotonic() + seconds
+    while not is_met() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    return is_met()
+
+
+@pytest.mark.parametrize("end", ["ended", "killed"])
+def test_a_run_leaves_no_folder_process_or_container(repository_copy, tmp_path, end) -> None:
+    has_docker = has_postgres_image()
+    temp_dir, home = tmp_path / "temp", tmp_path / "home"
+    temp_dir.mkdir()
+    home.mkdir()
+    sample = repository_copy / f"tests/test_run_is_{end}.py"
+    sample.write_text(OWNED_RUN_TEST)
+    environment = {**os.environ, "HOME": str(home), "TMPDIR": str(temp_dir), "FACTORY_SLOT_HELD": "1"}
+    environment.pop("POSTGRES_TEST_DATABASE_URL", None)
+    command = ["bash", "factory/gates.sh", f"tests/{sample.name}"]
+    run = subprocess.Popen(command, cwd=repository_copy, env=environment, start_new_session=True, stdout=subprocess.DEVNULL)
+    started = home / "started"
+    try:
+        assert wait_for(started.exists, RUN_START_SECONDS)
+        if end == "ended":
+            assert run.wait(CLEAN_UP_SECONDS) == 0
+            assert not list(temp_dir.iterdir()), "the run ends only once its folder is gone"
+        else:
+            assert len(run_containers(temp_dir) if has_docker else [""]) == 1
+            os.killpg(run.pid, signal.SIGKILL)
+    finally:
+        if run.poll() is None:
+            os.killpg(run.pid, signal.SIGKILL)
+        run.wait()
+        sample.unlink()
+
+    process_id, step_folder, database_url = started.read_text().split(" ")
+    assert Path(step_folder).is_relative_to(temp_dir)
+    assert bool(database_url) == has_docker
+    assert wait_for(lambda: not list(temp_dir.iterdir()), CLEAN_UP_SECONDS)
+    assert not still_running([int(process_id)], CLEAN_UP_SECONDS)
+    assert not has_docker or not run_containers(temp_dir)

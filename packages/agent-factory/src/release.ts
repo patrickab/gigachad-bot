@@ -134,9 +134,13 @@ export interface ReleaseChecks {
   readsLiveState(release: string): Promise<void>;
 }
 
-/** The end-to-end scenarios (`src/scenarios/`): the real `pi` with the release's plugin, a faked model, a home of their own. */
+/**
+ * The end-to-end scenarios (`src/scenarios/`): the real `pi` with the release's plugin, a faked model, a home of their own.
+ * Their files run beside each other, one worker each up to the CPU count, as a deploy waits for them under its lock; only
+ * failures are printed, so the end of the output that a failed promotion quotes names them.
+ */
 async function passesScenarios(release: string): Promise<void> {
-  await run(["bun", "test", SCENARIOS_DIR], release);
+  await run(["bun", "test", "--parallel", "--only-failures", SCENARIOS_DIR], release);
 }
 
 /** The release's own CLI reads this machine's factory state. */

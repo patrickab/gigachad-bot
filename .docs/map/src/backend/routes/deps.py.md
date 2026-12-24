@@ -102,7 +102,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_file_roots`](#interface-get_file_roots) | function | ×13 | ×44 |  | `src/backend/routes/deps.py:248-252` |
+| [`get_file_roots`](#interface-get_file_roots) | function | ×13 | ×45 |  | `src/backend/routes/deps.py:248-252` |
 | [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×16 |  | `src/backend/routes/deps.py:153-154` |
 | [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-230` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:261-262` |
@@ -144,7 +144,7 @@ Facts:
 
 <a id="interface-get_file_roots"></a>
 
-**`get_file_roots`** · `src/backend/routes/deps.py:248-252` · function · ×13 files · ×44 uses
+**`get_file_roots`** · `src/backend/routes/deps.py:248-252` · function · ×13 files · ×45 uses
 
 ```python
 def get_file_roots(

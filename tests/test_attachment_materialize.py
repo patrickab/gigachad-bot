@@ -6,6 +6,8 @@ only ever touch the filesystem to write a Nextcloud mirror (a convenience
 copy, read back only to restore missing images).
 """
 
+import hashlib
+
 import pytest
 
 from lib.attachment_materialize import materialize, store_library_output, store_library_pdf
@@ -13,6 +15,8 @@ from lib.storage_namespace import library_markdown
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
+
+PDF_SHA256 = hashlib.sha256(b"%PDF-1.7 body").hexdigest()
 
 
 def test_store_library_pdf_writes_the_asset_and_mirrors_it(asset_store, documents_root):
@@ -45,14 +49,14 @@ def test_store_library_output_writes_markdown_and_matching_images(tmp_path, asse
 def test_materialize_cache_hit_returns_the_stored_markdown(asset_store, no_enqueue):
     asset_store.write("mineru_markdown", library_markdown("paper"), b"# cached", mime="text/markdown")
 
-    result = materialize("paper.pdf", b"%PDF-1.7 body", asset_store)
+    result = materialize("paper.pdf", PDF_SHA256, asset_store)
 
     assert result == "# cached"
     assert no_enqueue == []
 
 
 def test_materialize_cache_miss_enqueues_by_default(asset_store, no_enqueue):
-    result = materialize("unseen.pdf", b"%PDF-1.7 body", asset_store)
+    result = materialize("unseen.pdf", PDF_SHA256, asset_store)
 
     assert result is None
     assert no_enqueue == ["unseen.pdf"]
@@ -60,7 +64,7 @@ def test_materialize_cache_miss_enqueues_by_default(asset_store, no_enqueue):
 
 def test_materialize_cache_miss_skips_enqueue_when_disabled(asset_store, no_enqueue):
     """``enqueue_on_miss=False`` is the path ``files.parse_attachments`` uses to parse synchronously."""
-    result = materialize("sync.pdf", b"%PDF-1.7 body", asset_store, enqueue_on_miss=False)
+    result = materialize("sync.pdf", PDF_SHA256, asset_store, enqueue_on_miss=False)
 
     assert result is None
     assert no_enqueue == []
@@ -70,4 +74,4 @@ def test_materialize_strips_only_the_pdf_suffix(asset_store, no_enqueue):
     """A dotted name like ``paper.v1.pdf`` must not be truncated to ``paper`` under ``Path.stem`` semantics."""
     asset_store.write("mineru_markdown", library_markdown("paper.v1"), b"# v1", mime="text/markdown")
 
-    assert materialize("paper.v1.pdf", b"body", asset_store) == "# v1"
+    assert materialize("paper.v1.pdf", PDF_SHA256, asset_store) == "# v1"

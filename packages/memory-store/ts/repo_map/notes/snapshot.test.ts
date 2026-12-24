@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
@@ -6,7 +6,7 @@ import { readPage, writeOverview } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author, type StoreOptions } from "../types.ts";
 import { readCurrentBaselines } from "./read.ts";
-import { readRepository } from "./snapshot.ts";
+import { readDirectories, readRepository } from "./snapshot.ts";
 import { appendNote } from "./versions.ts";
 
 afterEach(cleanUpTestWorld);
@@ -144,12 +144,64 @@ test("diagnostics list a file with a syntax error, whose tree still gives its ed
   expect(atCommit.diagnostics).toEqual(snapshot.diagnostics);
 });
 
-test("a store file holding git conflict marker lines rejects the read with store_malformed", async () => {
-  const world = await createNotedWorld();
+/** Append git conflict marker lines to the log at `logPath` of the world's store. */
+async function damageLog(world: World, ...logPath: string[]): Promise<void> {
   const store = await resolveStore(world.repositoryDir, world.options);
-  appendFileSync(join(store.directory, "notes", "src", "a.ts.jsonl"), "<<<<<<< HEAD\n=======\n>>>>>>> other\n");
+  appendFileSync(join(store.directory, ...logPath), "<<<<<<< HEAD\n=======\n>>>>>>> other\n");
+}
 
-  const error = await readRepository(world.repositoryDir, world.options).catch((caught: unknown) => caught);
+async function expectStoreMalformed(read: Promise<unknown>): Promise<void> {
+  const error = await read.catch((caught: unknown) => caught);
   expect(error).toBeInstanceOf(RepoMapError);
   expect((error as RepoMapError).code).toBe("store_malformed");
+}
+
+test("a store file holding git conflict marker lines rejects the read with store_malformed", async () => {
+  const world = await createNotedWorld();
+  await damageLog(world, "notes", "src", "a.ts.jsonl");
+  await expectStoreMalformed(readRepository(world.repositoryDir, world.options));
+});
+
+describe("the directories read", () => {
+  /** `createNotedWorld` with a directory without overview and one whose overview is current, then an uncommitted header and a deleted file. */
+  async function createChangedWorld(): Promise<World & { commit: string }> {
+    const world = await createNotedWorld();
+    writeRepositoryFile(world.repositoryDir, "bare/d.ts", "// Delta.\n");
+    writeRepositoryFile(world.repositoryDir, "calm/e.ts", "// Epsilon.\n");
+    const commit = commitAll(world.repositoryDir, "third");
+    await writeFirstOverview(world, "calm");
+    writeRepositoryFile(world.repositoryDir, "src/a.ts", "/** Alpha on disk. */\n");
+    rmSync(join(world.repositoryDir, "src/lib/c.ts"));
+    return { ...world, commit };
+  }
+
+  test("its directories equal those of the whole read and its headers cover the tree's files, at a commit and on a changed working tree", async () => {
+    const { repositoryDir, options, commit } = await createChangedWorld();
+
+    for (const readOptions of [{ ...options, commit }, options]) {
+      const { directories, headers } = await readDirectories(repositoryDir, readOptions);
+      const snapshot = await readRepository(repositoryDir, readOptions);
+      expect(directories).toEqual(snapshot.directories);
+      expect([...headers.keys()].sort()).toEqual(snapshot.files.map((file) => file.path));
+
+      const staleKinds = Object.fromEntries(directories.map(({ path, overview }) => [path, overview?.stale.map((reason) => reason.kind) ?? null]));
+      expect(staleKinds).toMatchObject({ bare: null, calm: [] });
+      expect(staleKinds["src/lib"]).toEqual(expect.arrayContaining(["header_changed", "file_added"]));
+      expect(staleKinds["src"]).toContain("child_overview_replaced");
+    }
+    const atCommit = await readDirectories(repositoryDir, { ...options, commit });
+    const onDisk = await readDirectories(repositoryDir, options);
+    expect([atCommit.headers.get("src/a.ts"), onDisk.headers.get("src/a.ts")]).toEqual(["Alpha.", "Alpha on disk."]);
+    expect(onDisk.headers.get("src/lib/c.ts")).toBeNull();
+  });
+
+  test("a malformed note log does not fail it, a malformed overview log rejects with store_malformed", async () => {
+    const world = await createNotedWorld();
+    const { directories } = await readRepository(world.repositoryDir, world.options);
+    await damageLog(world, "notes", "src", "a.ts.jsonl");
+    expect((await readDirectories(world.repositoryDir, world.options)).directories).toEqual(directories);
+
+    await damageLog(world, "overviews", "src.jsonl");
+    await expectStoreMalformed(readDirectories(world.repositoryDir, world.options));
+  });
 });

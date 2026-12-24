@@ -6,6 +6,7 @@ import { piStartDirectories, PiWorkspacePicker } from "../PiWorkspacePicker"
 
 const pi = vi.hoisted(() => ({
   repositories: [] as PiRepository[],
+  mounts: [] as string[],
   hostAccess: true,
 }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -14,7 +15,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
 }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
-  fileRootTree: async () => ({ enabled: true, tree: [] }),
+  fileRootPaths: async () => pi.mounts,
   fetchPiRepositories: async () => pi.repositories,
   fetchThreads: async () => [],
 }))
@@ -41,6 +42,7 @@ const REPOSITORIES: PiRepository[] = [
 afterEach(() => {
   cleanup()
   pi.repositories = []
+  pi.mounts = []
   pi.hostAccess = true
   resetResources()
 })
@@ -81,6 +83,15 @@ describe("PiWorkspacePicker", () => {
     const cleared = await openPicker("/home/u/git/beta")
     fireEvent.click(screen.getByRole("option", { name: "None" }))
     expect(cleared).toHaveBeenLastCalledWith(null)
+  })
+
+  it("offers a mount that is no known repository", async () => {
+    pi.repositories = REPOSITORIES
+    pi.mounts = ["/mnt/notes"]
+    const onChange = await openPicker()
+    fireEvent.click(await screen.findByRole("option", { name: /Not yet used/ }))
+    fireEvent.click(await screen.findByRole("option", { name: "notes" }))
+    expect(onChange).toHaveBeenLastCalledWith("/mnt/notes")
   })
 
   it("is hidden without host access", () => {

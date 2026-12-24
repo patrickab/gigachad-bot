@@ -56,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`INJECTED_CONTEXT_METHODS`](#interface-INJECTED_CONTEXT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, ...InjectedContext }`. | `packages/harness-bridge/src/pi/service/injectedContext.ts:43-45` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/injectedContext.ts:72` |
+| [`INJECTED_CONTEXT_METHODS`](#interface-INJECTED_CONTEXT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, ...InjectedContext }`. | `packages/harness-bridge/src/pi/service/injectedContext.ts:45-47` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/injectedContext.ts:74` |
 
 <a id="interface-INJECTED_CONTEXT_METHODS"></a>
 
-**`INJECTED_CONTEXT_METHODS`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:43-45` · constant · ×1 files · ×1 uses
+**`INJECTED_CONTEXT_METHODS`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:45-47` · constant · ×1 files · ×1 uses
 
 ```ts
 export const INJECTED_CONTEXT_METHODS
@@ -71,4 +71,4 @@ The service method of the `Engine` operation of the same name; input `{ id, ...I
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:72` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:74` · unknown · ×1 files · ×1 uses

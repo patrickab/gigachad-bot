@@ -9,6 +9,8 @@
 //   `ThreadView`, or in their own component (roster, cost readout); `ThreadTab` itself reads no items
 // - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
 // - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
+// - A first message that fails is put into the composer the user is left with, text and images: the launcher's when no thread
+//   was created (a chat's launch keeps its model for the resend), else the created thread's (`ThreadView`)
 // - The launcher holds no model default of its own: it shows the backend's default for its repo (`GET /api/threads/defaults`) and
 //   creates a thread without a model unless one was picked (the launch's or most recently used model counts as picked), so the thread
 //   follows later default changes (contract thread-config)
@@ -31,7 +33,7 @@ import { useThreadShell } from "@/features/threads/useThreadShell"
 import type { Attachment, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { LegacySessionTab } from "./LegacySessionTab"
-import { imageOf, PiComposer, type Notice, type PiSubmit } from "./PiComposer"
+import { imageOf, imagesAmong, PiComposer, returnedMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import { piModelFor, PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type PiCatalogProps, type PiModelControls, type PiTopBarSlots } from "./PiTopBar"
 import { useThreadSearch } from "./searchFocus"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
@@ -132,7 +134,7 @@ function useSubagentsCost(rows: readonly SubagentRow[]): number | null {
  * - A tab with a thread shows it (`ThreadTab`); one still naming a Pi session from before agent threads shows `LegacySessionTab`
  * - A tab without either is the new-thread launcher (`NewThreadTab`); its first send creates the thread, reports it through
  *   `onViewChange` and is sent once the thread is read
- * - `launch` (a chat's first message) starts a thread like a send; its card shows until the thread holds the prompt, then `onLaunched`
+ * - `launch` (a chat's first message) starts a thread like a send; its card shows until the thread holds the prompt or the launch failed, then `onLaunched`
  */
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch = null, onLaunched }: {
   view: PiView
@@ -166,7 +168,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, launch
         firstSubmit={started?.threadId === threadId ? started.submit : null}
         onFirstSubmitted={clearFirstSubmit}
         pendingPrompt={launch?.text ?? null}
-        onPromptShown={onLaunched}
+        onPromptSettled={onLaunched}
         openThread={openThread}
       />
     )
@@ -210,7 +212,7 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
  * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
  * left in the composer's row, cost and cache share right; factory, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
-function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptShown, openThread }: {
+function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubmitted, pendingPrompt, onPromptSettled, openThread }: {
   threadId: string
   repo: string
   slots: PiTopBarSlots
@@ -218,7 +220,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   firstSubmit: PiSubmit | null
   onFirstSubmitted: () => void
   pendingPrompt: string | null
-  onPromptShown?: () => void
+  onPromptSettled?: () => void
   openThread: (threadId: string) => void
 }) {
   const cwd = useThreadSelector(threadId, selectCwd)
@@ -246,7 +248,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
         pendingPrompt={pendingPrompt}
-        onPromptShown={onPromptShown}
+        onPromptSettled={onPromptSettled}
         onShell={onShell}
         onSideQuestion={sideQuestion.onSideQuestion}
         followUps={followUps}
@@ -312,11 +314,15 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
   const [picked, setPicked] = useState<ModelRef | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A launch whose thread could not be created: its message waits in the composer and still starts on its model
+  const [failedLaunch, setFailedLaunch] = useState<PiLaunch | null>(null)
+  const [returned, setReturned] = useState<PiInsertion | null>(null)
   // Without a launch a new thread starts on the user's most recently used model, where Pi offers it, unless the project's place sets one
   const [lastModel] = useUserSetting("last_model")
   const markActivity = useMarkTabActivity()
   const isProjectModel = threadDefaults?.modelPlace === "project" || threadDefaults?.modelPlace === "thread"
-  const chatModel = launch ? launchModelRef(harnesses, launch) : isProjectModel ? null : launchModelRef(harnesses, { model: lastModel })
+  const modelLaunch = launch ?? failedLaunch
+  const chatModel = modelLaunch ? launchModelRef(harnesses, modelLaunch) : isProjectModel ? null : launchModelRef(harnesses, { model: lastModel })
   const defaultModel = threadDefaults ? { harness: threadDefaults.harness, model: threadDefaults.model, thinking: threadDefaults.thinking } : null
   const shownModel = picked ?? chatModel ?? defaultModel
   const { controls, harnessChoice } = threadModelControls(harnesses, shownModel, setPicked)
@@ -345,19 +351,25 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
   }
 
   const startLaunch = useEffectEvent(async (launched: PiLaunch) => {
-    const images = await Promise.all(launched.attachments.filter((attachment) => attachment.mime.startsWith("image/")).map(imageOf))
-    const prompt: PiSubmit = { action: { kind: "prompt", text: launched.text }, images, mode: "steer" }
-    return start(prompt, launchModelRef(harnesses, launched))
+    const action = { kind: "prompt", text: launched.text } as const
+    const imageAttachments = imagesAmong(launched.attachments)
+    const images = await Promise.all(imageAttachments.map(imageOf)).catch((reason: unknown) => {
+      setError(`Could not read an attached image: ${describeError(reason)}`)
+      return null
+    })
+    const isStarted = images !== null && await start({ action, images, mode: "steer" }, launchModelRef(harnesses, launched))
+    if (isStarted) return
+    setFailedLaunch(launched)
+    setReturned(returnedMessage(action, imageAttachments))
+    onLaunched?.()
   })
   const isLaunchStarted = useRef(false)
   useEffect(() => {
     // Only once the catalog answered or failed: the chat's model is looked up in it
     if (!launch || isLaunchStarted.current || !isCatalogSettled) return
     isLaunchStarted.current = true
-    startLaunch(launch)
-      .then((isStarted) => { if (!isStarted) onLaunched?.() })
-      .catch(() => onLaunched?.())
-  }, [launch, isCatalogSettled, onLaunched])
+    void startLaunch(launch)
+  }, [launch, isCatalogSettled])
 
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -375,6 +387,8 @@ function NewThreadTab({ repo, slots, modelProps, launch, onLaunched, onStarted }
           notices={error ? [{ id: "start", text: error, tone: "error" }] : NO_NOTICES}
           statusLines={NO_STATUS_LINES}
           editorText={null}
+          insertion={returned}
+          onInserted={() => setReturned(null)}
           leading={<span className="flex min-w-0 items-center">
             <PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} />
             {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={pickedBranch ?? branches.current} onSelect={setPickedBranch} />}

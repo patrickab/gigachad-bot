@@ -4,9 +4,11 @@
  *
  * - `scenario(name, script, body)`: a `test` whose body gets a `Case`: its dir, a repo, `act` (= `callAction` with the
  *   repo as cwd and the case's origin), `until` (the notifier looks before each check) and `wait` (`tasks.wait`), both
- *   until the scenario's deadline (its timeout less `CLEANUP_MARGIN_MS`), the notices its origin got, the model calls seen. The environment
+ *   until the scenario's deadline (`SCENARIO_TIMEOUT_MS` less `CLEANUP_MARGIN_MS`), the notices its origin got, the model calls seen. The environment
  *   (`PI_CODING_AGENT_DIR`, `HOME`, git identity, `PI_OFFLINE`) is the case's while the body runs, restored after; its
  *   runners are stopped and the server closed
+ * - A scenario waits with `wait` and `until`, never for a fixed shorter time: the scenarios run beside each other, and on
+ *   a busy machine one cold start of a runner and its `pi` passes 30 s
  * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); any
  *   other asks the script, with the role (`reviewer` when `submit_verdict` is offered), the text of the last message and
  *   the request. A script that returns nothing ends the turn
@@ -56,6 +58,8 @@ export interface Case {
   wait(params: Record<string, unknown>): Promise<any>;
 }
 
+/** Only ends a scenario that hangs: one that takes 45 s passes 105 s on a machine loaded five times over its cores. */
+const SCENARIO_TIMEOUT_MS = 300_000;
 /**
  * Time a scenario keeps after its last wait for its cleanup: `stopAll` gives each live runner up to 10 s to end after
  * SIGTERM (`stopProcesses`), then `removeHome` deletes the case's dir.
@@ -156,13 +160,13 @@ export interface Setup {
 
 /**
  * A test that runs `body` in a case of its own with the model answering from `script`. Its waits end by its deadline,
- * `timeoutMs` less `CLEANUP_MARGIN_MS` after its start, so the cleanup runs before the test's timeout cuts it off.
+ * `SCENARIO_TIMEOUT_MS` less `CLEANUP_MARGIN_MS` after its start, so the cleanup runs before the test's timeout cuts it off.
  */
-export function scenario(name: string, script: Script, body: (c: Case) => Promise<void>, setup: Setup = {}, timeoutMs = 90_000): void {
+export function scenario(name: string, script: Script, body: (c: Case) => Promise<void>, setup: Setup = {}): void {
   test(
     name,
     async () => {
-      const deadline = Date.now() + timeoutMs - CLEANUP_MARGIN_MS;
+      const deadline = Date.now() + SCENARIO_TIMEOUT_MS - CLEANUP_MARGIN_MS;
       const timeLeftMs = () => Math.max(MIN_WAIT_MS, Math.round(deadline - Date.now()));
       const saved = { ...process.env };
       const dir = realpathSync(mkdtempSync(join(tmpdir(), "factory-scenario-")));
@@ -230,6 +234,6 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
         removeHome(dir);
       }
     },
-    timeoutMs,
+    SCENARIO_TIMEOUT_MS,
   );
 }

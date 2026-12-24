@@ -7,8 +7,8 @@ import { CACHE_DIRECTORY } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import { noteStates, readNote, readNoteVersions } from "./read.ts";
-import type { NoteWrite } from "./types.ts";
-import { confirmNotes, writeNote } from "./write.ts";
+import type { NoteWrite, NoteWriteResult } from "./types.ts";
+import { confirmNotes, writeNote, writeNotes } from "./write.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -130,6 +130,48 @@ describe("writeNote", () => {
     expect([second!.summary, second!.author]).toEqual(["Second.", CONFIRMER]);
     expect(first!.version).not.toBe(second!.version);
     expect(Date.parse(first!.time)).toBeLessThanOrEqual(Date.parse(second!.time));
+  });
+});
+
+describe("writeNotes", () => {
+  function outcomeOf(result: NoteWriteResult): [string, string] {
+    return [result.path, "entry" in result ? result.entry.status.state : (result.error as RepoMapError).code];
+  }
+
+  test("answers in the given order, stores one version per accepted note and none for a refused one", async () => {
+    const world = createWorld({ ...WORLD_FILES, "c.ts": "// C.\n", "d.ts": "// D.\n" });
+    const valid = await noteWrite(world, "a.ts");
+    const notes = [
+      await noteWrite(world, "d.ts", { contentHash: "0".repeat(64) }),
+      await noteWrite(world, "b.ts"),
+      { ...valid, path: "untracked.ts" },
+      await noteWrite(world, "c.ts", { summary: " " }),
+      valid,
+    ];
+
+    const results = await writeNotes({ repositoryDir: world.repositoryDir, root: world.root, author: WRITER, notes });
+
+    expect(results.map(outcomeOf)).toEqual([
+      ["d.ts", "content_changed"],
+      ["b.ts", "current"],
+      ["untracked.ts", "no_such_file"],
+      ["c.ts", "invalid_note"],
+      ["a.ts", "current"],
+    ]);
+    const versionCounts = await Promise.all(
+      notes.map(async ({ path }) => (await readNoteVersions(world.repositoryDir, path, { root: world.root })).length),
+    );
+    expect(versionCounts).toEqual([0, 1, 0, 0, 1]);
+    const [read] = await noteStates(world.repositoryDir, ["a.ts"], { root: world.root });
+    expect(results.at(-1)).toEqual({ path: "a.ts", entry: read! });
+  });
+
+  test("rejects the call for an invalid author and writes nothing", async () => {
+    const world = createWorld(WORLD_FILES);
+    const notes = [await noteWrite(world, "a.ts"), await noteWrite(world, "b.ts")];
+    const write = writeNotes({ repositoryDir: world.repositoryDir, root: world.root, author: { role: "coder", id: " " }, notes });
+    expect(await errorCodeOf(write)).toBe("invalid_author");
+    expect(await storeHoldsMoreThanRecord(world)).toBe(false);
   });
 });
 

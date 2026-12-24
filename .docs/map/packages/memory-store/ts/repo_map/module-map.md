@@ -52,7 +52,7 @@ The module map is the overview a reader starts from to find the file they need. 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MAX_LINE_CHARS`](module-map/module-lines.ts.md#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 |  | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:17` |
-| [`ModuleTree`](module-map/tree.ts.md#interface-ModuleTree) | interface | ×3 | ×9 |  | `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` |
+| [`ModuleTree`](module-map/tree.ts.md#interface-ModuleTree) | interface | ×3 | ×10 |  | `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` |
 | [`readTree`](module-map/tree.ts.md#interface-readTree) | function | ×3 | ×3 | Read the whole repository's module tree from the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:82-87` |
 | [`readTreeAt`](module-map/tree.ts.md#interface-readTreeAt) | function | ×3 | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:98-104` |
 | [`isMissingFileError`](module-map/module-lines.ts.md#interface-isMissingFileError) | function | ×2 | ×5 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` |
@@ -73,7 +73,7 @@ The module map is the overview a reader starts from to find the file they need. 
 export const MAX_LINE_CHARS
 ```
 
-**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` · interface · ×3 files · ×9 uses
+**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` · interface · ×3 files · ×10 uses
 
 ```ts
 export interface ModuleTree

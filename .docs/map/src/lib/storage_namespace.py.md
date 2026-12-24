@@ -55,19 +55,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`library_pdf`](#interface-library_pdf) | function | ×6 | ×9 | A PDF in the user's shared library. | `src/lib/storage_namespace.py:69-71` |
+| [`library_pdf`](#interface-library_pdf) | function | ×6 | ×10 | A PDF in the user's shared library. | `src/lib/storage_namespace.py:69-71` |
 | [`NOTE`](#interface-NOTE) | constant | ×5 | ×10 |  | `src/lib/storage_namespace.py:17` |
 | [`GRAPH`](#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage_namespace.py:19` |
 | [`PDFS`](#interface-PDFS) | constant | ×4 | ×10 |  | `src/lib/storage_namespace.py:24` |
 | [`pdf_stem`](#interface-pdf_stem) | function | ×4 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
-| [`project_json`](#interface-project_json) | function | ×4 | ×12 | Per-project state (kanban, tabs, files, linked root) in the chat namespace. | `src/lib/storage_namespace.py:57-59` |
+| [`project_json`](#interface-project_json) | function | ×4 | ×13 | Per-project state (kanban, tabs, files, linked root) in the chat namespace. | `src/lib/storage_namespace.py:57-59` |
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×15 |  | `src/lib/storage_namespace.py:15` |
 | [`MINERU`](#interface-MINERU) | constant | ×3 | ×5 |  | `src/lib/storage_namespace.py:25` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:26` |
 | [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:18` |
 | [`DEFAULT_SANDBOX_SCOPE`](#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:35` |
 | [`PROJECT`](#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage_namespace.py:16` |
-| [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:34` |
+| [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:34` |
 | [`PROJECT_JSON`](#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:31` |
 | [`PROMPT`](#interface-PROMPT) | constant | ×2 | ×8 |  | `src/lib/storage_namespace.py:20` |
 | [`WORKBENCH_CHATS`](#interface-WORKBENCH_CHATS) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:30` |
@@ -99,7 +99,7 @@ Facts:
 
 <a id="interface-library_pdf"></a>
 
-**`library_pdf`** · `src/lib/storage_namespace.py:69-71` · function · ×6 files · ×9 uses
+**`library_pdf`** · `src/lib/storage_namespace.py:69-71` · function · ×6 files · ×10 uses
 
 ```python
 def library_pdf(name: str) -> str
@@ -143,7 +143,7 @@ def pdf_stem(name: str) -> str
 
 <a id="interface-project_json"></a>
 
-**`project_json`** · `src/lib/storage_namespace.py:57-59` · function · ×4 files · ×12 uses
+**`project_json`** · `src/lib/storage_namespace.py:57-59` · function · ×4 files · ×13 uses
 
 ```python
 def project_json(slug: str) -> str
@@ -201,7 +201,7 @@ PROJECT
 
 <a id="interface-PROJECTS_META"></a>
 
-**`PROJECTS_META`** · `src/lib/storage_namespace.py:34` · constant · ×2 files · ×3 uses
+**`PROJECTS_META`** · `src/lib/storage_namespace.py:34` · constant · ×2 files · ×4 uses
 
 ```python
 PROJECTS_META

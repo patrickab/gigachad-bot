@@ -69,11 +69,8 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:527` |
-| [`CommandRunner`](src/base/run.ts.md#interface-CommandRunner) | class | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:174-204` |
-| [`SCENARIOS_DIR`](src/release.ts.md#interface-SCENARIOS_DIR) | constant | ×1 | ×1 | The end-to-end scenario tests, relative to the repository. | `packages/agent-factory/src/release.ts:174` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:512-522` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:558-566` |
-| [`rerunsTrailer`](src/task/gates.ts.md#interface-rerunsTrailer) | function | ×1 | ×1 | The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran… | `packages/agent-factory/src/task/gates.ts:104-106` |
 | [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:546-550` |
 
 **`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:527` · type · ×1 files · ×1 uses
@@ -83,20 +80,6 @@ export type AnswerShapes
 ```
 
 The shape file `answer-shapes.json`: one shape per action.
-
-**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:174-204` · class · ×1 files · ×1 uses
-
-```ts
-export class CommandRunner
-```
-
-**`SCENARIOS_DIR`** · `packages/agent-factory/src/release.ts:174` · constant · ×1 files · ×1 uses
-
-```ts
-export const SCENARIOS_DIR
-```
-
-The end-to-end scenario tests, relative to the repository.
 
 **`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:512-522` · function · ×1 files · ×1 uses
 
@@ -116,14 +99,6 @@ The shape file after regenerating it from the samples' shapes (contract `answer-
 - Same version: the committed paths stay as they are, so a removed or retyped path keeps failing the check; new paths are added
 - Raised version, or an action not committed yet: the samples' shape replaces the entry
 - Lowered version: refused
-
-**`rerunsTrailer`** · `packages/agent-factory/src/task/gates.ts:104-106` · function · ×1 files · ×1 uses
-
-```ts
-export function rerunsTrailer(flaky: readonly string[], reran: readonly string[]): string | null
-```
-
-The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran nothing.
 
 **`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:546-550` · function · ×1 files · ×1 uses
 

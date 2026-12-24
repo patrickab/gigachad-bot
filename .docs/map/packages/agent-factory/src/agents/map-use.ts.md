@@ -57,7 +57,7 @@ Facts:
 | [`MapUse`](#interface-MapUse) | type | ×2 | ×2 |  | `packages/agent-factory/src/agents/map-use.ts:28-31` |
 | [`directoryOverviewState`](#interface-directoryOverviewState) | function | ×2 | ×2 | A map view's `DirectoryState` as this log records it. | `packages/agent-factory/src/agents/map-use.ts:22-24` |
 | [`MapUseEntry`](#interface-MapUseEntry) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:32` |
-| [`NoteOutcome`](#interface-NoteOutcome) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/map-use.ts:26` |
+| [`NoteOutcome`](#interface-NoteOutcome) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:26` |
 | [`OverviewState`](#interface-OverviewState) | type | ×1 | ×1 | Of a directory's overview at the moment of use: none = the directory has no overview. | `packages/agent-factory/src/agents/map-use.ts:19` |
 | [`readMapReport`](#interface-readMapReport) | function | ×1 | ×1 | The map report last written for `store`; null before any. | `packages/agent-factory/src/agents/map-use.ts:89-92` |
 | [`readMapUse`](#interface-readMapUse) | function | ×1 | ×1 | The uses of `plan`, oldest first. | `packages/agent-factory/src/agents/map-use.ts:62-73` |
@@ -111,7 +111,7 @@ export type MapUseEntry
 
 <a id="interface-NoteOutcome"></a>
 
-**`NoteOutcome`** · `packages/agent-factory/src/agents/map-use.ts:26` · type · ×1 files · ×2 uses
+**`NoteOutcome`** · `packages/agent-factory/src/agents/map-use.ts:26` · type · ×1 files · ×1 uses
 
 ```ts
 export type NoteOutcome

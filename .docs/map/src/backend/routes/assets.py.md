@@ -27,6 +27,7 @@ Facts:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
+- [`src/backend/routes/fileviewer.py`](fileviewer.py.md)
 - [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
 - [`src/lib/attachment_materialize.py`](../../lib/attachment_materialize.py.md)
 - [`src/lib/data_store.py`](../../lib/data_store.py.md)
@@ -39,15 +40,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_asset`](#interface-get_asset) | function | ×0 | ×0 |  | `src/backend/routes/assets.py:27-38` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/assets.py:12` |
+| [`get_asset`](#interface-get_asset) | function | ×0 | ×0 |  | `src/backend/routes/assets.py:30-40` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/assets.py:16` |
 
 <a id="interface-get_asset"></a>
 
-**`get_asset`** · `src/backend/routes/assets.py:27-38` · function · ×0 files · ×0 uses
+**`get_asset`** · `src/backend/routes/assets.py:30-40` · function · ×0 files · ×0 uses
 
 ```python
 def get_asset(
+    request: Request,
     logical_path: str,
     assets: AssetStore = Depends(get_asset_store),
     identity: RequestIdentity = Depends(get_request_identity),
@@ -56,7 +58,7 @@ def get_asset(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/assets.py:12` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/assets.py:16` · constant · ×0 files · ×0 uses
 
 ```python
 router

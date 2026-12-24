@@ -59,10 +59,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DecideInput`](#interface-DecideInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:64` |
-| [`IsGatedInput`](#interface-IsGatedInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:56` |
+| [`IsGatedInput`](#interface-IsGatedInput) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:56` |
 | [`NextCall`](#interface-NextCall) | type | ×1 | ×1 | A call waiting for its decision; `null` when none came within the long poll. | `packages/harness-bridge/src/pi/service/toolHooks.ts:62` |
 | [`NextCallInput`](#interface-NextCallInput) | type | ×1 | ×1 | `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/service/toolHooks.ts:59` |
-| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×3 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` |
+| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×4 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` |
 | [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:86` |
 | [`isToolApprovalRequest`](#interface-isToolApprovalRequest) | function | ×1 | ×1 | Whether `event` of `live` is the tool hook extension asking for a decision, not a dialog for the user. | `packages/harness-bridge/src/pi/service/toolHooks.ts:89-92` |
 | [`readToolGate`](#interface-readToolGate) | function | ×1 | ×1 | The session's stored tool gate; `undefined` for a session created without `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:95-98` |
@@ -78,7 +78,7 @@ export type DecideInput
 
 <a id="interface-IsGatedInput"></a>
 
-**`IsGatedInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:56` · type · ×1 files · ×1 uses
+**`IsGatedInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:56` · type · ×1 files · ×2 uses
 
 ```ts
 export type IsGatedInput
@@ -106,7 +106,7 @@ export type NextCallInput
 
 <a id="interface-TOOL_HOOK_METHODS"></a>
 
-**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` · constant · ×1 files · ×3 uses
+**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` · constant · ×1 files · ×4 uses
 
 ```ts
 export const TOOL_HOOK_METHODS

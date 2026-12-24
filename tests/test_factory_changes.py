@@ -10,11 +10,18 @@ import pytest
 from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
-from lib.factory_changes import WINDOW_SECONDS, FactoryChanges, scan
+from lib.factory_changes import WINDOW_SECONDS as DEFAULT_WINDOW_SECONDS
+from lib.factory_changes import FactoryChanges, scan
 from tests.support.routes import request_identity, route_client
 
-# Longer than the window plus the watch's batching and its jitter on a busy host.
-QUIET_SECONDS = WINDOW_SECONDS + 1.0
+WINDOW_SECONDS = 0.1
+# How much longer than the window a quiet phase lasts: the watch's batching and its jitter on a busy host.
+QUIET_MARGIN_SECONDS = 0.6
+# The burst's writes are further apart than the watch's batching, so only the window can join them into one notice.
+# Its window is much longer than the burst, so a busy host does not stretch the burst past it.
+BURST_WRITES = 4
+BURST_GAP_SECONDS = 0.12
+BURST_WINDOW_SECONDS = 1.0
 PROBE_ATTEMPTS = 20
 NOTICE_TIMEOUT_SECONDS = 5.0
 
@@ -79,21 +86,25 @@ def roots(tmp_path) -> tuple[Path, Path]:
 
 
 class Notices:
-    """Counts the notices of a listening `FactoryChanges`."""
+    """Counts the notices of *changes*, whose own window *window_seconds* must equal: the quiet time follows from it."""
 
-    def __init__(self, changes: FactoryChanges) -> None:
+    def __init__(self, changes: FactoryChanges, window_seconds: float = WINDOW_SECONDS) -> None:
         self.count = 0
+        self._noticed = asyncio.Event()
+        self._quiet_seconds = window_seconds + QUIET_MARGIN_SECONDS
         self._stop = changes.listen(self._notice)
 
     def _notice(self) -> None:
         self.count += 1
+        self._noticed.set()
 
     async def quiet_count(self) -> int:
-        """The notices once none came for `QUIET_SECONDS`, counted from zero again afterwards."""
+        """The notices once none came for the quiet time, counted from zero again afterwards."""
         while True:
-            before = self.count
-            await asyncio.sleep(QUIET_SECONDS)
-            if self.count == before:
+            self._noticed.clear()
+            try:
+                await asyncio.wait_for(self._noticed.wait(), self._quiet_seconds)
+            except TimeoutError:
                 counted, self.count = self.count, 0
                 return counted
 
@@ -122,8 +133,8 @@ class Notices:
     "written", ["factory/tasks/t1.json", "factory/waves/w1/wave.jsonl", "memory_store/repo/brainstorm/run/idea.jsonl"],
 )
 async def test_write_under_the_factory_folder_is_noticed(tmp_path, roots, written):
-    factory_root, memory_store_root = roots
-    notices = Notices(FactoryChanges(factory_root, memory_store_root))
+    factory_root, _ = roots
+    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
 
@@ -138,7 +149,7 @@ async def test_records_and_runner_locks_are_noticed_temporary_files_and_other_lo
     for path in NOTICED_PATHS + SILENT_PATHS:
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
     changes = FactoryChanges(*roots, window_seconds=FAST_WINDOW_SECONDS, transcript_interval_seconds=FAST_WINDOW_SECONDS)
-    notices = Notices(changes)
+    notices = Notices(changes, FAST_WINDOW_SECONDS)
     try:
         await notices.running(tmp_path / "factory" / "tasks" / "probe.json")
 
@@ -163,7 +174,7 @@ async def test_transcript_writes_are_noticed_at_once_then_once_per_interval_with
     factory_root, _ = roots
     transcript = factory_root / "waves" / "w1" / TRANSCRIPT
     changes = FactoryChanges(*roots, transcript_interval_seconds=interval_seconds)
-    notices = Notices(changes)
+    notices = Notices(changes, DEFAULT_WINDOW_SECONDS)
     noticed_at: list[float] = []
 
     async def write_transcript(seconds: float) -> None:
@@ -196,8 +207,8 @@ async def test_transcript_writes_are_noticed_at_once_then_once_per_interval_with
 
 
 async def test_folder_created_later_is_watched(roots):
-    factory_root, memory_store_root = roots
-    notices = Notices(FactoryChanges(factory_root, memory_store_root))
+    factory_root, _ = roots
+    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
         new_folder = factory_root / "waves" / "w2"
@@ -227,13 +238,14 @@ def test_scan_skips_releases_and_links_leaving_the_roots(tmp_path, roots):
 
 
 async def test_burst_of_writes_is_one_notice_per_window(roots):
-    factory_root, memory_store_root = roots
-    notices = Notices(FactoryChanges(factory_root, memory_store_root))
+    factory_root, _ = roots
+    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS), BURST_WINDOW_SECONDS)
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
 
-        for index in range(20):
+        for index in range(BURST_WRITES):
             (factory_root / "tasks" / f"t{index}.json").write_text("{}")
+            await asyncio.sleep(BURST_GAP_SECONDS)
 
         assert await notices.quiet_count() == 1
     finally:
@@ -243,14 +255,14 @@ async def test_burst_of_writes_is_one_notice_per_window(roots):
 def test_socket_sends_factory_changed(roots, monkeypatch):
     monkeypatch.setattr(websocket_origin, "CORS_ORIGINS", ["*"])
     factory_root, memory_store_root = roots
-    changes = FactoryChanges(factory_root, memory_store_root)
+    changes = FactoryChanges(factory_root, memory_store_root, window_seconds=WINDOW_SECONDS)
     client = route_client(router, overrides={get_request_identity: request_identity(), get_factory_changes: changes})
     received = threading.Event()
 
     def write_until_received() -> None:
         for attempt in range(PROBE_ATTEMPTS):
             (factory_root / "tasks" / "t1.json").write_text(f"{attempt}")
-            if received.wait(QUIET_SECONDS):
+            if received.wait(WINDOW_SECONDS + QUIET_MARGIN_SECONDS):
                 return
 
     with client.websocket_connect("/api/factory/changes", headers={"origin": "http://localhost:2999"}) as socket:

@@ -49,18 +49,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FAILURE_MEMORY_SECONDS`](#interface-FAILURE_MEMORY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:30` |
-| [`PdfKey`](#interface-PdfKey) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:28` |
-| [`StoreParse`](#interface-StoreParse) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:25` |
-| [`enqueue`](#interface-enqueue) | function | ×0 | ×0 | Queue a PDF for background extraction. *store* persists the parse. | `src/lib/extract_queue.py:88-98` |
-| [`has_failed`](#interface-has_failed) | function | ×0 | ×0 | Whether extracting these bytes failed within the last `FAILURE_MEMORY_SECONDS`, so that `enqueue` skips them. | `src/lib/extract_queue.py:59-61` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:22` |
-| [`start`](#interface-start) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:109-112` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:115-124` |
+| [`FAILURE_MEMORY_SECONDS`](#interface-FAILURE_MEMORY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:33` |
+| [`PdfKey`](#interface-PdfKey) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:31` |
+| [`QueuedPdf`](#interface-QueuedPdf) | class | ×0 | ×0 | A PDF to extract. The callbacks must not hold its bytes: it may wait for hours. | `src/lib/extract_queue.py:37-47` |
+| [`ReadPdf`](#interface-ReadPdf) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:26` |
+| [`StoreParse`](#interface-StoreParse) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:28` |
+| [`enqueue`](#interface-enqueue) | function | ×0 | ×0 | Queue a PDF for background extraction. | `src/lib/extract_queue.py:115-123` |
+| [`has_failed`](#interface-has_failed) | function | ×0 | ×0 | Whether extracting this content failed within the last `FAILURE_MEMORY_SECONDS`, so that `enqueue` skips it. | `src/lib/extract_queue.py:73-75` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/extract_queue.py:23` |
+| [`start`](#interface-start) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:134-137` |
+| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/extract_queue.py:140-149` |
 
 <a id="interface-FAILURE_MEMORY_SECONDS"></a>
 
-**`FAILURE_MEMORY_SECONDS`** · `src/lib/extract_queue.py:30` · constant · ×0 files · ×0 uses
+**`FAILURE_MEMORY_SECONDS`** · `src/lib/extract_queue.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 FAILURE_MEMORY_SECONDS
@@ -68,15 +70,33 @@ FAILURE_MEMORY_SECONDS
 
 <a id="interface-PdfKey"></a>
 
-**`PdfKey`** · `src/lib/extract_queue.py:28` · constant · ×0 files · ×0 uses
+**`PdfKey`** · `src/lib/extract_queue.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 PdfKey
 ```
 
+<a id="interface-QueuedPdf"></a>
+
+**`QueuedPdf`** · `src/lib/extract_queue.py:37-47` · class · ×0 files · ×0 uses
+
+```python
+class QueuedPdf
+```
+
+A PDF to extract. The callbacks must not hold its bytes: it may wait for hours.
+
+<a id="interface-ReadPdf"></a>
+
+**`ReadPdf`** · `src/lib/extract_queue.py:26` · constant · ×0 files · ×0 uses
+
+```python
+ReadPdf
+```
+
 <a id="interface-StoreParse"></a>
 
-**`StoreParse`** · `src/lib/extract_queue.py:25` · constant · ×0 files · ×0 uses
+**`StoreParse`** · `src/lib/extract_queue.py:28` · constant · ×0 files · ×0 uses
 
 ```python
 StoreParse
@@ -84,30 +104,29 @@ StoreParse
 
 <a id="interface-enqueue"></a>
 
-**`enqueue`** · `src/lib/extract_queue.py:88-98` · function · ×0 files · ×0 uses
+**`enqueue`** · `src/lib/extract_queue.py:115-123` · function · ×0 files · ×0 uses
 
 ```python
-def enqueue(name: str, content: bytes, store: StoreParse) -> None
+def enqueue(pdf: QueuedPdf) -> None
 ```
 
-Queue a PDF for background extraction. *store* persists the parse.
+Queue a PDF for background extraction.
 
-- Skipped while these bytes are queued or extracting, or when they failed recently (`has_failed`)
-- Hashes *content* on the calling thread, so call it off the event loop
+Skipped while the same name and content is queued or extracting, or when it failed recently (`has_failed`).
 
 <a id="interface-has_failed"></a>
 
-**`has_failed`** · `src/lib/extract_queue.py:59-61` · function · ×0 files · ×0 uses
+**`has_failed`** · `src/lib/extract_queue.py:73-75` · function · ×0 files · ×0 uses
 
 ```python
-def has_failed(name: str, content: bytes) -> bool
+def has_failed(name: str, sha256: str) -> bool
 ```
 
-Whether extracting these bytes failed within the last `FAILURE_MEMORY_SECONDS`, so that `enqueue` skips them.
+Whether extracting this content failed within the last `FAILURE_MEMORY_SECONDS`, so that `enqueue` skips it.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/extract_queue.py:22` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/extract_queue.py:23` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -115,7 +134,7 @@ log
 
 <a id="interface-start"></a>
 
-**`start`** · `src/lib/extract_queue.py:109-112` · function · ×0 files · ×0 uses
+**`start`** · `src/lib/extract_queue.py:134-137` · function · ×0 files · ×0 uses
 
 ```python
 async def start() -> None
@@ -123,7 +142,7 @@ async def start() -> None
 
 <a id="interface-stop"></a>
 
-**`stop`** · `src/lib/extract_queue.py:115-124` · function · ×0 files · ×0 uses
+**`stop`** · `src/lib/extract_queue.py:140-149` · function · ×0 files · ×0 uses
 
 ```python
 async def stop() -> None

@@ -9,17 +9,19 @@
  *     of recording is ignored, so it never changes the answer
  *   - The dot keeps the record out of memory-store's listings, and it is no memory-store store marker
  * - `listRepositories`: the stores directly under the root holding a parsable record; reads only
- * - `prepareStoreForAppend`: every writer calls it before its first append; creates the memory-store store
+ * - `prepareStoreForAppend`: every writer calls it before its first append; creates the memory-store store when it is
+ *   missing, and takes the lock all stores of the root share only then
  * - `readStoreLog`: the one read of a store log; memory-store's strict read checks every terminated line and throws
  *   `corrupt` for a damaged one (git conflict markers included), which this read turns into `store_malformed`
  *   naming the file and the line; any other error passes unchanged, and the read never writes the file
  *   - The unterminated last line (an append in flight or torn by a crash) is ignored by memory-store's read
- * - Consumes memory-store (`Log`, `MemoryStoreError`, `createMemoryStore`, `defaultRoot`, `ifMissing`, `writeAtomic`) and ts/git.ts
+ * - Consumes memory-store (`Log`, `MemoryStoreError`, `createMemoryStore`, `defaultRoot`, `ifMissing`,
+ *   `isMemoryStore`, `writeAtomic`) and ts/git.ts
  *   (repository name, primary checkout); used by ts/pages/overviews.ts, the notes logs and the viewer
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createMemoryStore, defaultRoot, ifMissing, MemoryStoreError, writeAtomic, type Field, type Item, type Log } from "../plugin-kit.ts";
+import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, MemoryStoreError, writeAtomic, type Field, type Item, type Log } from "../plugin-kit.ts";
 import { primaryCheckoutDir, repoStoreName } from "./git.ts";
 import { RepoMapError, type StoreOptions } from "./types.ts";
 
@@ -101,6 +103,7 @@ async function isPrimaryCheckout(checkoutDir: string): Promise<boolean> {
 
 /** Make `store` ready for its first append. */
 export async function prepareStoreForAppend(store: ResolvedStore): Promise<void> {
+  if (await isMemoryStore(store.directory)) return;
   await createMemoryStore(store.store, [], { root: store.root });
 }
 

@@ -6,7 +6,7 @@ import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory
 import { cacheEntriesDirectory } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
-import { noteStates, readCurrentBaselines, readNote, readNoteVersions } from "./read.ts";
+import { noteStates, readCurrentBaselines, readFileViews, readNote, readNotes, readNoteVersions } from "./read.ts";
 import { readRepository } from "./snapshot.ts";
 import type { FileEntry, FileState } from "./types.ts";
 import { appendNote } from "./versions.ts";
@@ -237,6 +237,37 @@ describe("readNote", () => {
     const store = await resolveStore(world.repositoryDir, { root: world.root });
     expect(store.directory.startsWith(world.root)).toBe(true);
     expect(existsSync(cacheEntriesDirectory(store.directory))).toBe(true);
+  });
+});
+
+describe("readNotes", () => {
+  test("equals the entries of readFileViews plus the content hash, with a carried note and importers that were not asked", async () => {
+    const world = createWorld({
+      "src/old.ts": 'import { used } from "./used";\nexport const moved = used;\n',
+      "src/used.ts": "export const used = 1;\n",
+      "src/z-importer.ts": 'import { used } from "./used";\n',
+      "src/a-importer.ts": 'import { used } from "./used";\n',
+      "src/checked.ts": 'import "./a-importer";\n',
+      "docs/guide.md": "# Guide\n",
+    });
+    await noteFiles(world, "src/old.ts", "src/used.ts", "src/z-importer.ts", "src/checked.ts");
+    git(world.repositoryDir, "mv", "src/old.ts", "src/new.ts");
+    writeRepositoryFile(world.repositoryDir, "src/a-importer.ts", 'import { used } from "./used";\nused;\n');
+    commitAll(world.repositoryDir, "move and change");
+
+    const askedPaths = ["src/used.ts", "src/new.ts", "src/checked.ts", "docs/guide.md"];
+    for (const commit of [undefined, "HEAD"]) {
+      const options = { root: world.root, commit };
+      const notes = await readNotes(world.repositoryDir, askedPaths, options);
+      const views = await readFileViews(world.repositoryDir, options);
+      const askedViews = views.filter((view) => askedPaths.includes(view.path));
+      const baselines = await readCurrentBaselines(world.repositoryDir, askedPaths);
+
+      expect([...notes.values()]).toEqual(askedViews.map((view) => ({ ...view, contentHash: baselines.get(view.path)!.content })));
+      expect(notes.get("src/new.ts")!.carriedFrom).toBe("src/old.ts");
+      expect(notes.get("src/checked.ts")!.status).toEqual({ state: "check", changedImports: ["src/a-importer.ts"] });
+      expect(notes.get("src/used.ts")!.importedBy).toEqual(["src/a-importer.ts", "src/new.ts", "src/z-importer.ts"]);
+    }
   });
 });
 

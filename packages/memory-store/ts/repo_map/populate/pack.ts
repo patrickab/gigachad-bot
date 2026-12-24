@@ -3,7 +3,7 @@
  * delivered as part files that each fit one agent Read call (at most 2,000 lines or 50 KB).
  * Also answers the pack's entry-point candidates: its files that no file of the map imports.
  *
- * - Consumes `readNote` of repo-map (content hashes, importedBy: one read per file serves both) and the `repomix` command (child process, cwd = the repository)
+ * - Consumes `readNotes` of ../notes/read.ts (content hashes, importedBy: one read serves the whole group) and the `repomix` command (child process, cwd = the repository)
  * - Provides the part limits, the pure `splitIntoParts` and `writeGroupPack`, used by fan-out
  * - Invariants:
  *   - Repomix always gets `--output` inside the pack directory: without it, it writes into the repository
@@ -12,13 +12,12 @@
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { readNote } from "../index.ts";
+import { readNotes } from "../notes/read.ts";
 import type { GroupPack } from "./types.ts";
 
 export const PART_MAX_BYTES = 48_000;
 export const PART_MAX_LINES = 1_900;
 
-const FILE_READ_CONCURRENCY = 8;
 const PACK_FILE_NAME = "pack.xml";
 const HEADER_FIRST_LINE = "Files of this pack with their repo-map content hashes (<path>\\t<contentHash>):";
 const HEADER_CLOSING_LINE = "End of the file list. Repomix's pack of these files follows.";
@@ -48,7 +47,7 @@ export function splitIntoParts(text: string): string[] {
 export async function writeGroupPack(repositoryDir: string, paths: readonly string[], packDirectory: string): Promise<GroupPack> {
   const directory = resolve(packDirectory);
   await mkdir(directory, { recursive: true });
-  const fileReads = await mapWithConcurrency(paths, FILE_READ_CONCURRENCY, (path) => readPackedFile(repositoryDir, path));
+  const fileReads = await readPackedFiles(repositoryDir, paths);
   const header = contentHashHeader(fileReads);
   const pack = await runRepomixPack(repositoryDir, paths, join(directory, PACK_FILE_NAME));
   const parts = splitIntoParts(header + pack);
@@ -70,10 +69,16 @@ interface PackedFileRead {
   hasNoImporters: boolean;
 }
 
-async function readPackedFile(repositoryDir: string, path: string): Promise<PackedFileRead> {
-  const { contentHash, importedBy } = await readNote(repositoryDir, path);
-  if (contentHash === null) throw new Error(`repo-map gives no content hash for ${path}`);
-  return { path, contentHash, hasNoImporters: importedBy.length === 0 };
+/** The reads of `paths`, in their order; throws for a path that is no file of the map or has no content. */
+async function readPackedFiles(repositoryDir: string, paths: readonly string[]): Promise<PackedFileRead[]> {
+  const noteReads = await readNotes(repositoryDir, paths);
+  return paths.map((path) => {
+    const noteRead = noteReads.get(path);
+    if (noteRead === undefined) throw new Error(`${path} is no file of the repo-map`);
+    const { contentHash, importedBy } = noteRead;
+    if (contentHash === null) throw new Error(`repo-map gives no content hash for ${path}`);
+    return { path, contentHash, hasNoImporters: importedBy.length === 0 };
+  });
 }
 
 function contentHashHeader(fileReads: readonly PackedFileRead[]): string {
@@ -91,23 +96,4 @@ async function runRepomixPack(repositoryDir: string, paths: readonly string[], o
   const [exitCode, stderr] = await Promise.all([repomix.exited, new Response(repomix.stderr).text()]);
   if (exitCode !== 0) throw new Error(`repomix exited with ${exitCode} while packing: ${stderr.trim()}`);
   return readFile(outputPath, "utf8");
-}
-
-/** `transform` over `items` with at most `concurrency` calls open at once; results in item order. */
-async function mapWithConcurrency<Item, Result>(
-  items: readonly Item[],
-  concurrency: number,
-  transform: (item: Item) => Promise<Result>,
-): Promise<Result[]> {
-  const results: Result[] = new Array(items.length);
-  let nextIndex = 0;
-  async function work(): Promise<void> {
-    while (nextIndex < items.length) {
-      const itemIndex = nextIndex++;
-      results[itemIndex] = await transform(items[itemIndex]);
-    }
-  }
-  const workerCount = Math.min(concurrency, items.length);
-  await Promise.all(Array.from({ length: workerCount }, work));
-  return results;
 }

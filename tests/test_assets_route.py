@@ -1,9 +1,10 @@
-"""MinerU images an older extraction never stored are restored from the Nextcloud copy on first open."""
+"""The asset route: revalidation, ranges, stored media type, 404s, and the restore of MinerU images from Nextcloud."""
 
 import pytest
 
 from backend.identity import get_request_identity
 from backend.routes import assets as assets_route
+from tests.conftest import make_asset_store
 from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
 
@@ -39,3 +40,62 @@ def test_only_host_logins_restore_from_disk_and_nothing_outside_mineru_images(as
     assert _client(asset_store, has_host_access=False).get("/api/assets/Mineru/images/paper/paper-1.png").status_code == 404
     assert _client(asset_store, has_host_access=True).get("/api/assets/PDFs/paper.pdf").status_code == 404
     assert asset_store.list() == []
+
+
+PHOTO = "attachment/chat/chat-1/photo.png"
+
+
+def _refuse_read(logical_path):
+    raise AssertionError(f"read the whole content of {logical_path}")
+
+
+def test_a_matching_etag_answers_304_without_reading_the_content(asset_store, monkeypatch):
+    asset_store.write("upload", PHOTO, b"\x89PNG body")
+    client = _client(asset_store, has_host_access=False)
+    etag = client.get(f"/api/assets/{PHOTO}").headers["etag"]
+    monkeypatch.setattr(asset_store, "read", _refuse_read)
+
+    revalidated = client.get(f"/api/assets/{PHOTO}", headers={"If-None-Match": etag})
+
+    assert (revalidated.status_code, revalidated.content) == (304, b"")
+    assert revalidated.headers["etag"] == etag
+
+
+def test_a_byte_range_is_served_without_reading_the_whole_content(asset_store, monkeypatch):
+    asset_store.write("upload", PHOTO, b"0123456789")
+    monkeypatch.setattr(asset_store, "read", _refuse_read)
+
+    part = _client(asset_store, has_host_access=False).get(f"/api/assets/{PHOTO}", headers={"Range": "bytes=2-5"})
+
+    assert (part.status_code, part.content) == (206, b"2345")
+    assert part.headers["content-range"] == "bytes 2-5/10"
+
+
+def test_the_etag_of_a_deleted_asset_does_not_match_its_successor(asset_store):
+    client = _client(asset_store, has_host_access=False)
+    asset_store.write("upload", PHOTO, b"old image")
+    old_etag = client.get(f"/api/assets/{PHOTO}").headers["etag"]
+    asset_store.delete(PHOTO)
+    asset_store.write("upload", PHOTO, b"new image")
+
+    served = client.get(f"/api/assets/{PHOTO}", headers={"If-None-Match": old_etag})
+
+    assert (served.status_code, served.content) == (200, b"new image")
+
+
+def test_the_stored_media_type_wins_over_the_file_name(asset_store):
+    asset_store.write("upload", PHOTO, b"RIFF", mime="image/webp")
+
+    served = _client(asset_store, has_host_access=False).get(f"/api/assets/{PHOTO}")
+
+    assert served.headers["content-type"] == "image/webp"
+
+
+def test_another_users_asset_is_404_also_with_a_matching_etag(asset_store, postgres_pool):
+    asset_store.write("upload", PHOTO, b"\x89PNG body")
+    etag = _client(asset_store, has_host_access=False).get(f"/api/assets/{PHOTO}").headers["etag"]
+    bob, _ = make_asset_store(postgres_pool, "bob@example.test")
+
+    foreign = _client(bob, has_host_access=False).get(f"/api/assets/{PHOTO}", headers={"If-None-Match": etag})
+
+    assert (foreign.status_code, foreign.json()) == (404, {"detail": "Asset not found"})

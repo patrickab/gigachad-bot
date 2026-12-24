@@ -10,8 +10,7 @@ import { usePillPopover } from "@/components/ui/PillPopover"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useSessionRows } from "@/features/threads/threadSessions"
-import { fileRootTree, type PiRepository, type SessionRow, type ThreadSummary } from "@/lib/client"
-import { mountOf } from "@/lib/domain/files"
+import { fileRootPaths, type PiRepository, type SessionRow, type ThreadSummary } from "@/lib/client"
 import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { PATH_COLLATOR, baseName, isInside, trimSlash } from "@/lib/paths"
 import { cn, compactElapsed } from "@/lib/utils"
@@ -103,8 +102,8 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
   const [now, setNow] = useState(Date.now)
 
   // Read on every opening, so a mount added meanwhile shows
-  useLoadWhile(open, fileRootTree, ({ tree }) => {
-    setMounts(tree.map(mountOf))
+  useLoadWhile(open, fileRootPaths, (paths) => {
+    setMounts(paths)
     setMountsFailed(false)
     setNow(Date.now())
   }, () => {

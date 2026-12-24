@@ -142,10 +142,12 @@ class FileRoots:
     # ─── listing ───
 
     def list_files(self) -> list[dict[str, str]]:
-        """Flat, searchable list of every file-root file as ``{path, name}`` (absolute paths) for the picker/attach flow."""
-        files = [{"path": entry.path, "name": entry.name} for root in self._roots if root.is_dir() for entry in walk_files(root)]
-        files.sort(key=lambda f: f["path"].lower())
-        return files
+        """Flat, searchable list of every file-root file as ``{path, name}`` (absolute paths) for the picker/attach flow.
+
+        A file under two nested roots is listed once. Both are walked, as the outer one can ignore files of the inner one.
+        """
+        names = {entry.path: entry.name for root in self._roots if root.is_dir() for entry in walk_files(root)}
+        return [{"path": path, "name": names[path]} for path in sorted(names, key=str.lower)]
 
     def files_under(self, paths: list[str]) -> list[Path]:
         """Files among *paths*, expanding folders recursively. Deduplicated, order kept."""

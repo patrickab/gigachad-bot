@@ -6,26 +6,27 @@
  * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
  *   directories, and the repository owner's writer instructions for file notes
  * - A map or instructions that cannot be read never fail a launch: the part names the error and points to `map_read`
- * - `pageOrNull` is the one read of a page that may be absent; `task/map-gaps.ts` reads it here
  * - `agentMapView` (`map.agentView`): every part a role's launch may hold, rendered as above, with token estimates
+ * - Each reads the map once and projects index and views from that read: `readDirectories`, which opens no note log, or
+ *   the whole `readRepository` where files or `full` views are shown
  */
 import { statSync } from "node:fs";
 import { join, posix } from "node:path";
 import {
+  directoryMapViewOf,
   headCommit,
-  readMapViews,
-  readPage,
-  readRepositoryIndex,
+  readDirectories,
+  readRepository,
   readWriterInstructions,
   renderMapViews,
   renderRepositoryIndex,
+  repositoryIndexOf,
   repoStoreName,
-  RepoMapError,
+  type DirectoriesRead,
   type DirectoryMapView,
   type DirectoryPath,
-  type MapDetail,
-  type Page,
   type RepositoryIndex,
+  type RepositorySnapshot,
   type StoreOptions,
 } from "memory-store/repo-map";
 import type { MapAgentView, MapPartKind, MapViewPart, MapViewRole } from "../answers.ts";
@@ -46,16 +47,6 @@ export function deliveredUses(delivered: readonly DeliveredOverview[], role: Age
   return delivered.map((overview) => ({ kind: "delivered", role, session, ...overview }));
 }
 
-/** The page of `directory`, null when it is no directory of the tree at the commit. */
-export async function pageOrNull(repositoryDir: string, directory: DirectoryPath, options: StoreOptions & { commit: string }): Promise<Page | null> {
-  try {
-    return await readPage(repositoryDir, directory, options);
-  } catch (error) {
-    if (error instanceof RepoMapError && error.code === "no_such_directory") return null;
-    throw error;
-  }
-}
-
 type MapReadOptions = StoreOptions & { commit: string };
 
 /** The store of `dir` and the commit its map is read at: `commit`, else HEAD. */
@@ -65,13 +56,22 @@ async function mapReadOptions(dir: string, commit: string | undefined): Promise<
 
 const parentOf = (path: string): DirectoryPath => (path.includes("/") ? posix.dirname(path) : ROOT_DIRECTORY);
 
-const indexDirectories = (index: RepositoryIndex): Set<DirectoryPath> => new Set(index.directories.map((directory) => directory.path));
+const directoryPathsOf = (read: Pick<DirectoriesRead, "directories">): DirectoryPath[] => read.directories.map((directory) => directory.path);
 
-/** The index rendered, and the views of `directories` at `detail` with the overviews they deliver. */
-async function mapContext(dir: string, index: RepositoryIndex, directories: DirectoryPath[], detail: MapDetail, options: MapReadOptions): Promise<MapContext> {
+/** The `description` views of `directories`, each a directory of `read`. */
+function descriptionViewsOf(read: DirectoriesRead, directories: readonly DirectoryPath[]): DirectoryMapView[] {
+  return directories.map((directory) => directoryMapViewOf(read, directory, "description") as DirectoryMapView);
+}
+
+/** The `full` views of `directories`, each a directory of `snapshot`. */
+function fullViewsOf(snapshot: RepositorySnapshot, directories: readonly DirectoryPath[]): DirectoryMapView[] {
+  return directories.map((directory) => directoryMapViewOf(snapshot, directory, "full") as DirectoryMapView);
+}
+
+/** The index and the views rendered, with the overviews the views deliver. */
+function mapContext(index: RepositoryIndex, views: DirectoryMapView[]): MapContext {
   const mapIndex = renderRepositoryIndex(index);
-  if (directories.length === 0) return { inputs: { mapIndex }, delivered: [] };
-  const views = (await readMapViews(dir, { directories, detail }, options)) as DirectoryMapView[];
+  if (views.length === 0) return { inputs: { mapIndex }, delivered: [] };
   const delivered = views.map((view) => ({ directory: view.path, overview: directoryOverviewState(view.state) }));
   return { inputs: { mapIndex, mapViews: renderMapViews(views) }, delivered };
 }
@@ -104,9 +104,8 @@ export async function taskMap(dir: string, paths: readonly string[], commit?: st
 
 async function taskDirectoriesMap(dir: string, paths: readonly string[], commit: string | undefined): Promise<MapContext> {
   try {
-    const options = await mapReadOptions(dir, commit);
-    const index = await readRepositoryIndex(dir, options);
-    const mapDirectories = indexDirectories(index);
+    const read = await readDirectories(dir, await mapReadOptions(dir, commit));
+    const mapDirectories = new Set(directoryPathsOf(read));
     const nearestMapDirectory = (path: string): DirectoryPath => {
       const trimmed = path.replace(/^\.\//, "").replace(/\/+$/, "");
       const isDirectory = path.endsWith("/") || statSync(join(dir, trimmed), { throwIfNoEntry: false })?.isDirectory() === true;
@@ -115,7 +114,7 @@ async function taskDirectoriesMap(dir: string, paths: readonly string[], commit:
       return directory;
     };
     const taskDirectories = paths.length === 0 ? [ROOT_DIRECTORY] : [...new Set(paths.map(nearestMapDirectory))];
-    return await mapContext(dir, index, taskDirectories, "description", options);
+    return mapContext(repositoryIndexOf(read, { files: false }), descriptionViewsOf(read, taskDirectories));
   } catch (error) {
     return unreadableMap(error);
   }
@@ -139,9 +138,15 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
   let views: DirectoryMapView[];
   try {
     const options = await mapReadOptions(dir, undefined);
-    index = await readRepositoryIndex(dir, { ...options, files: isGoalRole });
-    const directories = index.directories.map((directory) => directory.path);
-    views = (await readMapViews(dir, { directories, detail: isGoalRole ? "full" : "description" }, options)) as DirectoryMapView[];
+    if (isGoalRole) {
+      const snapshot = await readRepository(dir, options);
+      index = repositoryIndexOf(snapshot, { files: true });
+      views = fullViewsOf(snapshot, directoryPathsOf(snapshot));
+    } else {
+      const read = await readDirectories(dir, options);
+      index = repositoryIndexOf(read, { files: false });
+      views = descriptionViewsOf(read, directoryPathsOf(read));
+    }
   } catch (error) {
     const note = `No map: it could not be read (${errorText(error)}).`;
     return { repo: dir, role, parts: [], alwaysTokens: 0, onDemandTokens: 0, totalTokens: 0, note };
@@ -162,11 +167,11 @@ function goalPathTokens(goal: string): string[] {
 }
 
 /**
- * The directories of the map `index` that `goal` names (a path token that is a directory of the map, else its dirname
+ * The directories of the map `read` that `goal` names (a path token that is a directory of the map, else its dirname
  * when that is one), in order of first mention, each once.
  */
-function goalDirectories(index: RepositoryIndex, goal: string): DirectoryPath[] {
-  const mapDirectories = indexDirectories(index);
+function goalDirectories(read: Pick<DirectoriesRead, "directories">, goal: string): DirectoryPath[] {
+  const mapDirectories = new Set(directoryPathsOf(read));
   const namedDirectory = (token: string): DirectoryPath | undefined => {
     if (mapDirectories.has(token)) return token;
     const parent = token.includes("/") ? posix.dirname(token) : undefined;
@@ -179,9 +184,8 @@ function goalDirectories(index: RepositoryIndex, goal: string): DirectoryPath[] 
 /** The map of a goal: the index with files and the `full` views of the directories the goal names (`goalDirectories`). */
 export async function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext> {
   try {
-    const options = await mapReadOptions(dir, commit);
-    const index = await readRepositoryIndex(dir, { ...options, files: true });
-    return await mapContext(dir, index, goalDirectories(index, goal), "full", options);
+    const snapshot = await readRepository(dir, await mapReadOptions(dir, commit));
+    return mapContext(repositoryIndexOf(snapshot, { files: true }), fullViewsOf(snapshot, goalDirectories(snapshot, goal)));
   } catch (error) {
     return unreadableMap(error);
   }
@@ -193,8 +197,8 @@ export async function goalMap(dir: string, goal: string, commit?: string): Promi
  */
 export async function goalNamesMapDirectory(dir: string, goal: string, commit?: string): Promise<boolean> {
   try {
-    const index = await readRepositoryIndex(dir, await mapReadOptions(dir, commit));
-    return goalDirectories(index, goal).length > 0;
+    const read = await readDirectories(dir, await mapReadOptions(dir, commit));
+    return goalDirectories(read, goal).length > 0;
   } catch {
     return false;
   }

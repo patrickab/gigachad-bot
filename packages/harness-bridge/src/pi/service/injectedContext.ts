@@ -5,6 +5,10 @@
 //   - Running turn: steered into its run, once Pi's `agent_start` showed that run began (between the turn marker and
 //     the prompt it would land before the turn's user message). Answers that turn; the item's `turn` is it. A turn
 //     that ends before its run began does not take it: interrupted, it is kept without a turn, else delivered anew
+//   - Interrupt on its way (`RunningTurn.isInterruptRequested`): never sent into that turn, kept without a turn once it
+//     ended. Trap: Pi may be idle again before the service took its `agent_settled`, and the inject command then
+//     starts a new run of the stopped turn. An injection is judged by the turn running when it arrived, since the
+//     reads before its delivery can outlast the whole interrupt
 //   - Idle, `react: true`: a turn of its own (`Sessions.runTurn`) whose marker is followed by the injection, no user
 //     message. Idle, `react: false`: appended without a run through `Sessions.writeThroughPi`, so refused `conflict` /
 //     `open_elsewhere` as a turn start is; answers once its item is announced
@@ -12,8 +16,6 @@
 //   by its details: equal ones are interchangeable). When the run's turn ended, every unread one is delivered again:
 //   - The turn ended `interrupted`, or an interrupt's `clear_queue` dropped it
 //     (`TurnControl.onDroppingUnreadCustomMessages`): kept in the conversation without a turn, whatever `react` says.
-//     One steered in after that `clear_queue` (an injection racing the interrupt) may still be in Pi's queue, which is
-//     emptied first; a turn running by then (none, as a rule) reads it from there
 //   - Otherwise (an error, a process exit): as on an idle session at that moment. A Pi still holding it in its queue
 //     either reads it in a turn already running again, or has its queue emptied first
 //   - A redelivered injection keeps the details it was stored with, so its item keeps its `turn`
@@ -56,7 +58,7 @@ type UnreadInjection = { details: InjectionDetails; runningTurnKey: string; isDr
  * How a delivery treats the session. `details`: those of an injection Pi was given and did not read, kept as stored.
  * `isKept`: an interrupt overtook the injection, so it never starts a turn.
  */
-type Redelivery = { details?: InjectionDetails; isKept: boolean };
+type DeliveryOptions = { details?: InjectionDetails; isKept: boolean };
 
 const injectedContextGroup: OperationGroup = {
   capabilities: ["injectContext", "idleContext"],
@@ -96,24 +98,25 @@ class InjectedContexts {
   }
 
   async inject(id: SessionId, input: InjectedContext): Promise<InjectResult> {
+    const runningOnArrival = this.sessions.runningTurnOf(id);
     await this.sessions.getSession(id);
     const context = validInjection(input);
-    return this.deliver(id, context, undefined);
+    return this.deliver(id, context, { isKept: runningOnArrival?.isInterruptRequested === true });
   }
 
   /** Delivers into the session as it is now: its running turn, else a turn of its own or the idle conversation. */
-  private async deliver(id: SessionId, context: InjectedContext, redelivery: Redelivery | undefined): Promise<InjectResult> {
+  private async deliver(id: SessionId, context: InjectedContext, options: DeliveryOptions): Promise<InjectResult> {
     const running = this.sessions.runningTurnOf(id);
     if (running !== undefined) {
-      const details = redelivery?.details ?? { turn: running.key, ...context };
+      const details = options.details ?? { turn: running.key, ...context };
       if (await this.steerInto(id, running, details)) return { into: "running", turn: running.id };
-      const isInterrupted = (await running.result).status === "interrupted";
-      const isKept = isInterrupted || redelivery?.isKept === true;
-      return this.deliver(id, context, { details: redelivery?.details, isKept });
+      const { status } = await running.result;
+      const isInterrupted = running.isInterruptRequested || status === "interrupted";
+      return this.deliver(id, context, { details: options.details, isKept: options.isKept || isInterrupted });
     }
     const startKey = newTurnKey();
-    const details = redelivery?.details ?? { turn: startKey, ...context };
-    const isStartingTurn = context.react && redelivery?.isKept !== true;
+    const details = options.details ?? { turn: startKey, ...context };
+    const isStartingTurn = context.react && !options.isKept;
     if (isStartingTurn) {
       const turn = await this.sessions.runTurn(id, startKey, injectPrompt("start", details));
       return { into: "started", turn };
@@ -122,7 +125,7 @@ class InjectedContexts {
     return { into: "idle" };
   }
 
-  /** Steers `details` into the run of `running`; answers `false` when that turn ended before it got there. */
+  /** Steers `details` into the run of `running`; `false` when that turn ended or was interrupted before it got there. */
   private async steerInto(id: SessionId, running: RunningTurn, details: InjectionDetails): Promise<boolean> {
     while (true) {
       const runStart = this.nextRunStart(id);
@@ -139,12 +142,13 @@ class InjectedContexts {
     }
   }
 
-  /** Run between two Pi events: sends the steer when the run of `running` is going on. */
+  /** Run between two Pi events: sends the steer when the run of `running` is going on and nobody is stopping it. */
   private async steerNow(
     live: LiveSession,
     running: RunningTurn,
     details: InjectionDetails,
   ): Promise<"sent" | "waiting" | "ended"> {
+    if (running.isInterruptRequested) return "ended";
     const isTurnInPi = live.activeTurnKey === running.key;
     const isTurnRecorded = this.sessions.runningTurnOf(live.id)?.key === running.key;
     if (!isTurnInPi) return isTurnRecorded ? "waiting" : "ended";
@@ -184,8 +188,8 @@ class InjectedContexts {
 
   /**
    * Delivers again what the run of the ended turn `turnKey` left unread; kept without a turn when the turn ended
-   * `interrupted` or an interrupt's `clear_queue` dropped it. One steered after that `clear_queue` may still be in
-   * Pi's queue: a run going on reads it, else the queue is emptied first so it is given once.
+   * `interrupted` or an interrupt's `clear_queue` dropped it. Any other may still be in Pi's queue: a run going on
+   * reads it, else the queue is emptied first so it is given once.
    */
   private async deliverUnreadOf(id: SessionId, turnKey: string, result: TurnResult): Promise<void> {
     const left = this.unreadOf(id).filter((unread) => unread.runningTurnKey === turnKey);

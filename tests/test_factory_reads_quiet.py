@@ -12,7 +12,7 @@ import subprocess
 
 import pytest
 
-from lib.factory_changes import FactoryChanges
+from lib.factory_changes import WINDOW_SECONDS, FactoryChanges
 from tests.conftest import git
 from tests.test_factory_changes import Notices
 
@@ -125,7 +125,7 @@ async def test_the_reads_of_open_pages_cause_no_notice(tmp_path):
         "workspaces.list": repo,
         "release.status": repo,
     }
-    notices = Notices(FactoryChanges(factory.root, factory.memory_store))
+    notices = Notices(FactoryChanges(factory.root, factory.memory_store), WINDOW_SECONDS)
     try:
         await notices.running(factory.root / "tasks" / "probe")
         factory.drop_folds()
