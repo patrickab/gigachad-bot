@@ -5,7 +5,8 @@ Finds where a change left the repository's map outdated: missing file headers, s
 The repository map (repo-map's notes and overviews that agents read) goes wrong when code changes without it. A task's pipeline asks here what its change left behind; a stale file note also blocks the task's merge.
 
 Consumes:
-- repo-map's directory pages and note states, read at a commit or on the working tree
+- repo-map's directories read at a commit: every overview with its stale reasons, and every file's header comment
+- repo-map's note states, read at a commit or on the working tree
 
 Provides:
 - The gaps of a change: code files without a header comment, overviews it made stale, files whose note is stale
@@ -18,6 +19,7 @@ Invariants:
 
 Facts:
 - Of the three gaps only stale notes refuse a merge
+- A file without header reads as null and a path outside the module tree as undefined: only null is a gap
 - repo-map calls a noted file without content stale: on the working tree a file removed from disk is therefore filtered out here
 - A header comment is asked for only by file extension; markup, docs and data files never need one
 - A directory without an overview is no gap

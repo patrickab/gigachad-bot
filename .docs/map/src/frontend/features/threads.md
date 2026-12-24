@@ -6,7 +6,7 @@ An agent thread is a conversation with a coding agent, run by one of several har
 
 ## Boundaries
 
-- Must not import the editor feature: the review target repeats the shape the diff viewer expects, and the caller hands it over
+- Must not import the editor feature
 - Optional controls are decided by a harness's capabilities, never by its name
 - Features that draw special transcript items register their renderers here; the registration runs only if something imports the feature's module
 
@@ -27,10 +27,10 @@ An agent thread is a conversation with a coding agent, run by one of several har
 | ----------------------------------------------------------------- | --- |
 | [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md)       | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
 | [`renderers.ts`](threads/renderers.ts.md)                         | The registry through which features add their own rendering for special items in an agent thread's transcript. |
-| [`threadLists.ts`](threads/threadLists.ts.md)                     | Gives components the user's live list of agent threads and the catalog of available agent harnesses. |
+| [`threadLists.ts`](threads/threadLists.ts.md)                     | Gives components the catalogue of available agent engines and their models. |
 | [`threadSessions.ts`](threads/threadSessions.ts.md)               | Gives components the live session lists and works out each session's status dot, including unread and cache state. |
-| [`threadUsage.ts`](threads/threadUsage.ts.md)                     | Gives components an agent thread's token and cost totals, refreshed after each turn. |
-| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling. |
+| [`threadUsage.ts`](threads/threadUsage.ts.md)                     | Gives components an agent thread's token and cost totals, kept current while the thread is shown. |
+| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view. |
 | [`useThread.ts`](threads/useThread.ts.md)                         | Connects a view to one agent thread: its live transcript and status, and every action a user can take on it. |
 | [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md)       | Queues messages written while an agent is still working and sends them one by one as its turns end. |
 | [`useThreadReviewTarget.ts`](threads/useThreadReviewTarget.ts.md) | Lets a diff review be sent to an agent thread that works in the reviewed folder. |

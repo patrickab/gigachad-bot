@@ -6,6 +6,7 @@ A scout is a read-only agent that explores a repository for another agent, so th
 
 Consumes:
 - The core's scout actions and the claim of a report notice, through the CLI child
+- The core's own wait for a scout, with its 15-minute limit
 - From its session: whether it is a coder's and whether its turn end waits for scouts
 
 Provides:
@@ -16,13 +17,15 @@ Provides:
 Invariants:
 - A report is delivered once: a supervisor's waiting call and the notifier claim the same key in the core
 - A scout starts no scout
+- An aborted call or a stopped turn end leaves no waiting child process behind
 
 State:
 - In memory per tracker: the scouts owed to the coder and those a call waits for
 
 Facts:
-- A wait reads the scout once a second, and each read starts a CLI process of its own; a held turn end does so for every scout it is owed
-- A waiting call gives up after 15 minutes; a supervisor's or coder's report still follows, a factory agent is told to go on without it
+- A wait is one CLI process for its whole length; a held turn end runs one per scout it is owed, side by side, so reports keep the order in which the scouts ended
+- An abort during the child's startup kills it without an answer: the scout is then read once more, so an abort is never taken for a scout whose record is gone
+- A waiting call gives up after 15 minutes; a supervisor's or coder's report still follows, a factory agent is told to go on without it. A held turn end waits again
 - A waiting call whose report the notifier already claimed answers only that it was delivered there
 - The schema is read from the checkout's CLI in a blocking child process at registration
 

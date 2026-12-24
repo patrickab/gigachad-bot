@@ -2,7 +2,7 @@
 
 The app's animated background: a night ocean drawn behind every view, or a plain grain when animation is off.
 
-The app shell places it under everything, so it shows wherever no panel covers it. The user's animation setting decides whether it moves, the theme gives its colors, and the message box of an empty conversation sets where the scene lies. The sea itself is drawn by the external `deepfocus-ambient` library; if its pre-rendered video has not been fetched, the sea is computed live.
+The app shell places it under everything, so it shows wherever no panel covers it. The user's animation setting decides whether there is an ocean, which stands still while the window has no focus or the system asks for reduced motion. The theme gives its colors, and the message box of an empty conversation sets where the scene lies. The sea itself is drawn by the external `deepfocus-ambient` library; if its pre-rendered video has not been fetched, the sea is computed live.
 
 ## Parent
 

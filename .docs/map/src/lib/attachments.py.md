@@ -7,10 +7,12 @@ Uploads belong to one chat; a file from a mounted folder is attached as a live r
 Consumes:
 - The user's asset store for uploads
 - The shared PDF library for cached markdown and extraction
+- The extraction queue's memory of recent failures
 - MinerU, which needs a real file on disk and can be cancelled
 
 Provides:
 - One result shape for every attached file: name, type, inline text or parsed markdown
+- For a PDF attached as a reference, whether its extraction failed recently or is still to come
 - Upload names that never collide: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for
 - The storage keys that deleting an upload has to remove, its markdown included
 
@@ -19,7 +21,8 @@ Invariants:
 - Store and file work of a parse runs off the event loop
 
 Facts:
-- An uploaded PDF is stored in the library without dropping markdown cached under the same name, so a different PDF of that name gets the old text when parsed
+- `extractionFailed` is set only by the two reference attaches; uploads and their parse always answer false, also after a failed parse
+- Another chat can replace the library PDF of the same name: an upload then gets its own parse, which is not stored in the library
 - The parsed markdown is stored as `<stem>.md` beside the upload, the same key an uploaded `<stem>.md` has
 - A failed or missing parse returns the attachment without text instead of raising; a cancel ends the batch with the results so far
 - A library key `PDFs/<name>` is still accepted because older chats stored it

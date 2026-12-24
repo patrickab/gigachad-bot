@@ -2,7 +2,7 @@
 
 Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app
 
-Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them with a title and time, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench and the import of sessions as threads.
+Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench, threads imported from such files and the adoption of terminal sessions as threads.
 
 Consumes:
 - Pi and OMP session logs in JSON Lines format under the session roots in the home directory; OMP puts a `title` line before the session header
@@ -17,11 +17,8 @@ Invariants:
 - Session files are only ever opened for reading: a running agent may still be writing them
 - Unknown entry types yield no item and never fail the read
 
-State:
-- Session names and first prompts cached in memory per path until size or modification time change; entries of deleted files stay
-
 Facts:
-- A new or changed file is read whole twice by the listing, once for its name and once for its first prompt; the header alone needs only the first lines
+- The listing opens every file's header on each call and keeps no cache; walking the folders costs about twice as much as the headers
 - Finding a session walks the roots in order until a file named after the id turns up, the factory's release folders included; a transcript poll repeats that walk each time and it costs far more than reading the file
 - The transcript follows `parentId` back from the last entry, while session facts and image lookup cover every branch
 - Only files at `<root>/<cwd folder>/<file>` or shallower count as sessions: deeper ones are subagent runs, and several can share one session id

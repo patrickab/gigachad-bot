@@ -2,9 +2,9 @@
 
 Merges finished work into its target branch: commit, bring the target in, run merge gates, move the branch safely.
 
-The last step of a passed task, and also how waves, plans and workspaces land. Several may finish at once, so merges queue and run their gates one at a time, and the target moves only when it still is where the gates saw it. Callers get a result that says what to do next: conflicts, failing gates and stale notes are results of their own, not errors.
+The last step of a passed task, and also how waves, plans and workspaces land. Several may finish at once, so merges into one target queue and run their gates one at a time, and the target moves only when it still is where the gates saw it; merges into different targets run side by side. Callers get a result that says what to do next: conflicts, failing gates and stale notes are results of their own, not errors.
 
-A merge commits and squashes the task's work, rebases onto the target or merges it in, waits for its turn, checks notes and conflict markers, runs the gates, renders the module map and changelog into the commit where asked, and then moves the target through `move-target.sh`. If the target moved meanwhile it starts over from bringing it in, up to three attempts.
+A merge commits and squashes the task's work, rebases onto the target or merges it in, waits for its turn, checks notes and conflict markers, runs the gates, renders the module map and changelog into a commit where asked, and then moves the target through `move-target.sh`. If the target or the merged branch moved meanwhile it starts over from bringing the target in, up to three attempts.
 
 Consumes:
 - The repository's factory config: merge gates, protected paths, after-merge hooks, whether to render the map and `CHANGELOG.md`
@@ -23,23 +23,27 @@ Provides:
 Invariants:
 - The target only ever fast-forwards or is compare-and-swapped; it never moves to a commit that lacks its current tip
 - The landed tree is the gated one, but for rendered map pages and the changelog, which no gate judges
+- The target moves to a commit id, never to the merged branch by name: that branch may hold newer commits no gate ran on
+- A commit that arrives on the merged branch during its merge is gated in a further attempt or stays on that branch; nothing resets it away
 - A branch with merge commits of its own, or one whose commits must be kept, is never rebased unless it sits on a stack commit: the target is merged in
 - No git step leaves a checkout half merged: uncommitted changes that do not apply back are restored on the earlier commit and the step fails
 - A cancel ends waits but never cuts the branch move itself
 
 State:
-- Merge queue `factory-merge-pool` and lock `factory-merge.lock`, both under the git common dir, shared by all worktrees
+- One merge queue per target branch under `factory-merge-pool/targets/`, named by the URL-encoded branch
+- Locks `factory-merge.lock` (a move) and `factory-after-merge.lock` (an after-merge hook); queues and locks lie under the git common dir, shared by all worktrees
 
 Facts:
-- The queue covers gates and move; the lock covers only the move and the after-merge hooks
-- There is one queue per repository, whatever the target: merges into different wave or plan branches wait for each other's gates
+- A merge holds its target's queue through gates, move and after-merge hooks: the next merge into that target waits for the hooks, a merge into another target does not
 - The error text of a move the checkout's uncommitted changes refused is the end of the script's whole output with each NUL of its file list turned into a space, since clients store the text where NUL is refused; the script's own output keeps the NULs
 - A merge that skips the queue can move the target under a queued one, which then brings it in again
-- Gates are skipped when the round already passed the same gates on the same base, or a wave's review passed on this very commit
+- Gates are skipped when the round already passed the same gates on the same base and tree, or a wave's review passed on this very commit
+- Gates that ran while the merged branch moved count neither as passed nor as failed, unless the last attempt fails: then the failure is reported
 - After-merge hooks run only when the target is checked out in the primary checkout and a lockfile changed; a failing one is reported on a merge that stays landed
 - A rebase that stopped with every conflict resolved by git's rerere is continued here instead of being called a conflict
 - An open rebase found at the start fails the merge and is never aborted: it may hold the coder's resolution
-- A failed map or changelog render does not stop the landing, and neither stops the other; a rendered commit that did not land is dropped again
+- A failed map or changelog render does not stop the landing, and neither stops the other
+- The merged branch gets its render only after that landed, and not at all when it moved meanwhile; a process that dies in between leaves the branch at the unrendered commit
 - The render replaces the tip commit, but is a child commit when the branch's commits must stay reachable, as other repositories pin them
 - The changelog log is written after the move: a process that dies in between leaves the entry out of the log
 - Changelog entries of a landing on any branch but the default one are dropped here

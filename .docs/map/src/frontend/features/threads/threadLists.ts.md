@@ -1,16 +1,16 @@
 # `src/frontend/features/threads/threadLists.ts`
 
-Gives components the user's live list of agent threads and the catalog of available agent harnesses.
+Gives components the catalogue of available agent engines and their models.
 
 Consumes:
-- The shared client-side thread list and harness catalog
+- The shared client-side harness catalogue
 
 Provides:
-- Thread lists that stay live while a component shows them
-- The harness catalog with each harness's models and capabilities, which decide the optional controls a view offers
+- The harness catalogue with each harness's models and capabilities, which decide the optional controls a view offers
 
 Facts:
-- The simpler harness reader returns an empty list both while loading and after a failure; use the catalog variant where that difference matters
+- The simpler harness reader returns an empty list both while loading and after a failure; use the catalogue variant where that difference matters
+- Despite the file's name it holds no thread list: components get the session lists from `threadSessions.ts`
 
 ## Directory
 

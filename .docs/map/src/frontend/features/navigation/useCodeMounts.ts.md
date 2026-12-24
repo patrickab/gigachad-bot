@@ -2,7 +2,7 @@
 
 Collects what the sidebar shows about code folders: files, git worktrees, git status and agent sessions.
 
-A mount is a folder on the backend's disk added to the sidebar. Besides mounts it finds checkouts that hold agent (Pi) sessions without being mounted, and known repositories not used yet. The sidebar's tree builder turns the result into rows.
+A mount is a folder on the backend's disk added to the sidebar. Besides mounts it finds checkouts that hold agent (Pi) sessions without being mounted, and known repositories not used yet. The sidebar's tree builder turns the result into rows. It also holds the re-reads a tab switch triggers, which the sidebar's frame runs even while collapsed.
 
 Consumes:
 - The shared mount tree resource, keyed by the worktrees currently shown in place of their clones
@@ -11,18 +11,20 @@ Consumes:
 
 Provides:
 - Mounted, unmounted-with-sessions and unused checkouts as separate groups
-- Mounting that also refreshes the tree and the file picker's availability, and removal with undo
+- Mounting that also refreshes the tree and the file picker's availability, usable without the sidebar's content, and removal with undo
+- The retry of the data layer's failed reads and the re-read of disk-backed project lists, once per tab switch
 
 Invariants:
-- The tree and worktrees are re-read on tab switch only while the sidebar is open; opening it reads them again
+- The tree and worktrees are read only while the sidebar's content is shown; opening it and switching tabs read them again
+- The tab-switch retry is called from the always mounted frame: it covers the whole data layer, not only the sidebar
 
 State:
 - The last loaded tree, kept on screen until the tree for a newly picked worktree arrives, so the section never empties
 
 Facts:
 - No event reports changes on disk or in a worktree's status, so bringing a tab to the front triggers a re-read shared by every tab
-- The first read of the tree and worktrees happens even while the sidebar is collapsed
-- The effect that retries failed reads of the whole data layer on a tab switch lives here, so it runs only while the sidebar component is mounted
+- The worktree lists are read after the tree answered, because the tree names the mounts
+- A pending removal of a mount uses no component state, so it commits with the sidebar closed too
 
 ## Directory
 

@@ -6,6 +6,7 @@ Devices send small batches of changes (strokes, frames, attachments, text boxes)
 
 Consumes:
 - The canvas file in the `documents` table and the log in `canvas_mutations`
+- The shared codec of stored JSON documents, for reading and writing the canvas
 - The per-user change log, whose broker wakes the canvas streams
 
 Provides:
@@ -18,10 +19,12 @@ Invariants:
 - The log entries, the stored canvas and the change-log row commit together
 - Every entity has an id unique within its collection
 - A stored canvas that is not valid version 1 JSON is refused, never overwritten
+- Top-level fields this version does not know survive a write; the snapshot routes leave them out through their response model
 
 Facts:
-- Ids missing from older canvases are derived from content and position, so every read agrees with what the first saved batch writes
-- Older canvases with `pages`, `imageEmbeds` and `pdfEmbeds` are upgraded on read
+- Ids missing from older canvases are derived from content and position with stdlib `json` text, so every read agrees with what the first saved batch writes; another serializer would change the ids
+- Older canvases with `pages`, `imageEmbeds` and `pdfEmbeds` are upgraded on read, and the next write drops those fields
+- Each accepted batch rewrites the whole canvas, because rename, sharing, references and the file viewer read the stored snapshot
 - Each accepted batch rewrites the canvas's reference metadata, which delete cleanup relies on; recorded `hosts` must be kept because they cannot be derived from content
 
 ## Directory

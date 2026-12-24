@@ -14,11 +14,15 @@ Provides:
 
 Invariants:
 - A changed file list goes back to its top folder, so callers must keep the list's identity stable between renders
+- The naming function's identity must be stable too: a new one or a new file list sorts all files again at the next search
 
 State:
 - Query, folder stack and a cache of fetched preview texts, all for the life of the window
+- The sorted list of all files, made at the first search and kept until the file list or naming function changes
 
 Facts:
+- Sorting all files dominates the cost of a search on large mounts, so it runs once and never when the picker opens without a search
+- The sorted order decides between files with equal scores
 - The preview waits before following the highlight: swapping the PDF viewer's URL quickly tears down its pdf.js transport mid-render
 - A preview text that fails to load shows empty and is not cached
 - Search results are capped; folder listings are not

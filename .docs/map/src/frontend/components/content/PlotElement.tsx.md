@@ -2,7 +2,7 @@
 
 Shows an interactive chart produced by an agent's plot tool, with zoom, fullscreen and PNG download.
 
-The agent supplies a Plotly figure; this component decides its size, theme and gestures so charts fit the app wherever they appear. The charting library loads only when a chart is actually shown.
+The agent supplies a Plotly figure; this component decides its size, theme and gestures so charts fit the app wherever they appear. The charting library loads only when a chart is actually shown, and the formula typesetter MathJax only for a chart with formulas.
 
 Consumes:
 - A figure of data, layout and optional frames from the `sandbox_plot` tool
@@ -11,18 +11,21 @@ Consumes:
 Provides:
 - A chart that follows its host's width, or also its height in fill mode and in fullscreen
 - PNG export on the page's background color, although the live chart is transparent
+- Formulas written as `$…$` in any text of a figure are typeset on the first draw
 
 Invariants:
-- MathJax must be loaded before a chart whose text holds `$…$` is drawn: Plotly looks for the global each time it draws a text, not when it initializes
+- MathJax must have finished starting up before a chart whose text holds `$…$` is drawn: Plotly looks for the global each time it draws a text, not when it initializes
+- `window.MathJax` must be set with `typeset: false` before the import: by default MathJax typesets the whole page on load, including nodes React and CodeMirror own
 - The config object and the empty trace list must stay module-level: a new identity redraws the chart on every render of the host
 - The chart is not mounted until the host has a width above zero
 
 State:
 - The measured host size and the fullscreen flag live in React state
+- MathJax is a page-wide global that stays loaded after the first chart with a formula
 
 Facts:
-- MathJax (2 MB) loads before every first chart, also one without formulas, and Plotly starts loading only after it
-- MathJax runs with its default configuration, so on load it typesets the whole page once: `$$…$$` and `\(…\)` in any text outside code and text fields is replaced in the DOM React manages
+- The formula check follows Plotly's own rule, two dollars in one text, so a title such as `$5 to $10` counts as a formula
+- The options of `next/dynamic` must be an object literal at the call; a shared constant breaks the build of the page
 - Fill mode needs a parent with a definite height
 - Trackpad pinches (trusted ctrl+wheel events) are swallowed, since Plotly would zoom too slowly and the browser would zoom the page
 - Touch pinches are replayed as synthetic wheel events; the untrusted flag and missing ctrl key let them pass the swallowing handler

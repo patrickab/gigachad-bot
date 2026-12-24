@@ -6,11 +6,13 @@ The sidebar, pickers, tab dots and notifications all show the user's agent threa
 
 Consumes:
 - The thread list, transcript and search routes
+- The live state of open threads, for the transcript of one that is loaded
 - The thread socket's change signal and the platform's foreground signal
 - The platform's storage, for read marks
 
 Provides:
 - Lists per filter that stay live while watched, and pin, archive and delete that refresh them
+- A thread's whole transcript, without a request when the thread is held live and loaded
 - A thread found by its Pi session id, also when it was imported from that session's file
 
 Invariants:

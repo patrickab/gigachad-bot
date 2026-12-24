@@ -16,10 +16,12 @@ Provides:
 
 Invariants:
 - A PDF's filename is its identity: storing the same name overwrites it
-- A finished extraction is thrown away when the library PDF changed meanwhile
+- A finished extraction is thrown away when the library's PDF of that name changed meanwhile
 
 Facts:
-- Storing a PDF directly leaves its cached markdown in place, so changed content under a known name keeps the old extraction; only the sync path drops it
+- No markdown does not mean an extraction is running: the queue skips bytes that failed recently
+- An empty markdown is a finished extraction, not a missing one
+- Storing a PDF directly leaves its cached markdown in place, so changed content under a known name keeps the old extraction; only the replace and sync paths drop it
 - A failed Nextcloud copy is logged, never raised, because the database row counts
 - A chat's parse batch shares one images folder, so only images named `<stem>-<n>` belong to a PDF
 - Restoring also looks in the flat image folder that older extractions wrote

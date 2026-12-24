@@ -1,17 +1,17 @@
 # `src/frontend/features/threads/threadUsage.ts`
 
-Gives components an agent thread's token and cost totals, refreshed after each turn.
+Gives components an agent thread's token and cost totals, kept current while the thread is shown.
 
 Consumes:
-- The live thread, whose revision moves when it loads or a turn ends
-- The thread's usage read from the backend
+- The thread's shared usage sums, which the live thread keeps current
 
 Provides:
 - Usage totals and the cache hit rate, null until read
 
 Facts:
-- The first revision triggers no second read, because mounting already reads the usage
-- Using this keeps the thread's live connection open while mounted
+- Every mount reads the usage from the backend again
+- Using this keeps the thread's live connection open while mounted; that hold is what makes ended turns join the sums
+- It does not subscribe to the live state, so streamed events cause no render
 
 ## Directory
 

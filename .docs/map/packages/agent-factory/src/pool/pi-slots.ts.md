@@ -17,7 +17,8 @@ Provides:
 Invariants:
 - Every choice, eviction and shrink happens under the pool lock; folder preparation runs outside it while the lease is held
 - A dead holder's work is saved before its folder is reset or evicted
-- A pinned slot counts in the cap but is never chosen, evicted, reset or removed
+- A slot pinned to an owner counts in the cap but is never chosen, evicted, reset or removed
+- A leased slot carries no pin; only pinning sets one, else the slot would be lost once its holder dies
 - A new slot's state is written before its folder exists, so folders never pass the cap unnoticed
 - The pin is written and the lease unlocked under the pool lock, since a chooser reads states before it takes a lease
 
@@ -28,7 +29,7 @@ Facts:
 - A child agent, whose parent waits for it while holding a slot, never queues and may get a slot above the cap: queueing could deadlock
 - Releasing a slot removes it when the pool is above the cap and nobody waits
 - An owner still written in an unheld, unpinned slot means its holder died without releasing
-- A slot recorded as pinned without an owner stays out of use for good: unpinning finds a slot by its owner, and choosing and evicting skip every pinned one
+- A slot recorded as pinned without an owner counts as free: unpinning finds a slot by its owner, so nobody could free it
 - Without a preferred folder the first free slot of the repository is taken, whether or not its Pi process is still warm
 - A failed preparation removes the slot, so the next acquirer starts from a new folder
 - A pin can take a just-freed slot ahead of waiters

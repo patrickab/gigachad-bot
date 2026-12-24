@@ -8,7 +8,7 @@ Most routes get what they need from `deps.py`: stores limited to the requesting 
 
 ## Boundaries
 
-- Shapes used by several route files live in `schemas.py`, shared dependencies in `deps.py`; route files import only helper functions from one another
+- Shapes used by several route files live in `schemas.py`, shared dependencies in `deps.py`; route files import only helpers from one another, such as the mapping of factory refusals in `factory.py`
 - A route that changes a thread or its workspace must list the guard in `deps.py` that keeps a preview copy of the app off the real app's threads; secret answers and widget errors in `threads.py` do not pass it
 - Handlers that block on the database or disk are plain functions or move the call to a thread, else they stall other requests
 
@@ -19,6 +19,7 @@ Most routes get what they need from `deps.py`: stores limited to the requesting 
 - Change what guests can do through a share link: `src/backend/routes/canvases.py`, `src/backend/routes/share_links.py`
 - Change how agent factory refusals reach the browser: `src/backend/routes/factory.py`
 - Change how files on the host are opened, attached or watched: `src/backend/routes/file_attach.py`, `src/backend/routes/file_roots.py`, `src/backend/routes/file_watch.py`, `src/backend/routes/fileviewer.py`
+- Change how stored files are revalidated or sent in byte ranges: `src/backend/routes/fileviewer.py`
 
 ## Parent
 

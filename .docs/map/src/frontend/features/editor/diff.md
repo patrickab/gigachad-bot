@@ -8,7 +8,7 @@ The folder diff polls the backend for changed files and fetches a patch only whe
 
 ## Boundaries
 
-- The folder diff is opened through `LazyDiffViewer.ts`: a static import puts the diff and review code into the start page's bundle
+- Both diff views are loaded through `LazyDiffViewer.ts`; only code that is itself loaded on demand, such as the factory's task view, imports one statically, and lint refuses it elsewhere
 - Who receives a review is supplied by the caller; nothing here knows factory tasks or agent threads as receivers
 
 ## Where to change
@@ -30,7 +30,7 @@ The folder diff polls the backend for changed files and fetches a patch only whe
 | [`BranchDiff.tsx`](diff/BranchDiff.tsx.md)               | Read-only diff view of a branch (factory task or thread workspace) with a file tree and line comments |
 | [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | Folder diff view of a git checkout: changed files, line notes, sending the review, editing a file in Neovim |
 | [`FileSection.tsx`](diff/FileSection.tsx.md)             | Renders one file of a diff, unified or side by side, with its review notes under their lines |
-| [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the folder diff viewer on demand, in the browser only |
+| [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the code review views (folder diff, branch diff) on demand, in the browser only |
 | [`ReviewAnnotations.tsx`](diff/ReviewAnnotations.tsx.md) | Shows review notes and the note editor below a diff line, with edit and delete |
 | [`branchPatch.ts`](diff/branchPatch.ts.md)               | Parses a branch's diff from the backend into files for the diff view, and writes the text of its review |
 | [`diffSelection.ts`](diff/diffSelection.ts.md)           | Turns the browser's text selection in a diff into the anchor of a review note |

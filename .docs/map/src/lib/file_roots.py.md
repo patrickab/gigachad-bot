@@ -25,7 +25,8 @@ State:
 - The worktree listing is cached per instance, so worktrees created later are not seen by the same object
 
 Facts:
-- A root's files listed for the picker are not deduplicated, so nested roots list a file twice
+- The picker lists a file under nested roots once, but every root is still walked: an outer root's `.gitignore` can hide files the inner root shows
+- The tree shows nested roots in full, so a file appears under each of them
 - The tree can show a worktree's files in place of the clone's; the node's `mount` still names the registered root
 - `create` fails on an existing file, `write` overwrites it without any revision check
 - Worktrees are looked up only when no registered root holds the path, which keeps git calls rare

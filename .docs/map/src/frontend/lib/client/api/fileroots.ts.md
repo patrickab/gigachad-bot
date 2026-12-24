@@ -9,10 +9,11 @@ Consumes:
 
 Provides:
 - The mounts' file tree, optionally showing a git worktree in place of its clone
+- The mounts' paths alone, for callers that show no files: the tree is slow and large
 - A chat attachment that refers to a live file on disk
 
 Facts:
-- Mounting, cloning and unmounting answer the new tree
+- Mounting, cloning and unmounting answer nothing: the caller reads the tree again
 - Attaching throws when the answer has no path: the schema shares its model with uploads, where the path is optional
 - Cloning puts the repository under `~/git` on the backend host
 

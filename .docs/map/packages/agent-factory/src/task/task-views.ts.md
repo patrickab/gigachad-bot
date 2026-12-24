@@ -13,21 +13,21 @@ Provides:
 - One refusal check per task action, thrown by the action's handler and used to list allowed actions
 - A timeline read from a byte position, so a poll costs only what was appended
 - The handoff text a coder left in its report
+- The one cache of what a session's entries say, for any agent's session; a reader that needs more than the summary extends it under a cache suffix of its own
 
 Invariants:
 - Runner liveness is read before the session state; the other way round a task that just finished looks interrupted
 - Once a wave left `building`, its tasks take no more work except the answer to an open question
 - A done task cannot be removed while its wave still counts on it, else tasks waiting for it never start
+- A session with engine threads that is not final is never answered from a stored summary: it grows without its file changing
 
 State:
 - Up to 500 session summaries are kept in memory, reused while the file's size and time are unchanged
-- Summaries of finished tasks are cached in `<factoryHome>/cache/sessions/`
+- Summaries of finished tasks, and of every session without engine threads whose file was unchanged for five minutes, are cached in `<factoryHome>/cache/sessions/`
 
 Facts:
-- Any change of the summary's shape needs a new `SNAPSHOT_VERSION`, else old disk caches are answered as current
-- Only sessions with a final task state reach the disk cache: those of scouts, architects, orchestrators and reviewers are parsed whole again by every new process, so by every CLI call
+- Any change of the summary's shape, or of what another reader adds to it, needs a new `SNAPSHOT_VERSION`, else old disk caches are answered as current
 - A summary answered from the disk cache is not put into the in-memory one
-- A session with engine threads grows without its file changing, so only its finished summary is reused
 - The answer to the commit message ask is not counted as the coder's last message
 - The handoff is the text after the last line labelled `Handoff`; its time stays that of the first report
 - A null usage means unknown, not zero

@@ -4,7 +4,7 @@ The repository map: describes what each file and directory of a repository is fo
 
 The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, one store per repository shared by all its worktrees, and are marked stale when the code they describe changes.
 
-A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, which the text output, the markdown pages in `.docs` and the browser viewer all build on. Texts are written one at a time through the library or in bulk by the populate command, which has agents write them; a write based on an outdated read is refused. The same import analysis also selects the tests a change can affect and answers "all" whenever it cannot tell.
+A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, which the text output, the markdown pages in `.docs` and the browser viewer all build on. Texts are written through the library, or for a whole repository by the populate command, which has agents write them; a text based on an outdated read is refused. The same import analysis also selects the tests a change can affect and answers "all" whenever it cannot tell.
 
 ## Boundaries
 

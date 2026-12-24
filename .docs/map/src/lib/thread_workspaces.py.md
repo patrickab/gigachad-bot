@@ -9,6 +9,7 @@ Consumes:
 - The engine, to read a thread's status and turns, move it to another folder and inject messages
 - The worktree's running preview, through `lib.workspace_preview`
 - Table `thread_workspaces`, with a unique index allowing one follow-up per workspace
+- The factory's record file of a workspace and its repository's branch tips, only to tell whether the last answer still holds
 
 Provides:
 - The thread's workspace as the factory reports it now, with the follow-up the UI shows
@@ -29,11 +30,13 @@ Invariants:
 - The binding to a fresh workspace changes last, so a failure in between leaves the landed one and the next message tries again
 - The planned turn after a landing must survive the change of binding: the row's follow-up is left untouched there
 - The context file stays until the workspace ended: the engine reads it at every turn
+- What an answer was made of is read before the factory is asked, so a change during the call makes the next read ask again
 
 State:
 - Table `thread_workspaces`: binding, told conflict, follow-up, review count and whether a new worktree is still untold
 - `thread-workspaces/<workspace id>.md` in the state directory, outside the worktree: tells the agents their branch, target, preview and how to store a commit message
 - Per process and pool: the held locks, all on one pooled connection
+- Per process: the factory's last answer per workspace, the least recently used dropped beyond a fixed number
 
 Facts:
 - Reading a workspace has side effects: the first read that sees it ended posts the notice and forgets its preview, and any such read moves an idle thread back to the repository folder
@@ -54,6 +57,9 @@ Facts:
 - Postgres lets a session take its own lock twice, so holders within the process are tracked apart; a broken connection frees all locks, and its replacement takes them again
 - A workspace the factory no longer knows counts as released, described from the stored row
 - Callers check thread ownership themselves
+- A read starts a factory process only when the record file or a branch tip changed; while a landing, review or full run is under way also every 30 seconds, since that call restarts a job whose runner died
+- A workspace whose record file or repository cannot be read is asked for on every read
+- A factory release that rewrites the record on each read makes every read start a process again
 
 ## Directory
 

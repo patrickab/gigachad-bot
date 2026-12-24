@@ -2,10 +2,11 @@
 
 Background job that turns agent sessions started in the terminal into the owner's threads in the app.
 
-Sessions of the Pi coding agent opened in a terminal belong to no app user, so the app would not show them. Every 30 seconds this job, started with the backend, looks for settled ones the engine lists, assigns them to the configured owner and announces them to the owner's open pages.
+Sessions of the Pi coding agent opened in a terminal belong to no app user, so the app would not show them. Every 30 seconds this job, started with the backend, looks for settled ones on disk that no user owns, asks the engine about each, assigns them to the configured owner and announces them to the owner's open pages.
 
 Consumes:
-- The engine's list of all sessions and the terminal session files under ~/.pi/agent/sessions
+- The terminal session files under ~/.pi/agent/sessions
+- The engine's answer about each session left to adopt
 - The host-wide record of threads that backends created
 - The configured owner login, matched against the users table
 
@@ -14,6 +15,7 @@ Provides:
 
 Invariants:
 - Threads the engine created for a backend are never adopted: development and production share one engine but not a database, so an unowned one can belong to the other instance's user
+- A session the engine serves under another id than its file's (moved from the retired engine) is never adopted: the app already shows it under its old thread id
 - An unreadable record of created threads means nothing is adopted in that round
 - Only one backend worker sweeps at a time, by a Postgres advisory lock
 - No user is created and no other user is chosen when the owner does not resolve
@@ -22,8 +24,8 @@ State:
 - The last warned problem is kept in memory so each reason is logged once until it is resolved
 
 Facts:
-- Every sweep asks the engine for all its sessions before it knows whether any session file on disk lacks an owner
-- Of the terminal session listing only the session id is used, although the listing also reads each changed file whole for a name and first prompt
+- The engine is asked only about session files that are neither registered nor recorded as created, one call each; a sweep with none makes no engine call
+- A session file the engine does not know is asked about again on every sweep and does not fail it; any other engine error ends the sweep before anything is adopted
 - Sessions younger than 60 seconds are skipped, so a thread just being created or forked can register first
 - A thread created before the record existed, or through a genai-host no backend drove, is adopted like a terminal session
 - A sweep keeps one pooled database connection, in an open transaction, for its whole duration to hold the lock

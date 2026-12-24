@@ -4,18 +4,18 @@ Shared display library for conversations: code blocks, diagrams, answer cards, m
 
 Chat, agent threads, the editor and the factory views all show model output, and they take its look and behavior from here so that it is the same everywhere. It also holds the app's color palette and the keyboard labels that let a user click anything by typing letters.
 
-A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) loads on first use and then replaces it with colored lines; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which copying a selection rebuilds the original markdown.
+A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) and the rules of the block's language load on first use, and is then replaced with colored lines; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which copying a selection rebuilds the original markdown.
 
 ## Boundaries
 
 - Components are imported through `index.ts`; the stylesheets and the click hints are not exported there and are imported by their own path
 - `hints.ts` and `hints.css` import nothing, so the pair can be copied into any web app
-- `shikiBundle.ts` is only imported dynamically: a static import would pull every grammar into the page bundle
+- `shikiBundle.ts` is only imported dynamically: a static import would pull Shiki into the page bundle
 - Code blocks and diagrams get the dark or light scheme from the host as a prop
 
 ## Where to change
 
-- Support another programming language in highlighted code: `src/frontend/packages/chat-ui/src/grammars`, `src/frontend/packages/chat-ui/src/shikiBundle.ts`, `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts`
+- Support another programming language in highlighted code: `src/frontend/packages/chat-ui/src/grammars`, `src/frontend/packages/chat-ui/src/shikiBundle.ts`
 - Change the app's colors, including the hand-made copy that diagrams use: `src/frontend/packages/chat-ui/src/diagramPalette.ts`, `src/frontend/packages/chat-ui/src/palette.css`
 - Change the default colors of code tokens and markdown accents: `src/frontend/packages/chat-ui/src/scheme.css`, `src/frontend/packages/chat-ui/src/schemeTheme.ts`
 - Resize or respace the action buttons of a card, whose sizes are stated twice: `src/frontend/packages/chat-ui/src/Turn.tsx`, `src/frontend/packages/chat-ui/src/turn.css`
@@ -47,7 +47,7 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`scheme.css`](src/scheme.css.md)                         | Default syntax and markdown accent colors, used when the machine supplies no color scheme of its own. |
 | [`schemeTheme.ts`](src/schemeTheme.ts.md)                 | The color theme for highlighted code, matching the user's Neovim colors. |
 | [`selectionToMarkdown.ts`](src/selectionToMarkdown.ts.md) | Turns text the user selects and copies from the chat back into its markdown source. |
-| [`shikiBundle.ts`](src/shikiBundle.ts.md)                 | The syntax highlighter with all supported programming languages, packed as one part that loads on first use. |
+| [`shikiBundle.ts`](src/shikiBundle.ts.md)                 | The syntax highlighter's core and the list of languages it can color, each language loaded only when needed. |
 | [`syntaxHighlighting.ts`](src/syntaxHighlighting.ts.md)   | Colors source code for display, including code that is still streaming in from a model. |
 | [`turn.css`](src/turn.css.md)                             | Styles of the chat's question-and-answer cards, collapsed and expanded. |
 | [`useCopyFeedback.ts`](src/useCopyFeedback.ts.md)         | Copies text to the clipboard and briefly reports success, for copy buttons that show a check mark. |

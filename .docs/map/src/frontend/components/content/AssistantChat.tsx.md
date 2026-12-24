@@ -11,17 +11,19 @@ Consumes:
 Provides:
 - A multi-turn chat whose state lives in the calling component, separate from the view that draws it
 - A one-question stream that either appends failures to the text or rejects, as the caller chooses
+- The throttle for streamed text, also used by the editor's OCR: one update per 60 ms, and a pending one at once at the end
 - At most one reply streams at a time; a send during streaming is ignored
 
 Invariants:
 - A running stream is aborted when its owner unmounts, and an abort is never reported as an error
 - The history sent excludes the new user message, which travels separately
+- Only the last message is rendered as streaming, and only while its reply arrives; without that every update parses the whole reply
+- Text added to a reply must be followed by a scheduled flush: the closing flush shows only what is pending
 
 State:
 - Messages live in React state only and are lost when the owner unmounts
 
 Facts:
-- The streaming reply is rendered without the markdown component's streaming flag, so every flush parses the whole reply again
 - An `error` event inside the stream just ends the reply without an error line; only a thrown stream failure is shown or rejected
 - Tokens are collected in a mutable object and copied to state at most every 60 ms, so state lags the stream between flushes
 - Each flush replaces the last message of the list, which relies on nothing else being appended while a reply streams

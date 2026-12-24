@@ -9,7 +9,7 @@ Consumes:
 - A directory inside the service's state directory
 
 Provides:
-- Subscriptions to one session's events, or to the updates and deletions of all sessions
+- Subscriptions to one session's events, or to the summaries, deletions and dialogs of all sessions
 - Replay from a cursor and live delivery without a gap or a duplicate, since the switch is one synchronous step
 - A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log (expired)
 
@@ -17,6 +17,7 @@ Invariants:
 - Sequence numbers are reserved in blocks on disk before use, so a crash leaves gaps but never reuses a number
 - A session's deletion is its last event: nothing may be appended for that session afterwards
 - Records are appended in sequence order
+- The kinds of the all-sessions scope are those the engine contract names; a change to them needs a raise of the protocol version
 
 State:
 - In the events directory: the log's random id, the reserved sequence number, one file per session and one for all sessions
@@ -25,6 +26,7 @@ State:
 Facts:
 - A record torn by a crash is skipped on reading, and the next append starts on a fresh line
 - A deletion is stored only in the all-sessions file and removes the session's own file, so replaying a deleted session's scope gives nothing
+- A dialog open when the service ends has no end event in the log, since open dialogs live in the service's memory
 - Steps of a growing item are replayed one by one, not merged
 - Replay reads the scope's whole file into memory and appends are synchronous
 

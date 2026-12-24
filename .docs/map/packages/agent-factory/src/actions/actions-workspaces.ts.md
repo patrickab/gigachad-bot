@@ -14,11 +14,11 @@ Provides:
 - Storage of the landing's commit message and changelog entry, or of the thread that can write them
 
 Invariants:
-- Every call that names a workspace first moves its last activity time
+- Every call that acts on a workspace first moves its last activity time
+- Reading one or listing writes nothing unless it resumes an interrupted job: gigachad's backend watches the records, and open pages read again on each change
 
 Facts:
 - Reading one or listing restarts a landing or review interrupted by a restart, which is why both count as mutating
-- Reading one also writes its record (the last activity time), a file gigachad's backend watches: each poll of a workspace has open factory views read all their lists again
 - No code decides anything by the last activity time; it is only part of the answer
 - Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
 - Landing on a branch other than the default neither pushes nor runs the after-landing commands, and records no changelog entry

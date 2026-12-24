@@ -6,6 +6,7 @@ It gives one keyboard-driven place over all agent threads, whatever project they
 
 Consumes:
 - The live list of session rows with their statuses, newest first
+- Whole transcripts for the previews: from the live state of a loaded open thread, else requested
 - The backend's search over thread contents
 - Host access: without it the panel never opens
 
@@ -25,6 +26,7 @@ State:
 Facts:
 - Rows being removed are hidden at once under key plus archived state, so a restored row still shows in its new list; a failed removal brings the row back
 - A preview read in progress finishes before a newer version is read, else a running thread's preview would never arrive
+- The preview of an open thread is a snapshot per row version, it does not stream
 - A failed preview is not read again until it is retried or its row was left
 - The project order comes from the list being newest first
 - Content hits leave out threads already matched by title or folder

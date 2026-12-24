@@ -23,6 +23,7 @@ Facts:
 - Cost is null, not zero, while no read knows it
 - Of several brainstorms the harness session's own wins, then the thread's, then the imported one
 - Each click on the button reveals the panel again, also when the panel first appears because of that click
+- The panel's code loads when it is first shown; the reveal request reaches it on mount, so a click during loading is not lost
 
 ## Directory
 

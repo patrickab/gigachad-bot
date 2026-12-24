@@ -6,6 +6,7 @@ The orchestrator is the agent that plans a wave and steers its coders. The wave 
 
 Consumes:
 - The session's entries, in one shape whether they come from a Pi session file or an engine thread's transcript
+- The session cache of the task views, which stores its turns together with its summary
 - The wave's log: orchestrator launches carry what each turn works on, task events give the asking task's id
 - The lock in the orchestrator's directory that is held while a turn runs
 
@@ -17,6 +18,8 @@ Provides:
 Invariants:
 - An answer is only what the turn sent the asking task with tasks.message, and a refused call delivered nothing; the turn's last message reaches no coder
 - What a turn works on comes from the recorded launches, never from the prompt text
+- A changed shape of a turn raises `SNAPSHOT_VERSION`, else turns cached on disk in the old shape are answered
+- Only what the session's entries alone say is cached; what depends on the wave's log or the turn lock is worked out on every look
 
 Facts:
 - The running turn is the latest launch's while the turn lock is held, which also holds before its prompt reaches the session file

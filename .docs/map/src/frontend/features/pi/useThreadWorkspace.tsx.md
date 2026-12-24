@@ -21,6 +21,7 @@ State:
 Facts:
 - The diff does not follow the agent's work: it is read on opening and on reload only
 - While a new diff loads, and when that fails, the files already shown stay
+- Pending review comments are held here, not in the diff view, whose code loads when the tab first opens
 
 ## Directory
 

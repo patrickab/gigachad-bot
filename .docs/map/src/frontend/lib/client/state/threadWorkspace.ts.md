@@ -9,19 +9,19 @@ Consumes:
 
 Provides:
 - One shared workspace state per thread, which a mutation's answer can replace
-- A poll that runs while at least one caller watches
+- A poll that runs while at least one caller watches, and begins with a read whatever is held
 
 Invariants:
-- Polling needs a loaded value: an unread state schedules nothing until a reader loads it
+- Polling needs a loaded value: after a failed first read nothing is scheduled until a read succeeds
 
 State:
 - One poll with its watcher count per watched thread, in module memory
 
 Facts:
 - The poll runs every 2 s while a landing, review, follow-up or preview start is under way, else every 10 s
-- A thread without a workspace or with a released one is not polled
+- A thread without a workspace or with a released one is read when a watch starts, but not polled
 - A landed workspace is still polled, for its full check run and because the next message replaces it
-- Page visibility is not considered here: the React binding stops watching while the page is hidden
+- Visibility is not considered here: the React binding stops watching while the page is hidden or the tab is behind another
 
 ## Directory
 

@@ -15,7 +15,7 @@ Invariants:
 
 Facts:
 - A collapsed answer renders only its head until the reader scrolls or focuses it, which keeps long chats light
-- The head is cut from the raw content with its leading `<thought>` block: when the reasoning alone is longer than the head, the collapsed preview shows no answer text
+- The head is measured in answer text only, so long reasoning before it does not empty the preview
 - The answer's message index is its question's index; branching uses the pair's position instead
 
 ## Directory

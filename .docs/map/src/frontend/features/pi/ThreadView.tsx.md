@@ -16,6 +16,7 @@ Provides:
 
 Invariants:
 - The view reads single fields of the live state and only the transcript child reads the items, so a streamed delta re-renders neither header nor composer
+- While the thread runs in a tab that is neither in front nor previewed, the transcript child keeps the transcript it had; the run's end and showing the tab bring the current one
 - A lead text goes out with one prompt only, even if its owner has not cleared it yet; commands never carry it
 - The first message is submitted once, and only after the thread is loaded
 

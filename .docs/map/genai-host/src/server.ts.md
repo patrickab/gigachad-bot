@@ -24,6 +24,7 @@ State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
 
 Facts:
+- The slow-request log leaves out `/engine/call`: the engine bridge logs those calls itself, by method, and a second line would repeat them
 - It exits with an error at start when pi cannot be run or the tool server cannot open
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame

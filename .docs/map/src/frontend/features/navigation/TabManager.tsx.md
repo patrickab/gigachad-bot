@@ -2,7 +2,7 @@
 
 Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item.
 
-Every tab stays mounted, so chats and editors keep running in the background, while the app's chrome (sidebar and top bar) is rendered once for the tab in front. The app shell drives it through an imperative handle, and the tab picker through a shared tab strip context.
+A tab's content mounts once the tab is first in front or previewed and then stays mounted, so chats and editors keep running in the background, while the app's chrome (sidebar and top bar) is rendered once for the tab in front. The app shell drives it through an imperative handle, and the tab picker through a shared tab strip context.
 
 Consumes:
 - The pure tab rules in the sibling tab logic module for where items go, removals, moves and labels
@@ -18,13 +18,16 @@ Provides:
 Invariants:
 - The front tab id always names an open tab: tabs and front tab are set in one batch, and a missing one throws
 - At least one tab is always open; closing the last leaves a fresh chat
+- Content shown once, in front or in a preview, stays mounted until its tab closes
 - Each tab's action set must stay stable for its lifetime: consumers use the actions as effect dependencies, and fresh closures make two label writers overwrite each other endlessly
 
 State:
 - Open tabs and the front tab in sessionStorage under `gigachad:tabs`, so they survive a reload of the browser tab
-- Mode labels and last activity per tab in memory only
+- Mode labels, last activity and which tabs were shown so far in memory only
 
 Facts:
+- A restored tab nobody opened yet has no mounted content: what must hold for every tab (renames, removals, labels) has to work on the tab records
+- The set of shown tabs grows while rendering, not in an effect, so a tab's content is in the commit that starts its dissolve or preview
 - Saved tabs are restored in a layout effect, not in the initial state, because the server renders the initial tab and would mismatch; a ref keeps Strict Mode's replay from restoring twice
 - Removals work on a ref kept ahead of the state, so several in one tick each see the previous result
 - A tab's subtree is keyed by its chat id: showing another chat in the tab remounts its content

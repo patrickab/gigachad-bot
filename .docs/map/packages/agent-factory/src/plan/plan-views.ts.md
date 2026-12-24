@@ -12,13 +12,13 @@ Consumes:
 Provides:
 - A plan's agents with usage, null when it has neither an architect turn nor a scout
 - When each agent last left a recorded fact, by handle
-- The plans a session's architect turns belong to, for its notices
+- The plans whose architect a session gave a turn, and which of them owe it the architect's notice: those whose latest turn is its own
 
 Facts:
 - A turn is matched to its session by time: the launch recorded after the turn's start and before the next turn's
 - A turn without an end reads as running only when it is the latest and the job lives, else as interrupted
 - Time or usage is null for the whole architect as soon as it is unknown for one turn
-- The listing of all plans covers only those with an architect turn: a plan with scouts alone is missing from it
+- A session's plans are chosen by the architects' turn logs before any agent session is parsed: parsing every architect's sessions slows each notifier look
 
 ## Directory
 

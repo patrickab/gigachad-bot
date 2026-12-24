@@ -10,21 +10,26 @@ Consumes:
 - The platform's features, which say whether LaTeX and notebooks can be hosted
 - The user's host access, which decides between a Pi chat and the PDF's local assistant
 - The table of item kinds, for the input that marks a tab as worked in
+- The layout of the main area, the tab's root and the tab stack (`data-tab-stack`) around it, to run a canvas under the sidebars
 
 Provides:
 - Named places in the top bar into which the views render their own controls
 - The measured fit of the conversation bar to its controls and the chat column
 - The floating window of a factory agent, opened from anywhere in the surface
 - Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
+- A canvas that fills the tab's whole width behind the sidebar and the file panel, also while they move
 
 Invariants:
 - Every item kind has a case that returns its bar and body
 - A renamed workbench file keeps the `sessionKey` it was opened with, because that key keeps its editor mounted
+- The surface's `left` and `right` are written outside React, only while it runs under the sidebars: a style prop on it must not set them
 
 State:
 - Which side chats are open, the bar's fit and the open agent window, in component state
 
 Facts:
+- The sidebar insets are not custom properties: an inherited one restyles every element of the tab on each frame of a sidebar drag
+- The insets are written once in a layout effect before any resize event, because the canvas places its camera by the width it finds on mount
 - When the bar's controls cover the chat column it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
 - A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
 - A notebook is a document item yet opens in the notebook workbench, without the prepare step LaTeX and Markdown items go through

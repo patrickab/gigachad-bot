@@ -22,10 +22,10 @@ Invariants:
 
 Facts:
 - The client's view is the folded state minus the fields named one by one in lookWave: a new field of that state reaches clients unless it is added there
-- A started task whose record was removed counts as cancelled and its usage as unknown, not zero
+- A started task whose record was removed or is invalid counts as cancelled and its usage as unknown, not zero
 - A queued wave that can still start does not rest: a merge of the waves it waits for starts it
 - The reviewer is one agent over all its sessions: its usage is summed, its context is that of the session launched last
-- Listings pass in the task records and waves they already read, else each wave reads them all again
+- Listings pass in the waves they already read, else each look reads them all again; task records are read by the ids the wave names, never all
 
 ## Directory
 

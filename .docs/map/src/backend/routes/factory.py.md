@@ -6,13 +6,13 @@ The factory's board and panel in the browser drive the factory through this file
 
 Consumes:
 - The factory CLI: actions, their JSON results and its refusal codes.
-- Git refs of the task's repository, from which the task diff is computed here.
+- Git refs and worktrees of the task's repository, from which the task diff is computed here.
 - The factory's state on disk, watched for changes.
 
 Provides:
 - One generic call route for every core action, and the list of actions with their parameter schemas.
 - Core refusals as a `{code, message, detail?}` body with a fitting status; other route files reuse this mapping.
-- Lookup of a task's code location by id or unique prefix, also used by the preview routes.
+- Lookup of a task's repository, branch, target and merged commit by id or unique prefix, also used by the preview routes.
 - A WebSocket that says only that something changed, at most once per 500 ms; the client then reads again.
 - Image upload answering an absolute path, because the core takes text only.
 
@@ -26,8 +26,8 @@ State:
 - One process-wide watch of the factory's state, shared by all sockets.
 
 Facts:
-- The lookup of a task's code location requires a `worktree` key the core's task view does not hold: the diff route and the preview routes using it end in a 500; the test's fake core answers the key, so the tests pass.
-- That lookup runs two factory processes one after the other and reads the task's whole timeline only for its target branch.
+- The core's task view names no worktree folder: where the code is checked out comes from git.
+- A task's target branch is its `settings.branch`, which the core also records as its `mainBranch`; `settings` is null until the task started, and its diff is then refused with 409.
 - Starting a task without a tag tags it with the login, because the core would fall back to the host user all logins share.
 - Characters the core refuses in a tag are replaced in the login; otherwise every start by such a login would fail.
 - A task's preview is stopped only after its removal succeeded, so a refused removal keeps it.

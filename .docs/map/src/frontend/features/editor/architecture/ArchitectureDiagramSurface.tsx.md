@@ -18,6 +18,7 @@ Invariants:
 - Node and edge type tables stay at module level, otherwise React Flow remounts every card on each render
 - The delete handler always answers false to React Flow: removal happens only through the emitted graph, and only for what the user selected
 - A new connection gets a draft id, so it never matches a `source->target` id the view already shows
+- The end of a card drag puts the grid positions into the flow nodes in the same render, otherwise all connections are routed twice
 
 State:
 - React Flow's nodes and edges are a local copy re-synced from the graph; selection lives only there
