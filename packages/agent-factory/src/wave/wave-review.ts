@@ -2,13 +2,15 @@
  * The wave runner's stages reviewing and merging: the wave review, its gates and suites, the merge as one commit.
  * The runner entry hands down the plan's steps (plan/ lies above wave): the recording of a merged wave's points in its
  * plan (`RecordPoints`) and the closing minors task of a plan's last wave (`ClosingMinorsTask`, contract minors-carry).
+ * - The review and the merge bring the target into the wave's branch by the one rule of `integrateTarget` (`merge.ts`):
+ *   a branch with merge commits of its own is never rebased, so a conflict solved there does not come back
  * - The final review (fit pass) runs for a wave given two or more tasks, with a task no reviewer judged (the default,
  *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
  *   wave branch's `review_preview` and its change against the target); its `review` event records its UI checks
  * - The suite runs after the approval, once, never before a review
  * - The wave holds no pi-slot while its reviewer runs: the review folder is released before and taken again for the
  *   suite, which runs only while the branch's tip is still the reviewed commit
- * - A wave with its closing minors task passes `reviewing` with its rebase and `merge_gates` only: no second closing
+ * - A wave with its closing minors task passes `reviewing` with its target brought in and `merge_gates` only: no second closing
  *   task, and a final review only when a task no reviewer judged came after the last approval (a conflict or fix task)
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
@@ -17,9 +19,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
-import { git, stackBase, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
+import { git, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
 import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
-import { mergeTask, rebaseWorktree, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
+import { integrateTarget, mergeTask, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { conflictTask, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
 import { fitFix, reviewFit } from "./review-each.ts";
@@ -114,13 +116,13 @@ function isFitPassWanted(fold: WaveFold, isUiCheckWanted: boolean): boolean {
 export type ClosingMinorsTask = (fold: WaveFold, pending: readonly NewWaveEvent[]) => Promise<{ key: string; events: NewWaveEvent[] } | null>;
 
 /**
- * `reviewing`: rebase, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`; without it no review
+ * `reviewing`: the target brought in, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`; without it no review
  * event), then `merge_gates`, the full suite, on the approved commit only: a rejected round costs no suite. Its failure
  * blocks, `gates`, and an orchestrated wave's orchestrator rules on it (`suiteFailed`). A wave whose plan wants its closing
  * minors task builds that first, untested; asked again after the suite, as the plan's other waves may have ended meanwhile. The gate event names the commit it passed on: the merge tests again only
  * another one.
  * - The review folder is released before the reviewer runs: until `suite` holds it again, `root` is somebody else's
- * - Null, so the step runs again from the rebase: cut short, or the branch moved off the reviewed commit
+ * - Null, so the step runs again from its start: cut short, or the branch moved off the reviewed commit
  */
 export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null> {
   const { id } = fold;
@@ -137,9 +139,9 @@ export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTas
     const { config } = await targetConfig(fold, root);
     // The gates and the reviewer see the committed tree only: anything else in the worktree is somebody's work.
     if (await worktreeChanges(runner.run, root, true)) return choice("blocked", "dirty", await dirtyDetail(root));
-    const conflicts = await rebaseWorktree(runner.run, runner.cleanup, root, task.mainBranch, await stackBase(runner.run, root, task));
+    const conflicts = await integrateTarget(runner.run, runner.cleanup, root, task);
     if (conflicts) return conflicted(fold, "review", conflicts);
-    // The rebase brings the target's .gitignore: a file it stopped ignoring is no gate output.
+    // The target's .gitignore came in: a file it stopped ignoring is no gate output.
     if (await worktreeChanges(runner.run, root, true)) return choice("blocked", "dirty", await dirtyDetail(root));
     const tip = await git(runner.run, root, ["rev-parse", "HEAD"]);
     const base = await taskBase(runner.run, root, task);
@@ -253,7 +255,7 @@ function rejectedFit(now: WaveFold, round: number, event: Extract<NewWaveEvent, 
  * before the step's own.
  */
 function conflicted(fold: WaveFold, phase: "review" | "merge", files: readonly string[], events: NewWaveEvent[] = []): Promise<Chooser> {
-  const detail = `the rebase onto ${fold.target} conflicts on ${files.join(", ")}`;
+  const detail = `bringing ${fold.target} in conflicts on ${files.join(", ")}`;
   return conflictTask(fold, phase, files).then(
     (task) => (task === null ? choice("blocked", "conflict", `${detail}; its ${CONFLICT_TASKS} conflict tasks are used up`, events) : choice("building", null, `${detail}: task ${task.key} resolves it`, [...events, ...task.events])),
     (error: unknown) => choice("blocked", "infra", `${detail}; adding its conflict task failed: ${oneLine(errorText(error))}`, events),

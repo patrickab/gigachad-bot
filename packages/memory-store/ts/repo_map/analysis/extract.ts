@@ -70,7 +70,7 @@ interface LocalExport {
 
 export async function extract(content: string, unit: LanguageUnit): Promise<Extraction> {
   const language = await loadGrammar(unit.grammar);
-  const tree = parse(language, content);
+  const tree = parseWithUnit(language, content, unit);
   if (tree === null) return FAILED_EXTRACTION;
   try {
     const queries = unit.queries ?? {};
@@ -106,6 +106,22 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
   } finally {
     tree.delete();
   }
+}
+
+/** The tree of `content`; when it has errors and the unit's `parseableText` parses without any, the tree of that. */
+function parseWithUnit(language: Language, content: string, unit: LanguageUnit): Tree | null {
+  const tree = parse(language, content);
+  if (tree === null || !tree.rootNode.hasError) return tree;
+  const parseableText = unit.parseableText?.(content) ?? content;
+  if (parseableText === content) return tree;
+  const secondTree = parse(language, content, parseableText);
+  const isReadable = secondTree !== null && !secondTree.rootNode.hasError;
+  if (!isReadable) {
+    secondTree?.delete();
+    return tree;
+  }
+  tree.delete();
+  return secondTree;
 }
 
 function runQuery<T>(language: Language, tree: Tree, source: string | undefined, read: (matches: QueryMatch[]) => T[]): T[] {
@@ -311,12 +327,18 @@ function documentationAbove(startRow: number, comments: readonly Node[], content
   const lineStartingComments = comments.filter((comment) => isFirstOnItsLine(comment, content));
   const commentTexts: string[] = [];
   for (let row = startRow - 1; ; ) {
-    const comment = lineStartingComments.find((candidate) => candidate.endPosition.row === row);
+    const comment = lineStartingComments.find((candidate) => lastRowOf(candidate) === row);
     if (comment === undefined) break;
-    commentTexts.unshift(comment.text);
+    commentTexts.unshift(comment.text.replace(/\r?\n$/, ""));
     row = comment.startPosition.row - 1;
   }
   return unit.documentation(commentTexts);
+}
+
+/** The row of the node's last character; a Rust `///` comment includes its line break and so ends on the next row. */
+function lastRowOf(node: Node): number {
+  const { row, column } = node.endPosition;
+  return column === 0 && row > node.startPosition.row ? row - 1 : row;
 }
 
 function isFirstOnItsLine(node: Node, content: string): boolean {

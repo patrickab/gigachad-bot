@@ -18,7 +18,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { assertCheckoutReady, git, isAncestor, mergeTrees, primaryCheckout, snapshotCommit, stackBase } from "../base/git.ts";
+import { assertCheckoutReady, git, isAncestor, mergeTrees, primaryCheckout, snapshotCommit, stackInHistory } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
@@ -84,7 +84,7 @@ export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "br
 async function syncNotice(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch" | "baseSha">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, facts: SyncFacts): Promise<string | null> {
   // Its merge alone takes a task off its stack commit: until then a predecessor's landed commit would conflict with the
   // same change in the stack, and the task's diff would hold what else landed.
-  if ((await stackBase(exec, cwd, task)) !== null) return null;
+  if ((await stackInHistory(exec, cwd, task)) !== null) return null;
   // Outside a wave the mainBranch is the repository's target: no orchestrator decides, and only a green tip merges.
   const isLone = record?.wave == null;
   const tip = await git(exec, cwd, ["rev-parse", `refs/heads/${task.mainBranch}`]);

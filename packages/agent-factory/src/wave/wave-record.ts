@@ -96,7 +96,7 @@ export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: s
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
- * A rebase onto the target that conflicted (`wave-review.ts`): the wave builds again with the task `key`,
+ * Bringing the target in conflicted (`wave-review.ts`): the wave builds again with the task `key`,
  * whose worktree holds the wave's branch `head` merged onto the target's tip `onto` with the markers left
  * (`wave-fixes.ts`). `files`: the conflicting paths.
  */

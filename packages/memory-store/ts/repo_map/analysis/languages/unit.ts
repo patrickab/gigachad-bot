@@ -7,8 +7,9 @@
  * ## Fields
  *
  * - `id`, `extensions` (with the dot, matched against the path's last extension), `grammar` (tree-sitter-<grammar>.wasm
- *   of tree-sitter-wasms), `codeFence` (markdown tag of the signatures)
+ *   of @vscode/tree-sitter-wasm), `codeFence` (markdown tag of the signatures)
  * - `version`: bump it whenever the queries or functions change what an extraction holds
+ * - `parseableText`: absent = a file the grammar reports errors for keeps them
  * - `queries`: absent = the unit gives the parse outcome only; each query is optional
  * - `documentation`: absent = no definition has documentation
  * - `resolution`: absent = no import mapping (`importResolution` false)
@@ -91,6 +92,11 @@ export interface LanguageUnit {
    * or from the one text of its `@definition.documentation` node.
    */
   documentation?: (commentTexts: readonly string[]) => string;
+  /**
+   * `content` with the valid forms the grammar cannot read replaced by equally long ones it can. Asked only for a file
+   * that parsed with errors and used only when the answer parses without; every node still gives the text of `content`.
+   */
+  parseableText?: (content: string) => string;
   /** The `exported` field of a definition named `name` of `kind`, given the names of `queries.listedExports`. Absent: true. */
   isExported?: (name: string, listedNames: ReadonlySet<string>, kind: InterfaceKind) => boolean;
   /** The specifier of the text of an `@import.source` node (a quoted string literal). Absent: the text itself. */

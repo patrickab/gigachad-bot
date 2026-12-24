@@ -1,5 +1,5 @@
 /**
- * The tree-sitter runtime and its grammars: the only code that imports web-tree-sitter and locates tree-sitter-wasms.
+ * The tree-sitter runtime and its grammars: the only code that imports web-tree-sitter and locates @vscode/tree-sitter-wasm.
  *
  * - Lazy: importing this module loads no WebAssembly; the runtime and a grammar load at their first use, once per process
  * - Grammars are found by module resolution from this file, so they load when repo-map is a dependency of another project
@@ -18,7 +18,7 @@ export type { Language, Node, Query, QueryMatch, Tree } from "web-tree-sitter";
 
 const requireFromHere = createRequire(import.meta.url);
 const RUNTIME_PACKAGE = "web-tree-sitter";
-const GRAMMAR_PACKAGE = "tree-sitter-wasms";
+const GRAMMAR_PACKAGE = "@vscode/tree-sitter-wasm";
 
 let runtimeReady: Promise<void> | null = null;
 const languagesByGrammar = new Map<string, Promise<Language>>();
@@ -39,12 +39,24 @@ export function loadGrammar(grammar: string): Promise<Language> {
   return language;
 }
 
-/** The syntax tree of `text`, or null when the runtime gives none. */
-export function parse(language: Language, text: string): Tree | null {
+/**
+ * The syntax tree of `text`, or null when the runtime gives none.
+ *
+ * `parseableText` is what the grammar reads in place of `text`, equally long so that positions hold for both; the nodes
+ * of the tree still give the text of `text`.
+ */
+export function parse(language: Language, text: string, parseableText = text): Tree | null {
+  if (parseableText.length !== text.length) {
+    throw new Error(`The parseable text must be as long as the text (${text.length}), got ${parseableText.length}`);
+  }
   const parser = new Parser();
+  // The tree keeps the callback it was parsed with and reads its nodes' text through it
+  let readText = parseableText;
   try {
     parser.setLanguage(language);
-    return parser.parse(text);
+    const tree = parser.parse((index) => readText.slice(index));
+    readText = text;
+    return tree;
   } finally {
     parser.delete();
   }
@@ -70,7 +82,7 @@ async function loadLanguage(grammar: string): Promise<Language> {
   try {
     runtimeReady ??= Parser.init();
     await runtimeReady;
-    return await Language.load(requireFromHere.resolve(`${GRAMMAR_PACKAGE}/out/${grammarFile}`));
+    return await Language.load(requireFromHere.resolve(`${GRAMMAR_PACKAGE}/wasm/${grammarFile}`));
   } catch (error) {
     languagesByGrammar.delete(grammar);
     const reason = error instanceof Error ? error.message : String(error);

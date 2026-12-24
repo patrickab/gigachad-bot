@@ -34,6 +34,8 @@
 //   extension's input handler took) starts no run and gets no `agent_settled`: the turn-handled record is appended
 //   (`TURN_HANDLED_COMMAND`, still under the turn's writer lock), then the turn ends in event order once Pi is idle,
 //   `TURN_HANDLED_WITHOUT_RUN` as the stored reading gives it
+// - Every turn ends in `endTurn`: the owner's `ending`, then `turn.ended` and the owner's `ended` in one synchronous
+//   step, so no client sees the end of a turn that still counts as running
 // - A run Pi started by itself opens with a marker the engine's extension wrote (`piExtension.ts`): with no turn active,
 //   `takeOwnTurn` asks the owner for a listener and the run is a turn like any other
 // - Operation groups: `observe` hands them every Pi event after this session took it, `inEventOrder` runs a step of
@@ -104,7 +106,9 @@ export function piPromptCommand(prompt: TurnPrompt): PiRecord {
 export type TurnListener = {
   /** The turn's marker is in the file and `turn.started` is announced. */
   started(): Promise<void>;
-  /** `turn.ended` is announced; called once. */
+  /** The turn is over, `turn.ended` not announced yet; called once, and the end waits for it. */
+  ending(): Promise<void>;
+  /** `turn.ended` is announced; called once, in the same synchronous step, in which the owner stops the turn running. */
   ended(result: TurnResult): Promise<void>;
 };
 
@@ -250,7 +254,7 @@ export class LiveSession {
 
   /**
    * The entries appended to the file since the last look that this Pi does not hold: another writer's. Call it while
-   * Pi writes nothing (no turn running, or right after one ended) and the process runs.
+   * Pi writes nothing (no turn running, or one that is over and about to end) and the process runs.
    */
   async takeOutsideEntries(): Promise<PiEntry[]> {
     const { size } = await stat(this.file);
@@ -551,7 +555,9 @@ export class LiveSession {
   private async endTurn(result: TurnResult): Promise<void> {
     const turn = this.activeTurn;
     if (turn === null) return;
+    await turn.listener.ending();
     this.activeTurn = null;
+    // No await from here to `ended`: whoever sees `turn.ended` can send at once.
     this.appendEvent({ type: "turn.ended", turn: encodeTurnId(this.id, turn.key), result });
     await turn.listener.ended(result);
     turn.ended.resolve(result);

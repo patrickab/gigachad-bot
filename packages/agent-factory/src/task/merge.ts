@@ -2,8 +2,11 @@
  * The merge step of a passed task or wave: commit, bring the target in, merge gates, then the target's guarded move
  * (`moveBranch`: under the merge lock, the fast-forward where the target is checked out, else a compare-and-swap
  * `update-ref`). A plan's sync of its central branch (`plan-store.ts`) moves that branch the same way.
- * - A branch holding the target lands as it is; one with merge commits of its own gets the target merged in
- *   (`mergeCommit`, as the plan's sync), never rebased: a rebase drops the merges and their resolved conflicts return
+ * - `integrateTarget` brings the target in, here and before a wave's review: a branch holding the target lands as it is;
+ *   one with merge commits of its own gets a moved target merged in (`mergeCommit`, as the plan's sync), never rebased:
+ *   a rebase drops the merges and their resolved conflicts return. Any other branch is rebased
+ * - On a stack commit the same holds, but a merge also takes out what the branch still holds of the stack and the target
+ *   does not: one commit on top even of a branch holding the target, when there is any
  * - `keepCommits` (a plan's landing) always merges a moved target in: other repositories pin the branch's commits
  * - A cancel ends the wait for the merge lock or the merge queue, never the update
  * - The merge queue is a one-slot pool (`pool.ts`) per target branch under the git common dir: one merge at a time runs
@@ -59,7 +62,9 @@ import {
   rebaseInProgress,
   targetMoved,
   stackBase,
+  stackInHistory,
   taskBase,
+  targetMergeBase,
   worktreeChanges,
 } from "../base/git.ts";
 import { STACK_SUBJECT } from "./launch.ts";
@@ -278,30 +283,69 @@ export async function rebaseWorktree(exec: Exec, cleanup: Exec, root: string, ma
   throw new Error(`rebase onto ${mainBranch} failed: ${outputTail(rebase.output)}`);
 }
 
-/** The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting paths. */
-export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs: string, message: string): Promise<{ commit: string | null; conflicts: string[] }> {
-  const base = await git(exec, cwd, ["merge-base", ours, theirs]);
+/**
+ * The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting
+ * paths. `mergeBase` (a commit or tree) replaces the merge base git finds.
+ */
+export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs: string, message: string, mergeBase?: string): Promise<{ commit: string | null; conflicts: string[] }> {
+  const base = mergeBase ?? (await git(exec, cwd, ["merge-base", ours, theirs]));
   const { tree, conflicts } = await mergeTrees(exec, cwd, base, ours, theirs);
   if (conflicts.length > 0) return { commit: null, conflicts };
   return { commit: await git(exec, cwd, ["commit-tree", "--no-gpg-sign", tree, "-p", ours, "-p", theirs, "-m", message]), conflicts: [] };
 }
 
 /**
- * Brings the target into the branch of `root`; the conflicting files, else null. A stack commit always rebases (only the
- * task's own commits replay); a branch holding the target stays as it is; one to keep (`keepCommits`) or with merge
- * commits of its own gets the target merged in; any other is rebased.
+ * Brings the target into the branch of `root`; the conflicting files, else null.
+ * - A branch holding the target stays as it is
+ * - One to keep (`keepCommits`) or with merge commits of its own gets the target merged in
+ * - Any other is rebased; from a stack commit only its own commits replay
+ * - A stacked branch with merge commits holds the predecessors' changes as they were when it started, not as they
+ *   landed: its merge takes out what the target does not hold of them, also when the branch holds the target already
+ *   (`withoutStackLeftovers`)
  */
-async function integrateTarget(exec: Exec, cleanup: Exec, root: string, task: MergedTask, stack: string | null, keepCommits: boolean): Promise<string[] | null> {
-  if (stack !== null) return rebaseWorktree(exec, cleanup, root, task.mainBranch, stack);
-  if (!(await targetMoved(exec, root, task))) return null;
+export async function integrateTarget(exec: Exec, cleanup: Exec, root: string, task: MergedTask, keepCommits = false): Promise<string[] | null> {
+  const holdsTarget = !(await targetMoved(exec, root, task));
+  const stack = await stackInHistory(exec, root, task);
+  if (holdsTarget && stack === null) return null;
+
   const target = `refs/heads/${task.mainBranch}`;
   const hasMergeCommits = Number(await git(exec, root, ["rev-list", "--merges", "--count", `${target}..HEAD`])) > 0;
-  if (!keepCommits && !hasMergeCommits) return rebaseWorktree(exec, cleanup, root, task.mainBranch);
+  if (!keepCommits && !hasMergeCommits) return rebaseWorktree(exec, cleanup, root, task.mainBranch, stack);
+
   const head = await git(exec, root, ["rev-parse", "HEAD"]);
-  const { commit, conflicts } = await mergeCommit(exec, root, head, target, `Merge ${task.mainBranch} into ${task.branch}`);
+  const mergeBase = await targetMergeBase(exec, root, task);
+  const message = `Merge ${task.mainBranch} into ${task.branch}`;
+  const { commit, conflicts } = holdsTarget
+    ? { commit: await withoutStackLeftovers(exec, root, mergeBase, head, target, message), conflicts: [] }
+    : await mergeCommit(exec, root, head, target, message, mergeBase);
   if (commit === null) return conflicts;
-  await git(exec, root, ["merge", "--ff-only", "--quiet", commit]);
+  if (commit !== head) await git(exec, root, ["merge", "--ff-only", "--quiet", commit]);
   return null;
+}
+
+/**
+ * `head`, which holds `target`, without what `target` lacks of its stack's changes: a merge commit on `head`, `head`
+ * itself when nothing goes. What the branch changed of them stays as the branch has it: no conflict is left to solve.
+ */
+async function withoutStackLeftovers(exec: Exec, root: string, mergeBase: string, head: string, target: string, message: string): Promise<string> {
+  const merged = await mergeTrees(exec, root, mergeBase, head, target, { prefersOurs: true });
+  // Preferring lines settles no file that one side deleted: those are taken from `head` whole.
+  const tree = merged.conflicts.length === 0 ? merged.tree : await treeWithPathsOf(exec, root, merged.tree, head, merged.conflicts);
+  if (tree === (await git(exec, root, ["rev-parse", `${head}^{tree}`]))) return head;
+  return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-p", target, "-m", message]);
+}
+
+/** `tree` with `paths` as `commit` has them, deleted ones included; built on a scratch index. */
+async function treeWithPathsOf(exec: Exec, root: string, tree: string, commit: string, paths: readonly string[]): Promise<string> {
+  const scratch = await mkdtemp(join(tmpdir(), "factory-merge-index-"));
+  const env = { GIT_INDEX_FILE: join(scratch, "index") };
+  try {
+    await git(exec, root, ["read-tree", tree], env);
+    await git(exec, root, ["--literal-pathspecs", "reset", "--quiet", commit, "--", ...paths], env);
+    return await git(exec, root, ["write-tree"], env);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -336,11 +380,12 @@ async function continueResolved(exec: Exec, cleanup: Exec, root: string, upstrea
 
 /**
  * Makes the task branch one commit on top of its base (`taskBase`), of the tree it holds now. A rebase then conflicts
- * only on what the task changes in net, and a merge of the main branch the coder made is folded in.
+ * only on what the task changes in net, and a merge of the main branch the coder made is folded in. A stack commit stays
+ * the base also after such a merge: the rebase off it is what leaves the stack's changes behind.
  */
 async function squashOntoBase(exec: Exec, root: string, task: MergedTask, message: string): Promise<void> {
   const head = await git(exec, root, ["rev-parse", "HEAD"]);
-  const base = await taskBase(exec, root, task);
+  const base = (await stackInHistory(exec, root, task)) ?? (await taskBase(exec, root, task));
   if (head === base) return;
   const oneCommit = (await git(exec, root, ["rev-list", "--parents", "-n", "1", "HEAD"])) === `${head} ${base}`;
   if (oneCommit && (await git(exec, root, ["show", "-s", "--format=%B", "HEAD"])) === message) return;
@@ -532,11 +577,16 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   const mergeGates = input.gates ?? config.merge_gates;
   const sameGates = JSON.stringify(mergeGates) === JSON.stringify(input.roundGates ?? config.gates);
 
+  /** Brings the target in; the conflict that ends the merge, else null. */
+  const bringTargetIn = async (): Promise<Extract<MergeResult, { kind: "conflict" }> | null> => {
+    const stack = await stackBase(exec, root, task);
+    const files = await integrateTarget(exec, cleanup, root, task, keepCommits);
+    return files && { kind: "conflict", files, stack };
+  };
   // Brought in before it queues: a conflict goes to the coder at once, without a place in the queue.
   status(`bring ${task.mainBranch} in`);
-  const stack = await stackBase(exec, root, task);
-  const conflicts = await integrateTarget(exec, cleanup, root, task, stack, keepCommits);
-  if (conflicts) return { kind: "conflict", files: conflicts, stack };
+  const conflict = await bringTargetIn();
+  if (conflict) return conflict;
 
   // A landing on any other branch is recorded once that branch lands on the default one.
   const isOnDefaultBranch = input.changelog !== undefined && (await defaultBranch(root))?.branch === task.mainBranch;
@@ -568,9 +618,8 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       // The first attempt brings the target in only when it moved since that before the queue.
       if (attempt > 1 || (await targetMoved(exec, root, task))) {
         status(attempt === 1 ? `bring ${task.mainBranch} in` : `bring ${task.mainBranch} in again, a branch moved (attempt ${attempt})`);
-        const stack = await stackBase(exec, root, task);
-        const conflicts = await integrateTarget(exec, cleanup, root, task, stack, keepCommits);
-        if (conflicts) return { kind: "conflict", files: conflicts, stack };
+        const conflict = await bringTargetIn();
+        if (conflict) return conflict;
       }
       // The rebase brings the target's .gitignore: a file it stopped ignoring is somebody's work, not merge gate output.
       if (asIs && (await worktreeChanges(exec, root, true))) return { kind: "dirty" };
@@ -682,10 +731,8 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     // A merge ahead landed: bring it in now, a conflict leaves the queue and goes to the coder.
     if (!(await targetMoved(exec, root, task))) return false;
     status(`bring ${task.mainBranch} in, a merge ahead landed`);
-    const stack = await stackBase(exec, root, task);
-    const moved = await integrateTarget(exec, cleanup, root, task, stack, keepCommits);
-    if (moved) queuedConflict = { kind: "conflict", files: moved, stack };
-    return moved !== null;
+    queuedConflict = await bringTargetIn();
+    return queuedConflict !== null;
   };
   const slot = await queue.take(owner, { choose: () => queue.holdFree(), stop: input.stop ?? (() => false), wait: waitInQueue });
   if (slot === null) return queuedConflict ?? fail("cancelled while queued for merge");

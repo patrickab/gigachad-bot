@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseTests, getWave, git, makeRepo, recordById, taskOf, useCoreFixture, waveId } from "../task/core-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { conflictTask } from "./wave-fixes.ts";
+import { conflictTask, markersCommit } from "./wave-fixes.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 
 useCoreFixture();
@@ -37,5 +37,35 @@ describe("waves", () => {
     const record = await recordById(taskOf(await getWave(id), conflict.key).taskId);
     expect(git(repo, "show", `${record.branch}:f.txt`)).toBe("landed");
     expect(git(repo, "show", `${record.branch}:g.txt`)).toContain("<<<<<<<");
+  });
+
+  test("the conflict task of a stacked wave that merged its target holds nothing of its predecessor but the landed form", async () => {
+    const repo = makeRepo();
+    const branch = "main-factory-w9";
+    const commit = (files: Record<string, string>, subject: string) => {
+      for (const [file, content] of Object.entries(files)) writeFileSync(join(repo, file), content);
+      git(repo, "add", "-A");
+      git(repo, "commit", "--quiet", "-m", subject);
+      return git(repo, "rev-parse", "HEAD");
+    };
+    git(repo, "checkout", "--quiet", "-b", branch);
+    const stack = commit({ "pred.txt": "reviewed\n", "proof.test.ts": "proof\n" }, "factory: stack");
+    commit({ "g.txt": "wave\n" }, "feat: the wave's g");
+    git(repo, "checkout", "--quiet", "main");
+    commit({ "other.txt": "other\n" }, "feat: main's other");
+    git(repo, "checkout", "--quiet", branch);
+    git(repo, "merge", "--quiet", "--no-edit", "main");
+    git(repo, "checkout", "--quiet", "main");
+    commit({ "pred.txt": "landed\n", "g.txt": "main\n" }, "feat: the predecessor and main's g");
+    const id = waveId(2, 8);
+    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch, target: "main", base: stack, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await appendWaveEvent(id, { kind: "tasks", tasks: [] });
+    const { fold } = await readWave(id);
+    const conflict = await conflictTask(fold, "review", []);
+    const event = conflict?.events[0];
+    if (event?.kind !== "conflict") throw new Error("no conflict event");
+    expect(event.files).toEqual(["g.txt"]);
+    const markers = await markersCommit(fold, { ...event, at: "2026-01-01T00:00:00.000Z" });
+    expect(git(repo, "diff", "--name-only", "main", markers)).toBe("g.txt");
   });
 });

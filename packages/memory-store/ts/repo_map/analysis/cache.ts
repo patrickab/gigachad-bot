@@ -37,7 +37,7 @@ import { packageVersions } from "./grammars.ts";
 import type { LanguageUnit } from "./languages/unit.ts";
 
 /** Bump whenever the generic layer (./extract.ts) changes what an extraction holds. */
-export const CORE_EXTRACTION_VERSION = 2;
+export const CORE_EXTRACTION_VERSION = 3;
 
 export const CACHE_DIRECTORY = ".repo-map-cache";
 /** Bump the number when the layout of an entry changes; a directory of another format is never read. */
