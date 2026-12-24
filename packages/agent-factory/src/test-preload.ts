@@ -16,8 +16,9 @@
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
- *   run itself is one: what it starts books, measures and waits for nothing. A test that needs a real booking deletes
- *   `FACTORY_SLOT_HELD` in its environment
+ *   run itself is one: the commands it starts book, measure and wait for nothing. A test that needs a real booking deletes
+ *   `FACTORY_SLOT_HELD` in its environment. A runner a test starts inherits no booking: it books in the factory home of
+ *   its test, so it waits only for what the same test holds
  */
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";

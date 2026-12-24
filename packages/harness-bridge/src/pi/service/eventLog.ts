@@ -125,7 +125,9 @@ export class EventLog {
   subscribe(scope: EventScope, from: Cursor | undefined, deliver: (event: EngineEvent) => void): () => void {
     if (from !== undefined) {
       const after = this.sequenceToResume(scope, from);
-      for (const record of this.readRecords(scope)) {
+      // A cursor of now is common, and reading a long session's file blocks the service
+      const records = after === this.lastSequence ? [] : this.readRecords(scope);
+      for (const record of records) {
         if (record.sequence > after) deliver(this.withCursor(record, scope));
       }
     }

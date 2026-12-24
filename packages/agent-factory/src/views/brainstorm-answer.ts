@@ -54,6 +54,7 @@ function startedTaskInput(view: TaskView, commits: CommitTitles): GraphTaskInput
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer> {
   const planItems = [...look.logs.plan.items, ...look.logs.specification.items];
   const planNames = [...new Set(planItems.map((item) => String(item.plan_name)))];
+  const brainstorm = requireBrainstorm(look.repo);
   const storesOf = factoryStoresByPlanName(look, planNames);
   const specificationsOf = (planName: string) => look.logs.specification.items.filter((item) => item.plan_name === planName);
   const wavesOfStore = await planStoreWaves(look);
@@ -73,7 +74,10 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
     return { wave, taskEntries, agents: waveAgents, work };
   }));
   const agents = waveLooks.flatMap((waveLook) => waveLook.agents);
-  const plans: GraphPlanInput[] = await Promise.all([...storesOf].map(async ([planName, stores]) => ({ planName, status: await planStatusOf(stores, wavesOfStore) })));
+  const plans: GraphPlanInput[] = await Promise.all([...storesOf].map(async ([planName, stores]) => {
+    const plan = { planName, stores, specifications: specificationsOf(planName) };
+    return { planName, status: await planStatusOf(brainstorm, plan, wavesOfStore) };
+  }));
   const standalone = (await listTasks(look.repo)).filter((record) => record.wave === null && (record.from?.length ?? 0) > 0);
   const standaloneLooks = await Promise.all(standalone.map(async (record) => ({ record, look: await taskLook(record, await taskWave(record)) })));
   const startedViews = [...waveLooks.flatMap(({ taskEntries }) => taskEntries.flatMap(({ started }) => started ?? [])), ...standaloneLooks.map(({ look }) => look.view)];
@@ -96,7 +100,7 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
     }
   }
   const graph = brainstormGraph({ logs: look.logs, plans, waves, tasks, agents });
-  const standings = await planStandings(requireBrainstorm(look.repo), look, wavesOfStore);
+  const standings = await planStandings(brainstorm, look, wavesOfStore);
   const otherWaves = new Map<string, OtherWave>(openWaves.map(({ fold }) => [fold.id, fold]));
   const work = workGraph({ logs: look.logs, standings, waves: waveLooks.map((waveLook) => waveLook.work), otherWaves });
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };

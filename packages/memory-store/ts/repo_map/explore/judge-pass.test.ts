@@ -3,6 +3,8 @@
  *
  * - The fake factory answers a `scouts.start` with the plan's judgements on the findings listed in the concern: `first`
  *   for a finding no judge was started for before, else `retry`; a finding without an entry is left out of the report
+ * - A judge of the finding `answersAfterDuplicate` answers only once the store holds a duplicate, which fixes the order of
+ *   two judges of one round
  * - `scouts.get` answers the judges an aborted run left open; any other one fails, so that scout may still run
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -31,6 +33,7 @@ interface FakePlan {
   /** By finding id; a list puts several judgements on the finding into the report. */
   first?: Record<string, Judgement | Judgement[]>;
   retry?: Record<string, Judgement | Judgement[]>;
+  answersAfterDuplicate?: string;
   /** By scout id. */
   openReports?: Record<string, string>;
 }
@@ -49,12 +52,12 @@ let exploration: string;
 beforeEach(async () => {
   world = createTemporaryDirectory();
   process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
-  writeFileSync(join(world, "factory"), fakeFactorySource());
-  chmodSync(join(world, "factory"), 0o755);
   writePlan({});
   repositoryDir = createRepository();
   store = await resolveStore(repositoryDir);
   exploration = await openRunExploration(store, "first");
+  writeFileSync(join(world, "factory"), fakeFactorySource());
+  chmodSync(join(world, "factory"), 0o755);
 });
 
 afterEach(() => {
@@ -120,6 +123,73 @@ describe("judgeFindings", () => {
 
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [ofStored, ofReported], rejected: [rejectedNow], duplicates: [], unjudged: [] });
     expect(startedJudges().map(({ findingIds }) => findingIds)).toEqual([[rejectedNow, ofStored, ofReported], [ofStored, ofReported]]);
+  });
+
+  describe("a duplicate whose original another judge of the run rejects afterwards", () => {
+    let duplicate: string;
+    let original: string;
+    let plan: FakePlan;
+
+    beforeEach(async () => {
+      const fillers = await propose(...Array.from({ length: 9 }, () => ({ area: "src/a" })));
+      [duplicate, original] = await propose({ area: "src/a" }, { area: "src/b" });
+      const duplicateJudgement = { status: "duplicate", reason: "the same lock", rank: "high", duplicate_of: original };
+      const fillerJudgements = Object.fromEntries(fillers.map((id) => [id, CONFIRMED]));
+      plan = {
+        first: { ...fillerJudgements, [duplicate]: duplicateJudgement, [original]: REJECTED },
+        answersAfterDuplicate: original,
+      };
+    });
+
+    test("gets a judgement of its own", async () => {
+      writePlan({ ...plan, retry: { [duplicate]: CONFIRMED } });
+
+      const outcome = await judgeFindings(options());
+
+      expect(outcome).toMatchObject({ confirmed: expect.arrayContaining([duplicate]), rejected: [original], duplicates: [], unjudged: [] });
+      expect(outcome.scoutRuns).toHaveLength(3);
+      const secondLook = startedJudges()[2];
+      expect(secondLook.findingIds).toEqual([duplicate]);
+      expect(secondLook.concern).toContain(`${original}, which is rejected`);
+    });
+
+    test("is unjudged when its new judges give no verdict, and the run ends", async () => {
+      writePlan(plan);
+
+      const outcome = await judgeFindings(options());
+
+      expect(outcome).toMatchObject({ rejected: [original], duplicates: [], unjudged: [{ name: duplicate, reason: expect.stringContaining("no judgement") }] });
+      expect(startedJudges().slice(2).map(({ findingIds }) => findingIds)).toEqual([[duplicate], [duplicate]]);
+    });
+  });
+
+  test("a duplicate an earlier run left without its original is due, and its rejection makes its own duplicate due", async () => {
+    const [rejected, duplicate, ofDuplicate] = await propose({}, {}, {});
+    const verdict = { status_reason: "the same lock" };
+    await settleFindings(exploration, [
+      { ...verdict, id: ofDuplicate, status: "duplicate", duplicate_of: duplicate },
+      { ...verdict, id: duplicate, status: "duplicate", duplicate_of: rejected },
+      { ...verdict, id: rejected, status: "rejected" },
+    ], "judge", { root: store.root });
+    writePlan({ first: { [duplicate]: REJECTED, [ofDuplicate]: CONFIRMED } });
+
+    expect(await planJudgement(options())).toEqual({ groups: [[duplicate]] });
+    expect(await judgeFindings(options())).toMatchObject({ confirmed: [ofDuplicate], rejected: [duplicate], duplicates: [], unjudged: [] });
+    expect(startedJudges().map(({ findingIds }) => findingIds)).toEqual([[duplicate], [ofDuplicate]]);
+  });
+
+  test("of two duplicates that lost their original, one report can make the later one the original", async () => {
+    const [rejected, first, second] = await propose({}, {}, {});
+    const verdict = { status_reason: "the same lock" };
+    await settleFindings(exploration, [
+      { ...verdict, id: first, status: "duplicate", duplicate_of: rejected },
+      { ...verdict, id: second, status: "duplicate", duplicate_of: rejected },
+      { ...verdict, id: rejected, status: "rejected" },
+    ], "judge", { root: store.root });
+    writePlan({ first: { [first]: { ...CONFIRMED, status: "duplicate", duplicate_of: second }, [second]: CONFIRMED } });
+
+    expect(await judgeFindings(options())).toMatchObject({ confirmed: [second], duplicates: [first], unjudged: [] });
+    expect(startedJudges()).toHaveLength(1);
   });
 
   test("a judge settles no finding outside its group", async () => {
@@ -227,13 +297,14 @@ function startedJudges(): StartedJudge[] {
   return readFileSync(logPath, "utf8").trim().split("\n").map((line) => JSON.parse(line) as StartedJudge);
 }
 
-/** A bun script playing `factory scouts.start` and `scouts.get`; the path of the test world is baked in. */
+/** A bun script playing `factory scouts.start` and `scouts.get`; the paths of the test world and the findings are baked in. */
 function fakeFactorySource(): string {
   return `#!${process.execPath}
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const world = ${JSON.stringify(world)};
+const findingsPath = ${JSON.stringify(join(process.env.MEMORY_STORE_ROOT!, exploration, "findings.jsonl"))};
 const plan = JSON.parse(readFileSync(join(world, "plan.json"), "utf8"));
 const params = JSON.parse(await Bun.stdin.text());
 const answer = (id, report) =>
@@ -254,6 +325,13 @@ if (process.argv[2] === "scouts.get") {
     const planned = (isRetry ? plan.retry : plan.first)?.[id] ?? [];
     return [planned].flat().map((judgement) => ({ id, ...judgement }));
   });
+  if (findingIds.includes(plan.answersAfterDuplicate)) {
+    const deadline = Date.now() + 4000;
+    while (!readFileSync(findingsPath, "utf8").includes('"status":"duplicate"')) {
+      if (Date.now() > deadline) process.exit(1);
+      await Bun.sleep(10);
+    }
+  }
   answer("scout-" + (judgesBefore.length + 1), ["\`\`\`json", JSON.stringify({ judgements }), "\`\`\`"].join("\\n"));
 }
 `;

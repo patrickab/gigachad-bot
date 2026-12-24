@@ -411,6 +411,35 @@ test(
 );
 
 test(
+  "a late steer dropped from Pi's queue leaves the next turn's own steer to be read",
+  async () => {
+    const session = await newSession();
+    const lateRelease = join(root, "late-release");
+    const nextRelease = join(root, "next-release");
+    const isAsked = (release: string) => Bun.file(`${release}.asked`).exists();
+    const stoppedTurn = await send(session, revealSteer());
+    await send(session, `${heldInput(lateRelease)}too late`, "steer");
+    while (!(await isAsked(lateRelease))) await Bun.sleep(10);
+    await engine.interrupt(session);
+    expect(await engine.awaitTurn(stoppedTurn)).toEqual({ status: "interrupted" });
+
+    const nextTurn = await send(session, revealSteer({ queuedMs: 1_000 }));
+    // Released already: once Pi asked, it queues the steer
+    await writeFile(nextRelease, "");
+    await send(session, `${heldInput(nextRelease)}${STEER_TEXT}`, "steer");
+    while (!(await isAsked(nextRelease))) await Bun.sleep(10);
+    await writeFile(lateRelease, "");
+
+    expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+    const { items } = await engine.transcript(session);
+    expect(userItemsHolding(items, STEER_TEXT).map((item) => item.turn)).toEqual([nextTurn]);
+    expect(userItemsHolding(items, "too late")).toEqual([]);
+    expect(await engine.pendingMessages(session)).toEqual([]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
   "an interrupt right as a queued turn starts stops that turn",
   async () => {
     const session = await newSession();

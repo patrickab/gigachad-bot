@@ -51,9 +51,9 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | `waiting` | is approved and starts by itself once every link is fulfilled; a linked draft still needs its own approval |
 | `ready` | has nothing left to wait for and is about to start |
 | `running` | has started and is not finished |
-| `done` | has landed |
+| `done` | has landed; a store left without waves and specifications is not waited for |
 | `cancelled` | ended without a result: all its waves were cancelled |
-| `stuck` | needs someone to act, e.g. after a failed landing or a refused start, or behind a cancelled, stuck or deleted plan |
+| `stuck` | needs someone to act, e.g. after a failed landing or a refused start, with a repository still to land whose folder is gone, or behind a cancelled, stuck or deleted plan |
 
 - **Approving means "start when its turn comes"**: at once without open links, else when the last linked plan lands; no chat or supervisor has to be open
 - **Behind a cancelled or failed plan** nothing starts: the plans keep waiting as `stuck` and the owner is told once. They go on when the failed plan lands after all or their links are changed

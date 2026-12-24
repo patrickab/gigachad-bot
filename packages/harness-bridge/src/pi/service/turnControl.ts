@@ -28,7 +28,9 @@
 //     in any order), so a message sent after the stop is neither dropped by it nor read in the stopped turn
 //   - Trap: Pi may still prepare a steer it was given (an extension's slow `input` handler) when the opening was
 //     answered after its limit. It then queues it in the aborted run, which would keep the turn open, or starts a run
-//     with it: `stopLateSteers` empties the queue or aborts that run
+//     with it: `stopLateSteers` empties the queue or aborts that run. The queue may hold a later turn's steer by then:
+//     one Pi's answer to `clear_queue` lists is held again. Pi lists a text as it queued it, so a steer an extension
+//     rewrote or Pi expanded is not recognised
 // - The pending list lives in the service's memory: a service restart forgets held follow-ups
 // - Output schema: appended to the prompt's text as the request `../structuredOutput.ts` writes, so it reaches the
 //   agent and the session file; a pending message shows the text without it
@@ -97,6 +99,9 @@ type HeldMessage = {
 
 /** One session's unread messages in send order; `handedOver`: the steers Pi got as one prompt and has not read. */
 type SessionPending = { held: HeldMessage[]; handedOver: HeldMessage[] };
+
+/** Pi's answer to `clear_queue`: the user texts it dropped. */
+type ClearedQueue = { steering: string[]; followUp: string[] };
 
 const turnControlGroup: OperationGroup = {
   capabilities: ["steer", "queue"],
@@ -305,8 +310,23 @@ export class TurnControl {
 
   /** Takes back from Pi the steers it took, as `disposition` says, only after their turn was interrupted. */
   private async stopLateSteers(live: LiveSession, disposition: PromptDisposition | undefined): Promise<void> {
-    if (disposition === "queued") await this.emptyPiQueue(live);
+    if (disposition === "queued") await this.dropLateSteers(live);
     if (disposition === "started") await live.request({ type: "abort" });
+  }
+
+  /** Empties Pi's queue of late steers; the steers of a later turn dropped with them are held again. */
+  private async dropLateSteers(live: LiveSession): Promise<void> {
+    const pending = this.pendingOf(live.id);
+    const laterSteers = pending.handedOver;
+    const { steering: droppedTexts } = await this.emptyPiQueue(live);
+    // Only what Pi dropped: a steer it has read, or still prepares, would reach the agent twice
+    const isLaterDropped = laterSteers.length > 0 && droppedTexts.includes(mergedPrompt(laterSteers).text);
+    const isInterruptedSince = this.pendingBySession.get(live.id) !== pending;
+    if (!isLaterDropped || isInterruptedSince) return;
+    pending.handedOver = [];
+    pending.held.unshift(...laterSteers);
+    this.announcePending(live.id);
+    if (this.sessions.runningTurnOf(live.id) === undefined) this.startNextHeld(live.id);
   }
 
   /** Pi lists its unread steers after every change: none left means it read the ones handed over. */
@@ -370,10 +390,10 @@ export class TurnControl {
     this.droppingCustomMessagesListeners.push(listener);
   }
 
-  /** Drops all Pi holds unread; the owners of custom messages among it are told first. */
-  private async emptyPiQueue(live: LiveSession): Promise<void> {
+  /** Drops all Pi holds unread and answers the user texts among it; the owners of custom messages are told first. */
+  private async emptyPiQueue(live: LiveSession): Promise<ClearedQueue> {
     for (const listener of this.droppingCustomMessagesListeners) listener(live.id);
-    await live.request({ type: "clear_queue" });
+    return live.request<ClearedQueue>({ type: "clear_queue" });
   }
 
   private heldMessage(id: SessionId, messageId: string): HeldMessage {

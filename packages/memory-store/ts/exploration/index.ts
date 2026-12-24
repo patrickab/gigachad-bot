@@ -6,6 +6,8 @@
  * - The roles differ only in their schemas here; the rules every write must keep are in `records.ts`
  * - Agents write one record at a time through their role's tool; a program that holds whole reports loads them with
  *   `addFindings` and `settleFindings`, which bear the same report twice
+ * - `settleFindings` changes only findings whose judgement is due (`isJudgementDue`): proposed ones and duplicates of a
+ *   rejected finding; any other verdict is final there
  * - Stores and renders only: starts no agent and calls no model
  * - Works with `records.ts` and `report.ts`, with the core through `ts/plugin-kit.ts`; `cli.ts` is its command line
  */
@@ -161,9 +163,17 @@ function repetitionKey({ title, kind, file, line }: FindingProposal): string {
   return JSON.stringify([title, kind, file, line]);
 }
 
+/** Whether `finding` needs a verdict: it is proposed, or a duplicate whose original among `findings` is rejected. */
+export function isJudgementDue(finding: Finding, findings: readonly Finding[]): boolean {
+  if (finding.status !== "duplicate") return finding.status === "proposed";
+  const original = findings.find(({ id }) => id === finding.duplicate_of);
+  return original?.status === "rejected";
+}
+
 /**
  * Applies each verdict on its own, in order, and answers the refused ones.
- * One on a finding that has a verdict already changes nothing and is no refusal, so a report can be loaded twice.
+ * One on a finding whose judgement is not due, or that repeats its link to a rejected original, changes nothing and is
+ * no refusal, so a report can be loaded twice.
  */
 export async function settleFindings(
   exploration: string,
@@ -187,11 +197,14 @@ export async function settleFindings(
 
 async function settleFinding(findingLog: FindingLog, { id, ...verdict }: FindingVerdict, by: string): Promise<void> {
   // The log takes a field set to undefined for a wrong value.
-  const data = Object.fromEntries(Object.entries(verdict).filter(([, value]) => value !== undefined));
+  const givenFields = Object.fromEntries(Object.entries(verdict).filter(([, value]) => value !== undefined));
+  // A new verdict on a former duplicate must not keep the link to its rejected original.
+  const data = { duplicate_of: duplicate_of.initial, ...givenFields };
   await findingLog.appendWith(({ items }) => {
     const finding = items.find((item) => item.id === id);
     if (finding === undefined) throw new MemoryStoreError("not_found", `the exploration has no finding ${id}`);
-    return finding.status === "proposed" ? [{ op: "edit", id, data }] : null;
+    const repeatsLink = finding.status === "duplicate" && verdict.duplicate_of === finding.duplicate_of;
+    return isJudgementDue(finding, items) && !repeatsLink ? [{ op: "edit", id, data }] : null;
   }, by);
 }
 

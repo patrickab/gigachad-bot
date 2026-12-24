@@ -269,7 +269,7 @@ type FakePiStep =
   | { kind: "revealConversation" }
   | { kind: "revealInjectedContext" }
   | { kind: "revealActiveTools" }
-  | { kind: "revealSteer"; unreadMs: number }
+  | { kind: "revealSteer"; unreadMs: number; queuedMs: number }
   | { kind: "dialog"; request: PiRecord }
   | { kind: "extensionUi"; request: PiRecord }
   | { kind: "customMessage"; customType: string; content: string; display: boolean; details?: Json }
@@ -435,10 +435,11 @@ export function revealActiveTools(): string {
 
 /**
  * Keeps the turn running until a steer arrives, leaves it unread for `unreadMs`, then reads it and answers one
- * assistant message holding the steer's text.
+ * assistant message holding the steer's text. `queuedMs`: how long the steer then stays in Pi's own queue, as while Pi
+ * compacts; one dropped from it meanwhile is waited for anew.
  */
-export function revealSteer(options: { unreadMs?: number } = {}): string {
-  return directive({ kind: "revealSteer", unreadMs: options.unreadMs ?? 0 });
+export function revealSteer(options: { unreadMs?: number; queuedMs?: number } = {}): string {
+  return directive({ kind: "revealSteer", unreadMs: options.unreadMs ?? 0, queuedMs: options.queuedMs ?? 0 });
 }
 
 /** How long `holdSteer` leaves its steer unread: long enough for a test to see it pending. */
@@ -871,7 +872,7 @@ abstract class TurnPlayer {
   protected abstract finishMessage(message: PiRecord): Promise<void>;
 
   /** Reads the steer a `revealSteer` step waits for; its text, `undefined` when the turn aborts first. */
-  protected abstract readRevealedSteer(unreadMs: number): Promise<string | undefined>;
+  protected abstract readRevealedSteer(unreadMs: number, queuedMs: number): Promise<string | undefined>;
 
   /** Runs once a tool's result message ended, before the next model call. */
   protected abstract afterToolResult(): Promise<void>;
@@ -942,7 +943,7 @@ abstract class TurnPlayer {
       case "revealActiveTools":
         return this.streamText([JSON.stringify(this.setup.activeTools)], 0);
       case "revealSteer": {
-        const steerText = await this.readRevealedSteer(step.unreadMs);
+        const steerText = await this.readRevealedSteer(step.unreadMs, step.queuedMs);
         if (steerText === undefined) return;
         return this.streamText([steerText], 0);
       }
@@ -1681,12 +1682,12 @@ class NativeTurnPlayer extends TurnPlayer {
     return message?.role === "assistant" && message.stopReason !== "toolUse";
   }
 
-  protected async readRevealedSteer(unreadMs: number): Promise<string | undefined> {
+  protected async readRevealedSteer(unreadMs: number, queuedMs: number): Promise<string | undefined> {
     if (unreadMs > 0) await pause(unreadMs, this.signal);
     // Stands for an agent working on step by step: at each step's end it asks for steers.
     while (!this.signal.aborted && !this.host.queues.hasSteer) {
       await this.host.endStep(this.lastFinishedMessage);
-      if (!this.host.queues.hasSteer) await pause(STEP_MS, this.signal);
+      await pause(this.host.queues.hasSteer ? queuedMs : STEP_MS, this.signal);
     }
     if (this.signal.aborted) return undefined;
     await this.endMessage({ stopReason: "stop" });

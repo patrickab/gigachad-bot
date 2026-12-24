@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { jobsOf, readJob, startJob, stopJob, type JobKind } from "./job.ts";
 import { lockRunner, procStart } from "./lock.ts";
-import { until } from "../task/core-test-kit.ts";
+import { restoreEnv, until } from "../task/core-test-kit.ts";
 
 type TestRecord = { origin: string | null; ended: boolean };
 
@@ -59,6 +59,7 @@ async function start(id: string, origin: string | null, cwd = home): Promise<num
 }
 
 const isAlive = async (pid: number) => (await procStart(pid)) !== null;
+const environmentNames = (pid: number) => readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").map((entry) => entry.split("=")[0]);
 
 describe("detached jobs", () => {
   test("running while its runner holds the lock, ended once the record holds the end", async () => {
@@ -101,13 +102,28 @@ describe("detached jobs", () => {
     process.env.SCRATCH_STORE = "/scratch";
     try {
       const pid = await start("requested", null);
-      const names = readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").map((entry) => entry.split("=")[0]);
+      const names = environmentNames(pid);
       expect(names).toContain("PATH");
       expect(names.filter((name) => ["SCRATCH_STORE", "FACTORY_SANDBOX_ENV"].includes(name))).toEqual(inherited);
       await stopJob(kind, "requested");
     } finally {
       delete process.env.FACTORY_SANDBOX_ENV;
       delete process.env.SCRATCH_STORE;
+    }
+  });
+
+  test("a runner started inside a booked command inherits nothing of the booking", async () => {
+    const savedEnv = { ...process.env };
+    process.env.FACTORY_SLOT_HELD = "1";
+    process.env.FACTORY_TEST_JOBS = "4";
+    try {
+      const pid = await start("booked", null);
+      const names = environmentNames(pid);
+      await stopJob(kind, "booked");
+      expect(names).toContain("PATH");
+      expect(names.filter((name) => ["FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS"].includes(name))).toEqual([]);
+    } finally {
+      restoreEnv(savedEnv);
     }
   });
 

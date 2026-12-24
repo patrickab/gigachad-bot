@@ -14,7 +14,7 @@ import { readFile } from "node:fs/promises";
 import { procStart, unlockFile, writeAtomic } from "memory-store";
 import { startMachineSampler } from "./machine-sampler.ts";
 import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
-import { inheritableEnv } from "./run.ts";
+import { runnerEnv } from "./run.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "./spawn.ts";
 
 export { lockFile, lockHeld, procStart, unlockFile, withLock } from "memory-store";
@@ -53,7 +53,7 @@ export type RunnerStart = {
 };
 
 /**
- * Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of
+ * Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of
  * `env` plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
  * releases the lock and throws.
  */
@@ -65,7 +65,7 @@ export async function startRunner(runner: RunnerStart): Promise<void> {
     const bun = onPath("bun");
     if (bun === null) throw new Error("bun is not on PATH: the factory's runners need it");
     const slice = runner.isStanding ? STANDING_SLICE : AGENTS_SLICE;
-    pid = await spawnDetached([bun, ...runner.argv], { ...inheritableEnv(runner.env), ...runner.vars }, runner.log, runner.cwd, slice);
+    pid = await spawnDetached([bun, ...runner.argv], { ...runnerEnv(runner.env), ...runner.vars }, runner.log, runner.cwd, slice);
     if (pid === undefined) throw new Error("the runner did not start");
   } catch (error) {
     await unlockFile(runner.lock);

@@ -5,7 +5,9 @@
  * - A command never inherits the runners' private env (`commandEnv`): a gate that runs the factory's own tests must
  *   not see itself as a task session, a lock holder or a wave's task
  * - A sandbox (`SANDBOX_ENV`, an app's preview) calls the real factory with variables of its own: the call reads them,
- *   nothing it starts inherits them (`inheritableEnv`, also `startRunner`'s), and it starts no work it was not asked for
+ *   nothing it starts inherits them (`inheritableEnv`), and it starts no work it was not asked for
+ * - The mark of a booked command (`SLOT_HELD_ENV`, `TEST_JOBS_ENV`) reaches the commands it starts, which would wait for
+ *   the cores it holds, and no runner (`runnerEnv`), which outlives it
  */
 import { spawn } from "node:child_process";
 import type { Timeout } from "../answers.ts";
@@ -19,6 +21,10 @@ const OUTPUT_KEEP_CHARS = 64_000;
 const NO_EDITOR_ENV = { GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" };
 /** The runners' own variables (`runner.ts`, `wave-runner.ts`), never passed on to a command or another runner. */
 const RUNNER_ONLY_ENV = ["FACTORY_TASK_SESSION", "FACTORY_TASK_LOCK", "FACTORY_TASK_WAVE"];
+
+/** Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own. */
+export const TEST_JOBS_ENV = "FACTORY_TEST_JOBS";
+export const SLOT_HELD_ENV = "FACTORY_SLOT_HELD";
 
 /** Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. */
 export const SANDBOX_ENV = "FACTORY_SANDBOX_ENV";
@@ -34,6 +40,12 @@ export function inheritableEnv(env: Record<string, string | undefined>): Record<
   const inheritable = { ...env };
   for (const key of [...RUNNER_ONLY_ENV, SANDBOX_ENV, ...sandboxNames]) delete inheritable[key];
   return inheritable;
+}
+
+/** The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. */
+export function runnerEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {
+  const { [SLOT_HELD_ENV]: _held, [TEST_JOBS_ENV]: _jobs, ...unbooked } = inheritableEnv(env);
+  return unbooked;
 }
 
 /** The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`. */
