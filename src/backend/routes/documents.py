@@ -47,7 +47,7 @@ from lib.document_service import (
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.references import References
-from lib.storage_namespace import DRAWING, GRAPH, NOTE, architecture_prefix, pdf_stem, project_document
+from lib.storage_namespace import GRAPH, NOTE, architecture_prefix, pdf_stem, project_document
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
@@ -222,16 +222,6 @@ def write_binary_document(
     if kind_of(name) == "pdf":
         sync_pdf(assets, name, content, partial(publish, slug, pdf_stem(name)))
     return file_meta(key)
-
-
-@router.post("/store-drawing", response_model=StatusResponse)
-def store_drawing(
-    file: Annotated[UploadFile, File()],
-    assets: AssetStore = Depends(get_asset_store),
-) -> dict[str, str]:
-    """Store a rendered canvas image without creating a Nextcloud copy."""
-    assets.write("drawing", f"{DRAWING}/{_upload_name(file)}", file.file.read())
-    return {"status": "ok"}
 
 
 @router.post("/add", response_model=FileMeta)

@@ -300,6 +300,32 @@ describe("scout records", () => {
     expect(read).toEqual(written);
     expect(fold.state).toBe("queued");
   });
+  test("planScouts names only the plan's scouts, one without a runner as interrupted, a report path only for a done scout with a report", async () => {
+    const store = async (minute: number, changes: Partial<ScoutDeclaration>) => {
+      const stored = declaration({ plan: PLAN, createdAt: `2026-01-01T00:0${minute}:00.000Z`, ...changes });
+      const dir = scoutDir(stored.caller, stored.id);
+      await writeScoutDeclaration(dir, stored);
+      await recordScoutState(dir, "running");
+      return { id: stored.id, dir, reportPath: join(dir, "report.md") };
+    };
+    const interrupted = await store(4, {});
+    const failed = await store(3, {});
+    const unreported = await store(2, {});
+    const reported = await store(1, { caller: { kind: "plan", id: PLAN } });
+    const elsewhere = [await store(0, { plan: OTHER_PLAN }), await store(0, { plan: null })];
+    for (const { reportPath } of [interrupted, failed, reported, ...elsewhere]) writeFileSync(reportPath, "found\n");
+    await recordScoutState(failed.dir, "failed", "broke");
+    for (const { dir } of [unreported, reported]) await recordScoutState(dir, "done");
+
+    const listed = await planScouts(PLAN);
+    expect(listed.map(({ id, state, reportPath }) => ({ id, state, reportPath }))).toEqual([
+      { id: reported.id, state: "done", reportPath: reported.reportPath },
+      { id: unreported.id, state: "done", reportPath: null },
+      { id: failed.id, state: "failed", reportPath: null },
+      { id: interrupted.id, state: "interrupted", reportPath: null },
+    ]);
+  });
+
   test("a runner's late done keeps a cancel, its usage is recorded", async () => {
     const written = declaration({});
     const dir = scoutDir(written.caller, written.id);

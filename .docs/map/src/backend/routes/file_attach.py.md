@@ -48,8 +48,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:28-30` |
-| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:56-89` |
-| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:34-52` |
+| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:57-90` |
+| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:34-53` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:25` |
 
 <a id="interface-AddToProjectBody"></a>
@@ -62,7 +62,7 @@ class AddToProjectBody(BaseModel)
 
 <a id="interface-add_to_project"></a>
 
-**`add_to_project`** · `src/backend/routes/file_attach.py:56-89` · function · ×0 files · ×0 uses
+**`add_to_project`** · `src/backend/routes/file_attach.py:57-90` · function · ×0 files · ×0 uses
 
 ```python
 def add_to_project(
@@ -85,7 +85,7 @@ Reference file-root files and LaTeX project folders from a project.
 
 <a id="interface-attach_file"></a>
 
-**`attach_file`** · `src/backend/routes/file_attach.py:34-52` · function · ×0 files · ×0 uses
+**`attach_file`** · `src/backend/routes/file_attach.py:34-53` · function · ×0 files · ×0 uses
 
 ```python
 def attach_file(
@@ -100,6 +100,7 @@ Attach a file as a live reference: validate the path, return current content.
 - Idempotent and copy-free, the frontend re-calls it at send time to refresh content
 - A file that moved inside its mount is followed, the returned `path` is where it is now
 - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
+- `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
 - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
 
 <a id="interface-router"></a>

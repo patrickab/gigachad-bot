@@ -7,23 +7,25 @@ Opens Markdown, LaTeX and tool artifacts such as plots and diagrams, loads and s
 Consumes:
 - The shared file document hook, which loads, saves and follows the file on disk
 - The Neovim setting, which picks the editor
-- The backend's rendered text, in which wiki links and images are resolved
+- The backend's rendered copy of a Markdown file, in which wiki links and images are resolved
 
 Provides:
 - Saves an absolute path in place on disk, any other path as a document of the project, unless the caller overrides the write
 - Changes on disk are merged into Neovim's unsaved edits
 - A saved architecture source updates the model every window of the project shows
+- After a save or a change on disk the preview shows the new text; the previous rendered copy stays until the new one arrives
 
 Invariants:
 - Text of another path must never show or save: content counts only once the loaded path equals the shown path
 - While Neovim runs it holds the text, so changes from elsewhere must also be sent to its buffer
 - Neovim stays mounted while previewing, else switching views loses unsaved edits
+- The rendered copy is requested only while the preview shows a .md or .markdown file with wiki links or images: the backend's search for links can take over a minute
 
 Facts:
-- The backend's rendered text is requested on every open of any text file, also when no preview shows it
-- The rendered text is read once per path: the preview of a document with wiki links or images shows it as it was when opened, not later edits
-- Every text that is not LaTeX or architecture source counts as Markdown here, shell scripts and JSON included
-- The preview is editable only for Markdown without wiki links or images, because otherwise the shown text is not the source
+- The rendered copy is made from the file on disk, so unsaved edits are missing in a preview that shows it
+- The rendered copy is read again per save or followed change, not per edited text: a save leaves the edited text unchanged yet outdates the copy
+- Every text that is not LaTeX or architecture source is displayed as Markdown, shell scripts and JSON included, but only real Markdown files get links resolved
+- The preview is editable only without wiki links or images, because otherwise the shown text is not the source
 - With Neovim on, an edit in the preview is saved to disk at once
 - A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone
 - Architecture saves are read back, since the server prunes uses of removed elements
@@ -52,6 +54,7 @@ Facts:
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useModeLabel.ts`](../../hooks/useModeLabel.ts.md)
+- [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecturePaths.ts`](../../lib/domain/architecturePaths.ts.md)
@@ -69,13 +72,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:31-40` |
-| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:60-181` |
-| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:54-57` |
+| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:34-43` |
+| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:75-204` |
+| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:69-72` |
 
 <a id="interface-DocumentEditorProps"></a>
 
-**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:31-40` · interface · ×2 files · ×3 uses
+**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:34-43` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface DocumentEditorProps
@@ -83,7 +86,7 @@ export interface DocumentEditorProps
 
 <a id="interface-TextDocumentEditor"></a>
 
-**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:60-181` · function · ×2 files · ×2 uses
+**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:75-204` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps)
@@ -93,7 +96,7 @@ Text document editor; `persistOverride` replaces the default document write.
 
 <a id="interface-ArchitectureSourceEditor"></a>
 
-**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:54-57` · function · ×1 files · ×1 uses
+**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:69-72` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureSourceEditor(props: DocumentEditorProps)

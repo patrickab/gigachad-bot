@@ -20,14 +20,15 @@ Invariants:
 - The worktree is synced only when the message starts a turn: a merge would change the folder under a running one
 - The note of a new worktree counts as told only after a send succeeded
 - A user's message takes the place of the turn that would wake the agent after a landing, even when the send is then refused
+- The message is sent only under the folder's lock and only while the thread is still bound to that open workspace, else it goes on in the workspace that follows
 
 Facts:
 - Order of the text: skill, new worktree, conflict, command output, the user's text, then the note on how to hold a coming merge
+- The transcript's text differs from what the user typed: a called skill's name is replaced by its content, so a search for the typed text does not find the message
 - The note on a coming merge stands after the user's text, although the header comment says it leads it
 - The planned turn is dropped twice, before and after the workspace is read: that read may be the first to notice the landing, which creates the planned turn
-- A message does not call a merge off: the agent is told to hold it when the user objects
-- The folder lock keeps other syncs away until the turn starts, but its result is not checked: when another holder keeps it past the wait limit, the send goes ahead without it
-- Pending output and conflict are marked told before the send and put back when it raises an `Exception`; a cancelled request is not covered by that
+- A send that does not get the folder's lock is refused with a request to send again
+- Pending output and conflict are marked told before the send and put back when it raises an `Exception`, also when the engine took the message and only its answer was lost; a cancelled request is not covered by that
 - An unreadable skill library refuses the send before anything is changed; a skill name the library lacks goes out as typed, since the harness may know it
 
 ## Directory
@@ -49,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:36-39` |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:45-64` |
+| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/thread_sends.py:38-41` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn. | `src/lib/thread_sends.py:47-64` |
 
 <a id="interface-MERGE_FOLLOWS"></a>
 
-**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:36-39` · constant · ×0 files · ×0 uses
+**`MERGE_FOLLOWS`** · `src/lib/thread_sends.py:38-41` · constant · ×0 files · ×0 uses
 
 ```python
 MERGE_FOLLOWS
@@ -62,7 +63,7 @@ MERGE_FOLLOWS
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/thread_sends.py:45-64` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/thread_sends.py:47-64` · function · ×0 files · ×0 uses
 
 ```python
 async def send(

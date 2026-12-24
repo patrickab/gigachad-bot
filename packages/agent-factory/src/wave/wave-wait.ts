@@ -10,7 +10,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { WaveView, WorkspaceView } from "../answers.ts";
 import { needsAttention, rests, tasksIn, type TaskView } from "../task/task-views.ts";
-import { listTasks, tasksById, type TaskRecord } from "../task/tasks.ts";
+import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { FactoryError } from "../base/util.ts";
 import { findProof, proofNeedsAttention, proofRests, proofView, type ProofView } from "./gates-prove.ts";
 import type { WaveFile } from "./wave-record.ts";
@@ -49,12 +49,11 @@ export async function waitForTasks(watched: Watched, timeoutMs: number, signal: 
     // while the wave's view still shows the task pending, without its id.
     const named = new Set(files.flatMap((file) => file.fold.tasks.filter((task) => task.started).map((task) => task.id)));
     const recorded = records.filter((record) => record.wave === null || !waveIds.has(record.wave) || named.has(record.id));
-    // One read of the task records and the waves for every watched wave, as `waves.list` does.
+    // One read of the waves for every watched wave, as `waves.list` does.
     const all = files.length === 0 ? [] : await listWaves();
-    const read = { records: files.length === 0 ? new Map() : await tasksById() };
     const [tasks, looks, proofs, workspaceViews] = await Promise.all([
       Promise.all(recorded.map((record) => taskView(record))),
-      Promise.all(files.map((file) => lookWave(file.declaration.id, all, read))),
+      Promise.all(files.map((file) => lookWave(file.declaration.id, all))),
       Promise.all(proofIds.map(proofView)),
       workspaces === undefined ? [] : Promise.all(workspaces.ids.map((id) => workspaces.read(id))),
     ]);
@@ -88,9 +87,14 @@ export async function watchedIds(ids: readonly string[]): Promise<Watched> {
   return async () => ({ records, waves: [], proofs });
 }
 
-/** The wave `waveId` and its tasks. */
+/** The wave `waveId` and its started tasks. */
 export function watchedWave(waveId: string): Watched {
-  return async () => ({ records: (await listTasks()).filter((record) => record.wave === waveId), waves: [await readWave(waveId)] });
+  return async () => {
+    const wave = await readWave(waveId);
+    const startedIds = wave.fold.tasks.filter((task) => task.started).map((task) => task.id);
+    const records = await tasksWithIds(startedIds);
+    return { records: [...records.values()], waves: [wave] };
+  };
 }
 
 /** The tasks and waves under `tag`. */

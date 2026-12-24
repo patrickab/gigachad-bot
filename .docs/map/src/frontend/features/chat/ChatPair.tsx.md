@@ -15,7 +15,7 @@ Invariants:
 
 Facts:
 - A collapsed answer renders only its head until the reader scrolls or focuses it, which keeps long chats light
-- The head is cut from the raw content with its leading `<thought>` block: when the reasoning alone is longer than the head, the collapsed preview shows no answer text
+- The head is measured in answer text only, so long reasoning before it does not empty the preview
 - The answer's message index is its question's index; branching uses the pair's position instead
 
 ## Directory
@@ -42,23 +42,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatPairBody`](#interface-ChatPairBody) | function | ×2 | ×2 | An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a… | `src/frontend/features/chat/ChatPair.tsx:86-119` |
-| [`pairLabel`](#interface-pairLabel) | function | ×2 | ×2 | One-line label for a collapsed question: its first line, else the attachment names. | `src/frontend/features/chat/ChatPair.tsx:16-21` |
-| [`chatPairPreview`](#interface-chatPairPreview) | function | ×1 | ×1 | A collapsed pair's preview: the question's images, the tools its answer used and the answer's head; null when it has… | `src/frontend/features/chat/ChatPair.tsx:46-50` |
+| [`ChatPairBody`](#interface-ChatPairBody) | function | ×2 | ×2 | An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a… | `src/frontend/features/chat/ChatPair.tsx:92-126` |
+| [`pairLabel`](#interface-pairLabel) | function | ×2 | ×2 | One-line label for a collapsed question: its first line, else the attachment names. | `src/frontend/features/chat/ChatPair.tsx:20-25` |
+| [`chatPairPreview`](#interface-chatPairPreview) | function | ×1 | ×1 | A collapsed pair's preview: the question's images, the tools its answer used and the answer's head; null when it has… | `src/frontend/features/chat/ChatPair.tsx:50-54` |
 
 <a id="interface-ChatPairBody"></a>
 
-**`ChatPairBody`** · `src/frontend/features/chat/ChatPair.tsx:86-119` · function · ×2 files · ×2 uses
+**`ChatPairBody`** · `src/frontend/features/chat/ChatPair.tsx:92-126` · function · ×2 files · ×2 uses
 
 ```tsx
-export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch }: ChatPairBodyProps)
+export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch, reasoningRevealSeq }: ChatPairBodyProps)
 ```
 
 An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a streamed frame skips it.
 
 <a id="interface-pairLabel"></a>
 
-**`pairLabel`** · `src/frontend/features/chat/ChatPair.tsx:16-21` · function · ×2 files · ×2 uses
+**`pairLabel`** · `src/frontend/features/chat/ChatPair.tsx:20-25` · function · ×2 files · ×2 uses
 
 ```tsx
 export function pairLabel(user: Message): string
@@ -68,7 +68,7 @@ One-line label for a collapsed question: its first line, else the attachment nam
 
 <a id="interface-chatPairPreview"></a>
 
-**`chatPairPreview`** · `src/frontend/features/chat/ChatPair.tsx:46-50` · function · ×1 files · ×1 uses
+**`chatPairPreview`** · `src/frontend/features/chat/ChatPair.tsx:50-54` · function · ×1 files · ×1 uses
 
 ```tsx
 export function chatPairPreview(props: ChatPairPreviewProps): ReactNode

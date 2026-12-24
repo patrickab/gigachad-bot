@@ -4,10 +4,11 @@
 // - Works with the review session, scroll and layout hooks beside it, and Neovim for editing a changed file
 "use client"
 
-import { useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { SelectionBubble } from "@/components/ui/SelectionBubble"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
+import type { RootDiffFiles } from "@/lib/domain/files"
 import { cn, isModKey } from "@/lib/utils"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
@@ -26,6 +27,9 @@ import { useRootDiff } from "./useRootDiff"
 
 const FOCUS_RING = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
+/** Stable while the file list loads, so the memoized tree skips renders. */
+const NO_FILES: RootDiffFiles["files"] = []
+
 function Placeholder({ children }: { children: string }) {
   return <div className="flex h-full items-center justify-center px-4 text-center text-xs text-ink-faint">{children}</div>
 }
@@ -36,7 +40,7 @@ export function DiffViewer({ root, review }: { root: string; review?: ReviewTarg
   const neovim = useNeovimSetting()
   const [revision, setRevision] = useState(0)
   const { changes, patches } = useRootDiff(root, revision)
-  const files = changes?.files ?? []
+  const files = changes?.files ?? NO_FILES
   const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, () => setRevision((value) => value + 1))
   const opening = openingPath !== null
   const blocked = !!editing || opening
@@ -47,11 +51,11 @@ export function DiffViewer({ root, review }: { root: string; review?: ReviewTarg
   const { selected: selectionAction, clear: clearSelectionAction } = useSelectionAction(scrollContainer, (container) => selectedComment(container, patches), { live: true })
 
   const activePath = editing ? editing.path.slice(root.length + 1) : files.some((file) => file.path === selected) ? selected : files[0]?.path ?? null
-  const selectFile = (path: string) => {
+  const selectFile = useCallback((path: string) => {
     if (blocked) return
     clearEditError()
     jumpToFile(path)
-  }
+  }, [blocked, clearEditError, jumpToFile])
 
   const content = changes === undefined ? <Placeholder>Loading changes</Placeholder>
     : !changes ? <Placeholder>Could not read this directory</Placeholder>

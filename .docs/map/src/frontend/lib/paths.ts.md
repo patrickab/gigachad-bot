@@ -96,7 +96,7 @@ Facts:
 | [`baseName`](#interface-baseName) | function | ×37 | ×51 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`isInside`](#interface-isInside) | function | ×10 | ×18 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`dirName`](#interface-dirName) | function | ×9 | ×12 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
-| [`kindOf`](#interface-kindOf) | function | ×7 | ×10 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
+| [`kindOf`](#interface-kindOf) | function | ×8 | ×11 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
 | [`extOf`](#interface-extOf) | function | ×6 | ×8 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`relativeIn`](#interface-relativeIn) | function | ×6 | ×9 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`appPath`](#interface-appPath) | function | ×5 | ×8 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
@@ -141,7 +141,7 @@ Return everything before the last slash, or "" when there is none.
 
 <a id="interface-kindOf"></a>
 
-**`kindOf`** · `src/frontend/lib/paths.ts:47-53` · function · ×7 files · ×10 uses
+**`kindOf`** · `src/frontend/lib/paths.ts:47-53` · function · ×8 files · ×11 uses
 
 ```ts
 export function kindOf(path: string): FileKind

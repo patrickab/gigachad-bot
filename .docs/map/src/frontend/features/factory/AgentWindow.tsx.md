@@ -7,7 +7,7 @@ Lets a user look into any factory agent (coder, documenter, orchestrator, review
 Consumes:
 - Agent handle `<role>:<id>`: the id is a task for coder and documenter, a wave for orchestrator and reviewer, a plan store for architect, a scout for scout
 - Agent rows of the factory's wave answers, matched by handle, for session ids and whether the agent works now
-- Factory answers of `waves.list` and `plans.get` pass the shared parser; a rejected answer becomes the shown error
+- The shared factory read of `waves.list`, refreshed once per load; `plans.get` is called and parsed here. A failed or rejected answer becomes the shown error
 
 Provides:
 - One window for every agent role, with an error text for a handle it does not know

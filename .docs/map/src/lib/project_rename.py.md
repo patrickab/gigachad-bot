@@ -18,13 +18,16 @@ Provides:
 Invariants:
 - The Python check for rewritable documents and its SQL counterpart must select the same keys
 - Only documents in the listed app namespaces with a known JSON or text suffix are rewritten; other content moves by key alone
+- Every rewritten reference contains the old key or slug literally: PostgreSQL searches the stored bytes for it and only matching documents are fetched
+- A project rename always fetches the project catalog and the old project.json, which are parsed whether or not they match
 - Folders move before the database changes, and a folder that cannot move aborts the rename
 
 Facts:
 - Prose and similarly named projects must stay untouched: matching depends on the boundary patterns around keys and paths
 - The catalog entry is looked up by the new slug, because the generic rewrite has already changed its slug field
 - Canvas log values are rewritten too, otherwise replaying a canvas log would bring old references back
-- A search text holding quotes, backslashes or control characters reads every canvas log value, since stored JSON text escapes them
+- A search text holding quotes, backslashes or control characters reads every rewritable document and canvas log value, since JSON text escapes them; one with non-ASCII characters reads every rewritable document only, since jsonb text keeps them
+- The byte search sits in a CASE because PostgreSQL would otherwise run it before the key check, also through large binary documents
 - For an absolute old path the caller renames the file on disk; only references and change events are handled here
 - A new home is announced to devices only for a rename within the same directory
 

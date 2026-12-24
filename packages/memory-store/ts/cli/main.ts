@@ -1,9 +1,13 @@
 #!/usr/bin/env bun
-/** The memory-store command: parses argv, makes one store call, renders its result. */
+/**
+ * The memory-store command: parses argv, makes one store call, renders its result.
+ * - `exploration` is handed over whole to `ts/exploration/cli.ts`, which has its own options and usage text
+ */
 import { parseArgs } from "node:util";
 import {
   applyMemoryOps, createMemoryStore, listMemories, readMemories, renderList, type MemoryOpResult,
 } from "../store/index.ts";
+import { EXPLORATION_OPTIONS, runExplorationCli } from "../exploration/cli.ts";
 import { MemoryStoreError } from "../util.ts";
 
 /** What one invocation prints and returns. */
@@ -14,6 +18,7 @@ const USAGE = `usage:
   memory-store [--root <dir>] ls [<memory_store> [<path>]]
   memory-store [--root <dir>] read [--no-ids] <memory_store> <path>...
   memory-store [--root <dir>] apply <memory_store> [--ops <json>]
+  memory-store [--root <dir>] exploration ...   (memory-store exploration --help)
   memory-store -h | --help
 
 File-based memory for agents.
@@ -123,11 +128,19 @@ function parse(argv: readonly string[]): { command: Command; args: string[]; val
   return { command, args, values };
 }
 
-/** One invocation: `argv` without runtime and script; `readStdin` is called only by `apply` without `--ops`. */
+/** Whether `argv` calls `exploration`, whose options `parse` does not know. */
+function isExplorationCall(argv: readonly string[]): boolean {
+  const options = { ...OPTIONS, ...EXPLORATION_OPTIONS };
+  const { positionals } = parseArgs({ args: [...argv], options, strict: false, allowPositionals: true });
+  return positionals[0] === "exploration";
+}
+
+/** One invocation: `argv` without runtime and script; `readStdin` is called only by a command whose data is on no option. */
 export async function runCli(
   argv: readonly string[],
   readStdin: () => Promise<string> = () => Bun.stdin.text(),
 ): Promise<CliOutput> {
+  if (isExplorationCall(argv)) return runExplorationCli(argv, readStdin);
   if (argv.includes("-h") || argv.includes("--help")) return success(USAGE);
   try {
     const { command, args, values } = parse(argv);

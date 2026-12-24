@@ -1,0 +1,118 @@
+/** The report's grouping and counts, and that no model-written text reaches past its own finding. */
+import { expect, test } from "bun:test";
+import type { Exploration, Finding } from "./records.ts";
+import { reportMarkdown } from "./report.ts";
+
+const written = { seq: 1, at: "2026-01-01T00:00:00.000Z", by: "finder" };
+const exploration: Exploration = { ...written, id: "exploration-1", goal: "Find bugs", yardstick: "A user notices it", repository: "shop" };
+
+function finding(id: string, fields: Partial<Finding> = {}): Finding {
+  return {
+    ...written,
+    id,
+    title: `title of ${id}`,
+    kind: "bug",
+    area: "cart",
+    file: "src/cart.ts",
+    line: 7,
+    evidence: "the total is wrong",
+    proposed_change: "sum the items",
+    expected_gain: "a right total",
+    added_complexity: "none",
+    rank: "high",
+    status: "confirmed",
+    status_reason: "reproduced",
+    duplicate_of: "",
+    ...fields,
+  };
+}
+
+/** The report's own headings as a Markdown parser sees them; those inside a quoted text are not among them. */
+function headings(markdown: string): string[] {
+  const html = Bun.markdown.html(markdown).replace(/<blockquote>.*?<\/blockquote>/gs, "");
+  return [...html.matchAll(/<h([1-6])>(.*?)<\/h\1>/gs)].map(([, level, title]) => `${"#".repeat(Number(level))} ${title}`);
+}
+
+test("confirmed findings are grouped by rank in the fixed order, then by area", () => {
+  const report = reportMarkdown(exploration, [
+    finding("finding-1", { rank: "medium" }),
+    finding("finding-2", { rank: "critical", area: "search" }),
+    finding("finding-3", { rank: "critical", area: "cart" }),
+    finding("finding-4", { rank: "critical", area: "search" }),
+  ]);
+  expect(headings(report)).toEqual([
+    "# Exploration report",
+    "## Critical",
+    "### cart",
+    "#### finding-3: title of finding-3",
+    "### search",
+    "#### finding-2: title of finding-2",
+    "#### finding-4: title of finding-4",
+    "## Medium",
+    "### cart",
+    "#### finding-1: title of finding-1",
+  ]);
+});
+
+test("every status is counted, zeros included", () => {
+  expect(reportMarkdown(exploration, [])).toContain("0 proposed, 0 confirmed, 0 rejected, 0 duplicate");
+  const findings = [finding("finding-1"), finding("finding-2", { status: "proposed" }), finding("finding-3", { status: "proposed" })];
+  expect(reportMarkdown(exploration, findings)).toContain("2 proposed, 1 confirmed, 0 rejected, 0 duplicate");
+});
+
+test("proposed and duplicate findings appear in the counts only", () => {
+  const report = reportMarkdown(exploration, [
+    finding("finding-1", { status: "proposed" }),
+    finding("finding-2", { status: "duplicate", duplicate_of: "finding-1" }),
+  ]);
+  expect(report).toContain("1 proposed, 0 confirmed, 0 rejected, 1 duplicate");
+  expect(report).not.toContain("finding-");
+  expect(headings(report)).toEqual(["# Exploration report"]);
+});
+
+test("a rejected finding is one line with its reason", () => {
+  const report = reportMarkdown(exploration, [finding("finding-1", { status: "rejected", status_reason: "not reachable:\n# the caller\r\n\nchecks it" })]);
+  const rejected = report.slice(report.indexOf("## Rejected")).trim().split("\n");
+  expect(rejected).toEqual(["## Rejected", "", "- finding-1: title of finding-1 (`src/cart.ts:7`): not reachable: # the caller checks it"]);
+});
+
+test.each([
+  ["headings", "# Big\n## Rejected\nSetext\n---"],
+  ["an open fence", "```ts\nconst total = 0;"],
+  ["an open fence in a list", "- a\n  ```\nb <!-- c"],
+  ["an indented fence closed at the line's start", "a\n  ```\nb\n```\nc <!-- d"],
+  ["an open HTML comment", "a <!-- b"],
+  ["open HTML tags", "<details><summary>a\n\n<script>"],
+  ["a code span over two lines", "a ` b\n` <!-- ` c"],
+  ["escaped backticks", "\\` <!-- `"],
+  ["a backtick in a link's destination", "[a](x`y) <script> `"],
+  ["a backtick in a link's destination on the next line", "[a](\nx`y) <script> `"],
+  ["a backtick in a link's title", "[a](x\n\"t`t\") <script> `"],
+  ["a backtick in a link's reference", "[a][b`c] <script> `\n\n[b`c]: x`"],
+  ["a backslash before the end of a code span with a pipe", "`a|\\`\n`<script>`"],
+  ["a table cell that ends a code span", "| a | b |\n|---|---|\n| `c | d <!-- ` |"],
+])("%s in a text leaves the later headings intact", (_name, evidence) => {
+  const hostile = finding("finding-1", { evidence, status_reason: evidence });
+  const later = [finding("finding-2", { area: "search" }), finding("finding-3", { status: "rejected", status_reason: evidence })];
+  const report = reportMarkdown({ ...exploration, goal: evidence }, [hostile, ...later]);
+  expect(headings(report)).toEqual([
+    "# Exploration report",
+    "## High",
+    "### cart",
+    "#### finding-1: title of finding-1",
+    "### search",
+    "#### finding-2: title of finding-2",
+    "## Rejected",
+  ]);
+  expect(Bun.markdown.html(report)).not.toMatch(/<!--|<details|<script/);
+});
+
+test("a plain link keeps its target and the code beside it", () => {
+  const evidence = "[a](https://a.b/c) and [d][e] call `Map<string>`";
+  expect(reportMarkdown(exploration, [finding("finding-1", { evidence })])).toContain(`> ${evidence}`);
+});
+
+test("code in a text keeps its characters", () => {
+  const evidence = "`Map<string>` is\n```ts\nconst a = b<c>(`d`);\n```";
+  expect(reportMarkdown(exploration, [finding("finding-1", { evidence })])).toContain(evidence.replace(/^/gm, "> "));
+});

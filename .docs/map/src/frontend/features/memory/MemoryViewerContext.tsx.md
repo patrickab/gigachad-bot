@@ -23,7 +23,7 @@ State:
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/features/memory/MemoryViewer.tsx`](MemoryViewer.tsx.md)
-- [`src/frontend/features/navigation/Sidebar.tsx`](../navigation/Sidebar.tsx.md)
+- [`src/frontend/features/navigation/SidebarBody.tsx`](../navigation/SidebarBody.tsx.md)
 
 ## Interfaces
 

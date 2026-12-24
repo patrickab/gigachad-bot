@@ -17,7 +17,9 @@ Invariants:
 
 Facts:
 - Text may arrive in any number of chunks with other chunks between, so tests compare joined text
-- The suite expects a refusal to reject with the provider's status for streams too; the README names the real OMP gateway as an exception, because it answers 200 before it asks the provider
+- The suite expects a refusal to reject with the provider's status for streams too, which the real OMP gateway does not do: it answers 200 before it asks the provider (README)
+- The refusal test passes for OMP because its stub answers a refused stream with the HTTP status itself, unlike the real gateway
+- No step scripts an answer cut by the token limit or a stream that ends without a finish reason
 
 ## Directory
 

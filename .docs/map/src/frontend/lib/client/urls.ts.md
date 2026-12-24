@@ -50,20 +50,21 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×13 | ×17 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`apiRoot`](#interface-apiRoot) | function | ×3 | ×3 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:27-29` |
-| [`apiWsUrl`](#interface-apiWsUrl) | function | ×3 | ×3 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:76-78` |
+| [`apiWsUrl`](#interface-apiWsUrl) | function | ×3 | ×3 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:81-83` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:47-49` |
 | [`encodePath`](#interface-encodePath) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:10-12` |
 | [`toQuery`](#interface-toQuery) | function | ×2 | ×3 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/client/urls.ts:15-24` |
-| [`canvasMutationStreamUrl`](#interface-canvasMutationStreamUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:71-73` |
-| [`fileWatchUrl`](#interface-fileWatchUrl) | function | ×1 | ×1 | WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. | `src/frontend/lib/client/urls.ts:101-103` |
+| [`canvasMutationStreamUrl`](#interface-canvasMutationStreamUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:76-78` |
+| [`fileWatchUrl`](#interface-fileWatchUrl) | function | ×1 | ×1 | WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. | `src/frontend/lib/client/urls.ts:106-108` |
 | [`latexPreviewUrl`](#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:63-65` |
-| [`neovimSessionUrl`](#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:81-83` |
-| [`sandboxAssetUrl`](#interface-sandboxAssetUrl) | function | ×1 | ×2 |  | `src/frontend/lib/client/urls.ts:67-69` |
-| [`terminalSessionUrl`](#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:86-88` |
-| [`threadBrowserUrl`](#interface-threadBrowserUrl) | function | ×1 | ×1 | WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`. | `src/frontend/lib/client/urls.ts:96-98` |
+| [`neovimSessionUrl`](#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:86-88` |
+| [`repoMapExplorerUrl`](#interface-repoMapExplorerUrl) | function | ×1 | ×2 | The repo-map explorer's page on `repository`, by its name in the repo map. | `src/frontend/lib/client/urls.ts:68-70` |
+| [`sandboxAssetUrl`](#interface-sandboxAssetUrl) | function | ×1 | ×2 |  | `src/frontend/lib/client/urls.ts:72-74` |
+| [`terminalSessionUrl`](#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:91-93` |
+| [`threadBrowserUrl`](#interface-threadBrowserUrl) | function | ×1 | ×1 | WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`. | `src/frontend/lib/client/urls.ts:101-103` |
 | [`threadWidgetPageUrl`](#interface-threadWidgetPageUrl) | function | ×1 | ×1 | A widget of a thread as a page of its own, in a sandbox without access to the app. | `src/frontend/lib/client/urls.ts:58-60` |
-| [`threadsSocketUrl`](#interface-threadsSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see… | `src/frontend/lib/client/urls.ts:91-93` |
+| [`threadsSocketUrl`](#interface-threadsSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see… | `src/frontend/lib/client/urls.ts:96-98` |
 
 <a id="interface-fileViewerRawUrl"></a>
 
@@ -87,7 +88,7 @@ What the backend's root-relative paths (`/api/assets/...`) resolve against: its 
 
 <a id="interface-apiWsUrl"></a>
 
-**`apiWsUrl`** · `src/frontend/lib/client/urls.ts:76-78` · function · ×3 files · ×3 uses
+**`apiWsUrl`** · `src/frontend/lib/client/urls.ts:81-83` · function · ×3 files · ×3 uses
 
 ```ts
 export function apiWsUrl(path: string): string
@@ -133,7 +134,7 @@ Omits null, undefined and false. Arrays repeat the key. true becomes "true".
 
 <a id="interface-canvasMutationStreamUrl"></a>
 
-**`canvasMutationStreamUrl`** · `src/frontend/lib/client/urls.ts:71-73` · function · ×1 files · ×1 uses
+**`canvasMutationStreamUrl`** · `src/frontend/lib/client/urls.ts:76-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function canvasMutationStreamUrl(endpoint: CanvasEndpoint, sinceRevision: number): string
@@ -141,7 +142,7 @@ export function canvasMutationStreamUrl(endpoint: CanvasEndpoint, sinceRevision:
 
 <a id="interface-fileWatchUrl"></a>
 
-**`fileWatchUrl`** · `src/frontend/lib/client/urls.ts:101-103` · function · ×1 files · ×1 uses
+**`fileWatchUrl`** · `src/frontend/lib/client/urls.ts:106-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function fileWatchUrl(): string
@@ -161,7 +162,7 @@ URL of the preview image of slide primitive `id` (`<group>/<name>`) of template 
 
 <a id="interface-neovimSessionUrl"></a>
 
-**`neovimSessionUrl`** · `src/frontend/lib/client/urls.ts:81-83` · function · ×1 files · ×1 uses
+**`neovimSessionUrl`** · `src/frontend/lib/client/urls.ts:86-88` · function · ×1 files · ×1 uses
 
 ```ts
 export function neovimSessionUrl(): string
@@ -169,9 +170,19 @@ export function neovimSessionUrl(): string
 
 WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`.
 
+<a id="interface-repoMapExplorerUrl"></a>
+
+**`repoMapExplorerUrl`** · `src/frontend/lib/client/urls.ts:68-70` · function · ×1 files · ×2 uses
+
+```ts
+export function repoMapExplorerUrl(repository: string): string
+```
+
+The repo-map explorer's page on `repository`, by its name in the repo map.
+
 <a id="interface-sandboxAssetUrl"></a>
 
-**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:67-69` · function · ×1 files · ×2 uses
+**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:72-74` · function · ×1 files · ×2 uses
 
 ```ts
 export function sandboxAssetUrl(assetPath: string): string
@@ -179,7 +190,7 @@ export function sandboxAssetUrl(assetPath: string): string
 
 <a id="interface-terminalSessionUrl"></a>
 
-**`terminalSessionUrl`** · `src/frontend/lib/client/urls.ts:86-88` · function · ×1 files · ×1 uses
+**`terminalSessionUrl`** · `src/frontend/lib/client/urls.ts:91-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function terminalSessionUrl(): string
@@ -189,7 +200,7 @@ WebSocket for one shell terminal session, see `backend/routes/terminal.py`.
 
 <a id="interface-threadBrowserUrl"></a>
 
-**`threadBrowserUrl`** · `src/frontend/lib/client/urls.ts:96-98` · function · ×1 files · ×1 uses
+**`threadBrowserUrl`** · `src/frontend/lib/client/urls.ts:101-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function threadBrowserUrl(threadId: string): string
@@ -209,7 +220,7 @@ A widget of a thread as a page of its own, in a sandbox without access to the ap
 
 <a id="interface-threadsSocketUrl"></a>
 
-**`threadsSocketUrl`** · `src/frontend/lib/client/urls.ts:91-93` · function · ×1 files · ×1 uses
+**`threadsSocketUrl`** · `src/frontend/lib/client/urls.ts:96-98` · function · ×1 files · ×1 uses
 
 ```ts
 export function threadsSocketUrl(): string

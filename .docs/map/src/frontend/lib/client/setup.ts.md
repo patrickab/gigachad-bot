@@ -44,7 +44,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`configureClient`](#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
-| [`getApiBase`](#interface-getApiBase) | function | ×5 | ×14 |  | `src/frontend/lib/client/setup.ts:50-52` |
+| [`getApiBase`](#interface-getApiBase) | function | ×5 | ×15 |  | `src/frontend/lib/client/setup.ts:50-52` |
 | [`clientPlatform`](#interface-clientPlatform) | function | ×3 | ×4 | The installed platform; throws before `configureClient`. | `src/frontend/lib/client/setup.ts:44-48` |
 | [`onForeground`](#interface-onForeground) | function | ×3 | ×3 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
 | [`onOnline`](#interface-onOnline) | function | ×2 | ×2 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
@@ -66,7 +66,7 @@ Install the platform every request and stream of the layer uses; call once, befo
 
 <a id="interface-getApiBase"></a>
 
-**`getApiBase`** · `src/frontend/lib/client/setup.ts:50-52` · function · ×5 files · ×14 uses
+**`getApiBase`** · `src/frontend/lib/client/setup.ts:50-52` · function · ×5 files · ×15 uses
 
 ```ts
 export function getApiBase(): string

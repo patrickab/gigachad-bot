@@ -1,7 +1,7 @@
 // Engine items and events mapped onto ThreadItems as contract thread-view states.
 import { describe, expect, it } from "vitest"
 import type { EngineEvent, Json, TranscriptItem, UiPart } from "@/lib/domain/threads"
-import type { ThreadState } from "../threadTypes"
+import type { ThreadItem, ThreadState } from "../threadTypes"
 import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withUiParts } from "../transcript"
 
 const THREAD = "t1"
@@ -259,6 +259,16 @@ describe("applying events", () => {
     expect(state.transcript.items[1]).toMatchObject({ text: "Hello" })
   })
 
+  it("replaces a re-delivered item behind an imported history", () => {
+    const history: ThreadItem[] = [{ kind: "assistant", itemId: "history:1", text: "old" }]
+    const settled: TranscriptItem = { ...base, id: "a1", type: "assistant", text: "first" }
+    const loaded = loadThreadState(THREAD, [settled, { ...base, id: "a2", type: "assistant", text: "second" }], "idle", [], history)
+
+    const state = applyThreadEvents(loaded, THREAD, [itemEvent("item.added", { ...settled, text: "first again" })])
+
+    expect(state.transcript.items).toMatchObject([{ text: "old" }, { text: "first again" }, { text: "second" }])
+  })
+
   it("updates the merged tool item when its result arrives as an event", () => {
     const state = applyThreadEvents(emptyThreadState(), THREAD, [
       itemEvent("item.added", { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: {} }),
@@ -283,6 +293,63 @@ describe("applying events", () => {
     ])
     expect(followed.transcript.items.map((item) => item.itemId)).toEqual(["a", "c"])
     expect(followed.transcript.streaming).toBeNull()
+  })
+})
+
+describe("identity of the items", () => {
+  const event = (rest: object) => ({ ...rest, cursor: "c-identity", session: THREAD, at: base.at }) as EngineEvent
+  const prompt = (text: string): TranscriptItem => ({ ...base, id: "u1", type: "user", content: [{ type: "text", text }] })
+  const answer = (text: string): TranscriptItem => ({ ...base, turn: "turn-2", id: "a2", type: "assistant", text })
+  const exit: UiPart = {
+    callId: "exit", tool: "terminal", toolCallId: null, at: base.at, content: { type: "processExit", process: "build", exit: "0", output: "ok" },
+  }
+
+  /** Two settled items, the second paired with its process's exit, and a streaming answer. */
+  function streamingState(): ThreadState {
+    const loaded = loadThreadState(THREAD, [
+      prompt("go"),
+      {
+        ...base, turn: "turn-2", id: "i2", type: "context_injected", text: "build exited 0.", summary: "build exited 0", outcome: "success",
+        source: { kind: "process", name: "build" }, react: true,
+      },
+      answer("He"),
+    ], "running")
+    return withUiParts(loaded, THREAD, [exit])
+  }
+
+  it.each<{ change: string; events: EngineEvent[] }>([
+    { change: "an update of the streaming item", events: [itemEvent("item.updated", answer("Hello"))] },
+    { change: "context usage", events: [event({ type: "context.usage", usage: { usedTokens: 1, maxTokens: 2 } })] },
+    { change: "the session status", events: [event({ type: "session.updated", summary: { status: "running" } })] },
+    { change: "pending messages", events: [event({ type: "pending.updated", pending: [] })] },
+    { change: "a started turn", events: [turnEvent("turn.started")] },
+  ])("keeps the items array on $change", ({ events }) => {
+    const previous = streamingState()
+    expect(previous.transcript.items[1]).toMatchObject({ processExit: { output: "ok" } })
+
+    expect(applyThreadEvents(previous, THREAD, events).transcript.items).toBe(previous.transcript.items)
+  })
+
+  it.each<{ change: string; apply: (state: ThreadState) => ThreadState; changedIndex: number }>([
+    {
+      change: "an update of a settled item",
+      apply: (state) => applyThreadEvents(state, THREAD, [itemEvent("item.updated", prompt("go on"))]),
+      changedIndex: 0,
+    },
+    {
+      change: "a new checkpoint",
+      apply: (state) => withCheckpoints(state, THREAD, [{ id: "cp1", turn: "turn-1", at: base.at }]),
+      changedIndex: 0,
+    },
+    { change: "an exit no longer paired", apply: (state) => withUiParts(state, THREAD, []), changedIndex: 1 },
+  ])("answers a new array with only the changed item new on $change", ({ apply, changedIndex }) => {
+    const state = streamingState()
+    const previousItems = state.transcript.items
+
+    const nextItems = apply(state).transcript.items
+
+    expect(nextItems).not.toBe(previousItems)
+    expect(nextItems.map((item, index) => item === previousItems[index])).toEqual(previousItems.map((_, index) => index !== changedIndex))
   })
 })
 

@@ -40,9 +40,9 @@ gigachad-bot and the agent factory both run their agents through it. Its interfa
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:155-166` |
+| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. | `packages/harness-bridge/src/pi/client.ts:179-190` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:155-166` · function · ×1 files · ×1 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:179-190` · function · ×1 files · ×1 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

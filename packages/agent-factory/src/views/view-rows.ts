@@ -12,6 +12,7 @@
  * - Agents: the table's rows are one window (`TreeInput.window`) and its foot sums them; its totals and the header's
  *   cost are the session's runs (`sessionRuns`), so they agree by construction
  * - A running coder's, documenter's, scout's or architect's time is read up to `TreeInput.at`; both builders run it on to `now`
+ * - The brainstorm's row depends on its records alone and is kept per look object: a look is never changed in place
  * - An open workspace (contract `workspaces`) stands in `now` only; its cost is its own, not in the session's runs
  */
 import { basename } from "node:path";
@@ -32,13 +33,20 @@ function lookDoneTasks(view: WaveView): DoneTasks {
 }
 
 /** The done tasks of a kept wave summed as `lookDoneTasks` sums them: each its fact's time and its `taskCost`. */
-function keptDoneTasks({ kept, taskReviews }: EndedFold): DoneTasks {
+function keptDoneTasks({ kept, taskReviews }: TreeFold): DoneTasks {
   const taskReviewsOf = (taskId: string) => taskReviews.filter((review) => review.taskId === taskId);
   return doneTasks(kept.tasks.map((task) => ({ state: task.state, cost: taskCost(kept.runs, taskReviewsOf(task.id), task.id), time: task.time })));
 }
 
 /** A wave for the tree: its view with its agents and runs and when it began and ended. */
 export type TreeWave = Pick<WaveLook, "view" | "agents" | "runs" | "unknown" | "began" | "ended">;
+
+/** An ended wave outside the listing for the tree: the fields of its fold and kept record its row and the totals read. */
+export type TreeFold = Pick<EndedFold, "id" | "repo" | "title" | "stage" | "plan" | "specifications" | "createdAt"> & {
+  reviews: readonly Pick<EndedFold["reviews"][number], "verdict">[];
+  taskReviews: readonly Pick<EndedFold["taskReviews"][number], "taskId" | "usage">[];
+  kept: Pick<EndedFold["kept"], "runs" | "tasks" | "began" | "ended">;
+};
 
 /** The agents window of a listing without `all`: its waves' window. */
 export const LISTED_WINDOW: Window = { kind: "listed", ms: RECENT_WAVES_MS };
@@ -179,7 +187,7 @@ function waveRow(wave: TreeWave, tags: ReadonlyMap<string, string>, now: number)
 }
 
 /** The row of an ended wave known only by its fold: no rows, count, cost and time from its kept record. */
-function foldRow(fold: EndedFold): TreeRow {
+function foldRow(fold: TreeFold): TreeRow {
   const { kept } = fold;
   const rejections = fold.reviews.filter((review) => review.verdict === "rejected").length;
   return {
@@ -228,7 +236,7 @@ function lookEntry(look: TreeWave, tags: ReadonlyMap<string, string>, now: numbe
   return { plan: view.plan, specifications: view.specifications ?? [], stage: view.stage, createdAt: view.createdAt, ended: look.ended, cost: cost(look.runs), done: lookDoneTasks(view), needsRuling: needsSupervisor(view), look, row: waveRow(look, tags, now) };
 }
 
-function foldEntry(fold: EndedFold): WaveEntry {
+function foldEntry(fold: TreeFold): WaveEntry {
   return { plan: fold.plan, specifications: fold.specifications ?? [], stage: fold.stage, createdAt: fold.createdAt, ended: fold.kept.ended, cost: cost(fold.kept.runs), done: keptDoneTasks(fold), needsRuling: false, look: null, row: foldRow(fold) };
 }
 
@@ -290,18 +298,32 @@ function workspaceRow(workspace: WorkspaceView): TreeRow {
   };
 }
 
+/** Each node's children by its id, in the order of `nodes`. */
+function childrenOf(nodes: readonly GraphNode[]): Map<string, GraphNode[]> {
+  const children = new Map<string, GraphNode[]>();
+  for (const node of nodes) {
+    for (const parentId of new Set(node.from)) {
+      const siblings = children.get(parentId);
+      if (siblings === undefined) children.set(parentId, [node]);
+      else siblings.push(node);
+    }
+  }
+  return children;
+}
+
 /**
  * The repository's brainstorm: one closed row of its record graph (`recordGraph`), a node under each node it comes from.
  * The statuses are the brainstorm's alone: the work a record reached shows in the `graph` of `waves.list`'s brainstorm.
  */
 function brainstormRow(look: BrainstormLook): TreeRow {
   const graph = recordGraph(look.logs);
+  const childrenByParent = childrenOf(graph.nodes);
   const reached = new Set<string>();
   const nodeRow = (parentId: string, node: GraphNode): TreeRow => {
     reached.add(node.id);
     const id = `${parentId}/${node.id}`;
-    const isOnPath = (child: GraphNode) => id.split("/").includes(child.id);
-    const children = graph.nodes.filter((child) => child.from.includes(node.id) && !isOnPath(child));
+    const path = id.split("/");
+    const children = (childrenByParent.get(node.id) ?? []).filter((child) => !path.includes(child.id));
     const rows = children.map((child) => nodeRow(id, child));
     return { ...EMPTY_ROW, id, kind: "brainstorm-item", name: node.id, description: rowText(node.title), status: node.status, open: false, rows };
   };
@@ -426,6 +448,17 @@ function inGroup(group: string, row: TreeRow): TreeRow {
   return { ...row, id: `${group}/${row.id}`, rows: row.rows.map((child) => inGroup(group, child)) };
 }
 
+const keptBrainstormRows = new WeakMap<BrainstormLook, TreeRow>();
+
+/** The brainstorm's row in the group `plans`, built once per look. */
+function plansBrainstormRow(look: BrainstormLook): TreeRow {
+  const kept = keptBrainstormRows.get(look);
+  if (kept !== undefined) return kept;
+  const row = inGroup("plans", brainstormRow(look));
+  keptBrainstormRows.set(look, row);
+  return row;
+}
+
 /** The work at it now: open waves with what moves them, unfinished tasks outside a wave, a plan agent at work or failed, open workspaces. */
 function nowRows(waves: readonly WaveEntry[], plans: readonly PlanView[], identities: TreeInput["planIdentities"], tasks: readonly AgentRow[], workspaces: readonly WorkspaceView[]): TreeRow[] {
   const rows: OpenRow[] = [];
@@ -463,7 +496,7 @@ export type PlanIdentity = { key: string; name: string };
  */
 export type TreeInput = {
   waves: readonly TreeWave[];
-  ended: readonly EndedFold[];
+  ended: readonly TreeFold[];
   unknown: readonly Unknown[];
   plans: readonly PlanView[];
   maps: Readonly<Record<string, MapReport>>;
@@ -516,7 +549,7 @@ export function factoryTree(read: TreeInput, now: string): FactoryTree {
     ...plans.filter((plan) => plan.isOpen).map((plan) => ({ row: planRow(plan, input.maps), needsRuling: plan.needsRuling, since: plan.since })),
     ...loneWaves.filter((wave) => !waveFinal(wave.stage)).map((wave) => ({ row: wave.row, needsRuling: wave.needsRuling, since: wave.createdAt })),
   ];
-  const brainstormRows = input.brainstorm === null ? [] : [brainstormRow(input.brainstorm)];
+  const brainstormRows = input.brainstorm === null ? [] : [plansBrainstormRow(input.brainstorm)];
 
   const endedPlans = plans.filter((plan) => !plan.isOpen).sort((a, b) => (b.end ?? "").localeCompare(a.end ?? ""));
   const closedRows: ClosedRow[] = [
@@ -537,7 +570,7 @@ export function factoryTree(read: TreeInput, now: string): FactoryTree {
   return {
     header,
     now: nowRows(waves, input.plans, input.planIdentities, tasks, input.workspaces).map((row) => inGroup("now", row)),
-    plans: [...brainstormRows, ...openOrder(openRows)].map((row) => inGroup("plans", row)),
+    plans: [...brainstormRows, ...openOrder(openRows).map((row) => inGroup("plans", row))],
     history: history.map((row) => inGroup("history", row)),
     unknown: [...input.waves.flatMap((wave) => wave.unknown), ...unknownRuns(outsideRuns), ...input.unknown],
   };

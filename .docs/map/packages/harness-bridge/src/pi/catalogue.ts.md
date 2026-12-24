@@ -13,22 +13,24 @@ Provides:
 - The one mapping from a session id to its session file
 - Per-session facts read along the active branch, so abandoned branches never show
 - Hooks to take in a file the engine wrote or forget one it removed
+- A lookup of a known session costs one file stat, however many sessions exist
 
 Invariants:
 - Never writes below the sessions directory; a state dir inside it is refused
 - Only lines ending in a newline are scanned, so a line Pi is still writing is read once complete
 - Appended lines are taken incrementally only when they chain onto the last scanned entry; else the whole file is reread
 - Raise the index version when the stored scan state or its meaning changes: unchanged files are otherwise never reread
+- Every change of a record schedules an index write; no answer waits for one
 
 State:
-- Per-file records in memory, persisted to `<stateDir>/catalogue-index.json`; an index of another version or sessions directory is discarded
+- Per-file records in memory with the paths of each session id, persisted to `<stateDir>/catalogue-index.json`; an index of another version or sessions directory is discarded
 - Looks are serialized, so they never interleave
 
 Facts:
-- Looking up one session builds and sorts the entries of all sessions twice
-- Each look that finds a change rewrites the whole index file before it answers, also when one session grew by one line
+- The index file lags the memory by up to the write interval (5 s); closing the catalogue writes what is pending, a crash only costs rereading the files changed since
+- A failed timed index write is logged and not retried until the next change
 - A lookup of an unknown id looks at every session file
-- Two files with the same header id count as one session: the first in path order wins
+- Two files with the same header id count as one session: the first in path order wins, and a parent link to the other one resolves to nothing
 - `usage` entries, which Pi's cache warmer appends after a run, never move a session's updated time
 - A file whose entries name no parent at all is read in file order, a fallback of this catalogue and not Pi's behaviour
 - Running status and marks are not known here; the service adds them
@@ -61,14 +63,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×6 | ×13 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:51-69` |
-| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:436-607` |
-| [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:72` |
-| [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:48` |
+| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×6 | ×16 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:55-73` |
+| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:523-706` |
+| [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:76` |
+| [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 | How long a change waits for the index write that takes it in, with every other change until then. | `packages/harness-bridge/src/pi/catalogue.ts:112` |
+| [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:52` |
 
 <a id="interface-CatalogueEntry"></a>
 
-**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:51-69` · type · ×6 files · ×13 uses
+**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:55-73` · type · ×6 files · ×16 uses
 
 ```ts
 export type CatalogueEntry
@@ -78,7 +81,7 @@ What one session file alone tells.
 
 <a id="interface-SessionCatalogue"></a>
 
-**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:436-607` · class · ×2 files · ×2 uses
+**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:523-706` · class · ×2 files · ×2 uses
 
 ```ts
 export class SessionCatalogue
@@ -86,7 +89,7 @@ export class SessionCatalogue
 
 <a id="interface-CatalogueReadCounts"></a>
 
-**`CatalogueReadCounts`** · `packages/harness-bridge/src/pi/catalogue.ts:72` · type · ×0 files · ×0 uses
+**`CatalogueReadCounts`** · `packages/harness-bridge/src/pi/catalogue.ts:76` · type · ×0 files · ×0 uses
 
 ```ts
 export type CatalogueReadCounts
@@ -94,9 +97,19 @@ export type CatalogueReadCounts
 
 Reads of session files since the catalogue opened: a file counts once per read, its bytes as read.
 
+<a id="interface-INDEX_WRITE_INTERVAL_MS"></a>
+
+**`INDEX_WRITE_INTERVAL_MS`** · `packages/harness-bridge/src/pi/catalogue.ts:112` · constant · ×0 files · ×0 uses
+
+```ts
+export const INDEX_WRITE_INTERVAL_MS
+```
+
+How long a change waits for the index write that takes it in, with every other change until then.
+
 <a id="interface-LastTurnState"></a>
 
-**`LastTurnState`** · `packages/harness-bridge/src/pi/catalogue.ts:48` · type · ×0 files · ×0 uses
+**`LastTurnState`** · `packages/harness-bridge/src/pi/catalogue.ts:52` · type · ×0 files · ×0 uses
 
 ```ts
 export type LastTurnState

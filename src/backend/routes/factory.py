@@ -219,15 +219,12 @@ async def _until_disconnect(websocket: WebSocket) -> None:
 
 
 async def factory_task_ref(task_id: str) -> FactoryTaskRef:
-    """The task *task_id* (id or unique prefix) as the core and its timeline know it."""
+    """Where the code of the task *task_id* (id or unique prefix) is, from one core call."""
     task = await factory_result(factory_cli.factory_call("tasks.get", {"id": task_id}))
-    timeline = await factory_result(factory_cli.factory_call("tasks.timeline", {"id": task["id"]}))
-    task_entry = next((entry for entry in timeline["entries"] if entry.get("kind") == "task"), None)
-    target = task_entry["data"]["mainBranch"] if task_entry else None
+    settings = task["settings"]  # null until the task started
+    target = settings["branch"] if settings else None
     merged = task.get("merged") if task.get("state") == "done" else None
-    return FactoryTaskRef(
-        id=task["id"], repo=task["repo"], worktree=task["worktree"], branch=task["branch"], target=target, merged=merged,
-    )
+    return FactoryTaskRef(id=task["id"], repo=task["repo"], branch=task["branch"], target=target, merged=merged)
 
 
 @router.get("/tasks/{task_id}/diff")

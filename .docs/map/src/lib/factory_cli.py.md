@@ -51,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×2 | ×2 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:70-78` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×2 | ×3 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:70-78` |
 | [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×2 | ×2 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:66-67` |
 | [`_cli_environment`](#interface-_cli_environment) | function | ×1 | ×1 | The backend's environment without what only the backend has, plus *extra_env*. | `src/lib/factory_cli.py:149-154` |
 | [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:45-60` |
@@ -67,7 +67,7 @@ Facts:
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_cli.py:70-78` · class · ×2 files · ×2 uses
+**`FactoryCallError`** · `src/lib/factory_cli.py:70-78` · class · ×2 files · ×3 uses
 
 ```python
 class FactoryCallError(RuntimeError)

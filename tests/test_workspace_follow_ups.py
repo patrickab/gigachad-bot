@@ -3,7 +3,7 @@
 The factory CLI and the engine are faked."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 import json
 from pathlib import Path
 import time
@@ -17,7 +17,16 @@ import pytest
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, tool_server
 from backend.routes.deps import is_foreign_thread
-from lib import engine, factory_cli, genai_host, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
+from lib import (
+    engine,
+    factory_changes,
+    factory_cli,
+    genai_host,
+    thread_sends,
+    thread_workspaces,
+    workspace_follow_ups,
+    workspace_preview,
+)
 from lib.factory_cli import FactoryCallError
 from lib.git import run_git
 from lib.thread_owners import ThreadOwners
@@ -33,12 +42,12 @@ TURN = "turn-1"
 BRIEF = "The user wanted a form; plain HTML was deliberate."
 GATE_FAILURE = "the gate pytest failed: fix the worktree, then land again\nE  assert {1} == {2}\n\nRerun only this: `pytest -k one`\n"
 FINDINGS = ["src/a.py:3 major: loses the note", "src/b.py minor: typo", "src/c.py minor: name"]
-FIXED = engine.TurnOutcome("completed", None)
+FIXED = engine.TurnOutcome("completed")
 
 
 class FakeFactory:
     """The factory CLI over one open workspace per id; a review puts its workspace in state `reviewing`, a landing in
-    `landing` until `fail_landing`."""
+    `landing` until `fail_landing`. `conflict` is the one recorded for the workspace of `THREAD`."""
 
     def __init__(self) -> None:
         self.calls: list[str] = []
@@ -51,8 +60,10 @@ class FakeFactory:
         self.land_refusal: FactoryCallError | None = None
         self.views: dict[str, dict[str, Any]] = {}
         self.conflict: dict[str, Any] | None = None
+        self.unreadable_id: str | None = None
         self.reported: list[str] = []
         self.report_failure: FactoryCallError | None = None
+        self.during_sync: Callable[[], Awaitable[None]] | None = None
 
     def view_of(self, workspace_id: str) -> dict[str, Any]:
         opened = {
@@ -77,10 +88,9 @@ class FakeFactory:
                 raise self.report_failure
             self.reported.append(params["target"])
             return params
-        if action == "workspaces.list":
-            view = self.view_of(f"ws-{THREAD}") | {"conflict": self.conflict}
-            return {"workspaces": [view | {"state": "conflict" if self.conflict else view["state"]}]}
         view = self.view_of(params["id"])
+        if params["id"] == self.unreadable_id:
+            raise FactoryCallError("failed", "the record is broken")
         await asyncio.sleep(0)  # a real call lets the other driver run
         if action == "workspaces.review":
             if self.review_refusal is not None:
@@ -100,8 +110,11 @@ class FakeFactory:
                 raise self.changelog_refusal
             self.changelogs.append(params)
         elif action == "workspaces.sync":
+            if self.during_sync is not None:
+                await self.during_sync()
             return {"conflict": self.conflict}
-        return dict(view)
+        is_conflict_recorded = self.conflict is not None and view["state"] == "open" and params["id"] == f"ws-{THREAD}"
+        return view | ({"state": "conflict", "conflict": self.conflict} if is_conflict_recorded else {})
 
     def finish_review(self, verdict: str = "changes", findings: list[str] = FINDINGS, thread_id: str = THREAD) -> None:
         view = self.view_of(f"ws-{thread_id}")
@@ -340,6 +353,61 @@ def test_a_held_merge_stays_on_hold_when_the_review_requests_changes(client, poo
 
     assert "stays on hold" in fake_engine.texts[0]
     assert "Fix the valid ones" not in fake_engine.texts[0]
+
+
+def test_a_hold_lifted_during_the_review_lets_the_merge_follow(client, pool, factory, fake_engine):
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    with pytest.raises(thread_workspaces.NoHeldMerge):
+        asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    factory.finish_review("approve", [])
+    _advance(pool, rounds=3)
+
+    assert "merge starts by itself" in fake_engine.texts[0]
+    assert factory.landing_count == 1
+
+
+@pytest.mark.parametrize("is_lifted", [False, True], ids=["held", "lifted"])
+def test_the_agent_is_told_what_a_hold_or_its_lifting_decided_last(client, pool, factory, fake_engine, is_lifted):
+    """The change comes while the ended review's result is on its way to the agent."""
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    if is_lifted:
+        asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    change = thread_workspaces.lift_hold if is_lifted else thread_workspaces.hold_merge
+    factory.during_sync = lambda: change(pool, THREAD)
+    factory.finish_review("approve", [])
+    _advance(pool)
+    factory.during_sync = None
+    _advance(pool, rounds=2)
+
+    assert ("merge starts by itself" in fake_engine.texts[0]) is is_lifted
+    assert ("You held the merge" in fake_engine.texts[0]) is not is_lifted
+    assert factory.landing_count == int(is_lifted)
+
+
+def test_a_lifted_hold_keeps_the_count_of_reviews(client, pool, factory, fake_engine):
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    factory.finish_review()
+    _advance(pool)
+
+    assert _start_review(pool) == 2
+
+
+def test_a_hold_is_not_lifted_once_the_review_ended(client, pool, factory, fake_engine):
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    factory.finish_review("approve", [])
+    _advance(pool, rounds=2)
+
+    with pytest.raises(thread_workspaces.NoHeldMerge, match="without another review"):
+        asyncio.run(thread_workspaces.lift_hold(pool, THREAD))
+    assert factory.landing_count == 0
 
 
 def test_a_question_during_the_review_leaves_merge_and_count_alone(client, pool, factory, fake_engine):
@@ -716,7 +784,7 @@ def test_a_scheduled_merge_that_fails_goes_to_the_agent(client, pool, factory, f
 
 
 def test_a_scheduled_merge_is_called_off_with_its_turn(client, pool, factory, fake_engine):
-    fake_engine.outcome = engine.TurnOutcome("interrupted", None)
+    fake_engine.outcome = engine.TurnOutcome("interrupted")
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
     _advance(pool, rounds=2)
 
@@ -897,9 +965,9 @@ def _refuse_injection(fake_engine: FakeEngine) -> None:
     fake_engine.failure = engine.CapabilityUnsupported(409, "no injection", "injectContext")
 
 
-def _end_turn(status: engine.TurnStatus, text: str | None) -> Callable[[FakeEngine], None]:
+def _end_turn(status: engine.TurnStatus) -> Callable[[FakeEngine], None]:
     def arrange(fake_engine: FakeEngine) -> None:
-        fake_engine.outcome = engine.TurnOutcome(status, text)
+        fake_engine.outcome = engine.TurnOutcome(status)
 
     return arrange
 
@@ -908,8 +976,8 @@ def _end_turn(status: engine.TurnStatus, text: str | None) -> Callable[[FakeEngi
     "arrange",
     [
         pytest.param(_refuse_injection, id="refused"),
-        pytest.param(_end_turn("failed", None), id="failed"),
-        pytest.param(_end_turn("interrupted", "half a fix"), id="interrupted"),
+        pytest.param(_end_turn("failed"), id="failed"),
+        pytest.param(_end_turn("interrupted"), id="interrupted"),
     ],
 )
 def test_without_a_completed_fix_nothing_lands_and_the_failure_is_told(
@@ -1068,6 +1136,50 @@ def test_a_conflict_goes_to_the_idle_agent_once_and_again_when_it_comes_back(mov
     factory.conflict = CONFLICT
     _follow(pool)
     assert len(fake_engine.told) == 2
+
+
+def test_a_round_without_a_change_starts_no_factory_call(moved_target, pool, factory, fake_engine, tmp_path, monkeypatch):
+    monkeypatch.setattr(factory_changes, "FACTORY_ROOT", tmp_path / "factory")
+    record_file = tmp_path / "factory" / "workspaces" / f"ws-{THREAD}.json"
+    record_file.parent.mkdir(parents=True)
+    reported: workspace_follow_ups.ReportedTips = {}
+
+    def record_conflict(conflict: dict[str, Any] | None) -> None:
+        factory.conflict = conflict
+        record = {"repo": str(tmp_path), "branch": "ws/work", "target": "master", "conflict": conflict}
+        written = record_file.with_suffix(".tmp")
+        written.write_text(json.dumps(record))
+        written.replace(record_file)
+
+    def calls_of_a_round() -> list[str]:
+        calls_before = len(factory.calls)
+        _follow(pool, reported)
+        return factory.calls[calls_before:]
+
+    conflict = CONFLICT | {"since": "commit-1"}
+    record_conflict(conflict)
+    first_round, unchanged_round = calls_of_a_round(), calls_of_a_round()
+    told_of_the_first = len(fake_engine.told)
+    record_conflict(None)
+    resolved_rounds = [calls_of_a_round(), calls_of_a_round()]
+    record_conflict(conflict)
+    calls_of_a_round()
+
+    assert (first_round, unchanged_round) == (["workspaces.targetMoved", "workspaces.get"], [])
+    assert resolved_rounds == [["workspaces.get"], []]
+    assert (told_of_the_first, len(fake_engine.told)) == (1, 2)
+
+
+def test_a_workspace_that_cannot_be_read_leaves_the_others_conflicts_alone(moved_target, pool, factory, fake_engine):
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET ended_state = NULL")
+    factory.conflict = CONFLICT
+    factory.view_of(f"ws-{OTHER_THREAD}").update(state="conflict", conflict=CONFLICT)
+    for unreadable, readable in ((THREAD, OTHER_THREAD), (OTHER_THREAD, THREAD)):
+        factory.unreadable_id = f"ws-{unreadable}"
+        fake_engine.told.clear()
+        _follow(pool)
+        assert [thread_id for thread_id, _ in fake_engine.told] == [readable]
 
 
 def test_a_partly_resolved_conflict_wakes_the_idle_agent_only_for_a_new_file(moved_target, pool, factory, fake_engine):

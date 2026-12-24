@@ -6,13 +6,13 @@ The factory's board and panel in the browser drive the factory through this file
 
 Consumes:
 - The factory CLI: actions, their JSON results and its refusal codes.
-- Git refs of the task's repository, from which the task diff is computed here.
+- Git refs and worktrees of the task's repository, from which the task diff is computed here.
 - The factory's state on disk, watched for changes.
 
 Provides:
 - One generic call route for every core action, and the list of actions with their parameter schemas.
 - Core refusals as a `{code, message, detail?}` body with a fitting status; other route files reuse this mapping.
-- Lookup of a task's code location by id or unique prefix, also used by the preview routes.
+- Lookup of a task's repository, branch, target and merged commit by id or unique prefix, also used by the preview routes.
 - A WebSocket that says only that something changed, at most once per 500 ms; the client then reads again.
 - Image upload answering an absolute path, because the core takes text only.
 
@@ -26,8 +26,8 @@ State:
 - One process-wide watch of the factory's state, shared by all sockets.
 
 Facts:
-- The lookup of a task's code location requires a `worktree` key the core's task view does not hold: the diff route and the preview routes using it end in a 500; the test's fake core answers the key, so the tests pass.
-- That lookup runs two factory processes one after the other and reads the task's whole timeline only for its target branch.
+- The core's task view names no worktree folder: where the code is checked out comes from git.
+- A task's target branch is its `settings.branch`, which the core also records as its `mainBranch`; `settings` is null until the task started, and its diff is then refused with 409.
 - Starting a task without a tag tags it with the login, because the core would fall back to the host user all logins share.
 - Characters the core refuses in a tag are replaced in the login; otherwise every start by such a login would fail.
 - A task's preview is stopped only after its removal succeeded, so a refused removal keeps it.
@@ -64,7 +64,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`factory_result`](#interface-factory_result) | function | ×3 | ×14 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:95-103` |
-| [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×3 | The task *task_id* (id or unique prefix) as the core and its timeline know it. | `src/backend/routes/factory.py:221-230` |
+| [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×2 | Where the code of the task *task_id* (id or unique prefix) is, from one core call. | `src/backend/routes/factory.py:221-227` |
 | [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:49-55` |
 | [`FactoryActionSpec`](#interface-FactoryActionSpec) | class | ×0 | ×0 | One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged. | `src/backend/routes/factory.py:68-75` |
 | [`FactoryActions`](#interface-FactoryActions) | class | ×0 | ×0 |  | `src/backend/routes/factory.py:78-79` |
@@ -74,7 +74,7 @@ Facts:
 | [`factory_changes_socket`](#interface-factory_changes_socket) | function | ×0 | ×0 | Send `factory_changed` per notice of *changes* until the client leaves. | `src/backend/routes/factory.py:188-212` |
 | [`get_actions`](#interface-get_actions) | function | ×0 | ×0 | The core's actions: name -> `{summary, params (JSON schema), mutates}`. | `src/backend/routes/factory.py:161-163` |
 | [`get_factory_changes`](#interface-get_factory_changes) | function | ×0 | ×0 | The process's one watch of the factory's state. | `src/backend/routes/factory.py:182-184` |
-| [`get_task_diff`](#interface-get_task_diff) | function | ×0 | ×0 | The task's code against where it branched off its target. | `src/backend/routes/factory.py:234-238` |
+| [`get_task_diff`](#interface-get_task_diff) | function | ×0 | ×0 | The task's code against where it branched off its target. | `src/backend/routes/factory.py:231-235` |
 | [`login_tag`](#interface-login_tag) | function | ×0 | ×0 | *login* as a one-segment tag: each character the core refuses in a tag replaced by `-`. | `src/backend/routes/factory.py:142-144` |
 | [`post_call`](#interface-post_call) | function | ×0 | ×0 | Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result. | `src/backend/routes/factory.py:148-157` |
 | [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store an image attached to a task's request or message, answer its absolute path. | `src/backend/routes/factory.py:167-176` |
@@ -93,13 +93,13 @@ Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}
 
 <a id="interface-factory_task_ref"></a>
 
-**`factory_task_ref`** · `src/backend/routes/factory.py:221-230` · function · ×1 files · ×3 uses
+**`factory_task_ref`** · `src/backend/routes/factory.py:221-227` · function · ×1 files · ×2 uses
 
 ```python
 async def factory_task_ref(task_id: str) -> FactoryTaskRef
 ```
 
-The task *task_id* (id or unique prefix) as the core and its timeline know it.
+Where the code of the task *task_id* (id or unique prefix) is, from one core call.
 
 <a id="interface-FACTORY_ERROR_STATUS"></a>
 
@@ -187,7 +187,7 @@ The process's one watch of the factory's state.
 
 <a id="interface-get_task_diff"></a>
 
-**`get_task_diff`** · `src/backend/routes/factory.py:234-238` · function · ×0 files · ×0 uses
+**`get_task_diff`** · `src/backend/routes/factory.py:231-235` · function · ×0 files · ×0 uses
 
 ```python
 async def get_task_diff(task_id: TaskId) -> TaskDiff

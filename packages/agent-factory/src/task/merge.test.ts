@@ -69,8 +69,8 @@ async function taskIn(root: string, title = "Task title"): Promise<Task> {
   return { title, request: "do it", settings, agents: TASK_AGENTS, ...(await taskGit(runner.run, root, "main")) };
 }
 
-/** The running test's merge queue, read through the pool's surface. */
-const mergeQueue = (): Pool<string> => pool<string>({ dir: join(repo(), ".git", "factory-merge-pool"), size: 1, pollMs: 10 });
+/** The running test's queue of merges into `main`, read through the pool's surface. */
+const mergeQueue = (): Pool<string> => pool<string>({ dir: join(repo(), ".git", "factory-merge-pool", "targets", "main"), size: 1, pollMs: 10 });
 
 function input(root: string, task: Task, config: FactoryConfig, round = 1): MergeInput {
   return { recordAs: { kind: "merge", wave: null, plan: null, task: null, taskId: null }, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent: () => undefined };
@@ -761,6 +761,114 @@ describe("mergeTask: what a merge must not get wrong", () => {
     expect(gitIn(worktree, "status", "--porcelain")).toBe("?? feature.txt");
     expect(gitIn(repo(), "log", "--format=%s")).toBe("base");
   });
+});
+
+describe("a commit that reaches the merged branch during its merge", () => {
+  const GATES = join("..", "gated");
+  /** The commits the gates of `centralWithGate` ran on, oldest first. */
+  const gatedCommits = (worktree: string) => readFileSync(join(worktree, `${GATES}-${caseSerial()}`), "utf8").trim().split("\n");
+  const commitArrives = (name: string) => `echo late > ${name} && git add ${name} && git commit --quiet -m "late ${name}"`;
+
+  /** A checked-out central branch behind `main`, with a gate that notes the commit it runs on and then runs `script`. */
+  async function centralWithGate(script: string): Promise<{ worktree: string; merge: MergeInput }> {
+    const worktree = addWorktree("central");
+    const task = await taskIn(worktree);
+    writeFileSync(join(worktree, "feature.txt"), "feature\n");
+    gitIn(worktree, "add", "-A");
+    gitIn(worktree, "commit", "--quiet", "-m", "feat: add feature");
+    gitIn(repo(), "commit", "--quiet", "--allow-empty", "-m", "main moves on");
+    const config = gated([["sh", "-c", `git rev-parse HEAD >> ${GATES}-${caseSerial()}; ${script}`]]);
+    return { worktree, merge: { ...input(worktree, task, config), asIs: true } };
+  }
+
+  for (const [name, landing] of [
+    ["a plain landing", {}],
+    ["a landing with a render as a child commit", { keepCommits: true, renderFailed: () => undefined }],
+    ["a landing with a render folded in", { renderFailed: () => undefined }],
+  ] as const) {
+    test(`${name}: one that arrives during the gates is gated too, then lands`, async () => {
+      const { worktree, merge } = await centralWithGate(`test -e late.txt || { ${commitArrives("late.txt")}; }`);
+
+      const outcome = await mergeTask({ ...merge, ...landing });
+
+      expect(mergeData(outcome).ok).toBe(true);
+      const commits = gatedCommits(worktree);
+      expect(commits).toHaveLength(2);
+      expect(gitIn(repo(), "show", "main:late.txt")).toBe("late");
+      // The landed tree is the last gated one, the rendered pages aside.
+      expect(gitIn(repo(), "diff", "--name-only", commits[1]!, "main", "--", ":(exclude).docs")).toBe("");
+      expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(gitIn(repo(), "rev-parse", "main"));
+    });
+
+    test(`${name}: one that arrives right before the move stays on its branch`, async () => {
+      const { worktree, merge } = await centralWithGate("true");
+      const intent = () => void execFileSync("sh", ["-c", commitArrives("late.txt")], { cwd: worktree });
+
+      const outcome = await mergeTask({ ...merge, ...landing, intent });
+
+      expect(mergeData(outcome).ok).toBe(true);
+      const [gatedCommit] = gatedCommits(worktree);
+      expect(gitIn(repo(), "diff", "--name-only", gatedCommit!, "main", "--", ":(exclude).docs")).toBe("");
+      expect(gitIn(worktree, "log", "-1", "--format=%s")).toBe("late late.txt");
+      expect(gitIn(worktree, "rev-parse", "HEAD^")).toBe(gatedCommit!);
+      expect(gitIn(worktree, "status", "--porcelain")).toBe("");
+    });
+  }
+
+  for (const [gates, exitCode] of [["passing", 0], ["failing", 1]] as const) {
+    test(`one that arrives during the ${gates} gates of every attempt fails the merge: the target untouched, every commit on its branch`, async () => {
+      const { worktree, merge } = await centralWithGate(`name=$(git rev-parse HEAD).txt; ${commitArrives("$name")}; exit ${exitCode}`);
+      const before = gitIn(repo(), "rev-parse", "main");
+
+      const outcome = await mergeTask(merge);
+
+      expect(mergeData(outcome).ok).toBe(false);
+      expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
+      expect(gitIn(worktree, "log", "--format=%s", `-${MERGE_ATTEMPTS}`).split("\n").every((subject) => subject.startsWith("late "))).toBe(true);
+    });
+  }
+});
+
+describe("merges into two target branches", () => {
+  /** Ends the second merge's wait in a queue it should not be in, so the test fails instead of hanging. */
+  const QUEUE_LIMIT_MS = 3_000;
+
+  /** Merges a change into the branch `release/next`, which `repo` has checked out nowhere. */
+  async function mergeIntoRelease(): Promise<MergeOutcome> {
+    gitIn(repo(), "branch", "release/next", "main");
+    const worktree = addWorktree("for-release");
+    writeFileSync(join(worktree, "release.txt"), "release\n");
+    const task = { ...(await taskIn(worktree)), mainBranch: "release/next" };
+    const deadline = Date.now() + QUEUE_LIMIT_MS;
+    return mergeTask({ ...input(worktree, task, noGates), stop: () => Date.now() > deadline });
+  }
+
+  for (const [held, blocker] of [
+    ["the gates", (script: string[]): Partial<FactoryConfig> => ({ merge_gates: [script] })],
+    ["an after_merge hook", (script: string[]): Partial<FactoryConfig> => ({ hooks: { after_create: [], after_merge: [script], after_land: [] } })],
+  ] as const) {
+    test(`one finishes while ${held} of a merge into the other still run`, async () => {
+      const worktree = addWorktree("for-main");
+      const task = await taskIn(worktree);
+      writeFileSync(join(worktree, "bun.lock"), "lock\n");
+      const [started, go] = [join(scratch, `started-${caseSerial()}`), join(scratch, `go-${caseSerial()}`)];
+      const script = ["sh", "-c", `touch ${started}; while [ ! -f ${go} ]; do sleep 0.05; done`];
+      const first = mergeTask(input(worktree, task, { ...noGates, ...blocker(script) }));
+      let second: MergeOutcome;
+      let isFirstRunning: boolean;
+      try {
+        await until(async () => existsSync(started));
+        second = await mergeIntoRelease();
+        isFirstRunning = await mergeQueue().isHeld(1);
+      } finally {
+        writeFileSync(go, "");
+      }
+
+      expect(mergeData(second)).toMatchObject({ ok: true, commit: gitIn(repo(), "rev-parse", "release/next") });
+      expect(isFirstRunning).toBe(true);
+      expect(mergeData(await first)).toMatchObject({ ok: true, error: null });
+    }, 90_000);
+  }
 });
 
 describe("merge queue", () => {

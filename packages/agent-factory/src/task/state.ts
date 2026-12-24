@@ -130,7 +130,7 @@ export function spentUntil(snapshot: Snapshot, interrupted: boolean, now: string
 }
 
 /** The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary. */
-export const SNAPSHOT_VERSION = 12;
+export const SNAPSHOT_VERSION = 13;
 
 /** What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. */
 export interface Snapshot {
@@ -140,11 +140,17 @@ export interface Snapshot {
   /**
    * First round of the current run charged against `maxRounds`. `start`, `message` and `retry` each open a run with a
    * fresh budget, so does a `conflict` round opened on a task at rest (in place of the `message` or `retry` round). A
-   * conflict round is never charged: the conflict came from work merged first, not from the task's code.
+   * conflict round is never charged: the conflict came from work merged first, not from the task's code. Nor is a
+   * `map` round: missing notes say nothing about the code.
    */
   runFirstRound: number;
   /** The conflict rounds in a row up to the current round; at `CONFLICT_TASKS` the next conflict blocks the task. */
   conflictRounds: number;
+  /**
+   * The map rounds in a row up to the current round; at `MAX_MAP_ROUNDS` the next one blocks the task. A conflict round
+   * in between does not reset it: two uncharged triggers taking turns would never end.
+   */
+  mapRounds: number;
   reason: string;
   /** The timestamp of the last `factory-state` entry, null before one. */
   at: string | null;
@@ -248,14 +254,18 @@ function failedGateText(gate: GateData): string | null {
 }
 
 const REDUCERS: { [K in EntryType]: Reducer<K> } = {
-  "factory-task": (_snapshot, task, at) => ({ task, state: "running", round: 0, runFirstRound: 1, conflictRounds: 0, reason: "", at: null, mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: null, commitMessage: null, spent: { since: at, ms: {} } }),
+  "factory-task": (_snapshot, task, at) => ({ task, state: "running", round: 0, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "", at: null, mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: null, commitMessage: null, spent: { since: at, ms: {} } }),
   "factory-round": (snapshot, { round, trigger }) => {
     if (!snapshot) return undefined;
     const isConflict = trigger === "conflict";
+    const isMap = trigger === "map";
+    const isCharged = !isConflict && !isMap;
     const opensRun = RUN_TRIGGERS.includes(trigger) || (isConflict && snapshot.state !== "running" && snapshot.state !== "merging");
     const runFirstRound = opensRun ? round : snapshot.runFirstRound;
-    const mapReturned = trigger === "map" ? { mapReturned: true as const } : {};
-    return { ...snapshot, round, runFirstRound: isConflict ? runFirstRound + 1 : runFirstRound, conflictRounds: isConflict ? snapshot.conflictRounds + 1 : 0, failure: null, ...mapReturned };
+    const mapReturned = isMap ? { mapReturned: true as const } : {};
+    const earlierMapRounds = opensRun || isCharged ? 0 : snapshot.mapRounds;
+    const mapRounds = isMap ? earlierMapRounds + 1 : earlierMapRounds;
+    return { ...snapshot, round, runFirstRound: isCharged ? runFirstRound : runFirstRound + 1, conflictRounds: isConflict ? snapshot.conflictRounds + 1 : 0, mapRounds, failure: null, ...mapReturned };
   },
   "factory-gate": (snapshot, gate) => {
     if (!snapshot) return undefined;
@@ -367,6 +377,9 @@ export function feedbackDraft(round: number, trigger: Trigger, content: string):
 
 /** How many conflict rounds in a row a task gets, and conflict tasks (`conflict-<n>`) a wave; the next conflict blocks it. */
 export const CONFLICT_TASKS = 2;
+
+/** How many map rounds in a row a task gets; the next one blocks it. */
+export const MAX_MAP_ROUNDS = 2;
 
 /** Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. */
 export const INFRA_EXIT = 75;

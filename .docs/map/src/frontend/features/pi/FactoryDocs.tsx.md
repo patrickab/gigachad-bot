@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/features/pi/contextUsage.ts`](contextUsage.ts.md)
 - [`src/frontend/features/pi/mapAgentView.ts`](mapAgentView.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -45,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryDocs`](#interface-FactoryDocs) | function | ×1 | ×1 | What an agent of the chosen role loads of `repo`'s map, read on mount and on each role switch. | `src/frontend/features/pi/FactoryDocs.tsx:129-147` |
+| [`FactoryDocs`](#interface-FactoryDocs) | function | ×1 | ×1 | The Docs tab of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. | `src/frontend/features/pi/FactoryDocs.tsx:155-186` |
 
 <a id="interface-FactoryDocs"></a>
 
-**`FactoryDocs`** · `src/frontend/features/pi/FactoryDocs.tsx:129-147` · function · ×1 files · ×1 uses
+**`FactoryDocs`** · `src/frontend/features/pi/FactoryDocs.tsx:155-186` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryDocs({ repo }: { repo: string })
 ```
 
-What an agent of the chosen role loads of `repo`'s map, read on mount and on each role switch.
+The Docs tab of `repo`: its map as an agent of the chosen role loads it, or the map's explorer.

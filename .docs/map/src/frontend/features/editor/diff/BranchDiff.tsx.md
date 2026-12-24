@@ -43,19 +43,19 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/editor/diff/LazyDiffViewer.ts`](LazyDiffViewer.ts.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../factory/TaskView.tsx.md)
-- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../pi/useThreadWorkspace.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiff`](#interface-BranchDiff) | function | ×2 | ×2 | A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/editor/diff/BranchDiff.tsx:48-113` |
-| [`BranchDiffReview`](#interface-BranchDiffReview) | interface | ×0 | ×0 | The pending review comments, the open draft and what edits them, from a review session (e.g. `useTaskReview`). | `src/frontend/features/editor/diff/BranchDiff.tsx:28-34` |
+| [`BranchDiff`](#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` |
+| [`BranchDiffReview`](#interface-BranchDiffReview) | interface | ×0 | ×0 | The pending review comments, the open draft and what edits them, from a review session (e.g. `useTaskReview`). | `src/frontend/features/editor/diff/BranchDiff.tsx:31-37` |
 
 <a id="interface-BranchDiff"></a>
 
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:48-113` · function · ×2 files · ×2 uses
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BranchDiff({ files, root, review }: { files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview })
@@ -70,7 +70,7 @@ unified or split, laid out like `DiffViewer`. `files` come parsed by `parseBranc
 
 <a id="interface-BranchDiffReview"></a>
 
-**`BranchDiffReview`** · `src/frontend/features/editor/diff/BranchDiff.tsx:28-34` · interface · ×0 files · ×0 uses
+**`BranchDiffReview`** · `src/frontend/features/editor/diff/BranchDiff.tsx:31-37` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface BranchDiffReview

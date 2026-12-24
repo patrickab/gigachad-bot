@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 from lib import git_worktree
 from lib.file_walk import build_tree, walk_files
-from lib.git import GitError, main_checkout
+from lib.git import GitError, remembered_main_checkout
 from lib.host_access import host_readable, linked_worktree_of
 from lib.wiki_links import resolve_wiki_content
 
@@ -72,7 +72,7 @@ class FileRoots:
         - Several folders of one repository, its worktrees included, share one mount; a mounted checkout stays as it is
         - A folder outside every git work tree, or a checkout host access cannot read, is never mounted
         """
-        checkouts = {main_checkout(Path(folder)) for folder in set(folders)}
+        checkouts = {remembered_main_checkout(Path(folder)) for folder in set(folders)}
         mountable = {checkout.resolve() for checkout in checkouts if checkout is not None and host_readable(checkout.resolve())}
         added = sorted(mountable - set(self._roots))
         if added:

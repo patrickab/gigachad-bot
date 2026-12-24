@@ -1,4 +1,4 @@
-"""`lib.factory_task_code` locates a task's code from the repo's refs, reading its folder only while it holds the task."""
+"""`lib.factory_task_code` locates a task's code from the repo's refs, reading only the worktree that holds the task's branch."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -24,7 +24,13 @@ def _commit(directory: Path, message: str, files: dict[str, str]) -> str:
 
 
 @pytest.fixture
-def task(tmp_path) -> FactoryTaskRef:
+def worktree(tmp_path) -> Path:
+    """The folder `task` has its branch checked out in."""
+    return tmp_path / "worktree"
+
+
+@pytest.fixture
+def task(tmp_path, worktree) -> FactoryTaskRef:
     """A repo on `main`, task branch `task` in a linked worktree with one commit, an edit and an untracked file."""
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -32,13 +38,12 @@ def task(tmp_path) -> FactoryTaskRef:
     _git(repo, "config", "user.email", "t@t")
     _git(repo, "config", "user.name", "t")
     _commit(repo, "base", {"a.txt": "one\n", "edit.txt": "old\n"})
-    worktree = tmp_path / "worktree"
     _git(repo, "worktree", "add", "-q", "-b", "task", str(worktree))
     _commit(worktree, "task", {"feature.txt": "f1\nf2\n"})
     _commit(repo, "main moves on", {"a.txt": "two\n"})
     (worktree / "edit.txt").write_text("new\nmore\n")
     (worktree / "untracked.txt").write_text("u\n")
-    return FactoryTaskRef(id=TASK_ID, repo=str(repo), worktree=str(worktree), branch="task", target="main", merged=None)
+    return FactoryTaskRef(id=TASK_ID, repo=str(repo), branch="task", target="main", merged=None)
 
 
 def _counts(task: FactoryTaskRef) -> dict[str, tuple[int, int]]:
@@ -48,8 +53,7 @@ def _counts(task: FactoryTaskRef) -> dict[str, tuple[int, int]]:
 BRANCH_ONLY = {"feature.txt": (2, 0)}
 
 
-def test_a_live_worktree_diffs_its_snapshot_and_stays_untouched(task):
-    worktree = Path(task.worktree)
+def test_a_live_worktree_diffs_its_snapshot_and_stays_untouched(task, worktree):
     index = Path(_git(worktree, "rev-parse", "--path-format=absolute", "--git-path", "index"))
     status, index_bytes = _git(worktree, "status", "--porcelain"), index.read_bytes()
 
@@ -62,23 +66,31 @@ def test_a_live_worktree_diffs_its_snapshot_and_stays_untouched(task):
     assert (_git(worktree, "status", "--porcelain"), index.read_bytes()) == (status, index_bytes)
 
 
-def test_a_folder_holding_another_branch_diffs_the_task_branch(task):
-    worktree = Path(task.worktree)
+def test_a_folder_holding_another_branch_diffs_the_task_branch(task, worktree):
     _git(worktree, "switch", "-q", "-c", "other")
     _commit(worktree, "other", {"other.txt": "x\n"})
 
     assert _counts(task) == BRANCH_ONLY
 
 
-def test_a_removed_worktree_diffs_the_branch(task):
-    _git(Path(task.repo), "worktree", "remove", "--force", task.worktree)
+def test_a_branch_checked_out_in_another_folder_diffs_that_folder(task, worktree, tmp_path):
+    _git(worktree, "switch", "-q", "-c", "other")
+    moved = tmp_path / "moved"
+    _git(Path(task.repo), "worktree", "add", "-q", str(moved), "task")
+    (moved / "moved.txt").write_text("m\n")
+
+    assert _counts(task) == BRANCH_ONLY | {"moved.txt": (1, 0)}
+
+
+def test_a_removed_worktree_diffs_the_branch(task, worktree):
+    _git(Path(task.repo), "worktree", "remove", "--force", str(worktree))
 
     assert _counts(task) == BRANCH_ONLY
 
 
-def test_a_merged_task_diffs_its_commit_against_its_parent(task):
+def test_a_merged_task_diffs_its_commit_against_its_parent(task, worktree):
     repo = Path(task.repo)
-    _git(repo, "worktree", "remove", "--force", task.worktree)
+    _git(repo, "worktree", "remove", "--force", str(worktree))
     _git(repo, "branch", "-D", "task")
     merged = _commit(repo, "landed", {"landed.txt": "l\n"})
 
@@ -86,9 +98,9 @@ def test_a_merged_task_diffs_its_commit_against_its_parent(task):
 
 
 @pytest.mark.parametrize("gone", ["branch", "target"])
-def test_missing_code_or_target_is_unavailable(task, gone):
+def test_missing_code_or_target_is_unavailable(task, worktree, gone):
     if gone == "branch":
-        _git(Path(task.repo), "worktree", "remove", "--force", task.worktree)
+        _git(Path(task.repo), "worktree", "remove", "--force", str(worktree))
         _git(Path(task.repo), "branch", "-D", "task")
     unavailable = task if gone == "branch" else replace(task, target=None)
 
@@ -96,9 +108,9 @@ def test_missing_code_or_target_is_unavailable(task, gone):
         task_diff(unavailable)
 
 
-def test_a_worktree_on_a_branch_without_a_commit_is_unavailable(task):
+def test_a_worktree_on_a_branch_without_a_commit_is_unavailable(task, worktree):
     """The worktree stands on the task branch, but its ref is gone: no raw git error, unavailable."""
-    _git(Path(task.worktree), "update-ref", "-d", "refs/heads/task")
+    _git(worktree, "update-ref", "-d", "refs/heads/task")
 
     with pytest.raises(TaskCodeUnavailable):
         task_diff(task)

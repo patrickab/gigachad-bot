@@ -79,6 +79,57 @@ describe("prepareSlotFolder", () => {
   }
 });
 
+/** A `git` first on PATH that runs `resetScript` for `git reset`, with the real git as `$REAL_GIT`, and the real git for the rest. */
+function withFakeGitReset(resetScript: string): void {
+  const bin = join(caseDir, "git-bin");
+  mkdirSync(bin);
+  const script = `#!/bin/sh\nREAL_GIT='${Bun.which("git", { PATH: testPath })}'\nif [ "$1" = reset ]; then\n${resetScript}\nfi\nexec "$REAL_GIT" "$@"\n`;
+  writeFileSync(join(bin, "git"), script);
+  chmodSync(join(bin, "git"), 0o755);
+  process.env.PATH = `${bin}:${testPath}`;
+}
+
+describe("prepareSlotFolder on a reused folder whose git reset fails", () => {
+  function reusedFolder(): { repo: string; dir: string; commit: string; indexLock: string } {
+    const repo = makeRepo();
+    const dir = slotDir();
+    const commit = git(repo, "rev-parse", "HEAD");
+    git(repo, "worktree", "add", "--quiet", "--detach", dir, commit);
+    const indexLock = join(git(dir, "rev-parse", "--absolute-git-dir"), "index.lock");
+    return { repo, dir, commit, indexLock };
+  }
+
+  test("an index.lock released after git's refusal does not fail the prepare", async () => {
+    const { repo, dir, commit, indexLock } = reusedFolder();
+    writeFileSync(join(dir, "a.txt"), "modified\n");
+    writeFileSync(indexLock, "");
+    withFakeGitReset(`"$REAL_GIT" "$@"; code=$?; rm -f '${indexLock}'; exit $code`);
+
+    await prepareSlotFolder(repo, dir, { commit });
+
+    expect(git(dir, "status", "--porcelain")).toBe("");
+  });
+
+  test("an index.lock that stays fails with git's message and is not deleted", async () => {
+    const { repo, dir, commit, indexLock } = reusedFolder();
+    writeFileSync(indexLock, "");
+
+    await expect(prepareSlotFolder(repo, dir, { commit })).rejects.toThrow(`Unable to create '${indexLock}': File exists`);
+
+    expect(existsSync(indexLock)).toBe(true);
+  }, 20_000);
+
+  test("another git error is not tried again", async () => {
+    const { repo, dir, commit } = reusedFolder();
+    const calls = join(caseDir, "reset-calls");
+    withFakeGitReset(`echo reset >> '${calls}'; echo "fatal: Unable to create 'index.lock': Permission denied" >&2; exit 128`);
+
+    await expect(prepareSlotFolder(repo, dir, { commit })).rejects.toThrow("Permission denied");
+
+    expect(readFileSync(calls, "utf8")).toBe("reset\n");
+  });
+});
+
 /** Stand-in `agent-subvol` first on PATH: clone copies, ensure and drop do nothing (drop leaves a plain directory). */
 function withFakeAgentSubvol(): void {
   const bin = join(caseDir, "subvol-bin");

@@ -17,6 +17,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
+- [`src/frontend/features/pi/useBrainstorm.ts`](../features/pi/useBrainstorm.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md)
@@ -26,7 +27,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
-| [`createStore`](#interface-createStore) | function | ×3 | ×3 |  | `src/frontend/lib/store.ts:8-22` |
+| [`createStore`](#interface-createStore) | function | ×4 | ×4 |  | `src/frontend/lib/store.ts:8-22` |
 
 <a id="interface-Store"></a>
 
@@ -40,7 +41,7 @@ One value with listeners: `set` replaces it and calls every subscriber before it
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×3 files · ×3 uses
+**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×4 files · ×4 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

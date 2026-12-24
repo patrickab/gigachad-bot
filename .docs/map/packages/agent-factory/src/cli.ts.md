@@ -3,7 +3,7 @@
 The `factory` command: runs any factory action from the shell and answers as text or JSON.
 Entry: The `factory` command line
 
-It puts every action of the factory core on the command line. The Pi plugin runs its tool calls through it too, as separate processes, so a session that is already open runs each call in the checkout's current code.
+It puts every action of the factory core on the command line. The Pi plugin runs its tool calls through it too, as separate processes, and a process of an older release has the work of its starts done through it.
 
 Consumes:
 - The action table and dispatcher of the factory core
@@ -12,13 +12,14 @@ Consumes:
 
 Provides:
 - A shell form of every action: the agent's text by default, the full result with `--json`
-- Machine modes for the plugin, one JSON document on stdout: `--tool` with role check and card, `--call` without either, `--view` to render a known result
+- Machine modes, one JSON document on stdout: `--tool` with role check and card, `--call` without either, `--view` to render a known result
 - The description and schema of the factory tool for the caller's role
 - A way to run any command while holding a test slot (`factory slot`)
 
 Invariants:
 - Exit code 2 means invalid parameters or usage, 1 any other failure of an action
 - In the `--tool`, `--call` and `--view` modes a failure is JSON on stdout, not text on stderr
+- Older releases call `--call`: its params and answer stay readable for them
 
 Facts:
 - `--call` checks no role: a call that must respect the caller's role goes through `--tool`

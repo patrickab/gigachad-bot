@@ -1,8 +1,9 @@
 /**
- * The environment a tool process or genai-host's `pi --version` inherits: an allowlist over genai-host's own environment.
+ * What a tool process or genai-host's `pi --version` is started with: its environment, an allowlist over genai-host's own,
+ * and the systemd scope that lets it outlive genai-host.
  *
  * - Consumes: genai-host's environment, extra names from the caller
- * - Provides: `childEnv`
+ * - Provides: `childEnv`, `canUseUserScope`, `inUserScope`
  */
 
 /** Exact variable names a child may inherit. Provider keys and backend secrets are not among them. */
@@ -46,4 +47,19 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
   }
   result.PI_SKIP_VERSION_CHECK = "1";
   return result;
+}
+
+/** Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager. */
+export function canUseUserScope(env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): boolean {
+  return systemdRun !== null && Boolean(env.XDG_RUNTIME_DIR);
+}
+
+/**
+ * `command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command
+ * as it is where none can be had (`canUseUserScope`), as `systemd-run` would fail there instead of running it; genai-host
+ * then ends what it started at its own shutdown (server.ts).
+ */
+export function inUserScope(command: string[], env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): string[] {
+  if (!canUseUserScope(env, systemdRun)) return command;
+  return [systemdRun!, "--user", "--scope", "--quiet", "--collect", ...command];
 }

@@ -1,8 +1,8 @@
 # `packages/agent-factory/scripts`
 
-Developer commands of the agent factory: run its affected tests, regenerate sample answers and measure tool sizes.
+Developer commands of the agent factory: regenerate its sample answers and measure the size of its agents' tools.
 
-The test command also runs as a gate, a check a change must pass before it merges. Two others produce sample answers of the factory, so that apps reading its JSON can test against real output and a changed answer is noticed.
+Two of them produce sample answers of the factory, so that apps reading its JSON can test against real output and a changed answer is noticed. The third reports how much text each agent role's tool definitions take up.
 
 ## Boundaries
 
@@ -12,7 +12,6 @@ The test command also runs as a gate, a check a change must pass before it merge
 ## Where to change
 
 - Publish a sample for a new factory answer: `packages/agent-factory/scripts/answer-samples.ts`
-- Change which tests the factory's gate runs, or how many at once: `packages/agent-factory/scripts/changed-tests.ts`
 - Include a new agent role in the tool size report: `packages/agent-factory/scripts/tool-sizes.ts`
 
 ## Parent

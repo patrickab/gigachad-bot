@@ -84,11 +84,11 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×48 | ×150 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×37 | ×60 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
+| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×37 | ×60 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×21 | ×23 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×14 | ×29 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×13 | ×16 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
-| [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` |
+| [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×10 | ×11 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×9 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
@@ -98,7 +98,7 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`FileTreeItem`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape. | `src/frontend/components/ui/MenuPopover.tsx:84-125` |
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
-| [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:58-193` |
+| [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
 | [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×7 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
 | [`Dialog`](components/ui/Dialog.tsx.md#interface-Dialog) | function | ×5 | ×10 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`FileImage`](components/content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
@@ -112,7 +112,7 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`PanelToggleButton`](components/ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 | [`PdfDocument`](components/content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
 | [`PopoverSelector`](components/ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
-| [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×4 | ×8 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:141-220` |
+| [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×4 | ×8 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:145-224` |
 | [`Switch`](components/ui/Switch.tsx.md#interface-Switch) | function | ×4 | ×4 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
 | [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×4 | ×4 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:45-64` |
 | [`useTopBarFit`](components/ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
@@ -122,13 +122,13 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`PickerGroup`](components/ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×3 | ×5 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PillPopover`](components/ui/PillPopover.tsx.md#interface-PillPopover) | function | ×3 | ×6 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:88-158` |
 | [`SelectionBubble`](components/ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×3 | ×3 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
-| [`SidePanel`](components/ui/SidePanel.tsx.md#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:80-120` |
+| [`SidePanel`](components/ui/SidePanel.tsx.md#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:82-124` |
 | [`useColumnWidth`](components/ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×3 | ×3 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:65-67` |
 | [`useFileTree`](components/ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
 | [`useLoadFailure`](components/content/MissingFile.tsx.md#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
 | [`useProjectFilter`](components/ui/CommandPicker.tsx.md#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
 | [`ArchitectureIcon`](components/ui/ArchitectureIcon.tsx.md#interface-ArchitectureIcon) | function | ×2 | ×2 | Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons. | `src/frontend/components/ui/ArchitectureIcon.tsx:2-14` |
-| [`AssistantChat`](components/content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:167-221` |
+| [`AssistantChat`](components/content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:174-231` |
 | [`BARRIER_TOP`](components/ui/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5… | `src/frontend/components/ui/TopBarFit.tsx:45` |
 | [`BoardColumn`](components/ui/BoardColumn.tsx.md#interface-BoardColumn) | function | ×2 | ×4 | Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional… | `src/frontend/components/ui/BoardColumn.tsx:28-48` |
 | [`COMPOSER_ICON_BUTTON`](components/ui/Composer.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×2 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
@@ -146,7 +146,7 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`ResizeEdges`](components/ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be… | `src/frontend/components/ui/columnResize.tsx:70-80` |
 | [`ResizeStart`](components/ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:10` |
 | [`SaveAsModal`](components/ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×2 | ×2 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:19-52` |
-| [`SendStopButton`](components/content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:146-164` |
+| [`SendStopButton`](components/content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:153-171` |
 | [`Skeleton`](components/ui/Skeleton.tsx.md#interface-Skeleton) | function | ×2 | ×3 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
 | [`TREE_LABEL_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:25` |
 | [`TREE_LINE_HEIGHT_PX`](components/ui/TreeGuides.tsx.md#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:16` |
@@ -167,9 +167,9 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`surfaceClass`](components/ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
 | [`textStartPx`](components/ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×7 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
 | [`useAltKeyPicker`](components/ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:412-425` |
-| [`useAssistantChat`](components/content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:99-123` |
+| [`useAssistantChat`](components/content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:106-130` |
 | [`useInlineRename`](components/ui/file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
-| [`useOneShotStream`](components/content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects. | `src/frontend/components/content/AssistantChat.tsx:126-143` |
+| [`useOneShotStream`](components/content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. `appendErrors` shows a failed stream as an error line, otherwise `ask` rejects. | `src/frontend/components/content/AssistantChat.tsx:133-150` |
 | [`usePathTree`](components/ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
 | [`BARRIER_PAD`](components/ui/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/TopBarFit.tsx:46` |
 | [`COMPOSER_CARD_CLASS`](components/ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
@@ -186,6 +186,7 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`InlineText`](components/ui/InlineText.tsx.md#interface-InlineText) | function | ×1 | ×3 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
 | [`LazyPdfPages`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 | [`ModalBackdrop`](components/ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself… | `src/frontend/components/ui/ModalBackdrop.tsx:9-28` |
+| [`Outline`](components/content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`PAGE_CLASS`](components/ui/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/TopBarFit.tsx:50` |
 | [`PAGE_GAP`](components/content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_GUTTER`](components/ui/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TopBarFit.tsx:47` |
@@ -199,6 +200,8 @@ The two halves divide by what they show. `ui/` holds the controls and frames aro
 | [`TreeActionButton`](components/ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
 | [`TreeContinuingGuides`](components/ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](components/ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
+| [`createFlush`](components/content/AssistantChat.tsx.md#interface-createFlush) | function | ×1 | ×1 | Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing. | `src/frontend/components/content/AssistantChat.tsx:40-56` |
+| [`followAnchorLink`](components/content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`readPageAspects`](components/content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 | [`useContentAreaRef`](components/ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 | [`useMenuPopover`](components/ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×1 | ×1 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the… | `src/frontend/components/ui/MenuPopover.tsx:21-31` |
@@ -211,7 +214,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×37 files · ×60 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×37 files · ×60 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -243,7 +246,7 @@ export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?:
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure. `hollow` draws only its ring.
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` · interface · ×10 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×10 files · ×18 uses
 
 ```tsx
 export interface FileLinks
@@ -350,7 +353,7 @@ A row of rounded pill buttons choosing one of `options`.
 - Without it the pills are plain buttons
 - An option with `close` gets a close button right after its pill
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:58-193` · constant · ×6 files · ×7 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:83-219` · constant · ×6 files · ×7 uses
 
 ```tsx
 export const PlotElement
@@ -486,7 +489,7 @@ export function PopoverSelector<T>({
 }: PopoverSelectorProps<T>)
 ```
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:141-220` · function · ×4 files · ×8 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:145-224` · function · ×4 files · ×8 uses
 
 ```tsx
 export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
@@ -619,16 +622,18 @@ export function SelectionBubble({ bounds, label, onActivate }: { bounds: DOMRect
 
 Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the selection.
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:80-120` · function · ×3 files · ×6 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:82-124` · function · ×3 files · ×6 uses
 
 ```tsx
-export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, label, className, children, ref }: {
+export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, label, className, children, ref }: {
   side: Side
   open: boolean
   /** Open width in px. */
   width: number
   onWidthChange?: (width: number) => void
   maxWidth?: number
+  /** Runs once the closing animation ended, when the content can no longer be seen. */
+  onShut?: () => void
   /** Accessible name of the panel landmark. */
   label?: string
   className?: string
@@ -640,7 +645,8 @@ export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WID
 A sidebar card floating at the `side` edge of the window, the app's one sidebar shape.
 
 - Opens and closes by easing its width, the gutter to the edge and its opacity follow, the content slides with the edge
-- Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech
+- Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech;
+  `onShut` lets the owner stop costly content once it can no longer be seen
 - `onWidthChange` makes the inner edge a drag handle between `MIN_WIDTH` and `maxWidth`, the owner keeps the width
 - Scrolling content goes in a `SidePanelScroll`
 
@@ -690,7 +696,7 @@ export function ArchitectureIcon({ className }: { className?: string })
 
 Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons.
 
-**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:167-221` · function · ×2 files · ×2 uses
+**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:174-231` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AssistantChat({ chat, inputLabel, placeholder = "Message", disabled = false, surfaceClassName = "bg-surface", renderActions }: {
@@ -836,7 +842,7 @@ export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon =
 
 Modal with one text input; Enter submits the trimmed value.
 
-**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:146-164` · function · ×2 files · ×2 uses
+**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:153-171` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
@@ -1035,7 +1041,7 @@ export function useAltKeyPicker(key: string, enabled = true): { open: boolean; c
 Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while `enabled`.
 A tab sent to the background closes it, and so does another tab coming to the front of the app's chrome.
 
-**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:99-123` · function · ×2 files · ×2 uses
+**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:106-130` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAssistantChat(model: string, systemPrompt: string): AssistantChatState
@@ -1053,7 +1059,7 @@ Which row of a tree is being renamed: one at a time, by a `key` unique across th
 
 - `renameOf` gives a row's `FileTreeItem.rename`, `start` begins a rename from outside (F2, a menu)
 
-**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:126-143` · function · ×2 files · ×2 uses
+**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:133-150` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useOneShotStream(model: string, { appendErrors }: { appendErrors: boolean })
@@ -1239,6 +1245,12 @@ export function ModalBackdrop({ onClose, className, children }: { onClose?: () =
 
 Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion.
 
+**`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:30-57` · function · ×1 files · ×1 uses
+
+```tsx
+export function Outline({ root }: { root: RefObject<HTMLDivElement | null> })
+```
+
 **`PAGE_CLASS`** · `src/frontend/components/ui/TopBarFit.tsx:50` · constant · ×1 files · ×1 uses
 
 ```tsx
@@ -1382,6 +1394,22 @@ export function WorktreesIcon({ className }: { className?: string })
 ```
 
 Hierarchy glyph: one node branching into three, drawn like lucide icons.
+
+**`createFlush`** · `src/frontend/components/content/AssistantChat.tsx:40-56` · function · ×1 files · ×1 uses
+
+```tsx
+export function createFlush(onFlush: () => void)
+```
+
+Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing.
+
+**`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:55-63` · function · ×1 files · ×1 uses
+
+```ts
+export function followAnchorLink(event: MouseEvent<Element>): boolean
+```
+
+Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
 
 **`readPageAspects`** · `src/frontend/components/content/pdf/pdfLayout.ts:13-22` · function · ×1 files · ×1 uses
 

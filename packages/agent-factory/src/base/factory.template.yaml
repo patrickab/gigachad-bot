@@ -68,7 +68,7 @@ task_gates: []
 # A runner with a related mode (vitest): hand it the changed paths; nothing changed runs nothing.
 # task_gates:
 #   - [bash, -c, '[ -n "$FACTORY_CHANGED" ] || { echo "factory-tests: all FACTORY_CHANGED is unset"; exec npx vitest run; }; exec xargs -r -d "\n" -a "$FACTORY_CHANGED" npx vitest related --run']
-# merge_gates: once per wave before its review. Every check and the whole suite(s).
+# merge_gates: once per wave after its review approved. Every check and the whole suite(s).
 merge_gates: []
 # review_preview: optional. Once per wave whose change touches a user_visible path, its final review checks the wave
 # branch live in the running app with a browser (the ui tests of all its tasks); when the preview does not come up,

@@ -8,13 +8,14 @@ Consumes:
 - A pi-ai model collection with Pi's logins, the request and the abort signal that cancels the upstream call
 
 Provides:
-- A completion or a stream; early upstream failures reject with their HTTP status
+- A completion or a stream; early upstream failures reject with an HTTP status
 
 Invariants:
 - The first event of a stream is read before the stream is returned, so that a refused request rejects instead of becoming a broken stream
 
 Facts:
-- pi-ai reports an upstream HTTP failure only as text of the form `<status> <body>`: the status is parsed from it, and anything else becomes 502
+- The upstream status is parsed from pi-ai's error text and only the form `<status> <body>` (Anthropic's) matches; anything else becomes 502
+- pi-ai words the errors of OpenAI-compatible providers as `<status>: <body>`, Mistral's as `Mistral API error (<status>): ...` and Google's without a status, so their refusals reject with 502
 
 ## Directory
 

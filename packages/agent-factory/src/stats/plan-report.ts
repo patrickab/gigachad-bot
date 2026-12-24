@@ -10,10 +10,9 @@
  * - Tool failures leave out probes (`isProbe` of `agents/session-figures.ts`), which are counted per role apart
  */
 import { join } from "node:path";
-import { findTask } from "../wave/wave-task-steps.ts";
 import { readScouts, taskTimeline } from "../task/task-views.ts";
 import { type AgentLaunch, type AgentRun, MODEL_ROLES, type ModelRole, type PlanState, type State, type Usage, type WaveStage, type WaveTime } from "../answers.ts";
-import { lookWave, type WaveLook, waveTaskViews } from "../wave/wave-views.ts";
+import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall } from "../wave/orchestrator-session.ts";
 import { planView } from "../plan/plan-views.ts";
 import { readColdResumes, recordColdResumes, type ColdResumeItem } from "./cold-resumes.ts";
@@ -38,7 +37,7 @@ import { facts, memoryStoreRoot } from "../base/store.ts";
 import { AGENT_ROLES, type AgentRole } from "../agents/agent-roles.ts";
 import { readToolFailures, type ToolFailure } from "./tool-failures.ts";
 import { isProbe } from "../agents/session-figures.ts";
-import { tasksById, type TaskRecord } from "../task/tasks.ts";
+import { tasksWithIds } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, dollars, duration, errorText, FactoryError, kiloTokens, short, writeAtomic } from "../base/util.ts";
 import type { WaveEvent, WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
@@ -120,26 +119,26 @@ function averageCodersRunning(events: readonly WaveEvent[], ended: string | null
   return wallMs > 0 ? runningMs.reduce((sum, ms) => sum + ms, 0) / wallMs : null;
 }
 
-/** The numbers of `wave` and its agents' runs (a final wave's kept ones); `all` and `records` are a listing's shared reads. */
-export async function waveReport({ declaration, fold }: WaveFile, all: readonly WaveFile[], records: ReadonlyMap<string, TaskRecord>): Promise<{ report: WaveReport; runs: AgentRun[]; window: WaveWindow; orchestratorReads: number | null }> {
-  const look = await lookWave(declaration.id, all, { records });
-  const { view, events, orchestrator, began, ended } = look;
+/** The numbers of `wave` and its agents' runs (a final wave's kept ones); `all`: a listing's shared read. */
+export async function waveReport({ declaration, fold }: WaveFile, all: readonly WaveFile[]): Promise<{ report: WaveReport; runs: AgentRun[]; window: WaveWindow; orchestratorReads: number | null }> {
+  const look = await lookWave(declaration.id, all);
+  const { view, events, orchestrator, began, ended, taskLooks } = look;
   const taskStarts = events.flatMap((event) => (event.kind === "task" ? [event.at] : []));
   const firstTask = taskStarts.sort()[0] ?? null;
   const start = waveStart(events, began);
   const runs = fold.kept?.runs ?? look.runs;
-  const { views, spents } = await waveTaskViews(fold, { records });
   type Review = { round: number; verdict: string; findings: { file: string }[] };
   const cited = (review: Review, task: string | null) => ({ task, round: review.round, files: [...new Set(review.findings.map((finding) => finding.file))] });
   const rejectedTaskReviews = fold.taskReviews.filter((review) => review.verdict === "rejected").map((review) => cited(review, review.key));
   const rejectedWaveReviews = fold.reviews.filter((review) => review.verdict === "rejected").map((review) => cited(review, null));
   const tasks = view.tasks.map(({ key, state, taskId }): TaskReport => {
-    const task = views.get(key);
+    const taskLook = taskLooks.get(key);
+    const task = taskLook?.view;
     const approvedAt = fold.taskReviews.findLast((review) => review.taskId === taskId && review.verdict === "approved")?.at
       ?? fold.taskPasses.findLast((pass) => pass.taskId === taskId)?.at;
     const approvalToMergeMs = task?.state === "done" && task.at !== null && approvedAt !== undefined ? millisBetween(approvedAt, task.at) : null;
     const taskCostOf = (id: string) => taskCost(runs, fold.taskReviews.filter((review) => review.taskId === id), id);
-    return { key, state, cost: taskId === null ? null : taskCostOf(taskId), rounds: task?.round ?? null, timeMs: spents.get(key) ?? {}, timeouts: task?.timeouts?.length ?? 0, flaky: task?.flaky ?? [], testSelection: task?.testSelection ?? null, agents: task?.agents ?? null, approvalToMergeMs };
+    return { key, state, cost: taskId === null ? null : taskCostOf(taskId), rounds: task?.round ?? null, timeMs: taskLook?.spent ?? {}, timeouts: task?.timeouts?.length ?? 0, flaky: task?.flaky ?? [], testSelection: task?.testSelection ?? null, agents: task?.agents ?? null, approvalToMergeMs };
   });
   const approvalToMerge = tasks.flatMap((task) => (task.approvalToMergeMs === null ? [] : [task.approvalToMergeMs]));
   const orchestratorLaunches = events.flatMap((event) => (event.kind === "orchestrator_launch" ? [event.agent] : []));
@@ -164,7 +163,7 @@ export async function waveReport({ declaration, fold }: WaveFile, all: readonly 
     flaky,
     tasks,
     timeToFirstTaskMs: start === null || firstTask === null ? null : millisBetween(start, firstTask),
-    averageCodersRunning: averageCodersRunning(events, ended, [...spents.values()].map((spent) => spent.running ?? 0), firstTask),
+    averageCodersRunning: averageCodersRunning(events, ended, [...taskLooks.values()].map((look) => look.spent.running ?? 0), firstTask),
     approvalToMergeMs: approvalToMerge.length === 0 ? null : approvalToMerge.reduce((sum, ms) => sum + ms, 0),
   };
   return { report, runs, window: { began, ended }, orchestratorReads: readsBeforeFirstTask(declaration.id, orchestrator) };
@@ -277,17 +276,17 @@ async function mapReport(store: string, waves: readonly { wave: WaveFile; orches
 export async function planReport(store: string) {
   const { plan, waves } = await planWaves("plans.report", store);
   const specifications = await planSpecifications(plan.plan);
-  const records = await tasksById();
   const questionsOf = async (taskId: string | null) => {
-    if (taskId === null || !records.has(taskId)) return 0;
-    const { entries } = await taskTimeline(await findTask(taskId), 0);
+    const record = taskId === null ? undefined : (await tasksWithIds([taskId])).get(taskId);
+    if (record === undefined) return 0;
+    const { entries } = await taskTimeline(record, 0);
     return entries.filter((entry) => entry.kind === "question").length;
   };
   const waveRuns: AgentRun[] = [];
   const waveWindows: WaveWindow[] = [];
   const waveResults = await Promise.all(
     waves.map(async (wave) => {
-      const { report, runs, window, orchestratorReads } = await waveReport(wave, waves, records);
+      const { report, runs, window, orchestratorReads } = await waveReport(wave, waves);
       waveRuns.push(...runs);
       waveWindows.push(window);
       const taskIds = new Map(wave.fold.tasks.map((task) => [task.key, task.started ? task.id : null]));
@@ -388,10 +387,9 @@ export async function writePlanReport(store: string): Promise<void> {
   const lock = join(factoryHome(), "locks", `${encodeURIComponent(store)}.report`);
   await withLock(lock, `the report of ${store} is being written`, Infinity, async () => {
     const planWaveFiles = await listWaves({ plan: store });
-    const records = await tasksById();
     await recordColdResumes(store, planWaveFiles);
     const coldResumes = coldResumeSummary(await readColdResumes(store));
-    const waves = await Promise.all(planWaveFiles.map((wave) => waveReport(wave, planWaveFiles, records)));
+    const waves = await Promise.all(planWaveFiles.map((wave) => waveReport(wave, planWaveFiles)));
     const toolFailures = await toolFailureSummary(store, waves.map((wave) => wave.window));
     const reports = waves.map((wave) => wave.report);
     const map = await mapReport(store, planWaveFiles.map((wave, index) => ({ wave, orchestratorReads: waves[index]!.orchestratorReads })));

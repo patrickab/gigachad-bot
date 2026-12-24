@@ -1,6 +1,6 @@
 // React binding of a thread's usage readout (`@/lib/client`'s `state/threadUsage.ts`): its token and cost sums.
-// - Thread usage is re-read whenever the live thread loads (first read, resync, rewind) or a turn ends
-import { useEffect, useSyncExternalStore } from "react"
+// - Reads the sums on mount; holding the thread live keeps them current (`state/liveThread.ts`), without a render per event
+import { useEffect } from "react"
 import { cacheHitRateOf, liveThread, threadUsageResource, type ThreadUsage } from "@/lib/client"
 import { useResourceOnMount } from "@/hooks/useResource"
 
@@ -10,13 +10,8 @@ export function useThreadUsage(
 ): { usage: ThreadUsage | null; cacheHitRate: number | null; error: string | null } {
   const live = liveThread(threadId)
   useEffect(() => live.attach(), [live])
-  const { revision } = useSyncExternalStore(live.store.subscribe, live.store.get, live.store.get)
-  const resource = threadUsageResource(threadId)
-  const { value, error } = useResourceOnMount(resource)
+  const { value, error } = useResourceOnMount(threadUsageResource(threadId))
   const usage = value ?? null
-
-  // The first revision is covered by the load above
-  useEffect(() => { if (revision > 1) resource.invalidate() }, [resource, revision])
 
   return { usage, cacheHitRate: usage && cacheHitRateOf(usage), error }
 }

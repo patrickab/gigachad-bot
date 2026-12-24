@@ -60,7 +60,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ServiceApi`](#interface-ServiceApi) | type | ×10 | ×13 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:58-72` |
-| [`ServiceLaunch`](#interface-ServiceLaunch) | type | ×2 | ×5 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:45-53` |
+| [`ServiceLaunch`](#interface-ServiceLaunch) | type | ×2 | ×4 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:45-53` |
 | [`ServiceModule`](#interface-ServiceModule) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:74` |
 | [`ServiceSettings`](#interface-ServiceSettings) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:35-42` |
 | [`runService`](#interface-runService) | function | ×1 | ×1 | Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. | `packages/harness-bridge/src/pi/service/server.ts:87-102` |
@@ -79,7 +79,7 @@ What session code gets inside the service.
 
 <a id="interface-ServiceLaunch"></a>
 
-**`ServiceLaunch`** · `packages/harness-bridge/src/pi/service/server.ts:45-53` · type · ×2 files · ×5 uses
+**`ServiceLaunch`** · `packages/harness-bridge/src/pi/service/server.ts:45-53` · type · ×2 files · ×4 uses
 
 ```ts
 export type ServiceLaunch

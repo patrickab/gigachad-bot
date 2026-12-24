@@ -7,17 +7,20 @@ Each connection gets its own shell in the tab's working directory, which ends wi
 Consumes:
 - `agent-proc` and tmux on the host; the running view relies on agent-proc naming its tmux session after the git top-level folder
 - The websocket gate that checks origin and host access
+- The page's reports of how many terminal bytes it has processed
 
 Provides:
-- Terminal bytes as binary frames both ways, control messages (open, resize, escape, leave, exit) as JSON text frames
+- Terminal bytes as binary frames both ways, control messages (open, resize, escape, processed, leave, exit) as JSON text frames
+- Flow control: output waits while more than 1 MB is sent but not processed by the page
 
 Invariants:
 - This is code execution on the host: the origin and host-access check must run before the socket is accepted
 - The first message must be a valid `open`, otherwise the socket closes with 1003
 - When either direction ends, both relays are cancelled and the shell is closed
+- A page that never reports progress is not held back: an older desktop app sends no reports and would stop for good
 
 State:
-- One shell process per connection, held only by its handler
+- One shell process and the page's progress per connection, held only by its handler
 
 Facts:
 - Escape is a control message, not a byte: a program in the foreground receives it, at the shell's own prompt the browser is told to leave
@@ -42,16 +45,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 |  | `src/backend/routes/terminal.py:41-46` |
-| [`agent_session_command`](#interface-agent_session_command) | function | ×0 | ×0 | tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running… | `src/backend/routes/terminal.py:49-53` |
-| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 | `$SHELL`, else the shell of the backend's user account. | `src/backend/routes/terminal.py:56-58` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:38` |
-| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | `requested` when it is an existing directory, else the home directory. | `src/backend/routes/terminal.py:61-67` |
-| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:95-123` |
+| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 |  | `src/backend/routes/terminal.py:47-52` |
+| [`agent_session_command`](#interface-agent_session_command) | function | ×0 | ×0 | tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running… | `src/backend/routes/terminal.py:55-59` |
+| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 | `$SHELL`, else the shell of the backend's user account. | `src/backend/routes/terminal.py:62-64` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:42` |
+| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | `requested` when it is an existing directory, else the home directory. | `src/backend/routes/terminal.py:67-73` |
+| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:133-162` |
 
 <a id="interface-OpenMessage"></a>
 
-**`OpenMessage`** · `src/backend/routes/terminal.py:41-46` · class · ×0 files · ×0 uses
+**`OpenMessage`** · `src/backend/routes/terminal.py:47-52` · class · ×0 files · ×0 uses
 
 ```python
 class OpenMessage(BaseModel)
@@ -59,7 +62,7 @@ class OpenMessage(BaseModel)
 
 <a id="interface-agent_session_command"></a>
 
-**`agent_session_command`** · `src/backend/routes/terminal.py:49-53` · function · ×0 files · ×0 uses
+**`agent_session_command`** · `src/backend/routes/terminal.py:55-59` · function · ×0 files · ×0 uses
 
 ```python
 def agent_session_command(directory: Path) -> list[str]
@@ -69,7 +72,7 @@ tmux attaching a throwaway session grouped with `directory`'s agent-proc session
 
 <a id="interface-login_shell"></a>
 
-**`login_shell`** · `src/backend/routes/terminal.py:56-58` · function · ×0 files · ×0 uses
+**`login_shell`** · `src/backend/routes/terminal.py:62-64` · function · ×0 files · ×0 uses
 
 ```python
 def login_shell() -> str
@@ -79,7 +82,7 @@ def login_shell() -> str
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/terminal.py:38` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/terminal.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -87,7 +90,7 @@ router
 
 <a id="interface-start_directory"></a>
 
-**`start_directory`** · `src/backend/routes/terminal.py:61-67` · function · ×0 files · ×0 uses
+**`start_directory`** · `src/backend/routes/terminal.py:67-73` · function · ×0 files · ×0 uses
 
 ```python
 def start_directory(requested: str | None) -> Path
@@ -97,7 +100,7 @@ def start_directory(requested: str | None) -> Path
 
 <a id="interface-terminal_session"></a>
 
-**`terminal_session`** · `src/backend/routes/terminal.py:95-123` · function · ×0 files · ×0 uses
+**`terminal_session`** · `src/backend/routes/terminal.py:133-162` · function · ×0 files · ×0 uses
 
 ```python
 async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Depends(get_request_identity)) -> None

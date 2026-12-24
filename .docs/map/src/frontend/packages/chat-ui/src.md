@@ -4,18 +4,18 @@ Shared display library for conversations: code blocks, diagrams, answer cards, m
 
 Chat, agent threads, the editor and the factory views all show model output, and they take its look and behavior from here so that it is the same everywhere. It also holds the app's color palette and the keyboard labels that let a user click anything by typing letters.
 
-A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) loads on first use and then replaces it with colored lines; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which copying a selection rebuilds the original markdown.
+A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) and the rules of the block's language load on first use, and is then replaced with colored lines; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which copying a selection rebuilds the original markdown.
 
 ## Boundaries
 
 - Components are imported through `index.ts`; the stylesheets and the click hints are not exported there and are imported by their own path
 - `hints.ts` and `hints.css` import nothing, so the pair can be copied into any web app
-- `shikiBundle.ts` is only imported dynamically: a static import would pull every grammar into the page bundle
+- `shikiBundle.ts` is only imported dynamically: a static import would pull Shiki into the page bundle
 - Code blocks and diagrams get the dark or light scheme from the host as a prop
 
 ## Where to change
 
-- Support another programming language in highlighted code: `src/frontend/packages/chat-ui/src/grammars`, `src/frontend/packages/chat-ui/src/shikiBundle.ts`, `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts`
+- Support another programming language in highlighted code: `src/frontend/packages/chat-ui/src/grammars`, `src/frontend/packages/chat-ui/src/shikiBundle.ts`
 - Change the app's colors, including the hand-made copy that diagrams use: `src/frontend/packages/chat-ui/src/diagramPalette.ts`, `src/frontend/packages/chat-ui/src/palette.css`
 - Change the default colors of code tokens and markdown accents: `src/frontend/packages/chat-ui/src/scheme.css`, `src/frontend/packages/chat-ui/src/schemeTheme.ts`
 - Resize or respace the action buttons of a card, whose sizes are stated twice: `src/frontend/packages/chat-ui/src/Turn.tsx`, `src/frontend/packages/chat-ui/src/turn.css`
@@ -47,7 +47,7 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`scheme.css`](src/scheme.css.md)                         | Default syntax and markdown accent colors, used when the machine supplies no color scheme of its own. |
 | [`schemeTheme.ts`](src/schemeTheme.ts.md)                 | The color theme for highlighted code, matching the user's Neovim colors. |
 | [`selectionToMarkdown.ts`](src/selectionToMarkdown.ts.md) | Turns text the user selects and copies from the chat back into its markdown source. |
-| [`shikiBundle.ts`](src/shikiBundle.ts.md)                 | The syntax highlighter with all supported programming languages, packed as one part that loads on first use. |
+| [`shikiBundle.ts`](src/shikiBundle.ts.md)                 | The syntax highlighter's core and the list of languages it can color, each language loaded only when needed. |
 | [`syntaxHighlighting.ts`](src/syntaxHighlighting.ts.md)   | Colors source code for display, including code that is still streaming in from a model. |
 | [`turn.css`](src/turn.css.md)                             | Styles of the chat's question-and-answer cards, collapsed and expanded. |
 | [`useCopyFeedback.ts`](src/useCopyFeedback.ts.md)         | Copies text to the clipboard and briefly reports success, for copy buttons that show a check mark. |
@@ -81,6 +81,8 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`fenceCode`](src/selectionToMarkdown.ts.md#interface-fenceCode) | function | ×3 | ×3 | Fence `code` with a backtick run longer than any run inside it. | `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:8-12` |
 | [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | interface | ×2 | ×2 | A code fence. `plain` skips highlighting, for diagrams drawn with text characters. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-16` |
 | [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
+| [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
+| [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | constant | ×2 | ×2 | Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:4` |
 | [`TurnPreview`](src/Turn.tsx.md#interface-TurnPreview) | function | ×2 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface that never toggles the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:45-66` |
 | [`TurnPreview`](src/Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | function | ×2 | ×6 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:69-71` |
@@ -91,14 +93,12 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`CopyAction`](src/Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`ForkAction`](src/Turn.tsx.md#interface-ForkAction) | function | ×1 | ×1 | Start a new session or branch from this point. | `src/frontend/packages/chat-ui/src/Turn.tsx:149-151` |
 | [`ForkAction`](src/Turn.tsx.md#interface-ForkAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
-| [`MarkmapDiagram`](src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | function | ×1 | ×1 | A markmap fence as a pannable, zoomable mind map in the host's color scheme, the source as a code block when it fails.… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:46-165` |
+| [`MarkmapDiagram`](src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | function | ×1 | ×1 | A markmap fence as a pannable, zoomable mind map in the host's color scheme, the source as a code block when it fails.… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:54-177` |
 | [`MarkmapDiagram`](src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
-| [`MarkmapViewport`](src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | interface | ×1 | ×1 | The map's viewport, for a host that moves its camera (e.g. keeps it centered while an embedding canvas zooms). The map… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:36-43` |
+| [`MarkmapViewport`](src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | interface | ×1 | ×1 | The map's viewport, for a host that moves its camera (e.g. keeps it centered while an embedding canvas zooms). The map… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:44-51` |
 | [`MarkmapViewport`](src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
-| [`MermaidDiagram`](src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | function | ×1 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block when it fails. Styled by… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:58-86` |
+| [`MermaidDiagram`](src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | function | ×1 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails.… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:74-109` |
 | [`MermaidDiagram`](src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:4` |
-| [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
-| [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | constant | ×1 | ×1 | Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:4` |
 | [`TextEdit`](src/listEditing.ts.md#interface-TextEdit) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`TextEdit`](src/listEditing.ts.md#interface-TextEdit) | interface | ×1 | ×1 | Replaces `from`-`to` with `insert`, the caret goes to `caret`. | `src/frontend/packages/chat-ui/src/listEditing.ts:8` |
 | [`TurnAction`](src/Turn.tsx.md#interface-TurnAction) | function | ×1 | ×1 | Icon button in a region's action row. | `src/frontend/packages/chat-ui/src/Turn.tsx:120-140` |
@@ -175,6 +175,18 @@ A code fence. `plain` skips highlighting, for diagrams drawn with text character
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](src/CodeBlock.tsx.md#interface-CodeBlockProps)
 
+**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS)
+
+**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/previewHead.ts:4` · constant · ×2 files · ×2 uses
+
+```ts
+export const PREVIEW_HEAD_CHARS
+```
+
+Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll.
+
 **`TurnPreview`** · `src/frontend/packages/chat-ui/src/Turn.tsx:45-66` · function · ×2 files · ×4 uses
 
 ```tsx
@@ -238,7 +250,7 @@ Start a new session or branch from this point.
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-ForkAction)
 
-**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:46-165` · function · ×1 files · ×1 uses
+**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:54-177` · function · ×1 files · ×1 uses
 
 ```tsx
 export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; theme: ColorScheme; viewportRef?: Ref<MarkmapViewport> })
@@ -250,7 +262,7 @@ A markmap fence as a pannable, zoomable mind map in the host's color scheme, the
 
 Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram)
 
-**`MarkmapViewport`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:36-43` · interface · ×1 files · ×1 uses
+**`MarkmapViewport`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:44-51` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface MarkmapViewport
@@ -263,29 +275,17 @@ The map is a viewport pinned to its top-left corner, like React Flow.
 
 Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](src/MarkmapDiagram.tsx.md#interface-MarkmapViewport)
 
-**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:58-86` · function · ×1 files · ×1 uses
+**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:74-109` · function · ×1 files · ×1 uses
 
 ```tsx
 export function MermaidDiagram({ code, theme }: { code: string; theme: ColorScheme })
 ```
 
-A mermaid fence rendered to SVG in the host's color scheme, the source as a code block when it fails. Styled by `code.css`.
+A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`.
 
 **`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/index.ts:4` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/MermaidDiagram.tsx`](src/MermaidDiagram.tsx.md#interface-MermaidDiagram)
-
-**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS)
-
-**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/previewHead.ts:4` · constant · ×1 files · ×1 uses
-
-```ts
-export const PREVIEW_HEAD_CHARS
-```
-
-Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll.
 
 **`TextEdit`** · `src/frontend/packages/chat-ui/src/index.ts:2` · re-export · ×1 files · ×1 uses
 

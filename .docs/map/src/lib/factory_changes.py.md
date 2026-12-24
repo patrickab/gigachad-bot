@@ -2,28 +2,34 @@
 
 Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
 
-The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists on each notice.
+The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists on each notice. Reading the factory writes files as well, so changes no view shows are filtered out: they would make each read cause the next.
 
 Consumes:
 - The factory's state folder ~/.pi/agent/factory and the memory store ~/.pi/memory_store, including the wave folders its symlinks lead to
+- The factory's file names: they alone tell a runner's lock, another lock, a derived file and a session transcript apart
 - The watchfiles library for file system events
 
 Provides:
 - One callback per notice on the event loop, without saying what changed
 - At most one notice per half-second window however many files change
+- At most one notice per 10 seconds for writes to agents' session transcripts alone; the last write is always told
 
 Invariants:
 - The releases folder and symlinks leading outside the two roots must stay unwatched: they hold tens of thousands to millions of folders
+- Runner locks must stay noticed: only they tell that a runner died or ended
+- A transcript notice that waits for its interval never delays the notice of another change
 - Folders are watched one by one, not recursively, because a recursive watch follows every symlink below it
 - Listeners are added from the event loop
 
 State:
 - One watch thread per process, started with the first listener and stopped after the last
+- The next notice's timer and the time until which transcript writes alone cause none
 
 Facts:
-- Files are not told apart: a lock file, a temporary file or a rebuilt cache in a reported folder is a notice like a changed record
-- Scouts waiting for a free place take and drop their caller's queue.lock over and over in the watched scouts folder, so notices come in every window while any scout waits
-- Factory reads can cause notices themselves: workspaces.get writes the workspace's last activity time, and lists write session summaries and wave folds they had to rebuild
+- A new kind of runner lock in the factory needs its name added here, else its runner's end goes unnoticed
+- A new file that factory reads write needs to be silent here, else open pages read in a loop
+- Any notice that covers a transcript write restarts the transcripts' 10 seconds
+- The hold files of test and gates slots are silent, the queue markers in waiting/ are not: views show who waits, not who holds
 - A new folder ends the current watch and triggers a rescan, otherwise its files would go unnoticed
 - Some folders are watched only to see a brainstorm log folder appear; changes in them are no notice
 - A missing root or a watch error is tried again every 5 seconds
@@ -36,24 +42,26 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
+- [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:113-189` |
-| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:40` |
-| [`FACTORY_ROOT`](#interface-FACTORY_ROOT) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:42` |
-| [`MEMORY_STORE_ROOT`](#interface-MEMORY_STORE_ROOT) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:43` |
-| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:38` |
-| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:36` |
-| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_changes.py:48-60` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:34` |
-| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:93-110` |
+| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:145-242` |
+| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:47` |
+| [`FACTORY_ROOT`](#interface-FACTORY_ROOT) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:49` |
+| [`MEMORY_STORE_ROOT`](#interface-MEMORY_STORE_ROOT) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:50` |
+| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:45` |
+| [`TRANSCRIPT_INTERVAL_SECONDS`](#interface-TRANSCRIPT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:43` |
+| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:42` |
+| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_changes.py:69-81` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:40` |
+| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:125-142` |
 
 <a id="interface-FactoryChanges"></a>
 
-**`FactoryChanges`** · `src/lib/factory_changes.py:113-189` · class · ×1 files · ×3 uses
+**`FactoryChanges`** · `src/lib/factory_changes.py:145-242` · class · ×1 files · ×3 uses
 
 ```python
 class FactoryChanges
@@ -63,7 +71,7 @@ The shared watch of the factory's state: `listen` registers a callback run once 
 
 <a id="interface-BATCH_MS"></a>
 
-**`BATCH_MS`** · `src/lib/factory_changes.py:40` · constant · ×0 files · ×0 uses
+**`BATCH_MS`** · `src/lib/factory_changes.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 BATCH_MS
@@ -71,7 +79,7 @@ BATCH_MS
 
 <a id="interface-FACTORY_ROOT"></a>
 
-**`FACTORY_ROOT`** · `src/lib/factory_changes.py:42` · constant · ×0 files · ×0 uses
+**`FACTORY_ROOT`** · `src/lib/factory_changes.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_ROOT
@@ -79,7 +87,7 @@ FACTORY_ROOT
 
 <a id="interface-MEMORY_STORE_ROOT"></a>
 
-**`MEMORY_STORE_ROOT`** · `src/lib/factory_changes.py:43` · constant · ×0 files · ×0 uses
+**`MEMORY_STORE_ROOT`** · `src/lib/factory_changes.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 MEMORY_STORE_ROOT
@@ -87,15 +95,23 @@ MEMORY_STORE_ROOT
 
 <a id="interface-RETRY_SECONDS"></a>
 
-**`RETRY_SECONDS`** · `src/lib/factory_changes.py:38` · constant · ×0 files · ×0 uses
+**`RETRY_SECONDS`** · `src/lib/factory_changes.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 RETRY_SECONDS
 ```
 
+<a id="interface-TRANSCRIPT_INTERVAL_SECONDS"></a>
+
+**`TRANSCRIPT_INTERVAL_SECONDS`** · `src/lib/factory_changes.py:43` · constant · ×0 files · ×0 uses
+
+```python
+TRANSCRIPT_INTERVAL_SECONDS
+```
+
 <a id="interface-WINDOW_SECONDS"></a>
 
-**`WINDOW_SECONDS`** · `src/lib/factory_changes.py:36` · constant · ×0 files · ×0 uses
+**`WINDOW_SECONDS`** · `src/lib/factory_changes.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 WINDOW_SECONDS
@@ -103,7 +119,7 @@ WINDOW_SECONDS
 
 <a id="interface-WatchSet"></a>
 
-**`WatchSet`** · `src/lib/factory_changes.py:48-60` · class · ×0 files · ×0 uses
+**`WatchSet`** · `src/lib/factory_changes.py:69-81` · class · ×0 files · ×0 uses
 
 ```python
 class WatchSet
@@ -116,7 +132,7 @@ Real paths of the folders to watch.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/factory_changes.py:34` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/factory_changes.py:40` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -124,7 +140,7 @@ log
 
 <a id="interface-scan"></a>
 
-**`scan`** · `src/lib/factory_changes.py:93-110` · function · ×0 files · ×0 uses
+**`scan`** · `src/lib/factory_changes.py:125-142` · function · ×0 files · ×0 uses
 
 ```python
 def scan(factory_root: Path, memory_store_root: Path) -> WatchSet

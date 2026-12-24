@@ -1,3 +1,6 @@
+// Which file of a diff is selected: follows the scroll position, and jumps to a file or a review note.
+// - `jumpToFile` and `registerSection` keep their identity, the memoized file tree and file sections rely on it
+// - Used by DiffViewer and BranchDiff over the sections FileSection registers
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { RootDiffFiles } from "@/lib/domain/files"
 
@@ -27,12 +30,12 @@ export function useDiffScroll(container: RefObject<HTMLElement | null>, files: R
     if (element) sections.current.set(path, element)
     else sections.current.delete(path)
   }, [])
-  const jumpToFile = (path: string) => {
+  const jumpToFile = useCallback((path: string) => {
     setSelected(path)
     const element = container.current
     const section = sections.current.get(path)
     if (element && section) scrollToSection(element, section)
-  }
+  }, [container])
   /** Find the file at the top of the viewport at most once per frame, scroll events fire far more often. */
   const trackScroll = () => {
     if (blocked || scrollFrame.current) return

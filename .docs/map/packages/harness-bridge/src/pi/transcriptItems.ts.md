@@ -23,6 +23,9 @@ State:
 - The conversation fed so far, in memory
 
 Facts:
+- An extension's custom message other than an injected context, a fold or a prune gives no item, so no consumer sees it, whatever its `display` says
+- A tool result's `details` (an edit's diff, an extension's card) are dropped: only its text and images reach consumers
+- No `native` and no `subagent` item is ever made here
 - The live path must feed a turn marker or steer mark before the user message it places; the stored path reads all steer marks first
 - A user message without marker or steer mark starts a terminal turn and needs its entry id, which only the stored path has
 - A turn without an end has no result here; the service reads it as running or as failed when no process runs it
@@ -53,6 +56,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](service/lifecycle.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
+- [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
 
 ## Interfaces
@@ -60,8 +64,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TURN_MARKER_TYPE`](#interface-TURN_MARKER_TYPE) | constant | ×4 | ×4 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:77` |
+| [`readConversation`](#interface-readConversation) | function | ×4 | ×6 | The conversation of a session file's active branch, root first. | `packages/harness-bridge/src/pi/transcriptItems.ts:377-387` |
 | [`TURN_LEFT_WITHOUT_END`](#interface-TURN_LEFT_WITHOUT_END) | constant | ×3 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/transcriptItems.ts:89-93` |
-| [`readConversation`](#interface-readConversation) | function | ×3 | ×5 | The conversation of a session file's active branch, root first. | `packages/harness-bridge/src/pi/transcriptItems.ts:377-387` |
 | [`Conversation`](#interface-Conversation) | class | ×2 | ×4 | A session's conversation fed message by message: its turns, items, context tokens and images. | `packages/harness-bridge/src/pi/transcriptItems.ts:122-374` |
 | [`addUsage`](#interface-addUsage) | function | ×2 | ×4 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:467-474` |
 | [`INJECTED_CONTEXT_TYPE`](#interface-INJECTED_CONTEXT_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:79` |
@@ -81,6 +85,16 @@ Facts:
 export const TURN_MARKER_TYPE
 ```
 
+<a id="interface-readConversation"></a>
+
+**`readConversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:377-387` · function · ×4 files · ×6 uses
+
+```ts
+export function readConversation(session: SessionId, branch: readonly PiEntry[]): Conversation
+```
+
+The conversation of a session file's active branch, root first.
+
 <a id="interface-TURN_LEFT_WITHOUT_END"></a>
 
 **`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/transcriptItems.ts:89-93` · constant · ×3 files · ×3 uses
@@ -90,16 +104,6 @@ export const TURN_LEFT_WITHOUT_END: TurnResult
 ```
 
 The result of a turn without an end that no process runs any more.
-
-<a id="interface-readConversation"></a>
-
-**`readConversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:377-387` · function · ×3 files · ×5 uses
-
-```ts
-export function readConversation(session: SessionId, branch: readonly PiEntry[]): Conversation
-```
-
-The conversation of a session file's active branch, root first.
 
 <a id="interface-Conversation"></a>
 

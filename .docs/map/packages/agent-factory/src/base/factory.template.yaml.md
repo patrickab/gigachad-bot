@@ -14,6 +14,7 @@ Invariants:
 - Every key shown must be one the configuration parser knows, which refuses unknown keys
 
 Facts:
+- The comments restate the default slot counts, which src/pool owns; the pi-slot figure for 48 GB and more (20) differs from the code's 30
 - `changelog` is switched on here although a missing key means off, so drafted repositories get landings written to CHANGELOG.md
 - Settings count only as committed on the default branch's tip
 - Reduced test runs apply only at a task's gates; what a wave or plan lands always runs the whole suite

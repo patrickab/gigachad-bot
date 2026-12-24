@@ -7,7 +7,7 @@ import { TabPicker } from "@/features/navigation/TabPicker"
 import { nextTab } from "@/features/navigation/tabs"
 import { TabContext, useMarkTabActivity, useTab } from "@/contexts/TabContext"
 import {
-  onFileChange, onFileMove, type FileMove, removeDocument, type PiRepository, resetResources,
+  addFileRoot, onFileChange, onFileMove, type FileMove, removeDocument, type PiRepository, resetResources,
 } from "@/lib/client"
 import { BranchProvider, useBranchActions, useBranches } from "@/features/navigation/BranchContext"
 import type { BranchMeta } from "@/lib/domain/histories"
@@ -77,6 +77,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => {
   return {
     ...api,
     ApiError, currentConnectionPool, leaveConnectionPool,
+    browseDirectories: vi.fn(async () => ({ path: "/home/me", parent: null, directories: [] })),
     addFileRoot: vi.fn(), createArchitectureSource: vi.fn(), createWorktree: vi.fn(), fetchProviderUsage: vi.fn(async () => ({ reports: [] })),
     removeFileRoot: vi.fn(), moveDocument: vi.fn(), removeDocument: vi.fn(), renameDocument: fixtures.renameDocument,
   }
@@ -226,6 +227,85 @@ describe("Project navigation", () => {
     } finally {
       sidebarFrame.collapsed = false
     }
+  })
+
+  describe("collapsed", () => {
+    afterEach(() => { sidebarFrame.collapsed = false })
+
+    const inTab = (tab: ReturnType<typeof nextTab>) => (
+      <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+        <Sidebar renderSettings={() => <button>Settings</button>} />
+      </TabContext.Provider>
+    )
+    const reads = () => [api.fileRootTree, api.fetchWorktrees, api.listProjectDocuments, api.listNotes].map((read) => read.mock.calls.length)
+
+    it("reads nothing at startup and on a tab switch, opening shows the complete tree", async () => {
+      sidebarFrame.collapsed = true
+      const [first, second] = [nextTab(), nextTab()]
+      const view = testingRender(inTab(first))
+      await act(async () => {})
+      view.rerender(inTab(second))
+      await act(async () => {})
+      expect(reads()).toEqual([0, 0, 0, 0])
+      expect(view.queryByRole("navigation", { hidden: true })).not.toBeInTheDocument()
+
+      sidebarFrame.collapsed = false
+      view.rerender(inTab(second))
+      expect(await openedProject(view).findByRole("button", { name: "notes.md" })).toBeVisible()
+      expect(await view.findByRole("button", { name: "source" })).toBeVisible()
+      expect(view.getByRole("button", { name: "Settings" })).toBeVisible()
+      await waitFor(() => expect(api.fetchWorktrees).toHaveBeenCalledTimes(1))
+      expect(api.fileRootTree).toHaveBeenCalledTimes(1)
+    })
+
+    it("keeps its content until the panel is shut, and open folders, scroll position and multi-selection until it opens again", async () => {
+      const tab = nextTab()
+      const view = testingRender(inTab(tab))
+      const projects = within(view.getByLabelText("Projects"))
+      fireEvent.click(await projects.findByRole("button", { name: "source" }))
+      fireEvent.click(projects.getByRole("button", { name: "first.md" }), { ctrlKey: true })
+      fireEvent.click(projects.getByRole("button", { name: "second.md" }), { ctrlKey: true })
+      const navigation = view.getByRole("navigation", { name: "Workspace" })
+      const scroller = navigation.querySelector(".overflow-y-auto")!
+      scroller.scrollTop = 120
+
+      sidebarFrame.collapsed = true
+      view.rerender(inTab(tab))
+      expect(navigation).toBeVisible()
+      await waitFor(() => expect(navigation).not.toBeVisible())
+      const before = reads()
+      view.rerender(inTab(nextTab()))
+      await act(async () => {})
+      expect(reads()).toEqual(before)
+
+      sidebarFrame.collapsed = false
+      view.rerender(inTab(tab))
+      expect(await projects.findByRole("button", { name: "first.md" })).toBeVisible()
+      expect(view.getByRole("navigation", { name: "Workspace" }).querySelector(".overflow-y-auto")!.scrollTop).toBe(120)
+      const setData = vi.fn()
+      fireEvent.dragStart(projects.getByRole("button", { name: "first.md" }), { dataTransfer: { setData } })
+      expect(setData).toHaveBeenCalledWith(expect.anything(), JSON.stringify(["/source", "/source/first.md", "/source/second.md"]))
+    })
+
+    it("keeps the file mount dialog open and adding the mount", async () => {
+      login.hostAccess = true
+      try {
+        const tab = nextTab()
+        const view = testingRender(inTab(tab))
+        const navigation = view.getByRole("navigation", { name: "Workspace" })
+        fireEvent.click(view.getByRole("button", { name: "Add file mount" }))
+        sidebarFrame.collapsed = true
+        view.rerender(inTab(tab))
+        await waitFor(() => expect(navigation).not.toBeVisible())
+
+        fireEvent.change(view.getByLabelText("File mount path"), { target: { value: "/work" } })
+        fireEvent.submit(view.getByLabelText("File mount path").closest("form")!)
+        await waitFor(() => expect(addFileRoot).toHaveBeenCalledWith("/work"))
+        await waitFor(() => expect(view.queryByLabelText("File mount path")).not.toBeInTheDocument())
+      } finally {
+        login.hostAccess = false
+      }
+    })
   })
 
   it("relocates the renamed project's tabs without replacing their mounted drafts", async () => {

@@ -2,7 +2,7 @@
 // `features/threads` and drawn with the Pi tab's components (`ThreadTranscript`, `PiComposer`). Docked in a side panel (a workbench
 // chat) or filling a Pi tab (`layout="tab"`: an empty thread lifts the composer under the greeting, like a chat).
 // - Re-render scope: the view reads its chrome (summary, status, dialog, usage) through `useThreadSelector`, only the transcript child
-//   reads the items, so a streamed delta re-renders neither the header nor the composer
+//   reads the items, so a streamed delta re-renders neither the header nor the composer, and nothing at all in a tab that is not shown
 // - Model and thinking reach the header (`renderHeader`) as Pi model controls (`threadModelControls`): a Pi model's slug is
 //   `<provider>/<id>`, which the catalog dropdown names it by; a model of another harness has no catalog entry and shows in no dropdown
 // - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's (Alt+Enter while running: after the turn).
@@ -21,7 +21,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { useMarkTabActivity } from "@/contexts/TabContext"
+import { useMarkTabActivity, useTabShown } from "@/contexts/TabContext"
 import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
@@ -30,7 +30,7 @@ import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type Model, type ModelRef,
-  type NoticeAction, type OutgoingImage, type PendingMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands,
+  type NoticeAction, type OutgoingImage, type PendingMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
   type PiFileScope,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
@@ -198,6 +198,7 @@ const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
 const selectTranscript = (state: LiveThreadState) => state.thread.transcript
+const selectIsLive = ({ thread: { transcript } }: LiveThreadState) => transcript.status === "running" || transcript.streaming !== null
 const selectStatusLines = (state: LiveThreadState) => state.thread.statusLines
 const selectPending = (state: LiveThreadState) => state.thread.pending
 const selectLiveNotices = (state: LiveThreadState) => state.notices
@@ -206,9 +207,12 @@ const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
 const selectHasPrompt = (state: LiveThreadState) => state.thread.transcript.items.some((item) => item.kind === "user")
 const selectNothing = () => false
 
-/** The transcript: the only part of the view that follows a streamed delta. */
+/** The transcript: the only part of the view that follows a streamed delta. While the thread runs in a tab that is not shown, it keeps the transcript it had. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
-  const transcript = useThreadSelector(threadId, selectTranscript)
+  const isLive = useThreadSelector(threadId, selectIsLive)
+  const isPaused = !useTabShown() && isLive
+  const heldTranscript = useMemo(() => isPaused ? selectTranscript(liveThread(threadId).store.get()) : null, [threadId, isPaused])
+  const transcript = useThreadSelector(threadId, (state) => heldTranscript ?? selectTranscript(state))
   return <ThreadTranscript transcript={transcript} {...props} />
 }
 

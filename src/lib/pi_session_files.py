@@ -9,15 +9,17 @@
 - Images are URLs under `/api/threads/legacy/...`; `read_image` answers their bytes
 - `read_session_facts` gives a file's summary facts (name, model, thinking level, last entry time) for read-only
   imported threads; it scans every entry, any branch, last one wins
-- `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines, file mtime and a byte
-  search for Pi's `session_info` name, cached per path while size and mtime stay
+- `read_last_entry_time` gives the entry time alone, read from the end of the file; both must answer the same time
+- `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines and file mtime only
 - Never writes, locks or moves a file: files are only opened for reading
-- Used by `backend.routes.threads` (legacy routes), `backend.routes.workbench` and `lib.thread_imports`
+- `session_files` is the one walker over session roots; it leaves dependency folders out
+- Used by `backend.routes.threads` (legacy routes), `backend.routes.workbench`, `lib.thread_imports` and
+  `lib.usage_report` (the walker only)
 """
 
 import base64
 import binascii
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
@@ -46,6 +48,8 @@ TOP_LEVEL_SESSION_DEPTH = 2
 _MAX_HEADER_LINE_BYTES = 64 * 1024
 # OMP puts its `title` line before the header.
 _HEADER_LINE_COUNT = 2
+# How much of a file's end is read first; each further step back doubles, so a very long line stays cheap to join.
+FIRST_READ_STEP_BYTES = 64 * 1024
 
 ThreadItem = dict[str, JsonValue]
 SessionSource = Literal["pi", "omp"]
@@ -83,21 +87,11 @@ class SessionFacts:
 
 @dataclass(frozen=True)
 class SessionListing:
-    """One top-level session file as `list_sessions` answers it.
-
-    `name` is Pi's last `session_info` name, `first_prompt` the start of its first user message.
-    """
+    """One top-level session file as `list_sessions` answers it."""
 
     path: Path
     header: SessionHeader
-    name: str | None
     updated_at: datetime
-    first_prompt: str | None = None
-
-    @property
-    def title(self) -> str:
-        """The file's name, else its first prompt (as Pi's resume list), else empty."""
-        return self.name or self.header.title or self.first_prompt or ""
 
     @property
     def is_archived(self) -> bool:
@@ -140,7 +134,7 @@ def find_session_file(session_id: str, roots: Iterable[Path] = SESSION_ROOTS) ->
     The file name usually ends in the id, so those files are checked first; every other header is the fallback.
     """
     unnamed_files: list[Path] = []
-    for path in _session_files(roots):
+    for path in session_files(roots):
         if not _is_named_for(path, session_id):
             unnamed_files.append(path)
         elif _has_session_id(path, session_id):
@@ -168,18 +162,9 @@ def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
     (OMP `<session-dir>/<Agent>.jsonl`, pi-subagents `.../run-0/session.jsonl`), and several share one
     session id, so they are no sessions of their own.
     """
-    paths = _session_files(roots, max_depth=TOP_LEVEL_SESSION_DEPTH)
+    paths = session_files(roots, max_depth=TOP_LEVEL_SESSION_DEPTH)
     listings = [listing for path in paths if (listing := _listing(path)) is not None]
     return sorted(listings, key=lambda listing: listing.updated_at, reverse=True)
-
-
-_FileStamp = tuple[int, int]
-# Path -> (size, mtime_ns), the file's name and first prompt: both are read again only from files that changed.
-_names_by_path: dict[Path, tuple[_FileStamp, str | None, str | None]] = {}
-_SESSION_INFO_MARK = b'"session_info"'
-_USER_ROLE_MARK = b'"user"'
-# A first prompt longer than this is cut: it only has to tell sessions apart in a list.
-FIRST_PROMPT_CHARS = 120
 
 
 def _listing(path: Path) -> SessionListing | None:
@@ -190,63 +175,7 @@ def _listing(path: Path) -> SessionListing | None:
         stat = path.stat()
     except OSError:
         return None
-    stamp = (stat.st_size, stat.st_mtime_ns)
-    cached = _names_by_path.get(path)
-    if cached is None or cached[0] != stamp:
-        # OMP names its sessions in the title line, which the header read gives.
-        name = None if header.source == "omp" else _read_session_name(path)
-        cached = _names_by_path[path] = (stamp, name, _read_first_prompt(path))
-    updated_at = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
-    return SessionListing(path=path, header=header, name=cached[1], updated_at=updated_at, first_prompt=cached[2])
-
-
-def _read_first_prompt(path: Path) -> str | None:
-    """The first user message's text on one line, cut to `FIRST_PROMPT_CHARS`; only lines holding the role marker are parsed."""
-    try:
-        content = path.read_bytes()
-    except OSError:
-        return None
-    position = content.find(_USER_ROLE_MARK)
-    while position != -1:
-        line_start = content.rfind(b"\n", 0, position) + 1
-        line_end = content.find(b"\n", position)
-        line_end = len(content) if line_end == -1 else line_end
-        line = _parse_line(content[line_start:line_end])
-        message = line.get("message") if line is not None else None
-        if isinstance(message, dict) and message.get("role") == "user":
-            text = " ".join(_message_text(message.get("content")).split())
-            if text:
-                return text[:FIRST_PROMPT_CHARS]
-        position = content.find(_USER_ROLE_MARK, line_end)
-    return None
-
-
-def _message_text(content: JsonValue) -> str:
-    """The text of a message's content: a string, or the text parts of a part list."""
-    if isinstance(content, str):
-        return content
-    if not isinstance(content, list):
-        return ""
-    return " ".join(part["text"] for part in content if isinstance(part, dict) and isinstance(part.get("text"), str))
-
-
-def _read_session_name(path: Path) -> str | None:
-    """Pi's last `session_info` name; only lines holding the marker are parsed."""
-    try:
-        content = path.read_bytes()
-    except OSError:
-        return None
-    name = None
-    position = content.find(_SESSION_INFO_MARK)
-    while position != -1:
-        line_start = content.rfind(b"\n", 0, position) + 1
-        line_end = content.find(b"\n", position)
-        line_end = len(content) if line_end == -1 else line_end
-        line = _parse_line(content[line_start:line_end])
-        if line is not None and line.get("type") == "session_info":
-            name = _string_or_none(line.get("name")) or name
-        position = content.find(_SESSION_INFO_MARK, line_end)
-    return name
+    return SessionListing(path=path, header=header, updated_at=datetime.fromtimestamp(stat.st_mtime, tz=UTC))
 
 
 def read_transcript(path: Path, session_id: str) -> SessionTranscript:
@@ -262,9 +191,7 @@ def read_session_facts(path: Path) -> SessionFacts:
     entries, _ = _read_entries(path)
     for entry in entries:
         entry_type = entry.get("type")
-        if entry_type == "session":
-            continue
-        updated_at = _string_or_none(entry.get("timestamp")) or updated_at
+        updated_at = _entry_time(entry) or updated_at
         if entry_type == "session_info":
             name = _string_or_none(entry.get("name")) or name
         elif entry_type == "model_change":
@@ -272,6 +199,34 @@ def read_session_facts(path: Path) -> SessionFacts:
         elif entry_type == "thinking_level_change":
             thinking = _string_or_none(entry.get("thinkingLevel")) or thinking
     return SessionFacts(name=name, model=model, thinking=thinking, updated_at=updated_at)
+
+
+def read_last_entry_time(path: Path) -> str | None:
+    """`read_session_facts(path).updated_at`, without reading more of the file's end than it takes."""
+    entries = (_parse_line(line) for line in _lines_from_end(path))
+    return next((time for entry in entries if entry is not None and (time := _entry_time(entry))), None)
+
+
+def _entry_time(entry: dict[str, JsonValue]) -> str | None:
+    """The entry's timestamp; None for the session header, which is no entry."""
+    return None if entry.get("type") == "session" else _string_or_none(entry.get("timestamp"))
+
+
+def _lines_from_end(path: Path) -> Iterator[bytes]:
+    """The file's lines without their newline, last line first."""
+    with path.open("rb") as file:
+        position = file.seek(0, os.SEEK_END)
+        step_bytes = FIRST_READ_STEP_BYTES
+        # The end of a line whose start lies before `position`
+        unfinished_line = b""
+        while position > 0:
+            read_bytes = min(step_bytes, position)
+            position -= read_bytes
+            file.seek(position)
+            unfinished_line, *lines = (file.read(read_bytes) + unfinished_line).split(b"\n")
+            yield from reversed(lines)
+            step_bytes *= 2
+        yield unfinished_line
 
 
 def _model_of_change(entry: dict[str, JsonValue]) -> str | None:
@@ -300,18 +255,27 @@ def read_image(path: Path, entry_id: str, image_index: int) -> StoredImage | Non
     return StoredImage(data=data, mime_type=str(image.get("mimeType", "")))
 
 
-def _session_files(roots: Iterable[Path], max_depth: int | None = None) -> Iterator[Path]:
-    """Session files under *roots*; with *max_depth*, only files at most that many path parts below a root."""
+def session_files(
+    roots: Iterable[Path], max_depth: int | None = None, skipped_folders: Collection[Path] = ()
+) -> Iterator[Path]:
+    """Session files under *roots*, those in dependency folders and *skipped_folders* left out.
+
+    With *max_depth*, only files at most that many path parts below a root.
+    """
     for root in roots:
         for directory, subdirectories, file_names in os.walk(root):
-            depth = len(Path(directory).relative_to(root).parts) + 1
+            folder = Path(directory)
+            if folder in skipped_folders:
+                subdirectories.clear()
+                continue
+            depth = len(folder.relative_to(root).parts) + 1
             is_last_level = max_depth is not None and depth >= max_depth
             subdirectories[:] = [] if is_last_level else [
                 name for name in subdirectories if name not in _SKIPPED_DIRECTORIES
             ]
             for file_name in file_names:
                 if file_name.endswith(SESSION_SUFFIX):
-                    yield Path(directory, file_name)
+                    yield folder / file_name
 
 
 def _has_session_id(path: Path, session_id: str) -> bool:

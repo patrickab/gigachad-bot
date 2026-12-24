@@ -25,7 +25,7 @@ State:
 
 Facts:
 - The browser's own handling of the history keys and buttons is prevented, else one press would take two steps
-- The reload loop pauses for the longer of 1 s and ten times the last fetch's duration; a static copy loads once and never loops
+- The reload loop pauses for the longer of 10 s and ten times the last fetch's duration; a static copy loads once and never loops
 - A reload counts as changed when the document's JSON text differs, so a different key or list order also triggers a `graph` event
 - A fragment that does not start with `#/` is an in-page anchor and is ignored
 - The selected id may name no node of the graph; consumers must handle a missing node

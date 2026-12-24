@@ -39,6 +39,7 @@ export function useDiffNeovim(root: string, onReturn: () => void) {
     }
   }, [root])
   const editFile = useCallback((path: string) => void openEditor(path), [openEditor])
+  const clearEditError = useCallback(() => setEditError(""), [])
 
   // A change of the edited file on disk, by anyone, is merged into the buffer
   useFollowFiles(editing ? [editing.path] : [], (path) => {
@@ -49,5 +50,5 @@ export function useDiffNeovim(root: string, onReturn: () => void) {
     }).catch(() => {})
   })
 
-  return { editing, openingPath, editError, clearEditError: () => setEditError(""), editFile, session }
+  return { editing, openingPath, editError, clearEditError, editFile, session }
 }

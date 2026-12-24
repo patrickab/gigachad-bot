@@ -1,11 +1,11 @@
 // The cache of parsed session files (`src/pi/service/sessionFiles.ts`) on throwaway files: what it answers after every
 // way a session file changes, always compared with a fresh parse of the file, and what it reads for it (`reads`).
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { appendFile, mkdtemp, readFile, rename, rm, stat, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { SessionFileCache } from "../../src/pi/service/sessionFiles";
+import { SessionFileCache, UNUSED_FILE_RELEASE_MS } from "../../src/pi/service/sessionFiles";
 import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
 
 const HEADER = line({ type: "session", version: 3, id: "session", timestamp: "2026-01-01T10:00:00.000Z", cwd: "/work" });
@@ -23,6 +23,7 @@ beforeEach(async () => {
   await writeFile(file, HEADER + FIRST + SECOND);
 });
 afterEach(async () => {
+  jest.useRealTimers();
   await rm(directory, { recursive: true, force: true });
 });
 
@@ -151,6 +152,20 @@ test("a caller cannot change what later reads answer", async () => {
   expect(() => (entries as unknown[]).pop()).toThrow();
   expect(() => (entry.message.content[0]!.text = "changed")).toThrow();
   expect(await readIds()).toEqual(["a", "b"]);
+});
+
+test("a file unused for the idle time is released and read whole at its next read, one in use stays", async () => {
+  jest.useFakeTimers();
+  await cache.read(file);
+  for (let read = 0; read < 3; read++) {
+    jest.advanceTimersByTime(UNUSED_FILE_RELEASE_MS - 1);
+    await cache.read(file);
+  }
+  expect(cache.reads.wholeFiles).toBe(1);
+
+  jest.advanceTimersByTime(UNUSED_FILE_RELEASE_MS);
+  expect(await readIds()).toEqual(["a", "b"]);
+  expect(cache.reads.wholeFiles).toBe(2);
 });
 
 test("beyond the bound the least recently used file is dropped", async () => {

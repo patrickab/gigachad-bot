@@ -23,8 +23,9 @@ State:
 
 Facts:
 - Only edit tools start open, all others start collapsed
+- A diff shows only for a finished call that did not fail and whose result carries `details`, in place of the text output
+- The agent thread transcript passes a result without `details`, so an edit in a thread shows its one-line text and no diff
 - Images in a result are not shown here; the thread transcript shows them outside the fold. An otherwise empty output with images shows nothing instead of "(no output)"
-- A diff shows only for a finished call that did not fail, in place of the text output
 - A file preview opens only when the caller passes a file opener; URL schemes other than http(s) are never clickable
 - Arguments are compared shallowly because streaming re-parses them on every frame
 

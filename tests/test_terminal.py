@@ -1,7 +1,9 @@
 """Tests of the terminal socket and its sessions."""
 
 import asyncio
+import hashlib
 from pathlib import Path
+import random
 import time
 
 import pytest
@@ -91,3 +93,121 @@ async def test_close_ends_a_shell_that_ignores_sigterm(tmp_path):
     await shell.close()
     assert time.monotonic() - started < 1
     assert await shell.read_output() is None
+
+
+MAX_WAITING_BYTES = 1024 * 1024
+PRINTED_ROUND = "".join(f"{number}\r\n" for number in range(1, 1001)).encode()  # what `seq 1 1000` prints on a terminal
+
+
+async def _read_to_end(shell: PtyProcess) -> bytes:
+    chunks = []
+    async with asyncio.timeout(30):
+        while (output := await shell.read_output()) is not None:
+            chunks.append(output)
+    return b"".join(chunks)
+
+
+async def _spawn_unread_printer(tmp_path: Path, rounds: int) -> tuple[PtyProcess, int]:
+    """A program printing `PRINTED_ROUND` *rounds* times, left unread until it stops advancing, and the rounds it got to."""
+    progress = tmp_path / "progress"
+    script = f'round=0; while [ $round -lt {rounds} ]; do round=$((round+1)); echo $round >> {progress}; seq 1 1000; done; exit 7'
+    shell = PtyProcess.spawn(["/bin/sh", "-c", script], cwd=tmp_path, rows=24, cols=80)
+    started_rounds = 0
+    while True:
+        await asyncio.sleep(0.5)
+        previous_rounds = started_rounds
+        started_rounds = progress.read_text().count("\n") if progress.exists() else 0
+        if started_rounds and started_rounds == previous_rounds:
+            return shell, started_rounds
+
+
+async def test_unread_output_stays_bounded_and_arrives_complete(tmp_path):
+    rounds = 1000
+    shell, rounds_while_unread = await _spawn_unread_printer(tmp_path, rounds)
+    try:
+        assert rounds_while_unread * len(PRINTED_ROUND) < MAX_WAITING_BYTES
+        assert await _read_to_end(shell) == PRINTED_ROUND * rounds
+        assert await shell.wait() == 7
+    finally:
+        await shell.close()
+    with pytest.raises(TimeoutError):  # the end is announced once
+        await asyncio.wait_for(shell.read_output(), 0.05)
+
+
+async def test_close_ends_a_program_held_back(tmp_path):
+    rounds = 1000
+    shell, rounds_while_unread = await _spawn_unread_printer(tmp_path, rounds)
+    await shell.close()
+    assert rounds_while_unread < rounds
+    assert shell.returncode not in (None, 7)
+    assert (PRINTED_ROUND * rounds).startswith(await _read_to_end(shell))
+
+
+@pytest.mark.parametrize("reports_progress", [True, False])
+def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home, reports_progress):
+    rounds = 1000
+    progress, script = shell_home / "progress", shell_home / "print.sh"
+    script.write_text(f"for round in $(seq 1 {rounds}); do echo $round >> {progress}; seq 1 1000; done; echo end-$((1+1))")
+    client = route_client(terminal_route.router, overrides={get_request_identity: request_identity()})
+    with client.websocket_connect("/api/terminal/session", headers=TRUSTED_ORIGIN) as socket:
+        socket.send_json({"type": "open", "rows": 24, "cols": 80})
+        if reports_progress:
+            socket.send_json({"type": "processed", "bytes": 0})
+        socket.send_bytes(f"sh {script}\r".encode())
+        printed_rounds = previous_rounds = 0
+        while not printed_rounds or printed_rounds != previous_rounds:
+            time.sleep(0.5)
+            previous_rounds = printed_rounds
+            printed_rounds = progress.read_text().count("\n") if progress.exists() else 0
+        # What the program printed is at least what the page got: the unacknowledged output plus what waits in `PtyProcess`
+        is_held_back = printed_rounds * len(PRINTED_ROUND) < 2 * MAX_WAITING_BYTES
+        assert is_held_back == reports_progress
+        assert reports_progress or printed_rounds == rounds
+
+        output = bytearray()
+        while b"end-2" not in output[-1000:]:
+            output += socket.receive_bytes()
+            if reports_progress:
+                socket.send_json({"type": "processed", "bytes": len(output)})
+        assert PRINTED_ROUND * rounds in output
+        socket.send_bytes(b"exit\r")
+        while '"exit"' not in (socket.receive().get("text") or ""):
+            pass
+
+
+async def test_input_left_by_an_ended_program_does_not_spin_the_loop(tmp_path):
+    # Prints just enough to pause reading, so the end of the terminal stays unseen until the output is taken
+    script = "stty raw -echo; echo ready; sleep 0.3; seq 1 45900; exit 3"
+    shell = PtyProcess.spawn(["/bin/sh", "-c", script], cwd=tmp_path, rows=24, cols=80)
+    try:
+        assert await shell.read_output() == b"ready\n"
+        shell.write_input(bytes(500_000))
+        assert await shell.wait() == 3
+        await asyncio.sleep(0.1)
+        cpu_seconds_before = time.process_time()
+        await asyncio.sleep(0.5)
+        assert time.process_time() - cpu_seconds_before < 0.1
+        assert await _read_to_end(shell) == "".join(f"{number}\n" for number in range(1, 45901)).encode()
+    finally:
+        await shell.close()
+
+
+async def test_large_input_waits_for_the_program_without_blocking_the_loop(tmp_path):
+    pasted = random.Random(0).randbytes(1_000_000)
+    may_read, is_reading = tmp_path / "may-read", tmp_path / "is-reading"
+    # Gives up waiting after some seconds, so a blocking write fails the test instead of hanging it
+    script = f"""stty raw -echo; echo ready
+        for attempt in $(seq 1 500); do [ -e {may_read} ] && break; sleep 0.01; done
+        touch {is_reading}; head -c {len(pasted)} | sha256sum"""
+    shell = PtyProcess.spawn(["/bin/sh", "-c", script], cwd=tmp_path, rows=24, cols=80)
+    try:
+        while b"ready" not in (await shell.read_output() or pytest.fail("the program ended early")):
+            pass
+        shell.write_input(pasted[:700_000])
+        shell.write_input(pasted[700_000:])
+        await asyncio.sleep(0)
+        assert not is_reading.exists()
+        may_read.touch()
+        assert hashlib.sha256(pasted).hexdigest().encode() in await _read_to_end(shell)
+    finally:
+        await shell.close()

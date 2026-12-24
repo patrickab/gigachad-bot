@@ -2,7 +2,7 @@
 
 Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
 
-A reader can ask for the index of all directories, or for single paths at three detail levels: summary, description and full. The text output, the rendered documentation pages and the browser viewer all build on these views, so they agree on a directory's state, children, entry points and imports. Views are computed as data first, from a fresh read or from a snapshot the caller already holds; the text form only formats them. A path the map does not know is answered as unknown, while a damaged store fails the whole call.
+A reader can ask for the index of all directories, or for single paths at three detail levels: summary, description and full. The text output, the rendered documentation pages and the browser viewer all build on these views, so they agree on a directory's state, children, entry points and imports. Views are computed as data first, from a fresh read or from one the caller already holds; the text form only formats them. The index without files and directory views below full read overviews and file headers only, every other directory answer needs the whole map. A path the map does not know is answered as unknown, while a damaged log that the read opens fails the whole call.
 
 ## Boundaries
 

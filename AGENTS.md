@@ -6,7 +6,7 @@
 ## Testing
 
 - `factory/gates.sh [lint|types|python|frontend|genai-host|packages|openapi]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
-- Before you call work done: `factory/gates.sh --changed --fix lint types` (repairs what ruff and eslint can, in the changed files), then `factory/gates.sh --affected` (types, openapi and only the tests the change affects: what blocks a merge). The full run comes later by itself (`.docs/agent-factory.md`, "Checks").
+- Before you call work done: `factory/gates.sh --changed --fix lint types` (repairs what ruff and eslint can, in the changed files), then only the tests of what you changed. Leave `factory/gates.sh --affected` to the merge, which runs it by itself; the full run comes after it (`.docs/agent-factory.md`, "Checks").
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
 - One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `genai-host/` or `packages/`), same hermetic run and throwaway database. One script of a package: `factory/gates.sh packages/harness-bridge:types`.
 - A failed run ends with a `rerun: factory/gates.sh ...` line per failed step: run it as printed to repeat only what failed.

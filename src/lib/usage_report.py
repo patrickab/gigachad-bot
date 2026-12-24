@@ -4,10 +4,12 @@ Consumes:
 - Pi and OMP session JSONL: assistant `message` entries with `provider`, `model` and `usage` (tokens, `cost`)
 - Claude Code project JSONL (`~/.claude/projects`): assistant lines with `message.usage`, no cost
 - Codex rollout JSONL (`~/.codex/sessions`): `token_count` events, the model from `turn_context`
+- `lib.pi_session_files.session_files`, the walker that leaves dependency folders out
 
 Provides:
-- `refresh(pool)`, run by `start(pool)` every `REFRESH_SECONDS` for the backend's lifetime: parses the session files
-  that changed into `usage_records` (priced once, when parsed) and rebuilds the days they touch in `usage_daily`
+- `refresh(pool)`, run by `start(pool)` every `REFRESH_SECONDS` for the backend's lifetime (never in a preview's, which
+  refreshes on request only): parses the session files that changed into `usage_records` (priced once, when parsed) and
+  rebuilds the days they touch in `usage_daily`
 - `usage_report(pool, range, granularity)`: the report the dashboard renders, read from `usage_daily` alone, in the shape
   of ompweb's `UsageReport` (MIT, github.com/ompweb-dev/ompweb), whose dashboard the frontend reuses
 
@@ -31,6 +33,8 @@ from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Any, Literal
 
+from lib.pi_session_files import session_files
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable, Iterator
 
@@ -53,6 +57,8 @@ _ROOTS: tuple[tuple[Path, str], ...] = (
     (_HOME / ".claude" / "projects", "claude"),
     (_HOME / ".codex" / "sessions", "codex"),
 )
+# Below the Pi root: installed copies of the factory's code, large and without sessions.
+_FACTORY_RELEASES = Path("factory", "releases")
 
 # USD per million tokens (input, output, cache read, cache write), matched by the first family name the model contains.
 _RATES: tuple[tuple[str, tuple[float, float, float, float]], ...] = (
@@ -252,11 +258,43 @@ def _zone() -> str:
     return link.split("/zoneinfo/", 1)[1] if "/zoneinfo/" in link else "UTC"
 
 
-def _session_files() -> Iterator[tuple[Path, str]]:
-    for root, kind in _ROOTS:
-        if root.is_dir():
-            for path in root.rglob("*.jsonl"):
-                yield path, kind
+@dataclass(frozen=True, slots=True)
+class _Stamp:
+    """What tells a changed session file: equal stamps mean the stored records still hold."""
+
+    mtime_ns: int
+    size: int
+    parser_version: int
+
+
+@dataclass(frozen=True, slots=True)
+class _SessionFile:
+    kind: str
+    stamp: _Stamp
+
+
+def _stamp_on_disk(path: Path) -> _Stamp | None:
+    """None when the file is gone."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return _Stamp(stat.st_mtime_ns, stat.st_size, PARSER_VERSION)
+
+
+def _files_on_disk() -> dict[str, _SessionFile]:
+    """Every harness's session files by path."""
+    return {
+        str(path): _SessionFile(kind, stamp)
+        for root, kind in _ROOTS
+        for path in session_files([root], skipped_folders=[root / _FACTORY_RELEASES])
+        if (stamp := _stamp_on_disk(path)) is not None
+    }
+
+
+def _stored_stamps(connection: Connection) -> dict[str, _Stamp]:
+    rows = connection.execute("SELECT path, mtime_ns, size, parser_version FROM usage_files")
+    return {path: _Stamp(mtime_ns, size, parser_version) for path, mtime_ns, size, parser_version in rows}
 
 
 def _cost(record: _Record) -> tuple[float, str, float]:
@@ -277,9 +315,12 @@ def _days_of(connection: Connection, zone: str, path: str) -> set[date]:
     return {day for (day,) in rows}
 
 
-def _store(connection: Connection, path: str, stamp: tuple[int, int, int], records: list[_Record]) -> None:
+def _store(connection: Connection, path: str, stamp: _Stamp, records: list[_Record]) -> None:
     connection.execute("DELETE FROM usage_files WHERE path = %s", (path,))
-    connection.execute("INSERT INTO usage_files (path, mtime_ns, size, parser_version) VALUES (%s, %s, %s, %s)", (path, *stamp))
+    connection.execute(
+        "INSERT INTO usage_files (path, mtime_ns, size, parser_version) VALUES (%s, %s, %s, %s)",
+        (path, stamp.mtime_ns, stamp.size, stamp.parser_version),
+    )
     if not records:
         return
     with connection.cursor().copy(
@@ -306,35 +347,26 @@ def _store(connection: Connection, path: str, stamp: tuple[int, int, int], recor
             )
 
 
-def _sync_files(connection: Connection, zone: str) -> set[date]:
-    """Bring `usage_files` and `usage_records` level with the session files on disk; returns the days that changed."""
-    known = {
-        path: (mtime, size, version)
-        for path, mtime, size, version in connection.execute("SELECT path, mtime_ns, size, parser_version FROM usage_files")
-    }
-    changed: set[date] = set()
-    seen: set[str] = set()
-    for file, kind in _session_files():
-        try:
-            stat = file.stat()
-        except OSError:
-            continue
-        path = str(file)
-        seen.add(path)
-        stamp = (stat.st_mtime_ns, stat.st_size, PARSER_VERSION)
-        if known.get(path) == stamp:
+def _sync_files(connection: Connection, zone: str, changed_files: dict[str, _SessionFile], deleted_paths: set[str]) -> set[date]:
+    """Bring `usage_files` and `usage_records` level with these files; returns the days that changed."""
+    changed_days: set[date] = set()
+    stored_stamps = _stored_stamps(connection) if changed_files else {}
+    for path, session_file in changed_files.items():
+        # The walk ran before the lock: the file may have grown since, or a concurrent refresh may have stored it.
+        stamp = _stamp_on_disk(Path(path))
+        if stamp is None or stored_stamps.get(path) == stamp:
             continue
         try:
-            records = _PARSERS[kind](file)
+            records = _PARSERS[session_file.kind](Path(path))
         except OSError:
             continue
-        changed |= _days_of(connection, zone, path)
+        changed_days |= _days_of(connection, zone, path)
         _store(connection, path, stamp, records)
-        changed |= _days_of(connection, zone, path)
-    for path in known.keys() - seen:
-        changed |= _days_of(connection, zone, path)
+        changed_days |= _days_of(connection, zone, path)
+    for path in deleted_paths:
+        changed_days |= _days_of(connection, zone, path)
         connection.execute("DELETE FROM usage_files WHERE path = %s", (path,))
-    return changed
+    return changed_days
 
 
 def _rebuild_days(connection: Connection, zone: str, days: set[date]) -> None:
@@ -367,14 +399,21 @@ def _rebuild_days(connection: Connection, zone: str, days: set[date]) -> None:
 def refresh(pool: ConnectionPool) -> None:
     """Read the session files that changed since the last refresh and rebuild the days they touch. Blocking.
 
-    One transaction under an advisory lock: concurrent refreshes (backend processes, a forced refresh during the
-    periodic one) run one after another, and a report never sees records without their daily sums.
+    - The session folders are walked without a database connection
+    - One transaction under an advisory lock parses and stores: concurrent refreshes (backend processes, a forced refresh
+      during the periodic one) run one after another, and a report never sees records without their daily sums
     """
     global _last_refresh
     zone = _zone()
+    # Read before the walk: a file a concurrent refresh stores during it is then not taken for a deleted one.
+    with pool.connection() as connection:
+        stored_stamps = _stored_stamps(connection)
+    files = _files_on_disk()
+    changed_files = {path: file for path, file in files.items() if stored_stamps.get(path) != file.stamp}
+    deleted_paths = stored_stamps.keys() - files.keys()
     with pool.connection() as connection, connection.transaction():
         connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (_LOCK_KEY,))
-        days = _sync_files(connection, zone)
+        days = _sync_files(connection, zone, changed_files, deleted_paths)
         if not connection.execute("SELECT EXISTS (SELECT FROM usage_daily)").fetchone()[0]:
             # A fresh or emptied daily table: rebuild every day the records cover.
             days |= {

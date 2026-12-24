@@ -1,11 +1,23 @@
 # `src/lib/json_io.py`
 
-Defines the one text format in which the app stores JSON.
+Defines how the app writes and parses its stored JSON documents.
+
+Large chats and canvases are saved often, so a fast parser (orjson) does the work and does not hold up the server. What it refuses goes through Python's own JSON module.
+
+Consumes:
+- orjson, for speed on documents of many megabytes
 
 Provides:
-- JSON text with 2-space indent, unescaped unicode and a trailing newline
+- Compact JSON bytes: no indent, no trailing newline, unescaped unicode, key order kept
+- Reading of every stored document, including older ones with indent
+- A ValueError for malformed content and for text that cannot be encoded
+
+Invariants:
+- What orjson refuses must fall back to the standard module, otherwise a chat save fails or a stored document reads as missing
 
 Facts:
+- NaN is written as null, except in a document that needs the fallback: there it is written as NaN
+- Integers beyond 64 bit are written exactly but read back as floats
 - Changing the format changes the bytes, and so the content hash, of every document written afterwards
 
 ## Directory

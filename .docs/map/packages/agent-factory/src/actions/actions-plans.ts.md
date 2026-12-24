@@ -1,15 +1,16 @@
 # `packages/agent-factory/src/actions/actions-plans.ts`
 
-Actions to land a finished plan, read its state and cost report, and settle its open points
+Actions to start an approved plan, land a finished one, read its state and cost report, and settle its open points
 
 A plan is a set of specifications built by waves on a central branch. Once the owner approves, finishing it brings the target branch in, proves the result and lands it. The file also turns each answer into a card and tells a session how the push and the after-landing commands ended.
 
 Consumes:
-- The plan's store, named `<repository directory>/<plan name>`
-- The plan domain's landing, answer, report and points steps
+- The plan's store, named `<repository directory>/<plan name>`; starting takes the plan's name and the brainstorm's repository instead
+- The plan domain's approval, landing, answer, report and points steps
 - Ended landing hooks, for the notices
 
 Provides:
+- The start of an approved plan, for a process of another release
 - A landing that answers one of four outcomes: landed, waiting for a proof, waiting for colliding files, or waiting for a fix wave
 - The plan by specification with its waves, optionally as one markdown document
 - A read-only cost and quality report for the retrospective
@@ -17,6 +18,7 @@ Provides:
 
 Invariants:
 - The report writer and the plan card are passed into the landing step from here
+- `plans.start` has no view, so no agent is offered it; older releases call it, so its params and answer stay readable for them
 
 Facts:
 - A successful call to finish does not mean the plan landed: the answer's optional fields say what it still waits for

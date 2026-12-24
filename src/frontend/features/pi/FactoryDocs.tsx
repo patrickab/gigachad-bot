@@ -1,6 +1,7 @@
 // The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map
 // (`map.agentView`, ./mapAgentView), as a tree of its directories in the Plans tab's tree look (components/ui/TreeGuides).
-// - Top: the total and always-loaded tokens and the role switch (Orchestrator / Coder); each switch reads the answer again
+// - Top: the total and always-loaded tokens and the view switch (Orchestrator / Coder); each role switch reads the answer again
+// - The switch's third view, Explorer, is the repo map's own page in a frame (`backend/routes/repo_map.py`), loaded once chosen
 // - The tree's root row is the repository, open at start; every other row starts closed
 // - A folder shows the subtotal of every part below it; a part shows its own tokens and "always loaded" or "on demand",
 //   both in right-aligned meta columns under a header naming them
@@ -9,6 +10,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
+import { ExternalLink } from "lucide-react"
 import type { MapAgentView, MapViewPart, MapViewRole } from "agent-factory/answers"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -18,13 +20,17 @@ import {
   childPlacement, textStartPx, type Placement, type TreeMetaColumn,
 } from "@/components/ui/TreeGuides"
 import { useLoaded } from "@/hooks/useLoaded"
+import { repoMapExplorerUrl } from "@/lib/client"
 import { cn, errorMessage } from "@/lib/utils"
 import { formatCount } from "./contextUsage"
 import { mapDirectoryTree, readMapAgentView, type MapDirectoryNode } from "./mapAgentView"
 
-const ROLE_OPTIONS: readonly { value: MapViewRole; label: string }[] = [
+type DocsView = MapViewRole | "explorer"
+
+const VIEW_OPTIONS: readonly { value: DocsView; label: string }[] = [
   { value: "orchestrator", label: "Orchestrator" },
   { value: "coder", label: "Coder" },
+  { value: "explorer", label: "Explorer" },
 ]
 const KIND_LABELS: Record<MapViewPart["kind"], string> = { always: "always loaded", "on-demand": "on demand" }
 /** A directory's own view inside its folder row. */
@@ -125,23 +131,56 @@ function MapTree({ view }: { view: MapAgentView }) {
   )
 }
 
-/** What an agent of the chosen role loads of `repo`'s map, read on mount and on each role switch. */
+/** The repo map's own page on `repository`. */
+function MapExplorer({ repository }: { repository: string }) {
+  return (
+    <iframe title="Repo map explorer" src={repoMapExplorerUrl(repository)} sandbox="allow-scripts allow-same-origin"
+      className="h-[calc(100dvh-9rem)] min-h-96 w-full rounded-lg border-0 bg-paper" />
+  )
+}
+
+/** What an agent of the chosen role loads of the map, or why it is not there yet. */
+function AgentMap({ view, error }: { view: MapAgentView | undefined; error: unknown }) {
+  if (error !== null) return <ErrorText className="px-2">The map could not be read: {errorMessage(error, "unknown error")}</ErrorText>
+  if (view === undefined) return <p className="px-2 py-1 text-xs text-ink-faint">Loading the map…</p>
+  return (
+    <>
+      {view.note !== undefined && <p className="px-2 py-1 text-xs text-ink-faint">{view.note}</p>}
+      <MapTree view={view} />
+    </>
+  )
+}
+
+/** The Docs tab of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. */
 export function FactoryDocs({ repo }: { repo: string }) {
+  const [shown, setShown] = useState<DocsView>("orchestrator")
   const [role, setRole] = useState<MapViewRole>("orchestrator")
   const readView = useCallback((viewRole: MapViewRole) => readMapAgentView(repo, viewRole), [repo])
   const { value: view, error } = useLoaded(role, readView)
+  const isExplorer = shown === "explorer"
+  const repository = lastSegment(repo)
+  const choose = (next: DocsView) => {
+    setShown(next)
+    if (next !== "explorer") setRole(next)
+  }
   return (
     <div className="flex min-w-0 flex-col gap-2 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
-        <p className="text-xs text-ink-muted">
-          {view ? `${formatCount(view.totalTokens)} tokens · ${formatCount(view.alwaysTokens)} always loaded` : "\u00a0"}
-        </p>
-        <PillTabs options={ROLE_OPTIONS} value={role} onChange={setRole} />
+        {isExplorer
+          ? (
+            <a href={repoMapExplorerUrl(repository)} target="_blank" rel="noreferrer"
+              className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink">
+              Open in a new tab <ExternalLink className="h-3 w-3" />
+            </a>
+          )
+          : (
+            <p className="text-xs text-ink-muted">
+              {view ? `${formatCount(view.totalTokens)} tokens · ${formatCount(view.alwaysTokens)} always loaded` : "\u00a0"}
+            </p>
+          )}
+        <PillTabs options={VIEW_OPTIONS} value={shown} onChange={choose} />
       </div>
-      {error !== null && <ErrorText className="px-2">The map could not be read: {errorMessage(error, "unknown error")}</ErrorText>}
-      {error === null && view === undefined && <p className="px-2 py-1 text-xs text-ink-faint">Loading the map…</p>}
-      {view?.note !== undefined && <p className="px-2 py-1 text-xs text-ink-faint">{view.note}</p>}
-      {view !== undefined && <MapTree view={view} />}
+      {isExplorer ? <MapExplorer repository={repository} /> : <AgentMap view={view} error={error} />}
     </div>
   )
 }

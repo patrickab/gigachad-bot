@@ -280,7 +280,7 @@ export interface WaveFold extends WaveDeclaration {
    */
   reviewBegan: boolean;
   /**
-   * The commit the wave's `merge_gates` last passed on before its review (the last passed `review` gate), null when
+   * The commit the wave's `merge_gates` last passed on after its review (the last passed `review` gate), null when
    * none: its merge runs them again only on another commit (the target moved since).
    */
   gatedCommit: string | null;

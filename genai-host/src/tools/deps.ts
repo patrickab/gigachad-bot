@@ -47,15 +47,22 @@ export type PluginStore = {
   call(call: PluginCall, signal: AbortSignal): Promise<unknown>;
 };
 
+/** What a review of the session's work starts with.
+ * - `afterMerge`: the agent's notes for its turn after the merge, "" for none
+ * - `newWorktree`: that turn goes on in a fresh worktree; else it reports from the repository's main checkout
+ * - `changelog`: describes the merge, "" for none */
+export type ReviewRequest = { brief: string; afterMerge: string; newWorktree: boolean; changelog: string };
+
 /** Review and merge of the workspace the session's thread works in; a refusal rejects with `BackendError`. */
 export type WorkspaceActions = {
-  /** Start a review, whose approval leads to the merge, which `changelog` ("": none) then describes; its `number` since the user last had a say, of `limit` allowed.
-   * Once merged, the session is woken to go on with `afterMerge`, or to report when that is empty. */
-  review(session: SessionId, brief: string, afterMerge: string, changelog: string): Promise<{ number: number; limit: number }>;
+  /** Start a review, whose approval leads to the merge; its `number` since the user last had a say, of `limit` allowed. */
+  review(session: SessionId, request: ReviewRequest): Promise<{ number: number; limit: number }>;
   /** Merge without review and gates once the session's running turn ended. */
   mergeNow(session: SessionId, changelog: string): Promise<void>;
   /** Hold the merge that is to follow by itself: a scheduled one, or the one after a review under way. */
   holdMerge(session: SessionId): Promise<void>;
+  /** Lift the hold while the review runs: the merge follows its approval again. */
+  resumeMerge(session: SessionId): Promise<void>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */

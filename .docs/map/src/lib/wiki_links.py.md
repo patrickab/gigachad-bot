@@ -6,21 +6,24 @@ Notes written in Obsidian name other files as `[[note]]` or `![[image]]`, which 
 
 Consumes:
 - The folders to search and a check that says whether a resolved path may be opened, both handed in by the caller
+- The ignore-aware file listing of a mount, which decides what a name can resolve to there
 
 Provides:
 - Markdown whose images load through `/api/fileviewer/raw` and whose links carry a `#file:<path>` target
+- Each mount is walked at most once per note, and only when a name is found neither beside the note nor in an earlier mount
 
 Invariants:
 - Embeds are rewritten before plain links, since `![[x]]` also matches the plain link pattern
 - The roots must be iterable repeatedly: a generator would be empty after the first lookup
+- The file names of a mount are kept for one call only, so the next call sees new and deleted files
 
 Facts:
-- A name not found beside the note walks every root completely, once per candidate name and per link, `node_modules` and other ignored folders included
-- The link pattern also matches code such as a shell script's `[[ ... ]]` tests, each of which then costs such a search
-- Only paths resolved from the note's own folder go through the caller's access check; a file found by searching a root is returned without it
-- The note's folder wins over the roots, and within a root the first hit of a recursive search is taken
+- The link pattern also matches code such as a shell script's `[[ ... ]]` tests, so a file with one makes every mount be walked
+- Only paths resolved from the note's own folder go through the caller's access check; a file found in a mount is returned without it
+- The note's folder wins over the mounts, and an earlier mount over a later one
+- The walk can list a folder's subfolders before its own files, so a match higher up replaces one found below the same folder
 - A name without a suffix is tried as `.md` first
-- A name containing glob characters breaks the recursive search
+- Files the listings hide (git-ignored, `node_modules`, LaTeX build output) resolve only from the note's own folder
 - An unresolved link becomes a link to `#`; an unresolved embed is left by its own pass and then caught by the link pass, so it ends as `![name](#)`
 
 ## Directory

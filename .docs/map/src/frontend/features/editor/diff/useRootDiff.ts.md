@@ -6,7 +6,7 @@ Data source of the folder diff: it asks for the list of changed files regularly 
 
 Consumes:
 - The backend's changed-files list with one stamp per file, and its patch per file
-- Whether the surrounding tab is in front or previewed
+- Whether the surrounding tab is in front or previewed, by the tab context's rule
 
 Provides:
 - The changes: undefined while loading, null when the directory cannot be read
@@ -15,13 +15,16 @@ Provides:
 Invariants:
 - `root` must stay constant for one mount: old changes and patches are not reset
 - An unchanged answer keeps the previous object, so patches are not queued again and the view does not re-render
-- A patch keeps its lines array until its stamp changes; the memoized rendering relies on it
+- A patch keeps its lines array until its stamp changes
 
 State:
 - Changes and patches in the component; patches of files that left the diff are kept
+- Patches that arrived but are not shown yet, held by the running load until its batch timer fires
 
 Facts:
 - It polls every 2 seconds only while shown, and loads at most 4 patches at a time
+- Arrived patches are shown together, 50 ms after the first of them, because every state update compares all file sections
+- When the file list changes, patches still loading and patches that arrived but are not shown yet are dropped; the next run fetches them again
 - A patch that failed to load is not retried until the file's stamp changes, because the failure is stored under the current stamp
 - After a first success, a failing poll keeps the last known changes and reports no error
 
@@ -53,7 +56,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FilePatch`](#interface-FilePatch) | type | ×7 | ×7 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
-| [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | Poll the changed files of `root` and fetch each file's patch whenever its stamp changes. | `src/frontend/features/editor/diff/useRootDiff.ts:22-62` |
+| [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | Poll the changed files of `root` and fetch each file's patch whenever its stamp changes. | `src/frontend/features/editor/diff/useRootDiff.ts:24-74` |
 
 <a id="interface-FilePatch"></a>
 
@@ -65,7 +68,7 @@ export type FilePatch
 
 <a id="interface-useRootDiff"></a>
 
-**`useRootDiff`** · `src/frontend/features/editor/diff/useRootDiff.ts:22-62` · function · ×1 files · ×1 uses
+**`useRootDiff`** · `src/frontend/features/editor/diff/useRootDiff.ts:24-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRootDiff(root: string, revision: number): { changes: RootDiffFiles | null | undefined; patches: Record<string, FilePatch> }

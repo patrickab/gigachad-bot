@@ -15,6 +15,7 @@ Provides:
 
 Invariants:
 - Nothing has moved after any refusal, and the checkout holds its uncommitted changes as before
+- The branch moves to exactly the commit id given; the name given beside it only labels the reflog, since a branch of that name may hold newer, ungated commits
 - Git's own output goes to stderr, because the caller parses stdout
 
 Facts:

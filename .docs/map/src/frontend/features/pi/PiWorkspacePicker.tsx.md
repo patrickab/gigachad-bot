@@ -6,7 +6,7 @@ Choosing a folder turns a plain chat into a coding session there; None keeps it 
 
 Consumes:
 - The session list, whose rows decide which folders count as used and in what order
-- The checkouts known to the backend and the file mounts, which together are the folders on offer
+- The checkouts known to the backend and the paths of the file mounts, which together are the folders on offer
 - Host access: without it the picker renders nothing
 
 Provides:
@@ -21,7 +21,6 @@ State:
 - Query, hovered row, mounts and the unfolded state of unused folders live in the component only; mounts are read again on every opening
 
 Facts:
-- Opening reads the full file tree of every mount only to take the mounts' paths from its roots
 - Any listed folder can be picked, also one Pi cannot start in (a mount outside ~/git); the caller must refuse it
 - A session in a worktree counts as use of the checkout the worktree belongs to
 - Folders without a session hide behind a chevron row, but a search covers them too

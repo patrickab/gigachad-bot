@@ -1,31 +1,62 @@
+/**
+ * Colours source code for display with Shiki, finished code (`highlightCode`) and code still streaming in (`createIncrementalHighlighter`).
+ *
+ * - Shiki's core (`shikiBundle`) loads with the first code block, each grammar with the first block of its language
+ * - Registering a grammar replaces the registered grammars that embed it, Markdown above all: a grammar state is valid only for the
+ *   grammar object it came from
+ * - Fences inside a Markdown block are coloured only when their language is already registered
+ */
 import type { GrammarState, HighlighterCore } from "shiki/core"
 import { SCHEME_THEME } from "./schemeTheme.ts"
+import type { GrammarSource } from "./shikiBundle.ts"
 
-type Shiki = { highlighter: HighlighterCore; hastToHtml: typeof import("shiki/core").hastToHtml }
+type Shiki = { highlighter: HighlighterCore; hastToHtml: typeof import("shiki/core").hastToHtml; grammarSources: GrammarSource[] }
+
+const PLAIN_TEXT = "text"
 
 let shikiPromise: Promise<Shiki> | null = null
+/** Registrations by the grammar's Shiki name, under way or done. */
+const grammarRegistrations = new Map<string, Promise<void>>()
 
-/** Lazily loads Shiki and creates the shared highlighter. The JS regex engine avoids shipping WASM. */
+async function createShiki(): Promise<Shiki> {
+  const { createHighlighterCore, createJavaScriptRegexEngine, hastToHtml, themes, grammarSources } = await import("./shikiBundle.ts")
+  // The JS regex engine avoids shipping WASM
+  const highlighter = await createHighlighterCore({ themes, langs: [], engine: createJavaScriptRegexEngine() })
+  return { highlighter, hastToHtml, grammarSources }
+}
+
+/** The shared highlighter, created on first use. A failed load is tried again at the next call. */
 function getShiki(): Promise<Shiki> {
-  shikiPromise ??= import("./shikiBundle.ts").then(async ({ createHighlighterCore, createJavaScriptRegexEngine, hastToHtml, themes, langs }) => ({
-    highlighter: await createHighlighterCore({ themes, langs, engine: createJavaScriptRegexEngine() }),
-    hastToHtml,
-  }))
+  shikiPromise ??= createShiki().catch((error: unknown) => {
+    shikiPromise = null
+    throw error
+  })
   return shikiPromise
 }
 
-const LANG_ALIASES: Record<string, string> = {
-  js: "javascript",
-  ts: "typescript",
-  py: "python",
-  sh: "bash",
-  shell: "bash",
-  yml: "yaml",
-  md: "markdown",
-  rb: "ruby",
-  rs: "rust",
-  kt: "kotlin",
-  c4: "likec4",
+/** Registers a grammar once. A failed load is tried again at the next call. */
+function registerGrammar(highlighter: HighlighterCore, { names: [name], load }: GrammarSource): Promise<void> {
+  const known = grammarRegistrations.get(name)
+  if (known) return known
+  const registration = highlighter.loadLanguage(load).catch((error: unknown) => {
+    grammarRegistrations.delete(name)
+    throw error
+  })
+  grammarRegistrations.set(name, registration)
+  return registration
+}
+
+/** The shared highlighter with the grammar for `lang` registered. `language` is its Shiki name, plain text when unknown or not loadable. */
+async function getShikiFor(lang: string): Promise<Shiki & { language: string }> {
+  const shiki = await getShiki()
+  const source = shiki.grammarSources.find(({ names }) => names.includes(lang))
+  if (!source) return { ...shiki, language: PLAIN_TEXT }
+  try {
+    await registerGrammar(shiki.highlighter, source)
+    return { ...shiki, language: source.names[0] }
+  } catch {
+    return { ...shiki, language: PLAIN_TEXT }
+  }
 }
 
 const SHIKI_OPTIONS = {
@@ -35,19 +66,19 @@ const SHIKI_OPTIONS = {
 
 /** HTML in the color scheme's syntax colors, for both schemes. Unknown languages fall back to plain text. Returns "" if highlighting fails. */
 export async function highlightCode(code: string, lang: string): Promise<string> {
-  const resolved = LANG_ALIASES[lang] ?? lang
-  const { highlighter: hl } = await getShiki()
-  const safeLang = hl.getLoadedLanguages().includes(resolved) ? resolved : "text"
+  const { highlighter: hl, language } = await getShikiFor(lang)
   try {
-    return hl.codeToHtml(code, { lang: safeLang, ...SHIKI_OPTIONS })
+    return hl.codeToHtml(code, { lang: language, ...SHIKI_OPTIONS })
   } catch {
     try {
-      return hl.codeToHtml(code, { lang: "text", ...SHIKI_OPTIONS })
+      return hl.codeToHtml(code, { lang: PLAIN_TEXT, ...SHIKI_OPTIONS })
     } catch {
       return ""
     }
   }
 }
+
+type Grammar = ReturnType<HighlighterCore["getLanguage"]>
 
 /** Highlighted code as `CodeBlock` mounts it: Shiki's `<pre>` attributes, the markup of the settled lines and of the last line. */
 export interface HighlightedLines {
@@ -81,11 +112,12 @@ function preAttributes(html: string): Pick<HighlightedLines, "preClass" | "preSt
  * and only the last line again per call. The markup equals `highlightCode`'s, split at the last line.
  *
  * - The grammar's state at the end of the settled lines is kept, the next lines continue from it (TextMate grammars work line by line)
- * - Code that is no continuation of the last call's starts over
+ * - Code that is no continuation of the last call's starts over, and so does all code once its grammar was replaced
  * - Unknown languages fall back to plain text, as `highlightCode` does
  */
 export function createIncrementalHighlighter(lang: string): IncrementalHighlighter {
-  const resolved = LANG_ALIASES[lang] ?? lang
+  /** The grammar object `settled` and `state` come from, null for plain text. */
+  let settledGrammar: Grammar | null = null
   /** The settled lines' text, null before the first line break. */
   let settledCode: string | null = null
   let settled = ""
@@ -93,13 +125,15 @@ export function createIncrementalHighlighter(lang: string): IncrementalHighlight
 
   return {
     async highlight(code) {
-      const { highlighter: hl, hastToHtml } = await getShiki()
-      let safeLang = hl.getLoadedLanguages().includes(resolved) ? resolved : "text"
+      const shiki = await getShikiFor(lang)
+      const { highlighter: hl, hastToHtml } = shiki
+      let language = shiki.language
       const chunk = (text: string, grammarState: GrammarState | undefined) => {
-        const hast = hl.codeToHast(text, { lang: safeLang, ...SHIKI_OPTIONS, grammarState })
+        const hast = hl.codeToHast(text, { lang: language, ...SHIKI_OPTIONS, grammarState })
         return { html: hastToHtml(hast), state: hl.getLastGrammarState(hast) }
       }
-      const startOver = () => {
+      const startOver = (grammar: Grammar | null) => {
+        settledGrammar = grammar
         settledCode = null
         settled = ""
         state = undefined
@@ -107,7 +141,7 @@ export function createIncrementalHighlighter(lang: string): IncrementalHighlight
       const run = (): HighlightedLines => {
         const lastBreak = code.lastIndexOf("\n")
         const complete = lastBreak < 0 ? null : code.slice(0, lastBreak)
-        if (settledCode !== null && (complete === null || !(complete === settledCode || complete.startsWith(`${settledCode}\n`)))) startOver()
+        if (settledCode !== null && (complete === null || !(complete === settledCode || complete.startsWith(`${settledCode}\n`)))) startOver(settledGrammar)
         if (complete !== null && complete !== settledCode) {
           const added = chunk(settledCode === null ? complete : complete.slice(settledCode.length + 1), state)
           settled = settledCode === null ? lineMarkup(added.html) : `${settled}\n${lineMarkup(added.html)}`
@@ -118,14 +152,16 @@ export function createIncrementalHighlighter(lang: string): IncrementalHighlight
         return { ...preAttributes(last), settled, tail: lineMarkup(last) }
       }
       try {
+        const grammar = language === PLAIN_TEXT ? null : hl.getLanguage(language)
+        if (grammar !== settledGrammar) startOver(grammar)
         return run()
       } catch {
-        startOver()
-        safeLang = "text"
+        startOver(null)
+        language = PLAIN_TEXT
         try {
           return run()
         } catch {
-          startOver()
+          startOver(null)
           return null
         }
       }

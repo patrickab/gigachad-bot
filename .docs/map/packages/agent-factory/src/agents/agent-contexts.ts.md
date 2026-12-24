@@ -58,7 +58,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentSession`](#interface-AgentSession) | type | ×8 | ×20 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
+| [`AgentSession`](#interface-AgentSession) | type | ×8 | ×21 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
 | [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×17 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×7 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
@@ -69,7 +69,7 @@ Facts:
 
 <a id="interface-AgentSession"></a>
 
-**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×8 files · ×20 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×8 files · ×21 uses
 
 ```ts
 export type AgentSession

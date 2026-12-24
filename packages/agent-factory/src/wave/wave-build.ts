@@ -32,7 +32,7 @@ import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
 import type { TaskView } from "../task/task-views.ts";
-import { tasksById } from "../task/tasks.ts";
+import { tasksWithIds } from "../task/tasks.ts";
 import { allCancelled, readyForReview, stackOf, strandedKeys, stuckKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
 import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
@@ -335,7 +335,7 @@ async function stopStrandedTasks(fold: WaveFold, states: TaskStates, env: Runner
   // The session applies `/factory cancel` after the command returns: a task already noted is on its way out.
   const { events } = await readWave(fold.id);
   const isNoted = (taskId: string) => events.some((event) => event.kind === "note" && event.by === undefined && event.taskId === taskId);
-  const records = await tasksById();
+  const records = await tasksWithIds(stranded.map((key) => byKey.get(key)?.id as string));
   let cancelledAny = false;
   for (const key of stranded) {
     const taskId = byKey.get(key)?.id as string;

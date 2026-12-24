@@ -7,12 +7,14 @@ A wave is reviewed and merged once as a whole; it is given its tasks, or a goal 
 Consumes:
 - The wave domain's steps, one per operation
 - The plan's steps, passed into declaring, updating and retrying a wave
+- The current release's CLI, when this process runs an older release
 
 Provides:
 - Every wave operation the command line and agents use
 - The overview answer that interfaces draw a session from
 
 Invariants:
+- Declaring and retrying a wave do their work in the current release, every other action in the caller's own
 - Retrying a plan's wave first brings the plan's target into its central branch; a conflict there blocks the wave and stops the retry
 
 Facts:

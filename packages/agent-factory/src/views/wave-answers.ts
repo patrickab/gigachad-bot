@@ -2,16 +2,15 @@
  * The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined
  * with their plans' feedback, the orchestrators' views, the tree and agents table (`treeInput`, `view-rows.ts`) and
  * the session's brainstorm (`brainstormAnswer`); its workspaces are the tree input's, so answer and tree agree.
- * - A listing reads the task records once for all its waves (`ListingReads`); a wave removed meanwhile is left out
+ * - A wave removed while a listing reads is left out
  */
 import { ANSWER_VERSIONS, type OrchestratorView, type WavesListAnswer, type WaveView } from "../answers.ts";
 import { waveFeedback } from "../plan/feedback.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
-import { tasksById } from "../task/tasks.ts";
 import { FactoryError } from "../base/util.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { findWave, listWaves, readWave } from "../wave/wave-store.ts";
-import { lookWave, sessionPart, type ListingReads, type WaveLook } from "../wave/wave-views.ts";
+import { lookWave, sessionPart, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall, turnsTime, type WaveOrchestrator } from "../wave/orchestrator-session.ts";
 import { agentTable, factoryTree, LISTED_WINDOW } from "./view-rows.ts";
 import { treeInput } from "./tree-input.ts";
@@ -53,10 +52,8 @@ export async function listWaveAnswer(listing: WaveListing): Promise<WavesListAns
   // Every open wave, for the waves after each listed one (`removalBlockers`, `afterLook`): a targeted or tag-narrowed answer misses them.
   const isNarrowed = listing.id !== undefined || plan !== undefined || tag !== undefined;
   const all = isNarrowed ? await listWaves() : chosen;
-  // One read of the task records for every wave, not one per wave and task.
-  const read: ListingReads = { records: await tasksById() };
   // A wave removed since the listing is left out.
-  const looks = await Promise.all(files.map((file) => lookWave(file.declaration.id, all, read).catch((error: unknown) => (error instanceof FactoryError && error.code === "not_found" ? null : Promise.reject(error)))));
+  const looks = await Promise.all(files.map((file) => lookWave(file.declaration.id, all).catch((error: unknown) => (error instanceof FactoryError && error.code === "not_found" ? null : Promise.reject(error)))));
   const found = looks.filter((look) => look !== null);
   // A session's tree holds every wave it ever declared: those outside the listing from their folds.
   const isSessionTotal = origin !== undefined && listing.id === undefined && plan === undefined;

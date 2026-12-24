@@ -22,8 +22,9 @@ State:
 - Per connection and session: one event follower and one tool call decider, ended by close or the session's deletion
 
 Facts:
+- Registration counts as done once a call sent after the subscription on the same connection is answered: the service takes frames in order, so the subscription stands by then
 - A tool call this connection could not answer stays waiting in the service and is offered to the next poll of any connection
-- Following resumes from the last cursor after a lost connection and gives up after 5 retries in a row
+- Following resumes from the last cursor after a lost connection and gives up when more than 5 attempts in a row fail; only a received event ends the row, reaching a service again does not
 - After an expired cursor it goes on from now, so run ends in between are not reported
 - Registering again on the same connection replaces the hooks and keeps the running follower
 - The first usage answer is only a baseline; updates from before the registration are not reported

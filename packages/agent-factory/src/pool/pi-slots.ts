@@ -5,6 +5,7 @@
  *   host alone), besides the pool's `pool.lock` (every choice and eviction) and `waiting/`
  * - A child (an agent its slot-holding parent waits for) never queues and, when every slot is held, gets a new slot
  *   above the cap
+ * - An orchestrator goes before queued tasks (`COORDINATORS`), which wait for its answers
  * - A pin never consults the queue: it may take a just-freed slot ahead of acquirers already queued
  * - A release that leaves more slots than the cap and nobody queued removes the freed slot, back down to the cap
  * - Before a slot's folder is reset or removed, the work its dead holder left is saved by the acquirer's
@@ -13,7 +14,8 @@
  *   only by `pi-slots-folder.ts`, preparation runs outside `pool.lock` while the lease is held
  * - A pin (`pinSlot`) holds a slot for its owner without a living process: `pinned` in `slot.json`, its lease lock
  *   freed. A pinned slot counts in the cap but is never chosen, evicted, reset, removed or saved as a dead holder's;
- *   it is written and its lease unlocked under `pool.lock`, since a chooser reads the states before it takes a lease
+ *   it is written and its lease unlocked under `pool.lock`, since a chooser reads the states before it takes a lease.
+ *   `pinned` without an owner is no pin: nobody could unpin it, so the slot is free
  * - Freeing a slot frees the apps its agent claimed (`app-claims.ts`); a failure there is logged, the slot is freed
  */
 import { createHash } from "node:crypto";
@@ -71,7 +73,7 @@ const GIB = 2 ** 30;
 const CAP_BY_MEMORY: MemoryLadder = [
   { fromBytes: 0, size: 2 },
   { fromBytes: 24 * GIB, size: 10 },
-  { fromBytes: 48 * GIB, size: 20 },
+  { fromBytes: 48 * GIB, size: 30 },
 ];
 const SLOT_KEY_LENGTH = 12;
 const POLL_MS = 1000;
@@ -92,7 +94,7 @@ function piSlot(state: SlotState): PiSlot {
   return { id: state.id, repo: state.repo, dir: state.dir, hostLock: join(stateDir(state.id), "host", "lock") };
 }
 
-const isPinned = (state: SlotState): boolean => state.pinned === true;
+const isPinned = (state: SlotState): boolean => state.pinned === true && state.owner !== null;
 const isPinnedTo = (state: SlotState, owner: SlotOwner): boolean =>
   isPinned(state) && state.owner?.kind === owner.kind && state.owner.id === owner.id;
 
@@ -111,6 +113,9 @@ interface Leased {
 async function saveDeadHolderWork(save: SaveDeadHolderWork, state: SlotState, deadHolder: SlotOwner | null): Promise<void> {
   if (deadHolder !== null) await save(piSlot(state), deadHolder);
 }
+
+/** Who goes before every queued task: tasks hold and wait for slots until their orchestrator answers and merges them. */
+const COORDINATORS: ReadonlySet<SlotOwner["kind"]> = new Set(["wave", "plan"]);
 
 const takeLease = (id: string): Promise<boolean> => tryHold(leaseLock(id));
 
@@ -134,7 +139,7 @@ export async function acquireSlot(input: {
   const isChild = input.child ?? false;
   const slots = slotPool();
   const choose = (): Promise<Leased | null> => chooseSlot(slots.size, repo, input, isChild);
-  const leased = await slots.take(input.owner, { choose, stop: input.stop, child: isChild });
+  const leased = await slots.take(input.owner, { choose, stop: input.stop, child: isChild, priority: COORDINATORS.has(input.owner.kind) });
   return leased === null ? null : await prepareLeased(leased, input);
 }
 
@@ -203,8 +208,9 @@ function newSlotState(repo: string, ofRepo: SlotState[]): SlotState {
   return { id: `${repoDirName(repo)}/${name}`, repo, dir: worktreePath(repo, name), owner: null, lastUsedAt: new Date().toISOString() };
 }
 
+/** Writes the slot as leased by `owner`, without the pin a state may still carry: only `pinSlot` sets one. */
 async function writeLeased(state: SlotState, owner: SlotOwner): Promise<SlotState> {
-  const leased = { ...state, owner, lastUsedAt: new Date().toISOString() };
+  const leased = { ...state, owner, lastUsedAt: new Date().toISOString(), pinned: false };
   await writeAtomic(stateFile(state.id), JSON.stringify(leased));
   return leased;
 }

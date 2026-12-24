@@ -5,11 +5,11 @@
  *   coder's turn does not end before its scouts reported. A supervisor's report is a factory notice
  * - One report per scout: a waited call (`notices.claim`) and the notifier (`notices.pending`) claim the same key in
  *   the core, and the notifier skips the scouts a call waits for
- * - Scouts are started and read through the CLI child (`callFactoryToolChild`, `factoryCall`), in the caller's cwd
+ * - Scouts are started and read through the CLI child (`callFactoryToolChild`, `factoryCall`), in the caller's cwd.
+ *   A wait is one child (`scouts.get` with `wait`) per scout, ended by its abort signal
  * - A factory agent's variant (`REVIEW_SCOUT`, `reviewScoutCall`) is Pi-free: the agent tool table (`agent-tools.ts`)
  *   builds a thread's `scout` from it, `registerScoutTool` the Pi agent's
  */
-import { setTimeout as sleep } from "node:timers/promises";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
@@ -31,9 +31,19 @@ export const SCOUT_TOOL_DESCRIPTION = [
   "- tier: mini for lookups (where a key, a label, a style value or a docs line lives); small (default) when the answer needs judgement",
 ].join("\n");
 
-const POLL_MS = 1_000;
-const WAIT_MS = 15 * 60_000;
-const getScout = async (id: string, cwd: string) => (await factoryCall("scouts.get", { id }, { cwd })).scout;
+const STOP_CHECK_MS = 200;
+
+/** The scout once it ended; as it stands when `signal` aborts or after the 15 minutes `scouts.get` waits at most. */
+async function waitForScoutEnd(id: string, cwd: string, signal: AbortSignal | undefined): Promise<ScoutView> {
+  try {
+    return (await factoryCall("scouts.get", { id, wait: true }, { cwd, signal })).scout;
+  } catch (error) {
+    if (!signal?.aborted) throw error;
+    // An abort during the child's startup kills it before it can answer.
+    return (await factoryCall("scouts.get", { id }, { cwd })).scout;
+  }
+}
+
 /** Whether this call claimed the scout's report notice: false when the notifier delivered it already. */
 const claimReport = async (id: string, { cwd, origin }: ScoutCaller) => (await factoryCall("notices.claim", { origin, scout: id }, { cwd, origin })).claimed;
 
@@ -81,15 +91,6 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
   const owed = new Map<string, string>();
   const waiting = new Set<string>();
 
-  const waitFor = async (id: string, cwd: string, signal: AbortSignal | undefined): Promise<ScoutView> => {
-    const deadline = Date.now() + WAIT_MS;
-    for (;;) {
-      const scout = await getScout(id, cwd);
-      if (scoutEnded(scout) || signal?.aborted || Date.now() >= deadline) return scout;
-      await sleep(POLL_MS);
-    }
-  };
-
   const callAs = async (params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer> => {
     const { cwd } = caller;
     const coder = options.isCoder();
@@ -108,7 +109,7 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
     if (!coder) waiting.add(scout.id);
     let view: ScoutView;
     try {
-      view = await waitFor(scout.id, cwd, signal);
+      view = await waitForScoutEnd(scout.id, cwd, signal);
     } finally {
       waiting.delete(scout.id);
     }
@@ -128,15 +129,24 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
 
     async held(stop) {
       const drafts: ScoutReportDraft[] = [];
-      while (owed.size > 0 && !stop()) {
-        for (const [id, cwd] of [...owed]) {
-          const scout = await getScout(id, cwd).catch(() => undefined);
-          // A scout whose record is gone reports nothing more.
-          if (scout !== undefined && !scoutEnded(scout)) continue;
-          if (!owed.delete(id) || scout === undefined) continue;
-          drafts.push({ type: "custom_message", customType: SCOUT_REPORT_TYPE, content: scoutReportText(scout), display: true, details: { scout: id } });
-        }
-        if (owed.size > 0 && !stop()) await sleep(POLL_MS);
+      const stopped = new AbortController();
+      const isStopped = () => {
+        if (stop()) stopped.abort();
+        return stopped.signal.aborted;
+      };
+      const collectReport = async (id: string, cwd: string) => {
+        const scout = await waitForScoutEnd(id, cwd, stopped.signal).catch(() => undefined);
+        // A scout whose record is gone reports nothing more.
+        if (scout !== undefined && !scoutEnded(scout)) return;
+        if (!owed.delete(id) || scout === undefined) return;
+        drafts.push({ type: "custom_message", customType: SCOUT_REPORT_TYPE, content: scoutReportText(scout), display: true, details: { scout: id } });
+      };
+      const stopCheck = setInterval(isStopped, STOP_CHECK_MS);
+      try {
+        // Again for a scout that outlasts one wait.
+        while (owed.size > 0 && !isStopped()) await Promise.all([...owed].map(([id, cwd]) => collectReport(id, cwd)));
+      } finally {
+        clearInterval(stopCheck);
       }
       return drafts;
     },

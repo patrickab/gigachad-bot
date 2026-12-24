@@ -1,6 +1,7 @@
 // The sidebar's provider usage meters and the five-minute poll that keeps them current.
 "use client"
 
+import dynamic from "next/dynamic"
 import { useState } from "react"
 import { BarChart3, RefreshCw } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
@@ -11,7 +12,11 @@ import { useResource } from "@/hooks/useResource"
 import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useSidebar } from "./SidebarContext"
-import { UsageDashboard } from "./UsageDashboard"
+
+const LazyUsageDashboard = dynamic(
+  () => import("./UsageDashboard").then((m) => ({ default: m.UsageDashboard })),
+  { ssr: false },
+)
 
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
@@ -126,7 +131,7 @@ export function ProviderUsage() {
       </button>
     </div>
     {dashboard && <FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full w-[min(72rem,90vw)] max-w-full bg-surface p-4">
-      <UsageDashboard />
+      <LazyUsageDashboard />
     </FloatingWindow>}
     {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report} />)}</div>}
   </section>

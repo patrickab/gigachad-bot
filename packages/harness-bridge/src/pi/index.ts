@@ -1,13 +1,15 @@
 // Entry `harness-bridge/pi`: the Pi engine, answering the contract's `Engine` on Pi's own session files.
 // Provides `connectPi` only.
-// It connects to the long-lived Pi service of the state dir (`client.ts`), starting it detached when none runs.
+// It connects to the long-lived Pi service of the state dir (`client.ts`). By default the caller's process starts it
+// (detached, in the caller's cgroup) when none runs and replaces an older idle one; with `runningServiceOnly` it does
+// neither and relies on another process to do it.
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { EngineError, type Engine } from "harness-bridge";
 
 import { piAgentDir } from "../places/piAgentDir";
-import { connectService } from "./client";
+import { connectService, type RunningServiceOnly } from "./client";
 import { PiEngine } from "./engine";
 import { defaultStateDir, isInside } from "./service/paths";
 
@@ -15,7 +17,8 @@ const DEFAULT_PI_COMMAND = ["pi"];
 
 /**
  * Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty
- * `piCommand`, and `unavailable` when the service cannot be reached or started.
+ * `piCommand`, and `unavailable` when the service cannot be reached or started, or none came up in time with
+ * `runningServiceOnly`.
  */
 export async function connectPi(
   options: {
@@ -25,6 +28,11 @@ export async function connectPi(
     stateDir?: string;
     /** The command that runs Pi, argv without Pi's own arguments; default `["pi"]`. Tests pass the fake Pi. */
     piCommand?: string[];
+    /**
+     * Never start or replace the service, now or at a later reconnect: wait up to `waitMs` for the one another process
+     * starts, and use an older one as it is. Default: start and replace.
+     */
+    runningServiceOnly?: RunningServiceOnly;
   } = {},
 ): Promise<Engine> {
   const agentDir = resolve(options.agentDir ?? piAgentDir());
@@ -36,7 +44,7 @@ export async function connectPi(
   }
   if (piCommand.length === 0) throw new EngineError("invalid_input", "piCommand must name the program that runs Pi");
 
-  const connection = await connectService({ agentDir, stateDir, piCommand });
+  const connection = await connectService({ agentDir, stateDir, piCommand }, options.runningServiceOnly);
   return new PiEngine(connection);
 }
 

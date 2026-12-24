@@ -137,7 +137,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   });
   const scouts = await scoutsOf(origin, skip.scouts, delivered);
   const open = openWork(tasks, waves);
-  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: await endedLandHooksOf(origin), brainstorm: await architectNoticePlans(origin), landedPlans };
+  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: await endedLandHooksOf(origin), brainstorm: architectNoticePlans(tree.plans, origin), landedPlans };
   // First: a look's last message starts its turn, a peer note never does.
   const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];
   const undelivered = all.filter((notice) => !delivered.has(notice.key));

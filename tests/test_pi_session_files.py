@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 
+import pytest
+
 from lib import pi_session_files
 
 SESSION_ID = "01a00000-0000-7000-8000-000000000001"
@@ -168,6 +170,40 @@ def test_reading_leaves_the_file_bytes_and_mtime_unchanged(tmp_path):
     assert (path.read_bytes(), path.stat().st_mtime_ns) == (content_before, mtime_before)
 
 
+HEADER_LINE = json.dumps(PI_ENTRIES[0]).encode() + b"\n"
+
+
+def _timed_line(timestamp: str, text: str = "") -> bytes:
+    return json.dumps({"type": "custom", "timestamp": timestamp, "data": text}).encode() + b"\n"
+
+
+LONG_TEXT = "x" * (5 * pi_session_files.FIRST_READ_STEP_BYTES)
+UNTIMED_LINES = b'{"type": "custom"}\n{"timestamp": 5}\n{"timestamp": ""}\n[1]\n' + HEADER_LINE
+
+
+@pytest.mark.parametrize(
+    ("content", "expected_time"),
+    [
+        pytest.param(HEADER_LINE + _timed_line("2") + _timed_line("1"), "1", id="last in file order, not the largest"),
+        pytest.param(HEADER_LINE + _timed_line("1") + _timed_line("2", LONG_TEXT), "2", id="longer than a read step"),
+        pytest.param(HEADER_LINE + _timed_line("1") + _timed_line("2", LONG_TEXT)[:-9], "1", id="long torn last line"),
+        pytest.param(HEADER_LINE + _timed_line("1") + b'{"timestamp": "2", "da', "1", id="torn last line"),
+        pytest.param(HEADER_LINE + _timed_line("1") + _timed_line("2").rstrip(), "2", id="no final newline"),
+        pytest.param(HEADER_LINE + _timed_line("1") + b"\n \n\n", "1", id="blank last lines"),
+        pytest.param(HEADER_LINE + _timed_line("1") + UNTIMED_LINES, "1", id="trailing entries without a timestamp"),
+        pytest.param(_timed_line("1") + UNTIMED_LINES * 2_000, "1", id="found on the first line, many steps back"),
+        pytest.param(HEADER_LINE + UNTIMED_LINES, None, id="no timestamp but the header's"),
+        pytest.param(b"", None, id="empty file"),
+    ],
+)
+def test_the_last_entry_time_read_from_the_end_is_the_one_of_the_whole_file(tmp_path, content, expected_time):
+    path = tmp_path / "session.jsonl"
+    path.write_bytes(content)
+
+    assert pi_session_files.read_last_entry_time(path) == expected_time
+    assert pi_session_files.read_session_facts(path).updated_at == expected_time
+
+
 def test_find_by_file_name_or_by_header(tmp_path):
     named = _write(tmp_path / "sessions" / f"2026-11-01T10-00-00-000Z_{SESSION_ID}.jsonl", PI_ENTRIES)
     other_id = "01a00000-0000-7000-8000-000000000002"
@@ -179,7 +215,7 @@ def test_find_by_file_name_or_by_header(tmp_path):
     assert pi_session_files.find_session_file("unknown", roots) is None
 
 
-def test_listing_is_newest_first_with_title_and_archived_state(tmp_path):
+def test_listing_is_newest_first_with_archived_state(tmp_path):
     live_root, archive_root = tmp_path / "sessions", tmp_path / "sessions-archive"
     older = _write(archive_root / "-repo" / "older.jsonl", [{**PI_ENTRIES[0], "id": "older"}])
     newer = _write(live_root / "-repo" / "newer.jsonl", PI_ENTRIES)
@@ -189,7 +225,6 @@ def test_listing_is_newest_first_with_title_and_archived_state(tmp_path):
 
     assert [listing.path for listing in listings] == [newer, older]
     assert [listing.is_archived for listing in listings] == [False, True]
-    assert listings[0].title == "look"
 
 
 def test_listing_leaves_out_the_subagent_runs_inside_a_session_folder(tmp_path):
@@ -203,31 +238,6 @@ def test_listing_leaves_out_the_subagent_runs_inside_a_session_folder(tmp_path):
     listings = pi_session_files.list_sessions([root])
 
     assert [listing.path for listing in listings] == [session]
-
-
-def test_an_unnamed_session_is_titled_by_its_first_prompt(tmp_path):
-    root = tmp_path / "sessions"
-    header = {"type": "session", "version": 3, "id": SESSION_ID, "timestamp": "2026-11-01T10:00:00Z", "cwd": "/repo"}
-    prompt = "fix   the\nlogin " + "x" * 300
-    _write(root / "-repo" / f"2026-11-01T10-00-00-000Z_{SESSION_ID}.jsonl", [
-        header,
-        _message("a0", None, role="assistant", content=[{"type": "text", "text": "the user asked"}]),
-        _message("u1", "a0", role="user", content=[{"type": "text", "text": prompt}]),
-    ])
-
-    [listing] = pi_session_files.list_sessions([root])
-
-    assert listing.title == ("fix the login " + "x" * 300)[: pi_session_files.FIRST_PROMPT_CHARS]
-
-
-def test_a_session_name_wins_over_the_first_prompt(tmp_path):
-    root = tmp_path / "sessions"
-    entries = [*PI_ENTRIES, {"type": "session_info", "id": "s1", "parentId": None, "name": "Named"}]
-    _write(root / "-repo" / f"2026-11-01T10-00-00-000Z_{SESSION_ID}.jsonl", entries)
-
-    [listing] = pi_session_files.list_sessions([root])
-
-    assert listing.title == "Named"
 
 
 def test_an_imported_copy_and_a_file_flat_in_a_root_are_engine_files(tmp_path):

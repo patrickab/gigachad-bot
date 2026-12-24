@@ -67,9 +67,3 @@ export async function writeBinaryDocument(slug: string, filename: string, blob: 
   const body = fileForm(blob, filename) as unknown as FileUpload
   return asDocument(await dataOf(apiClient.POST("/api/documents/write-binary", { params: { query: { slug } }, body })))
 }
-
-/** Store a rendered canvas (.jpg) as a database asset. */
-export async function storeDrawing(filename: string, blob: Blob): Promise<void> {
-  const body = fileForm(blob, filename) as unknown as FileUpload
-  await dataOf(apiClient.POST("/api/documents/store-drawing", { body }))
-}

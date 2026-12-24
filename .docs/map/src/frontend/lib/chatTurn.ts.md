@@ -20,6 +20,8 @@ Facts:
 - The answer message is mutated in place, so callers have to publish copies when told it changed
 - Text can be paced by a sink the caller supplies; held text is flushed before an error or the end is applied
 - An abort keeps what has streamed and adds no error text
+- A stream that ends without `done` or `error` resolves to not completed, but the answer says nothing about the cut
+- The history carries answers as stored: `<thought>` reasoning and appended error lines go back to the model as its own text
 - Only network-type failures (TypeError) are retried
 
 ## Directory

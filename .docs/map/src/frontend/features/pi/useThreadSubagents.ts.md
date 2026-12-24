@@ -3,12 +3,13 @@
 Gives the current list of subagents of one live agent thread.
 
 Consumes:
-- The live transcript of the thread
+- The live transcript's items and whether a turn is in progress
 
 Provides:
-- The subagent rows, recomputed when the transcript changes; the thread is held live while a component uses them
+- The subagent rows, recomputed when an item changes or a turn starts or ends; the thread is held live while a component uses them
 
 Facts:
+- Streamed text does not re-render the component that uses it, as long as the transcript keeps its items array
 - Factory agents are not in this list: they are no part of the thread's data
 
 ## Directory
@@ -19,6 +20,7 @@ Facts:
 
 - [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
 
@@ -29,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×2 | Hold `threadId` live while mounted and answer its current subagent rows. | `src/frontend/features/pi/useThreadSubagents.ts:8-11` |
+| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×2 | ×2 | Hold `threadId` live while mounted and answer its current subagent rows. | `src/frontend/features/pi/useThreadSubagents.ts:13-17` |
 
 <a id="interface-useThreadSubagents"></a>
 
-**`useThreadSubagents`** · `src/frontend/features/pi/useThreadSubagents.ts:8-11` · function · ×2 files · ×2 uses
+**`useThreadSubagents`** · `src/frontend/features/pi/useThreadSubagents.ts:13-17` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSubagents(threadId: string): SubagentRow[]

@@ -41,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadRoster`](#interface-useThreadRoster) | function | ×1 | ×1 | Hold `threadId` live and answer its subagent roster, undefined while it shows no subagent. | `src/frontend/features/pi/useThreadRoster.tsx:60-76` |
+| [`useThreadRoster`](#interface-useThreadRoster) | function | ×1 | ×1 | Hold `threadId` live and answer its subagent roster, undefined while it shows no subagent. | `src/frontend/features/pi/useThreadRoster.tsx:59-75` |
 
 <a id="interface-useThreadRoster"></a>
 
-**`useThreadRoster`** · `src/frontend/features/pi/useThreadRoster.tsx:60-76` · function · ×1 files · ×1 uses
+**`useThreadRoster`** · `src/frontend/features/pi/useThreadRoster.tsx:59-75` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadRoster(threadId: string): ReactNode | undefined

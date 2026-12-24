@@ -1,4 +1,7 @@
+// Editors following their file: changes on disk reach the text, Neovim, the file panel and the rendered preview.
+// - The watch socket is faked, the follow code behind it is real; every test closes its editors so the next starts without a socket
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import type { ReactNode } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 import { ArchitectureSourceEditor, TextDocumentEditor } from "../TextDocumentEditor"
@@ -6,7 +9,7 @@ import { architectureResource } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   loadFileViewerText: vi.fn<(path: string) => Promise<string>>(),
-  readFileRootRendered: vi.fn(() => new Promise<string>(() => {})),
+  readFileRootRendered: vi.fn<(path: string) => Promise<string>>(),
   writeRootFile: vi.fn(),
   writeDocument: vi.fn(),
   writeArchitectureSource: vi.fn(),
@@ -58,8 +61,11 @@ vi.mock("../NeovimEditor", () => ({
   useNeovimTerminal: () => ({ terminal: null, status: { state: "running" }, restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }),
 }))
 vi.mock("../AssistedConsoleEditor", () => ({
-  AssistedConsoleEditor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
-    <textarea aria-label="Document text" value={value} onChange={(event) => onChange(event.target.value)} />
+  AssistedConsoleEditor: ({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: ReactNode }) => (
+    <>
+      <textarea aria-label="Document text" value={value} onChange={(event) => onChange(event.target.value)} />
+      {children}
+    </>
   ),
 }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
@@ -98,6 +104,7 @@ beforeEach(() => {
   neovim.enabled = false
   neovim.setContent.mockReset()
   api.loadFileViewerText.mockReset().mockResolvedValue("one")
+  api.readFileRootRendered.mockReset().mockReturnValue(new Promise(() => {}))
 })
 afterEach(async () => {
   cleanup()
@@ -162,6 +169,52 @@ it("the file panel's Neovim gets the followed text through setContent", async ()
 
   await changeOnDisk(PATH, "two")
   expect(neovim.setContent).toHaveBeenCalledWith("two", PATH)
+})
+
+it("a shell script holding [[ never asks for a rendered copy", async () => {
+  const script = "if [[ -f x ]]; then echo yes; fi"
+  api.loadFileViewerText.mockResolvedValue(script)
+  render(<TextDocumentEditor path="/repo/run.sh" slug="" onClose={vi.fn()} />)
+  await screen.findByRole("textbox", { name: "Document text" })
+  expect(api.readFileRootRendered).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }))
+  expect(screen.getByTestId("rendered-markdown")).toHaveTextContent(script)
+  expect(api.readFileRootRendered).not.toHaveBeenCalled()
+})
+
+it("a Markdown preview asks once for its rendered copy and keeps it until the changed file's copy arrives", async () => {
+  api.loadFileViewerText.mockResolvedValue("![[a.png]] one")
+  api.readFileRootRendered.mockResolvedValueOnce("resolved one")
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  await screen.findByRole("textbox", { name: "Document text" })
+  expect(api.readFileRootRendered).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }))
+  await waitFor(() => expect(screen.getByTestId("rendered-markdown")).toHaveTextContent("resolved one"))
+  expect(api.readFileRootRendered).toHaveBeenCalledTimes(1)
+
+  const nextCopy = Promise.withResolvers<string>()
+  api.readFileRootRendered.mockReturnValueOnce(nextCopy.promise)
+  await changeOnDisk(PATH, "![[a.png]] two")
+  expect(api.readFileRootRendered).toHaveBeenCalledTimes(2)
+  expect(screen.getByTestId("rendered-markdown")).toHaveTextContent("resolved one")
+
+  await act(async () => { nextCopy.resolve("resolved two") })
+  expect(screen.getByTestId("rendered-markdown")).toHaveTextContent("resolved two")
+})
+
+it("a Markdown preview shows the saved text", async () => {
+  api.writeRootFile.mockResolvedValue(undefined)
+  api.loadFileViewerText.mockResolvedValue("[[note]] one")
+  api.readFileRootRendered.mockResolvedValueOnce("resolved one").mockResolvedValueOnce("resolved two")
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  fireEvent.change(await screen.findByRole("textbox", { name: "Document text" }), { target: { value: "[[note]] two" } })
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }))
+  await waitFor(() => expect(screen.getByTestId("rendered-markdown")).toHaveTextContent("resolved one"))
+
+  fireEvent.keyDown(document, { key: "s", ctrlKey: true })
+  await waitFor(() => expect(screen.getByTestId("rendered-markdown")).toHaveTextContent("resolved two"))
 })
 
 it("a .c4 saved from the document editor updates every open window of its project", async () => {

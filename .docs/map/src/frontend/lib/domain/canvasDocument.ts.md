@@ -17,6 +17,7 @@ Invariants:
 - Every entity needs a stable `id`: mutations, differences and history all match by it
 - An upsert replaces the whole entity; it does not merge fields
 - Unchanged collections keep their array reference; the history difference uses that to skip them
+- Loading keeps top-level fields it does not know: a canvas file is saved whole, so a dropped field would be lost on disk
 
 Facts:
 - Invalid JSON or an unknown version loads as an empty canvas, which a caller cannot tell from a really empty one
@@ -36,7 +37,6 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](../../features/editor/canvas/CanvasDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../../features/editor/canvas/CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasWorkspace.tsx`](../../features/editor/canvas/CanvasWorkspace.tsx.md)
@@ -68,7 +68,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×18 | ×47 |  | `src/frontend/lib/domain/canvasDocument.ts:77-84` |
+| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×17 | ×46 |  | `src/frontend/lib/domain/canvasDocument.ts:77-84` |
 | [`CanvasAttachment`](#interface-CanvasAttachment) | type | ×6 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:60` |
 | [`CanvasFrame`](#interface-CanvasFrame) | interface | ×5 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:19-26` |
 | [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
@@ -103,7 +103,7 @@ Facts:
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:77-84` · interface · ×18 files · ×47 uses
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:77-84` · interface · ×17 files · ×46 uses
 
 ```ts
 export interface CanvasDocument

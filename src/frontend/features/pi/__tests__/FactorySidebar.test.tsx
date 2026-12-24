@@ -15,13 +15,22 @@ const api = vi.hoisted(() => {
   return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
 })
 
+const notices = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
+
 vi.mock("@/lib/client/api", () => api)
-vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
+vi.mock("@/lib/client/streams/factoryChanges", () => ({
+  observeFactoryChanges: (listener: () => unknown) => {
+    notices.listeners.add(listener)
+    return () => notices.listeners.delete(listener)
+  },
+}))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
+import { CAPTURED_RELEASE_STATUS } from "../../../lib/domain/__tests__/releaseStatusCaptured"
+import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCaptured"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
-import { FilePanelProvider, FilePanelSlot, useOpenFile } from "@/features/editor/FilePanel"
+import { FilePanelProvider, FilePanelSlot, FilePanelToggle, useOpenFile } from "@/features/editor/FilePanel"
 import { BtwTab } from "../BtwPanel"
 import type { BtwThread } from "../btw"
 import { AgentWindowContext } from "../agentWindow"
@@ -390,6 +399,57 @@ describe("FactorySidebar in the file panel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close btw" }))
     expect(btwActions.dismiss).toHaveBeenCalledWith("btw-1")
+  })
+})
+
+describe("FactorySidebar reads", () => {
+  const PLAN_READS = ["brainstorm.get", "tasks.list"]
+  const PANEL_READS = [...PLAN_READS, "release.status"]
+  const [RUNNING_TASK] = CAPTURED_TASKS_LIST.tasks
+  const showOtherPanelTab = () => fireEvent.click(screen.getByRole("tab", { name: "btw" }))
+  const showFactoryTab = () => fireEvent.click(screen.getByRole("tab", { name: "Factory" }))
+  const collapsePanel = () => fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
+  const expandPanel = () => fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+  const showAnalytics = () => fireEvent.click(screen.getByRole("tab", { name: "Analytics" }))
+  const showPlans = () => fireEvent.click(screen.getByRole("tab", { name: "Plans" }))
+
+  it.each([
+    ["another panel tab shows", PANEL_READS, showOtherPanelTab, showFactoryTab],
+    ["the panel is collapsed", PANEL_READS, collapsePanel, expandPanel],
+    ["another factory view shows", PLAN_READS, showAnalytics, showPlans],
+  ])("rest while %s; shown again, the last cards stay until the current ones arrive", async (_name, restingReads, hide, show) => {
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "brainstorm.get") return BRAINSTORM
+      if (action === "tasks.list") return { tasks: [RUNNING_TASK] }
+      if (action === "release.status") return CAPTURED_RELEASE_STATUS
+      throw new api.ApiError("unknown", 404, "not_found")
+    })
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+    const btwThread: BtwThread = { id: "btw-1", question: "why?", answer: "", status: "streaming", followUps: [], createdAt: "2026-01-01T00:00:00Z" }
+    render(
+      <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
+        <FilePanelProvider>
+          <FactorySidebar factory={{ brainstorm: REF, waves: [] }} />
+          <BtwTab threads={[btwThread]} actions={{ followUp: vi.fn(), cancel: vi.fn(), dismiss: vi.fn() }} />
+          <FilePanelToggle />
+          <FilePanelSlot />
+        </FilePanelProvider>
+      </TabContext.Provider>,
+    )
+    const readCounts = () => restingReads.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length)
+    showFactoryTab()
+    await screen.findByRole("group", { name: "Map idea" })
+    await screen.findByRole("group", { name: RUNNING_TASK.title })
+
+    hide()
+    const readsBefore = readCounts()
+    await act(async () => notices.listeners.forEach((listener) => { void listener() }))
+    expect(readCounts()).toEqual(readsBefore)
+
+    show()
+    expect(screen.getByRole("group", { name: "Map idea" })).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: RUNNING_TASK.title })).toBeInTheDocument()
+    await waitFor(() => expect(readCounts()).toEqual(readsBefore.map((count) => count + 1)))
   })
 })
 

@@ -2,7 +2,7 @@
 
 Builds the map viewer's data: a repository's graph, the page of each file or directory, and the search index.
 
-Sits between the stored map and the viewer's server and static export. For the server it also keeps the last read of each repository, so opening pages does not read the whole map again while nothing changed.
+Sits between the stored map and the viewer's server and static export. For the server it also keeps the last read of each repository, so polling the graph and opening pages do not read the whole map again while nothing changed.
 
 Consumes:
 - Repository snapshots, map views and the listing of known repositories
@@ -10,12 +10,12 @@ Consumes:
 
 Provides:
 - A graph whose JSON is identical for an identical map and identical file sizes; the page detects changes by comparing it
-- Pages and search answers equal to a fresh read, from a kept snapshot where possible
+- Graph, page and search answers equal to a fresh read, from a kept snapshot where possible
 - Separate errors for an unknown or unavailable repository and an unknown node, which the server answers as not found
 
 Invariants:
 - A repository is chosen by equality with a listed name; neither a name nor a node id is joined into a path before it matched
-- The change fingerprint is taken before the read it covers and must include everything a snapshot depends on, or pages go stale
+- The change fingerprint is taken before the read it covers and must include everything a snapshot depends on, or every answer goes stale
 - Sorting is by code unit, never by locale
 - The snapshot holds every ancestor directory of a file, so each node's parent is a node
 
@@ -23,11 +23,11 @@ State:
 - The server's reader keeps one snapshot with its fingerprint per repository name, in memory
 
 Facts:
-- A graph request always reads fresh and replaces the kept snapshot; only pages and search reuse it
+- No request forces a fresh read: a change the fingerprint misses stays hidden until the next one it sees
 - A kept snapshot is dropped only when its repository is unknown or unavailable at a request or its read fails, so every repository viewed stays in memory
 - A write during a read that keeps the size within the file system's timestamp granularity goes unnoticed
 - A directory's summary here is the first line of its overview text, unlike the map views, which prefer the structured summary
-- File sizes are read from the working tree beside the snapshot; a file that cannot be read has none
+- File sizes are read from the working tree beside the snapshot at every graph request; a file that cannot be read has none
 - The parse cache is left out of the fingerprint
 - A linked worktree's `.git` file is followed to find its git index
 

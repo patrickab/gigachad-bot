@@ -28,7 +28,7 @@ State:
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](ProviderUsage.tsx.md)
 - [`src/frontend/features/navigation/Sidebar.tsx`](Sidebar.tsx.md)
-- [`src/frontend/features/navigation/useCodeMounts.ts`](useCodeMounts.ts.md)
+- [`src/frontend/features/navigation/SidebarBody.tsx`](SidebarBody.tsx.md)
 
 ## Interfaces
 

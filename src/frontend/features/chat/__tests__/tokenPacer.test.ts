@@ -39,6 +39,36 @@ describe("createTokenPacer", () => {
     expect(text()).toBe("x".repeat(400))
   })
 
+  it("waits twice the drawing time of the last emit, and the whole text still arrives in order", async () => {
+    let now = 0
+    let pending: (() => void) | null = null
+    let text = ""
+    const emitTimes: number[] = []
+    performance.now = () => now
+    const pacer = createTokenPacer(
+      (chunk) => {
+        emitTimes.push(now)
+        text += chunk
+        // Drawn in a microtask, as React does
+        queueMicrotask(() => (now += 40))
+      },
+      { request: (callback) => ((pending = callback), 1), cancel: () => (pending = null) },
+    )
+    const reply = Array.from({ length: 200 }, (_, i) => `word${i} `).join("")
+    pacer.push(reply)
+    for (let i = 0; i < 2000 && pending; i++) {
+      now += 4
+      const callback: () => void = pending
+      pending = null
+      callback()
+      await Promise.resolve()
+    }
+    const gaps = emitTimes.slice(1).map((time, i) => time - emitTimes[i])
+    expect(gaps.length).toBeGreaterThan(1)
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(80)
+    expect(text).toBe(reply)
+  })
+
   it("flush emits the rest at once", () => {
     const { pacer, tick, text } = setup()
     pacer.push("hello world")

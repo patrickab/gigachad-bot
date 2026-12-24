@@ -43,13 +43,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×5 | ×5 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:80-84` |
-| [`sendToThread`](#interface-sendToThread) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
-| [`ThreadListFilter`](#interface-ThreadListFilter) | interface | ×4 | ×9 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
+| [`sendToThread`](#interface-sendToThread) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
 | [`archiveThread`](#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:148-150` |
 | [`fetchThreadHistory`](#interface-fetchThreadHistory) | function | ×3 | ×3 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:117-121` |
+| [`ThreadListFilter`](#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`deleteThread`](#interface-deleteThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:110-114` |
-| [`fetchThreads`](#interface-fetchThreads) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:62-64` |
 | [`interruptThread`](#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:136-138` |
 | [`pinThread`](#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:144-146` |
 | [`searchThreads`](#interface-searchThreads) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:71-73` |
@@ -74,6 +73,7 @@ Facts:
 | [`fetchThreadToolStatus`](#interface-fetchThreadToolStatus) | function | ×1 | ×1 | The tool-server status lines set now on the thread. | `src/frontend/lib/client/api/threads.ts:217-222` |
 | [`fetchThreadUiParts`](#interface-fetchThreadUiParts) | function | ×1 | ×1 | The thread's UI-only tool output, oldest first. | `src/frontend/lib/client/api/threads.ts:279-284` |
 | [`fetchThreadUsage`](#interface-fetchThreadUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:286-289` |
+| [`fetchThreads`](#interface-fetchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:62-64` |
 | [`fetchUsageReport`](#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last… | `src/frontend/lib/client/api/threads.ts:244-251` |
 | [`forkThread`](#interface-forkThread) | function | ×1 | ×1 | A new thread holding the transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/api/threads.ts:225-228` |
 | [`postSideQuestion`](#interface-postSideQuestion) | function | ×1 | ×1 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:231-234` |
@@ -100,18 +100,10 @@ The whole persisted transcript, oldest first.
 
 <a id="interface-sendToThread"></a>
 
-**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:123-125` · function · ×5 files · ×5 uses
+**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:123-125` · function · ×4 files · ×4 uses
 
 ```ts
 export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
-```
-
-<a id="interface-ThreadListFilter"></a>
-
-**`ThreadListFilter`** · `src/frontend/lib/client/api/threads.ts:17-20` · interface · ×4 files · ×9 uses
-
-```ts
-export interface ThreadListFilter
 ```
 
 <a id="interface-archiveThread"></a>
@@ -132,6 +124,14 @@ export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSigna
 
 An imported thread's history before the import, read from its original file (contract imported-threads).
 
+<a id="interface-ThreadListFilter"></a>
+
+**`ThreadListFilter`** · `src/frontend/lib/client/api/threads.ts:17-20` · interface · ×2 files · ×5 uses
+
+```ts
+export interface ThreadListFilter
+```
+
 <a id="interface-deleteThread"></a>
 
 **`deleteThread`** · `src/frontend/lib/client/api/threads.ts:152-154` · function · ×2 files · ×2 uses
@@ -149,14 +149,6 @@ export async function fetchLegacySessionItems(sessionId: string, signal?: AbortS
 ```
 
 The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript).
-
-<a id="interface-fetchThreads"></a>
-
-**`fetchThreads`** · `src/frontend/lib/client/api/threads.ts:62-64` · function · ×2 files · ×2 uses
-
-```ts
-export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]>
-```
 
 <a id="interface-interruptThread"></a>
 
@@ -372,6 +364,14 @@ The thread's UI-only tool output, oldest first.
 
 ```ts
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage>
+```
+
+<a id="interface-fetchThreads"></a>
+
+**`fetchThreads`** · `src/frontend/lib/client/api/threads.ts:62-64` · function · ×1 files · ×1 uses
+
+```ts
+export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]>
 ```
 
 <a id="interface-fetchUsageReport"></a>

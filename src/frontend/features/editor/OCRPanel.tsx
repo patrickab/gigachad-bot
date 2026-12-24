@@ -1,3 +1,5 @@
+// The LaTeX OCR panel: an image's streamed LaTeX (useOcrStream.ts) to edit, its preview and an AI edit chat (EditorSidebar.tsx).
+// - The image is seeded from the prop once; Alt+R clears it and waits for a pasted one
 "use client"
 
 import { useRef, useState, useCallback } from "react"
@@ -129,7 +131,7 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
                 <div className="p-4 flex flex-col">
                   {output ? (
                     <div className="rounded-lg border border-divider bg-surface/50 p-4 mb-3">
-                      <LaTeXMarkdown content={output} />
+                      <LaTeXMarkdown content={output} streaming={isStreaming} />
                     </div>
                   ) : (
                     <div className="text-xs text-ink-faint italic px-1 mb-3">Preview appears as output streams...</div>

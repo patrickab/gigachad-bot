@@ -28,7 +28,7 @@ Work enters through the `factory` command, the library or a Pi extension, all ba
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
 | [`roles/`](agent-factory/roles.md)                | Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with. |
-| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: run its affected tests, regenerate sample answers and measure tool sizes. |
+| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: regenerate its sample answers and measure the size of its agents' tools. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
 | [`.gitignore`](agent-factory/.gitignore.md)       | Keeps installed packages and local run output of the agent factory package out of git. |
 | [`AGENTS.md`](agent-factory/AGENTS.md.md)         | The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats. |

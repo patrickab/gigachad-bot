@@ -7,7 +7,8 @@ import { TabManager, type TabManagerHandle } from "@/features/navigation/TabMana
 import { nextTab } from "@/features/navigation/tabs"
 import { showingItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import { watchDocumentLists, type ChangeEvent } from "@/lib/client"
+import { useResource } from "@/hooks/useResource"
+import { notesResource, resetResources, watchDocumentLists, type ChangeEvent } from "@/lib/client"
 
 const FOLDER = "/data/workbench/latex/proj/paper"
 const TREE = [
@@ -36,7 +37,8 @@ vi.mock("@/lib/client/streams/changes", () => ({
   syncCursorReady: async () => {},
 }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({ ...await importOriginal<typeof import("@/contexts/SettingsContext")>(), useHostAccess: () => false }))
-vi.mock("@/features/navigation/SidebarContext", () => ({ useSidebar: () => ({ collapsed: false, toggleCollapsed: vi.fn() }) }))
+const sidebarFrame = vi.hoisted(() => ({ collapsed: false, toggleCollapsed: () => {} }))
+vi.mock("@/features/navigation/SidebarContext", () => ({ useSidebar: () => sidebarFrame }))
 vi.mock("@/features/navigation/BranchContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/navigation/BranchContext")>(),
   useBranches: () => ({ branchMeta: {}, visibleRootFiles: [], historiesLoading: false, refreshAll: async () => {}, moveHistory: vi.fn() }),
@@ -187,6 +189,28 @@ describe("a tab switch in the app's one sidebar", () => {
     await settle()
 
     expect(api.fetchWorktrees).toHaveBeenCalledTimes(2)
+  })
+
+  it("tries a failed read of the data layer again with the sidebar collapsed", async () => {
+    const NotesReader = () => { useResource(null, notesResource); return null }
+    resetResources()
+    sidebarFrame.collapsed = true
+    api.listNotes.mockRejectedValueOnce(new Error("backend restarts"))
+    const manager = createRef<TabManagerHandle>()
+    try {
+      render(<UndoDeleteProvider>
+        <TabManager ref={manager} chrome={(stack) => <><Sidebar />{stack}<NotesReader /></>}>{null}</TabManager>
+      </UndoDeleteProvider>)
+      await settle()
+      expect(api.listNotes).toHaveBeenCalledTimes(1)
+
+      act(() => manager.current!.openTab(nextTab()))
+      await settle()
+
+      expect(api.listNotes).toHaveBeenCalledTimes(2)
+    } finally {
+      sidebarFrame.collapsed = false
+    }
   })
 
   it("leaves no focus on a row that switched tabs, so a tapped Space opens the tab picker", async () => {

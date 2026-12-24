@@ -3,9 +3,8 @@
 
 import { Children, createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react"
 import type { Components } from "streamdown"
+import { textOf, type HastNode } from "@/components/content/markdown/hast"
 
-/** The part of a hast node this file reads. */
-interface HastNode { type: string; tagName?: string; value?: string; children?: HastNode[]; properties?: Record<string, unknown> }
 interface Sort { column: number; descending: boolean }
 interface TableSort { sort: Sort | null; headers: HastNode[]; toggle: (column: number) => void }
 
@@ -15,12 +14,6 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 const NUMBER_PATTERN = /^[^\d\w]*([-−+]?\d[\d,]*(?:\.\d+)?(?:e[-+]?\d+)?)/i
 
 const elementsOf = (node: HastNode | undefined, ...names: string[]) => (node?.children ?? []).filter((child) => names.includes(child.tagName ?? ""))
-
-function textOf(node: HastNode | undefined): string {
-  if (!node) return ""
-  if (node.type === "text") return node.value ?? ""
-  return (node.children ?? []).map(textOf).join("")
-}
 
 function numberIn(text: string): number | null {
   const match = NUMBER_PATTERN.exec(text)

@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 from config import state_dir
 
 if TYPE_CHECKING:
+    from datetime import datetime
     from pathlib import Path
     from uuid import UUID
 
@@ -33,9 +34,10 @@ if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
 
+# NOT EXISTS, not NOT IN: `is_listed` runs per engine event, and NOT IN scans both tables whole each time.
 _HIDDEN = (
-    " AND thread_id NOT IN (SELECT thread_id FROM thread_side_questions)"
-    " AND thread_id NOT IN (SELECT thread_id FROM thread_factory_sessions)"
+    " AND NOT EXISTS (SELECT 1 FROM thread_side_questions side WHERE side.thread_id = agent_threads.thread_id)"
+    " AND NOT EXISTS (SELECT 1 FROM thread_factory_sessions factory WHERE factory.thread_id = agent_threads.thread_id)"
 )
 
 
@@ -159,6 +161,14 @@ class ThreadOwners:
                 (parent_thread_id, self._user_id),
             ).fetchall()
         return [row[0] for row in rows]
+
+    def side_question_created_at(self, thread_id: str) -> datetime | None:
+        """When the side question *thread_id* was registered, right after its fork was made; None for any other thread."""
+        with self._pool.connection() as connection:
+            row = connection.execute(
+                "SELECT created_at FROM thread_side_questions WHERE thread_id = %s", (thread_id,)
+            ).fetchone()
+        return None if row is None else row[0]
 
     def adopt(self, thread_id: str) -> bool:
         """Register the user as owner of the unowned engine session *thread_id* and record the adoption.

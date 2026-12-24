@@ -29,4 +29,21 @@ describe("waves", () => {
     expect(listing.tree.plans.map((row) => [row.kind, row.rows.map((child) => child.kind)])).toEqual([["plan", ["architect"]]]);
     expect(listing.agents.rows.map((agent) => [agent.id, agent.usage?.cost, agent.sessionIds])).toEqual([[`architect:${store}`, 0.75, [session.id]]]);
   });
+
+  test("a session gets the plans whose architect it gave a turn, and the architect's notice only when the latest turn is its own", async () => {
+    const store = `team/plan-${caseSerial()}`;
+    const [earlierTurn, latestTurn] = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const [turn, origin] of [[earlierTurn, "session-earlier"], [latestTurn, "session-latest"]]) {
+      await appendArchitectEvent(store, { kind: "turn", id: turn, origin });
+      await appendArchitectEvent(store, { kind: "end", id: turn, state: "done", decisions: [], specifications: [] });
+    }
+
+    const looked = async (origin: string) => {
+      const { tree, notices } = await callAction("notices.pending", { origin });
+      return { plans: tree.plans.map((plan) => plan.plan), notices: notices.map((notice) => notice.key) };
+    };
+    expect(await looked("session-earlier")).toEqual({ plans: [store], notices: [] });
+    expect(await looked("session-latest")).toEqual({ plans: [store], notices: [`architect:${store}:${latestTurn}`] });
+    expect(await looked("session-other")).toEqual({ plans: [], notices: [] });
+  });
 });

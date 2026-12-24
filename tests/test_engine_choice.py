@@ -52,7 +52,7 @@ def owners(postgres_pool, owner_id: UUID) -> ThreadOwners:
     return ThreadOwners(postgres_pool, owner_id)
 
 
-def _summary(thread_id: str, created_at: str = LONG_AGO) -> engine.ThreadSummary:
+def _summary(thread_id: str, created_at: str = LONG_AGO, updated_at: str | None = None) -> engine.ThreadSummary:
     return engine.ThreadSummary(
         thread_id=thread_id,
         title=thread_id,
@@ -60,7 +60,7 @@ def _summary(thread_id: str, created_at: str = LONG_AGO) -> engine.ThreadSummary
         harness="pi-bare",
         model=engine.ModelRef(harness="pi-bare", model="anthropic/sonnet"),
         created_at=created_at,
-        updated_at=created_at,
+        updated_at=updated_at or created_at,
         status="idle",
         archived=False,
         pinned=False,
@@ -90,10 +90,11 @@ def _adopted(pool: ConnectionPool) -> set[str]:
 
 
 class FakeEngine:
-    """Lists `sessions` and records every call it was asked for."""
+    """Knows `sessions`, serves those in `moved_thread_ids` under another thread id and records every call."""
 
     def __init__(self) -> None:
         self.sessions: list[engine.ThreadSummary] = []
+        self.moved_thread_ids: dict[str, str] = {}
         self.calls: list[str] = []
         self.searched_thread_ids: list[str] = []
 
@@ -104,6 +105,15 @@ class FakeEngine:
     async def list_sessions(self) -> list[engine.ThreadSummary]:
         self.calls.append("list_sessions")
         return self.sessions
+
+    async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
+        self.calls.append(f"get_thread {thread_id}")
+        if thread_id in self.moved_thread_ids:
+            return _summary(self.moved_thread_ids[thread_id])
+        for session in self.sessions:
+            if session.thread_id == thread_id:
+                return session
+        raise engine.ThreadNotFound(thread_id)
 
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
         return [_summary(thread_id) for thread_id in thread_ids]
@@ -116,7 +126,7 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch: pytest.MonkeyPatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("harnesses", "list_sessions", "list_threads", "search_threads"):
+    for name in ("harnesses", "list_sessions", "get_thread", "list_threads", "search_threads"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -214,6 +224,41 @@ async def test_an_unowned_engine_thread_is_not_adopted_unless_it_is_a_terminal_s
     assert _adopted(postgres_pool) == set()
 
 
+async def test_a_sweep_with_no_session_left_to_adopt_makes_no_engine_call(postgres_pool, owners, fake, tmp_path) -> None:
+    for session_id in ("registered", "created-elsewhere"):
+        _terminal_session(tmp_path, session_id)
+    owners.register("registered")
+    _record_created_by_another_backend("created-elsewhere")
+    fake.sessions = [_summary("registered"), _summary("created-elsewhere"), _summary("unknown-to-disk")]
+
+    adopted = await factory_sessions.sweep(postgres_pool, tmp_path)
+
+    assert (adopted, fake.calls) == (0, [])
+
+
+async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_moved_one(
+    postgres_pool, owner_id, fake, tmp_path
+) -> None:
+    """A session moved from the retired engine is served under its old thread id, never under its file's."""
+    for session_id in ("oldest", "unknown", "newest", "moved", "middle"):
+        _terminal_session(tmp_path, session_id)
+    fake.sessions = [
+        _summary("oldest"),
+        _summary("newest", updated_at="2026-01-03T10:00:00.000Z"),
+        _summary("middle", updated_at=LATER),
+    ]
+    fake.moved_thread_ids = {"moved": "retired-engine-thread"}
+    announced: list[tuple[UUID, str]] = []
+
+    adopted = await factory_sessions.sweep(
+        postgres_pool, tmp_path, announce=lambda user_id, thread_id: announced.append((user_id, thread_id))
+    )
+
+    assert adopted == 3
+    assert announced == [(owner_id, "newest"), (owner_id, "middle"), (owner_id, "oldest")]
+    assert _adopted(postgres_pool) == {"newest", "middle", "oldest"}
+
+
 async def test_an_unreadable_record_of_created_threads_adopts_nothing(postgres_pool, owners, fake, tmp_path) -> None:
     _terminal_session(tmp_path, "terminal")
     thread_owners.created_threads_path().mkdir(parents=True)
@@ -244,8 +289,8 @@ def _record_continuable_import(postgres_pool, owners: ThreadOwners, thread_id: s
 
 def _record_synced_and_continued_imports(postgres_pool, owners: ThreadOwners, tmp_path: Path) -> None:
     """Two continuable imports whose originals were adopted, only the second's original got an entry after its sync."""
-    synced = _session_file(tmp_path / "synced.jsonl", "synced-original", LONG_AGO)
-    continued = _session_file(tmp_path / "continued.jsonl", "continued-original", LONG_AGO, LATER)
+    synced = _session_file(tmp_path / "2026-01-01T10-00-00-000Z_synced-original.jsonl", "synced-original", LONG_AGO)
+    continued = _session_file(tmp_path / "2026-01-01T10-00-00-000Z_continued-original.jsonl", "continued-original", LONG_AGO, LATER)
     _record_continuable_import(postgres_pool, owners, "synced-copy", synced)
     _record_continuable_import(postgres_pool, owners, "continued-copy", continued)
     owners.adopt("synced-original")

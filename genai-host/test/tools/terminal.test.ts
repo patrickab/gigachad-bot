@@ -1,10 +1,11 @@
 /**
  * The `terminal` tool (contract gigachad-tool-server) through the MCP endpoint: its ops, exit reports and notify
  * wakes, and secrets injected by name and masked everywhere. Hermetic: a tmux socket and state directory per test,
- * the tmux server killed afterwards, so no process outlives a test. The exit report's cases: processExit.test.ts.
+ * the tmux server killed afterwards, so no process outlives a test. A `tmux` wrapper on PATH ends a runner at the one
+ * moment its output pipe's shell could be left behind. The exit report's cases: processExit.test.ts.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { readFile, readdir } from "node:fs/promises";
+import { chmod, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { createProcessTools } from "../../src/tools/process";
@@ -15,6 +16,33 @@ afterEach(cleanUpTerminals);
 
 function injectionOf(harness: TerminalHarness, name: string) {
   return harness.deps.injections.find(({ context }) => context.source.kind === "process" && context.source.name === `agent-${name}`);
+}
+
+/** Put a `tmux` first on PATH that runs `beforeRunnerEnds` and kills the runner once its `pipe-pane` returned; answers the directory. */
+async function endRunnersAfterPipePane(directory: string, beforeRunnerEnds: string): Promise<string> {
+  const wrapperDirectory = join(directory, "tmux-wrapper");
+  const wrapper = join(wrapperDirectory, "tmux");
+  const script = `#!/bin/sh\n'${Bun.which("tmux")}' "$@" || exit\nif [ "$1" = pipe-pane ]; then ${beforeRunnerEnds}; kill -9 $PPID; fi\n`;
+  await Bun.write(wrapper, script);
+  await chmod(wrapper, 0o755);
+  const originalPath = process.env.PATH;
+  process.env.PATH = `${wrapperDirectory}:${originalPath}`;
+  onCleanUp(async () => {
+    process.env.PATH = originalPath;
+  });
+  return wrapperDirectory;
+}
+
+/** Command lines of the live processes whose environment holds `text`. */
+async function processesWithEnvironment(text: string): Promise<string[]> {
+  const processIds = (await readdir("/proc")).filter((entry) => /^\d+$/.test(entry));
+  const commandLines = await Promise.all(
+    processIds.map(async (processId) => {
+      const environment = await readFile(`/proc/${processId}/environ`, "utf8").catch(() => "");
+      return environment.includes(text) ? readFile(`/proc/${processId}/cmdline`, "utf8").catch(() => "") : "";
+    }),
+  );
+  return commandLines.filter((commandLine) => commandLine !== "");
 }
 
 describe("terminal", () => {
@@ -71,6 +99,29 @@ describe("terminal", () => {
     expect(harness.deps.injections).toHaveLength(1);
     expect(harness.deps.publishedUiParts).toHaveLength(1);
     expect(harness.deps.errorNotices).toHaveLength(1);
+  });
+
+  test("the whole output of a run is in its log", async () => {
+    const harness = await startTerminal();
+    const lastNumber = 30_000;
+    await callTerminal(harness, { op: "start", name: "count", command: `seq 1 ${lastNumber}` });
+    await waitFor("the exit report", () => harness.deps.injections[0]);
+
+    const sessionFolder = (await readdir(harness.stateDirectory))[0]!;
+    const log = await readFile(join(harness.stateDirectory, sessionFolder, "count.log"), "utf8");
+    const numbers = Array.from({ length: lastNumber }, (_, index) => `${index + 1}\r\n`).join("");
+    expect(log === `${numbers}\r\n[process exited 0]\r\n`).toBe(true);
+  });
+
+  test.each([
+    { output: "no output", printOutput: ":" },
+    { output: "more output under way than the FIFO holds", printOutput: "head -c 1000000 /dev/zero | tr '\\0' x > /dev/tty" },
+  ])("a runner that ends before it opens the FIFO leaves no shell behind, with $output", async ({ printOutput }) => {
+    const harness = await startTerminal();
+    const wrapperDirectory = await endRunnersAfterPipePane(harness.workspace, printOutput);
+    await callTerminal(harness, { op: "start", name: "job", command: "true" });
+
+    await waitFor("the end of every process of the window", async () => (await processesWithEnvironment(wrapperDirectory)).length === 0 || undefined);
   });
 
   test("a line matching notify wakes the session while the process runs", async () => {

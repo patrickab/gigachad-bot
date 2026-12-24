@@ -18,8 +18,11 @@ Invariants:
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
 - The compression middleware must stay inside CORS, so that 304 and gzipped answers carry the CORS headers
 - A preview's backend must not run the preview cleanup, and runs workspace follow-ups only for its own threads
+- The malloc limits are set before the worker's threads start
 
 Facts:
+- glibc's malloc is limited by a call in the worker, not by `MALLOC_*` variables, because the programs the backend starts would inherit those
+- A preview's backend does not start the periodic usage refresh: on a fresh database it would parse every session file of the host
 - The default thread pool is widened to 64: streaming chats and editor sessions hold threads for long and starved short calls
 - At start it stops child processes that a crashed earlier backend left running
 - A storage conflict answers 412: the client must reload and retry
@@ -60,6 +63,7 @@ Facts:
 - [`src/backend/routes/pi.py`](routes/pi.py.md)
 - [`src/backend/routes/plugins.py`](routes/plugins.py.md)
 - [`src/backend/routes/projects.py`](routes/projects.py.md)
+- [`src/backend/routes/repo_map.py`](routes/repo_map.py.md)
 - [`src/backend/routes/share_links.py`](routes/share_links.py.md)
 - [`src/backend/routes/sync.py`](routes/sync.py.md)
 - [`src/backend/routes/terminal.py`](routes/terminal.py.md)
@@ -94,24 +98,61 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:94` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:142` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:170-171` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:105-139` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:84` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:97-101` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:97` |
+| [`MALLOC_ARENAS`](#interface-MALLOC_ARENAS) | constant | ×0 | ×0 |  | `src/backend/server.py:111` |
+| [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:112` |
+| [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:109` |
+| [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:108` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:167` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:195-196` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:129-164` |
+| [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:115-125` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:87` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:100-104` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:94` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:97` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
 ```
 
+<a id="interface-MALLOC_ARENAS"></a>
+
+**`MALLOC_ARENAS`** · `src/backend/server.py:111` · constant · ×0 files · ×0 uses
+
+```python
+MALLOC_ARENAS
+```
+
+<a id="interface-MALLOC_TRIM_THRESHOLD_BYTES"></a>
+
+**`MALLOC_TRIM_THRESHOLD_BYTES`** · `src/backend/server.py:112` · constant · ×0 files · ×0 uses
+
+```python
+MALLOC_TRIM_THRESHOLD_BYTES
+```
+
+<a id="interface-M_ARENA_MAX"></a>
+
+**`M_ARENA_MAX`** · `src/backend/server.py:109` · constant · ×0 files · ×0 uses
+
+```python
+M_ARENA_MAX
+```
+
+<a id="interface-M_TRIM_THRESHOLD"></a>
+
+**`M_TRIM_THRESHOLD`** · `src/backend/server.py:108` · constant · ×0 files · ×0 uses
+
+```python
+M_TRIM_THRESHOLD
+```
+
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:142` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:167` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -119,7 +160,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:170-171` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:195-196` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -127,15 +168,27 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:105-139` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:129-164` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 ```
 
+<a id="interface-limit_retained_memory"></a>
+
+**`limit_retained_memory`** · `src/backend/server.py:115-125` · function · ×0 files · ×0 uses
+
+```python
+def limit_retained_memory() -> None
+```
+
+Make glibc return memory freed after large answers instead of keeping it in an arena per thread.
+
+Set by call, not by `MALLOC_*` variables: those would reach every program the backend starts.
+
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:84` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:87` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -143,7 +196,7 @@ log
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:97-101` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:100-104` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None

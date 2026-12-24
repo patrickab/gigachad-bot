@@ -17,6 +17,12 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
   NeovimEditor: () => <div>neovim</div>,
   useNeovimTerminal: () => ({ terminal: null, status: "ready", restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }),
 }))
+// The real tree, counting its renders.
+const tree = vi.hoisted(() => ({ renders: 0 }))
+vi.mock("@/components/ui/file-tree/FileTree", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/components/ui/file-tree/FileTree")>()
+  return { ...original, FileTree: (props: Parameters<typeof original.FileTree>[0]) => { tree.renders++; return original.FileTree(props) } }
+})
 // The follow primitive is faked: a test reports a change of a file by calling what the editor registered.
 const follow = vi.hoisted(() => ({ files: [] as readonly string[], onChange: (() => {}) as (path: string) => void }))
 vi.mock("@/hooks/useFollowFiles", () => ({
@@ -97,6 +103,28 @@ describe("DiffViewer", () => {
     expect(view.queryByLabelText("Line changes in dir/b.png")).toBeNull()
     expect(within(view.getByLabelText("Changed files")).getByRole("button", { name: /^a\.txt/ })).toHaveTextContent("a.txtM+1−1")
     expect(within(view.getByLabelText("Changed files")).getByRole("button", { name: /^b\.png/ })).toHaveTextContent(/^b\.pngA$/)
+  })
+
+  it("does not render the changed-files tree again while patches arrive, and still marks a selected file", async () => {
+    const arrive = new Map<string, () => void>()
+    api.fetchRootFileDiff.mockImplementation((_root, path) => new Promise((resolve) => {
+      arrive.set(path, () => resolve({ supported: true, status: "modified", patch: PATCH.replace("+new", `+new ${path}`) }))
+    }))
+    const view = render(<DiffViewer root="/repo" />)
+    await waitFor(() => expect([...arrive.keys()]).toEqual(["a.txt", "dir/b.png"]))
+    const sidebar = within(view.getByLabelText("Changed files"))
+    const rendersBeforePatches = tree.renders
+
+    for (const [path, deliver] of arrive) {
+      deliver()
+      expect(await view.findByText(`new ${path}`)).toBeVisible()
+    }
+    expect(tree.renders).toBe(rendersBeforePatches)
+
+    expect(sidebar.getByRole("button", { name: /^a\.txt/ })).toHaveAttribute("aria-current", "page")
+    fireEvent.click(sidebar.getByRole("button", { name: /^b\.png/ }))
+    expect(sidebar.getByRole("button", { name: /^b\.png/ })).toHaveAttribute("aria-current", "page")
+    expect(sidebar.getByRole("button", { name: /^a\.txt/ })).not.toHaveAttribute("aria-current")
   })
 
   it("merges a change of the edited file on disk into its Neovim buffer, not text it already has", async () => {

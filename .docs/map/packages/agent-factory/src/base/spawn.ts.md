@@ -62,9 +62,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`RunnerEnv`](#interface-RunnerEnv) | type | ×33 | ×75 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:12` |
 | [`onPath`](#interface-onPath) | function | ×8 | ×11 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:15-17` |
-| [`stopProcesses`](#interface-stopProcesses) | function | ×6 | ×6 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:126-142` |
-| [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:99-106` |
-| [`signalRunner`](#interface-signalRunner) | function | ×0 | ×0 | Signals a runner's process group (it leads one), else the runner alone. | `packages/agent-factory/src/base/spawn.ts:109-120` |
+| [`stopProcesses`](#interface-stopProcesses) | function | ×6 | ×6 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:130-146` |
+| [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:103-110` |
+| [`signalRunner`](#interface-signalRunner) | function | ×0 | ×0 | Signals a runner's process group (it leads one), else the runner alone. | `packages/agent-factory/src/base/spawn.ts:113-124` |
 
 <a id="interface-RunnerEnv"></a>
 
@@ -88,7 +88,7 @@ export function onPath(binary: string): string | null
 
 <a id="interface-stopProcesses"></a>
 
-**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:126-142` · function · ×6 files · ×6 uses
+**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:130-146` · function · ×6 files · ×6 uses
 
 ```ts
 export async function stopProcesses(find: () => Promise<number[]>, what: string): Promise<void>
@@ -99,7 +99,7 @@ has not yet: a runner that appears meanwhile (a task's runner that ends pokes it
 
 <a id="interface-spawnDetached"></a>
 
-**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:99-106` · function · ×2 files · ×2 uses
+**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:103-110` · function · ×2 files · ×2 uses
 
 ```ts
 export async function spawnDetached(command: string[], env: RunnerEnv, logPath: string, cwd: string): Promise<number | undefined>
@@ -110,7 +110,7 @@ pid. A scoped spawn that fails before it execs the runner (`scopeFails`) is repl
 
 <a id="interface-signalRunner"></a>
 
-**`signalRunner`** · `packages/agent-factory/src/base/spawn.ts:109-120` · function · ×0 files · ×0 uses
+**`signalRunner`** · `packages/agent-factory/src/base/spawn.ts:113-124` · function · ×0 files · ×0 uses
 
 ```ts
 export function signalRunner(pid: number, signal: NodeJS.Signals): void

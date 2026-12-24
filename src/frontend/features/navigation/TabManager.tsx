@@ -1,4 +1,7 @@
 // The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews.
+// - A tab's content mounts once the tab is first in front or previewed and stays mounted until the tab closes. Until then a
+//   restored tab is only its `Tab` record, so whatever must hold for every tab works on `tabs`, never inside the content
+// - Works with tabs.ts (the pure tab logic), useWorkspaceSwitch, and AppShell, which hands in chrome and content
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -14,7 +17,7 @@ import { TabStripContext, filesOfTabs, nextTab, opensBesideWorkbench, parseSaved
 import { WORKSPACE_SWITCH_MS, useWorkspaceSwitch } from "./useWorkspaceSwitch"
 
 interface TabManagerProps {
-  /** Rendered once per tab inside that tab's `TabContext`. */
+  /** Rendered once per tab inside that tab's `TabContext`, from the first time the tab is shown. */
   children: React.ReactNode
   /** The app's chrome, rendered once inside the `TabContext` of the tab in front. Gets the tab stack to place. */
   chrome?: (stack: React.ReactNode) => React.ReactNode
@@ -78,6 +81,18 @@ function usePeekOverSlot(root: React.RefObject<HTMLDivElement | null>, peekedTab
       container.style.borderRadius = ""
     }
   }, [root, peekedTabId, slot])
+}
+
+/** The tabs shown so far, `activeId` and `peekedId` included: the ones whose content is mounted. */
+function useOpenedTabs(activeId: string, peekedId: string | null): ReadonlySet<string> {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set([activeId]))
+  const isPeekNew = peekedId !== null && !opened.has(peekedId)
+  if (opened.has(activeId) && !isPeekNew) return opened
+  const withShown = new Set(opened).add(activeId)
+  if (peekedId !== null) withShown.add(peekedId)
+  // Set while rendering, so the content is there in the commit that shows the tab and dissolves in with it
+  setOpened(withShown)
+  return withShown
 }
 
 type UpdateTab = (id: string, patch: (tab: Tab) => Partial<Tab>) => void
@@ -290,6 +305,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
   // The frontmost tab shows itself, a closed one nothing
   const peekedTabId = peek && peek.id !== activeTab && tabs.some((tab) => tab.id === peek.id) ? peek.id : null
   usePeekOverSlot(rootRef, peekedTabId, peek?.slot ?? null)
+  const openedTabs = useOpenedTabs(activeTab, peekedTabId)
   const setMode = useCallback((id: string, label: string, loading = false) => {
     setModes((prev) => (prev[id]?.label === label && prev[id].loading === loading ? prev : { ...prev, [id]: { label, loading } }))
   }, [])
@@ -326,9 +342,11 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
           onAnimationEnd={(event) => onAnimationEnd(tab.id, event.animationName)}
           style={{ display: isShown(tab.id) || tab.id === peekedTabId ? undefined : "none" }}
         >
-          <TabScope key={tab.chatId} tab={tab} isActive={tab.id === activeTab} updateTab={updateTab} setMode={setMode}>
-            {children}
-          </TabScope>
+          {openedTabs.has(tab.id) && (
+            <TabScope key={tab.chatId} tab={tab} isActive={tab.id === activeTab} updateTab={updateTab} setMode={setMode}>
+              {children}
+            </TabScope>
+          )}
         </div>
       ))}
     </div>

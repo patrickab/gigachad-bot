@@ -4,7 +4,7 @@ Reads, checks and stores the notes that describe each file of a repository, and 
 
 A file note is a short text telling a reader what one source file is for. Notes are kept outside the repository and tied to file contents instead of commits, so rewriting git history does not invalidate them. Every view of the map that shows files gets its data here, and the texts that teach agents to write notes and overviews live here too.
 
-A read takes the files of the module tree from disk or from a commit, analyses their imports, attaches the stored notes and lets the status rule mark each one as current, stale, to be checked or missing. A write must pass back the content hash the writer read. All checks run before anything is stored, so a refusal changes nothing. Each accepted write or confirmation appends one version to that file's own log under the store directory.
+A read takes the files of the module tree from disk or from a commit, analyses their imports, attaches the stored notes and lets the status rule mark each one as current, stale, to be checked or missing. A reader of directory overviews alone gets a cheaper read that opens no note and analyses no source. A write takes one or many notes, each with the content hash its writer read, and checks them against one read of the working tree; a refused note stores nothing and blocks no other. A confirmation of several files is stored only when all of them pass. Each accepted write or confirmation appends one version to that file's own log under the store directory.
 
 ## Boundaries
 
@@ -30,11 +30,11 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 | [`interfaces.ts`](notes/interfaces.ts.md) | Works out which names each file offers to others, who imports each one and how often it is used. |
 | [`read.ts`](notes/read.ts.md)             | Reads files of the map with their notes, freshness state and import links, from the working tree or a commit. |
 | [`render.ts`](notes/render.ts.md)         | Turns a file note into compact markdown for agents and for people on the command line. |
-| [`snapshot.ts`](notes/snapshot.ts.md)     | Reads the whole map of a repository in one call: all files with notes, all directories with overviews. |
+| [`snapshot.ts`](notes/snapshot.ts.md)     | Reads the whole map of a repository in one call, or only its directories with their overviews. |
 | [`status.ts`](notes/status.ts.md)         | The one rule that decides whether a file's note is current, stale, to be checked or missing. |
 | [`types.ts`](notes/types.ts.md)           | The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests. |
 | [`versions.ts`](notes/versions.ts.md)     | Stores every version of each file's note in an append-only log per file, and reads them back. |
-| [`write.ts`](notes/write.ts.md)           | Checks and stores new file notes, and confirms existing ones against a file's present content. |
+| [`write.ts`](notes/write.ts.md)           | Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content. |
 
 ## Imports from
 

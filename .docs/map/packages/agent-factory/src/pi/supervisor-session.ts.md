@@ -16,15 +16,17 @@ Provides:
 Invariants:
 - A notice reaches the model only as its brief in a hidden message; the whole notice is a transcript entry Pi never sends to the model
 - The widget exists only in the interactive terminal, not in RPC, JSON or print mode
+- Every look replaces the widget's input object: the built tree and table are reused by the input's identity
 
 State:
-- In memory per session: the notifier, the widget's data, its folding and size, and the spinner timer
+- In memory per session: the notifier, the widget's data, the tree and table built from it, its folding and size, and the spinner timer
 
 Facts:
 - The repository is resolved before the old notifier stops, so no wait lies between its stop and the new one's start
 - The brainstorm tools are registered at the end of the turn that opened the brainstorm, so the next model request has them
-- The widget is built anew at every render, because the times of open work run on between looks
-- While a drawn line shows something working, a timer asks for a render every spinner frame (60 ms), and each one computes the whole tree and agents table again
+- While a drawn line shows something working, a timer asks for a render every spinner frame (60 ms); the tree and agents table are built again only for a new look or a new second
+- The widget's time is the start of the current second, so times of open work advance by exactly one second
+- The count of cards to rule on is not part of the reused view: it is read when the widget is shown and applies at once
 - Mouse events arrive only in Pi's fullscreen mode
 - In a factory Pi it registers no scout, map tool or failure recording: the role's own modules do
 
@@ -57,13 +59,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SUPERVISOR_VERBS`](#interface-SUPERVISOR_VERBS) | constant | ×1 | ×1 | The `/factory` verbs of a supervisor; every other verb is the task session's. | `packages/agent-factory/src/pi/supervisor-session.ts:34` |
-| [`createSupervisorSession`](#interface-createSupervisorSession) | function | ×1 | ×1 | The supervisor session of `pi`; `scouts` is the extension's scout tracker. | `packages/agent-factory/src/pi/supervisor-session.ts:69-237` |
-| [`SupervisorSession`](#interface-SupervisorSession) | interface | ×0 | ×0 | The supervisor session's part of the extension: `pi/index.ts` runs its hooks while the session holds no task. | `packages/agent-factory/src/pi/supervisor-session.ts:57-66` |
+| [`SUPERVISOR_VERBS`](#interface-SUPERVISOR_VERBS) | constant | ×1 | ×1 | The `/factory` verbs of a supervisor; every other verb is the task session's. | `packages/agent-factory/src/pi/supervisor-session.ts:35` |
+| [`createSupervisorSession`](#interface-createSupervisorSession) | function | ×1 | ×1 | The supervisor session of `pi`; `scouts` is the extension's scout tracker. | `packages/agent-factory/src/pi/supervisor-session.ts:75-248` |
+| [`SupervisorSession`](#interface-SupervisorSession) | interface | ×0 | ×0 | The supervisor session's part of the extension: `pi/index.ts` runs its hooks while the session holds no task. | `packages/agent-factory/src/pi/supervisor-session.ts:63-72` |
 
 <a id="interface-SUPERVISOR_VERBS"></a>
 
-**`SUPERVISOR_VERBS`** · `packages/agent-factory/src/pi/supervisor-session.ts:34` · constant · ×1 files · ×1 uses
+**`SUPERVISOR_VERBS`** · `packages/agent-factory/src/pi/supervisor-session.ts:35` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SUPERVISOR_VERBS: readonly string[]
@@ -73,7 +75,7 @@ The `/factory` verbs of a supervisor; every other verb is the task session's.
 
 <a id="interface-createSupervisorSession"></a>
 
-**`createSupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:69-237` · function · ×1 files · ×1 uses
+**`createSupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:75-248` · function · ×1 files · ×1 uses
 
 ```ts
 export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker): SupervisorSession
@@ -83,7 +85,7 @@ The supervisor session of `pi`; `scouts` is the extension's scout tracker.
 
 <a id="interface-SupervisorSession"></a>
 
-**`SupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:57-66` · interface · ×0 files · ×0 uses
+**`SupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:63-72` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SupervisorSession

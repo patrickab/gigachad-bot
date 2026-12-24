@@ -22,6 +22,7 @@ State:
 - Asks, recorded decisions and all overrules live in PostgreSQL; factory decisions stay in the factory and only their overrules are stored here
 
 Facts:
+- No agent tool in this repository creates an ask or records a decision here: the only entry is the HTTP route, and the MCP tools `ask_decision` and `record_decision` its header names do not exist
 - Delivery picks the task before the wave; an asker with only a session has no channel, so its reply stays pending
 - Nothing here retries a failed or pending delivery
 - Overruling a factory entry needs the decider's session, because the entry is looked up again through decisions.list

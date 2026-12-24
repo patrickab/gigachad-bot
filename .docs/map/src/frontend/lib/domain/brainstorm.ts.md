@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/pi/planTree.ts`](../../features/pi/planTree.ts.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](../../features/pi/useBrainstorm.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](../../features/pi/useSessionWaves.ts.md)
+- [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](factoryAnswers.ts.md)
 
 ## Interfaces
@@ -52,8 +53,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BrainstormSpecification`](#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:57` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×4 | ×12 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:71-74` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:49-52` |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×3 | ×12 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:71-74` |
 | [`BrainstormDecision`](#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:55` |
 | [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×3 | ×45 |  | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`BrainstormPoint`](#interface-BrainstormPoint) | type | ×3 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:58` |
@@ -82,6 +83,16 @@ Facts:
 export type BrainstormSpecification
 ```
 
+<a id="interface-Brainstorm"></a>
+
+**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:71-74` · type · ×4 files · ×12 uses
+
+```ts
+export type Brainstorm
+```
+
+The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens widened.
+
 <a id="interface-BrainstormItem"></a>
 
 **`BrainstormItem`** · `src/frontend/lib/domain/brainstorm.ts:49-52` · type · ×4 files · ×7 uses
@@ -91,16 +102,6 @@ export type BrainstormItem<R extends BrainstormRecordName>
 ```
 
 An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones).
-
-<a id="interface-Brainstorm"></a>
-
-**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:71-74` · type · ×3 files · ×12 uses
-
-```ts
-export type Brainstorm
-```
-
-The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens widened.
 
 <a id="interface-BrainstormDecision"></a>
 

@@ -185,9 +185,7 @@ Facts:
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../features/pi/openFile.tsx.md)
 - [`src/frontend/features/pi/subagents.ts`](../features/pi/subagents.ts.md)
-- [`src/frontend/features/pi/useBrainstorm.ts`](../features/pi/useBrainstorm.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
-- [`src/frontend/features/pi/useSessionWaves.ts`](../features/pi/useSessionWaves.ts.md)
 - [`src/frontend/features/pi/useThreadFactory.tsx`](../features/pi/useThreadFactory.tsx.md)
 - [`src/frontend/features/pi/useThreadRoster.tsx`](../features/pi/useThreadRoster.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../features/pi/useThreadSideQuestion.tsx.md)
@@ -216,6 +214,7 @@ Facts:
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/hooks/useFactoryRead.ts`](../hooks/useFactoryRead.ts.md)
 - [`src/frontend/hooks/useLatexBuild.ts`](../hooks/useLatexBuild.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../hooks/useResource.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../hooks/useUndoRedoKeys.ts.md)
@@ -229,8 +228,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×107 | ×282 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×53 | ×76 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`describeError`](#interface-describeError) | function | ×28 | ×37 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`errorMessage`](#interface-errorMessage) | function | ×53 | ×75 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
+| [`describeError`](#interface-describeError) | function | ×26 | ×35 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×66 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
@@ -250,7 +249,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×53 files · ×76 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×53 files · ×75 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -260,7 +259,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×28 files · ×37 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×26 files · ×35 uses
 
 ```ts
 export function describeError(error: unknown): string

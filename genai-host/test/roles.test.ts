@@ -21,7 +21,7 @@ const OMP_TOOL_WORDS = ["glob", "`cp`", "shell (", ".omp/", "sed", "perl"];
 // Only coding remembers: the roles including coding hide these.
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
 // Only coding works in a workspace of its own, which these review and merge.
-const WORKSPACE_TOOLS = ["review_fix_merge", "merge_now", "hold_merge"];
+const WORKSPACE_TOOLS = ["review_fix_merge", "merge_now", "hold_merge", "resume_merge"];
 const USER_MEMORY_EXTENSION = resolve(import.meta.dir, "../extensions/user-memory.ts");
 const FACTORY_TOOLS = ["factory", "brainstorm"];
 const FACTORY_EXTENSION = "~/.pi/agent/factory/releases/current/src/pi/index.ts";

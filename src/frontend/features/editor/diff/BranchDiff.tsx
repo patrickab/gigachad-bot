@@ -21,6 +21,9 @@ import { cn } from "@/lib/utils"
 
 const FOCUS_RING = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
+/** Stable while the first read runs, so the memoized tree skips renders. */
+const NO_FILES: BranchDiffFile[] = []
+
 /** A branch's files are not edited from its diff. */
 const noEdit = () => {}
 
@@ -47,7 +50,7 @@ function Placeholder({ children }: { children: string }) {
  */
 export function BranchDiff({ files, root, review }: { files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
-  const shown = files ?? []
+  const shown = files ?? NO_FILES
   const { selected, registerSection, jumpToFile, trackScroll } = useDiffScroll(scrollContainer, shown, false)
   const { layout, choose: chooseLayout, split } = useDiffLayout(scrollContainer)
   const { width: columnWidth, startResize } = useColumnWidth()

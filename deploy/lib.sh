@@ -114,13 +114,8 @@ sync_python_deps() {
     uv --directory "$root" sync --locked "$@"
 }
 
-# Runs `npm ci` for src/frontend, which deletes and rewrites its node_modules. run.sh does it once up front and
-# exports GIGACHAD_FRONTEND_DEPS_INSTALLED=1: the backend's reloader would
-# otherwise run into the rewrite.
+# Runs `npm ci` for src/frontend, which deletes and rewrites its node_modules. A current install is kept.
 install_frontend_deps() {
-    if [[ -n "${GIGACHAD_FRONTEND_DEPS_INSTALLED:-}" ]]; then
-        return 0
-    fi
     # The frontend imports the deepfocus-ambient submodule's source (src/frontend/packages/deepfocus-ambient)
     git -C "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" submodule update --init
     uv --directory "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" run --no-sync gigachad-install

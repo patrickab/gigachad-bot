@@ -16,10 +16,11 @@ Provides:
 Invariants:
 - A new kind needs an entry here, a surface in the tab context's `SURFACE_OF` and a body in WorkspaceSurface
 - Imports no components, so the tab logic and its tests stay free of UI
+- A label comes from the item alone, never from its mounted surface: a restored tab has none until it is first shown
 
 Facts:
 - Pi agent items and plugins do not hold a file, yet reopening one still switches to its tab: the tab logic matches them separately
-- A null label means the tab's latest mode label is shown; a null activity means the surface marks activity itself or never
+- A null activity means the surface marks activity itself or never
 
 ## Directory
 

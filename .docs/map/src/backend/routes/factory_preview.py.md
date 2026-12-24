@@ -4,7 +4,7 @@ Starts, reads and stops a running preview of a factory task's code, so its chang
 
 Consumes:
 - The preview library: runs the `preview` processes from the repository's `factory.yaml` and keeps their state on disk.
-- The factory core's record of the task, for where its code is.
+- The factory core's record of the task, for where its code is and for the full id behind a prefix.
 
 Provides:
 - Start answers at once with `starting`; the browser polls until the preview is `ready`.
@@ -14,10 +14,11 @@ Provides:
 Invariants:
 - Every route needs host access: a preview runs code on the host.
 - Previews are keyed by the full task id, although routes also accept a unique prefix.
+- Reading and stopping by full id start no factory process, because an open preview pane polls the read.
 
 Facts:
-- Every route, the polled read included, starts two factory processes one after the other (task, then its timeline); read and stop use only the full id of their answers.
-- The preview runs in an export of the task's branch, never in its worktree folder.
+- A full id the core does not know reads as null and stops as `stopped`; only a prefix or a start answers 404 for an unknown task.
+- The preview runs in an export of the task's code, never in its worktree folder.
 - Starting a preview that already starts or runs returns that one.
 - Stopping also removes the preview's database and data, and succeeds when none runs.
 
@@ -40,15 +41,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskId`](#interface-TaskId) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:29` |
-| [`get_task_preview`](#interface-get_task_preview) | function | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:38-41` |
-| [`post_preview_start`](#interface-post_preview_start) | function | ×0 | ×0 | Start the task's preview in an export of its code. One that already starts or serves is answered as it is. | `src/backend/routes/factory_preview.py:45-49` |
-| [`post_preview_stop`](#interface-post_preview_stop) | function | ×0 | ×0 | Stop the task's preview with its database and data. Fine when none runs. | `src/backend/routes/factory_preview.py:53-58` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:26` |
+| [`FULL_TASK_ID_LENGTH`](#interface-FULL_TASK_ID_LENGTH) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:32` |
+| [`TaskId`](#interface-TaskId) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:30` |
+| [`get_task_preview`](#interface-get_task_preview) | function | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:48-51` |
+| [`post_preview_start`](#interface-post_preview_start) | function | ×0 | ×0 | Start the task's preview in an export of its code. One that already starts or serves is answered as it is. | `src/backend/routes/factory_preview.py:55-59` |
+| [`post_preview_stop`](#interface-post_preview_stop) | function | ×0 | ×0 | Stop the task's preview with its database and data. Fine when none runs. | `src/backend/routes/factory_preview.py:63-68` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:27` |
+
+<a id="interface-FULL_TASK_ID_LENGTH"></a>
+
+**`FULL_TASK_ID_LENGTH`** · `src/backend/routes/factory_preview.py:32` · constant · ×0 files · ×0 uses
+
+```python
+FULL_TASK_ID_LENGTH
+```
 
 <a id="interface-TaskId"></a>
 
-**`TaskId`** · `src/backend/routes/factory_preview.py:29` · constant · ×0 files · ×0 uses
+**`TaskId`** · `src/backend/routes/factory_preview.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 TaskId
@@ -56,7 +66,7 @@ TaskId
 
 <a id="interface-get_task_preview"></a>
 
-**`get_task_preview`** · `src/backend/routes/factory_preview.py:38-41` · function · ×0 files · ×0 uses
+**`get_task_preview`** · `src/backend/routes/factory_preview.py:48-51` · function · ×0 files · ×0 uses
 
 ```python
 async def get_task_preview(task_id: TaskId) -> Preview | None
@@ -64,7 +74,7 @@ async def get_task_preview(task_id: TaskId) -> Preview | None
 
 <a id="interface-post_preview_start"></a>
 
-**`post_preview_start`** · `src/backend/routes/factory_preview.py:45-49` · function · ×0 files · ×0 uses
+**`post_preview_start`** · `src/backend/routes/factory_preview.py:55-59` · function · ×0 files · ×0 uses
 
 ```python
 async def post_preview_start(task_id: TaskId) -> Preview
@@ -74,7 +84,7 @@ Start the task's preview in an export of its code. One that already starts or se
 
 <a id="interface-post_preview_stop"></a>
 
-**`post_preview_stop`** · `src/backend/routes/factory_preview.py:53-58` · function · ×0 files · ×0 uses
+**`post_preview_stop`** · `src/backend/routes/factory_preview.py:63-68` · function · ×0 files · ×0 uses
 
 ```python
 async def post_preview_stop(task_id: TaskId) -> Preview
@@ -84,7 +94,7 @@ Stop the task's preview with its database and data. Fine when none runs.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/factory_preview.py:26` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/factory_preview.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 router

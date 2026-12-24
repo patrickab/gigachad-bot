@@ -4,7 +4,7 @@ import { reviewedDrafts, runMerge, runRound, type PipelineSteps } from "./pipeli
 import type { FailedGateRun } from "./merge.ts";
 import type { CommandResult } from "../base/run.ts";
 import type { MergeData, Settings } from "../answers.ts";
-import { CONFLICT_TASKS, type Draft, type ReviewData, type ReviewStatus, type Snapshot } from "./state.ts";
+import { CONFLICT_TASKS, type Draft, MAX_MAP_ROUNDS, type ReviewData, type ReviewStatus, type Snapshot } from "./state.ts";
 
 const config: FactoryConfig = {
   hooks: { after_create: [], after_merge: [], after_land: [] },
@@ -33,6 +33,7 @@ function snapshotOf(settings: Partial<Settings> = {}, round = 1, runFirstRound =
     round,
     runFirstRound,
     conflictRounds: 0,
+    mapRounds: 0,
     reason: "start",
     at: null,
     mergeIntent: null,
@@ -219,6 +220,18 @@ describe("runRound", () => {
     const feedback = (result.entries.at(-1) as { content: string }).content;
     expect([feedback.includes("src/a.ts"), feedback.includes("map_write")]).toEqual([true, true]);
     expect(result.continue).toBe(true);
+  });
+
+  test("stale notes open a map round with the budget used up, then block after MAX_MAP_ROUNDS in a row", async () => {
+    const steps = fakeSteps({ mapGaps: async () => ({ ...gaps, staleNotes: ["src/a.ts"] }) });
+    const outOfRounds = snapshotOf({ maxRounds: 2 }, 2);
+    const returned = await runRound(outOfRounds, steps);
+    expect(returned.continue).toBe(true);
+    expect(returned.entries.at(-2)).toMatchObject({ customType: "factory-round", data: { round: 3, trigger: "map" } });
+
+    const last = await runRound({ ...outOfRounds, mapRounds: MAX_MAP_ROUNDS }, steps);
+    expect(last.continue).toBe(false);
+    expect(lastState(last.entries)).toEqual({ state: "blocked", round: 2, reason: "max_rounds: map" });
   });
 
   test("a map check that throws does not block the round", async () => {

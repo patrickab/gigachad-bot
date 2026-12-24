@@ -10,21 +10,26 @@ Consumes:
 - The platform's features, which say whether LaTeX and notebooks can be hosted
 - The user's host access, which decides between a Pi chat and the PDF's local assistant
 - The table of item kinds, for the input that marks a tab as worked in
+- The layout of the main area, the tab's root and the tab stack (`data-tab-stack`) around it, to run a canvas under the sidebars
 
 Provides:
 - Named places in the top bar into which the views render their own controls
 - The measured fit of the conversation bar to its controls and the chat column
 - The floating window of a factory agent, opened from anywhere in the surface
 - Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
+- A canvas that fills the tab's whole width behind the sidebar and the file panel, also while they move
 
 Invariants:
 - Every item kind has a case that returns its bar and body
 - A renamed workbench file keeps the `sessionKey` it was opened with, because that key keeps its editor mounted
+- The surface's `left` and `right` are written outside React, only while it runs under the sidebars: a style prop on it must not set them
 
 State:
 - Which side chats are open, the bar's fit and the open agent window, in component state
 
 Facts:
+- The sidebar insets are not custom properties: an inherited one restyles every element of the tab on each frame of a sidebar drag
+- The insets are written once in a layout effect before any resize event, because the canvas places its camera by the width it finds on mount
 - When the bar's controls cover the chat column it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
 - A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
 - A notebook is a document item yet opens in the notebook workbench, without the prepare step LaTeX and Markdown items go through
@@ -83,12 +88,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:51` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:149-397` |
+| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:52` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:181-429` |
+| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface over the tab's whole width while it runs under the sidebars, the cards float over it: left to the… | `src/frontend/app/_components/WorkspaceSurface.tsx:154-178` |
 
 <a id="interface-ModelProps"></a>
 
-**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:51` · type · ×1 files · ×1 uses
+**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:52` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelProps
@@ -98,10 +104,22 @@ Model picker props shared by the chat, document and Pi top bars.
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:149-397` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:181-429` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps)
 ```
 
 The top bar and the surface of the tab's current mode.
+
+<a id="interface-useSidebarInsets"></a>
+
+**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:154-178` · function · ×0 files · ×0 uses
+
+```tsx
+export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runsUnderSidebars: boolean)
+```
+
+Extend the surface over the tab's whole width while it runs under the sidebars, the cards float over it:
+left to the app's edge (past the sidebar, left of the tab stack), right to the tab's edge (past the file panel).
+Written as the surface's own `left` and `right`: an inherited custom property would restyle every element in it on each drag frame.

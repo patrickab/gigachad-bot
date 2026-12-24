@@ -1,9 +1,9 @@
 /**
- * `server.ts`: the event-loop watch, and the one websocket handler serving engine event and browser stream sockets
+ * `server.ts`: the event-loop watch, the log of slow engine calls (on a clock the fake engine advances), and the one websocket handler serving engine event and browser stream sockets
  * behind the full token, over a failing engine and browser sessions that never start a browser.
  */
-import { expect, test } from "bun:test";
-import { EngineError } from "harness-bridge";
+import { expect, spyOn, test } from "bun:test";
+import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
 import { startServer, watchEventLoop } from "../src/server.ts";
 import { BROWSER_STREAM_PATH, type BrowserStreamSessions } from "../src/tools/browserStream.ts";
@@ -53,6 +53,46 @@ test("one websocket handler serves engine event sockets and browser stream socke
     expect(refused).toBe("closed");
   } finally {
     server.stop(true);
+  }
+});
+
+test("a slow engine call is logged once by its method, never with arguments; awaitTurn is not", async () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  const logged: string[] = [];
+  const warn = spyOn(console, "warn").mockImplementation((message) => void logged.push(message));
+  const answeringAfter = (milliseconds: number) => async () => void (now += milliseconds);
+  const slowEngine = {
+    send: answeringAfter(6_000),
+    awaitTurn: answeringAfter(6_000),
+    interrupt: answeringAfter(1_000),
+    transcript: async () => {
+      now += 7_000;
+      throw new EngineError("unavailable", "no engine");
+    },
+  } as unknown as Engine;
+  const engine = createEngineBridge({ connect: async () => slowEngine });
+  const server = startServer({ hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" }, engine });
+  const call = (method: string, ...args: unknown[]) =>
+    fetch(`http://127.0.0.1:${server.port}/engine/call`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${TOKENS.full}` },
+      body: JSON.stringify({ method, args }),
+    });
+  try {
+    await call("send", "thread-1", { message: [{ type: "text", text: "private" }] });
+    await call("awaitTurn", "turn-1");
+    await call("interrupt", "thread-1");
+    await expect(engine.connection.transcript("thread-1" as SessionId)).rejects.toThrow("no engine");
+
+    expect(logged).toEqual([
+      "genai-host: engine call send took 6.0 s (ok)",
+      "genai-host: engine call transcript took 7.0 s (unavailable)",
+    ]);
+  } finally {
+    server.stop(true);
+    warn.mockRestore();
+    clock.mockRestore();
   }
 });
 

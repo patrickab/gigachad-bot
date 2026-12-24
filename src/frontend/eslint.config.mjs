@@ -1,5 +1,6 @@
 // Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundaries: features own their domain, shared layers never reach into features or app,
-// and the data layer `lib/client` is reached only through `@/lib/client` and stays UI-free.
+// the data layer `lib/client` is reached only through `@/lib/client` and stays UI-free, and panels loaded on demand are never imported statically.
+// - Trap: a later block that sets the same rule replaces the options of an earlier one for the files both match, so it repeats them
 import { defineConfig, globalIgnores } from "eslint/config"
 import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTypescript from "eslint-config-next/typescript"
@@ -17,6 +18,49 @@ const TAURI_GLOBALS = [
 // The data layer's boundary (contract client-data-layer): code outside `lib/client` reaches it only through `@/lib/client`
 const CLIENT_INTERNALS = { group: ["@/lib/client/*", "**/client/*"], message: "Import the data layer through @/lib/client only." }
 const LAYER_ONLY = "The data layer stays UI-free: platform needs come in through configureClient."
+
+// Panels loaded through `next/dynamic`: one static import puts a panel back into the start page's bundle
+const ON_DEMAND_PANELS = [
+  "components/content/PdfViewer",
+  "components/content/pdf/PdfPages",
+  "features/chat/composer/DrawingCanvas",
+  "features/chat/preview/NeovimAttachment",
+  "features/editor/DocumentEditor",
+  "features/editor/OCRPanel",
+  "features/editor/RootFileView",
+  "features/editor/architecture/ArchitectureWindow",
+  "features/editor/canvas/CanvasDocumentEditor",
+  "features/editor/canvas/CanvasWorkspace",
+  "features/editor/canvas/FileCanvasEditor",
+  "features/editor/canvas/SharedCanvas",
+  "features/editor/diff/BranchDiff",
+  "features/editor/diff/DiffViewer",
+  "features/editor/pdf/AnnotatedPdfViewer",
+  "features/editor/pdf/PdfAssistant",
+  "features/factory/AgentWindow",
+  "features/factory/ChangelogView",
+  "features/factory/FactorySurface",
+  "features/latex/LatexWorkbench",
+  "features/latex/present/PresentationWindow",
+  "features/memory/MemoryWindow",
+  "features/navigation/UsageDashboard",
+  "features/notebook/NotebookEditor",
+  "features/pi/FactorySidebar",
+  "features/plugins/PluginTab",
+  "features/projects/ProjectDashboard",
+  "features/settings/ModelSettingsPanel",
+  "features/settings/PiPackageGallery",
+  "features/settings/PromptEditor",
+  "features/workbench/FileChat",
+  "features/workbench/MarkdownWorkbench",
+  "features/workbench/NotebookWorkbench",
+]
+const ON_DEMAND_IMPORTS = {
+  regex: `/(${ON_DEMAND_PANELS.map((panel) => panel.split("/").at(-1)).join("|")})$`,
+  caseSensitive: true,
+  allowTypeImports: true,
+  message: "Loaded on demand: use its Lazy* component or next/dynamic, a static import puts it into the start page's bundle.",
+}
 
 const crossFeature = (from, to) => ({
   from: { element: { type: "feature", captured: { feature: from } } },
@@ -117,6 +161,14 @@ export default defineConfig([
     ignores: ["lib/client/**", "lib/platform/**", "lib/domain/**"],
     rules: {
       "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS, CLIENT_INTERNALS] }],
+    },
+  },
+  {
+    // Repeats the block above, whose options this one replaces. Tests and code that itself loads on demand may import a panel.
+    files: ["{app,components,contexts,features,hooks}/**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", ...ON_DEMAND_PANELS.map((panel) => `${panel}.tsx`), "features/factory/TaskView.tsx"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS, CLIENT_INTERNALS, ON_DEMAND_IMPORTS] }],
     },
   },
   {

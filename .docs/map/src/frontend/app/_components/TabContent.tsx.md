@@ -11,19 +11,19 @@ Consumes:
 
 Provides:
 - The first message, its attachments, model and thinking level handed to the Pi tab when a folder is picked
-- The CSS variables `--under-left` and `--under-right` on the main area, which let a canvas run on under the sidebars
 - Tab activity marks when a message is sent and when its turn ends
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
+- While a reply streams into a tab that is neither in front nor previewed, the chat keeps the messages it had; the reply's end and showing the tab bring the current ones
 - The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
+- The surface's parent is the main area and the main area's parent is the tab's root: `WorkspaceSurface.tsx` measures both to run a canvas under the sidebars
 
 State:
 - The picked folder and the launch waiting for the Pi tab, in component state
 
 Facts:
-- The chat keeps its message subscription in a background tab, so a reply streaming there renders every frame although the tab is not displayed
-- `--under-left` and `--under-right` are inherited custom properties on the main area: each write restyles every element of the tab, and a sidebar drag or toggle writes them every frame on every surface, although only a canvas reads them
+- The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store
 - The active tab always registers a fallback anchor for the background scene, so the scene measures the main area on every drawn frame
 - A harness other than Pi needs a folder: sending without one is refused with a notice
 - The memo sits on a wrapper without hooks, for the same React reason as in `AppSidebar.tsx`
@@ -69,13 +69,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:66-68` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:71-75` |
-| [`measureSidebarInsets`](#interface-measureSidebarInsets) | function | ×0 | ×0 | Keep `--under-left` and `--under-right` on the tab's main area: the px between it and the app's left edge (the… | `src/frontend/app/_components/TabContent.tsx:48-60` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:48-50` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:57-63` |
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:66-68` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:48-50` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -86,7 +85,7 @@ Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a hist
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:71-75` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:57-63` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)
@@ -94,13 +93,4 @@ export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatConta
 
 The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it.
 
-<a id="interface-measureSidebarInsets"></a>
-
-**`measureSidebarInsets`** · `src/frontend/app/_components/TabContent.tsx:48-60` · function · ×0 files · ×0 uses
-
-```tsx
-export function measureSidebarInsets(main: HTMLElement): (() => void) | undefined
-```
-
-Keep `--under-left` and `--under-right` on the tab's main area: the px between it and the app's left edge (the sidebar's share with its gutter, left of the tab stack)
-and between it and the tab's right edge (the file panel's). A surface running under the sidebars (`runsUnderSidebars`) extends its body by them, the cards float over it.
+While a reply streams into a tab that is not shown, it keeps the messages it had: a hidden tab stays mounted and would render every frame.

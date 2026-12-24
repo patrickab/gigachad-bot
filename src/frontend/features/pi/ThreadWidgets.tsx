@@ -10,16 +10,22 @@
 //   Importing this module registers the row
 "use client"
 
+import dynamic from "next/dynamic"
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
 import { ExternalLink, FileText, PanelsTopLeft, TriangleAlert, type LucideIcon } from "lucide-react"
 import { useTabActive } from "@/contexts/TabContext"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
 import { PinnedPanel, useRevealPanelTab } from "@/features/editor/FilePanel"
-import { FilePreview } from "@/features/editor/RootFileView"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { liveThread, reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
 import { filePreviewOf, PREVIEW_UI_PART_TOOL, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, type ShownFilePreview, type ThreadWidget, type UiPart } from "@/lib/domain/threads"
+
+// Loaded with the first file shown: Neovim and the notebook sync stay out of the start page's bundle.
+const LazyFilePreview = dynamic(
+  () => import("@/features/editor/RootFileView").then((m) => ({ default: m.FilePreview })),
+  { ssr: false },
+)
 
 /** The panel's pinned tabs after the preview (3). */
 const WIDGET_TAB_ORDER = 4
@@ -109,7 +115,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
       ))}
       {files.filter(({ file }) => openTabs.includes(fileTab(file))).map(({ file, title }) => (
         <PinnedPanel key={file} id={fileTab(file)} label={title} icon={FileText} order={WIDGET_TAB_ORDER} onClose={() => close(fileTab(file))}>
-          <FilePreview path={file} title={title} />
+          <LazyFilePreview path={file} title={title} />
         </PinnedPanel>
       ))}
     </WidgetContext.Provider>

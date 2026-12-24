@@ -42,7 +42,7 @@ Facts:
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../../app/_components/useTabChat.ts.md)
 - [`src/frontend/features/navigation/ChatBranchPreview.tsx`](ChatBranchPreview.tsx.md)
-- [`src/frontend/features/navigation/Sidebar.tsx`](Sidebar.tsx.md)
+- [`src/frontend/features/navigation/SidebarBody.tsx`](SidebarBody.tsx.md)
 - [`src/frontend/features/navigation/useDeleteChat.ts`](useDeleteChat.ts.md)
 - [`src/frontend/features/navigation/useProjectActions.ts`](useProjectActions.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](workspaceTree.ts.md)

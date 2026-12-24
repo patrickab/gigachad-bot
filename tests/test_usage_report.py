@@ -96,6 +96,38 @@ def test_refresh_follows_changed_and_deleted_files(roots, pool) -> None:
     assert [(day["date"], day["cost"]) for day in report["dayBreakdown"]] == [("2026-12-01", pytest.approx(5.0))]
 
 
+def test_only_dependency_and_release_folders_are_left_out(roots, pool) -> None:
+    def write_request(folder: str, entry_id: str) -> None:
+        _write(roots["pi"] / folder / "s.jsonl", PI_HEADER, _pi_request(entry_id, "2026-12-01T10:00:00.000Z", cost=1.0))
+
+    write_request("factory/waves/w1/sessions/run-0", "nested")
+    write_request("sessions/releases", "folder-named-releases")
+    write_request("npm/node_modules/package", "dependency")
+    write_request("factory/releases/r1/fixtures", "release")
+
+    usage_report.refresh(pool)
+    report = usage_report.usage_report(pool, "all", "daily")
+
+    assert report["scanInfo"]["transcriptsScanned"] == 2
+    assert report["summary"]["totalCost"] == pytest.approx(2.0)
+
+
+def test_a_file_a_concurrent_refresh_stores_during_the_walk_stays(roots, pool, monkeypatch: pytest.MonkeyPatch) -> None:
+    walk = usage_report._files_on_disk
+
+    def walk_then_lose_the_race() -> dict:
+        files = walk()
+        monkeypatch.setattr(usage_report, "_files_on_disk", walk)
+        _write(roots["pi"] / "s.jsonl", PI_HEADER, _pi_request("a1", "2026-12-01T10:00:00.000Z", cost=1.0))
+        usage_report.refresh(pool)
+        return files
+
+    monkeypatch.setattr(usage_report, "_files_on_disk", walk_then_lose_the_race)
+    usage_report.refresh(pool)
+
+    assert usage_report.usage_report(pool, "all", "daily")["summary"]["totalCost"] == pytest.approx(1.0)
+
+
 def test_report_groups_by_day_model_and_project(roots, pool) -> None:
     _write(
         roots["pi"] / "s.jsonl",

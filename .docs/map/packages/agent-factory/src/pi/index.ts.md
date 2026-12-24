@@ -12,10 +12,12 @@ Consumes:
 Provides:
 - The `/factory` command, split by verb between the supervisor's and the task's session
 - The `factory` tool and the card rendering for both kinds of session
+- A mark that this process uses the release it loaded the extension from, which keeps promotions from deleting it
 
 Invariants:
 - Each Pi event is registered here once and reaches only the current kind; workspace hooks run only beside the supervisor
 - A session that gets a task through `/factory start` stops being a supervisor: notices and widget end
+- A release mark that cannot be written never stops a session from starting, and is shown at its start
 
 State:
 - In memory: the session's kind and whether a factory skill was called

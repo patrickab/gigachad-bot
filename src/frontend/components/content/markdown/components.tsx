@@ -1,3 +1,8 @@
+// Which element or component draws each markdown element: plain elements for `markdown.css`, the app's own renderers for fenced code and tables.
+// - Fenced code shows as a diagram when its language or its text says so, else as a code block
+// - Trap: `code` must keep its identity, or every code block and diagram of a text mounts anew
+// - Used by LaTeXMarkdown.tsx, which adds links, images and formulas
+
 import type { ComponentType } from "react"
 import type { Components } from "streamdown"
 import type { CodeBlockProps } from "@gigachad/chat-ui"
@@ -64,8 +69,11 @@ export function proseComponents(renderers: CodeRenderers): Components {
     thead: "thead",
     tr: "tr",
     td: "td",
-    inlineCode: (props) => <code {...props} />,
-    code: ({ className, children }) => {
+    // Inline code is told apart here, not through Streamdown's `inlineCode`: that wraps `code` anew whenever the component map changes, and every code block and diagram would mount anew.
+    code: (props) => {
+      const isFenced = "data-block" in props
+      if (!isFenced) return <code {...props} />
+      const { className, children } = props
       const match = /language-(\w+)/.exec(className || "")
       const codeString = String(children).replace(/\n$/, "")
       if (match?.[1] === "markmap" || className?.includes("markmap")) {

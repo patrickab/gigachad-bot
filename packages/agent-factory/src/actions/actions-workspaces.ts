@@ -1,7 +1,8 @@
 /**
  * The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced,
  * landed, reviewed, renamed, given its commit message and released over the CLI and the supervisor's `factory` tool.
- * - Every call naming a workspace moves its `lastActiveAt` first
+ * - Every call that acts on a workspace moves its `lastActiveAt` first. `get` and `list` write nothing themselves: open
+ *   pages read again on every change under the factory home, so a read that writes would cause the next one
  * - A `landing` or `reviewing` record read by get or list has its job resumed first (`resumeWorkspaceJob`):
  *   that is how a job survives a restart
  * - The steps live in `src/workspace/`: the record and its open and release in `workspaces.ts`, one module per job
@@ -49,14 +50,15 @@ export const WORKSPACES = namespace({
       help: [
         "- `repo`: a path inside a repository registered with repos.add; `owner`: an opaque handle the factory only stores and filters by",
         "- `target`: the local branch it forks from and lands on (workspaces.targets lists them), default the repository's default branch. Landing on any other branch neither pushes nor runs `hooks.after_land`",
+        "- `from`: a released workspace to go on with, on its branch (on a fresh one from it while another worktree has it checked out)",
         "- Answers the WorkspaceView in state open; its `path` is the worktree the outside agent works in",
-        "- not_found: the repository is not registered; busy: no free pi-slot within the machine's cap (open again later)",
+        "- not_found: the repository is not registered or `from` unknown; refused: `from` is not released; busy: no free pi-slot within the machine's cap (open again later)",
       ].join("\n"),
-      params: { repo: REPO, title: str({ description: "A short title of the workspace's work" }), owner: opt(OWNER), target: opt(str({ description: "The local branch to fork from and land on" })) },
+      params: { repo: REPO, title: str({ description: "A short title of the workspace's work" }), owner: opt(OWNER), target: opt(str({ description: "The local branch to fork from and land on" })), from: opt(WORKSPACE_ID) },
       mutates: true,
       run: async (params, { cwd }) => {
         const repo = await primaryOf(params.repo, cwd);
-        return workspaceView(await openWorkspace({ repo, title: params.title, owner: params.owner, target: params.target }));
+        return workspaceView(await openWorkspace({ repo, title: params.title, owner: params.owner, target: params.target, from: params.from }));
       },
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} opened`),
     }),
@@ -77,7 +79,7 @@ export const WORKSPACES = namespace({
       params: { id: WORKSPACE_ID },
       mutates: true,
       run: async (params, { env }) => {
-        const record = await touchWorkspace(params.id);
+        const record = await findWorkspace(params.id);
         await resumeWorkspaceJob(record, env ?? process.env);
         return workspaceView(await findWorkspace(record.id));
       },

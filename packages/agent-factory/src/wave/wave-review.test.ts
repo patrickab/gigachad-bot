@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../task/core-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { liveWaveRunners, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
 import { runWave } from "./wave-runner.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState, TAG, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -52,7 +52,7 @@ describe("the wave runner", () => {
     const repo = await waveRepo('gates:\n  - ["sh", "-c", "echo gate broke; exit 1"]\n');
     await runWave(WAVE());
     const wave = await getWave();
-    expect([wave.stage, wave.reason, wave.reviews]).toEqual(["blocked", "gates", []]);
+    expect([wave.stage, wave.reason, wave.reviews.map((review) => review.verdict)]).toEqual(["blocked", "gates", ["approved"]]);
     expect(wave.gates).toEqual([{ at: expect.any(String), phase: "review", passed: false, wallMs: expect.any(Number), log: expect.stringContaining("gate broke") }]);
     expect(git(repo, "log", "--format=%s", BRANCH)).toBe("feat: add c\nfeat: add b\ninit");
     expect(git(repo, "log", "--format=%s", "main")).toBe("init");
@@ -64,7 +64,7 @@ describe("the wave runner", () => {
     expect((await getWave()).reason).toBe("infra");
   });
 
-  describe("merge_gates: once per wave, before the reviewer", () => {
+  describe("merge_gates: once per wave, after the review approved", () => {
     /** `gates` pass; `merge_gates` append a line to the count file and exit `exit`. */
     const config = (count: string, exit = 0) => `gates:\n  - ["true"]\nmerge_gates:\n  - ["sh", "-c", "echo run >> ${count}; exit ${exit}"]\n`;
     const runs = (count: string) => (existsSync(count) ? readFileSync(count, "utf8").split("\n").filter(Boolean).length : 0);
@@ -75,6 +75,34 @@ describe("the wave runner", () => {
       await runWave(WAVE());
       const wave = await getWave();
       expect([wave.stage, runs(count), wave.gates.map((gate) => gate.phase)]).toEqual(["merged", 1, ["review"]]);
+      expectLandedAsOne(repo, "init");
+    }, 30_000);
+
+    test("a rejected round runs none", async () => {
+      const count = join(caseDir, "merge-gates");
+      process.env.FAKE_VERDICT_wave = "reject";
+      await waveRepo(config(count));
+      // Without its fix tasks left the wave rests, rejected.
+      await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+      const running = runWave(WAVE());
+      await until(async () => (await getWave()).reviews.length > 0);
+      await callAction("waves.cancel", { id: WAVE() });
+      await running;
+      const wave = await getWave();
+      expect([wave.reviews[0]?.verdict, runs(count), wave.gates]).toEqual(["rejected", 0, []]);
+    }, 30_000);
+
+    test("a retry after a failed suite runs the suite again, not the review of the same commit", async () => {
+      const count = join(caseDir, "merge-gates");
+      const repo = await waveRepo(`gates:\n  - ["true"]\nmerge_gates:\n  - ["sh", "-c", "echo run >> ${count}; test -e ${join(caseDir, "green")}"]\n`);
+      await runWave(WAVE());
+      expect([(await getWave()).stage, (await getWave()).reason]).toEqual(["blocked", "gates"]);
+      const failed = runs(count);
+      writeFileSync(join(caseDir, "green"), "");
+      await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+      await runWave(WAVE());
+      const wave = await getWave();
+      expect([wave.stage, wave.reviews.length, runs(count) - failed]).toEqual(["merged", 1, 1]);
       expectLandedAsOne(repo, "init");
     }, 30_000);
 
@@ -112,7 +140,8 @@ describe("the wave runner", () => {
     test("without a goal: no turn, the supervisor rules", async () => {
       await waveRepo(failing);
       await runWave(WAVE());
-      expect(noted("reviewed")).toEqual([]);
+      // The final review alone: no ruling turn.
+      expect(noted("reviewed")).toHaveLength(1);
       expect(await rulings()).toEqual([]);
       const wave = await getWave();
       expect([wave.stage, wave.reason]).toEqual(["blocked", "gates"]);
@@ -247,11 +276,11 @@ describe("the closing minors task of a plan's last wave", () => {
    * The wave `WAVE()` of a plan store with its plan record, given tasks a and b, and an earlier wave of the store at
    * `earlierStage`; with `isPointOpen` that wave left the open minor point `m1` on the plan's list. Answers the store.
    */
-  async function planWave(earlierStage: WaveStage, isPointOpen = true): Promise<string> {
+  async function planWave(earlierStage: WaveStage, isPointOpen = true, config?: string): Promise<string> {
     const store = `minors-${crypto.randomUUID()}`;
     // The store exists before the wave is declared, so the wave's home lies in it.
     mkdirSync(join(memoryStoreRoot(), store), { recursive: true });
-    const repo = await waveRepo(undefined, "done", {}, store);
+    const repo = await waveRepo(config, "done", {}, store);
     await appendPlanEvent(store, { kind: "declared", repo, planName: store, branch: "plan", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
     await (await openBrainstorm(repo)).logs.plan.add({ plan_name: store, approved: "no" }, "user");
     const earlier = crypto.randomUUID();
@@ -271,6 +300,21 @@ describe("the closing minors task of a plan's last wave", () => {
     const stages = (await timeline()).filter((event) => event.kind === "stage").map((event) => event.stage);
     expect(stages).toEqual(["reviewing", "building", "reviewing", "merging", "merged"]);
     expect([wave.reviews.length, wave.minorsTasks]).toEqual([1, [{ key: `minors-${WAVE().slice(0, 8)}`, points: ["m1"], closing: true }]]);
+    expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "closed"]]);
+  }, 30_000);
+
+  test("a wave whose plan's other wave ends during its suite still builds the closing task", async () => {
+    process.env.FAKE_PI_START_END = "done";
+    const [started, go] = [join(caseDir, "suite-started"), join(caseDir, "suite-go")];
+    const store = await planWave("reviewing", true, `gates: []\nmerge_gates:\n  - ["sh", "-c", "touch ${started}; until test -e ${go}; do sleep 0.05; done"]\n`);
+    const run = runWave(WAVE());
+    await until(() => existsSync(started));
+    const other = (await listWaves({ plan: store })).find((wave) => wave.declaration.id !== WAVE());
+    await appendWaveEvent(other!.declaration.id, { kind: "stage", stage: "merged", reason: null });
+    writeFileSync(go, "");
+    await run;
+    const { fold } = await readWave(WAVE());
+    expect([fold.stage, fold.reviews.length, fold.minorsTasks.map((task) => task.points)]).toEqual(["merged", 1, [["m1"]]]);
     expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "closed"]]);
   }, 30_000);
 

@@ -9,7 +9,6 @@ const api = vi.hoisted(() => ({
   readFileRootRendered: vi.fn(() => new Promise<string>(() => {})),
   writeDocument: vi.fn(),
   writeRootFile: vi.fn(),
-  storeDrawing: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number
     constructor(message: string, status: number) {

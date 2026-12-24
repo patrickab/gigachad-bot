@@ -1,3 +1,9 @@
+/**
+ * The app's animated background: gives the `deepfocus-ambient` ocean its colors, its place and when to stand still, or draws plain grain.
+ *
+ * - `AppShell` mounts it, `lib/ambientCanvas` shares its canvas with windows that show the same picture
+ * - Trap: the library draws a still sea with its clock at zero, so by day the clouds jump when the sea stops and when it goes on
+ */
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -33,7 +39,7 @@ function toRgb(cssColor: string): [number, number, number] {
  * - Drawn in `--ink` and `--paper`: by night in the dark theme, by day in the light theme (a white sun in haze over a darker sea)
  * - One fixed canvas under everything: it shows wherever the shell paints no surface of its own
  * - The scene follows the newest `anchorScene` on screen (an empty conversation's composer) and stays where that left it
- * - Reduced motion gets a still sea
+ * - Reduced motion gets a still sea. A window without focus too, until the focus is back, to spare CPU and GPU
  * - The canvas is hidden while it has no picture (before the first frame, after a lost graphics context), the page color shows. A context that stays lost gets a fresh canvas,
  *   and a canvas the browser gives no context (WebGL refused after a GPU reset) is retried with a growing wait
  */
@@ -122,7 +128,7 @@ function NightOcean() {
     const canvas = canvasRef.current
     if (!canvas) return
     setAmbientCanvas(canvas)
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+    const isMotionReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
     let scene: typeof DEFAULT_SCENE | null = null
     const frame = (): NightOceanFrame => {
       const anchor = readSceneAnchor()
@@ -131,7 +137,7 @@ function NightOcean() {
       const height = anchor ? canvas.clientHeight : 0
       if (anchor && width > 0 && height > 0) {
         const target = { horizon: 1 - anchor.horizonY / height, moonX: anchor.lightX / width, moonY: 1 - anchor.lightY / height }
-        const follow = scene && !still ? FOLLOW : 1
+        const follow = scene && !isMotionReduced ? FOLLOW : 1
         const from = scene ?? target
         scene = {
           horizon: from.horizon + (target.horizon - from.horizon) * follow,
@@ -140,6 +146,8 @@ function NightOcean() {
         }
       }
       const { horizon, moonX, moonY } = scene ?? DEFAULT_SCENE
+      // Asked each frame instead of following `blur`, which also fires when the focus moves into an embedded frame of the app
+      const still = isMotionReduced || !document.hasFocus()
       return { ...colorsRef.current, horizon, moon: [moonX, moonY], still }
     }
     let replace: ReturnType<typeof setTimeout> | undefined

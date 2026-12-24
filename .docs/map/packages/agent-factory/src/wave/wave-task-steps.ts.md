@@ -53,7 +53,6 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/namespaces.ts`](../actions/namespaces.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
-- [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
@@ -67,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findTask`](#interface-findTask) | function | ×5 | ×10 | The task whose id is `id` or starts with it; a wave's pending task is refused. | `packages/agent-factory/src/wave/wave-task-steps.ts:51-55` |
+| [`findTask`](#interface-findTask) | function | ×4 | ×9 | The task whose id is `id` or starts with it; a wave's pending task is refused. | `packages/agent-factory/src/wave/wave-task-steps.ts:51-55` |
 | [`cancelTask`](#interface-cancelTask) | function | ×3 | ×3 | Cancels a task (`tasks.cancel` after its state check): the runner holds the task lock until it exits, so stop it, then… | `packages/agent-factory/src/wave/wave-task-steps.ts:138-153` |
 | [`findTaskOrPending`](#interface-findTaskOrPending) | function | ×3 | ×4 | The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. | `packages/agent-factory/src/wave/wave-task-steps.ts:34-46` |
 | [`isPending`](#interface-isPending) | constant | ×3 | ×4 |  | `packages/agent-factory/src/wave/wave-task-steps.ts:48` |
@@ -93,7 +92,7 @@ Facts:
 
 <a id="interface-findTask"></a>
 
-**`findTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:51-55` · function · ×5 files · ×10 uses
+**`findTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:51-55` · function · ×4 files · ×9 uses
 
 ```ts
 export async function findTask(id: string): Promise<TaskRecord>

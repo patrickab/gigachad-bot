@@ -1,12 +1,13 @@
 // The session catalogue on throwaway sessions trees: the facts it lists per file, what it sees change between two
 // looks, what it reads again (by its read counts), its persisted index and its refusals. Never `~/.pi/agent`.
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { appendFile, mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { EngineError, type SessionId } from "../../src/contract";
-import { SessionCatalogue, type CatalogueEntry } from "../../src/pi/catalogue";
+import { INDEX_WRITE_INTERVAL_MS, SessionCatalogue, type CatalogueEntry } from "../../src/pi/catalogue";
 
 let root: string;
 let agentDir: string;
@@ -249,6 +250,7 @@ test("a new catalogue on the same state dir reads only files changed since", asy
   const changed = await writeSession("--work--/changed.jsonl", lines(header("changed"), user(1, "changed")));
   const first = await openCatalogue();
   const firstList = await first.list();
+  await first.close();
   await appendFile(changed, lines(assistant(2, "stop")));
 
   const second = await openCatalogue();
@@ -258,6 +260,88 @@ test("a new catalogue on the same state dir reads only files changed since", asy
   expect(secondList.get("kept")).toEqual(firstList.find((listed) => listed.id === "kept"));
   expect(secondList.get("changed")?.lastTurn).toBe("ended");
   expect(await readdir(stateDir)).toEqual(["catalogue-index.json"]);
+});
+
+test("many changes in a row write the index once, after the write interval and without holding up an answer", async () => {
+  jest.useFakeTimers();
+  try {
+    const path = await writeSession("--work--/busy.jsonl", lines(header("busy")));
+    const catalogue = await openCatalogue();
+    for (let minute = 1; minute <= 20; minute++) {
+      await appendFile(path, lines(user(minute, "again")));
+      await catalogue.get("busy" as SessionId);
+    }
+    expect(catalogue.reads.files).toBe(20);
+    expect(existsSync(stateDir)).toBe(false);
+
+    jest.advanceTimersByTime(INDEX_WRITE_INTERVAL_MS);
+    const indexPath = join(stateDir, "catalogue-index.json");
+    while (!existsSync(indexPath)) await readdir(root);
+    const written = await stat(indexPath);
+    await catalogue.close();
+
+    // Each write replaces the file, so an unchanged inode means no second write.
+    expect((await stat(indexPath)).ino).toBe(written.ino);
+    const next = await openCatalogue();
+    await next.list();
+    expect(next.reads.files).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("of two files with one id the first path wins, and the other one once the winner is gone", async () => {
+  const id = "twin" as SessionId;
+  const later = await writeSession("--work--/b.jsonl", lines(header(id), user(1, "later path")));
+  const other = await writeSession("--work--/c.jsonl", lines(header("other")));
+  const catalogue = await openCatalogue();
+  expect((await catalogue.get(id)).file).toBe(later);
+
+  const first = await writeSession("--work--/a.jsonl", lines(header(id), user(1, "first path")));
+  expect((await catalogue.list()).map((listed) => listed.file)).toEqual([first, other]);
+  expect((await catalogue.get(id)).file).toBe(first);
+  expect(await catalogue.fileAdded(later)).toBeNull();
+
+  await rm(first);
+  expect((await catalogue.get(id)).file).toBe(later);
+  expect((await catalogue.list()).map((listed) => listed.file)).toEqual([later, other]);
+});
+
+test("a file rewritten under another id gives its former id to the other file of that id", async () => {
+  const id = "twin" as SessionId;
+  const first = await writeSession("--work--/a.jsonl", lines(header(id)));
+  const second = await writeSession("--work--/b.jsonl", lines(header(id)));
+  const catalogue = await openCatalogue();
+  expect((await catalogue.get(id)).file).toBe(first);
+
+  await writeFile(first, lines(header("renamed-session")));
+
+  expect((await catalogue.get(id)).file).toBe(second);
+  expect((await catalogue.get("renamed-session" as SessionId)).file).toBe(first);
+});
+
+test("parent follows a parent file that appears and vanishes, and names no file another one of its id hides", async () => {
+  const child = "child" as SessionId;
+  const parentPath = join(agentDir, "sessions", "--work--/parent.jsonl");
+  await writeSession("--work--/child.jsonl", lines(header(child, { parentSession: parentPath })));
+  const catalogue = await openCatalogue();
+  const parentSeen = async () => {
+    const listed = byId(await catalogue.list()).get(child)?.parent;
+    expect((await catalogue.get(child)).parent).toBe(listed);
+    return listed;
+  };
+  expect(await parentSeen()).toBeUndefined();
+
+  await writeSession("--work--/parent.jsonl", lines(header("parent")));
+  expect(await parentSeen()).toBe("parent" as SessionId);
+
+  const hiding = await writeSession("--work--/a.jsonl", lines(header("parent")));
+  expect(await parentSeen()).toBeUndefined();
+  await rm(hiding);
+  expect(await parentSeen()).toBe("parent" as SessionId);
+
+  await rm(parentPath);
+  expect(await parentSeen()).toBeUndefined();
 });
 
 test("get answers a session's entry, also one that appeared since the last look, and not_found for an unknown id", async () => {

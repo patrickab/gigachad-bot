@@ -130,6 +130,8 @@ export function sessionMethods(extraGroups: readonly OperationGroup[] = []): Ser
 
     const context: GroupContext = { service, sessions, turnControl: new TurnControl(service, sessions), models };
     for (const group of groups) await registerGroup(group, context);
+    // Registered last, so it takes in what the sessions and groups still change while they stop.
+    service.onStop(() => catalogue.close());
   };
 }
 

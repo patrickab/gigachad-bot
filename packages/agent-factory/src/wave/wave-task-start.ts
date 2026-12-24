@@ -12,7 +12,7 @@ import { launchSpec } from "./wave-update.ts";
 import { launchTask, messageTask as deliverMessage, type RunnerEnv, stackCommit } from "../task/launch.ts";
 import { runCommand } from "../base/run.ts";
 import type { StoredSettings } from "../answers.ts";
-import { listTasks, type TaskRecord } from "../task/tasks.ts";
+import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
 import { appendWaveEvent, appendWaveEvents, readWave, waveDir } from "./wave-store.ts";
@@ -25,8 +25,8 @@ import { proofGate } from "./wave-proof-gate.ts";
  * The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through
  * `launchTask` with the wave's branch as target; a stacked task on a `stackCommit` of its stack's reviewed changes
  * (skipped this step when they conflict), the others on the branch's tip; its tag, plan and id, and records a `task` event for each. Only the wave's runner calls
- * it, holding the runner's lock: no task starts twice. A record of this wave no `task` event names (a runner died
- * between the launch and its event) is adopted for the first pending task of its title instead of a second launch.
+ * it, holding the runner's lock: no task starts twice. A pending task that has a record already (a runner
+ * died between the launch and its `task` event) has it adopted instead of a second launch.
  * Nothing starts unless the wave is `building`. The launches run together; resolves with the started keys, or, once all
  * ended, throws (`refused` or `failed`) naming every key whose launch failed, the others recorded.
  * `signal` (the runner stops): every launch in flight is undone (`launchTask`), and it resolves with the keys started.
@@ -42,8 +42,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
   // The wave's resolved models and roles: stored settings changed since never reach its tasks.
   const { models, roles, maxRounds } = declaration.overrides;
   const overrides: StoredSettings = { models, roles, maxRounds };
-  const named = new Set(fold.tasks.filter((task) => task.started).map((task) => task.id));
-  const orphans = (await listTasks()).filter((record) => record.wave === id && !named.has(record.id));
+  const orphans = await tasksWithIds(fold.tasks.filter((task) => !task.started).map((task) => task.id));
   // Prepared one after another (a conflict task's branch move must not race a worktree branching off it), then launched together.
   const launches: { key: string; launch: () => Promise<TaskRecord> }[] = [];
   const failures: { key: string; error: unknown }[] = [];
@@ -51,11 +50,10 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     if (signal?.aborted) break;
     const found = fold.tasks.find((candidate) => candidate.key === key);
     if (found === undefined) continue;
-    const orphan = orphans.findIndex((record) => record.id === found.id);
-    if (orphan >= 0) {
+    const orphan = orphans.get(found.id);
+    if (orphan !== undefined) {
       // A runner that died after the launch: its record is adopted, no second launch.
-      const [record] = orphans.splice(orphan, 1);
-      launches.push({ key, launch: async () => record });
+      launches.push({ key, launch: async () => orphan });
       continue;
     }
     // Launched with its spec as the log holds it now (`tasks.update` may have changed it since the fold above).

@@ -39,13 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createOwnThreadsGuard`](#interface-createOwnThreadsGuard) | function | ×1 | ×1 |  | `genai-host/src/engine/ownThreads.ts:42-89` |
-| [`GuardedCall`](#interface-GuardedCall) | type | ×0 | ×0 |  | `genai-host/src/engine/ownThreads.ts:31-37` |
-| [`OwnThreadsGuard`](#interface-OwnThreadsGuard) | type | ×0 | ×0 | Runs a call that may go through and records the threads it creates or deletes; refuses a change to a foreign thread. | `genai-host/src/engine/ownThreads.ts:40` |
+| [`createOwnThreadsGuard`](#interface-createOwnThreadsGuard) | function | ×1 | ×1 |  | `genai-host/src/engine/ownThreads.ts:43-90` |
+| [`GuardedCall`](#interface-GuardedCall) | type | ×0 | ×0 |  | `genai-host/src/engine/ownThreads.ts:32-38` |
+| [`OwnThreadsGuard`](#interface-OwnThreadsGuard) | type | ×0 | ×0 | Runs a call that may go through and records the threads it creates or deletes; refuses a change to a foreign thread. | `genai-host/src/engine/ownThreads.ts:41` |
 
 <a id="interface-createOwnThreadsGuard"></a>
 
-**`createOwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:42-89` · function · ×1 files · ×1 uses
+**`createOwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:43-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function createOwnThreadsGuard(path: string): OwnThreadsGuard
@@ -53,7 +53,7 @@ export function createOwnThreadsGuard(path: string): OwnThreadsGuard
 
 <a id="interface-GuardedCall"></a>
 
-**`GuardedCall`** · `genai-host/src/engine/ownThreads.ts:31-37` · type · ×0 files · ×0 uses
+**`GuardedCall`** · `genai-host/src/engine/ownThreads.ts:32-38` · type · ×0 files · ×0 uses
 
 ```ts
 export type GuardedCall
@@ -61,7 +61,7 @@ export type GuardedCall
 
 <a id="interface-OwnThreadsGuard"></a>
 
-**`OwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:40` · type · ×0 files · ×0 uses
+**`OwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:41` · type · ×0 files · ×0 uses
 
 ```ts
 export type OwnThreadsGuard

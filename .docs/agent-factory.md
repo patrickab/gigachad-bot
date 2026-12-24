@@ -10,7 +10,7 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
   is one commit.
 - **A wave** is a set of tasks declared together. They build on one branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
   into the target branch as a whole.
-- **Nothing merges unchecked**: quick checks after every coder turn, a task's own tests at its merge, and before a wave lands the whole suite and one review of its whole change.
+- **Nothing merges unchecked**: quick checks after every coder turn, a task's own tests at its merge, and before a wave lands one review of its whole change, then the whole suite on what was approved.
 - **gigachad is a thin client.** The factory is a package of its own and runs with or without gigachad. gigachad adds
   the board, the settings dialog, previews and a revert on removal.
 - **No CI server.** The checks a CI would run are `factory/gates.sh`, and the factory runs them before every merge
@@ -53,7 +53,7 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per repository · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
+| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per target branch · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (genai-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
@@ -86,10 +86,11 @@ sequenceDiagram
     C->>C: coder turn, then gates (lint, types)
   end
   C->>F: task merges into the wave branch (its own tests)
-  F->>F: all tasks done: rebase on target, merge_gates (full suite, once)
+  F->>F: all tasks done: rebase on target
   F->>R: whole diff, each task's request and last message
   alt approved
     R->>F: verdict
+    F->>F: merge_gates (full suite, once)
     F->>S: merged (notice)
   else rejected
     R->>S: findings (notice)
@@ -120,7 +121,7 @@ fails and its summary goes back to the coder.
 |---|---|---|
 | `gates` | after every coder turn; on a session's uncommitted worktree before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
 | `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's branch | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
-| `merge_gates` | the one full run: once per wave before its review (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh`, then `gates.sh --changed --reuse desktop` |
+| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
@@ -238,9 +239,12 @@ Deeper behavior from here on.
       when memory runs out. Next to an app in use, another starts only while memory and CPU allow
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
-    (without `releases`, following symlinks only into the factory folder and the memory store) and the memory stores'
-    brainstorm logs, sent as `factory_changed` at most once per 500 ms; the board, the task view and the Pi tab's
+    (without `releases` and `cache`, following symlinks only into the factory folder and the memory store) and the memory
+    stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
+    per 10 s. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
+    Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
+    shared read per action and params, none while no view of it is visible.
     A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
@@ -303,7 +307,8 @@ stateDiagram-v2
 
 ## Merge queue
 
-One per repository, shared by every task's session through ticket files in `<git common dir>/factory-merge-queue`.
+One per target branch, shared by every task's session through ticket files in
+`<git common dir>/factory-merge-pool/targets/<encoded branch>`. Merges into different targets do not wait for each other.
 
 1. Commit the worktree, squash to one commit, rebase onto the target. A conflict → `conflict` round, no ticket.
 2. Join the queue, first come first served. Status `queued for merge, N ahead`.
@@ -311,10 +316,12 @@ One per repository, shared by every task's session through ticket files in `<git
 4. On its turn: rebase, the gates of its kind ("Checks"), fast-forward the target (under `flock`).
    - A gate failure → `gates` round on the rebased branch. Nothing merged.
    - The target moved anyway (a merge outside the queue): rebase and retry, 3 attempts.
+   - The merged branch moved during its gates: neither their pass nor their failure counts. It is gated again within the
+     same 3 attempts; when it moved in the last one too, the merge fails.
 5. Leave the queue. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
 
 - A ticket whose Pi process ended is dropped by the next reader: a crashed session cannot block the queue.
-- Rounds a merge opens count against `maxRounds` like any other.
+- Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: each has its own limit in a row.
 - Two parallel tasks editing the same file cost a conflict round each. Order them (`after`) when you declare the wave.
 
 ## Review
@@ -517,15 +524,16 @@ thread-workspaces).
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
-    names the work left after the merge (`after_merge`); once it landed, the agent is woken with that in a fresh workspace
-    - With nothing left it is woken to summarize the whole session for the user, in the repository's folder without a slot
+    names the work left after the merge (`after_merge`) and is woken with it once it landed
+    - With `new_worktree` in a fresh workspace, for work that changes files again. By default in the repository's folder without
+      a slot: to do what needs no file change and report, or to summarize the whole session when nothing is left
     - A message by the user after the landing takes the place of that turn; when the agent cannot be woken, a notice says so
   - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
     - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
     - A conflict still stops it. The full run after the merge is the only check
   - **No merge starts under a running turn**, because a landing deletes the folder the agent works in. A message by the user
     before it starts delays it until the agent answered. The agent holds it (`hold_merge`) when the user objects or asks for
-    a change, also while the review runs or a failed merge is fixed. Stopping the answer calls
+    a change, also while the review runs or a failed merge is fixed. `resume_merge` lifts a hold while the review runs. Stopping the answer calls
     off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge
     - While the merge starts or runs a message is refused: send it again once the merge ended
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
@@ -549,8 +557,8 @@ thread-workspaces).
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
   - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
     `btw`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
-- **What ends a workspace**: a successful Merge (landing) or archiving or deleting the thread it was opened for. Age never does:
-  unmerged workspaces stay until their owner deals with them
+- **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for, or parking, which
+  keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the
   workspace forks from it and merges back into it, also for every later message
   - Offered are local branches with a `factory.yaml`, without those running tasks and workspaces hold
@@ -560,7 +568,9 @@ thread-workspaces).
   its workspace ended, then it is moved to the repository
 - **Going on after a Merge**: the folder is gone, the conversation stays. The thread's next message, or its planned work, opens a fresh
   workspace from the target and moves the session there, so every Merge is one self-contained change. `!` commands and
-  side questions work again after that message. A released workspace is not replaced: its branch may hold unmerged work
+  side questions work again after that message
+- **Parking**: a workspace nobody used for one hour is released, so its slot serves other work. Its open work is committed
+  to its branch, and the thread's next message goes on there in a fresh workspace (`workspaces.open {from}`)
 - **After a Merge** the factory runs `merge_gates` ([Checks](#checks-the-ci)) on the landed commit in the background; the
   merge stands whatever they say
   - The branch icon's label and popover say how the run ended; a failed one turns the icon red and names the factory's
@@ -568,7 +578,7 @@ thread-workspaces).
   - A factory release without the full run shows only the merge
 - **No turn runs in an ended workspace**: its folder is a factory slot other work may get; the thread keeps one
   transcript notice of the landing or release
-  - Refused in a released one: sends. Refused in both: `!` commands and harness commands. Not guarded: rewind, context
+  - Refused until the next message opened a fresh one: `!` commands and harness commands. Not guarded: rewind, context
     reads and dialog answers
   - The end is noticed when the thread's workspace is next read, not pushed by the factory
 - **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so

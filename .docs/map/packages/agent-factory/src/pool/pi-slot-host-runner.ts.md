@@ -18,16 +18,17 @@ Provides:
 Invariants:
 - Steps of a connection run strictly one after another: the assignment is applied before its messages, the close comes last
 - On an error the assignment is closed before the caller hears of it, so its next connection is not busy
-- On stop Pi ends first, then the socket and files go, and the lock is released last
+- On stop the host first stops listening, then ends Pi, then removes the socket, `host.json` and the assignment file, and releases the lock last
 
 State:
 - In memory: the current connection, pending requests and whether a run is active
 - On disk in the host folder: the socket, `host.json`, the assignment file and Pi's session directory
 
 Facts:
+- The 30 s bound on settling after an abort starts only once Pi answered the abort command; the request itself has no timeout
+- A Pi that answers the abort but does not settle within 30 s (`FACTORY_PI_SETTLE_MS`) ends the whole host; the next launch starts a fresh one
 - Agent values are removed from Pi's environment and reach the extensions through the assignment file, since one Pi serves many agents
 - A command's run can start after Pi answered the command, so a run may be active while the host does not count as busy; such prompts are sent as follow-ups
-- A Pi that does not settle within 30 s after an abort (`FACTORY_PI_SETTLE_MS`) ends the whole host; the next launch starts a fresh one
 - The host ends after 30 minutes without a connection, on SIGTERM, or when its Pi exits
 - A missing session file is created with only its header, and an existing one is pointed at this slot's folder, before Pi switches to it
 

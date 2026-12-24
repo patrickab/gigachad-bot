@@ -11,15 +11,18 @@ Consumes:
 
 Provides:
 - Hiding the window keeps the shell running; closing the tab or `exit` ends it
+- Reports of the output processed so far, by which the backend holds a flooding program back
 - A function that opens the active tab's terminal on its running or finished agent processes, from anywhere in the app through a window event
 
 Invariants:
 - A new run key, view or tab id starts a new shell and hangs up the old one
+- The report step stays below the backend's limit of unprocessed bytes, or output stops for good
 
 State:
 - One shell entry per tab (run number, visibility, view) in the component; entries of closed tabs drop out on the next update
 
 Facts:
+- xterm discards writes once 50 MB wait in it, so output must not arrive faster than it is processed
 - Esc is decided by the backend: at the prompt it hides the window, while a program runs the program gets it, and a quick second Esc always hides
 - Copying needs a text field fallback, because the browser clipboard API is missing on plain http
 - Programs such as tmux copy through an escape sequence that is decoded here into the browser clipboard
@@ -51,7 +54,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentView`](#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:22` |
-| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
+| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:222-264` |
 | [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:25-27` |
 | [`OPEN_AGENT_TERMINAL_EVENT`](#interface-OPEN_AGENT_TERMINAL_EVENT) | constant | ×0 | ×0 | Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an… | `src/frontend/features/editor/ShellTerminal.tsx:19` |
 
@@ -67,7 +70,7 @@ The running processes (their tmux session) or a picker over the logs of finished
 
 <a id="interface-ShellTerminals"></a>
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:206-248` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:222-264` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })

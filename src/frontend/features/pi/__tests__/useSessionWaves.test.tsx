@@ -1,14 +1,23 @@
 // Tests of `useSessionWaves`: the waves.list answer it exposes, the early display from `localStorage` and the bounds of
-// that store, the brainstorm and the task models. The factory API and pi socket are stubbed.
+// that store, one read and one stored entry for several hooks, the brainstorm and the task models. The factory API and the
+// change notices are stubbed; each call answers a new object, as a parsed response does.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
 import type { FactoryAgentRow, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
+const notices = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
 
-vi.mock("@/lib/client/api", () => api)
-vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
+vi.mock("@/lib/client/api", () => ({
+  callFactory: async (...call: unknown[]) => structuredClone(await api.callFactory(...call)),
+}))
+vi.mock("@/lib/client/streams/factoryChanges", () => ({
+  observeFactoryChanges: (listener: () => unknown) => {
+    notices.listeners.add(listener)
+    return () => notices.listeners.delete(listener)
+  },
+}))
 
 import { MAX_STORED_ANSWER_CHARS, MAX_STORED_SESSIONS, taskModels, useSessionWaves, type SessionFactory } from "../useSessionWaves"
 
@@ -97,6 +106,26 @@ describe("useSessionWaves", () => {
     const result = renderHook()
     if (isShown) expect(result.current).toMatchObject({ waves: LIST.waves, tree: LIST.tree })
     else expect(result.current).toMatchObject({ waves: [], tree: null, agents: null })
+  })
+})
+
+describe("several hooks of one session", () => {
+  it("cost one read per notice, whose answer all show and which is stored once", async () => {
+    const entries = stubWritableStorage()
+    const setItem = vi.spyOn(localStorage, "setItem")
+    const storedCount = () => setItem.mock.calls.filter(([key]) => key === STORE_KEY).length
+    const readCount = () => api.callFactory.mock.calls.length
+    api.callFactory.mockResolvedValue(LIST)
+    const hooks = [renderHook(), renderHook(), renderHook()]
+    await waitFor(() => expect(hooks.map((hook) => hook.current?.tree)).toEqual([LIST.tree, LIST.tree, LIST.tree]))
+    expect([readCount(), storedCount()]).toEqual([1, 1])
+
+    const changed: FactoryWaveList = { ...LIST, waves: [{ ...wave, id: "w2" }] }
+    api.callFactory.mockResolvedValue(changed)
+    act(() => notices.listeners.forEach((listener) => { void listener() }))
+    await waitFor(() => expect(hooks.map((hook) => hook.current?.waves[0].id)).toEqual(["w2", "w2", "w2"]))
+    expect([readCount(), storedCount()]).toEqual([2, 2])
+    expect(JSON.parse(entries[STORE_KEY]).waves[0].id).toBe("w2")
   })
 })
 

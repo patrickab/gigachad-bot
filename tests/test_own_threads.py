@@ -38,6 +38,7 @@ CHANGING_ROUTES = [
     ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
     ("POST", "/workspace/review", None),
     ("POST", "/workspace/land", None),
+    ("POST", "/workspace/rename", {"branch": "ws/renamed"}),
 ]
 READS = ["", "/items", "/configuration", "/pending", "/checkpoints", "/ui-parts", "/side-questions", "/workspace"]
 CHANGED_TABLES = ("agent_threads", "thread_configs", "thread_workspaces", "thread_ui_parts")

@@ -10,6 +10,7 @@ Provides:
 - Shared formatting and warning tone for token counts
 
 Facts:
+- After a tool turn the readout is too high: the backend reports the sum of both model rounds, each counting the whole prompt
 - The tone follows absolute tokens, not the share: long contexts get slow, costly and forgetful whatever the window
 - Only the token count shows when the model's window is unknown, and nothing before the first turn
 

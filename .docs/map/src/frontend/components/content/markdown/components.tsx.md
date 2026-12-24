@@ -4,6 +4,7 @@ Maps markdown elements to the HTML and components that draw them, including whic
 
 Consumes:
 - Renderers for code, Mermaid diagrams and mind maps, already bound to the app's theme by the markdown component
+- The `data-block` mark Streamdown sets on code inside a `pre`, which tells fenced from inline code
 
 Provides:
 - Plain elements in place of Streamdown's Tailwind-styled defaults, so the shared markdown stylesheet styles them
@@ -11,8 +12,10 @@ Provides:
 
 Invariants:
 - The editable table's classes and `data-table-add` values are what the table cell editor looks for
+- The `code` component keeps its identity: a new one mounts every code block and diagram of a text anew
 
 Facts:
+- Streamdown's `inlineCode` entry is not used: it wraps `code` in a new component whenever the component map changes
 - A code block starting with a Mermaid keyword is drawn as a diagram whatever its language tag says
 - An untagged block with at least 8 box-drawing characters over 3 lines is shown as plain text art
 
@@ -33,13 +36,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EDITABLE_TABLE_COMPONENTS`](#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:26-39` |
-| [`proseComponents`](#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:45-83` |
-| [`CodeRenderers`](#interface-CodeRenderers) | interface | ×0 | ×0 | Renderers of fenced code, bound to the app's theme by LaTeXMarkdown.tsx. | `src/frontend/components/content/markdown/components.tsx:7-11` |
+| [`EDITABLE_TABLE_COMPONENTS`](#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
+| [`proseComponents`](#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-91` |
+| [`CodeRenderers`](#interface-CodeRenderers) | interface | ×0 | ×0 | Renderers of fenced code, bound to the app's theme by LaTeXMarkdown.tsx. | `src/frontend/components/content/markdown/components.tsx:12-16` |
 
 <a id="interface-EDITABLE_TABLE_COMPONENTS"></a>
 
-**`EDITABLE_TABLE_COMPONENTS`** · `src/frontend/components/content/markdown/components.tsx:26-39` · constant · ×1 files · ×1 uses
+**`EDITABLE_TABLE_COMPONENTS`** · `src/frontend/components/content/markdown/components.tsx:31-44` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const EDITABLE_TABLE_COMPONENTS: Components
@@ -49,7 +52,7 @@ Table elements of an editable document: focusable cells and the strips that add 
 
 <a id="interface-proseComponents"></a>
 
-**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:45-83` · function · ×1 files · ×1 uses
+**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-91` · function · ×1 files · ×1 uses
 
 ```tsx
 export function proseComponents(renderers: CodeRenderers): Components
@@ -60,7 +63,7 @@ Fenced code goes to `renderers`, links and images are LaTeXMarkdown.tsx's own.
 
 <a id="interface-CodeRenderers"></a>
 
-**`CodeRenderers`** · `src/frontend/components/content/markdown/components.tsx:7-11` · interface · ×0 files · ×0 uses
+**`CodeRenderers`** · `src/frontend/components/content/markdown/components.tsx:12-16` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CodeRenderers

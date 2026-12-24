@@ -105,7 +105,7 @@ describe("ThreadWorkspaceControls", () => {
       name: "full run broken", workspace: { ...LANDED, full_run: { state: "error", failing: "no worktree", fix_task: null } },
       label: "merged, full run could not run", actions: [], details: ["Full run could not run", "no worktree"],
     },
-    { name: "released", workspace: { ...OPEN, state: "released", path: null }, label: "released", actions: [], details: ["The workspace was released."] },
+    { name: "released", workspace: { ...OPEN, state: "released", path: null }, label: "parked", actions: [], details: ["Its folder was freed. The next message continues on this branch."] },
   ])("$name shows $label and offers $actions", async ({ workspace, label, actions, details }) => {
     await renderControls(workspace)
     expect(screen.getByRole("button", { name: `Workspace ws/session: ${label}` })).toBeInTheDocument()

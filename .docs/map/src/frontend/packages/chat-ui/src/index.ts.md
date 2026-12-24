@@ -33,6 +33,7 @@ Facts:
 - [`src/frontend/components/ui/InlineText.tsx`](../../../components/ui/InlineText.tsx.md)
 - [`src/frontend/components/ui/composerEditor/markdownEditing.ts`](../../../components/ui/composerEditor/markdownEditing.ts.md)
 - [`src/frontend/features/chat/ChatPair.tsx`](../../../features/chat/ChatPair.tsx.md)
+- [`src/frontend/features/chat/answerSegments.ts`](../../../features/chat/answerSegments.ts.md)
 - [`src/frontend/features/chat/preview/AttachmentView.tsx`](../../../features/chat/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../../features/chat/toolRenderers.tsx.md)
 - [`src/frontend/features/conversation/ConversationTurnCard.tsx`](../../../features/conversation/ConversationTurnCard.tsx.md)
@@ -52,6 +53,7 @@ Facts:
 | [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
 | [`fenceCode`](selectionToMarkdown.ts.md#interface-fenceCode) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
 | [`CodeBlockProps`](CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
+| [`PREVIEW_HEAD_CHARS`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
 | [`TurnPreview`](Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TurnSurface`](Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`previewHead`](previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
@@ -60,7 +62,6 @@ Facts:
 | [`MarkmapDiagram`](MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`MarkmapViewport`](MarkmapDiagram.tsx.md#interface-MarkmapViewport) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`MermaidDiagram`](MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:4` |
-| [`PREVIEW_HEAD_CHARS`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
 | [`TextEdit`](listEditing.ts.md#interface-TextEdit) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`TurnAction`](Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TurnCard`](Turn.tsx.md#interface-TurnCard) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
@@ -97,6 +98,12 @@ Defined in [`src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`](selectio
 **`CodeBlockProps`** · `src/frontend/packages/chat-ui/src/index.ts:1` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#interface-CodeBlockProps)
+
+<a id="interface-PREVIEW_HEAD_CHARS"></a>
+
+**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS)
 
 <a id="interface-TurnPreview"></a>
 
@@ -145,12 +152,6 @@ Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](MarkmapDiagr
 **`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/index.ts:4` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/MermaidDiagram.tsx`](MermaidDiagram.tsx.md#interface-MermaidDiagram)
-
-<a id="interface-PREVIEW_HEAD_CHARS"></a>
-
-**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS)
 
 <a id="interface-TextEdit"></a>
 

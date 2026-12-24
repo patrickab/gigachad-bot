@@ -112,11 +112,11 @@ it("reports a script error of the open widget, from its own frame only", () => {
   expect(reportWidgetError).toHaveBeenCalledExactlyOnceWith("t1", "w1", "x is not defined (line 1)")
 })
 
-it("shows a file that arrives live in a tab of its own, once per file", () => {
+it("shows a file that arrives live in a tab of its own, once per file", async () => {
   setParts([])
   renderThread([])
   const shown = (callId: string): UiPart => ({ callId, tool: "show_preview", toolCallId: null, at: LATER, content: { title: "Plan", file: "/w/plan.md" } })
   act(() => setParts([shown("p1"), shown("p2")]))
 
-  expect(screen.getAllByText("shows /w/plan.md")).toHaveLength(1)
+  expect(await screen.findAllByText("shows /w/plan.md")).toHaveLength(1)
 })

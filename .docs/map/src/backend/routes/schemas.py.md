@@ -44,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusResponse`](#interface-StatusResponse) | class | ×4 | ×12 | An acknowledgement, always `{"status": "ok"}`. | `src/backend/routes/schemas.py:14-17` |
+| [`StatusResponse`](#interface-StatusResponse) | class | ×4 | ×11 | An acknowledgement, always `{"status": "ok"}`. | `src/backend/routes/schemas.py:14-17` |
 | [`CanvasMutationBatchRequest`](#interface-CanvasMutationBatchRequest) | class | ×2 | ×3 |  | `src/backend/routes/schemas.py:78-79` |
 | [`CanvasRevision`](#interface-CanvasRevision) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:82-83` |
 | [`CanvasSnapshot`](#interface-CanvasSnapshot) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:97-99` |
@@ -61,7 +61,7 @@ Facts:
 
 <a id="interface-StatusResponse"></a>
 
-**`StatusResponse`** · `src/backend/routes/schemas.py:14-17` · class · ×4 files · ×12 uses
+**`StatusResponse`** · `src/backend/routes/schemas.py:14-17` · class · ×4 files · ×11 uses
 
 ```python
 class StatusResponse(BaseModel)

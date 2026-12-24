@@ -4,6 +4,7 @@
  * waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
  * - `end` when the session gets a task: its notifier stops and the widget goes, a task's own session delivers nothing
  * - The widget only in the interactive terminal UI: not in RPC, JSON or print mode
+ * - The spinner redraws the widget every `SPINNER_FRAME_MS`: a frame only draws, its rows are built once a second per look
  * - A notice reaches the model as its brief only (a hidden message); the whole notice is a custom entry, which Pi
  *   shows and never sends to the model: a report costs no context
  */
@@ -41,6 +42,11 @@ async function sessionRepo(cwd: string): Promise<string | undefined> {
     if (error instanceof FactoryError && error.code === "not_found") return undefined;
     throw error;
   }
+}
+
+/** The current second's start, ISO: open work's times advance by exactly one second from one to the next. */
+function currentSecond(): string {
+  return new Date(Math.floor(Date.now() / 1000) * 1000).toISOString();
 }
 
 /** The timestamp of the last assistant message of a session branch, null when there is none. */
@@ -90,6 +96,17 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     spin: undefined,
   };
   let notifier: Notifier | undefined;
+  let built: { input: TreeInput; now: string; rows: Pick<WidgetView, "tree" | "agents"> } | undefined;
+
+  /** The widget's tree and agents table, built again only for a new look or a new second. */
+  const widgetRows = (): Pick<WidgetView, "tree" | "agents"> => {
+    const { input } = widget;
+    const now = currentSecond();
+    if (built?.input !== input || built.now !== now) {
+      built = { input, now, rows: { tree: factoryTree(input, now), agents: agentTable(input, now) } };
+    }
+    return built.rows;
+  };
 
   const hideWidget = () => {
     clearInterval(widget.spin);
@@ -100,13 +117,7 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     const { ctx } = widget;
     if (ctx === undefined) return;
     const rulings = cardsToRule(ctx.sessionManager.getBranch());
-    // Built at every render: the times of what is open run on between two looks.
-    const view = (): WidgetView => {
-      const { input } = widget;
-      const now = new Date().toISOString();
-      return { tree: factoryTree(input, now), agents: agentTable(input, now), rulings };
-    };
-    const allLines = (canvas: WidgetCanvas) => widgetLines(view(), widget.state, canvas);
+    const allLines = (canvas: WidgetCanvas) => widgetLines({ ...widgetRows(), rulings }, widget.state, canvas);
     if (allLines({ width: 0, frame: 0, paint: (_tone, text) => text }).length === 0) return hideWidget();
     clearInterval(widget.spin);
     widget.spin = undefined;

@@ -17,15 +17,15 @@ Invariants:
 - Imported history leads the items; its ids are prefixed so that events never touch it
 
 Facts:
-- Every applied batch answers a new items array, also when only the streaming text, the status or the context usage changed: a view memoized on the array recomputes on each batch, while unchanged items inside it keep their identity
-- UI-only part items are created anew on every batch, so unlike other items they never keep their identity
-- Adding an item scans all items for its id first, so loading a transcript takes time quadratic in its length
+- A fold's nested `children` are passed on unmapped with the engine's `from` / `to`, while the views read `fromItemId` / `toItemId`: they drop every child fold, and the mapping test hides it by feeding children in the views' shape
+- No event removes an item: turns dropped by a rewind go only when the items are loaded anew
+- A loaded state starts without an open dialog; only a dialog event sets one
 - While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
 - UI-only parts are taken out and placed again on every change: after their tool call, else by time
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown
 - Engine notices become no transcript item, except a failed turn's error, which is added only if the turn shows no error yet
 - Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls
-- Unknown item types are dropped so a newer engine never breaks loading
+- Unknown item and event types are dropped without a warning, so a newer engine never breaks loading and a gap in the copied types stays unnoticed
 - When the engine and a tool server set the same status key, the later one wins
 
 ## Directory
@@ -48,16 +48,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadThreadState`](#interface-loadThreadState) | function | ×3 | ×3 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:58-67` |
-| [`applyThreadEvents`](#interface-applyThreadEvents) | function | ×1 | ×1 | `state` after `events`, in order. Returns `state` itself when `events` is empty. | `src/frontend/lib/client/state/transcript.ts:91-96` |
-| [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:41-55` |
-| [`withCheckpoints`](#interface-withCheckpoints) | function | ×1 | ×1 | `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. | `src/frontend/lib/client/state/transcript.ts:70-74` |
-| [`withToolStatusLines`](#interface-withToolStatusLines) | function | ×1 | ×2 | `state` with the thread's tool-server status lines replaced and merged into `statusLines`. | `src/frontend/lib/client/state/transcript.ts:84-88` |
-| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×3 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:77-81` |
+| [`loadThreadState`](#interface-loadThreadState) | function | ×3 | ×3 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:59-68` |
+| [`applyThreadEvents`](#interface-applyThreadEvents) | function | ×1 | ×1 | `state` after `events`, in order. Returns `state` itself when `events` is empty. | `src/frontend/lib/client/state/transcript.ts:92-97` |
+| [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:42-56` |
+| [`withCheckpoints`](#interface-withCheckpoints) | function | ×1 | ×1 | `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. | `src/frontend/lib/client/state/transcript.ts:71-75` |
+| [`withToolStatusLines`](#interface-withToolStatusLines) | function | ×1 | ×2 | `state` with the thread's tool-server status lines replaced and merged into `statusLines`. | `src/frontend/lib/client/state/transcript.ts:85-89` |
+| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×3 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:78-82` |
 
 <a id="interface-loadThreadState"></a>
 
-**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:58-67` · function · ×3 files · ×3 uses
+**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:59-68` · function · ×3 files · ×3 uses
 
 ```ts
 export function loadThreadState(
@@ -69,7 +69,7 @@ The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before 
 
 <a id="interface-applyThreadEvents"></a>
 
-**`applyThreadEvents`** · `src/frontend/lib/client/state/transcript.ts:91-96` · function · ×1 files · ×1 uses
+**`applyThreadEvents`** · `src/frontend/lib/client/state/transcript.ts:92-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function applyThreadEvents(state: ThreadState, threadId: string, events: readonly EngineEvent[]): ThreadState
@@ -79,7 +79,7 @@ export function applyThreadEvents(state: ThreadState, threadId: string, events: 
 
 <a id="interface-emptyThreadState"></a>
 
-**`emptyThreadState`** · `src/frontend/lib/client/state/transcript.ts:41-55` · function · ×1 files · ×1 uses
+**`emptyThreadState`** · `src/frontend/lib/client/state/transcript.ts:42-56` · function · ×1 files · ×1 uses
 
 ```ts
 export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState
@@ -87,7 +87,7 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState
 
 <a id="interface-withCheckpoints"></a>
 
-**`withCheckpoints`** · `src/frontend/lib/client/state/transcript.ts:70-74` · function · ×1 files · ×1 uses
+**`withCheckpoints`** · `src/frontend/lib/client/state/transcript.ts:71-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function withCheckpoints(state: ThreadState, threadId: string, checkpoints: Checkpoint[]): ThreadState
@@ -97,7 +97,7 @@ export function withCheckpoints(state: ThreadState, threadId: string, checkpoint
 
 <a id="interface-withToolStatusLines"></a>
 
-**`withToolStatusLines`** · `src/frontend/lib/client/state/transcript.ts:84-88` · function · ×1 files · ×2 uses
+**`withToolStatusLines`** · `src/frontend/lib/client/state/transcript.ts:85-89` · function · ×1 files · ×2 uses
 
 ```ts
 export function withToolStatusLines(state: ThreadState, threadId: string, lines: ToolStatusLine[]): ThreadState
@@ -107,7 +107,7 @@ export function withToolStatusLines(state: ThreadState, threadId: string, lines:
 
 <a id="interface-withUiParts"></a>
 
-**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:77-81` · function · ×1 files · ×3 uses
+**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:78-82` · function · ×1 files · ×3 uses
 
 ```ts
 export function withUiParts(state: ThreadState, threadId: string, parts: UiPart[]): ThreadState

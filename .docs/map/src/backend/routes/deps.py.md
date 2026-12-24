@@ -103,7 +103,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`get_file_roots`](#interface-get_file_roots) | function | ×13 | ×44 |  | `src/backend/routes/deps.py:248-252` |
-| [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×17 |  | `src/backend/routes/deps.py:153-154` |
+| [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×16 |  | `src/backend/routes/deps.py:153-154` |
 | [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-230` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:261-262` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:109` |
@@ -117,7 +117,7 @@ Facts:
 | [`Secrets`](#interface-Secrets) | constant | ×2 | ×4 |  | `src/backend/routes/deps.py:88` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:102` |
 | [`UiParts`](#interface-UiParts) | constant | ×2 | ×6 |  | `src/backend/routes/deps.py:95` |
-| [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×15 |  | `src/backend/routes/deps.py:142` |
+| [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×16 |  | `src/backend/routes/deps.py:142` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:265-271` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
 | [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, stem, markdown)` in a project's files. | `src/backend/routes/deps.py:237-245` |
@@ -155,7 +155,7 @@ def get_file_roots(
 
 <a id="interface-get_asset_store"></a>
 
-**`get_asset_store`** · `src/backend/routes/deps.py:153-154` · function · ×7 files · ×17 uses
+**`get_asset_store`** · `src/backend/routes/deps.py:153-154` · function · ×7 files · ×16 uses
 
 ```python
 def get_asset_store(scope: UserScope = Depends(get_user_scope)) -> AssetStore
@@ -274,7 +274,7 @@ UiParts
 
 <a id="interface-changes_thread"></a>
 
-**`changes_thread`** · `src/backend/routes/deps.py:142` · constant · ×2 files · ×15 uses
+**`changes_thread`** · `src/backend/routes/deps.py:142` · constant · ×2 files · ×16 uses
 
 ```python
 changes_thread

@@ -1,23 +1,26 @@
 # `packages/memory-store/ts/repo_map/notes/snapshot.ts`
 
-Reads the whole map of a repository in one call: all files with notes, all directories with overviews.
+Reads the whole map of a repository in one call, or only its directories with their overviews.
 
-Consumers that need everything at once, such as the run that fills the map, use this instead of reading page by page. The module tree is read once and shared by the file and directory halves, so both describe the same state.
+Consumers that need everything at once, such as the run that fills the map, use the whole read instead of reading page by page. Readers of overviews alone use the directories read, which skips notes and source analysis and is therefore much cheaper. In both, the module tree is read once and shared by files and directories, so they describe the same state.
 
 Consumes:
 - The module tree of the working tree, or of a commit when one is given
-- The file reads with headers, interface rows and parse diagnostics
+- The file reads with headers, interface rows and parse diagnostics; for the directories read the headers alone
 - The latest stored overview of each directory
 
 Provides:
 - Files and directories sorted by path, plus interface rows and the files that did not parse cleanly
+- The directories alone, equal to those of the whole read at the same tree and store, with every file's header comment
 - Overview stale reasons by the same rule a directory page applies
 
 Invariants:
-- Every file is read and analysed once per call
-- Creates nothing but the checkout record and the parse cache
+- The whole read reads and analyses every file once per call
+- The directories read opens no note log and analyses no source
+- Creates nothing but the checkout record and, in the whole read, the parse cache
 
 Facts:
+- A malformed note log fails the whole read only; a malformed overview log fails both
 - The default is the working tree, while a directory page defaults to HEAD: with uncommitted changes the two can give different stale reasons
 - Only the overview logs of directories in the tree are opened, so overviews of removed directories do not appear
 

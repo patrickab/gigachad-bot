@@ -1,6 +1,7 @@
 // The factory panel of a factory session (a Pi session or an agent thread, ./useThreadFactory), the first pinned tab of the tab's file panel: tabs Plans (the brainstorm), Analytics
 // (./WaveAnalytics) and Docs (./FactoryDocs, what an agent loads of the session repo's map) above one scrolling area.
-// - The tab row sits in `FactoryReleaseRow` (./FactoryRelease): tinted, with a promote button, while the factory is behind its master
+// - The tab row sits in `FactoryReleaseRow` (./FactoryRelease): tinted, with a promote button, while the factory is behind its master;
+//   its status is read only while the Factory tab shows in the open file panel
 // - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line.
 //   Docs mounts on its first visit only: its answer is large
 // - `error` (a failed panel read or brainstorm open) shows under the tab row, above every tab
@@ -9,6 +10,8 @@
 // The brainstorm is the flat overview (contract brainstorm-overview): sections in model order, each a list of idea and plan
 // cards, and the repo's fast-lane tasks (./fastLaneCards, `useFastLaneTasks`) as cards of Building and Landed; a card or reference opens a document (BrainstormDocument.tsx) in place of the list (contract brainstorm-document),
 // with "Back to the list" above it.
+// The brainstorm and the fast-lane tasks are read only while the Plans tab shows in the open file panel; the last answers stay
+// in place meanwhile.
 // Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; a plan detail opens its architect's agent window;
 // the cards open agents' windows themselves (contract agent-window).
 // - Section open state lives here, keyed by section key, so it survives brainstorm refreshes and a visit to a document
@@ -41,7 +44,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
-import { PinnedPanel } from "@/features/editor/FilePanel"
+import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { listOpenAsks } from "@/lib/client"
 import type { Ask } from "@/lib/domain/decisions"
@@ -65,6 +68,8 @@ import { useFastLaneTasks } from "./useFastLaneTasks"
 import type { SessionFactory } from "./useSessionWaves"
 import { WaveAnalytics } from "./WaveAnalytics"
 
+/** The panel's pinned tab in the file panel. */
+const FACTORY_TAB_ID = "factory"
 /** First of the file panel's pinned tabs, before `/btw`. */
 const FACTORY_TAB_ORDER = 0
 /** localStorage key prefix of the open document, followed by the brainstorm store. */
@@ -178,6 +183,7 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const tabIdPrefix = useId()
+  const isPanelShown = usePanelTabShown(FACTORY_TAB_ID)
   const [openTab, setOpenTab] = useUserSetting("factory_panel_tab")
   const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
   const ownIds = useMemo(() => (origin === null ? null : new Set([origin, ...otherOwnIds])), [origin, otherOwnIds])
@@ -196,8 +202,8 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
   const panelProps = (tab: PanelTab) => ({ tab, idPrefix: tabIdPrefix, isOpen: tab === openTab })
   const { brainstorm, waves } = factory
   return (
-    <PinnedPanel id="factory" label="Factory" icon={Factory} order={FACTORY_TAB_ORDER} revealKey={revealKey}>
-      <FactoryReleaseRow>
+    <PinnedPanel id={FACTORY_TAB_ID} label="Factory" icon={Factory} order={FACTORY_TAB_ORDER} revealKey={revealKey}>
+      <FactoryReleaseRow isShown={isPanelShown}>
         <PillTabs options={PANEL_TABS} value={openTab} onChange={switchTab} className="font-sans"
           tabs={{ label: "Factory views", idPrefix: tabIdPrefix, panelId: panelIdOf(tabIdPrefix) }} />
         {openTab === "plans" && brainstorm && ownIds !== null && (
@@ -212,7 +218,7 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
           {brainstorm
             // Keyed by store so the open document never carries over to another brainstorm.
             ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} origin={origin} scrollerRef={scroller}
-              shownOwnerIds={planScope === "local" ? ownIds : null} />
+              shownOwnerIds={planScope === "local" ? ownIds : null} isShown={isPanelShown && openTab === "plans"} />
             : <EmptyTabNote>This session has no brainstorm.</EmptyTabNote>}
           <DecidedForYouSection origin={origin} />
         </FactoryTabPanel>
@@ -329,16 +335,18 @@ function readStoredTarget(storageKey: string): DocumentTarget | null {
  * The read error, the Decide inbox and the brainstorm's groups of cards, or the open document with the way back in their place.
  * `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
  */
-export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null }: {
+export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null, isShown = true }: {
   brainstormRef: BrainstormRef
   /** The session the owner's changes are made from. */
   origin: string | null
   scrollerRef: RefObject<HTMLDivElement | null>
   /** The list shows only what these sessions own; null: everything. */
   shownOwnerIds?: ReadonlySet<string> | null
+  /** False while mounted but hidden: the brainstorm and the fast-lane tasks are then not read. */
+  isShown?: boolean
 }) {
   const openAgentWindow = useAgentWindow()
-  const brainstorm = useBrainstorm(brainstormRef, origin)
+  const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
   const storageKey = `${DOCUMENT_STORAGE_PREFIX}${brainstormRef.store}`
   const [refusalsByCardId, setRefusalsByCardId] = useState<Readonly<Record<string, string>>>({})
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
@@ -351,7 +359,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   const pendingRevealDecisionId = useRef<string | null>(null)
   const answer = brainstorm.brainstorm
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])
-  const { tasks: fastLaneTasks, readAtMs } = useFastLaneTasks(brainstormRef.repo)
+  const { tasks: fastLaneTasks, readAtMs } = useFastLaneTasks(brainstormRef.repo, isShown)
   const allCards = useMemo(() => sections.flatMap((section) => section.cards), [sections])
   const fastLane = useMemo(
     () => fastLaneSections(

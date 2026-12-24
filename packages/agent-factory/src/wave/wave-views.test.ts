@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseTests, commitSettings, fakeRecord, makeRepo, taskId, TASK_AGENTS, TASK_ENTRY, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
 import { orchestratorHome } from "./orchestrator.ts";
-import { lookWave } from "./wave-views.ts";
+import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
-import { writeTask } from "../task/tasks.ts";
-import { waveReviewsDir, appendWaveEvent, createWave } from "./wave-store.ts";
+import { tasksDir, writeTask } from "../task/tasks.ts";
+import { waveReviewsDir, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { seedAgentRecord, seedOrchestratorRecord, writeScoutSession } from "./wave-test-kit.ts";
 
 useCoreFixture();
@@ -146,5 +146,25 @@ describe("waves", () => {
     expect([agentOf("orchestrator"), agentOf("reviewer"), agentOf("coder"), agentOf("scout")]).toEqual([orchestratorLaunch, reviewerLaunch, coderLaunch, scoutLaunch]);
     const sessionRows = await sessionAgents("session-launch");
     expect(sessionRows.map((row) => [row.type, row.agent])).toEqual([["coder", fastCoder]]);
+  });
+
+  test("a started task whose record is gone or invalid counts as cancelled and is missing, the wave's others show their state", async () => {
+    const repo = makeRepo();
+    const id = waveId(7, 6);
+    await createWave({ id, repo, tag: "plan/w6", plan: null, title: "feat: w", request: "r", branch: "main-plan-w6", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    const [kept, removed, invalid] = [1, 2, 3].map((n) => ({ ...fakeRecord(taskId(n), repo), wave: id }));
+    const started = { kept, removed, invalid };
+    await appendWaveEvent(id, { kind: "tasks", tasks: Object.entries(started).map(([key, record]) => ({ key, title: record.title, request: "r", after: [], id: record.id })) });
+    for (const [key, record] of Object.entries(started)) await appendWaveEvent(id, { kind: "task", key, taskId: record.id, sessionId: record.sessionId });
+    await writeTask(kept);
+    writeSession(kept, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:01.000Z", data: { state: "done", round: 1 } }]);
+    writeFileSync(join(tasksDir(), `${invalid.id}.json`), "{");
+
+    const { states, missing } = await waveTaskViews((await readWave(id)).fold);
+    expect(Object.fromEntries(states)).toEqual({ kept: "done", removed: "cancelled", invalid: "cancelled" });
+    expect(missing.map((task) => task.key)).toEqual(["removed", "invalid"]);
+    const { view, unknown } = await lookWave(id);
+    expect(view.tasks.map((task) => task.state)).toEqual(["done", "cancelled", "cancelled"]);
+    expect(unknown).toHaveLength(2);
   });
 });

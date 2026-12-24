@@ -9,7 +9,7 @@ Consumes:
 - The live transcript of every fork
 
 Provides:
-- A handler for `/btw <question>` that ignores any other text
+- A handler for `/btw <question>` and its images that ignores any other text and rejects when the question did not reach its fork
 - The side-question panel, null while there is none
 
 Invariants:
@@ -17,11 +17,12 @@ Invariants:
 
 State:
 - Questions and answers live in the forks on the backend, so the panel survives a reload
-- Only in this view, lost on reload: the question just asked, failed actions, and questions whose fork could not be made
+- Only in this view, lost on reload: the question just asked and failed actions
 
 Facts:
-- Dismissing deletes the fork; a question whose fork was never made has a marked id and is only removed locally
-- Cancel interrupts the fork and keeps it
+- An undelivered question is not listed in the panel: the composer takes the message back, and a fork already made is deleted because a resend makes its own
+- Dismissing deletes the fork; cancel interrupts it and keeps it
+- Follow-ups typed in the panel carry no images, and their failure shows in the panel
 - A failed read of the existing side questions is silent; new questions still work
 
 ## Directory

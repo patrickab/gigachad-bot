@@ -11,6 +11,7 @@ Provides:
 - The list of allowed feature-to-feature imports, each limited to files at a feature's or sub-feature's root
 - A data layer (`lib/client`) that is reached only through its entry and stays free of React and browser globals
 - Tauri reachable only from `lib/platform`, Jupyter libraries only from `features/notebook`
+- Panels loaded on demand cannot be imported statically; type imports, tests and the listed on-demand modules may
 
 Invariants:
 - Imports between folders are forbidden unless a policy allows them
@@ -22,6 +23,7 @@ Facts:
 - `lib/domain` may import only the generated API schema from the data layer, and only as types
 - The tab contexts may not be read directly outside `contexts/TabContext.tsx`, since a raw read gives null in the app's chrome
 - Generated API types and the copied factory answer files are not linted
+- A new on-demand panel is protected only once it is added to `ON_DEMAND_PANELS`; the ban matches the file name alone, so another module of the same name is refused too
 
 ## Directory
 
@@ -31,8 +33,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:27-159` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:71-211` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/eslint.config.mjs:27-159` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/eslint.config.mjs:71-211` · unknown · ×0 files · ×0 uses

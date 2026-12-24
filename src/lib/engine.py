@@ -15,13 +15,14 @@
 - `resolve` asks genai-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
   place wants a worktree of its own (`Resolution.worktree`); it writes nothing
 - `skills` and `skill` read the user's skill library (genai-host's `GET /engine/skills`), which no thread loads
-- `list_sessions` pages through every session the engine lists, for adoption (`lib.factory_sessions`)
+- `list_sessions` pages through every session the engine lists, for the update message of `backend.routes.threads`
 - `image` reads genai-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
 - `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
   is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
-- `thread_usage` keeps each ended turn's usage in this process, so it asks the engine (`awaitTurn`) once per turn, a few at once; the
-  last turn of a running thread is still open and is left out, since `awaitTurn` would wait for its end
-- `send` answers the id of the message's turn, `turn_outcome` how that turn ended: None while it is queued or runs
+- `thread_usage` is the engine's own sum (contract engine-session-usage); an engine without it raises `EngineOutdated`
+- `send` answers the id of the message's turn, `turn_outcome` how that turn ended: None while it is queued or runs.
+  It asks `awaitTurn` only once the thread runs no turn: genai-host keeps an abandoned one open until the turn ends, so
+  polling a running turn with it piles them up
 """
 
 import asyncio
@@ -56,10 +57,8 @@ _REPLY_WIDGET = "pi.widget/subagent-inspect"
 # Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
 # seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
 LIST_CONCURRENCY = 16
-# `awaitTurn`s one usage sum asks at once. The engine keeps the file parsed but builds the whole conversation per call
-# (about 20 ms for a 95 MB session file), so a long thread's turns all at once would starve the engine's other calls.
-USAGE_CONCURRENCY = 4
-# How long `turn_outcome` lets `awaitTurn` wait before it calls the turn still open; an ended turn answers at once.
+# How long `turn_outcome` waits before it calls the turn still open, e.g. one queued on an idle thread; an ended turn
+# answers at once.
 OPEN_TURN_WAIT_SECONDS = 2.0
 # The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
 DIRECTORY_RETRY_SECONDS = 2.0
@@ -283,23 +282,13 @@ class HarnessUsage(ContractModel):
 
 
 class TokenUsage(ContractModel):
-    """harness-bridge's `TurnUsage` of one turn, or the sums over a thread's turns; `cost_usd` None: no cost reported."""
+    """harness-bridge's `TurnUsage`, here the sums over a thread's turns; `cost_usd` None: no cost reported."""
 
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
     cost_usd: float | None = None
-
-    def __add__(self, other: "TokenUsage") -> "TokenUsage":
-        costs = [cost for cost in (self.cost_usd, other.cost_usd) if cost is not None]
-        return TokenUsage(
-            input_tokens=self.input_tokens + other.input_tokens,
-            output_tokens=self.output_tokens + other.output_tokens,
-            cache_read_tokens=self.cache_read_tokens + other.cache_read_tokens,
-            cache_write_tokens=self.cache_write_tokens + other.cache_write_tokens,
-            cost_usd=sum(costs) if costs else None,
-        )
 
 
 @dataclass(frozen=True)
@@ -353,10 +342,9 @@ TurnStatus = Literal["completed", "interrupted", "failed"]
 
 @dataclass(frozen=True)
 class TurnOutcome:
-    """How a turn ended and its last assistant text; None when it wrote none."""
+    """How a turn ended."""
 
     status: TurnStatus
-    text: str | None
 
 
 class _InjectResult(ContractModel):
@@ -366,14 +354,9 @@ class _InjectResult(ContractModel):
 
 
 class _TurnResult(ContractModel):
-    """harness-bridge's `TurnResult`; only a completed turn carries `usage`."""
+    """How a turn ended, of harness-bridge's `TurnResult`."""
 
     status: TurnStatus
-    usage: TokenUsage | None = None
-
-
-# The usage each ended turn counts with, None for a turn that counts nothing; an ended turn's result never changes.
-_turn_usage: dict[str, TokenUsage | None] = {}
 
 
 def _error(code: object, message: str, capability: object = None, status: int | None = None) -> Exception:
@@ -834,16 +817,19 @@ async def latest_turn(thread_id: ThreadId) -> str:
 
 
 async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None:
-    """How the thread's turn ended, None while it is queued or runs; an unknown turn raises `ThreadNotFound`."""
+    """How the turn ended, None while it is queued or the thread runs any turn.
+
+    An unknown turn raises `ThreadNotFound` once the thread runs none.
+    """
     try:
         async with asyncio.timeout(OPEN_TURN_WAIT_SECONDS):
+            session = await _call_as(_Session, "getSession", thread_id)
+            if session.status not in TURN_STARTING_STATUSES:
+                return None
             result = await _call_as(_TurnResult, "awaitTurn", turn_id)
     except TimeoutError:
         return None
-    transcript = await items(thread_id)
-    texts = [str(item["text"]).strip() for item in transcript if item["turn"] == turn_id and item["type"] == "assistant"]
-    written_texts = [text for text in texts if text]
-    return TurnOutcome(status=result.status, text=written_texts[-1] if written_texts else None)
+    return TurnOutcome(status=result.status)
 
 
 async def interrupt(thread_id: ThreadId) -> None:
@@ -969,28 +955,9 @@ async def harness_usage() -> list[HarnessUsage]:
     return [HarnessUsage(harness=harness_id, meters=harness_meters) for harness_id, harness_meters in metered_meters]
 
 
-async def _ended_turn_usage(turn_id: str) -> TokenUsage | None:
-    """What an ended turn counts: a completed turn's usage, None for one without usage, interrupted or failed."""
-    if turn_id not in _turn_usage:
-        result = await _call_as(_TurnResult, "awaitTurn", turn_id)
-        _turn_usage[turn_id] = result.usage if result.status == "completed" else None
-    return _turn_usage[turn_id]
-
-
 async def thread_usage(thread_id: ThreadId) -> TokenUsage:
     """The token and cost sums over the thread's ended turns."""
-    session, transcript = await asyncio.gather(_call_as(_Session, "getSession", thread_id), items(thread_id))
-    turn_ids = list(dict.fromkeys(str(item["turn"]) for item in transcript))
-    if session.status == "running":
-        turn_ids = turn_ids[:-1]
-    slots = asyncio.Semaphore(USAGE_CONCURRENCY)
-
-    async def bounded(turn_id: str) -> TokenUsage | None:
-        async with slots:
-            return await _ended_turn_usage(turn_id)
-
-    usages = await asyncio.gather(*(bounded(turn_id) for turn_id in turn_ids))
-    return sum((usage for usage in usages if usage is not None), TokenUsage())
+    return await _call_as(TokenUsage, "sessionUsage", thread_id)
 
 
 async def image(image_id: str, mime_type: str) -> bytes:

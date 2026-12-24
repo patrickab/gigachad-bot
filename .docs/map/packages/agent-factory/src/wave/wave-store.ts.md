@@ -8,12 +8,14 @@ Consumes:
 - memory-store's log primitive: its lock, compare-and-append and kept fold
 - The event rules of wave-record.ts, which turn events into the wave's state
 - The plan's memory store, when it exists, as the place of the wave's home; else the factory home
+- The current release's factory root, from which every new wave runner starts whichever release the poking process runs
 
 Provides:
 - Compare-and-append: a function given to the append sees the state under the log's lock, so its checks cannot be raced
 - Listing without reading every wave ever written: by default open waves plus final ones written to in the last 24 hours
 - Lookup of a wave by id, unique id prefix, or tag (the newest wave of that tag not cancelled)
 - A change marker per wave in the waves directory, rewritten after every append, for the notifier to watch
+- A checked poke for a wave's start, retry and added tasks: it fails, naming the release, when the new runner ends before it looked at the wave
 
 Invariants:
 - The first log action is the wave's declaration, every later one a wave event
@@ -21,6 +23,7 @@ Invariants:
 - The index is updated after the append under its own lock, never under the log's lock
 - A function given to the append must not append to the same wave: it would wait on the lock it runs inside
 - A poke writes its marker before it tries the lock, so a runner about to end still finds it
+- A runner clears the poke marker when it looks at the wave; a runner gone with the marker still there did not start
 
 State:
 - The wave's home (<plan store>/run/waves/<tag>/<id 8>, or <factory home>/homes/<tag>/<id 8>): log, kept fold, syncs, reviews, sessions
@@ -32,7 +35,8 @@ Facts:
 - The link to the home is created last, so a wave becomes visible only once its declaration is written
 - Target syncs lie in syncs.jsonl, not in the wave log: an older release's fold throws on an unknown event kind
 - The runner's output log <id>.log is not the wave's event log wave.jsonl
-- import.meta.dirname is used because import.meta.dir is not this directory inside Pi
+- The plain poke does not wait for the new runner: one that dies at once goes unnoticed there
+- A checked poke returns at once when a live runner holds the wave: that runner may be in a long step before it clears the marker
 
 ## Directory
 

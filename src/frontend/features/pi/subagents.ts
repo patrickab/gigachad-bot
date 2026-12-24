@@ -12,7 +12,7 @@
  */
 import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
 import { isRecord } from "@/lib/utils"
-import type { Json as ThreadJson, ThreadItem, Transcript } from "@/lib/client"
+import type { Json as ThreadJson, ThreadItem, ThreadStatus, Transcript } from "@/lib/client"
 
 const ASYNC_PREFIX = "PI_SUBAGENT_ASYNC_JSON:"
 const INSPECT_PREFIX = "PI_SUBAGENT_INSPECT_JSON:"
@@ -168,10 +168,14 @@ function widgetLines(payload: ThreadJson): string[] | undefined {
   return payload.lines.filter((line): line is string => typeof line === "string")
 }
 
+/** What a thread's rows are made of. */
+type RowsSource = Pick<Transcript, "items" | "status">
+
+export const isTurnInProgress = (status: ThreadStatus) => status === "running" || status === "waiting"
+
 /** The items of the turn that runs now: those after its user message, none while the thread is idle or failed. */
-function runningTurnItems(transcript: Transcript): ReadonlySet<ThreadItem> {
-  const isTurnRunning = transcript.status === "running" || transcript.status === "waiting"
-  if (!isTurnRunning) return new Set()
+function runningTurnItems(transcript: RowsSource): ReadonlySet<ThreadItem> {
+  if (!isTurnInProgress(transcript.status)) return new Set()
   const turnStart = transcript.items.findLastIndex((item) => item.kind === "user")
   return new Set(transcript.items.slice(turnStart + 1))
 }
@@ -180,7 +184,7 @@ function runningTurnItems(transcript: Transcript): ReadonlySet<ThreadItem> {
  * The roster's rows for a thread's transcript: background children of the latest `widget/subagent-async` item, foreground
  * children of `subagent` tool calls (running until their result arrives), then one row per harness `subagent` item.
  */
-export function rowsFromThreadItems(transcript: Transcript): SubagentRow[] {
+export function rowsFromThreadItems(transcript: RowsSource): SubagentRow[] {
   const { items } = transcript
   const asyncWidget = items.findLast((item) => item.kind === "harness" && item.harness === "pi" && item.type === ASYNC_WIDGET_TYPE)
   const background = asyncWidget?.kind === "harness" ? rowsFromAsyncWidget(widgetLines(asyncWidget.payload)) : []

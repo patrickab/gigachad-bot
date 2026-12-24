@@ -31,7 +31,7 @@ change log + SSE                    |-- /v1 completion gateway
 | Pi engine | One per machine, shared by both | Same | `gigachad-bot-pi-engine.service`; runs the agent threads |
 | Preview gate | `127.0.0.1:30185` | Same, behind Tailscale Serve | `src/backend/preview_gate.py`; the only browser path to previews |
 
-- `run.sh` starts all of them. Only the backend or the frontend ending ends the run.
+- `run.sh` starts all of them. Only the backend ending ends the run: the frontend and genai-host are started again.
 - `run-backend.sh` starts LikeC4, the Jupyter service and the plugin service before the workers. LikeC4 failing its health check fails the launch.
 - **Never block the event loop**: store, file and git IO blocks, so its handler is a plain `def` or uses `asyncio.to_thread`. One blocking `async def` stalls every request and stream of the worker (`tests/test_route_concurrency.py`).
 - **Several workers run in production**: state in process memory is per worker. What all must see goes through PostgreSQL (rows, `NOTIFY`, advisory locks), a file lock or a single process of its own.
@@ -68,12 +68,13 @@ change log + SSE                    |-- /v1 completion gateway
 
 ### State and rendering
 
-- Every tab stays mounted with its own surface, chat and top bar. The sidebar, the pickers and the prompt editor exist once per app (`AppChrome`) and act on the tab in front.
+- A tab mounts its own surface, chat and top bar when it is first in front or previewed in the tab picker, and keeps them until it closes. A restored tab nobody opened yet is only its record in `TabManager`: renames, moves and deletions must work on that record, not inside the mounted content.
+- The sidebar's content is loaded and rendered only while the sidebar is open. The sidebar, the pickers and the prompt editor exist once per app (`AppChrome`) and act on the tab in front.
 - A chat's messages belong to its tab (`features/chat/chatStore.ts`). A thread's live state belongs to the thread (`liveThread(threadId)`), so two views of one thread show the same run.
 - Both sit on `lib/store.ts`, which changes synchronously: a `send` right after an `update` sees the new list.
 - A streamed frame re-renders only the live turn and the readouts that show it. Nothing handed to a settled turn may change identity because the message list changed.
 - Keep the `memo` on the wrapper around `Sidebar`, not on `Sidebar` itself: React 19.2 kept stale `useEffectEvent` closures in a directly memoized one.
-- Heavy surfaces (PDF, canvas, architecture, diff, workbench, factory, settings) load through their `Lazy*` module. A static import of the target, also from a test mock, defeats the split.
+- Heavy surfaces (PDF, canvas, architecture, diff, workbench, factory, settings) load through their `Lazy*` module or `next/dynamic` at their one use. A static import of the target, also from a test mock, defeats the split; lint refuses it for the panels in `ON_DEMAND_PANELS` (`src/frontend/eslint.config.mjs`), so add a new one there.
 - Conversations of chats and threads share one column and one turn card (`features/conversation/`, `packages/chat-ui`). What only one side has stays on its side.
 - Tool rows render through registries: `features/conversation/tools/renderers.ts` for tool calls, `features/threads/renderers.ts` for extension items. Registration is a side effect of importing the registering module.
 - `features/pi` never imports `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
@@ -194,6 +195,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - Text edits save to the source first, then update the chat.
 - The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction.
 - Extraction runs in the backend, one MinerU process per PDF (`lib/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
+- A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.
 - `MINERU_SERVER_URL` selects a remote parser: [remote inference](remote-inference.md).
 
@@ -263,12 +265,13 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - Landing, review and sync with the target branch are the factory's. A conflict is told once: by the factory's Pi extension within a running turn, else by the backend.
 - A worktree follows its target branch: the factory merges new commits whose gates passed, into a resting workspace from outside, into a running one between two steps of its turn.
 - A landing waits only for the blocking checks, Merge now for none. The full run follows on the landed commit; a failure there starts a repair task and never undoes the landing.
-- Review and merge are asked for by the agent's tools `review_fix_merge` and `merge_now` or by a click, held by its tool `hold_merge`, and carry on by themselves (`lib/workspace_follow_ups.py`), with no browser open and across restarts: findings and failed landings go back to the agent. Each step is claimed on the thread's row before it runs, so it happens at most once. A review result or conflict is injected again only when the engine provably did not take it (`_is_undelivered`).
+- Review and merge are asked for by the agent's tools `review_fix_merge` and `merge_now` or by a click, held by its tool `hold_merge` (`resume_merge` lifts that during a review), and carry on by themselves (`lib/workspace_follow_ups.py`), with no browser open and across restarts: findings and failed landings go back to the agent. Each step is claimed on the thread's row before it runs, so it happens at most once. A review result or conflict is injected again only when the engine provably did not take it (`_is_undelivered`).
 - What the backend tells an agent by itself is injected context (`engine.inject`), never a user message: the agent must be able to tell what the user said. `thread_sends.send` is for user messages only, since a merge that did not start yet waits for the turn they start, and they reset a used-up review limit.
-- Only a landing, or archiving or deleting the opening thread, ends a workspace; its age never does. A landed one gives its folder back to the factory's pool, where another session may get it.
-- After a landing the thread's next message opens a fresh workspace from the target and moves the engine session there (`workspace_for_turn`, `moveSession`), so one conversation spans many merges. The binding changes last: a failure in between leaves the landed one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
+- A landing, archiving or deleting the opening thread, or parking ends a workspace. An ended one gives its folder back to the factory's pool, where another session may get it.
+- **Parking**: a workspace unused for one hour gives its slot back, its open work committed to its branch (`park_unused`). Never with a turn, review, merge, conflict or process in it. Files git ignores are lost.
+- The next message after the end opens a fresh workspace, from the target after a landing, on the same branch after a release, and moves the engine session there (`workspace_for_turn`, `moveSession`), so one conversation spans many merges. The binding changes last: a failure in between leaves the ended one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
 - An engine older than the code cannot move sessions, and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it, as it does held follow-ups.
-- A released workspace is never replaced: its branch may hold work the target lacks. A workspace the factory no longer knows counts as released.
+- A workspace the factory no longer knows counts as released, but is not gone on with: nothing tells what its branch held.
 
 ## Agent factory
 

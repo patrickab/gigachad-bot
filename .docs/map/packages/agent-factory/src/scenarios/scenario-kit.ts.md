@@ -14,8 +14,9 @@ Provides:
 
 Invariants:
 - Waits end 15 s before the test's timeout, so the cleanup runs before the timeout cuts it off
+- Scenarios wait only until the shared deadline, never for a shorter fixed time: files run in parallel, and one cold start of a runner and its `pi` passes 30 s on a busy machine
 - Wave runners are stopped before task runners: they would start new tasks meanwhile
-- The process environment is restored after each case; it is changed globally while a case runs
+- The process environment is restored after each case; it is changed globally while a case runs, so scenarios of one file cannot run concurrently
 
 State:
 - A temporary directory per case holding home, agent settings, memory stores and repositories

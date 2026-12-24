@@ -1,5 +1,9 @@
-"""/btw side questions (contract thread-tab-parts): hidden forks owned by the user, left out of every thread list."""
+"""/btw side questions (contract thread-tab-parts): hidden forks owned by the user, left out of every thread list.
 
+Their items leave out what the fork inherited from its parent.
+"""
+
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -16,6 +20,7 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 
 PARENT = "parent"
 SIDE_QUESTION = "side-question"
+FACTORY_SESSION = "factory-session"
 
 
 def _summary(thread_id: str, parent_thread_id: str | None = None) -> engine.ThreadSummary:
@@ -32,6 +37,11 @@ def _summary(thread_id: str, parent_thread_id: str | None = None) -> engine.Thre
         pinned=False,
         parent_thread_id=parent_thread_id,
     )
+
+
+def _item(kind: str, text: str, at: datetime) -> engine.Item:
+    timestamp = at.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return {"id": text, "turn": "t1", "at": timestamp, "type": kind, "text": text}
 
 
 class FakeEngine:
@@ -96,6 +106,44 @@ def test_a_side_question_is_owned_readable_by_id_and_absent_from_every_list(fake
     assert listed_ids == [PARENT]
     assert searched_ids == [PARENT]
     assert side_question_ids == [SIDE_QUESTION]
+
+
+def test_only_a_side_questions_items_leave_out_what_its_fork_inherited(fake, client, monkeypatch):
+    client.post(f"/api/threads/{PARENT}/side-questions")
+    now = datetime.now(UTC)
+    inherited = [
+        _item("user", "parent question", now - timedelta(hours=1)),
+        _item("assistant", "parent answer", now - timedelta(minutes=59)),
+    ]
+    own = [
+        _item("user", "side question", now + timedelta(seconds=1)),
+        _item("assistant", "side answer", now + timedelta(seconds=2)),
+    ]
+
+    async def items(thread_id: str) -> list[engine.Item]:
+        return inherited + own
+
+    monkeypatch.setattr(engine, "items", items)
+
+    assert client.get(f"/api/threads/{SIDE_QUESTION}/items").json() == {"items": own}
+    assert client.get(f"/api/threads/{PARENT}/items").json() == {"items": inherited + own}
+
+
+def test_only_an_ordinary_thread_is_listed(postgres_pool, user):
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register_side_question(SIDE_QUESTION, PARENT)
+    owners.register(FACTORY_SESSION)
+    with postgres_pool.connection() as connection:
+        connection.execute(
+            "INSERT INTO thread_factory_sessions (thread_id, session_file, role, caller_kind, caller_id)"
+            " VALUES (%s, '/sessions/factory.jsonl', 'coder', 'task', 'task-1')",
+            (FACTORY_SESSION,),
+        )
+
+    is_listed = {thread_id: owners.is_listed(thread_id) for thread_id in owners.owned()}
+
+    assert owners.listed() == [PARENT]
+    assert is_listed == {PARENT: True, SIDE_QUESTION: False, FACTORY_SESSION: False}
 
 
 def test_another_users_side_questions_stay_hidden(fake, client, postgres_pool, user):

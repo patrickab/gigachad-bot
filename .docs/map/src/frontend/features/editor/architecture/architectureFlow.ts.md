@@ -47,7 +47,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GraphFlowNode`](#interface-GraphFlowNode) | type | ×5 | ×9 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:34` |
+| [`GraphFlowNode`](#interface-GraphFlowNode) | type | ×5 | ×10 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:34` |
 | [`GraphFlowInstance`](#interface-GraphFlowInstance) | type | ×4 | ×4 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:36` |
 | [`GraphFlowEdge`](#interface-GraphFlowEdge) | type | ×3 | ×5 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:35` |
 | [`ArchitectureNodeData`](#interface-ArchitectureNodeData) | interface | ×2 | ×2 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:24-32` |
@@ -64,7 +64,7 @@ Facts:
 
 <a id="interface-GraphFlowNode"></a>
 
-**`GraphFlowNode`** · `src/frontend/features/editor/architecture/architectureFlow.ts:34` · type · ×5 files · ×9 uses
+**`GraphFlowNode`** · `src/frontend/features/editor/architecture/architectureFlow.ts:34` · type · ×5 files · ×10 uses
 
 ```ts
 export type GraphFlowNode

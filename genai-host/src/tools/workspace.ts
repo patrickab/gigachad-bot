@@ -1,8 +1,8 @@
-// The `review_fix_merge`, `merge_now` and `hold_merge` tools of gigachad's MCP tool server: the agent of an interactive thread has its own
+// The `review_fix_merge`, `merge_now`, `hold_merge` and `resume_merge` tools of gigachad's MCP tool server: the agent of an interactive thread has its own
 // workspace reviewed and merged by the factory, as the workspace menu's buttons do.
 // - All only ask the backend (`lib.thread_workspaces`), which owns the limits and carries on after the call: a review's
 //   result comes back as injected context, a merge starts once the agent's turn ended, since it deletes its folder.
-//   `hold_merge` stops a merge that did not start yet, for a user who objects
+//   `hold_merge` stops a merge that did not start yet, for a user who objects; `resume_merge` lifts that during a review
 // - Granted by role `coding`; roles that work in no workspace hide them, factory agents never have this tool server
 import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
@@ -46,7 +46,7 @@ export const workspaceTools: ToolFactory = (deps) => {
       "arrives by itself: end your turn, do not poll. Changes requested: fix the valid findings and call this again, up to the " +
       "limit of reviews. Approved: the merge runs the gates and follows by itself after your next turn. " +
       "A task the user wants merged in several steps is one request for all of its merges: call this after each step and name " +
-      "the rest in `after_merge`. Once a step landed you are woken in a fresh worktree to go on with it, after the last one to report to the user.",
+      "the rest in `after_merge`, with `new_worktree` true. You are woken once it landed.",
     inputSchema: {
       type: "object",
       properties: {
@@ -63,6 +63,13 @@ export const workspaceTools: ToolFactory = (deps) => {
             "each is to be merged too. You are woken with it after the merge. Empty when the user asked for nothing more: you are then woken to summarize the session. " +
             "Pass it again with every further review of the same step.",
         },
+        new_worktree: {
+          type: "boolean",
+          description:
+            "Where you are woken after the merge. true: in a new worktree, which takes a slot, to go on with `after_merge`; only when that " +
+            "changes files of this repository again. false (default): in the main checkout, to report, or for work that changes no files. " +
+            "Pass it again with every further review of the same step.",
+        },
         changelog: CHANGELOG_INPUT,
       },
       required: ["brief", "after_merge", "changelog"],
@@ -72,8 +79,10 @@ export const workspaceTools: ToolFactory = (deps) => {
       const brief = typeof input.brief === "string" ? input.brief.trim() : "";
       if (!brief) return { text: "Pass a non-empty `brief`.", isError: true };
       const afterMerge = typeof input.after_merge === "string" ? input.after_merge.trim() : "";
+      const newWorktree = input.new_worktree === true;
+      if (newWorktree && !afterMerge) return { text: "`new_worktree` needs `after_merge`: the work to go on with there.", isError: true };
       return answered(async () => {
-        const { number, limit } = await deps.workspaces.review(session, brief, afterMerge, changelogOf(input));
+        const { number, limit } = await deps.workspaces.review(session, { brief, afterMerge, newWorktree, changelog: changelogOf(input) });
         return `Review ${number} of ${limit} started. Its result arrives by itself: end your turn now.`;
       });
     },
@@ -97,7 +106,7 @@ export const workspaceTools: ToolFactory = (deps) => {
     description:
       "Stop the merge that is to follow by itself, after your turn or after a review. Call it before anything else when the " +
       "user objects to the merge or asks for a change to the work; a question alone is no reason. A review under way goes on. " +
-      "Afterwards merge only when the user asks for it again.",
+      "Afterwards merge only when the user asks for it again: `resume_merge` while the review still runs, else `review_fix_merge`.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call: (_input, { session }) =>
       answered(async () => {
@@ -105,5 +114,18 @@ export const workspaceTools: ToolFactory = (deps) => {
         return "The merge is on hold: nothing merges until it is asked for again.";
       }),
   };
-  return [reviewFixMerge, mergeNow, holdMerge];
+  const resumeMerge: Tool = {
+    name: "resume_merge",
+    description:
+      ONLY_WHEN_ASKED +
+      "Lift the hold of `hold_merge` while the review still runs: the merge follows its approval by itself again. After the review " +
+      "ended call `review_fix_merge` instead: an approval of unchanged work merges without another review.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    call: (_input, { session }) =>
+      answered(async () => {
+        await deps.workspaces.resumeMerge(session);
+        return "The merge is no longer on hold: it follows by itself once the review approved.";
+      }),
+  };
+  return [reviewFixMerge, mergeNow, holdMerge, resumeMerge];
 };

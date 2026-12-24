@@ -16,7 +16,9 @@
 - Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` forks the thread at its latest
   checkpoint (a new thread in its folder, of its role and deviations, when it has none) and records the fork as
   hidden; thread lists and search read `ThreadOwners.listed()`, so hidden forks never show there, and no
-  `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id
+  `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
+  `GET /{id}/items` of a side question holds only the items written after its fork was made: inherited items keep their
+  old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole
 - Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
   that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); send, `!` and
@@ -45,9 +47,9 @@
   - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
     resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
   - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
-    `session.updated` / `session.deleted` events of every listed thread (contract client-data-layer): a subscription's
-    relay announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is
-    open) the rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
+    the `SUMMARY_EVENT_TYPES` events of every listed thread (contract client-data-layer): a subscription's relay
+    announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is open) the
+    rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
   - `secrets_changed`, `ui_parts_changed`, `tool_status_changed` and `tool_notice` reach every socket subscribed to
     the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
     (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), ready before the
@@ -143,8 +145,8 @@ CURSOR_EXPIRED = "cursor_expired"
 # The refusal of a send the browser holds and repeats (`features/threads/useThreadFollowUps.ts`).
 ENGINE_OUTDATED = "engine_outdated"
 INVALID_INPUT = "invalid_input"
-# Engine events after which the thread's summary differs: lists re-read it.
-SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted"})
+# Engine events after which the thread's summary differs: lists re-read it. An open dialog makes a thread `waiting`.
+SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted", "dialog.requested", "dialog.ended"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
 SECRET_REQUEST_NOT_FOUND = "Secret request not found"
 CHANGES_LISTEN_RETRY_SECONDS = 5
@@ -673,7 +675,7 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
 async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:
     """The ids lists show, newest registered first; without import originals their import shows."""
     listed = await asyncio.to_thread(owners.listed)
-    hidden_originals = await asyncio.to_thread(thread_imports.hidden_original_ids, imports)
+    hidden_originals = await asyncio.to_thread(thread_imports.hidden_original_ids, imports, listed)
     return [thread_id for thread_id in listed if thread_id not in hidden_originals]
 
 
@@ -868,12 +870,16 @@ async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadS
 
 
 @http_router.get("/{thread_id}/items")
-async def get_items(thread_id: OwnedThread, imports: Imports) -> ItemsAnswer:
+async def get_items(thread_id: OwnedThread, imports: Imports, owners: Owners) -> ItemsAnswer:
     """The persisted transcript, oldest first, without unread extension output."""
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
         return ItemsAnswer(items=[])
     items = await engine.items(thread_id)
+    forked_at = await asyncio.to_thread(owners.side_question_created_at, thread_id)
+    if forked_at is not None:
+        # The inherited copy can be megabytes, and the panel shows only what was asked in the fork
+        items = [item for item in items if datetime.fromisoformat(str(item["at"])) > forked_at]
     return ItemsAnswer(items=engine.without_unread_output(items))
 
 

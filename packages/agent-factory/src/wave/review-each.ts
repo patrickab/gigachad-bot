@@ -47,7 +47,7 @@ import { sessionEntries } from "../task/session-inbox.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import type { Finding, UiCheck } from "../answers.ts";
 import { approvedFrom, type StateData, type Task, followUpMessages, type GateData, rejectingLines, type ReviewData, type ReviewStatus } from "../task/state.ts";
-import { tasksById, taskLogPath, type TaskRecord } from "../task/tasks.ts";
+import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
@@ -258,7 +258,7 @@ export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiC
  * (`diff`, against the target) behind `read_diff`; with the preview of the wave branch and the wave's UI checks when
  * its change is user-visible. Null when cut short.
  */
-export async function reviewFit(fold: WaveFold, input: { root: string; round: number; diff: TaskDiff; gates: GateData[] }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
+export async function reviewFit(fold: WaveFold, input: { root: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
   const isThread = (await agentEngine(deps.log)) !== null;
   // Its session holds no task review: the contracts in full.
   const contracts = await contractsSection(fold, null);
@@ -281,10 +281,10 @@ export async function reviewFit(fold: WaveFold, input: { root: string; round: nu
     goal: fold.goal,
     request: fold.request,
     tasks: done.map((task) => (task.review ? `### ${task.key}: ${task.title} (reviewed)` : `### ${task.key}: ${task.title} (not reviewed)\n\n${taskMarkdown(task)}`)).join("\n\n"),
-    gates: text(gatesSection(input.gates)),
+    gates: "",
     flaky: text(await proofFlakySection(fold)),
     instruction: text([
-      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, the wave is rebased onto ${fold.target} and its merge_gates passed.`,
+      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, the wave is rebased onto ${fold.target}. Each task passed its own tests; the full suite runs once you approve, so do not run it.`,
       `Its review folder is ${folder}: read its files there by absolute path. read_diff shows the wave's whole change against ${fold.target}; it is the only diff you get.`,
       ...earlier,
       ...judged,
@@ -335,7 +335,7 @@ type RestingTask = { key: string; record: TaskRecord; round: number; since: stri
 async function restingTasks(fold: WaveFold, states: TaskStates): Promise<RestingTask[]> {
   const waiting = fold.tasks.filter((task) => task.started && states.get(task.key) === "reviewing");
   if (waiting.length === 0) return [];
-  const records = await tasksById();
+  const records = await tasksWithIds(waiting.map((task) => task.id));
   const resting: RestingTask[] = [];
   for (const task of waiting) {
     const record = records.get(task.id);

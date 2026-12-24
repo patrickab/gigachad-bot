@@ -124,6 +124,7 @@ export class FakeEngine implements Engine {
   }
 
   usage = unsupported<Engine["usage"]>("usage");
+  sessionUsage = unsupported<Engine["sessionUsage"]>("sessionUsage");
   getSession = unsupported<Engine["getSession"]>("getSession");
   list = unsupported<Engine["list"]>("list");
   search = unsupported<Engine["search"]>("search");

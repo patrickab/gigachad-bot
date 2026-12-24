@@ -8,14 +8,15 @@ Consumes:
 - The per-file extraction, the language's candidate paths for a specifier, and the set of existing files
 
 Provides:
-- Import records that keep all candidate paths, whether or not they exist, beside the resolved file
+- Import records with the file each import means, none for an external module
 - Which config files a path's import resolution needs
 
 Invariants:
 - It reads nothing but its arguments: a config missing from the context counts as absent
-- The first candidate that exists wins; a file never resolves to itself
+- The first candidate that exists wins; a file never resolves to itself, and later candidates are not tried instead
 
 Facts:
+- Candidates are read only up to the first that exists, since this runs for every import on every read: a language with long candidate lists yields them lazily
 - Re-exports and use counts exist only for imports that resolve to a file
 - An imported name that is itself a module (Python `from pkg import a`) becomes its own whole-module record at the same line
 - When a file defines a name twice, only the first definition is kept

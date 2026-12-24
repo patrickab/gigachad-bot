@@ -2,11 +2,12 @@
 
 Explains what the agent factory is: its concepts, lifecycles, repository settings, installation and stored state.
 
-The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It defines the terms the code assumes (task, round, wave, plan, contract, workspace) and says who decides what. It also documents what a repository has to declare to be worked on, and how other hosts supervise the factory or keep workspaces in it.
+The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It defines the terms the code assumes (task, round, wave, plan, contract, release, workspace) and says who decides what. It also documents what a repository has to declare to be worked on, and how other hosts supervise the factory or keep workspaces in it.
 
 Provides:
 - The key reference of `factory.yaml`, a repository's contract with the factory
 - The stages of a task, a wave and a plan, with the reasons a wave can be blocked
+- Which release (the factory's code as one landed commit) a chat, a wave, a task and a new start run on, and when a release is deleted
 - How a commit on a target branch reaches the branches and worktrees forked from it
 - The rules of workspaces, the long-lived worktrees that agents outside the factory edit: sync, review, landing and release
 - The locations of all persistent state: factory home, map store, git directory and worktrees
@@ -17,6 +18,8 @@ Facts:
 - A gate exit code of 75 means a broken environment; any other non-zero code is a failure, and a failed step is rerun once
 - `factory.yaml` is read from a commit of the target branch, but its `settings` from the tip of the default branch
 - Unknown keys in `factory.yaml` are refused by name
+- A chat keeps the release it loaded until `/reload`, while the waves and tasks it starts are prepared in the release their runner runs on
+- A start whose release cannot run it fails and names that release; there is no fallback to another one
 - A task outside a wave merges when its agent ends, without a review
 - A task never merges the target branch directly, so that its diff stays its own
 - A workspace that lands on a branch other than the default one stays local: no push, no `after_land` hook, no fix task

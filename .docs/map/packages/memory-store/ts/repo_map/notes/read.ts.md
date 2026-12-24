@@ -11,7 +11,8 @@ Consumes:
 - The stored note versions, including those under paths that no longer exist
 
 Provides:
-- Entries of some paths, or every file with its importers, headers, interface rows and parse diagnostics
+- Entries of some paths, or some or all files with their importers; for all files also headers, interface rows and parse diagnostics
+- The header comments of all files alone, without opening a store or analysing source
 - The current content and import hashes a note write or confirm is stored against
 - The analyses of the whole tree without notes, for the import graph of affected tests
 
@@ -23,10 +24,11 @@ Invariants:
 
 State:
 - Contents, hashes and analyses are memoised for one call only
-- The parse cache persists in the store directory; the read of baselines for a write passes none
+- The parse cache persists in the store directory; the read of baselines resolves no store and uses the cache only when its caller passes that directory
 
 Facts:
-- Reading a single note whole still analyses every source file of the tree, because its importers can only be found that way
+- Reading some notes whole still analyses every source file of the tree, because importers can only be found that way; notes, hashes and headers are read only for the asked files and what their state needs
+- A malformed note log fails a read of some files only when it belongs to an asked file, or to a path outside the tree while an asked file has no own note
 - A moved file carries an old note only when exactly one orphan note has its content hash; with several matches it carries none
 - Disk files are read one after the other so that a large tree does not open every file at once
 - Hashing a file that was only read up to its header throws: files to hash must be loaded whole first

@@ -29,6 +29,9 @@ export function openAgentTerminal(view: AgentView) {
 /** A second Esc this soon hides the window even while a program (vim, less) took the first one. */
 const DOUBLE_ESCAPE_MS = 400
 
+/** Processed output is reported in steps of this size, well below the backend's limit of 1 MB on its way. */
+const PROCESSED_REPORT_BYTES = 128 * 1024
+
 // navigator.clipboard exists only on https or localhost; plain http over the tailnet needs the textarea fallback
 function copyText(text: string) {
   if (window.isSecureContext && navigator.clipboard) { void navigator.clipboard.writeText(text).catch(() => copyViaTextarea(text)); return }
@@ -97,8 +100,21 @@ function useShellSession(tabId: string, sessionKey: number, agents: AgentView | 
       const send = (data: string | Uint8Array<ArrayBuffer>) => { if (socket.readyState === WebSocket.OPEN) socket.send(data) }
       const encoder = new TextEncoder()
       socket.onopen = () => send(JSON.stringify({ type: "open", rows: xterm.rows, cols: xterm.cols, cwd: tabWorkingDirectory(tabId), agents }))
+      // The backend holds the program back by these reports: xterm discards output once too much of it waits
+      let processedBytes = 0
+      let reportedBytes = 0
+      const reportProcessed = (byteCount: number) => {
+        processedBytes += byteCount
+        if (processedBytes - reportedBytes < PROCESSED_REPORT_BYTES) return
+        reportedBytes = processedBytes
+        send(JSON.stringify({ type: "processed", bytes: processedBytes }))
+      }
       socket.onmessage = (event: MessageEvent<ArrayBuffer | string>) => {
-        if (typeof event.data !== "string") { xterm.write(new Uint8Array(event.data)); return }
+        if (typeof event.data !== "string") {
+          const output = new Uint8Array(event.data)
+          xterm.write(output, () => reportProcessed(output.byteLength))
+          return
+        }
         const message = JSON.parse(event.data)
         if (message.type === "exit") exited = true
         else if (message.type === "leave") leave()

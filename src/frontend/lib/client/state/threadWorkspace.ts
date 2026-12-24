@@ -1,9 +1,10 @@
 // A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread.
 // - Every reader of a thread shares one read and one poll, however many hooks show it; mutations `set` their answer
 // - Polls only while watched (`watchThreadWorkspace`, counted per thread): fast while a landing, a review, a follow-up or the
-//   preview's start is under way, slow otherwise, never for a thread without a workspace or with a released one (nothing changes there);
-//   a landed one is polled for its full run (contract workspace-full-run) and because the next message replaces it
-// - Timers only, no DOM: the React binding (`features/threads/threadWorkspace.ts`) watches while the page is visible
+//   preview's start is under way, slow otherwise, never for a thread without a workspace;
+//   an ended one is polled because the next message replaces it, a landed one for its full run too (contract workspace-full-run)
+// - The first watcher reads at once, whatever is held: nothing was read while nobody watched
+// - Timers only, no DOM: the React binding (`features/threads/threadWorkspace.ts`) watches while the thread is in view
 import type { ThreadWorkspaceState } from "@/lib/domain/threads"
 import { readThreadWorkspace } from "../api"
 import { resourceFamily, type Resource } from "./resource"
@@ -21,8 +22,7 @@ export function threadWorkspaceResource(threadId: string): Resource<ThreadWorksp
 function pollDelayMs(state: ThreadWorkspaceState | undefined): number | null {
   const workspace = state?.workspace
   if (!workspace) return null
-  if (workspace.state === "landed") return SLOW_POLL_MS
-  if (workspace.state === "released") return null
+  if (workspace.state === "landed" || workspace.state === "released") return SLOW_POLL_MS
   const isActionUnderWay = workspace.state === "landing" || workspace.state === "reviewing" || workspace.follow_up !== null
   const isUnderWay = isActionUnderWay || state?.preview?.state === "starting"
   return isUnderWay ? FAST_POLL_MS : SLOW_POLL_MS
@@ -45,10 +45,13 @@ function startPoll(threadId: string): Poll {
   }
   const unsubscribe = resource.subscribe(scheduleNextRead)
   scheduleNextRead()
+  resource.invalidate()
+  // `invalidate` reads nothing for a value never loaded, e.g. after a failed first read; `load` joins the read it began.
+  resource.load().catch(() => {})
   return { watchers: 0, stop: () => { clearTimeout(timer); unsubscribe() } }
 }
 
-/** Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch. */
+/** Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this caller's watch. */
 export function watchThreadWorkspace(threadId: string): () => void {
   const poll = polls.get(threadId) ?? startPoll(threadId)
   polls.set(threadId, poll)

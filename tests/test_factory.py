@@ -30,7 +30,11 @@ STATUS = {
 
 
 def _view(task_id: str = TASK_ID, state: str | None = "done", running: bool = False) -> dict[str, Any]:
-    return {"id": task_id, "repo": "/repo", "worktree": f"/worktrees/{task_id}", "branch": "task", "state": state, "running": running}
+    """The part of a `tasks.get` answer the routes read; the core names no worktree in it."""
+    return {
+        "id": task_id, "repo": "/repo", "branch": "task", "state": state, "running": running,
+        "merged": None, "settings": {"branch": "main", "maxRounds": 3},
+    }
 
 
 @dataclass
@@ -297,25 +301,31 @@ def test_a_preview_that_does_not_stop_after_the_removal_is_502(client, host, mon
     assert TASK_ID not in host.tasks
 
 
-def test_the_task_diff_route_diffs_the_branch_and_refuses_without_a_target(client, host, tmp_path, monkeypatch):
+def test_the_task_diff_route_diffs_committed_and_uncommitted_changes_with_one_core_call(client, host, tmp_path):
     repo, _ = _repo_with_merged_task(tmp_path)
     _git(repo, "branch", "task")
     _git(repo, "reset", "-q", "--hard", "HEAD^")
     _git(repo, "branch", "-M", "main")
-    host.tasks[TASK_ID] = _view(state="working") | {"repo": str(repo), "worktree": str(tmp_path / "gone")}
-    timeline = {"entries": [{"at": "t", "kind": "task", "data": {"mainBranch": "main", "baseSha": "x"}}], "next": 1}
-    answer = host._call
-    monkeypatch.setattr(host, "_call", lambda action, params: (
-        timeline if action == "tasks.timeline" else answer(action, params)
-    ))
+    worktree = tmp_path / "worktree"
+    _git(repo, "worktree", "add", "-q", str(worktree), "task")
+    (worktree / "uncommitted.txt").write_text("new\n")
+    host.tasks[TASK_ID] = _view(state="running", running=True) | {"repo": str(repo)}
 
     response = client.get(f"/api/factory/tasks/{TASK_ID}/diff")
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["files"] == [{"path": "feature.txt", "added": 1, "removed": 0}]
+    assert body["files"] == [
+        {"path": "feature.txt", "added": 1, "removed": 0},
+        {"path": "uncommitted.txt", "added": 1, "removed": 0},
+    ]
     assert body["base"] == _git(repo, "rev-parse", "main")
     assert "b/feature.txt" in body["diff"]
+    assert host.calls == [("tasks.get", {"id": TASK_ID})]
 
-    timeline["entries"] = []
+
+def test_the_diff_of_a_task_that_has_not_started_is_refused(client, host, tmp_path):
+    repo, _ = _repo_with_merged_task(tmp_path)
+    host.tasks[TASK_ID] = _view(state=None) | {"repo": str(repo), "settings": None}
+
     assert client.get(f"/api/factory/tasks/{TASK_ID}/diff").status_code == 409

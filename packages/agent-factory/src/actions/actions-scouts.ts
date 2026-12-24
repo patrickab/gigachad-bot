@@ -2,6 +2,7 @@
  * The scouts namespace: `scouts.start` and `scouts.get` over the scout domain (`scouts.ts`), and the notice of an ended scout.
  * - The supervisor's notice carries only the report's head (RESULT, ANSWERS; section names from `prompts.ts`, MEMORY among the later ones);
  *   `scouts.get` and a waited `scouts.start` answer the whole report
+ * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
  */
 import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
@@ -93,10 +94,18 @@ export const SCOUTS = namespace({
       summary: "One scout with its state and report",
       help: [
         "- Answers `{scout}`: caller, concern, questions, state, usage, report (once done), the map entries it wrote (directories and files), `contextHandle` for contexts.get",
+        "- `wait: true`: answers once the scout ended or was interrupted, after 15 minutes at the latest with what it wrote so far; else answers at once",
       ].join("\n"),
-      params: { id: str({ description: "The scout's id or a unique prefix of it" }) },
+      params: {
+        id: str({ description: "The scout's id or a unique prefix of it" }),
+        wait: opt(bool({ description: "true: answer once the scout ended (15 minutes at the latest); default: answer at once" })),
+      },
       mutates: false,
-      run: async (params) => ({ scout: await scoutView(await scoutDirOf(params.id)) }),
+      run: async (params, { signal }) => {
+        const dir = await scoutDirOf(params.id);
+        const scout = params.wait === true ? (await waitForScout(dir, signal)).scout : await scoutView(dir);
+        return { scout };
+      },
       view: (result) => scoutCard(result.scout, `scout ${short(result.scout.id)}`),
     }),
   },

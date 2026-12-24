@@ -10,7 +10,6 @@ import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { FactoryError, short, toCents } from "../base/util.ts";
 import { cost } from "../agents/metrics.ts";
-import { tasksById } from "../task/tasks.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import type { LandingScope } from "../plan/plan-landing.ts";
 import { ownerNotesPath } from "../plan/owner-notes.ts";
@@ -26,8 +25,7 @@ export async function planCard(store: string, scope: LandingScope): Promise<Fact
   const { landed } = plan;
   if (landed === null) throw new FactoryError("refused", `plan ${store} has not landed`);
   const waves = await listWaves({ plan: store });
-  const records = await tasksById();
-  const reports = await Promise.all(waves.map((wave) => waveReport(wave, waves, records)));
+  const reports = await Promise.all(waves.map((wave) => waveReport(wave, waves)));
   const windows = reports.map((wave) => wave.window);
   const began = windows.flatMap((window) => (window.began === null ? [] : [window.began])).sort()[0];
   const ended = windows.flatMap((window) => (window.ended === null ? [] : [window.ended])).sort().at(-1);

@@ -11,8 +11,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { PinnedPanel } from "@/features/editor/FilePanel"
-import { BranchDiff } from "@/features/editor/diff/BranchDiff"
 import { formatBranchReview, parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
+import { LazyBranchDiff } from "@/features/editor/diff/LazyDiffViewer"
 import type { FilePatch } from "@/features/editor/diff/useRootDiff"
 import { useReviewSession, type ReviewTarget } from "@/features/editor/diff/useReviewSession"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -94,7 +94,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
         </div>
         <ErrorText className="px-3 py-1">{error || review.sendError}</ErrorText>
         <div className="min-h-0 flex-1">
-          <BranchDiff files={files} root={workspace.branch} review={{ ...review, patches }} />
+          <LazyBranchDiff files={files} root={workspace.branch} review={{ ...review, patches }} />
         </div>
       </div>
     </PinnedPanel>

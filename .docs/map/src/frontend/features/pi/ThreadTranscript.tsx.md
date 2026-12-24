@@ -6,6 +6,7 @@ The one rendering of a thread's items, used for live threads and for the factory
 
 Consumes:
 - The harness-neutral transcript: items, the item being streamed and the thread's status
+- Item identity: an item object that did not change must stay the same object, or its settled turn renders again
 - The registries of item, UI-part and tool-call renderers
 - The active tab, for the factory events' Alt+V switch
 
@@ -16,15 +17,16 @@ Provides:
 
 Invariants:
 - Only the newest turn receives the streamed item
+- A turn whose prompt, items and live flag are unchanged stays the same object across transcripts, whether or not the items array is a new one
 - Turn bodies and cards are memoized on the turn object: a settled turn is skipped only while its turn object and every other prop keep their identity
 - Fork and edit are offered on settled turns only; fork also needs a checkpoint on one of the turn's items
 - Jumps use negative sequence numbers, so they never collide with a search hit's, which count up from 1
 
 State:
-- Open folds, open pruned summaries, the current jump and the attachment preview are kept per mounted transcript, in memory only
+- Open folds, open pruned summaries, the current jump, the attachment preview and the previous turn objects are kept per mounted transcript, in memory only
 
 Facts:
-- All turn objects are built anew whenever the items array is a new one, which it is after every applied event batch: every mounted turn card and open turn body then renders again, settled ones included
+- What a settled turn shows from outside its own items must come from a context or a subscribed store: an event elsewhere no longer renders it
 - The fold index, the pruned index and the notice keys are recomputed from the whole transcript on each new items array
 - A tool call's run object is created on every render of its turn, so the tool row's memo, which compares the run by identity, never skips a row of a finished call
 - Thread items carry no message id: which reasoning belongs to a pruned call is inferred from the order of the items
@@ -90,16 +92,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:541-594` |
-| [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:83` |
-| [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:75-80` |
-| [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:65` |
-| [`UserItem`](#interface-UserItem) | type | ×1 | ×1 |  | `src/frontend/features/pi/ThreadTranscript.tsx:67` |
-| [`typedPrompt`](#interface-typedPrompt) | function | ×1 | ×2 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/pi/ThreadTranscript.tsx:113-116` |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:564-614` |
+| [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:85` |
+| [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:77-82` |
+| [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:67` |
+| [`UserItem`](#interface-UserItem) | type | ×1 | ×1 |  | `src/frontend/features/pi/ThreadTranscript.tsx:69` |
+| [`typedPrompt`](#interface-typedPrompt) | function | ×1 | ×2 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/pi/ThreadTranscript.tsx:115-118` |
 
 <a id="interface-ThreadTranscript"></a>
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:541-594` · function · ×4 files · ×5 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:564-614` · function · ×4 files · ×5 uses
 
 ```tsx
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, interactive = false }: {
@@ -119,7 +121,7 @@ A transcript as turn cards; the last turn is live while the thread runs or strea
 
 <a id="interface-ThreadTranscriptSearch"></a>
 
-**`ThreadTranscriptSearch`** · `src/frontend/features/pi/ThreadTranscript.tsx:83` · type · ×2 files · ×2 uses
+**`ThreadTranscriptSearch`** · `src/frontend/features/pi/ThreadTranscript.tsx:85` · type · ×2 files · ×2 uses
 
 ```tsx
 export type ThreadTranscriptSearch
@@ -129,7 +131,7 @@ Where a search points the column: the hit's turn to reveal, the scroll root its 
 
 <a id="interface-ThreadTurnActions"></a>
 
-**`ThreadTurnActions`** · `src/frontend/features/pi/ThreadTranscript.tsx:75-80` · interface · ×2 files · ×4 uses
+**`ThreadTurnActions`** · `src/frontend/features/pi/ThreadTranscript.tsx:77-82` · interface · ×2 files · ×4 uses
 
 ```tsx
 export interface ThreadTurnActions
@@ -139,13 +141,13 @@ What a settled turn offers besides reading it; an absent action shows no button.
 
 <a id="interface-Transcript"></a>
 
-**`Transcript`** · `src/frontend/features/pi/ThreadTranscript.tsx:65` · re-export · ×2 files · ×4 uses
+**`Transcript`** · `src/frontend/features/pi/ThreadTranscript.tsx:67` · re-export · ×2 files · ×4 uses
 
 Defined in [`src/frontend/lib/client/state/threadTypes.ts`](../../lib/client/state/threadTypes.ts.md#interface-Transcript)
 
 <a id="interface-UserItem"></a>
 
-**`UserItem`** · `src/frontend/features/pi/ThreadTranscript.tsx:67` · type · ×1 files · ×1 uses
+**`UserItem`** · `src/frontend/features/pi/ThreadTranscript.tsx:69` · type · ×1 files · ×1 uses
 
 ```tsx
 export type UserItem
@@ -153,7 +155,7 @@ export type UserItem
 
 <a id="interface-typedPrompt"></a>
 
-**`typedPrompt`** · `src/frontend/features/pi/ThreadTranscript.tsx:113-116` · function · ×1 files · ×2 uses
+**`typedPrompt`** · `src/frontend/features/pi/ThreadTranscript.tsx:115-118` · function · ×1 files · ×2 uses
 
 ```tsx
 export function typedPrompt(sent: string): string

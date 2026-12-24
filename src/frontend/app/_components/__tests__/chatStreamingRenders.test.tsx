@@ -3,7 +3,7 @@ import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { TabContext, TabPeekContext, type TabContextValue } from "@/contexts/TabContext"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import type { SSEEvent, SSEStreamResult } from "@/lib/client"
 import type { ChatHistory } from "@/lib/domain/histories"
@@ -279,6 +279,54 @@ describe("a tab's chat while a reply streams", () => {
     act(() => stream.current!.push({ event: "done", data: "" }))
     await waitFor(() => expect(tabChat.chat.get().isStreaming).toBe(false))
     expect(watched.map((key) => renders.get(key) ?? 0)).toEqual(before)
+  })
+
+  it("renders streamed text only while the tab is in front or previewed, and the end always", async () => {
+    let tabChat!: ReturnType<typeof useTabChat>
+    const onTabChat = (current: ReturnType<typeof useTabChat>) => { tabChat = current }
+    const tabIn = (place: "front" | "hidden" | "previewed") => (
+      <TabPeekContext.Provider value={place === "previewed" ? tab.tab.id : null}>
+        <TabContext.Provider value={{ ...tab, isActive: place === "front" }}><ChatOfTab onTabChat={onTabChat} /></TabContext.Provider>
+      </TabPeekContext.Provider>
+    )
+    let answer = ""
+    /** Streams `frames` one-letter tokens, each published on its own. */
+    const streamTokens = async (frames: number) => {
+      for (let index = 0; index < frames; index++) {
+        answer += "z"
+        act(() => stream.current!.push({ event: "token", data: "z" }))
+        await waitFor(() => expect(tabChat.chat.get().messages.at(-1)?.content).toBe(answer))
+      }
+    }
+    const answerRenders = () => [...renders].reduce((sum, [text, count]) => /^z+$/.test(text) ? sum + count : sum, 0)
+
+    const { rerender } = render(tabIn("front"))
+    await screen.findByRole("button", { name: "Question 0" })
+    act(() => { void tabChat.turns.handleSend("Question 3", []) })
+    await waitFor(() => expect(stream.current).not.toBeNull())
+    await streamTokens(2)
+    expect(screen.getByText(answer)).toBeTruthy()
+
+    rerender(tabIn("hidden"))
+    const rendersWhenHidden = answerRenders()
+    await streamTokens(20)
+    expect(answerRenders() - rendersWhenHidden).toBe(0)
+
+    rerender(tabIn("previewed"))
+    expect(screen.getByText(answer)).toBeTruthy()
+    await streamTokens(2)
+    expect(screen.getByText(answer)).toBeTruthy()
+
+    rerender(tabIn("hidden"))
+    await streamTokens(2)
+    rerender(tabIn("front"))
+    expect(screen.getByText(answer)).toBeTruthy()
+
+    rerender(tabIn("hidden"))
+    await streamTokens(2)
+    expect(screen.queryByText(answer)).toBeNull()
+    act(() => stream.current!.push({ event: "done", data: "" }))
+    await waitFor(() => expect(screen.getByText(answer)).toBeTruthy())
   })
 
   it("renders the live pair's question per token frame (measure)", async () => {

@@ -18,6 +18,7 @@ Invariants:
 Facts:
 - Event streams send `X-Accel-Buffering: no` and `no-transform`: some proxies otherwise hold a small reply back until it is complete
 - A failure during a stream arrives as an `error` event, because the status 200 is already sent
+- An event stream cut by a backend shutdown ends cleanly with neither `done` nor `error`: sse-starlette cancels it and closes the body, so a reader must take the missing `done` as a cut
 - Bodies from 256 KB are hashed and compressed in a thread so that running streams do not stall
 - Gzip level 1 is deliberate: higher levels cost several times the time for little gain
 - Error rules match in order, so a subclass must come before its base class
@@ -65,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×23 | ×109 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
+| [`http_errors`](#interface-http_errors) | function | ×23 | ×110 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:94-96` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:74-81` |
 | [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:100` |
@@ -78,7 +79,7 @@ Facts:
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:29-37` · function · ×23 files · ×109 uses
+**`http_errors`** · `src/backend/http_plumbing.py:29-37` · function · ×23 files · ×110 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]

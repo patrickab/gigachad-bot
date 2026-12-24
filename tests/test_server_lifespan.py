@@ -1,4 +1,4 @@
-"""The backend's lifespan starts the session sweep and the preview cleanup and stops them on shutdown."""
+"""The backend's lifespan starts the session sweep, the preview cleanup and the usage refresh and stops them on shutdown."""
 
 from __future__ import annotations
 
@@ -63,6 +63,17 @@ def test_a_sweep_starts_and_stops_with_the_backend(sweep_calls: dict[str, MagicM
         assert sweep.stop.await_count == 0
 
     assert sweep.stop.await_count == 1
+
+
+def test_the_usage_refresh_starts_with_the_backend(sweep_calls: dict[str, MagicMock]) -> None:
+    with TestClient(server.app):
+        usage_report.start.assert_called_once()
+
+
+def test_a_previews_backend_starts_no_usage_refresh(sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FACTORY_SANDBOX_ENV", "")
+    with TestClient(server.app):
+        usage_report.start.assert_not_called()
 
 
 def test_a_previews_backend_starts_no_preview_cleanup(sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch) -> None:

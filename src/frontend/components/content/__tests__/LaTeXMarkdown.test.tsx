@@ -1,5 +1,6 @@
+import katex from "katex"
 import { useState } from "react"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 
@@ -39,6 +40,80 @@ describe("LaTeXMarkdown dollars", () => {
   it.each(["$x^2$", "$\\int f$", "$$\\int f$$"])("renders %s as math", async (content) => {
     const container = await renderMarkdown(content)
     await waitFor(() => expect(container.querySelector(".katex")).not.toBeNull())
+  })
+})
+
+describe("LaTeXMarkdown formulas", () => {
+  it.each([
+    ["an unknown command in the formula", "\\nope x"],
+    ["TeX that cannot be parsed", "\\frac{1"],
+  ])("shows %s", async (_, tex) => {
+    const container = await renderMarkdown(`before $${tex}$ after`)
+    expect(container.querySelector(".katex, .katex-error")?.textContent).toContain(tex)
+    expect(container.textContent).toMatch(/^before .* after$/)
+  })
+  it("creates none from raw HTML", async () => {
+    const container = await renderMarkdown('<gc-formula>x^2</gc-formula> <span class="katex">y</span>')
+    expect(container.querySelector(".katex")).toBeNull()
+    expect(container.textContent).toContain("<gc-formula>x^2</gc-formula>")
+  })
+  it("sorts a table column of formulas by the TeX", async () => {
+    render(<LaTeXMarkdown content={"| f |\n|---|\n| $x_{10}$ |\n| $x_{9}$ |\n| $x_{11}$ |"} />)
+    await screen.findByRole("table")
+    fireEvent.click(screen.getByRole("button", { name: /^f/ }))
+    const shown = screen.getAllByRole("cell").map((cell) => cell.querySelector("annotation")?.textContent)
+    expect(shown).toEqual(["x_{9}", "x_{10}", "x_{11}"])
+  })
+})
+
+describe("LaTeXMarkdown drawing of formulas", () => {
+  const MORE_FORMULAS_THAN_CACHED = 501
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it("draws a formula once for all texts", async () => {
+    const draw = vi.spyOn(katex, "renderToString")
+    await renderMarkdown("one $c_{shared}$")
+    const container = await renderMarkdown("another $c_{shared}$")
+    expect(container.querySelector(".katex")).not.toBeNull()
+    expect(draw).toHaveBeenCalledTimes(1)
+  })
+
+  it("draws none again while its text grows, however many there are", async () => {
+    const draw = vi.spyOn(katex, "renderToString")
+    const content = Array.from({ length: MORE_FORMULAS_THAN_CACHED }, (_, index) => `$g_{${index}}$`).join(" ")
+    const { container, rerender } = render(<LaTeXMarkdown content={content} streaming />)
+    await waitFor(() => expect(container.querySelectorAll(".katex")).toHaveLength(MORE_FORMULAS_THAN_CACHED))
+    rerender(<LaTeXMarkdown content={`${content} grown`} streaming />)
+    await waitFor(() => expect(container.textContent).toContain("grown"))
+    expect(draw).toHaveBeenCalledTimes(MORE_FORMULAS_THAN_CACHED)
+  })
+})
+
+describe("LaTeXMarkdown end of a stream", () => {
+  it("keeps the mounted nodes and renders unbalanced markdown like a text that never streamed", async () => {
+    const content = "# Title\n\n- one\n- $x$ and **two"
+    const fresh = await renderMarkdown(content)
+    const { container, rerender } = render(<LaTeXMarkdown content={content} streaming />)
+    await waitFor(() => expect(container.querySelector("li")).not.toBeNull())
+    const [heading, item] = [container.querySelector("h1"), container.querySelector("li")]
+    expect(item?.closest("ul")?.querySelector("strong")?.textContent).toBe("two")
+
+    rerender(<LaTeXMarkdown content={content} />)
+    expect(container.contains(heading)).toBe(true)
+    expect(container.contains(item)).toBe(true)
+    const withoutSpaceBetweenBlocks = (root: HTMLElement) => root.innerHTML.replaceAll(">\n<", "><")
+    expect(withoutSpaceBetweenBlocks(container)).toBe(withoutSpaceBetweenBlocks(fresh))
+  })
+  it("keeps the mounted code block, also where the table becomes editable then", async () => {
+    const content = "```python\nx = 1\n```\n\n| a |\n|---|\n| 1 |"
+    const onContentChange = () => {}
+    const { container, rerender } = render(<LaTeXMarkdown content={content} onContentChange={onContentChange} streaming />)
+    const block = await waitFor(() => container.querySelector("[data-markdown-root] > div > :first-child > *")!)
+    expect(block.textContent).toContain("x = 1")
+
+    rerender(<LaTeXMarkdown content={content} onContentChange={onContentChange} />)
+    expect(container.querySelector("[data-table-add]")).not.toBeNull()
+    expect(container.contains(block)).toBe(true)
   })
 })
 

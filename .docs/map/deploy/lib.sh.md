@@ -7,7 +7,7 @@ The scripts that start, check and deploy the app source this file, so they stop 
 Consumes:
 - ~/.secrets for passwords and keys, when it exists
 - genai-host's gateway token file, created here in the same way when missing
-- Flags from run.sh that say dependencies are already installed (GIGACHAD_DEPS_SYNCED, GIGACHAD_FRONTEND_DEPS_INSTALLED)
+- GIGACHAD_DEPS_SYNCED from run.sh, which says the Python dependencies are already synced
 
 Provides:
 - Stopping a process tree gracefully, then by force, without hanging on a stuck process
@@ -25,8 +25,7 @@ Facts:
 - A replaced gateway token needs an engine restart, since the engine's children inherit it
 - packages/agent-factory is matched before the other packages: it redeploys the factory, the others genai-host
 - Freeing a port spares any process with a `run*.sh` launcher among its ancestors, so renaming launchers away from that pattern would make a live stack look orphaned
-- Production PostgreSQL is 127.0.0.2:5433, development 127.0.0.1:5432, each with its own password variable
-- The frontend install skips when its flag is set because it rewrites node_modules, which the backend's reloader would run into
+- Production PostgreSQL is 127.0.0.2:5433, development 127.0.0.1:5432, each with its own password variable; no environment variable overrides address or port
 
 ## Directory
 

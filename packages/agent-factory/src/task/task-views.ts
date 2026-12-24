@@ -4,9 +4,9 @@
  *   without one
  * - A task of a wave takes more work only while its wave builds (invariant 2); what it reads of its wave (`TaskWave`)
  *   its caller hands in: the wave tier's `taskWave` (`wave/wave-task-steps.ts`) reads it
- * - A session's summary is parsed again only when its file changed; a finished task's is cached on disk. A session
- *   with engine threads is read through `agentSessionEntries` (its transcript grows without its file changing): only its
- *   finished summary is reused
+ * - A session's summary is parsed again only when its file changed; a finished task's, and any session's at rest, is
+ *   cached on disk (`cachedSummary`). A session with engine threads is read through `agentSessionEntries` (its transcript
+ *   grows without its file changing): only its finished summary is reused
  */
 import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, Timeout, Usage, WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
@@ -21,7 +21,7 @@ import type { TestSelection } from "./gates.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
 import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
-import { scoutDirs, scoutView, type ScoutView } from "../agents/scouts.ts";
+import { scoutDirs, scoutFacts, type ScoutView } from "../agents/scouts.ts";
 import { slotWaitingFor } from "../pool/test-slots.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 
@@ -208,45 +208,56 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt };
 }
 
-/** Where the summary of the session file `sessionPath` is kept once its task finished: `cache/sessions/<file name>.json`. */
-function summaryCachePath(sessionPath: string): string {
-  return join(factoryHome(), "cache", "sessions", `${basename(sessionPath)}.json`);
-}
+/** How long a session's file must be unchanged before its summary is stored: one still being written is not stored on every read. */
+const AT_REST_MS = 5 * 60_000;
 
 /**
- * Summaries read in this process, by session path, with the file's size and mtime: a poll parses only what changed. At
+ * Summaries read in this process, by cache path, with the file's size and mtime: a poll parses only what changed. At
  * most `MAX_SUMMARIES`, the least recently stored go first: a long-lived host lists tasks for months.
  */
 const summaries = new Map<string, SessionSummary & { size: number; mtimeMs: number }>();
 const MAX_SUMMARIES = 500;
 
-/**
- * The summary of the session (none: empty), parsed again only when its file's size or mtime changed. A finished
- * task's (`done`, `cancelled`) is kept on disk too: a listing does not read and parse the sessions of every task ever
- * run again.
- */
+/** The summary of the session (none: empty), from `cachedSummary`. */
 export async function sessionSummary(session: AgentSession): Promise<SessionSummary> {
+  return cachedSummary(session, ".json", summarize);
+}
+
+const isFinalSummary = ({ snapshot }: SessionSummary): boolean => snapshot !== undefined && isFinal(snapshot.state);
+
+/**
+ * What `summarizeEntries` makes of the session's entries (none: of an empty list), run again only when its file's size or
+ * mtime changed. That of a finished task (`done`, `cancelled`) or of a file at rest is kept on disk too, so a new
+ * process does not parse every session ever run: `cache/sessions/<file name><cacheSuffix>`, one suffix per
+ * `summarizeEntries`. Its result must survive JSON; a changed shape raises `SNAPSHOT_VERSION`.
+ */
+export async function cachedSummary<Summary extends SessionSummary>(session: AgentSession, cacheSuffix: string, summarizeEntries: (entries: Record<string, unknown>[]) => Summary): Promise<Summary> {
   const sessionPath = await sessionFile(session);
   const isThreadSession = (await sessionThreads(session)).length > 0;
-  if (sessionPath === null) return summarize(isThreadSession ? await agentSessionEntries(session) : []);
+  if (sessionPath === null) return summarizeEntries(isThreadSession ? await agentSessionEntries(session) : []);
   const file = await stat(sessionPath).catch(() => null);
-  const cachePath = summaryCachePath(sessionPath);
+  const cachePath = join(factoryHome(), "cache", "sessions", `${basename(sessionPath)}${cacheSuffix}`);
+  const isReusable = (summary: SessionSummary) => !isThreadSession || isFinalSummary(summary);
   if (file !== null) {
-    const known = summaries.get(sessionPath);
-    const isKnownReusable = !isThreadSession || (known?.snapshot !== undefined && isFinal(known.snapshot.state));
-    if (known?.size === file.size && known.mtimeMs === file.mtimeMs && isKnownReusable) return known;
-    // SAFETY: a cache of this Snapshot version and file size and mtime is a summary this module wrote; one written
-    // for another Snapshot shape (or none) is read again and rewritten.
+    // SAFETY: the suffix in its key names the `summarizeEntries` that made it.
+    const known = summaries.get(cachePath) as (Summary & { size: number; mtimeMs: number }) | undefined;
+    if (known?.size === file.size && known.mtimeMs === file.mtimeMs && isReusable(known)) return known;
     const cached: unknown = await readFile(cachePath, "utf8").then(JSON.parse, () => null).catch(() => null);
-    if (isRecord(cached) && cached.version === SNAPSHOT_VERSION && cached.size === file.size && cached.mtimeMs === file.mtimeMs) return cached as unknown as SessionSummary;
+    if (isRecord(cached) && cached.version === SNAPSHOT_VERSION && cached.size === file.size && cached.mtimeMs === file.mtimeMs) {
+      // SAFETY: a cache of this Snapshot version and file size and mtime is a summary this module wrote; one written
+      // for another Snapshot shape (or none) is read again and rewritten.
+      const stored = cached as unknown as Summary;
+      if (isReusable(stored)) return stored;
+    }
   }
-  const summary = summarize(await agentSessionEntries(session));
+  const summary = summarizeEntries(await agentSessionEntries(session));
   if (file === null) return summary;
   const stored = { ...summary, size: file.size, mtimeMs: file.mtimeMs };
-  summaries.delete(sessionPath);
+  summaries.delete(cachePath);
   if (summaries.size >= MAX_SUMMARIES) summaries.delete(summaries.keys().next().value as string);
-  summaries.set(sessionPath, stored);
-  if (summary.snapshot && isFinal(summary.snapshot.state)) {
+  summaries.set(cachePath, stored);
+  const isAtRest = Date.now() - file.mtimeMs >= AT_REST_MS;
+  if (isFinalSummary(summary) || (isAtRest && !isThreadSession)) {
     // Only a cache: on a failure the next listing reads the session again.
     await writeAtomic(cachePath, JSON.stringify({ ...stored, version: SNAPSHOT_VERSION })).catch(() => undefined);
   }
@@ -260,11 +271,15 @@ export type ScoutRead = { view: ScoutView; usage: Usage | null; context: number 
 export async function readScouts(caller: AgentCaller): Promise<ScoutRead[]> {
   const records = await readAgentRecords(caller);
   const reads = (await scoutDirs(caller)).map(async (dir) => {
-    const view = await scoutView(dir);
-    const session = agentSessions(records, `scout:${view.id}`).at(-1);
+    const facts = await scoutFacts(dir);
+    const handle = facts.contextHandle;
+    const session = agentSessions(records, handle).at(-1);
     const { ownUsage, context, firstTurnUsage, started } = session === undefined ? summarize([]) : await sessionSummary(session);
-    const isUnknown = started === null && view.runningSince !== null;
-    return { view, usage: isUnknown ? null : (ownUsage ?? { ...NO_USAGE }), context, firstTurn: firstTurnUsage, sessionIds: agentSessionIds(records, `scout:${view.id}`) };
+    const sessionUsage = ownUsage ?? { ...NO_USAGE };
+    const hasEntries = started !== null;
+    const isUnknown = !hasEntries && facts.runningSince !== null;
+    const view: ScoutView = { ...facts, usage: hasEntries ? sessionUsage : null };
+    return { view, usage: isUnknown ? null : sessionUsage, context, firstTurn: firstTurnUsage, sessionIds: agentSessionIds(records, handle) };
   });
   return (await Promise.all(reads)).sort((a, b) => a.view.createdAt.localeCompare(b.view.createdAt));
 }

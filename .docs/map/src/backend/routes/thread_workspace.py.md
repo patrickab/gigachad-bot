@@ -15,11 +15,10 @@ Provides:
 
 Invariants:
 - Every route needs host access and ownership of the thread; an unknown or foreign user's thread answers 404
-- In a preview instance of the app, review and land answer 409 for a thread that preview did not create, and selecting starts nothing
+- In a preview instance of the app, review, land and rename answer 409 for a thread that preview did not create, and selecting starts nothing
 - An ended workspace (landed or released) has no preview
 
 Facts:
-- Renaming the branch does not pass the guard for threads a preview did not create: a live preview can rename the branch of a real thread's workspace
 - Reading the state starts no stopped preview, but restarts one whose process ended after it was ready
 - Outcomes of a review or landing are not pushed: the browser has to poll the state
 - Review is done by the thread's own agent, which starts review, fixes and merge itself; land merges without review and gates
@@ -57,7 +56,7 @@ Facts:
 | [`RenameWorkspace`](#interface-RenameWorkspace) | class | ×0 | ×0 | The new name of the workspace's branch. | `src/backend/routes/thread_workspace.py:50-53` |
 | [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | class | ×0 | ×0 | A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended). | `src/backend/routes/thread_workspace.py:56-60` |
 | [`get_workspace`](#interface-get_workspace) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:72-73` |
-| [`get_workspace_diff`](#interface-get_workspace_diff) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:110-119` |
+| [`get_workspace_diff`](#interface-get_workspace_diff) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:110-118` |
 | [`post_land`](#interface-post_land) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:84-87` |
 | [`post_rename`](#interface-post_rename) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:91-94` |
 | [`post_review`](#interface-post_review) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:77-80` |
@@ -118,7 +117,7 @@ async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceSt
 
 <a id="interface-get_workspace_diff"></a>
 
-**`get_workspace_diff`** · `src/backend/routes/thread_workspace.py:110-119` · function · ×0 files · ×0 uses
+**`get_workspace_diff`** · `src/backend/routes/thread_workspace.py:110-118` · function · ×0 files · ×0 uses
 
 ```python
 async def get_workspace_diff(thread_id: OwnedThread, pool: Pool) -> TaskDiff

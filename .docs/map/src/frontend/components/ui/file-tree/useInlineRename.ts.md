@@ -22,7 +22,7 @@ State:
 ## Imported by
 
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](FileTree.tsx.md)
-- [`src/frontend/features/navigation/Sidebar.tsx`](../../../features/navigation/Sidebar.tsx.md)
+- [`src/frontend/features/navigation/SidebarBody.tsx`](../../../features/navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../../../features/navigation/workspaceTree.ts.md)
 
 ## Interfaces

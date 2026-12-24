@@ -1,4 +1,8 @@
-"""One way to run git: captured output, a timeout, and a locale-independent environment."""
+"""One way to run git: captured output, a timeout, and a locale-independent environment.
+
+`remembered_main_checkout` keeps answers for the life of the process and compares each with the folder's current git dir,
+so thread lists (``file_roots``) start no git for repositories they know.
+"""
 
 from __future__ import annotations
 
@@ -67,6 +71,49 @@ def main_checkout(directory: Path) -> Path | None:
         return None
     common = Path(common_dir)
     return common.parent if common.name == ".git" else Path(top)
+
+
+# Per folder the git dir its answer was given for and the primary checkout. Only `remembered_main_checkout` uses it.
+_remembered_checkouts: dict[Path, tuple[Path, Path]] = {}
+
+
+def remembered_main_checkout(directory: Path) -> Path | None:
+    """`main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer.
+
+    - Failures are not remembered: a timeout must not hide a repository until the worker restarts
+    - An edited `core.bare` or `core.worktree` goes unnoticed
+    """
+    if not os.path.isdir(directory):
+        return None
+    try:
+        git_dir = _nearest_git_dir(directory.resolve())
+    except (OSError, ValueError):
+        return main_checkout(directory)
+    if git_dir is None:
+        return None
+    # git skips a marker without a valid git dir and answers for a repository further up
+    is_valid_git_dir = (git_dir / "HEAD").is_file()
+    if not is_valid_git_dir:
+        return main_checkout(directory)
+
+    remembered = _remembered_checkouts.get(directory)
+    if remembered is not None and remembered[0] == git_dir:
+        return remembered[1]
+    checkout = main_checkout(directory)
+    if checkout is not None:
+        _remembered_checkouts[directory] = (git_dir, checkout)
+    return checkout
+
+
+def _nearest_git_dir(directory: Path) -> Path | None:
+    """The git dir named by the nearest `.git` at or above *directory*: a folder, or a file pointing to it (worktree, submodule)."""
+    for folder in (directory, *directory.parents):
+        marker = folder / ".git"
+        if marker.is_file():
+            return folder / marker.read_text(encoding="utf-8").removeprefix("gitdir:").strip()
+        if marker.is_dir():
+            return marker.resolve()
+    return None
 
 
 def repository_top(directory: Path) -> Path | None:

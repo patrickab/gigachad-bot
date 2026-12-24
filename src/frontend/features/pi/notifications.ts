@@ -10,6 +10,7 @@
  * - Tag `<threadId>:<type>`: a repeat replaces the previous notification. Clicking one focuses the window and the thread's tab
  */
 import { markThreadRead, observeSessionThreads, type ThreadStatus, type ThreadSummary } from "@/lib/client"
+import { isTurnInProgress } from "./subagents"
 
 export type ThreadRunEventType = "settled" | "waiting" | "failed"
 
@@ -34,8 +35,6 @@ const BODIES: Record<ThreadRunEventType, string> = {
   failed: "Run failed",
 }
 
-const isBusy = (status: ThreadStatus | undefined) => status === "running" || status === "waiting"
-
 /** The run events between two reads: `previous` statuses by thread id, `threads` the new read. */
 export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, threads: readonly ThreadSummary[]): ThreadRunEvent[] {
   const events: ThreadRunEvent[] = []
@@ -44,7 +43,7 @@ export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, thr
     if (before === undefined || before === status) continue
     if (status === "waiting") events.push({ threadId, type: "waiting" })
     else if (status === "failed") events.push({ threadId, type: "failed" })
-    else if (status === "idle" && isBusy(before)) events.push({ threadId, type: "settled" })
+    else if (status === "idle" && isTurnInProgress(before)) events.push({ threadId, type: "settled" })
   }
   return events
 }

@@ -9,19 +9,19 @@ Consumes:
 
 Provides:
 - One shared workspace state per thread, which a mutation's answer can replace
-- A poll that runs while at least one caller watches
+- A poll that runs while at least one caller watches, and begins with a read whatever is held
 
 Invariants:
-- Polling needs a loaded value: an unread state schedules nothing until a reader loads it
+- Polling needs a loaded value: after a failed first read nothing is scheduled until a read succeeds
 
 State:
 - One poll with its watcher count per watched thread, in module memory
 
 Facts:
 - The poll runs every 2 s while a landing, review, follow-up or preview start is under way, else every 10 s
-- A thread without a workspace or with a released one is not polled
-- A landed workspace is still polled, for its full check run and because the next message replaces it
-- Page visibility is not considered here: the React binding stops watching while the page is hidden
+- A thread without a workspace is read when a watch starts, but not polled
+- A landed or released workspace is still polled, because the next message replaces it; a landed one also for its full check run
+- Visibility is not considered here: the React binding stops watching while the page is hidden or the tab is behind another
 
 ## Directory
 
@@ -41,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`threadWorkspaceResource`](#interface-threadWorkspaceResource) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/threadWorkspace.ts:16-18` |
-| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×1 | ×1 | Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch. | `src/frontend/lib/client/state/threadWorkspace.ts:52-65` |
+| [`threadWorkspaceResource`](#interface-threadWorkspaceResource) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/threadWorkspace.ts:17-19` |
+| [`watchThreadWorkspace`](#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:55-68` |
 
 <a id="interface-threadWorkspaceResource"></a>
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:16-18` · function · ×3 files · ×4 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:17-19` · function · ×3 files · ×4 uses
 
 ```ts
 export function threadWorkspaceResource(threadId: string): Resource<ThreadWorkspaceState>
@@ -54,10 +54,10 @@ export function threadWorkspaceResource(threadId: string): Resource<ThreadWorksp
 
 <a id="interface-watchThreadWorkspace"></a>
 
-**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:52-65` · function · ×1 files · ×1 uses
+**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:55-68` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchThreadWorkspace(threadId: string): () => void
 ```
 
-Poll the thread's workspace while at least one caller watches it; the returned function ends this caller's watch.
+Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this caller's watch.

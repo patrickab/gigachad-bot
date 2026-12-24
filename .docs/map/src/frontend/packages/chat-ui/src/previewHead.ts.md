@@ -30,9 +30,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`PREVIEW_HEAD_CHARS`](#interface-PREVIEW_HEAD_CHARS) | constant | ×3 | ×2 | Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:4` |
 | [`previewHead`](#interface-previewHead) | function | ×3 | ×2 | The head of `markdown` for a collapsed turn's preview: cut at the first blank line past `limit` characters that is… | `src/frontend/packages/chat-ui/src/previewHead.ts:14-27` |
-| [`PREVIEW_HEAD_CHARS`](#interface-PREVIEW_HEAD_CHARS) | constant | ×2 | ×1 | Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:4` |
 | [`usePreviewInteraction`](#interface-usePreviewInteraction) | function | ×2 | ×1 | Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on. `attach`… | `src/frontend/packages/chat-ui/src/previewHead.ts:33-47` |
+
+<a id="interface-PREVIEW_HEAD_CHARS"></a>
+
+**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/previewHead.ts:4` · constant · ×3 files · ×2 uses
+
+```ts
+export const PREVIEW_HEAD_CHARS
+```
+
+Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll.
 
 <a id="interface-previewHead"></a>
 
@@ -46,16 +56,6 @@ The head of `markdown` for a collapsed turn's preview: cut at the first blank li
 outside code fences and `$$` blocks, so the head parses like the start of the whole. Shorter markdown is returned as is.
 
 A block still open four limits in is cut at a line end.
-
-<a id="interface-PREVIEW_HEAD_CHARS"></a>
-
-**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/previewHead.ts:4` · constant · ×2 files · ×1 uses
-
-```ts
-export const PREVIEW_HEAD_CHARS
-```
-
-Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll.
 
 <a id="interface-usePreviewInteraction"></a>
 

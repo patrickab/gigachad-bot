@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 
 import { EngineError, type Cursor, type EngineEvent, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 
-import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
+import { connectService, stopService, type RunningServiceOnly, type ServiceClient } from "../../src/pi/client";
 import type { EventScope, LoggedEvent } from "../../src/pi/service/eventLog";
 import { servicePaths } from "../../src/pi/service/paths";
 import { PROTOCOL_VERSION } from "../../src/pi/service/protocol";
@@ -26,6 +26,7 @@ const NEWER_TEST_MODULE = join(import.meta.dir, "serviceCoreNewerModule.ts");
 const LONG_STATE_DIR_LENGTH = 200;
 const SOCKET_PATH_LIMIT_BYTES = 108;
 const TEARDOWN_TIMEOUT_MS = 60_000;
+const PATIENT_WAIT: RunningServiceOnly = { waitMs: 15_000 };
 
 const root = await mkdtemp(join(tmpdir(), "pi-service-core-"));
 const launchedStateDirs: string[] = [];
@@ -41,8 +42,8 @@ async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
   return launch;
 }
 
-function connect(launch: ServiceLaunch): Promise<ServiceClient> {
-  const connection = connectService(launch);
+function connect(launch: ServiceLaunch, runningServiceOnly?: RunningServiceOnly): Promise<ServiceClient> {
+  const connection = connectService(launch, runningServiceOnly);
   openConnections.push(connection);
   return connection;
 }
@@ -211,7 +212,7 @@ describe("Pi service core", () => {
     expect([...missed, next!].map(identify)).toEqual([2, 3, 4, 5].map((turn) => `turn.started session-a ${turn}`));
   });
 
-  test("a session cursor resumes only its session; the all scope carries session.updated / deleted only", async () => {
+  test("a session cursor resumes only its session; the all scope carries session.updated / deleted, dialog.requested / ended only", async () => {
     const connection = await connect(await throwawayLaunch());
     const allScope = iterate(connection, { all: true });
     const sessionScope = iterate(connection, { session: sessionA });
@@ -311,6 +312,58 @@ describe("Pi service core", () => {
     expect(newer.service.protocolVersion).toBe(PROTOCOL_VERSION);
     expect(isProcessAlive(older.service.pid)).toBe(false);
     expect((await openIterationEnd).code).toBe("unavailable");
+  });
+
+  test("a client of running services only starts none, and reaches one another client starts within its wait", async () => {
+    const launch = await throwawayLaunch();
+
+    const withoutService = await rejection(connect(launch, { waitMs: 200 }));
+    const processesAfterWait = await serviceProcessesOf(launch.stateDir);
+    const waiting = connect(launch, PATIENT_WAIT);
+    const starter = await connect(launch);
+    const user = await waiting;
+    const firstPid = user.service.pid;
+    await stopService(launch.stateDir);
+    const waitingCall = user.call("test.echo", "back");
+    const restarted = await connect(launch);
+
+    expect(withoutService.code).toBe("unavailable");
+    expect(processesAfterWait).toEqual([]);
+    expect(firstPid).toBe(starter.service.pid);
+    expect(await waitingCall).toBe("back");
+    expect(user.service.pid).toBe(restarted.service.pid);
+  });
+
+  test("a client of running services only starts none after the service stopped", async () => {
+    const launch = await throwawayLaunch();
+    await connect(launch);
+    const user = await connect(launch, { waitMs: 200 });
+    await stopService(launch.stateDir);
+
+    const afterStop = await rejection(user.call("test.echo", "gone"));
+
+    expect(afterStop.code).toBe("unavailable");
+    expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
+  });
+
+  test("a client of running services only uses an older idle service as it is, also after a reconnect", async () => {
+    const launch = await throwawayLaunch();
+    const olderLaunch = { ...launch, protocolVersion: PROTOCOL_VERSION - 1 };
+    const newerLaunch = { ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] };
+    const older = await connect(olderLaunch);
+    const user = await connect(newerLaunch, PATIENT_WAIT);
+
+    const missingMethod = await rejection(user.call("test.newer"));
+    const pidAtConnect = user.service.pid;
+    await stopService(launch.stateDir);
+    const restarted = await connect(olderLaunch);
+    const afterReconnect = await user.call("test.echo", "still older");
+
+    expect(missingMethod.code).toBe("outdated");
+    expect(pidAtConnect).toBe(older.service.pid);
+    expect(afterReconnect).toBe("still older");
+    expect(user.service.pid).toBe(restarted.service.pid);
+    expect(isProcessAlive(restarted.service.pid)).toBe(true);
   });
 
   test("a frame that is no JSON closes only its connection", async () => {

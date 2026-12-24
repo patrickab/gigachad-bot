@@ -86,6 +86,22 @@ describe("FactoryDocs", () => {
     expect(api.callFactory).toHaveBeenLastCalledWith("map.agentView", { repo: view.repo, role: "coder" })
   })
 
+  it("loads the explorer on the repository only once it is chosen, and goes back to the agent's view", async () => {
+    api.callFactory.mockResolvedValue(view)
+    render(<FactoryDocs repo="/home/me/git/my repo" />)
+    await screen.findByText("298k tokens · 17.9k always loaded")
+    expect(screen.queryByTitle("Repo map explorer")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Explorer" }))
+    const page = expect.stringMatching(/\/repo-map\/explorer\/#\/my%20repo$/)
+    expect(screen.getByTitle("Repo map explorer")).toHaveAttribute("src", page)
+    expect(screen.getByRole("link", { name: "Open in a new tab" })).toHaveAttribute("href", page)
+
+    fireEvent.click(screen.getByRole("button", { name: "Orchestrator" }))
+    expect(screen.queryByTitle("Repo map explorer")).toBeNull()
+    expect(screen.getByText("298k tokens · 17.9k always loaded")).toBeInTheDocument()
+  })
+
   it("names the problem of an answer it does not understand", async () => {
     api.callFactory.mockResolvedValue({ ...view, parts: "none" })
     render(<FactoryDocs repo={view.repo} />)

@@ -3,8 +3,10 @@
 // - Read-only by default: tables sort by header (SortableTable.tsx), a click on a display equation copies its LaTeX
 // - `onContentChange` makes it editable: task checkboxes, pipe tables (TableCellEditor.tsx) and any block's source (BlockLayer.tsx)
 // - Content passes `escapeCurrencyDollars` then `normalizeMathDelimiters` (math.ts) before Streamdown parses it
+// - Formulas are drawn once and cached, however often the text around them is parsed again (formulas.tsx)
+// - Without `imageDirectory` and `fileLinks`, links and images with an unsafe address show as blocked (addresses.ts)
 // - Raw HTML tags outside the sanitize schema, or unpaired, render as text (literalTags.ts)
-// - `[Title](#title)` jumps to that heading of the same text (anchors.ts)
+// - `[Title](#title)` jumps to that heading of the same text (anchors.ts), else the click is left to the element around it
 // - Box characters (☐ ☑) become read-only checkboxes (boxGlyphs.ts)
 // - Root-relative image paths the backend emits resolve against the backend (`apiRoot`), not the frontend's origin
 // - An image that does not load shows the shared missing state (`MissingFile`), named by its alt text or file
@@ -20,10 +22,12 @@ import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useThemeName } from "@/hooks/useThemeName"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
-import { anchorTarget, jumpTo } from "@/components/content/markdown/anchors"
+import { rehypeSafeAddresses } from "@/components/content/markdown/addresses"
+import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { BlockLayer } from "@/components/content/markdown/BlockLayer"
 import { remarkBoxGlyphs, TASK_CHECKBOX } from "@/components/content/markdown/boxGlyphs"
 import { EDITABLE_TABLE_COMPONENTS, proseComponents } from "@/components/content/markdown/components"
+import { FORMULA_COMPONENTS, rehypeFormulas } from "@/components/content/markdown/formulas"
 import { remarkLiteralTags } from "@/components/content/markdown/literalTags"
 import { sourceTables } from "@/components/content/markdown/markdownTables"
 import { escapeCurrencyDollars, normalizeMathDelimiters, remarkHtmlMath } from "@/components/content/markdown/math"
@@ -61,7 +65,7 @@ function ShellMarkmap({ code }: { code: string }) {
   return <MarkmapDiagram code={code} theme={useThemeName()} viewportRef={viewport} />
 }
 
-const PROSE_COMPONENTS = proseComponents({ code: ShellCodeBlock, mermaid: ShellMermaid, markmap: ShellMarkmap })
+const PROSE_COMPONENTS: Components = { ...proseComponents({ code: ShellCodeBlock, mermaid: ShellMermaid, markmap: ShellMarkmap }), ...FORMULA_COMPONENTS }
 
 /** A path relative to the document (`images/a.png`, `./a.png`, `../a.png`): no scheme, not root-relative, no fragment. */
 function isRelativePath(src: string): boolean {
@@ -98,10 +102,8 @@ export interface FileLinks {
 
 type StreamdownProps = ComponentProps<typeof Streamdown>
 type PluginList = NonNullable<StreamdownProps["remarkPlugins"]>
-type RehypePlugin = NonNullable<StreamdownProps["rehypePlugins"]>[number]
 
-const mathPlugin = createMathPlugin({ singleDollarTextMath: true })
-const PLUGINS = { math: mathPlugin }
+const PLUGINS = { math: { ...createMathPlugin({ singleDollarTextMath: true }), rehypePlugin: rehypeFormulas } }
 const LINK_SAFETY_OFF = { enabled: false }
 const [, SANITIZE_SCHEMA] = defaultRehypePlugins.sanitize as [unknown, { tagNames?: string[] }]
 if (!SANITIZE_SCHEMA?.tagNames) throw new Error("Streamdown's sanitize plugin no longer carries a schema with tagNames")
@@ -110,8 +112,9 @@ const DEFAULT_REMARK_PLUGINS: PluginList = [
 ]
 // Paths in code spans become links the shell opens
 const FILE_LINK_REMARK_PLUGINS: PluginList = [...DEFAULT_REMARK_PLUGINS, remarkInlineCodeFileLinks]
-/** Streamdown's default rehype chain without its URL hardening, which drops relative paths without a leading `./` and `file:` links. */
-const UNHARDENED: RehypePlugin[] = Object.entries(defaultRehypePlugins).flatMap(([name, plugin]) => name === "harden" ? [] : [plugin])
+/** Streamdown's default rehype chain without its URL hardening: the host resolves relative paths and `file:` links itself. */
+const HOST_RESOLVED_ADDRESSES: PluginList = Object.entries(defaultRehypePlugins).flatMap(([name, plugin]) => name === "harden" ? [] : [plugin])
+const SAFE_ADDRESSES: PluginList = [...HOST_RESOLVED_ADDRESSES, rehypeSafeAddresses]
 
 const COPIED_MS = 1200
 
@@ -160,6 +163,9 @@ function LaTeXMarkdownInner({
       return <a {...props}>{children}</a>
     },
   }), [imageDirectory, fileLinks])
+  // Streamdown draws its two modes as different trees: a text that has streamed stays in the streaming one, so its end keeps the mounted nodes.
+  const [hasStreamed, setHasStreamed] = useState(!!streaming)
+  if (streaming && !hasStreamed) setHasStreamed(true)
   // Escape cancels an open cell or block, not the panel around it.
   const [cancelEdit, setCancelEdit] = useState<(() => void) | null>(null)
   const handleEditingChange = useCallback((cancel: (() => void) | null) => setCancelEdit(() => cancel), [])
@@ -227,13 +233,7 @@ function LaTeXMarkdownInner({
   useEffect(() => { document.addEventListener("copy", copyAcrossTexts) }, [])
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const href = (event.target as Element).closest("a")?.getAttribute("href")
-    const anchor = href ? anchorTarget(event.currentTarget, href) : null
-    if (anchor) {
-      event.preventDefault()
-      jumpTo(anchor)
-      return
-    }
+    if (followAnchorLink(event)) return
     if (tablesEditable) tableEditing.onClick(event)
     if (!togglingEnabled) void copyEquation(event.target as Element)
   }
@@ -252,14 +252,15 @@ function LaTeXMarkdownInner({
     >
       {outline && !compact && !streaming && <Outline root={rootRef} />}
       <Streamdown
-        mode={streaming ? "streaming" : "static"}
+        mode={hasStreamed ? "streaming" : "static"}
+        parseIncompleteMarkdown={!!streaming}
         isAnimating={false}
         animated={false}
         caret={undefined}
         controls={{ code: false, table: { copy: true, download: true }, mermaid: false }}
         plugins={PLUGINS}
         remarkPlugins={fileLinks ? FILE_LINK_REMARK_PLUGINS : DEFAULT_REMARK_PLUGINS}
-        rehypePlugins={imageDirectory === undefined && !fileLinks ? undefined : UNHARDENED}
+        rehypePlugins={imageDirectory === undefined && !fileLinks ? SAFE_ADDRESSES : HOST_RESOLVED_ADDRESSES}
         linkSafety={LINK_SAFETY_OFF}
         components={components}
       >

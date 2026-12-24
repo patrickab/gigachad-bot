@@ -3,10 +3,12 @@
 - Used by `POST /api/threads/{id}/send` (`backend.routes.threads`). What the backend itself has to say to an agent is no
   user message: `engine.inject`
 - A thread in a factory workspace (`lib.thread_workspaces`): a landed one is replaced by a fresh one, and a note of
-  that leads the text until one send with it succeeded; a released one refuses the send (`WorkspaceEnded`); an open one
+  that leads the text until one send with it succeeded; a released one goes on in a new one on its branch the same way,
+  and only one the factory no longer knows refuses the send (`WorkspaceEnded`); an open one
   is synced with its target when the message starts a turn, and a conflict not told yet leads the text
   - No sync while the thread runs: a merge would change the folder under the running turn
   - A merge that is to follow by itself waits for the message's turn, and a note of how to hold it leads the text
+  - The folder's lock keeps the workspace from being parked under the send, which is refused when it does not get the lock
   - While a merge starts or runs the send is refused (`MergeUnderway`)
   - After a landing it takes the place of the turn that would wake the agent for its planned work or report
 - The output of every `!` run since the last send (`lib.thread_shell`) goes before the text, once
@@ -52,16 +54,24 @@ async def send(
     """Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn."""
     # Before anything is changed: a library that cannot be read refuses the send.
     skill_block, text = await _expanded_skill(text)
-    # Dropped also when the send is refused below: the user may object to the planned work.
+    while (workspace := await _workspace_for_message(pool, thread_id)) is not None:
+        async with thread_workspaces.awaited_folder_lock(pool, workspace.id) as is_locked:
+            if not is_locked:
+                raise thread_workspaces.WorkspaceEnded("This session's folder is in use. Send again in a moment.")
+            # Parked between the read and the lock: the message goes on in the workspace that follows.
+            if await thread_workspaces.is_bound_to_open(pool, thread_id, workspace.id):
+                return await _send_in_folder(pool, thread_id, text, images, mode, workspace, skill_block=skill_block)
+    return await _send_in_folder(pool, thread_id, text, images, mode, None, skill_block=skill_block)
+
+
+async def _workspace_for_message(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
+    """The workspace the message's turn runs in; the turn planned after a landing is called off."""
+    # Dropped also when the send is refused: the user may object to the planned work.
     await thread_workspaces.drop_planned_turn(pool, thread_id)
     try:
-        workspace = await thread_workspaces.workspace_for_turn(pool, thread_id)
+        return await thread_workspaces.workspace_for_turn(pool, thread_id)
     finally:  # again: this send may have been the first to notice the landing
         await thread_workspaces.drop_planned_turn(pool, thread_id)
-    if workspace is None:
-        return await _send_in_folder(pool, thread_id, text, images, mode, None, skill_block=skill_block)
-    async with thread_workspaces.awaited_folder_lock(pool, workspace.id):
-        return await _send_in_folder(pool, thread_id, text, images, mode, workspace, skill_block=skill_block)
 
 
 async def _send_in_folder(

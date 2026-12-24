@@ -1,3 +1,6 @@
+// The architecture diagram's drawing surface: shows a graph with React Flow and
+// hands every edit back as a whole new graph. React Flow's nodes are a local
+// copy, re-synced from the graph; useEdgeGeometry places the connections.
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -100,9 +103,10 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   const { fitView, takeCamera, handleNodesChange, zoomGraphAtCenter } = useSurfaceCamera({ flow, viewportRef, onNodesChange, autoFit, hostScale, readOnly })
 
   // Flow state is a local copy, re-synced from the graph while keeping what React Flow owns.
-  useLayoutEffect(() => {
-    setNodes((current) => reconcile(current, toFlowNodes(graph.nodes, changeNode, nodeKinds, readOnly ? undefined : claimAutoEdit, removal)))
-  }, [graph.nodes, changeNode, nodeKinds, claimAutoEdit, readOnly, removal, setNodes])
+  const syncNodes = useCallback((graphNodes: DiagramGraph["nodes"]) => {
+    setNodes((current) => reconcile(current, toFlowNodes(graphNodes, changeNode, nodeKinds, readOnly ? undefined : claimAutoEdit, removal)))
+  }, [changeNode, nodeKinds, claimAutoEdit, readOnly, removal, setNodes])
+  useLayoutEffect(() => syncNodes(graph.nodes), [graph.nodes, syncNodes])
   useEffect(() => {
     setEdges((current) => reconcile(current, toFlowEdges(graph.edges)))
   }, [graph.edges, setEdges])
@@ -132,7 +136,12 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   }, [addDraft])
   const { lasso, setLasso, preview, onPanePointerDown, lassoOverlay } = useSurfaceDrawing({ flow, viewportRef, readOnly, cards, selectNodes, setEdges, addDraft })
   useNodeClipboard({ graphRef, nodes, emit, selectNodes, enabled: !readOnly })
-  const onNodeDragStop: OnNodeDrag<GraphFlowNode> = useCallback((_event, _node, dragged) => emit({ nodes: settleDrag(graphRef.current.nodes, dragged) }), [emit])
+  const onNodeDragStop: OnNodeDrag<GraphFlowNode> = useCallback((_event, _node, dragged) => {
+    const settledNodes = settleDrag(graphRef.current.nodes, dragged)
+    // In the same render as the release: a later sync would route every connection a second time, for the grid positions.
+    syncNodes(settledNodes)
+    emit({ nodes: settledNodes })
+  }, [emit, syncNodes])
   const onConnect: OnConnect = useCallback((connection: Connection) => {
     if (!connection.source || !connection.target || connection.source === connection.target) return
     // A draft id, so it never matches the `source->target` id of a connection the view already shows.

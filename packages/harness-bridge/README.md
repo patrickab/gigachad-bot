@@ -552,23 +552,26 @@ const engine = await connectPi({
 | `agentDir` | `piAgentDir()` | Pi's agent dir; the session files below `<agentDir>/sessions` are the engine's sessions |
 | `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside `<agentDir>/sessions` |
 | `piCommand` | `["pi"]` | The argv that runs Pi, without Pi's own arguments |
+| `runningServiceOnly` | none: start and replace | `{ waitMs }`: this client never starts or replaces the service, neither now nor at a reconnect. While none runs, connecting and calls wait up to `waitMs` for one another process starts |
 
 - Rejects `invalid_input` for an agent dir that is no directory, a state dir inside `<agentDir>/sessions`, an empty `piCommand`, or a running service of that state dir that serves another agent dir
-- Rejects `unavailable` when the service cannot be reached or started
+- Rejects `unavailable` when the service cannot be reached or started, or with `runningServiceOnly` when none came up within `waitMs`
 
 **The service**
 - One long-lived process per state dir: it owns the Pi processes, one writer lock per session and the durable event log; clients talk to it over a unix socket (`<stateDir>/service.sock`, or `/tmp/harness-bridge-pi-<hash of the state dir>.sock` when that path is too long for a socket)
 - `connectPi` connects to the running service, or starts it detached with the client's own runtime (`process.execPath`); its output goes to `<stateDir>/service.log`
+- Who starts it: it lives in the cgroup of the process that started it, and a systemd unit with `KillMode=control-group` ends it with that process. A consumer that restarts this way connects with `runningServiceOnly` and leaves the start to a long-lived process. In gigachad-bot that is the keeper `genai-host/src/engine/piService.ts`; genai-host itself only uses a running service
 - It outlives the client: `close()` closes this connection only; the service, its Pi processes and their turns keep running
 - It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
 - Two consumers on one state dir see the same sessions and events
-- Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits")
+- Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits"). A client with `runningServiceOnly` uses the older service as it is; the methods that service lacks reject `outdated`
 - Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by `setAgent`. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
 
 **Durability**
 - Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate
 - A crash of a Pi process or of the service ends the running turn `failed` / `error` with an `error` notice (at the latest when the service is up again); the session reads `failed`, and the next `send` continues it
 - Cursors stay valid across service restarts, or reject `cursor_expired`
+- `events({ all: true })` carries `session.updated`, `session.deleted`, `dialog.requested` and `dialog.ended` of every session, so one stream tells which sessions wait for a dialog. A service of protocol version 3 or lower sends no dialog event there
 - `events()` called without a cursor holds a subscription on the service from the call ("from now" is the call's now) until the stream is iterated and ended or the connection closes: a stream never iterated is held until `close()`
 
 ### Sessions are Pi's session files
@@ -591,7 +594,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 
 | Capability | Group | Operations |
 | --- | --- | --- |
-| `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages` (and the ungated `send`, `interrupt`, `awaitTurn`) |
+| `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages` (and the ungated `send`, `interrupt`, `awaitTurn`, `sessionUsage`) |
 | `images` | `images.ts` | images in `send`, `image` |
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
@@ -659,7 +662,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 **Marks, deletion, search**
 - Marks are kept in `<stateDir>/marks.json`: another state dir sees none, and a session continued in the terminal keeps them
 - `deleteSession` interrupts a running turn first, then removes the session file, its setup, marks, tool gate and what the service keeps of it; the workspace and its forks stay. A session held by a terminal Pi is refused `open_elsewhere`, but a turn the service ran for it has been interrupted by then
-- `search` keeps no index: each call scans the session files again, newest first, parsing only a file whose raw text holds the query. Measured on 4,135 real files (2.3 GB): about 2.5 s for a query nothing holds. Sessions a terminal Pi wrote are found too
+- `search` keeps no index: each call scans the session files again, newest first, parsing only a file whose raw text holds the query. Measured on 4,135 real files (2.3 GB): about 2.5 s for a query nothing holds. Its memory peaks with the largest matching file, not with the number of files or matches. Sessions a terminal Pi wrote are found too
 - `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches, else `invalid_input`
 
 **Usage and structured output**
@@ -694,7 +697,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 
 **Reading a large session**
 - Measured on a generated session file of 43.3 MB (26,004 entries, 32,505 items): opening it takes about 150 to 170 ms warm (read 21 ms, parse 106 ms); that one open yields the first transcript page, the last page and the context usage
-- There is no index or cache of a conversation: every `transcript` page, `contextUsage`, `contextBreakdown` and `image` call on a session without a running turn reads and parses its file again (during a turn they are answered from the running Pi's conversation)
+- There is no index or cache of a conversation: every `transcript` page, `sessionUsage`, `contextUsage`, `contextBreakdown` and `image` call on a session without a running turn reads and parses its file again (during a turn they are answered from the running Pi's conversation)
 
 **Tests**
 - Every test runs on the fake Pi (`test/support/fakePi.ts`, Pi's RPC mode scripted by directives); none runs a real Pi or model

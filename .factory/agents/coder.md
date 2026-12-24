@@ -9,6 +9,6 @@ the user's checkout).
   when the task merges
 - Never touch `factory.yaml` or `.factory/`: a change there is refused and sent back to you
 - Add or update tests for the behavior you change and update the relevant `.docs/` context when behavior changes
-- Run focused tests with `.venv/bin/python -m pytest -q tests/<file>`. After your turn the factory runs the `factory.yaml`
-  gates and a reviewer, and sends failures and findings back to you as the next round
+- Test only what you change: `factory slot -- factory/gates.sh <test file>`, never a whole suite or `--affected`. After your
+  turn the factory checks lint and types; the review and then the full suite come once per wave, and send back what fails
 - Finish your turn with a short summary of what changed and why

@@ -63,7 +63,7 @@ import { lastAssistantText } from "../task/commit-writer.ts";
 import { entryText } from "memory-store/changelog";
 import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
 import { sessionSummary } from "../task/task-views.ts";
-import { tasksById } from "../task/tasks.ts";
+import { tasksWithIds } from "../task/tasks.ts";
 import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "./contracts.ts";
 import { FactoryError, short } from "../base/util.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
@@ -268,10 +268,10 @@ const NO_HANDOFF = "(no handoff)";
  * A task not cancelled has one once its report holds one, whatever its state; a `done` task without one has `NO_HANDOFF`.
  */
 export async function untoldTaskHandoffs(fold: WaveFold, events: readonly WaveEvent[]): Promise<{ key: string; title: string; handoff: string; at: string }[]> {
-  const records = await tasksById();
+  const records = await tasksWithIds(fold.tasks.filter((task) => task.started).map((task) => task.id));
   const handoffs = await Promise.all(
-    fold.tasks.map(async ({ key, title, id, started }) => {
-      const record = started ? records.get(id) : undefined;
+    fold.tasks.map(async ({ key, title, id }) => {
+      const record = records.get(id);
       if (record === undefined) return { key, title, handoff: null, at: "" };
       const summary = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
       const state = summary.snapshot?.state;

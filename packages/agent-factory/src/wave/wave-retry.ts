@@ -9,7 +9,7 @@
  */
 import type { WaveDeclaration, WaveStage, WaveView } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
-import { tasksById, type TaskRecord } from "../task/tasks.ts";
+import { readTask } from "../task/tasks.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, findWave, noteToSupervisor, pokeWaveRunner } from "./wave-store.ts";
@@ -64,15 +64,13 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, retr
   }
   // Its tasks a dead runner left running (`interrupted`) run again through `tasks.retry`'s internals; a refusal is
   // named in the answer and keeps no other from its retry.
-  const records = await tasksById();
-  const { views } = await waveTaskViews(file.fold, { records });
+  const { views } = await waveTaskViews(file.fold);
   const outcomes = await Promise.all(
     [...views.values()]
       .filter((task) => task.interrupted)
       .map(async (task) => {
         try {
-          const record = records.get(task.id) as TaskRecord;
-          await retryRestingTask(record, env);
+          await retryRestingTask(await readTask(task.id), env);
           return { id: task.id, why: null };
         } catch (error) {
           return { id: task.id, why: oneLine(errorText(error)) };

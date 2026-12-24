@@ -24,6 +24,7 @@ Facts:
 - A part opens by itself only when its timestamp is later than the mount and the user is looking at the thread; an already loaded thread alone does not tell old parts from new
 - Outside the wrapper the rows still show, but cannot open anything
 - A failed error report is dropped silently: only the agent's hint is lost
+- The file preview loads with the first file shown, which keeps Neovim and the notebook sync out of the start page's bundle
 
 ## Directory
 
@@ -49,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:82-117` |
+| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:88-123` |
 
 <a id="interface-ThreadWidgets"></a>
 
-**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:82-117` · function · ×1 files · ×2 uses
+**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:88-123` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ThreadWidgets({ threadId, children }: { threadId: string; children: ReactNode })

@@ -11,6 +11,7 @@ import {
 } from "../api"
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
 import { observeThreadSocket } from "../streams/threadSocket"
+import { liveThread } from "./liveThread"
 import { createResource, type Resource } from "./resource"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
@@ -278,9 +279,16 @@ export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary> 
   return row.thread
 }
 
-/** The whole transcript of `row`'s thread, an imported one's history before it. */
+/**
+ * The whole transcript of `row`'s thread, an imported one's history before it.
+ *
+ * A thread held live and loaded (open in a tab) answers from its live state, without a request.
+ */
 export async function readSessionTranscript(row: SessionRow, signal?: AbortSignal): Promise<Transcript> {
   const { threadId, imported, status } = row.thread
+  const live = liveThread(threadId).store.get()
+  if (live.isLoaded) return live.thread.transcript
+
   const [items, history] = await Promise.all([
     fetchThreadItems(threadId, signal),
     imported ? fetchThreadHistory(threadId, signal).then((read) => read.items) : [],

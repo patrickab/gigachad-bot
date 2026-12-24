@@ -270,6 +270,20 @@ test("agentTable rows are the listed waves' agents and the plan and outside agen
   expect(all.totals).toEqual(listed.totals);
 });
 
+test("brainstorm nodes only on a cycle stand once at the top, after the roots, and the cycle ends", () => {
+  const idea = (id: string, from: string[]) => ({ id, seq: 1, at: NOW, by: "user", title: id, from });
+  const none = { seq: 0, items: [] };
+  const ideas = [idea("idea-1", ["idea-2"]), idea("idea-2", ["idea-1"]), idea("idea-3", [])];
+  const logs = { idea: { seq: 3, items: ideas }, question: none, decision: none, plan: none, point: none, feedback: none, specification: none };
+  const { plans } = factoryTree({ ...empty, brainstorm: { repo: "/repo", store: "repo/brainstorm", logs } }, NOW);
+  expect(allRows(plans).map((row) => row.id)).toEqual([
+    "plans/brainstorm",
+    "plans/brainstorm/idea-3",
+    "plans/brainstorm/idea-1",
+    "plans/brainstorm/idea-1/idea-2",
+  ]);
+});
+
 test("factoryTree shows a session's brainstorm as one closed first row of its record graph, a node under each parent", () => {
   const item = (id: string, fields: Record<string, unknown>) => ({ id, seq: 1, at: NOW, by: "user", ...fields });
   const log = (items: ReturnType<typeof item>[]) => ({ seq: items.length, items });

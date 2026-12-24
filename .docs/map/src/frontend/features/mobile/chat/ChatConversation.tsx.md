@@ -16,6 +16,7 @@ State:
 Facts:
 - While a reply streams only Stop is available: chats cannot be steered or take follow-ups
 - Attachments of earlier messages show as name labels only
+- An answer's reasoning is not split off: its `<thought>` block shows as answer text, tags included
 
 ## Directory
 

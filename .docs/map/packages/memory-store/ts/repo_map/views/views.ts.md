@@ -2,10 +2,11 @@
 
 Computes what the map shows for the repository index and for a directory or file at each detail level.
 
-The central place where stored notes and overviews become views, so the text output, the rendered pages and the browser viewer agree on a directory's state, children, entry points and imports. It answers either by reading the repository itself or from a snapshot the caller already holds.
+The central place where stored notes and overviews become views, so the text output, the rendered pages and the browser viewer agree on a directory's state, children, entry points and imports. It answers either by reading the repository itself or from a read the caller already holds.
 
 Consumes:
-- A repository snapshot, which lists exactly the directories and files of the map
+- The whole repository snapshot for the index with files and full directory views
+- The directories read alone for the index without files and directory views at summary and description
 - The notes reader, which reads the tree once for all paths of a files request
 
 Provides:
@@ -19,8 +20,9 @@ Invariants:
 - A file shows all its interface rows; a directory shows only those imported from outside its subtree, with counts reduced to those importers
 
 Facts:
+- The projections cast their read to a whole snapshot where files or full detail are asked for; only their overloads keep a directories-only read away from there
 - The root directory never has interface rows, since nothing lies outside it
-- Errors are not turned into unknown entries: a malformed store rejects the whole call
+- Errors are not turned into unknown entries: a malformed log that a read opens rejects the whole call; the index without files and directory views below full open no note log
 - A directory's summary falls back to the first paragraph of a free-prose overview; the viewer's graph takes the overview text's first line instead
 
 ## Directory

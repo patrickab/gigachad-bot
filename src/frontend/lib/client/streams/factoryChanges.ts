@@ -7,13 +7,14 @@
  * - Cursorless: notices sent while the socket was down are lost, so every reopen after a drop runs each listener once as a
  *   resync; the first open does not (callers read on mount)
  * - Each listener runs one at a time: a read takes seconds and starts a factory process on the host, while a running factory
- *   notices twice a second. Notices during a run, or within `REST_MS` after it, become one more run
+ *   notices twice a second. Notices during a run, or within `REST_MS` after it, become one more run (`pacedRuns.ts`)
  * - Only `{type: "factory_changed"}` frames notify; any other frame or non-JSON text is ignored
  */
 "use client"
 
 import { apiWsUrl } from "../urls"
 import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
+import { pacedRuns } from "./pacedRuns"
 
 const BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const IDLE_CLOSE_MS = 2_000
@@ -53,49 +54,14 @@ const factoryNotices = createReconnectingStream<void>({
 /** The factory notice socket's connection state. */
 export const factoryChangesConnection: ConnectionStateSource = factoryNotices
 
-/** `run` paced: `ask` runs it now, or once more after the run under way and its rest; `stop` drops what waits. */
-function pacedRuns(run: () => unknown): { ask: () => void; stop: () => void } {
-  let isRunning = false
-  let isAsked = false
-  let isStopped = false
-  let restUntilMs = 0
-  let waiting: ReturnType<typeof setTimeout> | null = null
-  const start = async () => {
-    waiting = null
-    isAsked = false
-    isRunning = true
-    try {
-      await run()
-    } finally {
-      isRunning = false
-      restUntilMs = Date.now() + REST_MS
-      if (isAsked) ask()
-    }
-  }
-  const ask = () => {
-    if (isStopped || waiting !== null) return
-    if (isRunning) {
-      isAsked = true
-      return
-    }
-    const restMs = restUntilMs - Date.now()
-    if (restMs <= 0) void start()
-    else waiting = setTimeout(() => { void start() }, restMs)
-  }
-  const stop = () => {
-    isStopped = true
-    if (waiting !== null) clearTimeout(waiting)
-  }
-  return { ask, stop }
-}
-
 /**
  * Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
  *
- * A listener that reads must return its promise: the next run waits for it.
+ * A listener that reads must return its promise: the next run waits for it and the rest after it. One that returns
+ * undefined read nothing, so the next notice runs it at once.
  */
 export function observeFactoryChanges(listener: () => unknown): () => void {
-  const runs = pacedRuns(listener)
+  const runs = pacedRuns(listener, () => REST_MS)
   const unsubscribe = factoryNotices.subscribe({ onFrame: runs.ask, onResync: runs.ask })
   return () => {
     runs.stop()

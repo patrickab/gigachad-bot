@@ -23,6 +23,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/AssistantChat.tsx`](../../components/content/AssistantChat.tsx.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
@@ -34,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useOcrStream`](#interface-useOcrStream) | function | ×1 | ×1 | Stream the LaTeX OCR of `image` with `model` into `output`. | `src/frontend/features/editor/useOcrStream.ts:15-52` |
+| [`useOcrStream`](#interface-useOcrStream) | function | ×1 | ×1 | Stream the LaTeX OCR of `image` with `model` into `output`. | `src/frontend/features/editor/useOcrStream.ts:17-60` |
 
 <a id="interface-useOcrStream"></a>
 
-**`useOcrStream`** · `src/frontend/features/editor/useOcrStream.ts:15-52` · function · ×1 files · ×1 uses
+**`useOcrStream`** · `src/frontend/features/editor/useOcrStream.ts:17-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function useOcrStream(image: string | null, model: string)
@@ -48,4 +49,4 @@ Stream the LaTeX OCR of `image` with `model` into `output`.
 
 - A new image or model restarts the stream, the effect cleanup aborts the running one (also on unmount)
 - `streaming` holds while there is an image and its stream has not ended
-- Callers may edit `output` with `setOutput`, a later token overwrites it with the streamed text
+- Callers may edit `output` with `setOutput`, text still arriving overwrites it, an ended stream no longer does

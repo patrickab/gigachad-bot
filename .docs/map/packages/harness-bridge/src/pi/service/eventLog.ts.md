@@ -9,7 +9,7 @@ Consumes:
 - A directory inside the service's state directory
 
 Provides:
-- Subscriptions to one session's events, or to the updates and deletions of all sessions
+- Subscriptions to one session's events, or to the summaries and deletions of all sessions
 - Replay from a cursor and live delivery without a gap or a duplicate, since the switch is one synchronous step
 - A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log (expired)
 
@@ -23,6 +23,8 @@ State:
 - Current subscribers, in memory
 
 Facts:
+- Dialog, item and turn events are not in the all-sessions scope: a consumer of it never learns that a session waits for the user
+- A subscription without a cursor starts at now, so what is open already (a dialog) must be read separately
 - A record torn by a crash is skipped on reading, and the next append starts on a fresh line
 - A deletion is stored only in the all-sessions file and removes the session's own file, so replaying a deleted session's scope gives nothing
 - Steps of a growing item are replayed one by one, not merged
@@ -47,7 +49,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`EventScope`](#interface-EventScope) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:33` |
-| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:47-161` |
+| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:54-168` |
 | [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 | An event as session code appends it: the log gives it its cursor. | `packages/harness-bridge/src/pi/service/eventLog.ts:37` |
 
 <a id="interface-EventScope"></a>
@@ -60,7 +62,7 @@ export type EventScope
 
 <a id="interface-EventLog"></a>
 
-**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:47-161` · class · ×1 files · ×2 uses
+**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:54-168` · class · ×1 files · ×2 uses
 
 ```ts
 export class EventLog

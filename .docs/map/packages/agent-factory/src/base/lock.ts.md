@@ -37,6 +37,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
+- [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
@@ -75,8 +76,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`withLock`](#interface-withLock) | re-export | ×14 | ×16 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×13 | ×18 |  | `packages/agent-factory/src/base/lock.ts:18` |
+| [`lockHeld`](#interface-lockHeld) | re-export | ×10 | ×14 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`lockFile`](#interface-lockFile) | re-export | ×9 | ×9 |  | `packages/agent-factory/src/base/lock.ts:18` |
-| [`lockHeld`](#interface-lockHeld) | re-export | ×9 | ×13 |  | `packages/agent-factory/src/base/lock.ts:18` |
 | [`startRunner`](#interface-startRunner) | function | ×5 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of `env`… | `packages/agent-factory/src/base/lock.ts:47-59` |
 | [`lockRunner`](#interface-lockRunner) | function | ×4 | ×4 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:30-34` |
 | [`handLockFile`](#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:37-40` |
@@ -91,13 +92,13 @@ Facts:
 
 **`unlockFile`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×13 files · ×18 uses
 
+<a id="interface-lockHeld"></a>
+
+**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×10 files · ×14 uses
+
 <a id="interface-lockFile"></a>
 
 **`lockFile`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×9 files · ×9 uses
-
-<a id="interface-lockHeld"></a>
-
-**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:18` · re-export · ×9 files · ×13 uses
 
 <a id="interface-startRunner"></a>
 

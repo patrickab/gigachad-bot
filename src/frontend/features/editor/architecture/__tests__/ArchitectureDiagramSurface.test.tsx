@@ -1,7 +1,9 @@
 import type { ComponentType, ReactNode } from "react"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useEffect, useState } from "react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { NodeChange } from "@xyflow/react"
+import type { GraphFlowNode } from "@/features/editor/architecture/architectureFlow"
 import { ArchitectureDiagramSurface, type ArchitectureDiagramSurfaceProps } from "@/features/editor/architecture/ArchitectureDiagramSurface"
 import { isDraft, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
 
@@ -16,16 +18,23 @@ const flow = vi.hoisted(() => ({
 }))
 // The surface's Delete-key handler, as React Flow would call it.
 const deleteKey = vi.hoisted(() => ({ onBeforeDelete: null as null | ((doomed: { nodes: Array<{ id: string, selected: boolean }>, edges: Array<{ id: string, selected: boolean }> }) => Promise<boolean>) }))
+// The surface's node handlers, as React Flow would call them for a click or a drag.
+const nodeEvents = vi.hoisted(() => ({} as {
+  onNodesChange: (changes: NodeChange<GraphFlowNode>[]) => void
+  onNodeDragStop: (event: unknown, node: unknown, dragged: Array<{ id: string, position: { x: number, y: number } }>) => void
+}))
+// No WebAssembly here: connections stay unrouted, as before libavoid loads, unless a test counts the routings.
+const routing = vi.hoisted(() => ({
+  ready: false,
+  routeEdges: vi.fn<(cards: ReadonlyArray<{ id: string, x: number, y: number }>, edges: ReadonlyArray<{ id: string }>) => Map<string, unknown>>(() => new Map()),
+}))
 
-vi.mock("@xyflow/react", () => {
-  // Mirrors React Flow's own useNodesState/useEdgesState: plain state plus a change handler.
-  const useItemsState = <T,>(initial: T) => {
-    const [items, setItems] = useState(initial)
-    return [items, setItems, vi.fn()] as const
-  }
+vi.mock("@xyflow/react", async (importOriginal) => {
+  const { useNodesState, useEdgesState } = await importOriginal<typeof import("@xyflow/react")>()
   return {
-    ReactFlow: ({ children, nodes = [], nodeTypes = {}, onInit, onBeforeDelete }: { children: ReactNode; nodes?: Array<{ id: string; type?: string; selected?: boolean; data: Record<string, unknown> }>; nodeTypes?: Record<string, ComponentType<{ data: Record<string, unknown>; selected: boolean }>>; onInit?: (instance: typeof flow) => void; onBeforeDelete?: typeof deleteKey.onBeforeDelete }) => {
+    ReactFlow: ({ children, nodes = [], nodeTypes = {}, onInit, onBeforeDelete, onNodesChange, onNodeDragStop }: typeof nodeEvents & { children: ReactNode; nodes?: Array<{ id: string; type?: string; selected?: boolean; data: Record<string, unknown> }>; nodeTypes?: Record<string, ComponentType<{ data: Record<string, unknown>; selected: boolean }>>; onInit?: (instance: typeof flow) => void; onBeforeDelete?: typeof deleteKey.onBeforeDelete }) => {
       deleteKey.onBeforeDelete = onBeforeDelete ?? null
+      Object.assign(nodeEvents, { onNodesChange, onNodeDragStop })
       useEffect(() => { onInit?.(flow) }, [onInit])
       return <div data-testid="flow" className="react-flow__pane">{nodes.map((node) => {
         const NodeType = node.type ? nodeTypes[node.type] : undefined
@@ -37,16 +46,65 @@ vi.mock("@xyflow/react", () => {
     NodeResizer: () => null,
     Handle: () => null,
     useInternalNode: () => undefined,
-    useNodesState: useItemsState,
-    useEdgesState: useItemsState,
+    useNodesState,
+    useEdgesState,
     ConnectionMode: { Loose: "loose" },
     Position: { Top: "top", Left: "left", Right: "right", Bottom: "bottom" },
   }
 })
-// No WebAssembly here: connections stay unrouted, as before libavoid loads.
-vi.mock("@/lib/domain/edgeRouting", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/domain/edgeRouting")>(), loadRouter: () => Promise.resolve(false) }))
+vi.mock("@/lib/domain/edgeRouting", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/domain/edgeRouting")>(),
+  loadRouter: () => Promise.resolve(routing.ready),
+  routeEdges: routing.routeEdges,
+}))
 
 describe("ArchitectureDiagramSurface", () => {
+  describe("routing", () => {
+    const edge = (source: string, target: string) => ({ id: `${source}->${target}`, source, target, relations: [] })
+    const graph: DiagramGraph = {
+      nodes: [
+        node("shop", "Shop", { x: 0, y: 0 }, { compound: true }), node("shop.cart", "Cart", { x: 40, y: 40 }, { parent: "shop" }),
+        node("bank", "Bank", { x: 600, y: 0 }), node("mail", "Mail", { x: 600, y: 600 }),
+      ],
+      edges: [edge("shop.cart", "bank"), edge("bank", "mail")],
+    }
+    function ControlledSurface() {
+      const [current, setCurrent] = useState(graph)
+      // Fresh edge objects per edit, as the server's answer brings them.
+      return <Surface graph={current} onChange={(next) => setCurrent({ ...next, edges: next.edges.map((item) => ({ ...item })) })} />
+    }
+    const move = (id: string, x: number, y: number, dragging: boolean): NodeChange<GraphFlowNode>[] => [{ type: "position", id, position: { x, y }, dragging }]
+    const routedEdgeIds = () => routing.routeEdges.mock.calls.map(([, edges]) => edges.map(({ id }) => id))
+
+    beforeEach(async () => {
+      routing.ready = true
+      await act(async () => { render(<ControlledSurface />) })
+      expect(routedEdgeIds().at(-1)).toEqual(["shop.cart->bank", "bank->mail"])
+      routing.routeEdges.mockClear()
+    })
+    afterEach(() => { routing.ready = false })
+
+    it("routes nothing when a card is selected", () => {
+      act(() => nodeEvents.onNodesChange([{ type: "select", id: "bank", selected: true }]))
+      expect(document.querySelectorAll(".react-flow__node.selected")).toHaveLength(1)
+      expect(routing.routeEdges).not.toHaveBeenCalled()
+    })
+
+    it("routes only the connections of a dragged container's cards, then all of them once for the final positions", () => {
+      for (let step = 1; step <= 20; step += 1) act(() => nodeEvents.onNodesChange(move("shop", step * 5, step, true)))
+      expect(routedEdgeIds()).toEqual(Array(20).fill(["shop.cart->bank"]))
+      routing.routeEdges.mockClear()
+
+      act(() => {
+        nodeEvents.onNodesChange(move("shop", 101, 21, false))
+        nodeEvents.onNodeDragStop(null, null, [{ id: "shop", position: { x: 101, y: 21 } }])
+      })
+      expect(routedEdgeIds()).toEqual([["shop.cart->bank", "bank->mail"]])
+      const [finalCards] = routing.routeEdges.mock.lastCall!
+      expect(finalCards.map(({ id, x, y }) => [id, x, y])).toEqual([["shop", 104, 24], ["bank", 600, 0], ["mail", 600, 600], ["shop.cart", 144, 64]])
+    })
+  })
+
   it("draws with the pen into a card that is not activated, and in a saved view nowhere else", async () => {
     const onChange = vi.fn()
     render(<Surface graph={{ nodes: [node("bank", "Bank")], edges: [] }} onChange={onChange} topLevelDrawing={false} />)

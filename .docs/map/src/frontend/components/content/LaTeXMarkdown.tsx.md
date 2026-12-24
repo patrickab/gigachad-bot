@@ -14,23 +14,26 @@ Provides:
 - With a change handler: each edit reports the whole markdown with that edit applied
 - Copying a selection yields markdown, and the exact source when everything is selected
 - Optional opening of local file links and inline-code paths in the shell instead of navigating
+- The end of a stream keeps the mounted nodes, so a text selection and highlighted code survive it
 
 Invariants:
 - The `components` and `remarkPlugins` passed to Streamdown must keep their identity between renders, or it re-parses every block
 - Dollar escaping runs before math delimiter normalization
 - Edits are computed against the latest source held in a ref, never against a source captured at render
 - A checkbox's index among the root's task checkboxes must equal its task index in the source
+- The address step and the formula step run after the sanitizer
 
 State:
 - The latest source sits in a ref that an edit updates at once, so two quick edits do not lose the first
+- Whether the text has ever streamed: it then stays in Streamdown's streaming mode until unmounted
 
 Facts:
 - Loading the module throws when Streamdown's sanitize plugin no longer carries a schema with tag names
-- With `streaming`, only the last markdown block is parsed again per change; without it every change parses the whole text
-- A list or a table is one block however long it is, so while one streams every change parses all of it again, its formulas through KaTeX included
-- When `streaming` turns false the whole text is mounted anew: code blocks show unhighlighted and diagrams pending once more, and a text selection in it is lost
-- Passing an image directory or file links drops Streamdown's URL hardening, which would remove relative paths and `file:` links; the sanitizer stays
-- Relative images stay blocked unless the document's own directory is given
+- Streamdown draws streaming and static mode as different trees: switching the mode mounts the whole text anew
+- Streaming mode mounts a settled text two to four times slower than static mode, so a text that never streamed uses static mode
+- In streaming mode only the changed markdown blocks are parsed again; in static mode every change parses the whole text
+- A list or a table is one block however long it is, so while one streams every change parses all of it again; its formulas are not drawn again
+- Without an image directory and file links, links and images with document-relative or other-host addresses show as blocked; with either set the host resolves them and only the sanitizer checks
 - Task indexes are read from the DOM at toggle time, because Streamdown re-renders blocks independently
 - Table and block editing are off while text is streaming; block editing and the outline are also off in the compact form
 - An open cell or block registers an escape layer, so Escape cancels the edit and not the panel around it
@@ -45,9 +48,11 @@ Facts:
 - [`src/frontend/components/content/markdown/BlockLayer.tsx`](markdown/BlockLayer.tsx.md)
 - [`src/frontend/components/content/markdown/Outline.tsx`](markdown/Outline.tsx.md)
 - [`src/frontend/components/content/markdown/TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md)
+- [`src/frontend/components/content/markdown/addresses.ts`](markdown/addresses.ts.md)
 - [`src/frontend/components/content/markdown/anchors.ts`](markdown/anchors.ts.md)
 - [`src/frontend/components/content/markdown/boxGlyphs.ts`](markdown/boxGlyphs.ts.md)
 - [`src/frontend/components/content/markdown/components.tsx`](markdown/components.tsx.md)
+- [`src/frontend/components/content/markdown/formulas.tsx`](markdown/formulas.tsx.md)
 - [`src/frontend/components/content/markdown/literalTags.ts`](markdown/literalTags.ts.md)
 - [`src/frontend/components/content/markdown/markdownTables.ts`](markdown/markdownTables.ts.md)
 - [`src/frontend/components/content/markdown/math.ts`](markdown/math.ts.md)
@@ -115,12 +120,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×38 | ×61 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:275` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×38 | ×61 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:275` · constant · ×38 files · ×61 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×38 files · ×61 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -130,7 +135,7 @@ Render markdown with KaTeX math, diagrams and optional editing via `onContentCha
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:93-97` · interface · ×10 files · ×18 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×10 files · ×18 uses
 
 ```tsx
 export interface FileLinks

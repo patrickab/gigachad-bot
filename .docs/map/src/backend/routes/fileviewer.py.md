@@ -13,6 +13,7 @@ Provides:
 - Raw bytes with revalidation: an unchanged file answers 304 from its metadata alone.
 - Single byte ranges read only that slice; several, malformed or stale ranges get the whole file.
 - An annotation canvas key per PDF content, created on first use.
+- The stored-asset response that the asset route also serves through.
 
 Invariants:
 - Storage is asked before the disk: Postgres is authoritative, and disk would serve the last file write instead.
@@ -20,6 +21,7 @@ Invariants:
 - Annotations are keyed by the PDF's SHA-256: copies share them, renames keep them, changed content starts an empty canvas.
 
 Facts:
+- A stored file deleted between the metadata and content reads raises a storage error out of its response; each route turns it into its own 404 text.
 - Text is decoded strictly and a binary file answers 415: a lossy decode would let the editor save replacement characters over it.
 - A stored document's ETag joins version and write time, because a deleted and re-created key restarts at version 1.
 - A document that changes between the metadata and content reads is sent without an ETag.

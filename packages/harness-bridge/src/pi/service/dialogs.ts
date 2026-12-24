@@ -19,7 +19,7 @@
 //   lines set now (cleared ones left out)
 // - `turn` of an item: the turn running when it arrived, else the empty key (a line set between turns names no turn)
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `DIALOG_METHODS`. Works with `sessions.ts`
-// (live sessions, turn ends, transcript) and `liveSession.ts` (Pi events, `send`, `exited`).
+// (live sessions, turn ends, transcript) and `liveSession.ts` (Pi events, `send`, `onExit`).
 import {
   EngineError,
   type DialogAnswer,
@@ -62,8 +62,8 @@ type OpenDialog = {
   timeout: ReturnType<typeof setTimeout> | undefined;
 };
 
-/** A key's status item and the Pi process that set its line last. */
-type StatusLine = { item: StatusItem; setBy: LiveSession };
+/** A key's status item and the Pi process that set its line last; `null` once cleared, so no ended one is kept. */
+type StatusLine = { item: StatusItem; setBy: LiveSession | null };
 
 const dialogs: OperationGroup = {
   capabilities: ["dialogs", "statusItems"],
@@ -93,7 +93,8 @@ class ExtensionUi {
   ) {
     sessions.onLiveSessionStarted((live) => {
       live.observe((event) => this.takePiEvent(live, event));
-      void live.exited.then(() => this.processEnded(live));
+      // In event order: an event still queued at the exit would otherwise set a line or dialog of the ended process.
+      live.onExit(() => this.processEnded(live));
     });
     sessions.onTurnEnded((id) => this.cancelDialogsOfEndedTurns(id));
     sessions.addTranscriptItems((id) => this.transcriptItemsOf(id));
@@ -175,8 +176,9 @@ class ExtensionUi {
     this.statusLinesBySession.set(live.id, lines);
     const known = lines.get(key);
     if (known === undefined && text === null) return;
+    const setBy = text === null ? null : live;
     if (known !== undefined && known.item.text === text) {
-      known.setBy = live;
+      known.setBy = setBy;
       return;
     }
     const firstItem: StatusItem = known?.item ?? {
@@ -189,7 +191,7 @@ class ExtensionUi {
       text,
     };
     const item = { ...firstItem, text };
-    lines.set(key, { item, setBy: live });
+    lines.set(key, { item, setBy });
     this.appendEvent(live.id, { type: known === undefined ? "item.added" : "item.updated", item });
   }
 

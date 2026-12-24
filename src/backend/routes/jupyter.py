@@ -12,7 +12,8 @@ Every HTTP route refuses requests that no page of the app sent (`backend.websock
 a trusted `Origin`, reads may not be cross-site.
 
 These routes check the browser (host access, trusted origin, file roots) and hand the rest to the Jupyter service, the one process
-all workers share (`lib.jupyter_service`). How the server runs, what the specs are and where kernels live is `lib.jupyter`.
+all workers share (`lib.jupyter_service`). The file roots can run git per mounted clone, so they are only asked in a worker thread.
+How the server runs, what the specs are and where kernels live is `lib.jupyter`.
 """
 
 from __future__ import annotations
@@ -77,22 +78,25 @@ def _working_directory(roots: FileRoots, notebook: str) -> str:
 async def list_kernelspecs(
     path: str = Query(...), host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
 ) -> KernelSpecList:
-    return await asyncio.to_thread(host.kernelspecs, _allowed_notebook(roots, path))
+    notebook = await asyncio.to_thread(_allowed_notebook, roots, path)
+    return await asyncio.to_thread(host.kernelspecs, notebook)
 
 
 @router.post("/kernel", response_model=KernelRef, dependencies=[_host_only, _trusted])
 async def start_kernel(
     req: StartKernelRequest, host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
 ) -> KernelRef:
-    notebook = _allowed_notebook(roots, req.path)
-    return await asyncio.to_thread(host.start_kernel, notebook, req.name, _working_directory(roots, notebook))
+    notebook = await asyncio.to_thread(_allowed_notebook, roots, req.path)
+    working_directory = await asyncio.to_thread(_working_directory, roots, notebook)
+    return await asyncio.to_thread(host.start_kernel, notebook, req.name, working_directory)
 
 
 @router.delete("/kernel", status_code=204, dependencies=[_host_only, _trusted])
 async def shutdown_kernel(
     path: str = Query(...), host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
 ) -> Response:
-    await asyncio.to_thread(host.shutdown_kernel, _allowed_notebook(roots, path))
+    notebook = await asyncio.to_thread(_allowed_notebook, roots, path)
+    await asyncio.to_thread(host.shutdown_kernel, notebook)
     return Response(status_code=204)
 
 

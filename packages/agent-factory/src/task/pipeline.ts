@@ -18,7 +18,7 @@ import type { TaskDiff } from "../base/git.ts";
 import { NO_MAP_GAPS, type MapGaps } from "./map-gaps.ts";
 import type { MergeOutcome } from "./merge.ts";
 import type { State } from "../answers.ts";
-import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, type GateData, mapGapsFeedback, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type ReviewData, type Snapshot, type Trigger } from "./state.ts";
+import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, type GateData, mapGapsFeedback, MAX_MAP_ROUNDS, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type ReviewData, type Snapshot, type Trigger } from "./state.ts";
 import { errorText } from "../base/util.ts";
 
 export interface PipelineSteps {
@@ -91,8 +91,9 @@ export function messageRoundDrafts(round: number): Draft[] {
 
 /**
  * A problem found in the snapshot's round: the next coder round, its feedback and `running` (a round in progress is
- * `running` already), or the feedback and `blocked`: `max_rounds: <trigger>` when the run used up its `maxRounds`,
- * `conflict: ...` after `CONFLICT_TASKS` conflict rounds in a row (they are not charged against `maxRounds`).
+ * `running` already), or the feedback and `blocked`: `max_rounds: <trigger>` when the run used up its `maxRounds`
+ * (`map`: after `MAX_MAP_ROUNDS` map rounds in a row), `conflict: ...` after `CONFLICT_TASKS` conflict rounds in a row.
+ * Conflict and map rounds are not charged against `maxRounds`.
  */
 function nextRound(snapshot: Snapshot, trigger: Trigger, text: string): RoundResult {
   const { round } = snapshot;
@@ -101,6 +102,8 @@ function nextRound(snapshot: Snapshot, trigger: Trigger, text: string): RoundRes
   // DECISION GATE: Whether a task gets another round: factory, from rounds used against the task's `maxRounds`
   if (trigger === "conflict") {
     if (snapshot.conflictRounds >= CONFLICT_TASKS) return block(`conflict: its ${CONFLICT_TASKS} conflict rounds are used up`);
+  } else if (trigger === "map") {
+    if (snapshot.mapRounds >= MAX_MAP_ROUNDS) return block("max_rounds: map");
   } else if (roundsUsed(snapshot) >= snapshot.task.settings.maxRounds) return block(`max_rounds: ${trigger}`);
   const running = snapshot.state === "running" ? [] : [stateDraft("running", round + 1, trigger)];
   return { entries: [customDraft("factory-round", { round: round + 1, trigger }), feedback, ...running], continue: true };
