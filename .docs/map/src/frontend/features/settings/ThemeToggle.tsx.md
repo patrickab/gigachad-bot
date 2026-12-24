@@ -1,6 +1,12 @@
 # `src/frontend/features/settings/ThemeToggle.tsx`
 
-Light/dark theme toggle: the per-user `theme` setting.
+The button that switches the app between light and dark theme.
+
+Consumes:
+- The theme shown now and the shared colour transition for theme changes
+
+Provides:
+- The choice is stored as the user's `theme` setting
 
 ## Directory
 

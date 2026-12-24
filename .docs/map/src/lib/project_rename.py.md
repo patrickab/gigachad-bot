@@ -1,6 +1,32 @@
 # `src/lib/project_rename.py`
 
-Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
+Renames a project or moves one stored document, rewriting every stored reference to it in one transaction.
+
+Projects and documents are linked from chats, notes, canvases and workbench files by key or path, so a plain rename would leave dead links. A project rename also moves the project's workbench folders (its document folders on the server's disk) and follows absolute paths into them.
+
+Consumes:
+- The documents, assets, canvas_mutations and vault_roots tables of one user
+- Workbench folder moves and their undo from the workbench library
+- Foreign keys with ON UPDATE CASCADE that carry canvas shares and canvas log keys along with a document's key
+
+Provides:
+- A project rename that is all or nothing across rows, with folders moved back when the transaction fails
+- Relocation of a document to a new key, or to a disk path, after which the stored row is deleted and the file is read from disk
+- Change events for every touched document and asset, so open clients follow a move
+- A storage conflict error when the destination key or folder is already taken
+
+Invariants:
+- The Python check for rewritable documents and its SQL counterpart must select the same keys
+- Only documents in the listed app namespaces with a known JSON or text suffix are rewritten; other content moves by key alone
+- Folders move before the database changes, and a folder that cannot move aborts the rename
+
+Facts:
+- Prose and similarly named projects must stay untouched: matching depends on the boundary patterns around keys and paths
+- The catalog entry is looked up by the new slug, because the generic rewrite has already changed its slug field
+- Canvas log values are rewritten too, otherwise replaying a canvas log would bring old references back
+- A search text holding quotes, backslashes or control characters reads every canvas log value, since stored JSON text escapes them
+- For an absolute old path the caller renames the file on disk; only references and change events are handled here
+- A new home is announced to devices only for a rename within the same directory
 
 ## Directory
 

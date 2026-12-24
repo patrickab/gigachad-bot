@@ -1,6 +1,16 @@
 # `src/lib/llm_json.py`
 
-Extract JSON from chatty LLM responses.
+Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
+
+Consumes:
+- The raw text of a model answer
+
+Provides:
+- The first JSON object as a dictionary, or a ValueError when none parses
+
+Facts:
+- Parsing starts at the first `{`, so prose with a brace before the object makes it fail
+- Only objects are found; for an array of objects the first element is returned
 
 ## Directory
 

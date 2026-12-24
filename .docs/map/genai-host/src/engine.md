@@ -1,6 +1,23 @@
 # `genai-host/src/engine`
 
-?
+Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events.
+
+The backend never talks to the agent engine, the shared service that runs coding-agent sessions, directly; it goes through this layer over HTTP and a websocket. The layer turns a plain role name into a thread's full setup of model, instructions, skills and tools, and hides that older threads come from a retired engine.
+
+A small keeper process (`piService.ts`), in a service unit of its own, starts the engine and brings it back, so a restart of genai-host does not end running agent turns. The bridge in `index.ts` connects to that engine lazily and passes every call first through the guard that keeps preview copies of the app off the user's real threads (`ownThreads.ts`). A call that may start an agent then waits for `threadSetup.ts`, which resolves the role again and applies the setup only when its version changed; if that fails, the turn runs with the old setup and the thread gets a notice. Tool access is issued before a thread is created and revoked when creation or binding fails. Applied setup versions, factory grants, own threads and the retired engine's threads are kept in files, so they survive a restart.
+
+## Boundaries
+
+- The backend reaches the agent engine only through this bridge, never directly
+- genai-host's tool server uses this bridge's guarded connection and opens no second one
+- The retired engine's stored threads are only read at runtime, never written
+
+## Where to change
+
+- Let the backend call another engine method: `genai-host/src/engine/index.ts`, `genai-host/src/engine/ownThreads.ts`
+- Change what a role or place file can set on a thread: `genai-host/src/engine/roleDefinition.ts`
+- Change when a changed role reaches threads that already exist: `genai-host/src/engine/threadSetup.ts`
+- Change how moved or frozen threads of the retired engine are listed and read: `genai-host/src/engine/piThreads.ts`, `genai-host/src/engine/threadsStore.ts`
 
 ## Parent
 

@@ -1,6 +1,23 @@
 # `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts`
 
-?
+React hooks that give components syntax-highlighted code, for finished text and for text still streaming in.
+
+Highlighting is asynchronous, so components show plain code until these hooks return a result.
+
+Consumes:
+- The package's one-shot and incremental highlighters
+
+Provides:
+- Highlighted HTML, or an empty string until ready
+- Highlighted lines for growing code, or null until ready; a streamed block tokenizes each line once
+
+Invariants:
+- Results of superseded code are dropped
+- Lines of another language's highlighter are never shown
+
+Facts:
+- While new code is being highlighted, both hooks still return the previous code's result
+- The one-shot hook keeps its last result after being disabled; the line hook returns null
 
 ## Directory
 

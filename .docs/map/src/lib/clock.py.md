@@ -1,6 +1,9 @@
 # `src/lib/clock.py`
 
-Shared timestamp helpers.
+Gives the current UTC time as an ISO 8601 text.
+
+Provides:
+- One timestamp format with an explicit `+00:00` offset
 
 ## Directory
 

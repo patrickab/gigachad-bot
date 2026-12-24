@@ -1,6 +1,18 @@
 # `src/lib/workbench/prompts.py`
 
-The kinds of workbench chat, one per role `workbench-<kind>` (contract workbench-chat).
+Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook.
+
+Every kind of chat is an agent role of its own. The role file carries the prompt, so the backend only needs the name of the kind.
+
+Provides:
+- The type of a workbench chat's kind
+
+Invariants:
+- Each kind needs a role file `roles/workbench-<kind>.role.md` and a prompt `templates/workbench/<kind>.md`
+
+Facts:
+- This list has the notebook kind, which the document kinds in `lib.workbench` do not have
+- No prompt text is here, despite the file's name
 
 ## Directory
 

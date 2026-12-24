@@ -1,6 +1,18 @@
 # `src/frontend/hooks/useStoredString.ts`
 
-?
+React hook for a string kept in browser storage and synced across components and tabs
+
+Consumes:
+- Best-effort browser storage that never throws
+
+Provides:
+- Every reader refreshes after a write through this hook in the same tab, and after any write from another tab
+
+Facts:
+- The browser's storage event reaches other tabs only, so writes also fire an own window event for this tab
+- A direct storage write elsewhere in the same tab does not refresh readers
+- The server render and hydration see null
+- A null key reads null and ignores writes
 
 ## Directory
 

@@ -1,6 +1,13 @@
 # `src/frontend/lib/download.ts`
 
-Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike.
+Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app
+
+Provides:
+- A blob saved under the given file name
+
+Facts:
+- The object URL is released a second later, not at once: the desktop app's WebKit view reads it asynchronously and would have nothing to save
+- It goes through an object URL because browsers ignore the download name on a cross-origin link
 
 ## Directory
 

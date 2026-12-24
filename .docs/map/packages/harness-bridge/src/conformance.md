@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/conformance`
 
-?
+Shared test kit that every engine adapter must pass to prove it runs coding agents as harness-bridge promises.
+
+An engine adapter connects a coding agent, called a harness, to harness-bridge. The kit holds all adapters to the same behaviour, so that applications can rely on it whichever harness runs a session.
+
+An adapter's own tests pass in a subject: how to connect, which harness and model to use, and messages that make the harness, typically a fake one, play a given turn such as a slow reply or a failing tool call. The kit then registers one suite per topic, each with its own engine connection. Suites run only for the capabilities the harness declares, and one suite checks that operations behind missing capabilities are refused. A passing run therefore proves only what the harness declares. A missing optional scenario makes some suites fail and others skip silently.
+
+## Boundaries
+
+- Knows no adapter: suites reach one only through the subject it supplies
+- Suites keep to the engine contract; only the tool server suite also uses role running and the tool server kit
+
+## Where to change
+
+- Add a suite for a new topic: `packages/harness-bridge/src/conformance/index.ts`, `packages/harness-bridge/src/conformance/subject.ts`
+- Add a capability to the engine contract: `packages/harness-bridge/src/conformance/capabilities.ts`
+- Add a scenario an adapter must play, or a helper several suites share: `packages/harness-bridge/src/conformance/subject.ts`
+- Change how an agent definition reaches the harness, or which definitions are refused: `packages/harness-bridge/src/conformance/definitions.ts`, `packages/harness-bridge/src/conformance/setAgent.ts`
 
 ## Parent
 

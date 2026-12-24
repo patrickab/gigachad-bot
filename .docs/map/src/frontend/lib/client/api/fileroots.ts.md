@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/api/fileroots.ts`
 
-File root routes under /api/fileroots (and the file viewer's text read), typed by the backend's schema through…
+Backend calls for folders mounted from the backend's disk: listing, mounting, cloning, reading and writing files.
+
+A file root is a folder on the backend host that the user mounted into the app. Its files are used in place, without a copy.
+
+Consumes:
+- Backend routes under `/api/fileroots` and the file viewer's text route
+
+Provides:
+- The mounts' file tree, optionally showing a git worktree in place of its clone
+- A chat attachment that refers to a live file on disk
+
+Facts:
+- Mounting, cloning and unmounting answer the new tree
+- Attaching throws when the answer has no path: the schema shares its model with uploads, where the path is optional
+- Cloning puts the repository under `~/git` on the backend host
 
 ## Directory
 

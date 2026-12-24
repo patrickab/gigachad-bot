@@ -1,6 +1,31 @@
 # `src/lib/file_watch.py`
 
-Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
+Watches a changeable set of files and folders on disk and reports each changed path live.
+
+Lets the app notice edits made outside it. The caller hands over a set of files and folders and an async callback; swapping the set ends the old watches and starts new ones.
+
+Consumes:
+- File system change batches from `watchfiles`
+- A running event loop, required when the watcher is created
+- The LaTeX build output rule, to leave out compiler files below watched folders
+
+Provides:
+- One callback per changed path and 100 ms debounce window, for created, modified, moved-in and deleted files
+- A close that waits until every watch thread has ended
+
+Invariants:
+- After the set is replaced, changes seen by the old set are no longer reported, even when already queued
+- A file below a watched folder is reported once, by the folder's watch
+
+State:
+- Per watcher: the current stop signal, the queue of reports and the threads that have not ended
+
+Facts:
+- A single file is watched through its parent folder: editors save by renaming a temp file over it, which a watch on the file would miss
+- Each watch blocks its own daemon thread, so it never uses up the shared thread pool that sync routes need
+- A build output file is reported only when it is watched explicitly
+- Editor scratch files such as `.swp`, `~` and Neovim's `4913` are left out below folders
+- A watch that fails with an OS error is only logged and reports nothing more
 
 ## Directory
 

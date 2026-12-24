@@ -1,6 +1,27 @@
 # `src/lib/database_copy.py`
 
-Copies a PostgreSQL database under a new name on its own server.
+Copies a PostgreSQL database under a new name on the same server, for previews that work on real data.
+
+A live preview that works on real data gets a copy of the database. The dump is piped straight into the restore: no dump file is written and the source is only read. Chosen tables can be left empty.
+
+Consumes:
+- `pg_dump` and `pg_restore` on `PATH`, at least as new as the server
+- A source login that may create and drop databases
+
+Provides:
+- A complete copy or an error fit for the user, replacing an earlier copy of that name
+- Tables left empty together with every table that depends on their rows, so all foreign keys hold
+
+Invariants:
+- The password is passed in the environment only, never in arguments, and appears in no error
+- Neither tool outlives the call, and a failure drops the partial database
+
+Facts:
+- A killed process cannot clean up: the partial database stays and the tools may go on filling it until `DROP DATABASE ... WITH (FORCE)`
+- A copy refused before anything is created leaves an earlier copy in place
+- The free-space check measures the disk of the app's state folder, which assumes the server runs on this host
+- The parent must close its end of the pipe, else a dump whose restore died would block forever
+- The copy starts from `template0` because additions to `template1` would collide with the dump
 
 ## Directory
 

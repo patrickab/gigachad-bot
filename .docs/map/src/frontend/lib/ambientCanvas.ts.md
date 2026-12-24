@@ -1,6 +1,17 @@
 # `src/frontend/lib/ambientCanvas.ts`
 
-The canvas the app background draws on, for windows that show the same picture (`AmbientCopy`).
+Shares the canvas of the app's animated background with windows that show the same picture
+
+The background owns the canvas and registers it here; copies elsewhere in the app read it. Readers subscribe because the background replaces its canvas after losing its graphics context.
+
+Provides:
+- The current background canvas, or null while there is none, and a notice whenever it is replaced
+
+Invariants:
+- Only the background may set the canvas
+
+State:
+- One module-level canvas reference and its listeners, for the whole page
 
 ## Directory
 

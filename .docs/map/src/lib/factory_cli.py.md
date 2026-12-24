@@ -1,23 +1,33 @@
 # `src/lib/factory_cli.py`
 
-Runs agent-factory's factory CLI actions for the backend; keeps no factory state.
+Runs the agent factory's actions for the backend by calling its command line tool once per request.
 
-Factory settings, models and roles are owned by the factory core (settings.get|set), not by the gigachad database or this module.
+The agent factory runs coding agents in the background and is a separate package with its own releases. The factory routes and the decision store reach it only through this module, which hands over parameters as JSON and turns refusals into typed errors. Running the installed tool anew each time means a newly promoted factory version is used without a backend restart.
 
 Consumes:
-- factory CLI (AGENT_FACTORY_CLI or PATH)
+- The factory command, from AGENT_FACTORY_CLI or factory on PATH, with JSON on stdin and one JSON document on stdout
+- Refusals as an error document on stdout, else as the stderr line factory: code: message
 
 Provides:
-- factory_call, factory_actions
-- factory_read: factory_call that shares one CLI run between equal calls of the list actions in SHARED_READS
+- The factory's JSON answer untouched, or a refusal with the factory's own code and hint
+- A distinct error when no factory command can be started
+- Shared reads: equal calls of the three lists every open page reloads use one process
 
 Invariants:
-- BACKEND_ONLY_ENV (database credentials, GIGACHAD_ENV, the session owner login and similar) is stripped from the CLI's environment, so a runner never reaches the backend's database
-- A shared read never answers from a run that started before the call: it joins the one run that starts next, so a caller sees the change it asks about
-- Only actions that change nothing belong in SHARED_READS
+- Environment variables only the backend may have (database access, sockets, its virtualenv) must be listed as backend-only: started runners inherit the rest
+- A shared read never joins a run already under way, whose answer may predate the change asked about; it joins the next one
+- An error code is never invented: an unknown one becomes a 500 upstream failure
 
 State:
-- The running and the waiting shared read per action, params and origin, in process memory only while they last
+- Running and waiting shared reads in memory per process, at most one of each per action, parameters and origin
+
+Facts:
+- The calling session is passed as the environment variable PI_SESSION_ID, never as a parameter
+- The timeout is 900 seconds because starting a task runs worktree hooks before it answers
+- A timeout kills only the command itself, not what it started
+- The backend's virtualenv is also taken off PATH, so a runner's bare python does not resolve to the backend's
+- A backend restart loses a call in flight, while a runner already started lives on
+- A caller that disconnects does not cancel a shared read for the others
 
 ## Directory
 

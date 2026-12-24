@@ -1,6 +1,31 @@
 # `src/lib/postgres_data_store.py`
 
-PostgreSQL implementation of the application DataStore contract.
+Stores a user's documents in PostgreSQL behind the app's file-like storage interface
+
+The app addresses documents by path-like keys through a storage contract, and this is its database implementation. Each store is bound to one signed-in user. Writes are versioned so that two devices editing the same document are noticed, and each write is entered in the change log.
+
+Consumes:
+- The `documents` table, whose `sha256` column the database itself maintains
+- A user scope giving the connection, the user id and the change log
+- Key validation and error types of the storage contract
+
+Provides:
+- Optimistic locking: a write with an expected revision raises `StorageConflictError` when the stored version moved on
+- Several writes and deletes applied in one transaction
+- Size, hash and byte ranges without loading the whole content
+- A cache of derived metadata per document, answered only while it belongs to the current content
+
+Invariants:
+- Every query filters by the scope's user id: that is the separation between users
+- Every change of content records a change in the same transaction; filling the metadata cache does neither that nor a version bump
+- Metadata carries the version it was written for, so any writer that ignores the column retires it by raising the version
+
+Facts:
+- A write without an expected revision overwrites whatever is there, a directory entry included
+- Directories can be implicit, existing only through their descendants, so listings synthesise missing parents
+- Deleting a key that does not exist raises nothing and still records a delete; a non-recursive delete of a key with children raises
+- Metadata that JSONB would not return unchanged (floats, NUL characters, nested keys in another order) is silently not stored
+- Late metadata is matched by content hash, not version, so it never lands on newer content
 
 ## Directory
 

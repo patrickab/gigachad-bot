@@ -1,20 +1,22 @@
 # `src/frontend/features/workbench/WorkbenchSplit.tsx`
 
-The workbench's editor/render split: view choice, pane layout, page-edge resize handles and the view switch.
-
-PageResizeHandles resizes a single-pane page symmetrically by a captured pointer drag (lib/pointer capturePointerDrag) without a page cursor or selection lock; a double click resets the width.
+Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges.
 
 Consumes:
-- lib/pointer capturePointerDrag
-- useDeviceSetting workbenchView and workbenchPageWidth
-- useElementSize
-- PillTabs
+- Two settings kept per device: the chosen view and the page width
+- The PDF viewer's page width, which caps the default width
 
 Provides:
-- useWorkbenchView, usePaneLayout, PageResizeHandles, WorkbenchViewSwitch, PaneLayout, PageResize types
+- One layout for both panes, with the same width and top edge
+- Bringing a hidden pane back by switching to the split view
+
+State:
+- View and page width are device settings, shared by every workbench tab
 
 Facts:
-- The page drag has no unmount cleanup; its listeners sit on the handle element and go with it
+- Only a single-pane view can be resized; the split always uses the default width
+- Bringing a pane back reads the stored view at that moment, so a late answer does not act on an outdated view
+- Dragging changes the width by twice the pointer's movement, because the page stays centred
 
 ## Directory
 

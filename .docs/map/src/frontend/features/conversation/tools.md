@@ -1,6 +1,23 @@
 # `src/frontend/features/conversation/tools`
 
-?
+Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays.
+
+A tool call is an action a model takes while answering, such as running a command or editing a file. Chats and agent threads show these calls through the same rows; the chat first converts its own calls to the shape used by Pi, the agent engine.
+
+For each call the transcript asks the registry in `renderers.ts` whether a feature registered its own display for that tool, as codemode, factory and memory do. Otherwise the default row in `ToolCallRow.tsx` shows status and a preview, and expands to the input and the output, or to a side-by-side diff for a finished file change. Diff text that cannot be parsed is shown as coloured raw lines. In agent threads the steps before an answer are folded behind a line with their counts.
+
+## Boundaries
+
+- A tool display registers itself when its file is imported: without that import the default row appears silently
+- Tool arguments are untrusted model output and incomplete while streaming, so every reader must check types
+- Updated runs and nested calls must arrive as new objects, or the memoized row does not redraw
+
+## Where to change
+
+- Give a tool its own display: `src/frontend/features/conversation/tools/CodemodeTool.tsx`, `src/frontend/features/conversation/tools/renderers.ts`
+- Change a tool's icon category, preview text or whether its row starts open: `src/frontend/features/conversation/tools/format.ts`
+- Support another diff format in tool results: `src/frontend/features/conversation/tools/DiffView.tsx`, `src/frontend/features/conversation/tools/patch.ts`
+- Make HTML output of tools appear as a page in the app: `src/frontend/features/conversation/tools/ToolCallRow.tsx`, `src/frontend/features/conversation/tools/htmlOutput.tsx`, `src/frontend/features/conversation/tools/renderers.ts`
 
 ## Parent
 

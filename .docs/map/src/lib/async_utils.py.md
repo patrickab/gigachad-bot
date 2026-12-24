@@ -1,6 +1,14 @@
 # `src/lib/async_utils.py`
 
-Bridges from blocking code to asyncio.
+Helpers for async code: iterate a blocking source without blocking, and take a lock per key.
+
+Provides:
+- Async iteration over a blocking iterable, each item pulled in a worker thread
+- One asyncio lock per key that frees itself once nobody holds or waits for it
+
+Facts:
+- Locks are weakly referenced: the caller must keep the returned lock while using it, or the key gets a new one
+- Consecutive items may be pulled on different threads, so the iterable must not depend on thread identity
 
 ## Directory
 

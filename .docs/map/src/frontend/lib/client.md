@@ -1,6 +1,26 @@
 # `src/frontend/lib/client`
 
-?
+The web frontend's data layer: the one place through which screens read, change and follow backend data.
+
+Desktop, phone and share pages all get their projects, documents, chats and agent threads (conversations with a coding agent) from here, so routes, reconnecting and shared copies are handled once instead of in each feature. The layer holds no interface code and calls no browser or desktop feature itself: the app hands it an adapter for the server address, storage and network signals, which lets the same code run in the browser, the desktop app and tests.
+
+The app installs that adapter through `setup.ts` before the first request; any earlier use throws. A feature then imports from `index.ts` and either calls a function in `api`, which sends its request through `http`, or subscribes to a value in `state`, which reads it through `api` and keeps one copy in memory for all views. Connections in `streams` report changes as they happen, upon which `state` reads the outdated value again or, for an open agent thread, applies the event directly. A refused request ends in one uniform error; a dropped connection is reopened, and its state feeds the connection status the app shows.
+
+## Boundaries
+
+- Must not use React, DOM-only globals, Tauri or `lib/platform`; platform features come only through the installed adapter
+- Depends only on the frontend's `lib` and `lib/domain`, never on features, components or app pages
+- Features, components and pages import `@/lib/client`, not the files behind it
+- Files inside import each other by relative path, never through `index.ts`, or import cycles arise
+
+## Where to change
+
+- Call a new backend route from the frontend: `src/frontend/lib/client/api`
+- Make a new module of the layer available to features: `src/frontend/lib/client/index.ts`
+- Share a backend value between views and keep it current: `src/frontend/lib/client/state/resource.ts`, `src/frontend/lib/client/state/resources.ts`
+- Change how live connections retry after a drop or report their status: `src/frontend/lib/client/streams/connection.ts`
+- Change how requests wait for an unreachable backend or report errors: `src/frontend/lib/client/http/request.ts`
+- Adapt to a changed agent transcript format: `src/frontend/lib/client/state/liveThread.ts`, `src/frontend/lib/client/state/transcript.ts`
 
 ## Parent
 
@@ -10,13 +30,17 @@
 
 | Name                             | Description |
 | -------------------------------- | --- |
-| [`api/`](client/api.md)          | ? |
-| [`http/`](client/http.md)        | ? |
-| [`state/`](client/state.md)      | Shared client-side resources and live state: thread lists, session rows, live transcripts, files, usage, workspaces. |
-| [`streams/`](client/streams.md)  | ? |
-| [`index.ts`](client/index.ts.md) | The frontend's UI-free data layer (contract client-data-layer): every feature reads and writes backend data only… |
-| [`setup.ts`](client/setup.ts.md) | What the data layer needs from the platform it runs on (contract client-data-layer, "Setup"): the app installs one… |
-| [`urls.ts`](client/urls.ts.md)   | URL builders for the backend: query strings, asset and media URLs, SSE streams and WebSocket endpoints. |
+| [`api/`](client/api.md)          | The web frontend's typed calls to the backend's HTTP routes, one file per route family. |
+| [`http/`](client/http.md)        | The frontend's HTTP access to the backend: typed requests, file downloads, streamed replies and the device id. |
+| [`state/`](client/state.md)      | Shared in-browser copies of backend data, such as projects, documents and agent threads, kept current for all views. |
+| [`streams/`](client/streams.md)  | The frontend's live connections to the backend, which report changes and agent activity as they happen. |
+| [`index.ts`](client/index.ts.md) | The single public entry through which frontend features read and write backend data. |
+| [`setup.ts`](client/setup.ts.md) | Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one. |
+| [`urls.ts`](client/urls.ts.md)   | Builds every backend URL the frontend uses directly: files, images, event streams and WebSockets. |
+
+## Entry points
+
+- [`src/frontend/lib/client/index.ts`](client/index.ts.md) — The frontend's data layer, `@/lib/client`
 
 ## Imports from
 

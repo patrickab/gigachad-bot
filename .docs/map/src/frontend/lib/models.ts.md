@@ -1,6 +1,23 @@
 # `src/frontend/lib/models.ts`
 
-Model selector helpers: Pi gateway ids, catalog offerings, display names, provider order and reasoning levels.
+Helpers for the model selector: translate model ids, name models and order their providers
+
+Models are stored under selector ids that predate the Pi gateway (the service that runs completions), which names some of them differently. This file maps between both and prepares the catalog for display.
+
+Consumes:
+- The backend's model catalog, with its provider groups and Ollama models
+
+Provides:
+- Translation between stored selector ids and the gateway's ids
+- The catalog reduced to what a runtime offers, and providers in the user's saved tab order
+
+Invariants:
+- Id translation, the Pi source name and the Pi label mirror the backend's pi_models module and must change with it
+
+Facts:
+- Stored ids keep the old litellm_proxy prefix and the provider name gemini, which the gateway calls google; renaming them would orphan stored choices
+- Pi models keep their provider in the shown name, so equal model names stay distinct under the single Pi tab
+- Providers missing from the saved order come last, alphabetically
 
 ## Directory
 

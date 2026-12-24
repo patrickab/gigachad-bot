@@ -1,6 +1,32 @@
 # `src/frontend/lib/client/streams/connection.ts`
 
-The shared core of every stream client (contract client-data-layer, "Streams" and "Connection state"): reconnect with…
+The shared reconnect logic of the frontend's live streams, and the app-wide connection state.
+
+A stream supplies only how to open its connection. This core decides when to retry, where to resume, when to close and what connection state the user sees.
+
+Consumes:
+- A transport per stream that opens one connection and reports through a link
+- The platform's online, offline and foreground signals
+
+Provides:
+- Connections that open on the first subscriber and close after the last
+- A resync signal when frames were lost and cannot be replayed
+- The worst state among the streams in use, as one aggregate
+
+Invariants:
+- A transport reports a broken connection through `dropped` and never reconnects by itself
+- Reports from the link of a closed connection are ignored
+- A subscriber of a stream without a cursor has to re-read its state on resync
+
+State:
+- The states of all streams with subscribers, in module memory; each stream holds its cursor, timers and transport
+
+Facts:
+- Three failed attempts in a row read as offline, while retries go on
+- The network or the app coming back retries at once instead of waiting out the backoff
+- Dropping already delivered frames needs the stream to define an order of cursors; without it every frame is delivered
+- The cursor survives closing, so a later subscriber resumes from it
+- The first open never signals resync, only a reopen after a drop without a cursor
 
 ## Directory
 

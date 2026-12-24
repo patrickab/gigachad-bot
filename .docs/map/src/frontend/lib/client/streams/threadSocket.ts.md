@@ -1,6 +1,30 @@
 # `src/frontend/lib/client/streams/threadSocket.ts`
 
-The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched…
+The page's one WebSocket for agent threads, carrying live events of every open thread and list changes.
+
+All watched threads share one connection. Each thread resumes from its own last event after a drop, so an interrupted connection does not reload its transcript.
+
+Consumes:
+- The backend's `/api/threads/ws` frames and the engine's event cursors
+
+Provides:
+- Per thread its events, change signals, errors and connection state
+- For observers the signals that thread lists or secret requests changed
+
+Invariants:
+- A thread has one subscriber: a second subscription replaces the first, so views share a thread through `liveThread.ts`
+- A subscriber asked to reload reads the items after the subscribe was sent, so no event falls between the two
+- A cursor the server refused is forgotten and never retried
+
+State:
+- The open socket, the watched threads with their cursors and retry timers, and the observers, in module memory
+
+Facts:
+- A thread's cursor lives here and not in the shared reconnect core, which knows only one cursor per stream
+- An error frame resubscribes only that thread with backoff, except 404, which is not retried until the socket reopens
+- Observers do not keep the socket open unless they ask to hold it
+- After a reopen observers have to re-read their lists, because signals sent while it was down are lost
+- The socket closes 2 s after its last holder, so a remount reuses it
 
 ## Directory
 

@@ -1,6 +1,29 @@
 # `src/lib/db_schema.py`
 
-Apply checksum-protected PostgreSQL schema steps.
+Brings the PostgreSQL schema up to date by applying the numbered SQL files in `db/schema`.
+Entry: Command line for the database schema: `status` and `upgrade`
+
+Each SQL file is one forward step, applied once and then frozen. The database records a checksum per applied file, so a later edit is refused instead of silently differing from the live schema.
+
+Consumes:
+- Files named `NNNN_*.sql` in `db/schema`, applied in name order
+- `GIGACHAD_DATABASE_URL`, unless a URL is passed
+
+Provides:
+- An upgrade that applies all pending steps or none
+- A list of applied and pending steps
+
+Invariants:
+- A schema change is always a new numbered file, never an edit of an applied one
+- Concurrent upgrades wait for each other on an advisory lock
+
+State:
+- The `applied_schema_steps` table: name, checksum and time per applied step
+
+Facts:
+- All pending steps run in one transaction, so a statement PostgreSQL refuses inside a transaction cannot be a step
+- Even the status command writes: it creates the bookkeeping table when missing
+- An old `schema_migrations` table, back after restoring an older dump, is renamed so its steps are not replayed
 
 ## Directory
 

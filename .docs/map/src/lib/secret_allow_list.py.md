@@ -1,18 +1,25 @@
 # `src/lib/secret_allow_list.py`
 
-Reads the owner's secret allow list file (secrets.env) that pi-host's tools may use by name.
+Reads the owner's list of secrets that agent tools may use by name without asking.
 
-File is ${GIGACHAD_SECRETS_FILE:-~/.config/gigachad/secrets.env}, re-read on every use. Global per host owner; per-role narrowing happens in pi-host's roles/<role>.secrets sidecar, not here.
+The owner lists names in a private file outside every repository, with a literal value or a reference into a password manager. The tools of genai-host, the service that runs the agents, ask for a value by name.
 
 Consumes:
-- secrets.env file, mode must not allow group/other
-- lib.thread_secrets.fetch_reference for bw:// and op:// values
+- The file at GIGACHAD_SECRETS_FILE, by default ~/.config/gigachad/secrets.env, with NAME=value lines
+- The thread secrets library, which fetches bw:// and op:// references
 
 Provides:
-- allowed_names, resolve, allow_list_path
+- The allowed names, and the value of one name fetched at the moment of use
 
 Invariants:
-- A malformed line, repeated name or group/other-accessible mode refuses the whole file
+- Error messages name the file, line number or mode, never a line's text, because it may hold a value
+- A file that group or others can access is refused as a whole
+
+Facts:
+- One malformed line or repeated name refuses the whole file, so every listed secret stops working
+- A missing file means an empty list, not an error
+- The file is read again on every use, so edits apply at once
+- Limits per agent role are not applied here: genai-host does that
 
 ## Directory
 

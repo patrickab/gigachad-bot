@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/repo_map/analysis/languages`
 
-?
+Per-language rules by which repo-map finds definitions, imports and doc comments in Python, Rust and TypeScript.
+
+Repo-map's source analysis is generic: what differs between languages is kept here as one unit per language, made of tree-sitter queries (patterns over the parsed syntax tree) and a few small pure functions. The TypeScript unit also reads JavaScript. A file in a language without a unit still appears in the map, but without imports and definitions. The analysis asks `index.ts` for the unit of a path by its last extension, runs that unit's queries itself and interprets the captures as `unit.ts` defines them. For each import the unit returns candidate files, from which dependency edges come. Results are cached under the unit's version, so a rule change without a version bump keeps serving old results.
+
+## Boundaries
+
+- A language unit parses nothing, reads no file and does not touch the parser library: the generic analysis does that
+- A language's new needs extend the shared contract only by an additive optional field
+
+## Where to change
+
+- Support another programming language: `packages/memory-store/ts/repo_map/analysis/languages/index.ts`, `packages/memory-store/ts/repo_map/analysis/languages/unit.ts`
+- Change how doc comments are cleaned up (TypeScript holds its own copy of the rules): `packages/memory-store/ts/repo_map/analysis/languages/comments.ts`, `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts`
 
 ## Parent
 

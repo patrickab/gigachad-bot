@@ -1,6 +1,22 @@
 # `src/frontend/components/content/pdf`
 
-?
+Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview.
+
+The scrolling PDF viewer one level up is assembled from these parts, and the LaTeX, workbench and mobile file views use some of them directly. They exist so that long documents scroll and zoom without blank pages while only a few pages are drawn at full quality.
+
+Page sizes are read first, so every page has a box of its final size and a known offset before it is drawn (`pdfLayout.ts`). While the user scrolls, `usePdfPageWindow.ts` decides which pages are drawn in full and which keep only a small picture, and `PdfPageSlot.tsx` carries that out for one page, showing an older picture until the new drawing is ready. Zooming first stretches the existing pictures and redraws them sharply once it rests. A page reports both a finished and a failed drawing, because the viewer waits for that report before it swaps in a rebuilt document.
+
+## Boundaries
+
+- The page preview must be imported only through the lazy PDF entry point, or the PDF libraries land in the server bundle
+- The worker setup must be imported before any PDF document renders
+
+## Where to change
+
+- Change how many pages around the visible area are drawn or kept as pictures: `src/frontend/components/content/pdf/usePdfPageWindow.ts`
+- Fix figures or links that get the wrong color when a page is tinted to the theme: `src/frontend/components/content/pdf/PdfPageSlot.tsx`, `src/frontend/components/content/pdf/pdfPageRegions.ts`
+- Fix blurry pages: `src/frontend/components/content/pdf/pdfCanvas.ts`
+- Fix a double-click that picks the wrong word, or a revealed word that scrolls to the wrong line: `src/frontend/components/content/pdf/pdfText.ts`
 
 ## Parent
 

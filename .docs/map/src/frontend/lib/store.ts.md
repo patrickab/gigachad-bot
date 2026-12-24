@@ -1,6 +1,14 @@
 # `src/frontend/lib/store.ts`
 
-One value with listeners: `set` replaces it and calls every subscriber before it returns.
+Minimal shared store: one value outside React that tells its subscribers when it is replaced
+
+Provides:
+- Subscribers are called before a write returns
+
+Facts:
+- Setting an equal value still notifies every subscriber
+- The value must be replaced, not mutated, for React readers to notice a change
+- A listener that throws keeps the ones after it from being called
 
 ## Directory
 

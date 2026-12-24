@@ -1,6 +1,28 @@
 # `src/frontend/lib/client/streams/changes.ts`
 
-The change feed (SSE `/sync/stream`): every change to the user's documents and assets, resumed from the last applied…
+Streams every change to the user's documents, assets and mounts, so open views follow other devices.
+
+The backend numbers each change. The page starts at the newest number and resumes from the last one it saw, so nothing is lost over a reconnect.
+
+Consumes:
+- The backend's `/api/sync/stream` event stream
+- The device id, to recognise this device's own writes
+
+Provides:
+- Subscriptions to other devices' changes, optionally with this device's own
+- A promise that resolves once the feed knows where it starts
+
+Invariants:
+- State that change events refresh is read only after `syncCursorReady`, or a change between read and start is missed
+
+State:
+- One shared connection with the last sequence number, in module memory
+
+Facts:
+- This device's own writes are filtered out by default
+- If the first connection fails or names no start within 5 s, waiting reads go on and the next connection replays every change
+- A resumed connection ignores the announced head, because it still owes the replay up to it
+- Without EventSource (tests, server rendering) the promise resolves at once and subscriptions do nothing
 
 ## Directory
 

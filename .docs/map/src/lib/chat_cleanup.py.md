@@ -1,6 +1,21 @@
 # `src/lib/chat_cleanup.py`
 
-Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
+Cleans up after deleted chats: their uploads, derived data and sandbox state.
+
+Deleting a chat only removes the chat itself. This wrapper runs the deletion, collects what the deleted chats used, and releases it once the deletion is committed.
+
+Consumes:
+- A store call that records the chats and references it deletes in the collector it is given
+- The reference tracker, which decides what can go, and the sandbox service
+
+Provides:
+- One way to run any chat-deleting operation with its cleanup
+
+Invariants:
+- Cleanup runs only after the deletion committed; a failing deletion releases nothing
+
+Facts:
+- Sandbox failures are logged and not raised, because the chats are already gone; a failure while releasing references is raised and skips the sandbox cleanup
 
 ## Directory
 

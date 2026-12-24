@@ -7,7 +7,8 @@
   same workspace; only the opener's row (`is_opener`) releases it
 - Once-only across the production workers, both settled in the database, which picks one winner:
   - the end notice: setting `ended_state` from NULL wins the thread's transcript notice and the preview's `forget`;
-    a failure in either resets the claim, so a later read retries. It also drops the workspace's follow-up
+    a failure in either resets the claim, so a later read retries. It also ends the workspace's follow-up, or turns
+    it into the one that wakes the agent after the landing
   - the conflict message: adding a file to `told_conflict` under the row's lock wins telling it, fewer files tell
     nothing; a sync without conflict clears it, so a resolved conflict that recurs is told again; a send the engine
     refuses untells it
@@ -20,10 +21,14 @@
     itself (`merge_after_review`), with the gates
   - `merge_now` (the agent's tool) and `land` (a click) merge without review and gates
   - No landing starts under a running turn, for it deletes the folder the agent works in: it waits for the turn's end
-- The agent may start `MAX_REVIEWS` reviews (`review_rounds`) before the user has a say again: a message or a click
-  counts from zero (`note_user_message`). A message also calls off a merge that did not start yet, the one after a
-  running review and the next try of a failed one included, since it may object to it. `merge_call_off_untold` keeps
-  that for the agent until a message saying so was sent
+  - Work the agent planned for after the merge (`start_review`'s *after_merge*, empty when none is left) goes along. `_claim_end`
+    turns the landed merge's follow-up into a `continue` one, which wakes the agent for that work or its report.
+    It outlives the move to the fresh workspace, a message of the user takes its place (`drop_planned_turn`)
+- The agent may start `MAX_REVIEWS` reviews (`review_rounds`) before the user has a say again: a click, a held merge or a
+  message after the last one counts from zero
+- A message only pauses a merge that did not start yet (`pause_merge`, step `answering`): it waits for the turn the message
+  starts (`resume_merge`). The agent, told so with each message, holds it when the user objects (`hold_merge`). A worker that
+  dies between the two leaves it paused: nothing merges until the next message resumes it
 - While a merge starts or runs no message starts a turn (`MergeUnderway`): the landing deletes the folder
 - The context file (deviation `contextFiles`) lives under `$XDG_STATE_HOME/gigachad-bot/thread-workspaces/`, outside
   the worktree, one per workspace; forks share it through their copied config record. It is removed only once the
@@ -104,7 +109,8 @@ REVIEW_REQUEST = (
 # review: `starting` -> `reviewing` (until it ends) -> `telling` (its result is being handed to the agent)
 # fix: `starting` (the landing) -> `landing` (until it ends) -> `asking` -> `waiting` (for the turn) -> `starting` again
 #   A scheduled merge begins in `waiting`, for the turn after which it lands
-FollowUpStep = Literal["starting", "reviewing", "telling", "landing", "asking", "waiting"]
+# continue: `landed` (opening the fresh workspace, may be repeated) -> `telling` (the agent is being woken)
+FollowUpStep = Literal["starting", "reviewing", "telling", "landing", "asking", "waiting", "answering", "landed"]
 _LOCK_PREFIX = "workspace_follow_ups."
 # Told apart from the thread's follow-up, whose lock takes the bare thread id.
 _CONTINUATION_LOCK_SUFFIX = ".continuation"
@@ -141,8 +147,15 @@ class ReviewLimitReached(Exception):
 
     def __init__(self) -> None:
         super().__init__(
-            f"This was reviewed {MAX_REVIEWS} times since the user's last message. Report the open findings and let the user decide."
+            f"This was reviewed {MAX_REVIEWS} times since the user last had a say. Report the open findings and let the user decide."
         )
+
+
+class NoMergePending(Exception):
+    """No merge is to follow by itself, or it started already."""
+
+    def __init__(self) -> None:
+        super().__init__("No merge is pending that could be held.")
 
 
 class FollowUpPending(Exception):
@@ -202,20 +215,23 @@ class PendingFollowUp(BaseModel):
     - `review`: `attempt` is its number since the user last had a say
     - `fix`: stored from the start of the merge on; `attempt` is None until a landing failed
     - `skips_gates`: its landings run no gates, the ones after a fix included
-    - `is_merge_called_off`: the user wrote during the review, so no merge follows it by itself
+    - `is_merge_called_off`: the agent held the merge during the review, so none follows it by itself
+    - `continue`: `attempt` counts the failed tries to wake the agent
+    - `after_merge`: what the agent goes on with once the merge landed; empty: it reports to the user; None: it is not woken
     """
 
-    kind: Literal["review", "fix"]
+    kind: Literal["review", "fix", "continue"]
     attempt: int | None
     step: FollowUpStep
     turn: str | None = None
     skips_gates: bool = False
     is_merge_called_off: bool = False
+    after_merge: str | None = None
 
     @property
     def is_scheduled_merge(self) -> bool:
         """The landing was not tried yet: it waits for the turn it was scheduled in."""
-        return self.kind == "fix" and self.step == "waiting" and self.attempt is None
+        return self.kind == "fix" and self.step in ("waiting", "answering") and self.attempt is None
 
     @property
     def next_attempt(self) -> int | None:
@@ -431,6 +447,17 @@ def awaited_folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyn
     return _awaited_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
 
 
+def continuation_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncContextManager[bool]:
+    """Keep the landed thread from being moved to another folder; never waits: False while it is being moved."""
+    return follow_up_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}")
+
+
+async def drop_context_file(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> None:
+    """Take the deleted context file of the *ended* workspace off the thread: the engine refuses a turn that names it."""
+    contexts = str(_context_file_of(ended.id).parent)
+    await asyncio.to_thread(ThreadConfigs(pool).replace_context_file, thread_id, contexts, None)
+
+
 def folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
     """The same lock for telling a conflict, which never waits: False when another holds it."""
     return follow_up_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
@@ -560,8 +587,10 @@ async def request_review(pool: ConnectionPool, thread_id: str) -> ThreadWorkspac
     return workspace
 
 
-async def start_review(pool: ConnectionPool, thread_id: str, brief: str) -> int:
+async def start_review(pool: ConnectionPool, thread_id: str, brief: str, after_merge: str = "") -> int:
     """Start the review of the thread's workspace with the agent's *brief*, its result handed to the agent; its number.
+
+    Once the merge that follows landed, the agent is woken to go on with *after_merge*, or to report when that is empty.
 
     `ReviewLimitReached` once the agent used up its reviews, `FollowUpPending` while a review or merge is under way.
     """
@@ -569,7 +598,8 @@ async def start_review(pool: ConnectionPool, thread_id: str, brief: str) -> int:
     number = await asyncio.to_thread(_review_rounds, pool, thread_id) + 1
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
-    async with _starting_follow_up(pool, thread_id, PendingFollowUp(kind="review", attempt=number, step="starting")):
+    follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge)
+    async with _starting_follow_up(pool, thread_id, follow_up):
         await factory_cli.factory_call("workspaces.review", {"id": binding.workspace_id, "brief": brief})
         await asyncio.to_thread(_store_review_rounds, pool, thread_id, number)
         await move_follow_up(pool, thread_id, "starting", "reviewing")
@@ -591,9 +621,9 @@ async def _store_wording(workspace_id: str, wording: dict[str, str]) -> None:
         log.exception("Storing the wording of workspace %s's landing failed", workspace_id)
 
 
-async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str) -> bool:
-    """Land the approved workspace, with its gates, once *turn* completed; False when the user called the merge off."""
-    merge = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn)
+async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str, after_merge: str | None) -> bool:
+    """Land the approved workspace, with its gates, once *turn* completed; False when the merge was held."""
+    merge = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn, after_merge=after_merge)
     return await asyncio.to_thread(_replace_told_review, pool, thread_id, merge)
 
 
@@ -609,20 +639,34 @@ async def merge_now(pool: ConnectionPool, thread_id: str) -> None:
     await asyncio.to_thread(_insert_follow_up, pool, thread_id, follow_up)
 
 
-async def note_user_message(pool: ConnectionPool, thread_id: str) -> bool:
-    """The user has a say: reviews count from zero, a merge not started yet is called off.
+async def pause_merge(pool: ConnectionPool, thread_id: str) -> bool:
+    """Keep a scheduled merge from starting while a user's message is sent; whether a merge is to follow by itself.
 
-    True while the agent was not told of a call-off yet, by this message or an earlier one that did not reach it.
+    `resume_merge` must follow. `MergeUnderway` when the merge started meanwhile.
     """
-    is_called_off = await asyncio.to_thread(_note_user_message, pool, thread_id)
-    if is_called_off:
-        await tell(pool, thread_id, "Your message called off the merge.")
-    return await asyncio.to_thread(_is_merge_call_off_untold, pool, thread_id)
+    follow_up = await asyncio.to_thread(_pause_merge, pool, thread_id)
+    if follow_up is None:
+        return False
+    if follow_up.kind == "fix" and follow_up.step in ("starting", "landing"):
+        raise MergeUnderway
+    return not follow_up.is_merge_called_off
 
 
-async def mark_merge_call_off_told(pool: ConnectionPool, thread_id: str) -> None:
-    """Record that a message saying the merge was called off reached the thread's agent."""
-    await asyncio.to_thread(_mark_merge_call_off_told, pool, thread_id)
+async def drop_planned_turn(pool: ConnectionPool, thread_id: str) -> bool:
+    """The agent is not woken after the landing, e.g. as a message of the user starts that turn; whether it was to be."""
+    return await asyncio.to_thread(_delete_planned_turn, pool, thread_id)
+
+
+async def resume_merge(pool: ConnectionPool, thread_id: str, turn: str | None) -> None:
+    """Have a paused merge wait for *turn*, the one the message started; for the turn it waited for before when None."""
+    await move_follow_up(pool, thread_id, "answering", "waiting", turn=turn)
+
+
+async def hold_merge(pool: ConnectionPool, thread_id: str) -> None:
+    """The user objects: no merge follows by itself, a running review goes on; `NoMergePending` when there is none to hold."""
+    if not await asyncio.to_thread(_hold_merge, pool, thread_id):
+        raise NoMergePending
+    await tell(pool, thread_id, "The merge is on hold. Ask for it again once it should go on.")
 
 
 async def land(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
@@ -824,17 +868,19 @@ async def move_follow_up(
     *,
     turn: str | None = None,
     attempt: int | None = None,
+    waited_for: str | None = None,
 ) -> bool:
     """Move the thread's follow-up on; only the one caller that gets True goes on.
 
-    *turn* (the one it now waits for) and *attempt* stay as stored when None.
+    *turn* (the one it now waits for) and *attempt* stay as stored when None. With *waited_for* it moves only while it
+    still waits for that turn: a user's message may have it wait for another one meanwhile.
     """
     changes: dict[str, str | int] = {"step": to_step}
     if turn is not None:
         changes["turn"] = turn
     if attempt is not None:
         changes["attempt"] = attempt
-    return await asyncio.to_thread(_update_follow_up, pool, thread_id, from_step, changes)
+    return await asyncio.to_thread(_update_follow_up, pool, thread_id, from_step, changes, waited_for)
 
 
 async def end_follow_up(pool: ConnectionPool, thread_id: str) -> None:
@@ -895,7 +941,7 @@ async def _return_to_repository(pool: ConnectionPool, thread_id: str, ended: Thr
 
 def _shown_follow_up(workspace: ThreadWorkspace, stored: PendingFollowUp | None) -> FollowUp | None:
     """What the UI shows of the *stored* follow-up of a workspace that neither lands nor is reviewed."""
-    if stored is None or stored.kind == "review":  # a review that ended shows its result
+    if stored is None or stored.kind != "fix":  # a review that ended shows its result, a planned turn itself
         return None
     if stored.is_scheduled_merge:
         return FollowUp(kind="merge", attempt=None)
@@ -1001,14 +1047,14 @@ def _insert_binding(pool: ConnectionPool, thread_id: str, workspace: ThreadWorks
 
 
 def _rebind(pool: ConnectionPool, thread_id: str, landed_id: str, workspace: ThreadWorkspace) -> None:
-    """Make the thread the opener of *workspace*, with nothing told or pending, in place of the landed one.
+    """Make the thread the opener of *workspace*, with nothing told, in place of the landed one; a planned turn stays pending.
 
     `WorkspaceEnded` when its row is gone: nothing would ever release a workspace no thread is bound to.
     """
     with pool.connection() as connection:
         cursor = connection.execute(
             "UPDATE thread_workspaces SET workspace_id = %s, is_opener = true, ended_state = NULL, told_conflict = NULL,"
-            " follow_up = NULL, review_rounds = 0, merge_call_off_untold = false, continuation_untold = true,"
+            " review_rounds = 0, continuation_untold = true,"
             " title = %s, repo = %s, branch = %s, target = %s"
             " WHERE thread_id = %s AND workspace_id = %s",
             (workspace.id, workspace.title, workspace.repo, workspace.branch, workspace.target, thread_id, landed_id),
@@ -1064,7 +1110,7 @@ def _insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFo
     try:
         with pool.connection() as connection:
             cursor = connection.execute(
-                "UPDATE thread_workspaces SET follow_up = %s, merge_call_off_untold = false"
+                "UPDATE thread_workspaces SET follow_up = %s"
                 " WHERE thread_id = %s AND follow_up IS NULL",
                 (Jsonb(follow_up.model_dump(mode="json")), thread_id),
             )
@@ -1085,37 +1131,36 @@ def _store_review_rounds(pool: ConnectionPool, thread_id: str, rounds: int) -> N
         connection.execute("UPDATE thread_workspaces SET review_rounds = %s WHERE thread_id = %s", (rounds, thread_id))
 
 
-def _note_user_message(pool: ConnectionPool, thread_id: str) -> bool:
+def _pause_merge(pool: ConnectionPool, thread_id: str) -> PendingFollowUp | None:
+    """The thread's follow-up, a scheduled merge or next try paused; reviews that were used up count from zero."""
     with pool.connection() as connection:
-        connection.execute("UPDATE thread_workspaces SET review_rounds = 0 WHERE thread_id = %s", (thread_id,))
-        # A scheduled merge or the next try of a failed one; a landing that starts right now is no longer in `waiting`.
+        connection.execute(
+            "UPDATE thread_workspaces SET review_rounds = 0 WHERE thread_id = %s AND follow_up IS NULL AND review_rounds >= %s",
+            (thread_id, MAX_REVIEWS),
+        )
+        # A landing that starts right now is no longer in `waiting`.
+        connection.execute(
+            "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE thread_id = %s AND follow_up->>'step' = 'waiting'",
+            (Jsonb({"step": "answering"}), thread_id),
+        )
+        row = connection.execute("SELECT follow_up FROM thread_workspaces WHERE thread_id = %s", (thread_id,)).fetchone()
+    return None if row is None or row[0] is None else PendingFollowUp.model_validate(row[0])
+
+
+def _hold_merge(pool: ConnectionPool, thread_id: str) -> bool:
+    """Whether a merge that did not start yet was dropped, or the one after a review under way."""
+    with pool.connection() as connection:
         cursor = connection.execute(
-            "UPDATE thread_workspaces SET follow_up = NULL WHERE thread_id = %s AND follow_up->>'kind' = 'fix'"
-            " AND follow_up->>'step' IN ('asking', 'waiting')",
+            "UPDATE thread_workspaces SET follow_up = NULL, review_rounds = 0 WHERE thread_id = %s"
+            " AND follow_up->>'kind' = 'fix' AND follow_up->>'step' IN ('asking', 'waiting', 'answering')",
             (thread_id,),
         )
         review_cursor = connection.execute(
-            "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE thread_id = %s AND follow_up->>'kind' = 'review'"
-            " AND follow_up->>'is_merge_called_off' IS DISTINCT FROM 'true'",
+            "UPDATE thread_workspaces SET follow_up = follow_up || %s, review_rounds = 0 WHERE thread_id = %s"
+            " AND follow_up->>'kind' = 'review' AND follow_up->>'is_merge_called_off' IS DISTINCT FROM 'true'",
             (Jsonb({"is_merge_called_off": True}), thread_id),
         )
-        is_called_off = cursor.rowcount + review_cursor.rowcount > 0
-        if is_called_off:
-            connection.execute("UPDATE thread_workspaces SET merge_call_off_untold = true WHERE thread_id = %s", (thread_id,))
-    return is_called_off
-
-
-def _is_merge_call_off_untold(pool: ConnectionPool, thread_id: str) -> bool:
-    with pool.connection() as connection:
-        row = connection.execute(
-            "SELECT merge_call_off_untold FROM thread_workspaces WHERE thread_id = %s", (thread_id,)
-        ).fetchone()
-    return row is not None and row[0]
-
-
-def _mark_merge_call_off_told(pool: ConnectionPool, thread_id: str) -> None:
-    with pool.connection() as connection:
-        connection.execute("UPDATE thread_workspaces SET merge_call_off_untold = false WHERE thread_id = %s", (thread_id,))
+    return cursor.rowcount + review_cursor.rowcount > 0
 
 
 def _replace_told_review(pool: ConnectionPool, thread_id: str, merge: PendingFollowUp) -> bool:
@@ -1137,12 +1182,17 @@ def _follow_up_of(pool: ConnectionPool, workspace_id: str) -> PendingFollowUp | 
 
 
 def _update_follow_up(
-    pool: ConnectionPool, thread_id: str, from_step: FollowUpStep, changes: dict[str, str | int]
+    pool: ConnectionPool,
+    thread_id: str,
+    from_step: FollowUpStep,
+    changes: dict[str, str | int],
+    waited_for: str | None,
 ) -> bool:
     with pool.connection() as connection:
         cursor = connection.execute(
-            "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE thread_id = %s AND follow_up->>'step' = %s",
-            (Jsonb(changes), thread_id, from_step),
+            "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE thread_id = %s AND follow_up->>'step' = %s"
+            " AND (%s::text IS NULL OR follow_up->>'turn' = %s)",
+            (Jsonb(changes), thread_id, from_step, waited_for, waited_for),
         )
     return cursor.rowcount == 1
 
@@ -1152,8 +1202,18 @@ def _delete_follow_up(pool: ConnectionPool, thread_id: str) -> None:
         connection.execute("UPDATE thread_workspaces SET follow_up = NULL WHERE thread_id = %s", (thread_id,))
 
 
+def _delete_planned_turn(pool: ConnectionPool, thread_id: str) -> bool:
+    with pool.connection() as connection:
+        cursor = connection.execute(
+            "UPDATE thread_workspaces SET follow_up = NULL WHERE thread_id = %s AND follow_up->>'kind' = 'continue'", (thread_id,)
+        )
+    return cursor.rowcount == 1
+
+
 def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> bool:
-    """Record that the thread learns its workspace ended, which has no follow-up then; whether this call was the first to.
+    """Record that the thread learns its workspace ended; whether this call was the first to.
+
+    Its follow-up ends too, but one whose agent is to be woken after the landing becomes that turn.
 
     Not for a thread that was moved to another workspace since *ended* was read.
     """
@@ -1163,8 +1223,19 @@ def _claim_end(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> 
             " WHERE thread_id = %s AND workspace_id = %s AND ended_state IS NULL",
             (ended.state, thread_id, ended.id),
         )
+        if ended.state == "landed":
+            planned_turn = PendingFollowUp(kind="continue", attempt=None, step="landed").model_dump(
+                mode="json", exclude={"after_merge"}
+            )
+            connection.execute(
+                "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE workspace_id = %s"
+                " AND follow_up->>'kind' = 'fix' AND follow_up->>'after_merge' IS NOT NULL",
+                (Jsonb(planned_turn), ended.id),
+            )
         connection.execute(
-            "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL", (ended.id,)
+            "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL"
+            " AND (%s OR follow_up->>'kind' <> 'continue')",
+            (ended.id, ended.state != "landed"),
         )
     return cursor.rowcount == 1
 

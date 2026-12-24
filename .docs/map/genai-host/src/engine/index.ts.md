@@ -17,6 +17,7 @@ Provides:
 
 Invariants:
 - A new engine method reaches the backend only when it is added to the callable list; setting a thread's definition is never open to HTTP
+- A method that may start a thread's agent process must be on the process-starting list too, or it runs with an outdated setup
 - A thread started with a role takes harness, model and thinking from the resolved setup; naming them at top level is refused
 - Every call from outside or from the tool server passes the own-threads guard before the refresh and the engine
 - Tool grants are issued before the thread is created and revoked when creating or binding fails
@@ -26,6 +27,8 @@ State:
 - The lazy engine connection, dropped after an `unavailable` error so the next use reconnects
 
 Facts:
+- Without GIGACHAD_OWN_THREADS_FILE there is no own-threads guard: every thread of the shared engine may be changed
+- Images leave as bytes under their id, but the images of a sent message arrive as base64
 - When binding a grant fails, the grants are revoked and the call fails, but the thread already created stays in the engine
 - Calls that may start an agent process, listing commands included, first wait for the setup refresh; frozen threads skip it
 - With a preview model set, every thread start and model change uses that model, whatever was asked

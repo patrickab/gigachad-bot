@@ -1,6 +1,31 @@
 # `src/lib/git_worktree.py`
 
-Clones and their worktrees: clone, list, create, remove, and delete branches.
+Clones git repositories and manages their worktrees and branches in a fixed folder layout under the home directory.
+
+A worktree is an extra checkout of a repository on its own branch. The app uses them so work can go on beside the main clone. The layout matches the one of the `worktree` agent skill, and listings ask git, so worktrees made by either side or by hand appear.
+
+Consumes:
+- Git, including remotes over https or ssh without any prompt
+- The user's `~/.ssh/config`, unless `GIT_SSH_COMMAND` is set
+
+Provides:
+- Clones in `~/git/<repository>` and worktrees in `~/git/worktrees/<repository>/<name>`
+- Creation of a branch with its worktree from an updated base branch
+- Refusals with their own error types for a dirty worktree and an unmerged branch, both overridable by force
+
+Invariants:
+- Existing folders and branches are refused, never reused, when creating or cloning
+- The clone itself cannot be removed, and branch deletion never touches the remote
+- The base branch is only fast-forwarded; a diverged one makes creation fail
+
+Facts:
+- ssh skips the system configuration: the service's user namespace maps root to nobody and ssh then rejects those files
+- Dirty and unmerged states are recognized by git's English messages, so they depend on the C locale
+- Creating a worktree fast-forwards the base in whichever checkout holds it, changing that folder's files
+- Reusing the default branch's checkout does not fetch, unlike creating a new worktree
+- A failed clone deletes its target folder
+- `dev` is preferred as base branch over the repository's default branch
+- Ahead and behind counts read 0 when there is no base branch
 
 ## Directory
 

@@ -1,6 +1,28 @@
 # `src/lib/attachment_materialize.py`
 
-Shared attach/parse core for the documents/files/file_roots routes.
+Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy.
+
+Turning a PDF into markdown with MinerU is slow, so the result is stored once per user and shared by every chat and document that uses the PDF. When nothing is stored yet, a background extraction is queued. This is the one place that writes the library's PDF and MinerU folders.
+
+Consumes:
+- The user's asset store, the authority for the library
+- The background extraction queue, which hands back a markdown file and an images folder
+- The Nextcloud documents folder for the copies
+
+Provides:
+- Cached markdown for a PDF, or a queued extraction that reports it once done
+- Replacing a changed PDF together with dropping its old markdown and images
+- Images missing from the database restored from their Nextcloud copy
+
+Invariants:
+- A PDF's filename is its identity: storing the same name overwrites it
+- A finished extraction is thrown away when the library PDF changed meanwhile
+
+Facts:
+- Storing a PDF directly leaves its cached markdown in place, so changed content under a known name keeps the old extraction; only the sync path drops it
+- A failed Nextcloud copy is logged, never raised, because the database row counts
+- A chat's parse batch shares one images folder, so only images named `<stem>-<n>` belong to a PDF
+- Restoring also looks in the flat image folder that older extractions wrote
 
 ## Directory
 

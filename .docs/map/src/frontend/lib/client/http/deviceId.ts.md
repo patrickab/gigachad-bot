@@ -1,6 +1,21 @@
 # `src/frontend/lib/client/http/deviceId.ts`
 
-The per-install device id, kept in the platform's storage and sent as `X-Device-Id` on every request.
+Creates and keeps the id that identifies this installation to the backend.
+
+The id goes out with every request, so the feed of changes can tell this device's own writes from those of other devices.
+
+Consumes:
+- The platform's persistent storage
+
+Provides:
+- The `X-Device-Id` header for every request, and the id for comparing change events
+
+State:
+- The id, in the platform's storage
+
+Facts:
+- The id is read back after it is stored: with blocked storage there is none, rather than a new one per request
+- Without an id no change can be recognised as this device's own
 
 ## Directory
 

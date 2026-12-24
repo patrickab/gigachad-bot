@@ -1,6 +1,28 @@
 # `src/lib/sandbox_store.py`
 
-Persist chat-scoped sandbox metadata.
+Stores the JSON records of a chat's sandbox: its runs, workspace manifests and which manifest is current.
+
+A manifest describes one saved sandbox workspace and its outputs. The bytes themselves live in the asset store; these records also answer which of those assets are still needed.
+
+Consumes:
+- The user's data store, under the sandbox namespace
+- The manifest format of the agent_sandbox package
+
+Provides:
+- A checkpoint that writes manifest, current pointer and run records in one transaction
+- The asset hashes a chat references, or all chats except one
+
+Invariants:
+- Manifests may name only this app's content-addressed assets, and the workspace asset must match the workspace hash
+- A manifest's ID must match the key it is stored under
+
+State:
+- Documents under sandbox/<chat>/<scope>: active.json, runs and manifests
+
+Facts:
+- A checkpoint given a latest run but no manifest drops that run's record: pass no latest run in that case
+- A manifest that fails validation counts as referencing nothing, so its assets can be collected as unused
+- Deleting a chat's records leaves the assets; the caller gets their hashes to clean up
 
 ## Directory
 

@@ -1,6 +1,17 @@
 # `src/frontend/lib/palette.ts`
 
-Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports).
+Gives code that cannot use CSS, such as canvas drawing and exports, the active theme's colours
+
+Consumes:
+- The theme class and colour variables on the page's root element
+
+Provides:
+- The current value of a theme colour, with a built-in fallback when the variable does not resolve
+- The active theme name, which is dark unless the root element says light
+
+Facts:
+- The fallback colours are a copy of the stylesheet's values and do not follow a change there
+- A colour is read once at call time, so drawings have to be redone after a theme switch
 
 ## Directory
 

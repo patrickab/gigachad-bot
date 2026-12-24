@@ -1,6 +1,21 @@
 # `src/frontend/lib/client/api/shareLinks.ts`
 
-Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/<secret>` routes,…
+Backend calls to create, check, revoke and open share links for documents and canvases.
+
+Consumes:
+- The owner's `/api/shares` routes and the routes below `/api/shared/<secret>`
+- The platform's app origin, for the link the user copies
+
+Provides:
+- The link's access level and secret for the owner
+- The shared resource, its content URL and its canvas endpoint for whoever opens the link
+
+Invariants:
+- The secret rides in the link's fragment, which browsers never send to the page's host; moving it into path or query would leak it
+
+Facts:
+- The backend shows a secret once, on creation, and creating a link replaces the previous one
+- A visitor gets only the resource's name, never the owner's key
 
 ## Directory
 

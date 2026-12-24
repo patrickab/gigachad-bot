@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - The workspace view after each operation
 - A way to report a target branch moved outside the factory, so dependent worktrees are brought up to it
+- Storage of the landing's commit message and changelog entry, or of the thread that can write them
 
 Invariants:
 - Every call that names a workspace first moves its last activity time
@@ -18,7 +19,7 @@ Invariants:
 Facts:
 - Reading one or listing restarts a landing or review interrupted by a restart, which is why both count as mutating
 - Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
-- Landing on a branch other than the default neither pushes nor runs the after-landing commands
+- Landing on a branch other than the default neither pushes nor runs the after-landing commands, and records no changelog entry
 - Skipping the gates lands ahead of the merge queue and is meant only for an explicit request of the user
 
 ## Directory

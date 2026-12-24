@@ -1,15 +1,36 @@
 # `src/lib/thread_secrets.py`
 
-Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use.
+Handles secrets an agent asks the user for: stores the requests and fetches the answered values.
 
-The only per-thread secret state in the backend (thread_secret_requests rows, deleted with the thread). Independent of the global allow list in secrets.env.
+An agent that needs a password or token opens a request, and the user answers it in the browser with a reference into Bitwarden or 1Password or with a literal value. References are resolved through the password manager's command line tool at the moment of use, so no secret ever reaches the database. Literal values stay in the memory of genai-host, the service that runs the agents; here only the fact is recorded.
 
 Consumes:
-- thread_secret_requests table
-- bw and op CLIs
+- Table `thread_secret_requests`, whose rows depend on a registered agent thread
+- The `bw` and `op` command line tools, run with this process's environment: `bw` needs `BW_SESSION`, `op` a signed-in session
 
 Provides:
-- request, resolve, changes (NOTIFY thread_secrets)
+- Opening a request and waiting until the user answers or declines it, or the time is up
+- The value behind an answered reference, fetched anew on every call
+- A stream of thread ids whose open requests changed, on any backend worker
+
+Invariants:
+- A secret value is never stored or logged and is returned only to the caller of `resolve`
+- Only an open request can be settled, by a conditional update, so it settles once
+- Waiting starts to LISTEN before it reads the state; the other order would miss a settlement in between
+- This module is the only reader and writer of `thread_secret_requests`
+
+State:
+- Requests with state, reference and whether a literal value answered them, in PostgreSQL
+- Changes are announced on the Postgres channel `thread_secrets`, payload the thread id
+
+Facts:
+- The notification iterator must be closed before its connection: a suspended one holds the connection's lock and closing would hang
+- Errors around CLI output are raised `from None`, since the output may hold the secret
+- Answering with a reference fetches it once and discards the value, so one that does not resolve is refused and the request stays open
+- Resolving a request answered with a literal value raises `SecretHandleUnusable`: only genai-host can answer it
+- A request open at its timeout is declined so its card disappears; an answer that arrives in that moment still wins
+- Callers check thread ownership themselves
+- A CLI call blocks for up to 30 seconds, so `answer` and `resolve` belong off the event loop
 
 ## Directory
 

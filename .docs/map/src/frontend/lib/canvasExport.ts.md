@@ -1,6 +1,27 @@
 # `src/frontend/lib/canvasExport.ts`
 
-Renders a canvas (strokes, highlights and embedded images) to a PNG for export.
+Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots
+
+The live canvas is made of page elements, so an image of it has to be drawn anew. This file paints strokes, highlights, text boxes and pictures onto an offscreen canvas and encodes the result.
+
+Consumes:
+- Image bytes fetched through the data layer
+- The page's handwriting font variable, for text boxes
+
+Provides:
+- A fixed page region as PNG bytes, a crop around all content as JPEG, and plain strokes at a given size as JPEG
+- Already decoded images, such as a rendered PDF page, can be drawn without fetching them again
+
+Invariants:
+- Drawing order is images, then highlights, then pen ink, then text
+- All highlights share one translucent layer, so overlapping ones do not get darker
+
+Facts:
+- Images are fetched as bytes instead of through a cross-origin image element: the browser's cached copy, loaded without CORS, would make that request fail and drop the image
+- An image that fails to load is skipped with a console warning, not reported to the caller
+- Output is drawn at twice the size
+- Cropping to content rejects when there is nothing to draw
+- Ink keeps its stored colour here, not the theme's display colour
 
 ## Directory
 

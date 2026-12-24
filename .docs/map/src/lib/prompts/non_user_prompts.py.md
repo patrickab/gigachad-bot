@@ -1,6 +1,19 @@
 # `src/lib/prompts/non_user_prompts.py`
 
-ruff: noqa
+System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
+
+Backend routes use these to get one structured artifact from a model. They are kept apart from the prompts a user picks in the chat, which `PromptStore` serves.
+
+Provides:
+- A prompt that answers with one fenced `markmap` block of learning goals for study material
+- A prompt that answers with one fenced `mermaid` block for a conversation, without links, HTML or styling directives
+- A prompt that transcribes an image literally into Obsidian-flavored Markdown
+
+Invariants:
+- Each prompt demands the bare artifact with no prose around it
+
+Facts:
+- The text recognition prompt is a normal Python string, so its `\n` sequences reach the model as real line breaks
 
 ## Directory
 

@@ -1,6 +1,17 @@
 # `src/frontend/features/threads/threadUsage.ts`
 
-React binding of a thread's usage readout (`@/lib/client`'s `state/threadUsage.ts`): its token and cost sums.
+Gives components an agent thread's token and cost totals, refreshed after each turn.
+
+Consumes:
+- The live thread, whose revision moves when it loads or a turn ends
+- The thread's usage read from the backend
+
+Provides:
+- Usage totals and the cache hit rate, null until read
+
+Facts:
+- The first revision triggers no second read, because mounting already reads the usage
+- Using this keeps the thread's live connection open while mounted
 
 ## Directory
 

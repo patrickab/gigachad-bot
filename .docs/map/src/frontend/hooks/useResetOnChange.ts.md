@@ -1,6 +1,16 @@
 # `src/frontend/hooks/useResetOnChange.ts`
 
-?
+React hooks that reset a component's state during render when a value changes or a dialog opens
+
+Provides:
+- The reset happens in the render that sees the change, so no frame shows the old state as an effect would
+
+Invariants:
+- The reset runs during render, so it may only set state of the calling component
+
+Facts:
+- The first render never resets, so a dialog mounted already open has to start from correct initial state
+- A value with a new identity on every render resets endlessly
 
 ## Directory
 

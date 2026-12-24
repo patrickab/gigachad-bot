@@ -1,6 +1,24 @@
 # `src/frontend/lib/client/api`
 
-?
+The web frontend's typed calls to the backend's HTTP routes, one file per route family.
+
+Keeps route paths, request shapes and error quirks in one place, so the rest of the browser code asks for a result instead of building requests. The shared live state and event streams of the client are built on these calls.
+
+Each call sends its request through the shared HTTP client and returns the answer; where the backend's generated schema is loose, the answer is only cast to a hand-kept domain type, not checked. A rejected request throws an `ApiError`, and several families give 409 a meaning of its own, such as already answered or uncommitted changes. `index.ts` gathers the modules into one import, except `references.ts`, which builds on that import to attach or save any kind of file. Nothing is kept between calls apart from recently uploaded media, which `uploads.ts` holds in memory.
+
+## Boundaries
+
+- Generic request helpers belong in the sibling `http` directory: every export of a module listed in `index.ts` becomes public
+- No module listed in `index.ts` may import `references.ts`, and `index.ts` must not list it: it imports from the index, so either would make a cycle
+- Imported only from within `src/frontend/lib/client`: its top level, `state` and `streams`
+
+## Where to change
+
+- Call a new backend route family from the frontend: `src/frontend/lib/client/api/index.ts`
+- Let a new kind of file be attached to a chat as a live reference or saved back to its source: `src/frontend/lib/client/api/references.ts`
+- Open a new kind of resource through a share link: `src/frontend/lib/client/api/canvases.ts`, `src/frontend/lib/client/api/shareLinks.ts`
+- Change how an agent's code changes are reviewed, landed or previewed: `src/frontend/lib/client/api/factory.ts`, `src/frontend/lib/client/api/threadWorkspace.ts`
+- Change how a chat is saved, inside a project or outside one: `src/frontend/lib/client/api/chat.ts`, `src/frontend/lib/client/api/projects.ts`
 
 ## Parent
 
@@ -10,29 +28,29 @@
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`architecture.ts`](api/architecture.ts.md)       | Architecture model routes under /api/architecture, typed by the backend's schema through `apiClient`. |
-| [`canvases.ts`](api/canvases.ts.md)               | Canvas snapshot and mutation routes, typed by the backend's schema through `apiClient`. |
-| [`chat.ts`](api/chat.ts.md)                       | Chat stream and chat history routes. |
-| [`decisions.ts`](api/decisions.ts.md)             | Decision asks and "Decided for you" routes (`/api/decisions`, contract decision-asks-api): one function per route. |
-| [`documents.ts`](api/documents.ts.md)             | Project document routes under /api/documents, typed by the backend's schema through `apiClient`. |
-| [`factory.ts`](api/factory.ts.md)                 | Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task diffs… |
-| [`fileroots.ts`](api/fileroots.ts.md)             | File root routes under /api/fileroots (and the file viewer's text read), typed by the backend's schema through… |
-| [`git.ts`](api/git.ts.md)                         | Git worktree and diff routes of mounted file roots, typed by the backend's schema through `apiClient`. |
-| [`index.ts`](api/index.ts.md)                     | The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live… |
-| [`jupyter.ts`](api/jupyter.ts.md)                 | Jupyter notebook kernel routes. |
-| [`latex.ts`](api/latex.ts.md)                     | LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`. |
-| [`memory.ts`](api/memory.ts.md)                   | The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the… |
-| [`models.ts`](api/models.ts.md)                   | Model catalog, model settings and prompt routes. |
-| [`pi.ts`](api/pi.ts.md)                           | Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings… |
-| [`plugins.ts`](api/plugins.ts.md)                 | A project's plugins (`/api/plugins`): their list, a plugin's page and its actions. |
-| [`projects.ts`](api/projects.ts.md)               | Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`. |
-| [`references.ts`](api/references.ts.md)           | Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to… |
-| [`shareLinks.ts`](api/shareLinks.ts.md)           | Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/&lt;secret>` routes,… |
-| [`system.ts`](api/system.ts.md)                   | Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes. |
-| [`threadWorkspace.ts`](api/threadWorkspace.ts.md) | A thread's factory workspace and its live preview (`backend/routes/thread_workspace.py`, contract thread-workspaces). |
-| [`threads.ts`](api/threads.ts.md)                 | Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their… |
-| [`uploads.ts`](api/uploads.ts.md)                 | Chat upload routes under /files. |
-| [`workbench.ts`](api/workbench.ts.md)             | Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat). |
+| [`architecture.ts`](api/architecture.ts.md)       | Backend calls that read and edit a project's architecture model (C4 diagrams and their source files). |
+| [`canvases.ts`](api/canvases.ts.md)               | Backend calls that load a drawing canvas, submit its edits and find a PDF's annotation canvas. |
+| [`chat.ts`](api/chat.ts.md)                       | Backend calls for the plain chat: streaming a reply, saved histories, branches and search. |
+| [`decisions.ts`](api/decisions.ts.md)             | Backend calls for questions agents ask the user and for decisions they took on the user's behalf. |
+| [`documents.ts`](api/documents.ts.md)             | Backend calls that list, create, move, rename and delete the documents of projects and loose notes. |
+| [`factory.ts`](api/factory.ts.md)                 | Backend calls to the agent factory: run any factory action, control task previews and read task diffs. |
+| [`fileroots.ts`](api/fileroots.ts.md)             | Backend calls for folders mounted from the backend's disk: listing, mounting, cloning, reading and writing files. |
+| [`git.ts`](api/git.ts.md)                         | Backend calls for git worktrees and uncommitted changes of mounted folders. |
+| [`index.ts`](api/index.ts.md)                     | Collects the backend call modules, one per route family, into one import. |
+| [`jupyter.ts`](api/jupyter.ts.md)                 | Backend calls that list, start and shut down the Jupyter kernel of a notebook. |
+| [`latex.ts`](api/latex.ts.md)                     | Backend calls that build LaTeX documents, jump between source and PDF, and offer slide templates. |
+| [`memory.ts`](api/memory.ts.md)                   | Backend calls that read and edit the memory agents keep about the user. |
+| [`models.ts`](api/models.ts.md)                   | Backend calls for the model catalogue, model settings and the system prompts. |
+| [`pi.ts`](api/pi.ts.md)                           | Backend calls that support the agent composer: repositories, file completion, pasted videos and Pi packages. |
+| [`plugins.ts`](api/plugins.ts.md)                 | Backend calls that list a project's plugins, load a plugin's page and run its actions. |
+| [`projects.ts`](api/projects.ts.md)               | Backend calls for projects, their kanban cards and the chats saved inside them. |
+| [`references.ts`](api/references.ts.md)           | Attaches any app or disk file to a chat as a live reference and saves text edits back to its source. |
+| [`shareLinks.ts`](api/shareLinks.ts.md)           | Backend calls to create, check, revoke and open share links for documents and canvases. |
+| [`system.ts`](api/system.ts.md)                   | Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy. |
+| [`threadWorkspace.ts`](api/threadWorkspace.ts.md) | Backend calls to review, land, rename, preview and diff the code workspace of an agent thread. |
+| [`threads.ts`](api/threads.ts.md)                 | Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests. |
+| [`uploads.ts`](api/uploads.ts.md)                 | Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again. |
+| [`workbench.ts`](api/workbench.ts.md)             | Backend calls that prepare a file for the workbench editor and open the agent chat attached to it. |
 
 ## Imports from
 

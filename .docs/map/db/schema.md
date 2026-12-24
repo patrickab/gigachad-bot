@@ -1,6 +1,22 @@
 # `db/schema`
 
-?
+The PostgreSQL schema of the app's database, as numbered SQL steps that build on one another.
+
+The database holds what users store (documents, files, settings, share links) and what the backend records about agent threads, questions to the owner and usage costs. The backend brings the schema up to date when it starts.
+
+Later steps change, replace or drop what earlier ones made, so a single file does not show the current state: some tables and columns created here no longer exist. Every write to user content adds a row to a change log, and a trigger announces it as a notification with metadata only, from which a user's other devices learn what to fetch. Most tables about agent threads hang off one row that names the thread's owner, and are deleted with it.
+
+## Boundaries
+
+- Most agent thread tables are written only by the one backend library their step names
+
+## Where to change
+
+- Add a field to the change notification: a new step restates the whole function now in force: `db/schema/0015_change_operation.sql`
+- Allow a new kind of stored asset: a new step repeats the full list of kinds: `db/schema/0003_sandbox_asset_kind.sql`
+- Make another kind of resource shareable by link: `db/schema/0020_share_links.sql`, `db/schema/0021_share_links_derived_access.sql`
+- Store something new about an agent thread, tied to its owner row: `db/schema/0022_agent_threads.sql`
+- Store something new about the workspace a thread works in: `db/schema/0032_thread_workspaces.sql`
 
 ## Parent
 

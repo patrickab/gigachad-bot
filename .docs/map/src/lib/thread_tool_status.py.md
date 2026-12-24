@@ -1,23 +1,31 @@
 # `src/lib/thread_tool_status.py`
 
-Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices.
+Keeps the status lines that agents' tool servers show in a thread and passes on their one-time notices.
 
-Status lines are rows (latest per thread, server, key) and survive reloads; a notice is only a NOTIFY on `thread_tool_notices` that every worker relays to sockets subscribed to the thread as `tool_notice`.
+A tool server (a process that gives an agent extra tools) can show a short line of what it is doing, or raise a notice for the user. genai-host, the service that runs the agents, posts both to the backend; this module stores the lines and spreads both to every backend worker, whose sockets reach the browsers.
 
 Consumes:
-- Postgres pool (tables thread_tool_status, agent_threads)
+- Table `thread_tool_status`, and `agent_threads` to check that the thread exists
+- Postgres NOTIFY and LISTEN, as production runs several backend workers
 
 Provides:
-- ThreadToolStatus.set_line/lines/announce_notice/changes/notices
-- ToolNotice (thread_id, notice_id, level, text, action, at), NoticeLevel info|warning|error, StatusLine
+- The latest text per thread, server and key
+- Streams of threads whose lines changed and of notices, from any worker
 
 Invariants:
-- Notices are never stored: a browser not subscribed at that moment never sees one, a reload shows none
-- Notice text is cut to 1000 chars and the payload to 7900 bytes
-- ThreadNotOwned for a thread without an `agent_threads` row
+- One line per thread, server and key; a null text removes it
+- Notices are never stored: a browser not connected at that moment does not get them
+- This module is the only reader and writer of `thread_tool_status`
+
+State:
+- Status lines in PostgreSQL
+- Channels `thread_tool_status` (payload the thread id) and `thread_tool_notices` (payload the notice as JSON)
 
 Facts:
-- Callable from backend code directly (no pi-host needed); the only current caller is `backend.routes.tool_server.post_thread_item`
+- NOTIFY payloads are limited to 8000 bytes: a notice's text is cut to 1000 characters, then halved until the JSON fits 7900 bytes
+- A notice too large even without its text, for example through its action, raises `ValueError`
+- The notification iterator must be closed before its connection, else closing hangs on the connection's lock
+- Callers check thread ownership themselves; the module only refuses a thread nobody registered
 
 ## Directory
 

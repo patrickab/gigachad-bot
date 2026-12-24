@@ -1,6 +1,18 @@
 # `src/frontend/hooks/usePolling.ts`
 
-?
+React hook that repeats a load at an interval, pausing while the page is hidden
+
+Provides:
+- The load runs at once when polling starts and then at every interval, with an optional extra run on window focus
+- The load gets a signal that aborts when its polling run stops, so it can drop a late result
+
+Invariants:
+- Two loads of the same polling run never overlap: a tick during a running load is skipped
+
+Facts:
+- Each restart begins a fresh overlap guard, so a load of the previous run can still be in flight beside it
+- The load has to handle its own failures: a rejection is not caught here
+- Polling continues on a hidden page only when asked for
 
 ## Directory
 

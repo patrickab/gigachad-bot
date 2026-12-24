@@ -1,6 +1,24 @@
 # `src/frontend/packages/chat-ui/src/Turn.tsx`
 
-?
+Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons.
+
+A turn is one question with its answer. The conversation view assembles these pieces into a card and supplies the content, the open or closed state and the actions.
+
+Consumes:
+- `turn.css` for all layout, hover and focus behavior
+
+Provides:
+- A collapsed card (header, tools used, scrollable answer preview) and an expanded one (question and answer regions)
+- Copy and fork buttons plus a generic action button for the host's own actions
+
+Invariants:
+- The action button and gap sizes here equal those in `turn.css`: they compute the space kept free on the answer's last line
+- Expanded or collapsed is the host's state; the components only report clicks
+
+Facts:
+- The strip above the content that collapses the card is pointer-only and hidden from assistive tech; keyboard users have the chevron
+- Action clicks do not bubble to the card
+- The preview's class name is a contract: the preview-interaction hook finds the scroll region by it
 
 ## Directory
 

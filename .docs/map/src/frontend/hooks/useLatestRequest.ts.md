@@ -1,6 +1,15 @@
 # `src/frontend/hooks/useLatestRequest.ts`
 
-?
+React hook that lets only the newest of several overlapping requests deliver its answer
+
+Provides:
+- The answer of a request overtaken by a later run or a cancel is dropped
+- Each run resolves to whether its result was applied
+
+Facts:
+- Without a failure handler the run rejects even when the failed request was already overtaken
+- Overtaken requests are ignored, not aborted
+- Unmounting does not cancel by itself
 
 ## Directory
 

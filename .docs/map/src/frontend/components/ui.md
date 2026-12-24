@@ -1,6 +1,25 @@
 # `src/frontend/components/ui`
 
-?
+The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor.
+
+Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts know nothing of the feature using them: the caller supplies the data and reacts to callbacks. Usually the caller also holds the value or open state, while a part keeps only passing state such as a highlight or a running drag.
+
+Larger parts are layered on smaller ones. Dialogs and floating windows sit on `ModalBackdrop.tsx`, which centers them over the main content using the regions that workspaces register in `ContentArea.tsx`; without a registered region they center on the window. Pickers and selectors open through `PillPopover.tsx`, and `CommandPicker.tsx` adds a floating window for its preview. Cards and board columns take their fill from their nesting depth in `ElevatedContainer.tsx`, so callers never choose a surface colour.
+
+## Boundaries
+
+- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/` and the chat-ui package. What a feature and a part both need, such as the top bar's fit, is defined here and supplied by the feature
+- Any feature, app page or content viewer of the frontend may use these parts
+- The data table's props are a contract with plugins already written: add to them, never rename
+
+## Where to change
+
+- Change how every finder searches, highlights rows, handles keys or shows its preview: `src/frontend/components/ui/CommandPicker.tsx`
+- Change where dialogs and floating windows are centered when sidebars are open: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change the sending, stopping or dictation of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
+- Change nested lists: the sidebar, session and diff trees, or the factory's plan and docs trees, which are drawn separately: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
+- Adjust what lies under a conversation's top bar after the bar's height changes: `src/frontend/components/ui/TopBarFit.tsx`
+- Change the surface colours and depth of cards, panels and columns: `src/frontend/components/ui/ElevatedContainer.tsx`, `src/frontend/components/ui/PillPopover.tsx`, `src/frontend/components/ui/SidePanel.tsx`
 
 ## Parent
 
@@ -10,8 +29,8 @@
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`composerEditor/`](ui/composerEditor.md)              | ? |
-| [`file-tree/`](ui/file-tree.md)                        | ? |
+| [`composerEditor/`](ui/composerEditor.md)              | Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written. |
+| [`file-tree/`](ui/file-tree.md)                        | The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming. |
 | [`AmbientCopy.tsx`](ui/AmbientCopy.tsx.md)             | Shows the app's animated background inside a floating window, lined up with the background around it. |
 | [`ArchitectureIcon.tsx`](ui/ArchitectureIcon.tsx.md)   | The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style. |
 | [`BoardColumn.tsx`](ui/BoardColumn.tsx.md)             | A kanban board column: a framed header with title and count over a scrolling list of cards. |

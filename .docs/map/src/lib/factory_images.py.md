@@ -1,6 +1,26 @@
 # `src/lib/factory_images.py`
 
-Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them.
+Stores images attached to a factory task or message where the coding agent can open them.
+
+The agent factory accepts text only, so an attached image is saved on the host and the frontend adds its absolute path to the text. The coding agent then opens it by that path with its read tool.
+
+Consumes:
+- The uploaded file's name, content type and bytes
+
+Provides:
+- The stored image's absolute path
+- A check that accepts only png, jpg, gif and webp
+
+Invariants:
+- The stored name holds only word characters, dots and dashes, so neither a path nor an @ mention splits on it
+- Images stay outside every repository, so none gets committed
+
+State:
+- Files under ~/.cache/gigachad/factory-images; nothing here deletes them
+
+Facts:
+- The 20 MB limit is only defined here; the store function does not enforce it
+- The type is taken from the file name first and from the content type only when the name has no suffix; the bytes are not inspected
 
 ## Directory
 

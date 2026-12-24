@@ -1,6 +1,21 @@
 # `src/frontend/lib/client/urls.ts`
 
-URL builders for the backend: query strings, asset and media URLs, SSE streams and WebSocket endpoints.
+Builds every backend URL the frontend uses directly: files, images, event streams and WebSockets.
+
+Consumes:
+- The platform's API base, read at each call
+
+Provides:
+- URLs usable as image, PDF, EventSource and WebSocket addresses
+- Query-string and path encoding for untyped requests
+
+Invariants:
+- Asset URLs use the database's namespaces, never the local file system layout, because they are part of a stored attachment's identity
+
+Facts:
+- The query builder drops `false` as well as null and undefined: a flag whose backend default is true cannot be switched off through it
+- Path encoding keeps slashes as separators; ids that may hold a slash but are one segment need `encodeURIComponent` instead
+- A raw file URL's `version` exists only to make the browser read a changed file again
 
 ## Directory
 

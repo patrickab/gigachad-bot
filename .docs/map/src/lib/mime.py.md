@@ -1,6 +1,16 @@
 # `src/lib/mime.py`
 
-MIME types and image suffixes of stored and referenced document paths.
+Guesses the content type of a file from its name and lists which file endings count as images.
+
+Consumes:
+- Python's `mimetypes` registry, which decides for every type but PDF
+
+Provides:
+- A MIME type for any path, never an empty answer
+- The shared set of image file endings
+
+Facts:
+- The file content is never read; an unknown ending is reported as plain text even for binary files
 
 ## Directory
 

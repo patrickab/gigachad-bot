@@ -1,6 +1,8 @@
 # `scripts`
 
-?
+Commands a developer runs by hand: set up or refill the development database, update copied factory types.
+
+The database setup runs once before the app's first start. Refilling copies production's data into the development database, which it drops first without asking. The frontend keeps a committed copy of the types the agent factory answers with, so that a build does not depend on what is installed; nothing reports when that copy is out of date, so it is refreshed here after a factory release changes them.
 
 ## Parent
 

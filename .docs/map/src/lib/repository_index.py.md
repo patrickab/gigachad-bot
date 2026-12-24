@@ -1,24 +1,31 @@
 # `src/lib/repository_index.py`
 
-Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table.
+Keeps the list of folders on the host where a coding session may start.
 
-A disk-scan cache (sweep at backend start, add on demand); the Pi tab's repo picker supplies the thread's cwd from here. The scan walks `~/git`, `~/dev` and Git checkouts under `~` itself and never asks pi-host. Not user-scoped and holds no settings.
+Walking the home folder takes seconds, so requests read a stored list instead. A background scan at backend start renews it, and a name the list lacks triggers one more scan before it is refused.
 
 Consumes:
-- The home folder on disk (REPOSITORIES_ROOT, DEV_ROOT, HOME; tests monkeypatch these here)
-- repositories table (db/schema/0018)
+- The home folder: folders under ~/git and ~/dev, and Git checkouts up to four levels deep
+- The host-wide repositories table
 
 Provides:
-- Repository (name, path) and scan_repositories / repository_name: the disk scan and its naming
-- list_repositories, resolve(name), add(folder), sweep, sweep_quietly
-- use(store): swap the store in tests
+- The folder for a repository name or absolute path
+- The stored list, scanned first when it is empty
+- Adding a cloned, mounted or picked folder without a scan
 
 Invariants:
-- Requests read the stored list; only sweep walks the disk (a scan takes seconds)
-- A sweep keeps added folders that still exist
+- Names are unique and derived from the folder's place, since they are the key of the stored list
+- A scan keeps stored folders it did not find as long as they still exist on disk
+
+State:
+- The repositories table; the active store and the scan lock are module-wide
 
 Facts:
-- db/schema/0018_repositories.sql still names pi_host.scan_repositories: schema steps are checksum-protected
+- The list is shared by every user with host access, not kept per user
+- Any existing absolute directory is accepted and stored on first use: this is no access check
+- An unknown name costs a full disk scan
+- Hidden folders and symlinks are skipped, and the scan does not look inside a repository for nested ones
+- Tests replace the store through the module's own switch
 
 ## Directory
 

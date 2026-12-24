@@ -1,18 +1,33 @@
 # `src/lib/project_store.py`
 
-The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder.
+Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder.
 
-Projects are JSON documents in the user's documents table (PROJECTS_META catalog plus project.json per slug); a project has a slug and a name but no id, and no thread, role or setting points at it. ensure_folder_project links a mounted folder to a project by linked_root or by slug equal to the folder name.
+All project reads and writes go through here, so slugs stay unique and parallel writers do not lose each other's changes. Renaming to another slug is handed to an injected rename function, and deleting a project reports what it held so shared data can be cleaned up afterwards.
 
 Consumes:
-- ChatStore/DataStore documents (user-scoped)
+- The chat store and its JSON documents with revisions
+- An injected function that moves a whole project to a new slug
+- Storage keys for the catalog and the per-project state file
 
 Provides:
-- ProjectStore: list/get/create/update/delete project, ensure_folder_project, learn sessions mapping
+- Project state changes that are retried on a concurrent write instead of overwriting it
+- Display names for project files, separate from the file names on disk
+- The project linked to a mounted folder, created on demand
+- On delete, the chats, files and stored documents the project held, for the caller to release
 
 Invariants:
-- Slug is derived from the name; renaming moves the project to the new slug through a rename callback
-- linked_root is the only link between a project and a folder (cwd)
+- A change to project state may run several times on freshly read state, so it must have no side effects beyond its result
+- A display name equal to the file's own name is stored as no name
+
+State:
+- The catalog lives in one document in the chat namespace, each project's state in its own project.json there
+
+Facts:
+- Only project.json updates are retried; a conflicting catalog write raises to the caller
+- The file list holds two shapes: a plain path, or an object with path and name
+- A project without a linked folder counts as linked to a folder whose name equals its slug
+- The lookup of states by slug reads projects of every user, unlike the store itself
+- Deleting a project records its stored documents but does not delete them; that is the later release's job
 
 ## Directory
 

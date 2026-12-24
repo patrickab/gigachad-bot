@@ -1,6 +1,22 @@
 # `src/frontend/features/settings/PiPackageGallery.tsx`
 
-Pi package gallery of npm packages, see below; registry requests go to npm directly, outside the data layer.
+Window for browsing Pi extension packages on npm, seeing which are installed and copying the install command.
+
+Opened from the settings menu by users with host access. It lists the npm packages that carry the `pi-package` keyword, the same set as pi.dev/packages. It installs nothing itself: the user copies a command to run in a terminal.
+
+Consumes:
+- The public npm registry, called straight from the browser: package search, and the `pi` manifest of a package's latest version
+- The backend's list of packages in Pi's user settings, for the installed marks
+
+Provides:
+- Search, sorting and paging over the Pi packages, with a detail view naming the kinds of resources a package brings
+
+Facts:
+- Registry requests bypass the frontend's data layer and rely on npm answering cross-origin requests
+- Sorting covers only the pages loaded so far, not the whole result
+- The total is shown only without a search text, because npm's count for a text search includes loose matches
+- A failed read of the installed packages is ignored on purpose: browsing works without the marks
+- A failed "Load more" replaces the listed packages with the error
 
 ## Directory
 

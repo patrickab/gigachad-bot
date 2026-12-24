@@ -1,6 +1,26 @@
 # `src/lib/factory_revert.py`
 
-Drop a merged factory task's code from its repository before the task is deleted.
+Reverts a merged factory task's commit in its repository, so deleting the task also removes its code.
+
+The owner can delete a task that was already merged and drop its code with it. A dry run first tells whether the revert applies cleanly, then the revert itself is committed in the repository's main checkout.
+
+Consumes:
+- The commit of the task's last merge, as the factory reports it
+- git in the repository's main checkout
+
+Provides:
+- A conflict check that leaves the checkout untouched
+- A revert commit, or False when the commit was reverted already
+- An error that means the task must not be deleted
+
+Invariants:
+- A commit that is not on the checked-out branch is refused: a wave lands its tasks as one commit, so deleting the task would keep its code
+- A failed revert is aborted, so the tree stays as it was
+
+Facts:
+- The dry run avoids touching files because a changed file reloads the dev server in the middle of the request
+- An earlier revert is recognised by git's standard message naming the full commit id, so a reworded revert message goes unseen
+- The git calls block and have no timeout
 
 ## Directory
 

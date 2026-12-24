@@ -1,6 +1,6 @@
 # `src/frontend/public`
 
-?
+Static files of the web frontend; holds only the web app manifest.
 
 ## Parent
 

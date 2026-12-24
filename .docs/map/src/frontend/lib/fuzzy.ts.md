@@ -1,6 +1,15 @@
 # `src/frontend/lib/fuzzy.ts`
 
-?
+Fuzzy matching and ranking for the file pickers: scores how well a name or path fits typed letters
+
+Provides:
+- A score, or null when the typed letters do not appear in order; higher is better
+- Path scoring that ranks a match in the file name above the same match spread over folders
+- Items filtered and sorted best first
+
+Facts:
+- Each letter takes its first possible position, so the score is not always that of the best alignment
+- An empty query matches everything, with shorter texts first
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `src/frontend/lib/client/api/factory.ts`
 
-Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task diffs…
+Backend calls to the agent factory: run any factory action, control task previews and read task diffs.
+
+The agent factory runs coding agents in the background. All of its actions go through one generic call; only previews, diffs and image uploads have routes of their own in the backend.
+
+Consumes:
+- The factory core's action route, whose answers the schema leaves untyped
+- Answer types named by the caller from `lib/factory-answers`
+
+Provides:
+- A refusal reaches the caller as an `ApiError` with the core's message, its code and its detail
+
+Invariants:
+- The calling Pi session (`origin`) is sent beside the parameters: the factory never reads it from them
+
+Facts:
+- The generic call's result type is the caller's claim and is not checked
+- A refusal's detail can say `{force: true}`: the same removal would pass with force
+- A preview is null when none was ever started
 
 ## Directory
 

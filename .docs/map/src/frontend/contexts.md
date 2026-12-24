@@ -1,6 +1,23 @@
 # `src/frontend/contexts`
 
-?
+State every part of the web frontend can ask for: projects, settings, the current tab and undoable deletions.
+
+Screens and shared interface parts read these values from React contexts, which pass a value to everything rendered inside them, so all views agree on them. The data itself comes from the backend through the frontend's data layer; little is kept here beyond what is pending or failed at the moment.
+
+A tab is one workspace of the desktop app: it always holds a chat and can show one item over it, such as a document, canvas or agent thread. Settings supply the defaults a new tab starts from, the tab then carries its own project, and the surface it shows claims the folder the tab works in for as long as it is mounted. Project changes go to the backend first and then re-read the shared project list, while a deletion handed in here waits out its undo time before it runs and is put back if the backend refuses it. First reads at startup are time-limited, and their failures are collected in one banner whose retry leaves the workspace mounted.
+
+## Boundaries
+
+- Imports only from the frontend's `hooks/` and `lib/`, never from `features/`, `components/` or `app/`, which all build on it
+- Which project a chat belongs to is stored on its tab, never in the project state here
+- Components inside a tab read that tab; only the app's chrome (sidebar, top bar) reads the tab in front, through a context of its own
+
+## Where to change
+
+- Let tabs show a new kind of item: `src/frontend/contexts/TabContext.tsx`
+- Change what a new tab starts with, such as its model: `src/frontend/contexts/SettingsContext.tsx`
+- Hide or offer a feature depending on whether the login has host access: `src/frontend/contexts/SettingsContext.tsx`
+- Change how a renamed document's new name reaches all views: `src/frontend/contexts/ProjectContext.tsx`
 
 ## Parent
 

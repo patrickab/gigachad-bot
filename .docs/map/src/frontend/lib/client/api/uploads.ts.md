@@ -1,6 +1,23 @@
 # `src/frontend/lib/client/api/uploads.ts`
 
-Chat upload routes under /files.
+Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again.
+
+Consumes:
+- Backend routes under `/api/files`
+
+Provides:
+- An uploaded file as a chat attachment
+- A local source for an image, video or PDF this page uploaded, by attachment URL
+
+Invariants:
+- A file's `blob:` URL is not revoked while the file is still kept for its attachment
+
+State:
+- The last 20 uploaded media files by attachment URL, and one `blob:` URL per file, in module memory
+
+Facts:
+- Uploads have a deadline that grows with file size: the dev backend accepts connections while it restarts and would never answer them
+- After the oldest of more than 20 files is dropped its `blob:` URL is revoked and it loads from the backend
 
 ## Directory
 

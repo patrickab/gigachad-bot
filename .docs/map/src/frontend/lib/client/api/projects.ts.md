@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/api/projects.ts`
 
-Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`.
+Backend calls for projects, their kanban cards and the chats saved inside them.
+
+Consumes:
+- Backend routes under `/api/projects`, and the plain chat-history save
+
+Provides:
+- Creating, renaming, archiving and deleting projects, and editing their cards
+- One save for any chat, choosing between its project and the plain histories
+
+Invariants:
+- A chat goes through its project's route only when its file lies in the project the caller names; any other chat is saved as a plain history
+
+Facts:
+- A card's state is a plain string on the wire and is only cast to the UI's states
+- Renaming answers a slug, and callers must take the project's slug from it
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/lib/domain/jupyter.ts`
 
-Wire shapes of the Jupyter kernel routes (`/api/jupyter`): the frontend's names for the generated schema types…
+Types of the notebook kernel API: the Python environments on offer and the kernel running for a notebook
+
+Consumes:
+- The generated API schema for `/api/jupyter`, owned by the backend's models
+
+Provides:
+- The kernel type names the notebook feature uses
+
+Facts:
+- An environment with `needs_ipykernel` gets ipykernel installed when a kernel is first started in it
+- A running kernel belongs to one notebook path
 
 ## Directory
 

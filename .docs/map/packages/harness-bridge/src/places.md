@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/places`
 
-?
+Works out an agent thread's full setup by merging global, role, project and per-thread settings.
+
+A place is one source of an agent's settings, such as its prompt, tools, skills and default model. Keeping the merge rules in one directory makes running a role and resolving a thread's folder give the same result, and lets a caller see which source set each value.
+
+Resolution starts from a working folder plus the thread's own deviations. The global file and most role files are read from disk, while the project's file, and a role it picks from the same repository, are read as committed on the default branch, so uncommitted edits never affect a thread. Every source is parsed into one common shape and then merged from global over role and project up to the thread: the highest single value wins, lists add up, and a source can hide items of those below it. The result carries a version that changes only when a source's content changes; an invalid file fails with all its problems listed at once.
+
+## Boundaries
+
+- Only resolves settings: it issues no tool access and creates no worktree, both are left to the caller
+- The common in-memory shape of a source is internal and not part of the package entry
+
+## Where to change
+
+- Add a field to role files or place files: `packages/harness-bridge/src/places/layer.ts`, `packages/harness-bridge/src/places/layerFile.ts`, `packages/harness-bridge/src/places/merge.ts`
+- Change which source wins or how lists and hidden items combine: `packages/harness-bridge/src/places/merge.ts`
+- Add a source of settings or change the order of sources: `packages/harness-bridge/src/places/resolvePlace.ts`, `packages/harness-bridge/src/places/types.ts`
+- Change how a repository's default branch or settings file is found: `packages/harness-bridge/src/places/projectFile.ts`
 
 ## Parent
 

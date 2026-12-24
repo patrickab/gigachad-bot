@@ -1,18 +1,27 @@
 # `src/lib/user_settings.py`
 
-Per-user settings kept in the users.settings jsonb column; only values the user changed are stored.
+Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device.
 
-Frontend owns the defaults. Includes launch_model (harness/model/thinking for new non-Pi threads) and last_model; no setting here reaches the engine or a role directly: the browser reads them and sends the model with the create call.
+Only what the user changed is kept on the server; the web frontend fills every unset setting with its own default, so defaults live in one place. Settings that belong to one device, such as panel widths and zoom, never come here.
 
 Consumes:
-- PostgreSQL users.settings (db/schema/0027_user_settings.sql)
+- The `settings` jsonb column of the `users` table in PostgreSQL (`db/schema/0027_user_settings.sql`)
 
 Provides:
-- UserSettings schema, UserSettingsStore load/save
+- The schema of every per-user setting, in which None means unset
+- Loading one user's settings and applying a partial change: a value stores it, null resets it to the default
 
 Invariants:
-- A stored value that no longer fits the schema is dropped on read
-- Per-device settings never reach the server
+- Unset settings are absent from the stored JSON; the default is applied only in `src/frontend/lib/settings/userSettings.ts`
+- An update reads the row with `FOR UPDATE` and writes it in the same transaction, so concurrent changes to different settings are both kept
+
+State:
+- One JSON object per user in `users.settings`
+
+Facts:
+- A stored value that no longer fits the schema is dropped on read, and the next update removes it from the database: renaming a choice silently resets it for users who had it
+- A nested setting such as the launch model or the enabled tools is replaced whole by an update, never merged
+- The enabled tools are saved with every tool known at that time, so a default tool added later starts switched on
 
 ## Directory
 

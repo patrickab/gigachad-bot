@@ -1,12 +1,15 @@
 # `src/frontend/features/factory/LazyFactory.ts`
 
-Loads the factory tab and the agent window only when first shown, keeping them out of the start page
+Loads the factory tab, the changelog and the agent window only when first shown, outside the start page's bundle
+
+Consumes:
+- The three factory screens, imported on demand
 
 Provides:
-- Client-only versions of the factory tab and the floating agent window for the app shell
+- Client-only versions of the factory tab, a repository's changelog and the floating agent window for the app shell
 
 Invariants:
-- The app shell must import the two screens through this file: a static import pulls the board, task view and dialogs into the start page's bundle
+- The app shell must import these screens through this file: a static import pulls the board, task view and dialogs into the start page's bundle
 
 ## Directory
 

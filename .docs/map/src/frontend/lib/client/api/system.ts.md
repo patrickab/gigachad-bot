@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/api/system.ts`
 
-Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes.
+Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy.
+
+Consumes:
+- The backend's config, settings, provider-usage, OCR, dictation and redeploy routes
+
+Provides:
+- A check whether the backend answers right now, which never rejects
+
+Facts:
+- The reachability check asks an `/api` route, not `/healthz`: the dev stack over the tailnet routes only `/api` to the backend
+- A 4xx counts as reachable, a 5xx does not: it means a proxy without a backend or a backend without its database
+- Provider usage is cached 5 minutes by the server unless a refresh is asked for
+- Setting a value to null resets it to its default; unset ones are absent from the answer
+- Dictation expects a 16 kHz mono WAV and answers empty text for silence
+- A redeploy restarts the backend shortly after the call returns and is open only to host-access logins
 
 ## Directory
 

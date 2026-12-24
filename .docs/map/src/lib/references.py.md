@@ -1,6 +1,37 @@
 # `src/lib/references.py`
 
-What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
+Works out which stored files are still used, and deletes derived data once a delete leaves it unused.
+Entry: Command `python -m lib.references --dry-run`: lists unused stored data per user
+
+Chats, projects, canvases and uploads share library PDFs, PDF annotations and project documents, so deleting one item must not remove what another still uses. Every delete hands over what it let go of; the cleanup removes the item's own data, then sweeps in rounds, each deleted key releasing what it held in turn. Failures after the item's own data is gone are only logged, and a dry-run command lists what stayed behind.
+
+Consumes:
+- Reference lists stored in document metadata, so no document body is scanned per delete
+- The user's documents, assets, chat metadata and sandbox records
+- Host PDFs on disk, which are hashed but never written
+- Workbench document folders on disk and the chat links to them
+
+Provides:
+- The cleanup every delete runs after it committed
+- The annotation canvas of a PDF, created on first use and remembering the host file opened with it
+- Reference metadata for canvases, nested ones included
+- Lists and sizes of unused data, unsaved chats' uploads and unsaved chats' sandbox records
+
+Invariants:
+- Callers run the cleanup only after their delete committed, so a failed delete loses no shared data
+- Only library PDFs, annotation canvases and project documents are deleted by the sweep
+- Notes canvases always count as users; project canvases count only while something in use references them
+
+State:
+- Hashes of host files per instance, renewed when size or modification time changes
+
+Facts:
+- A workbench folder is deleted from disk as a whole, and stays while any chat, project or canvas in use references something inside it, not only a project
+- An annotation canvas is tied to a PDF's content hash, so it stays while any stored PDF, referenced host PDF or recorded host file has that hash
+- Library PDFs are matched by file name, so a referenced host PDF of the same name keeps one alive
+- When recording a host file the canvas hash is read first, so metadata written against changed content is dropped
+- Older canvases name their collections differently; both sets of names are read
+- MinerU output (text extracted from PDFs) is never deleted
 
 ## Directory
 

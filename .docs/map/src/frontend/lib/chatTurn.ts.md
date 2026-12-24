@@ -1,6 +1,26 @@
 # `src/frontend/lib/chatTurn.ts`
 
-The UI-free half of a chat turn, shared by the desktop chat (`features/chat/chatStore.ts`) and the phone's chat session…
+Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message
+
+It is the part of a chat turn without any user interface, shared by the desktop chat and the phone's chat session. It covers retrying a dead connection, folding stream events into the answer and closing off unfinished tool calls.
+
+Consumes:
+- The data layer's chat stream, its event decoding and its connection pools
+- Tool-call payloads, to find a mind map the answer produced
+
+Provides:
+- The prior messages as the model reads them, with hidden attachment text before user turns and mind map output after assistant turns
+- Whether the backend completed the reply; streaming failures are written into the answer instead of thrown
+
+Invariants:
+- Every exit settles tool calls still running, so a saved chat never reloads with a spinner
+- A stream is sent again only when it died before its first event, at most twice, each time over a fresh connection pool
+
+Facts:
+- The answer message is mutated in place, so callers have to publish copies when told it changed
+- Text can be paced by a sink the caller supplies; held text is flushed before an error or the end is applied
+- An abort keeps what has streamed and adds no error text
+- Only network-type failures (TypeError) are retried
 
 ## Directory
 

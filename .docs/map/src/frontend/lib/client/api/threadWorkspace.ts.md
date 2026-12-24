@@ -1,6 +1,19 @@
 # `src/frontend/lib/client/api/threadWorkspace.ts`
 
-A thread's factory workspace and its live preview (`backend/routes/thread_workspace.py`, contract thread-workspaces).
+Backend calls to review, land, rename, preview and diff the code workspace of an agent thread.
+
+A thread's workspace is its own git worktree, managed by the agent factory, where the agent changes code until it lands on the target branch.
+
+Consumes:
+- The workspace routes below `/api/threads/{thread_id}`
+
+Provides:
+- Every call but the diff answers the thread's whole workspace state, ready to replace the caller's
+
+Facts:
+- A thread without a workspace is refused with 409; the factory's own refusals carry its code and message
+- Reading the state never starts a preview, selecting it does
+- The diff includes uncommitted changes and has the shape of a factory task's diff
 
 ## Directory
 

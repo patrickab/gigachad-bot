@@ -24,6 +24,7 @@ Facts:
 - Missing headers and stale overviews are asked for once per task, stale notes every round, because the merge refuses only stale notes
 - Test-file and map checks are skipped once the task has merged, as a follow-up run diffs against the merged base
 - A user message queued during the round takes priority over review and merge and opens a round of its own
+- A task given a conventional commit title keeps it whatever the coder answers, except on a follow-up run after its merge
 - A failed `after_merge` hook still ends `done`, as the merge cannot be undone
 - Minor review findings never open a round
 

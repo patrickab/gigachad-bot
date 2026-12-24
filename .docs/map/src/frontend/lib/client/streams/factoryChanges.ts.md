@@ -1,6 +1,25 @@
 # `src/frontend/lib/client/streams/factoryChanges.ts`
 
-The page's one WebSocket to the backend's factory change notices (`WS /api/factory/changes`,…
+Tells factory views over one WebSocket when factory tasks changed, so they re-read instead of polling.
+
+The agent factory runs coding agents in the background. A notice only says that something changed; each listener then reads what it shows.
+
+Consumes:
+- The backend's factory change notices on `/api/factory/changes`
+
+Provides:
+- Paced runs of each listener after a notice and after a reconnect
+- The socket's connection state
+
+Invariants:
+- A listener that reads must return its promise, or its runs overlap
+- Callers read on mount themselves: the first open runs no listener
+
+Facts:
+- Each listener runs one at a time with 2 s of rest after it, because a read starts a factory process on the host while a busy factory notifies twice a second
+- Notices during a run or its rest become a single further run
+- The socket stays 2 s after the last listener leaves, so a remount keeps it
+- The pacing does not catch a listener's rejection: a failed run becomes an unhandled rejection
 
 ## Directory
 

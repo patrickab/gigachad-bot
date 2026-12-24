@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/repo_map/module-map`
 
-?
+Builds the module map, a repository's file tree with one line per file, and decides which files belong to it.
+
+The module map is the overview a reader starts from to find the file they need. The rule for what counts as a mapped file also lives here, and the rest of repo-map (notes, pages, views, the viewer) uses it, so all of them cover the same files.
+
+`tree.ts` takes git's tracked files, from the index or a past commit, and drops tests, submodules, the root's `.docs/` and whatever the default and the repository's own ignore lists exclude. Each remaining file gets its line from its note or, without one, from the comment at its top, together with a marker for the note's state. `render.ts` formats the result as an indented tree, for the whole repository or for some directories. Nothing is stored here: every read derives the map anew.
+
+## Boundaries
+
+- Rendered output under `.docs/` stays out of the map, so committing a render never changes a read
+- The wider file list for the import graph keeps test files and must never change what the map shows
+
+## Where to change
+
+- Leave a kind of file out of every repository's map by default: `packages/memory-store/ts/repo_map/module-map/default.repomapignore`
+- Change what counts as a test file or which files are excluded by code: `packages/memory-store/ts/repo_map/module-map/tree.ts`
+- Read header comments of another file type: `packages/memory-store/ts/repo_map/module-map/module-lines.ts`
 
 ## Parent
 

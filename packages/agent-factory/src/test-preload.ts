@@ -6,9 +6,12 @@
  *   a memory-store root of its own (`MEMORY_STORE_ROOT`) likewise
  * - A default test timeout of 30 s (a test's own timeout wins): beside other test runs on a loaded machine, a test that
  *   takes 2 s alone passes 5 s, and a timed-out body runs on into the next test of its file
+ * - A watcher outside the run's process group (`REAPER`) ends what the run started and left, also when the run was killed
+ *   before its cleanup: runners and pi hosts are detached and would go on for good. It knows them by `FACTORY_TEST_RUN`
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  */
+import { spawn } from "node:child_process";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,4 +32,14 @@ chmodSync(fake, 0o755);
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(bin, "agent");
 process.env.MEMORY_STORE_ROOT = join(bin, "memory_store");
+
+const REAPER = `while kill -0 "$1" 2>/dev/null; do sleep 2; done
+for signal in TERM KILL; do
+  for process in /proc/[0-9]*; do
+    if grep -qszxF "FACTORY_TEST_RUN=$2" "$process/environ"; then kill -"$signal" "\${process#/proc/}"; fi
+  done
+  sleep 2
+done 2>/dev/null`;
+process.env.FACTORY_TEST_RUN = bin;
+spawn("sh", ["-c", REAPER, "sh", String(process.pid), bin], { detached: true, stdio: "ignore", cwd: "/", env: { PATH: process.env.PATH } }).unref();
 process.on("exit", () => rmSync(bin, { recursive: true, force: true }));

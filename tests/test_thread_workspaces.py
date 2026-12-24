@@ -9,7 +9,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
-from lib import engine, factory_cli, thread_sends, thread_workspaces, workspace_preview
+from lib import engine, factory_cli, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
 from lib.factory_cli import FactoryCallError
 from lib.factory_preview import PreviewError
 from lib.thread_configs import ThreadConfigs
@@ -109,6 +109,8 @@ class FakeFactory:
             self.end("released")
         elif action == "workspaces.land":
             self.view["state"] = "landing"
+        elif action == "workspaces.review":
+            self.view |= {"state": "open", "review": {"state": "done", "verdict": "approve", "findings": []}}
         elif action == "workspaces.rename":
             self.view["branch"] = params["branch"]
         return dict(self.view)
@@ -118,6 +120,8 @@ class FakeEngine:
     def __init__(self) -> None:
         self.created: list[tuple[str, Any]] = []
         self.sent: list[str] = []
+        self.injected: list[str] = []
+        self.inject_failure: Exception | None = None
         self.status: engine.ThreadStatus = "idle"
         self.worktree = True
         self.create_failure: Exception | None = None
@@ -168,6 +172,15 @@ class FakeEngine:
             raise self.send_failure
         self.sent.append(text)
 
+    async def inject(self, thread_id, text, summary, outcome="info") -> str:
+        if self.inject_failure is not None:
+            raise self.inject_failure
+        self.injected.append(text)
+        return "turn"
+
+    async def turn_outcome(self, thread_id, turn_id) -> engine.TurnOutcome:
+        return engine.TurnOutcome("completed", None)
+
     async def command(self, thread_id, name, args) -> None:
         pass
 
@@ -184,7 +197,7 @@ class FakeEngine:
 class FakePreview:
     def __init__(self) -> None:
         self.forgotten: list[str] = []
-        self.select_failure: PreviewError | None = None
+        self.select_failure: Exception | None = None
 
     def select(self, workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview:
         if self.select_failure is not None:
@@ -233,6 +246,8 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "move_thread",
         "checkpoints",
         "send",
+        "inject",
+        "turn_outcome",
         "command",
         "set_model",
         "set_archived",
@@ -375,6 +390,157 @@ def test_an_ended_workspace_is_told_once_and_takes_no_commands(client, folders, 
 
 def _send(client, thread_id: str, text: str):
     return client.post(f"/api/threads/{thread_id}/send", json={"text": text})
+
+
+def _advance(pool, rounds: int = 1) -> None:
+    for _ in range(rounds):
+        asyncio.run(workspace_follow_ups.advance(pool, lambda _thread_id: False))
+
+
+def _land_after_review(pool, factory, thread_id: str, after_merge: str) -> None:
+    """Bring the thread's workspace from the agent's review request to its landing, not noticed yet."""
+    asyncio.run(thread_workspaces.start_review(pool, thread_id, "brief", after_merge))
+    _advance(pool, rounds=2)
+    assert factory.view["state"] == "landing"
+    factory.end("landed")
+
+
+def test_a_landing_wakes_the_agent_for_each_planned_step_in_a_fresh_workspace(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    for step, workspace_id in (("Build the table.", "ws-2"), ("Build the chart.", "ws-3")):
+        fake_engine.injected.clear()
+        _land_after_review(pool, factory, thread_id, step)
+        client.get(f"/api/threads/{thread_id}/workspace")  # the browser may notice the landing first
+        fake_engine.inject_failure = engine.EngineUnreached("down")
+        _advance(pool, rounds=3)
+        fake_engine.inject_failure = None
+        _advance(pool, rounds=3)
+
+        approved, woken = fake_engine.injected
+        assert "you are woken once it landed" in approved
+        assert str(factory.fresh_folder) in woken and woken.endswith(step)
+        assert factory.view["id"] == workspace_id
+        assert thread_workspaces.pending_follow_ups(pool) == {}
+    assert _send(client, thread_id, "nice").status_code == 204
+    assert fake_engine.sent == ["nice"]
+
+
+def test_a_landing_with_nothing_left_has_the_agent_report_from_the_repository(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, "")
+    fake_engine.move_failure = engine.EngineUnavailable("down")
+    _advance(pool, rounds=3)
+    injected_in_the_slot = len(fake_engine.injected)
+    fake_engine.move_failure = None
+    _advance(pool, rounds=3)
+
+    assert (injected_in_the_slot, len(fake_engine.injected), factory.reopened) == (1, 2, 0)
+    assert "summary of what this entire session did" in fake_engine.injected[1]
+    assert fake_engine.cwd_by_thread[thread_id] == str(folders[0])
+    assert ThreadConfigs(pool).get(thread_id).deviations.context_files == []  # the engine refuses a turn naming a deleted one
+    assert thread_workspaces.pending_follow_ups(pool) == {}
+    assert _send(client, thread_id, "one more").status_code == 204
+    assert _context_file(pool, thread_id).exists()
+
+
+@pytest.mark.parametrize("after_merge", ["Build the table.", ""], ids=["plan", "report"])
+def test_a_message_after_the_landing_takes_the_place_of_the_planned_turn(
+    client, folders, fake_engine, factory, pool, after_merge
+):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, after_merge)
+    assert _send(client, thread_id, "stop here").status_code == 204
+    _advance(pool, rounds=3)
+
+    assert (len(fake_engine.injected), len(fake_engine.sent), factory.reopened) == (1, 1, 1)
+
+
+def test_a_planned_turn_without_a_free_slot_is_left_to_the_user(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, "Build the table.")
+    factory.open_refusal = FactoryCallError("busy", "no free pi-slot")
+    _advance(pool, rounds=3)
+    assert "no free pi-slot" not in _notices(pool, thread_id)[-1]  # the landed workspace may free its own any moment
+    _advance(pool, rounds=workspace_follow_ups.MAX_WAKE_TRIES)
+
+    assert "no free pi-slot" in _notices(pool, thread_id)[-1]
+    assert (len(fake_engine.injected), thread_workspaces.pending_follow_ups(pool)) == (1, {})
+
+
+def test_a_landing_that_no_fix_can_help_is_told_when_the_agent_was_to_go_on(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, "Build the table.")
+    factory.view |= {"state": "open", "lastLand": {"ok": False, "reason": "moved", "detail": "master moved: land again"}}
+    _advance(pool, rounds=2)
+
+    assert "master moved: land again" in _notices(pool, thread_id)[-1]
+    assert (len(fake_engine.injected), thread_workspaces.pending_follow_ups(pool)) == (1, {})
+
+
+@pytest.mark.parametrize("failure", [PreviewError("no free preview port"), OSError("no free preview port")], ids=["preview", "disk"])
+def test_a_planned_turn_without_a_preview_opens_one_workspace_only(
+    client, folders, fake_engine, factory, pool, preview, failure
+):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, "Build the table.")
+    preview.select_failure = failure
+    _advance(pool, rounds=4)
+
+    assert factory.reopened == 1
+    assert [notice for notice in _notices(pool, thread_id) if "no free preview port" in notice] == _notices(pool, thread_id)[-1:]
+    assert thread_workspaces.pending_follow_ups(pool) == {}
+
+
+@pytest.mark.parametrize(("after_merge", "opened"), [("Build the table.", 3), ("", 0)], ids=["plan", "report"])
+def test_a_thread_that_cannot_be_moved_is_left_to_the_user(
+    client, folders, fake_engine, factory, pool, monkeypatch, after_merge, opened
+):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, after_merge)
+    fake_engine.move_failure = engine.EngineUnavailable("the move broke")
+    call = factory.call
+    landed_view = dict(factory.view)
+
+    async def call_with_the_landed_view(action, params, origin=None):
+        if action == "workspaces.get":  # the released fresh one is not the thread's
+            return landed_view
+        return await call(action, params, origin)
+
+    monkeypatch.setattr(factory_cli, "factory_call", call_with_the_landed_view)
+    _advance(pool, rounds=workspace_follow_ups.MAX_WAKE_TRIES + 5)
+
+    assert factory.actions().count("workspaces.open") == 1 + opened
+    assert sum("could not be woken" in notice for notice in _notices(pool, thread_id)) == 1
+    assert thread_workspaces.pending_follow_ups(pool) == {}
+
+
+def test_a_refused_message_that_notices_the_landing_calls_off_the_planned_turn(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, "Build the table.")
+    factory.open_refusal = FactoryCallError("busy", "no free pi-slot")
+    with pytest.raises(FactoryCallError):
+        asyncio.run(thread_sends.send(pool, thread_id, "stop here"))
+    factory.open_refusal = None
+    _advance(pool, rounds=3)
+
+    assert (len(fake_engine.injected), factory.reopened) == (1, 0)
+
+
+def test_a_refused_message_still_calls_off_the_planned_turn(client, folders, fake_engine, factory, pool, monkeypatch):
+    thread_id = _start(client, folders)
+    _land_after_review(pool, factory, thread_id, "Build the table.")
+    client.get(f"/api/threads/{thread_id}/workspace")
+    monkeypatch.setattr(thread_workspaces, "CONTINUATION_WAIT_SECONDS", 0)
+
+    async def send_while_the_session_moves() -> None:
+        async with thread_workspaces.continuation_lock(pool, thread_id):
+            with pytest.raises(thread_workspaces.WorkspaceEnded):
+                await thread_sends.send(pool, thread_id, "stop here")
+
+    asyncio.run(send_while_the_session_moves())
+    _advance(pool, rounds=3)
+
+    assert (len(fake_engine.injected), factory.reopened) == (1, 0)
 
 
 def test_a_message_after_the_landing_continues_in_a_fresh_workspace(client, folders, fake_engine, factory, pool, user):

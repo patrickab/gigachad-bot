@@ -1,6 +1,28 @@
 # `src/frontend/lib/settings/deviceSettings.ts`
 
-Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in…
+Registry of the settings that belong to one browser, such as panel widths and open folders, kept in localStorage.
+
+Listing every per-device key in one place shows what the browser stores and keeps readers in sync. Settings that follow the user to every device are stored on the server instead and have their own registry beside this one.
+
+Consumes:
+- The stored-string hook, which keeps readers in this tab and other tabs in sync
+- Zoom and server-origin key names owned by the desktop platform
+
+Provides:
+- Typed settings with a fallback whenever the stored value is missing or unreadable
+- A direct read for event handlers, which must not act on a stale rendered value
+
+Invariants:
+- Every localStorage key holding a device setting is listed here, also those whose reader parses the value itself
+- A setting object passed to the hook keeps its identity across renders, or the setter changes on every render
+
+State:
+- localStorage, one key per setting; the wiki has one key per docs folder
+
+Facts:
+- Key names mix dashes, underscores and a `gigachad:` prefix; renaming one loses the user's stored value
+- Flags also accept "1" as true, because the phone offer stored its dismissal that way
+- The file panel is stored as a share between 0 and 1, not in pixels, so it fits any window
 
 ## Directory
 

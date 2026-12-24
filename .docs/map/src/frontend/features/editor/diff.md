@@ -1,6 +1,23 @@
 # `src/frontend/features/editor/diff`
 
-?
+Code review views: show changed files as a diff, take comments on lines and send them as one review.
+
+A person uses these views to check what an agent or they themselves changed, and to hand comments back. There are two: the folder diff shows a git checkout's uncommitted changes live and can open a file in Neovim, and the branch diff shows what a factory task (background agent work) or a thread workspace changed.
+
+The folder diff polls the backend for changed files and fetches a patch only when a file changed; the branch diff gets its files from its caller, parsed by `branchPatch.ts`. Both render each file through `FileSection.tsx`, and a text selection becomes a comment anchored to a line. Because the code keeps changing during a review, `review.ts` finds the line again by its text and neighbours and marks a comment as outdated when it cannot. `useReviewSession.ts` keeps pending comments in the browser and sends them to the receiver the caller names, or copies them to the clipboard; after a failed send they stay.
+
+## Boundaries
+
+- The folder diff is opened through `LazyDiffViewer.ts`: a static import puts the diff and review code into the start page's bundle
+- Who receives a review is supplied by the caller; nothing here knows factory tasks or agent threads as receivers
+
+## Where to change
+
+- Change the layout or toolbar of the diff in both views: `src/frontend/features/editor/diff/BranchDiff.tsx`, `src/frontend/features/editor/diff/DiffViewer.tsx`
+- Change the text an agent receives as a review: `src/frontend/features/editor/diff/branchPatch.ts`, `src/frontend/features/editor/diff/review.ts`
+- Change how a comment finds its line after the code moved: `src/frontend/features/editor/diff/review.ts`
+- Change what can be selected for a comment: `src/frontend/features/editor/diff/FileSection.tsx`, `src/frontend/features/editor/diff/diffSelection.ts`
+- Change how often the folder diff refreshes: `src/frontend/features/editor/diff/useRootDiff.ts`
 
 ## Parent
 

@@ -1,6 +1,24 @@
 # `src/frontend/hooks`
 
-?
+Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen
+
+Screens on desktop and phone need the same behaviour in many places: dropping answers that arrive too late, saving after a pause, reacting when an agent edits an open file, closing only the innermost overlay on Escape. Each hook solves one such problem once, so the feature views and shared components do not each repeat its pitfalls. The hooks render nothing; those that need backend data reach it through the frontend's data layer in `lib/client`.
+
+Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then reloads the file unless there are unsaved edits, and runs its saves and re-reads one at a time so a stale version never overwrites a newer one; the build hook starts a new build, or queues one follow-up while a build runs. State lives in the calling component, except for the page-wide stack of Escape layers and the values kept in browser storage.
+
+## Boundaries
+
+- Imports only from the frontend's `contexts/` and `lib/`, never from `components/`, `features/` or `app/`, which all use these hooks
+- `contexts/` and `lib/settings/` import hooks from here while hooks import from `contexts/` and `lib/`, so a new import in either direction can close a cycle
+
+## Where to change
+
+- Change how open files and builds react when an agent, a shell or another device edits a file: `src/frontend/hooks/useFollowFiles.ts`, `src/frontend/hooks/useLatexBuild.ts`, `src/frontend/hooks/useRootFileDocument.ts`
+- Fix lost, repeated or out-of-order saves in an editor: `src/frontend/hooks/useDebouncedSave.ts`, `src/frontend/hooks/useRootFileDocument.ts`
+- Change how shared backend data is first loaded and how a failed load is shown or retried: `src/frontend/hooks/useResource.ts`
+- Fix a view that shows the answer of an earlier request or key: `src/frontend/hooks/useDebouncedSearch.ts`, `src/frontend/hooks/useLatestRequest.ts`, `src/frontend/hooks/useLoadWhile.ts`, `src/frontend/hooks/useLoaded.ts`
+- Change how menus, dialogs and overlays are dismissed: `src/frontend/hooks/useEscapeLayer.ts`, `src/frontend/hooks/useOutsidePress.ts`
+- Change touch zoom, palm rejection or how an embedded canvas keeps its centre: `src/frontend/hooks/useTwoFingerGesture.ts`, `src/frontend/hooks/useViewportReframe.ts`
 
 ## Parent
 
@@ -10,39 +28,39 @@
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`useAsyncAction.ts`](hooks/useAsyncAction.ts.md)           | ? |
-| [`useBusyCount.ts`](hooks/useBusyCount.ts.md)               | ? |
-| [`useConnectionState.ts`](hooks/useConnectionState.ts.md)   | The data layer's connection health for React: what the ambient indicators show and composers block on. |
-| [`useDebouncedSave.ts`](hooks/useDebouncedSave.ts.md)       | ? |
-| [`useDebouncedSearch.ts`](hooks/useDebouncedSearch.ts.md)   | ? |
-| [`useDebouncedValue.ts`](hooks/useDebouncedValue.ts.md)     | ? |
-| [`useDocumentChat.ts`](hooks/useDocumentChat.ts.md)         | One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF… |
-| [`useElementSize.ts`](hooks/useElementSize.ts.md)           | ? |
-| [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | ? |
-| [`useEventListener.ts`](hooks/useEventListener.ts.md)       | ? |
-| [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change… |
-| [`useFrameOverSlot.ts`](hooks/useFrameOverSlot.ts.md)       | ? |
-| [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | ? |
-| [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap. Shared by the… |
-| [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | ? |
-| [`useLoaded.ts`](hooks/useLoaded.ts.md)                     | ? |
-| [`useModeLabel.ts`](hooks/useModeLabel.ts.md)               | ? |
-| [`useNowMs.ts`](hooks/useNowMs.ts.md)                       | ? |
-| [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | ? |
-| [`usePolling.ts`](hooks/usePolling.ts.md)                   | ? |
-| [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | ? |
-| [`useResetOnChange.ts`](hooks/useResetOnChange.ts.md)       | ? |
-| [`useResource.ts`](hooks/useResource.ts.md)                 | The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads. |
-| [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | Load, edit, save and follow one file the backend serves, through a codec for its text. |
-| [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | ? |
-| [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | Speech input: cuts the microphone stream at pauses and transcribes each segment once. |
-| [`useStore.ts`](hooks/useStore.ts.md)                       | ? |
-| [`useStoredJson.ts`](hooks/useStoredJson.ts.md)             | ? |
-| [`useStoredString.ts`](hooks/useStoredString.ts.md)         | ? |
-| [`useThemeName.ts`](hooks/useThemeName.ts.md)               | ? |
-| [`useTwoFingerGesture.ts`](hooks/useTwoFingerGesture.ts.md) | ? |
-| [`useUndoRedoKeys.ts`](hooks/useUndoRedoKeys.ts.md)         | ? |
-| [`useViewportReframe.ts`](hooks/useViewportReframe.ts.md)   | ? |
+| [`useAsyncAction.ts`](hooks/useAsyncAction.ts.md)           | React hook that runs an async action and tracks whether it is pending and why it last failed |
+| [`useBusyCount.ts`](hooks/useBusyCount.ts.md)               | React hook that reports busy while at least one of several overlapping async tasks is running |
+| [`useConnectionState.ts`](hooks/useConnectionState.ts.md)   | React hooks that tell components how healthy the backend connection is and whether the backend is down |
+| [`useDebouncedSave.ts`](hooks/useDebouncedSave.ts.md)       | React hooks that delay an action until input goes quiet, and autosave a value on that basis |
+| [`useDebouncedSearch.ts`](hooks/useDebouncedSearch.ts.md)   | React hook that runs a search once typing pauses and returns only the hits of the current query |
+| [`useDebouncedValue.ts`](hooks/useDebouncedValue.ts.md)     | React hook that returns a value only after it has stayed unchanged for a given delay |
+| [`useDocumentChat.ts`](hooks/useDocumentChat.ts.md)         | React hook that opens and tracks the agent chat thread belonging to one file, LaTeX project or canvas |
+| [`useElementSize.ts`](hooks/useElementSize.ts.md)           | React hook that measures an element's rendered size and follows its resizes without a stale frame |
+| [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hook that gives the Escape key to the innermost open modal, form or overlay only |
+| [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
+| [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports every change to a set of files and folders, whoever made the change |
+| [`useFrameOverSlot.ts`](hooks/useFrameOverSlot.ts.md)       | React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves |
+| [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |
+| [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes |
+| [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | React hook that loads data each time a condition turns true and drops answers that arrive too late |
+| [`useLoaded.ts`](hooks/useLoaded.ts.md)                     | React hook that loads the value belonging to a key and never shows the value of an earlier key |
+| [`useModeLabel.ts`](hooks/useModeLabel.ts.md)               | React hook with which an embedded view announces its current mode label to its host |
+| [`useNowMs.ts`](hooks/useNowMs.ts.md)                       | React hook that returns the current time and renews it at an interval so shown ages stay right |
+| [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | React hook that calls back when the user presses outside an element, for closing menus and popovers |
+| [`usePolling.ts`](hooks/usePolling.ts.md)                   | React hook that repeats a load at an interval, pausing while the page is hidden |
+| [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | React hook that reads a context and throws a clear message when its provider is missing |
+| [`useResetOnChange.ts`](hooks/useResetOnChange.ts.md)       | React hooks that reset a component's state during render when a value changes or a dialog opens |
+| [`useResource.ts`](hooks/useResource.ts.md)                 | React hooks that subscribe components to shared backend data and trigger its first load |
+| [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | React hook that loads, edits, saves and follows one backend-served file for an editor |
+| [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | React hook that tracks the text selected inside a container, for a floating action beside the selection |
+| [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | React hook for dictation: records the microphone and turns speech into text in an input field |
+| [`useStore.ts`](hooks/useStore.ts.md)                       | React hook that subscribes a component to a small shared store, or to one part of its value |
+| [`useStoredJson.ts`](hooks/useStoredJson.ts.md)             | React hook for a validated JSON value kept in browser storage and synced across components and tabs |
+| [`useStoredString.ts`](hooks/useStoredString.ts.md)         | React hook for a string kept in browser storage and synced across components and tabs |
+| [`useThemeName.ts`](hooks/useThemeName.ts.md)               | React hook that tells components whether the light or dark theme is active |
+| [`useTwoFingerGesture.ts`](hooks/useTwoFingerGesture.ts.md) | React hook for two-finger pinch zoom and pan, the touch behaviour every canvas shares |
+| [`useUndoRedoKeys.ts`](hooks/useUndoRedoKeys.ts.md)         | React hook that binds the usual undo and redo keyboard shortcuts on the window |
+| [`useViewportReframe.ts`](hooks/useViewportReframe.ts.md)   | React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms |
 
 ## Imports from
 

@@ -1,6 +1,28 @@
 # `src/lib/thread_shell.py`
 
-The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract…
+Runs the shell commands a user types with `!` or `!!` in an agent thread and records their output.
+
+Terminal Pi (the coding agent) lets a user run a command from its prompt; this gives browser threads the same, run by the backend rather than by the agent. The output is shown in the thread, and for `!` it also goes in front of the user's next message so the agent sees it.
+
+Consumes:
+- `bash` on the host, in the thread's folder, as the host user
+- The cleaned environment `lib.factory_cli` builds for commands, without the backend's credentials
+
+Provides:
+- A finished run with merged stdout and stderr, cut to the last 2000 lines and 50 KB as Pi does
+- The thread part that shows a run, marked as waiting for the next send when it is context
+- The user's text preceded by waiting command output and widget script errors
+
+Invariants:
+- The backend's own credentials never reach the command's environment
+- An exit code of None means the command was killed at the timeout
+- A part handed over as context holds an object; anything else raises `TypeError`
+
+Facts:
+- The timeout of 600 seconds exists because an HTTP request cannot wait forever; Pi's own `!` has none
+- A run ends when the output pipe closes, not when bash exits: a background child that keeps the pipe open holds it up to the timeout
+- The process group is killed only while bash itself has no exit code yet, so a background child of a bash that already exited is not killed
+- Output is trimmed while it is read, so a command that prints endlessly does not fill memory
 
 ## Directory
 

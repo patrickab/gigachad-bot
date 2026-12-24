@@ -1,6 +1,26 @@
 # `src/lib/architecture_service.py`
 
-Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race.
+Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first.
+
+Diagram edits, hand edits of the source and file deletions all go through here, so nothing is saved that the diagram service refused. It reads the project's architecture files, lets the C4 service (the LikeC4 parser and layouter) apply the change, and commits the result.
+
+Consumes:
+- The C4 service for the edited sources, layouts and parse errors
+- An architecture workspace that raises `StorageConflictError` when a changed file moved on
+- LikeC4's wording of dangling-reference errors, matched by a regular expression to phrase refusals
+
+Provides:
+- Validated writes: operations are validated again on freshly read files before each retry
+- Refusals that name the file, the line and the element still referred to
+
+Invariants:
+- Store reads, project checks and commits block, so they run off the event loop
+- A strict change is refused on any parse error, any other only on errors it introduces
+
+Facts:
+- New files, deletions, and files read but not changed are not revision-checked: two devices racing on those can overwrite each other, accepted because one user edits one workspace
+- After three lost races the storage conflict reaches the caller
+- An empty workspace is accepted only when the caller passes a project check
 
 ## Directory
 

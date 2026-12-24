@@ -1,6 +1,20 @@
 # `src/frontend/features/mobile`
 
-?
+The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays.
+
+The pages under `/m` show these screens. They use the same backend data, thread state and chat history as the desktop, so work started on one device continues on the other; the phone reads files and canvases but leaves editing them to the desktop or to an agent asked in the chat. Every page renders inside the shared frame in `MobileScreen.tsx`, which sets up the data layer for the phone as it loads and offers the navigation between the start lists. A list links to a page through the addresses in `routes.ts`, which carry the id in the query string because the app is a static export; the page reads the id back and its screen loads the content itself. Agent threads and saved chats share one message field, which only collects text, while the conversation decides what sending and stopping mean.
+
+## Boundaries
+
+- The desktop's diagram editor may not be imported here; the phone draws diagrams with its own read-only view
+- Every phone page must render the shared frame, or its requests run before the data layer is configured
+- Used by the phone pages under `app/m`, and by the desktop start page only for the banner that offers the phone UI
+
+## Where to change
+
+- Add a phone page or a parameter to an existing address: `src/frontend/features/mobile/MobileScreen.tsx`, `src/frontend/features/mobile/routes.ts`
+- Change how messages or tool calls look on the phone, in agent threads and saved chats alike: `src/frontend/features/mobile/thread`
+- Change how a file opened from a canvas or the workbench is displayed: `src/frontend/features/mobile/files`
 
 ## Parent
 
@@ -10,12 +24,12 @@
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`canvas/`](mobile/canvas.md)                        | ? |
-| [`chat/`](mobile/chat.md)                            | ? |
-| [`files/`](mobile/files.md)                          | ? |
-| [`sessions/`](mobile/sessions.md)                    | ? |
-| [`thread/`](mobile/thread.md)                        | ? |
-| [`workbench/`](mobile/workbench.md)                  | ? |
+| [`canvas/`](mobile/canvas.md)                        | Drawing canvases on the phone: a list of all canvases and a read-only viewer with pan and zoom. |
+| [`chat/`](mobile/chat.md)                            | Saved chats on the phone: read a conversation, continue it and choose the model that answers. |
+| [`files/`](mobile/files.md)                          | Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF. |
+| [`sessions/`](mobile/sessions.md)                    | The phone's start list: agent sessions and chats in one list, newest first, searchable by content. |
+| [`thread/`](mobile/thread.md)                        | An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice. |
+| [`workbench/`](mobile/workbench.md)                  | Workbench documents on the phone: a list by project, and a read-only page per document with its agent chat. |
 | [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone's message field with Send and Stop, shared by agent threads and chats. |
 | [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of every phone page: header with back link, title and connection state, scrolling body, bottom navigation. |
 | [`PhoneOffer.tsx`](mobile/PhoneOffer.tsx.md)         | Banner on the desktop start page that offers the phone layout on phone-sized touch screens. |

@@ -1,6 +1,26 @@
 # `src/frontend/lib/domain/architecture.ts`
 
-Wire types for /api/architecture: the LikeC4 workspace the C4 service returns and the operations it accepts. The `.c4`…
+Types of the architecture diagram API: the LikeC4 workspace the frontend reads and the edit operations it may send
+
+Architecture diagrams are written in `.c4` source files, which stay the truth; the diagram editor only proposes changes to them. This file fixes both sides of that exchange: the parsed workspace (elements, views, source file tree) that comes back, and the operations that edit the model, a view or the saved positions.
+
+Consumes:
+- The generated API schema types the workspace envelope and its parse errors only; the backend passes the rest of the C4 service's model through untyped
+
+Provides:
+- The closed set of edit operations the diagram editor can request from `/api/architecture`
+- The role of each source file (system, module, view or plain file) and the view a window opens for it
+
+Invariants:
+- Elements, views, edges and tree entries are hand-written and must mirror the C4 service: no schema check catches a drift
+- A view edge's id is `source->target`, the key its layout is saved under; one edge may merge several relations
+
+Facts:
+- A parse error's `line` is zero-based, as LikeC4 reports it
+- In a `layout` operation a null entry is a reset: the node returns to LikeC4's placement, the connection becomes straight
+- Removing from a view keeps the elements in the model; only `delete` removes them
+- Only a view with `editable` (built from element includes and excludes alone) can take gestures; without `manual` LikeC4 lays it out afresh on every change
+- `created` holds one entry per operation: a new element's id, or the path of the file a create operation wrote
 
 ## Directory
 

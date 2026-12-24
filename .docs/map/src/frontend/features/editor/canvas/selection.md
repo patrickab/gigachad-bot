@@ -1,6 +1,14 @@
 # `src/frontend/features/editor/canvas/selection`
 
-?
+Selecting, moving and resizing things on the canvas: lasso for ink, drags for frames, windows and text notes.
+
+The toolbar or the pen's side button switches the canvas from drawing to lasso or screenshot for one drag, which `useRubberBand.ts` tracks. A finished lasso goes to `useCanvasSelection.ts`, which picks the strokes lying mostly inside it and lets them be moved, scaled, copied, deleted or dropped into another canvas. All moves and resizes run through the one drag session in `useCanvasDrag.ts`, which follows the pointer across the window and always calculates from the positions at the press, so nothing drifts. While selected ink is dragged only a preview changes; the document is written on release. Selection, tool and preview live in the open editor and are not saved.
+
+## Where to change
+
+- Change which strokes a lasso catches or how a selection scales: `src/frontend/features/editor/canvas/selection/canvasSelection.ts`
+- Add an action for selected ink beside copy and delete: `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`, `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`
+- Change how the pen's side button or middle mouse button switches tools: `src/frontend/features/editor/canvas/selection/useRubberBand.ts`
 
 ## Parent
 

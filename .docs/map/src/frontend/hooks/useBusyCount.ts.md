@@ -1,6 +1,10 @@
 # `src/frontend/hooks/useBusyCount.ts`
 
-?
+React hook that reports busy while at least one of several overlapping async tasks is running
+
+Provides:
+- Busy stays true until every tracked task has settled, whether it resolved or threw
+- The tracked task's result or failure passes through to the caller unchanged
 
 ## Directory
 

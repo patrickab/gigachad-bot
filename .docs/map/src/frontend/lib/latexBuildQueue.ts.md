@@ -1,6 +1,19 @@
 # `src/frontend/lib/latexBuildQueue.ts`
 
-Serializes LaTeX builds: one at a time, extra triggers during a build collapse into one follow-up (used by…
+Queue that runs LaTeX builds one at a time and merges requests made meanwhile into one more build
+
+Consumes:
+- A build function that never throws
+
+Provides:
+- A trigger that resolves once a build started after the call has finished
+
+Invariants:
+- However many triggers arrive during a build, exactly one build follows it
+
+Facts:
+- A build that throws drops the requested follow-up and rejects for everyone waiting
+- Triggers that keep arriving during each build extend the wait of all earlier callers
 
 ## Directory
 

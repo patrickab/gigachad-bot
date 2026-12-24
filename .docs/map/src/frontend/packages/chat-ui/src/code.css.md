@@ -1,6 +1,22 @@
 # `src/frontend/packages/chat-ui/src/code.css`
 
-Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
+Styles of code blocks, mermaid diagrams and mind maps in chat and documents.
+
+Consumes:
+- The host's color, radius and font tokens, among them `--divider`, which its header list leaves out
+- Shiki's `.line` spans and its `--shiki-dark` and `--shiki-light` variables
+
+Provides:
+- Line numbers drawn by a CSS counter, so they are never selected or copied
+
+Invariants:
+- Light or dark follows the block's own `data-theme` attribute, never a host theme class
+- Block margins stay in the `utilities` layer with a single class, so the markdown styles' first- and last-child rules can still zero them
+
+Facts:
+- `!important` is needed against the inline styles Shiki puts on its `<pre>`
+- Token backgrounds are forced transparent because the host's global Shiki rules would repaint them
+- The host styles every `pre` as a card; these rules undo that inside a code block
 
 ## Directory
 

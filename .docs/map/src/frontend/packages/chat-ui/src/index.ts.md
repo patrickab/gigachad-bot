@@ -1,6 +1,14 @@
 # `src/frontend/packages/chat-ui/src/index.ts`
 
-?
+Public surface of the shared chat rendering library: what the rest of the frontend may import from it.
+
+Chat, thread, editor and factory views take code blocks, diagrams, turn cards, list editing and markdown copying from here.
+
+Provides:
+- One import point for the library's components, hooks and helpers
+
+Facts:
+- The click hints and all stylesheets are not exported here: a host imports them by their own path
 
 ## Directory
 

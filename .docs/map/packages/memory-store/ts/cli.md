@@ -1,6 +1,8 @@
 # `packages/memory-store/ts/cli`
 
-?
+The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
+
+It makes the memory usable from any shell. Each call parses its arguments, makes one call into the store library and prints the result. When a batch of changes partly fails, the successful ones stay applied and the exit code reports the failure.
 
 ## Parent
 

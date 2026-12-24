@@ -1,6 +1,21 @@
 # `src/c4/ops`
 
-?
+Turns edits a user makes in an architecture diagram into changes of the diagram's LikeC4 source text.
+
+Diagrams are stored as hand-editable text in the LikeC4 language, so drawing, renaming or deleting something must rewrite that text without disturbing its formatting or leaving broken references.
+
+The diagram editor sends a list of named operations, defined in `operation.ts`. `apply.ts` takes them one at a time: `plan.ts` hands each to its planner, which returns text edits and changes to saved positions; the edits are applied and the sources parsed again before the next operation. A planner can also ask for a follow-up, for example when a view still does not show an added element. Any failure or new parse error refuses the whole batch, and since nothing is stored here the caller keeps its old sources.
+
+## Boundaries
+
+- Nothing here stores anything: sources and saved positions come in with the call and go back in the result
+- Text edits hold offsets into the current source and are void once another edit is applied
+
+## Where to change
+
+- Add a new kind of diagram edit: `src/c4/ops/operation.ts`, `src/c4/ops/plan.ts`
+- Change the folder and file layout new systems, modules and views get: `src/c4/ops/plan-files.ts`
+- Fix references or views left wrong after a move or a delete: `src/c4/ops/plan-delete.ts`, `src/c4/ops/plan-move.ts`, `src/c4/ops/plan-views.ts`
 
 ## Parent
 

@@ -1,6 +1,23 @@
 # `src/frontend/features/threads/threadSessions.ts`
 
-React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while…
+Gives components the live session lists and works out each session's status dot, including unread and cache state.
+
+Shared by the desktop's lists and the phone's sessions list, so both show the same dot for a session. The dot tells whether a session waits for the user, runs, failed or has unread output, and whether its prompt cache is still warm, which makes going on cheap.
+
+Consumes:
+- The shared client-side session rows
+- The user's read marks, which decide what is unread
+
+Provides:
+- One mark per session, and for a group of sessions the most pressing one
+- A clock that moves on when the next warm cache expires, so the dot changes on screen by itself
+
+Invariants:
+- A mark's label is also its rank within a group: renaming a label without the rank list changes which mark a group shows
+
+Facts:
+- A thread missing from the list counts as idle and read
+- The expiry timer is capped at the largest delay a browser timer accepts
 
 ## Directory
 

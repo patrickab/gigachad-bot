@@ -1,6 +1,13 @@
 # `src/frontend/hooks/useOutsidePress.ts`
 
-?
+React hook that calls back when the user presses outside an element, for closing menus and popovers
+
+Provides:
+- A callback for each document press outside the referenced element while active
+
+Facts:
+- Escape is not handled here; an overlay needs the Escape layer hook for that
+- Content rendered through a portal elsewhere in the page counts as outside
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/features/workbench/quote.ts`
 
-?
+Turns lines selected in Neovim into a quote for the chat draft, with file name and line range.
+
+Consumes:
+- A Neovim selection with its file, line range and text
+
+Provides:
+- The file name and lines, the text as a fenced code block, then a blank line to type below
 
 ## Directory
 

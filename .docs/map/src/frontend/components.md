@@ -1,6 +1,24 @@
 # `src/frontend/components`
 
-?
+Building blocks shared by all screens of the web app: general interface parts and viewers for content such as PDFs.
+
+Desktop screens, the phone UI and shared-link pages are all put together from these components, so the same control or document looks and behaves the same everywhere. A part belongs here when it serves several features and knows nothing about any one of them: the feature supplies the data and reacts to callbacks.
+
+The two halves divide by what they show. `ui/` holds the controls and frames around content, such as buttons, dialogs, pickers, sidebars and the message editor; `content/` shows the content itself, such as markdown, PDFs, charts and untrusted HTML. Inside `ui/`, larger parts are layered on smaller ones, so a change to a shared base such as the modal backdrop or the pill popover reaches every dialog or picker built on it.
+
+## Boundaries
+
+- Imports only the frontend's contexts, hooks, `lib` and the chat-ui package, never a feature or an app page
+- Any feature, app page or phone screen of the frontend may use it
+
+## Where to change
+
+- Change how markdown or formulas are rendered or edited in place: `src/frontend/components/content/LaTeXMarkdown.tsx`, `src/frontend/components/content/markdown`
+- Change PDF page rendering, zoom or jumping to a spot: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
+- Change where dialogs and floating windows are centered or how they close: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change how the searchable pickers open, filter or preview entries: `src/frontend/components/ui/CommandPicker.tsx`, `src/frontend/components/ui/PillPopover.tsx`
+- Change the background shades of nested cards and columns: `src/frontend/components/ui/ElevatedContainer.tsx`
+- Change the indentation, guide lines or row look of trees: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
 
 ## Parent
 
@@ -10,8 +28,8 @@
 
 | Name                                | Description |
 | ----------------------------------- | --- |
-| [`content/`](components/content.md) | ? |
-| [`ui/`](components/ui.md)           | ? |
+| [`content/`](components/content.md) | Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat. |
+| [`ui/`](components/ui.md)           | The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor. |
 
 ## Imports from
 

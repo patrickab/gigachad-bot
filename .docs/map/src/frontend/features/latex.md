@@ -1,6 +1,21 @@
 # `src/frontend/features/latex`
 
-?
+The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck.
+
+It fills the app's shared workbench frame (editor, side pane, chat) with what LaTeX needs. A LaTeX project is a folder with a root document, the file that gets compiled; the user can edit any file of the project, but the root is what builds. Documents recognised as presentations also get ready-made slides to insert and a presentation mode.
+
+When a file opens, `useTexProject.ts` asks the backend for its project, and `LatexRootPicker.tsx` lets the user choose when the root is unknown. `LatexWorkbench.tsx` builds the root on open and after every change in the folder, and `LatexPdfPane.tsx` swaps in the new PDF at the same reading position. `useSynctex.ts` links the two sides through SyncTeX, TeX's record of which source line produced which spot in the PDF. A failed build keeps the last good PDF and shows its errors in the top bar.
+
+## Boundaries
+
+- Start page code loads the workbench only through `LazyLatexWorkbench.ts`: a static import puts it in the start page's bundle
+- Builds, project detection, slide templates and SyncTeX lookups run on the backend; nothing here compiles LaTeX
+
+## Where to change
+
+- Change when the document builds or what the workbench's top bar offers: `src/frontend/features/latex/LatexWorkbench.tsx`
+- Change jumping between source and PDF, or where a new slide is inserted: `src/frontend/features/latex/LatexPdfPane.tsx`, `src/frontend/features/latex/useSynctex.ts`
+- Change which documents get the slide features: `src/frontend/features/latex/useLatexTemplates.ts`
 
 ## Parent
 
@@ -10,7 +25,7 @@
 
 | Name                                                      | Description |
 | --------------------------------------------------------- | --- |
-| [`present/`](latex/present.md)                            | ? |
+| [`present/`](latex/present.md)                            | Presents a built LaTeX slide deck: full-screen audience window and presenter view with notes and timer. |
 | [`AddSlide.tsx`](latex/AddSlide.tsx.md)                   | Picker in the LaTeX workbench's top bar for adding a ready-made slide to a presentation, with a rendered preview. |
 | [`DownloadPdfButton.tsx`](latex/DownloadPdfButton.tsx.md) | Button in the LaTeX workbench that saves the built PDF under the document's own name. |
 | [`LatexBuildStatus.tsx`](latex/LatexBuildStatus.tsx.md)   | Top bar indicator of the LaTeX build: building, built or failed, with the TeX errors and log tail on click. |

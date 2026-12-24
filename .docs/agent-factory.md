@@ -512,13 +512,19 @@ thread-workspaces).
   - **Review, fix & merge**: the agent hands over a brief of what the user wanted; the button only asks it to. The findings
     come back to it as injected context, never as a user message
     - Changes requested: it fixes the valid findings and has them reviewed again. After the third review without approval it
-      stops and the user decides; the backend refuses a fourth until the user wrote or clicked again
+      stops and the user decides; the backend refuses a fourth until the user wrote or clicked again. A message before that leaves the count alone
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
+  - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
+    names the work left after the merge (`after_merge`); once it landed, the agent is woken with that in a fresh workspace
+    - With nothing left it is woken to summarize the whole session for the user, in the repository's folder without a slot
+    - A message by the user after the landing takes the place of that turn; when the agent cannot be woken, a notice says so
   - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
     - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
     - A conflict still stops it. The full run after the merge is the only check
   - **No merge starts under a running turn**, because a landing deletes the folder the agent works in. A message by the user
-    before it starts calls it off, also while the review runs or the agent fixes a failed merge, and both are told
+    before it starts delays it until the agent answered. The agent holds it (`hold_merge`) when the user objects or asks for
+    a change, also while the review runs or a failed merge is fixed. Stopping the answer calls
+    off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge
     - While the merge starts or runs a message is refused: send it again once the merge ended
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told
@@ -550,7 +556,7 @@ thread-workspaces).
     starts no fix task, whose own merge would push it
 - **Session folder**: a session is shown under its repository, never under its slot. It runs in the slot's folder until
   its workspace ended, then it is moved to the repository
-- **Going on after a Merge**: the folder is gone, the conversation stays. The thread's next message opens a fresh
+- **Going on after a Merge**: the folder is gone, the conversation stays. The thread's next message, or its planned work, opens a fresh
   workspace from the target and moves the session there, so every Merge is one self-contained change. `!` commands and
   side questions work again after that message. A released workspace is not replaced: its branch may hold unmerged work
 - **After a Merge** the factory runs `merge_gates` ([Checks](#checks-the-ci)) on the landed commit in the background; the

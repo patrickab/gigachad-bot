@@ -1,22 +1,20 @@
 # `src/frontend/features/threads/renderers.ts`
 
-Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript.
+The registry through which features add their own rendering for special items in an agent thread's transcript.
 
-The production registry behind `custom/<type>` Pi cards: ThreadTranscript calls renderHarnessItem and renderUiPart. Registrations are side effects of importing the registering module.
-
-Consumes:
-- ThreadItem from @/lib/client
+Agent programs (harnesses) emit items only they know, such as messages from a Pi extension, and the app adds parts meant only for people, such as shell output. Features register how to draw them here, so the thread view needs no knowledge of any single harness.
 
 Provides:
-- registerItemRenderer / renderHarnessItem: ordered list, last matching registration wins, `harness` optional in the match
-- registerUiPartRenderer / renderUiPart: Map keyed by tool name
-- HarnessItem, UiPartItem, ItemMatch, ItemRenderer, UiPartRenderer types
+- The last registration that matches an item wins; one without a harness matches all of them
+- A renderer can hand an item back to the default rendering by returning `next()`
 
-Invariants:
-- itemRenderers only grows: registering the same match twice keeps both and the later one wins
+State:
+- Both registries are module-level and live as long as the page
 
 Facts:
-- Writers: features/pi/renderers.ts (registerMessageRenderer, once per Pi custom type), features/pi/openFile.tsx, features/pi/ShellOutput.tsx (ui part); the only prod reader is features/pi/ThreadTranscript.tsx
+- Registering happens as a side effect of importing the feature's module: if nothing imports it, its items fall back to the default rendering
+- `next()` leads to the caller's default, not to an earlier registration
+- Parts for people are matched by tool name alone, and a second registration of a tool replaces the first
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `src/frontend/lib/client/api/models.ts`
 
-Model catalog, model settings and prompt routes.
+Backend calls for the model catalogue, model settings and the system prompts.
+
+Consumes:
+- Backend routes under `/api/models`, `/api/prompts` and `/api/prompt-order`
+
+Provides:
+- Models, their reasoning levels, providers, tab order and defaults
+- Prompts resolved for use, raw for editing, and their building blocks and order
+
+Facts:
+- Saving providers sends them as a map keyed by label, so two providers with one label collapse into one
+- Saving a model setting answers the whole new model catalogue
+- The resolved prompts and a prompt's raw text are different routes: an editor needs the raw one
 
 ## Directory
 

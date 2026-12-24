@@ -1,6 +1,14 @@
 # `src/frontend/packages`
 
-?
+Holds the web frontend's internal library for showing conversations with a model in one consistent look.
+
+Chats, agent threads, the editor and the factory screens all show model output. They take its look and behaviour from the one library here, so an answer card, code block or diagram is the same in each of them. The library only displays: the view using it assembles the cards, passes in the color scheme and keeps which cards are open.
+
+## Where to change
+
+- Change how an answer card or its action buttons look in every conversation: `src/frontend/packages/chat-ui/src/Turn.tsx`
+- Change what is copied when text is selected across messages: `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`
+- Change how much of a long answer a collapsed card renders: `src/frontend/packages/chat-ui/src/previewHead.ts`
 
 ## Parent
 
@@ -10,7 +18,7 @@
 
 | Name                              | Description |
 | --------------------------------- | --- |
-| [`chat-ui/`](packages/chat-ui.md) | ? |
+| [`chat-ui/`](packages/chat-ui.md) | The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams, copying. |
 
 ## Imported by
 

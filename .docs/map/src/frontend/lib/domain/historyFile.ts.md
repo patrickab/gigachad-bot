@@ -1,6 +1,18 @@
 # `src/frontend/lib/domain/historyFile.ts`
 
-Split `slug/filename` (project chat) into parts. A bare filename has no slug.
+Splits and builds the identifier of a saved chat: its file name, preceded by the project's slug for a project chat
+
+Consumes:
+- Chat identifiers of the form `slug/filename` or a bare file name
+
+Provides:
+- The one place that knows how a project is encoded in a chat identifier
+
+Invariants:
+- Building is the inverse of parsing: both must change together
+
+Facts:
+- Only the first segment is the slug; further slashes stay in the file name
 
 ## Directory
 

@@ -1,6 +1,14 @@
 # `src/frontend/components/ui/composerEditor`
 
-?
+Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written.
+
+The text editor of the message box, one level up, loads these three independent extensions. They change how the draft looks and how keys behave, but colours and rendered formulas never alter its text. All three read the editor's markdown syntax tree to leave code alone.
+
+## Boundaries
+
+- Keys handled here rank below the message box's own, which keep plain Enter for sending
+- The rule for which dollar signs are math is a copy of the one in src/frontend/components/content/markdown/math.ts: change both
+- List continuation follows the shared rule of the chat UI package, which plain text fields use too
 
 ## Parent
 

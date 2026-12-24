@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/repo_map/views`
 
-?
+Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
+
+A reader can ask for the index of all directories, or for single paths at three detail levels: summary, description and full. The text output, the rendered documentation pages and the browser viewer all build on these views, so they agree on a directory's state, children, entry points and imports. Views are computed as data first, from a fresh read or from a snapshot the caller already holds; the text form only formats them. A path the map does not know is answered as unknown, while a damaged store fails the whole call.
+
+## Boundaries
+
+- The text rendering decides nothing about content: filtering and ordering belong to the computing step
+- The agent factory embeds the text output, so a view without interface rows must render as if they did not exist
+
+## Where to change
+
+- Show something new at a detail level: `packages/memory-store/ts/repo_map/views/render.ts`, `packages/memory-store/ts/repo_map/views/types.ts`, `packages/memory-store/ts/repo_map/views/views.ts`
+- Change which public interfaces a directory lists, or their order: `packages/memory-store/ts/repo_map/views/views.ts`
 
 ## Parent
 

@@ -1,6 +1,13 @@
 # `genai-host/src/memory`
 
-?
+HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them.
+
+The memory itself, with its rules and storage, belongs to the memory-store package; this directory only translates web requests and errors to it. The user in the window and agents with the memory tools therefore work on the same store, and edits made here are recorded as the user's own.
+
+## Boundaries
+
+- No memory rule or validation lives here: that belongs to the memory-store package
+- The routes check no token themselves, so the server must mount them behind genai-host's full token
 
 ## Parent
 

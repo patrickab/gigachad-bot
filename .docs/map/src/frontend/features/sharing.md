@@ -1,6 +1,8 @@
 # `src/frontend/features/sharing`
 
-?
+Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens.
+
+A share link carries a secret, which the page behind the link hands to the backend in exchange for the shared resource. The backend keeps only a hash of that secret, so a link's address can be shown only right after it was created; for an existing link the panel offers a replacement. Every failed lookup, a network failure included, counts as a link that does not work.
 
 ## Parent
 
@@ -10,8 +12,8 @@
 
 | Name                                                      | Description |
 | --------------------------------------------------------- | --- |
-| [`ShareButton.tsx`](sharing/ShareButton.tsx.md)           | The share panel of one resource: create, copy, replace or revoke its link. |
-| [`useSharedResource.ts`](sharing/useSharedResource.ts.md) | What a share link opens: undefined while loading, null for an unknown, rotated or revoked link. |
+| [`ShareButton.tsx`](sharing/ShareButton.tsx.md)           | The share button and panel for one resource: create, copy, replace or revoke its public link. |
+| [`useSharedResource.ts`](sharing/useSharedResource.ts.md) | Loads what a share link points to, or reports that the link does not work. |
 
 ## Imports from
 

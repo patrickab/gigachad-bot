@@ -1,6 +1,20 @@
 # `src/frontend/lib/domain/decisions.ts`
 
-Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, contract decision-asks-api): the…
+Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled
+
+These are the frontend's names for what `/api/decisions` sends and accepts. The API client and the factory sidebar's Decide inbox import them from here.
+
+Consumes:
+- The generated API schema, which the backend's models own; nothing is narrowed or extended here
+
+Provides:
+- Stable names for asks, answers, taken decisions and overrules
+
+Facts:
+- An ask is open while its `answer` and `delivery` are null
+- An answer is exactly one of an option's index or the owner's own non-empty text; the backend refuses anything else
+- An overrule must carry `decider` as the entry shows it: the store needs it for `factory:` ids it does not hold yet
+- A taken decision's id starts with `recorded:` or `factory:`
 
 ## Directory
 

@@ -2,21 +2,25 @@
 
 The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
 
-An agent that needs a credential gets a handle or a name instead of the value. It passes that to the terminal tool, which sets the value as an environment variable of the started process.
+An agent that needs a credential gets a handle or a name instead of the value. It passes that to the terminal tool, which gives the started process the value as an environment variable. Both tools are part of gigachad's MCP tool server, the set of tools the host offers to agents.
 
 Consumes:
-- The host's secret store, which opens the request in the thread and knows each role's allowed names
+- The host's secrets dependency: it puts the request to the user of the calling session and knows which names a role is allowed
+- The terminal tool's `start` accepting handles and names in `secrets` as {ENV_VAR: handle or name}: the texts shown to the agent promise this
 
 Provides:
-- A handle for a secret the user answered, and the names available to the role
+- A handle for a secret the user provided
+- The allow-listed secret names of the calling role, or a plain message (not an error) when there are none
 
 Invariants:
-- Neither tool ever returns a secret value
+- Neither tool ever returns a secret value, only a handle or names
 
 Facts:
-- Requests work only in a gigachad thread; elsewhere the agent gets an error result, not a protocol error
-- The request call blocks until the user answers or declines, or it times out
-- A request that timed out is reported to the agent as declined: the host's answer does not tell the two apart
+- The uppercase environment-variable pattern declared at the top is used nowhere in the file: any non-empty string passes as a secret name
+- Every exception from the secret request is reported as 'not available in this session', whatever its cause; only the appended reason tells them apart
+- A failed or declined request is an error result the agent can read, not a protocol error
+- A failure while listing the allowed names is not caught here, unlike one while requesting a secret
+- The request call waits for the user's answer and hands the call's abort signal on to the secrets dependency
 
 ## Directory
 

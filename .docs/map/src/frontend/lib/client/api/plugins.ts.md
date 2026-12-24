@@ -1,6 +1,17 @@
 # `src/frontend/lib/client/api/plugins.ts`
 
-A project's plugins (`/api/plugins`): their list, a plugin's page and its actions.
+Backend calls that list a project's plugins, load a plugin's page and run its actions.
+
+Consumes:
+- Backend routes under `/api/plugins`
+
+Provides:
+- Plugins grouped by project slug, a plugin's page, and an action's JSON result
+
+Facts:
+- Running an action starts the plugin's server when it is not running
+- An action's result is untyped, the caller has to check it
+- An action's failure carries the plugin's own message in the `ApiError`
 
 ## Directory
 

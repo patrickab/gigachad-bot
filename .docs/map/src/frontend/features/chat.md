@@ -1,6 +1,24 @@
 # `src/frontend/features/chat`
 
-?
+The chat with a language model: conversation view, message box, attachments, tools, saving and finding saved chats.
+
+Each tab of the app can hold one chat, with its own messages, enabled tools and history file. The message box and its placement are also used by agent sessions, so a change to them shows in both.
+
+A message starts in the message box (`composer/`), which hands text and attachments to `useChatTurns.ts`. That step re-reads attached files that refer to a source on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace. `ChatContainer.tsx` draws the messages as question and answer pairs. After a completed answer, its diagrams and plots are stored as documents and `useChatPersistence.ts` saves the chat, provided it already has a history file; a cancelled or failed answer is not saved.
+
+## Boundaries
+
+- Scrolling, turn cards and tool call rows come from `src/frontend/features/conversation/`, which agent sessions share; only chat-specific content is drawn here
+- Which kind of result a tool call carries is decided in `lib/toolCalls.ts`; the drawing code here never checks tool names
+- The app shell and the agent session view (`src/frontend/features/pi/`) build on this directory
+
+## Where to change
+
+- Offer the model a new tool in the chat, or change which tools are on by default: `src/frontend/features/chat/toolRenderers.tsx`, `src/frontend/features/chat/tools.ts`
+- Change what the model reads of an attached file: `src/frontend/features/chat/attachments.ts`, `src/frontend/features/chat/useChatTurns.ts`
+- Change what happens when an earlier question is edited: `src/frontend/features/chat/useChatTurns.ts`
+- Change how a chat opens at a search hit: `src/frontend/features/chat/ChatContainer.tsx`, `src/frontend/features/chat/ChatPicker.tsx`
+- Change the greeting and position of the message box in an empty conversation: `src/frontend/features/chat/ComposerDock.tsx`
 
 ## Parent
 
@@ -10,9 +28,9 @@
 
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
-| [`composer/`](chat/composer.md)                              | ? |
-| [`messages/`](chat/messages.md)                              | ? |
-| [`preview/`](chat/preview.md)                                | ? |
+| [`composer/`](chat/composer.md)                              | The message box of every conversation: draft text, attachments, drawings, staged text, suggestions and sending. |
+| [`messages/`](chat/messages.md)                              | Draws the messages of a conversation: questions, answers with their reasoning, attachments and code results. |
+| [`preview/`](chat/preview.md)                                | Shows a chat attachment without leaving the conversation: a peek on hover, a full view, or editing in Neovim. |
 | [`ChatContainer.tsx`](chat/ChatContainer.tsx.md)             | The chat view: the conversation's question and answer pairs, the floating composer and attachment previews. |
 | [`ChatPair.tsx`](chat/ChatPair.tsx.md)                       | Draws one question and answer of a chat, open as a full card or collapsed as a short preview. |
 | [`ChatPicker.tsx`](chat/ChatPicker.tsx.md)                   | The Alt+C picker: finds any saved chat by title or content, with a preview, and opens it in the active tab. |

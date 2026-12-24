@@ -1,6 +1,41 @@
 # `src/lib/app_slots.py`
 
-App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one.
+Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it.
+Entry: Command line for app slots (claim, refresh, release, visit, status, maintain), run by `factory/preview.sh app`
+
+Starting a full app for every agent that wants to look at its change is slow and takes much memory. A slot is a permanent checkout with fixed ports and running processes: a claim checks the claimant's files out there and hot reload picks up the difference, a release resets the data for the next one. The factory reaches it through `factory/preview.sh app ...`, and a scheduled cleanup freezes or ends slots nobody uses.
+
+Consumes:
+- The `preview` section of the claiming worktree's `factory.yaml`: which processes an app runs, its sync rules, `on_claim` commands and version URL
+- `lib.factory_preview` for ports, databases, process handling, readiness and the global lock, private helpers included
+- git worktrees and `commit-tree` for the checkout and the snapshot of uncommitted files
+- A systemd user manager for one slice per slot; without it processes run as plain children and are never frozen
+- `/proc/meminfo` and `/proc/pressure/cpu` to decide whether another app may start cold
+
+Provides:
+- A claim or refresh returns only once every process answers and, with a declared version, the app serves the claimed commit
+- A command line whose answer is one JSON line on stdout, a `PreviewError` on stderr with exit 1
+- Scheduled upkeep of unused slots: freeze, compress into swap, stop, remove
+
+Invariants:
+- Whoever needs both locks takes the slot's lock file before the global one, and nothing slow runs under the global one
+- A slot's path never changes, because a dev server's build state is tied to it
+- The claimant's branch, index and files stay untouched: the snapshot uses a copy of its index
+- A holder name is good for one claim: a release without an app marks it released and ends any claim of it still running
+- Upkeep never touches a slot in use
+
+State:
+- `state.json` per slot under the preview state root, key `slot-<app>-<repository hash>-<number>`, beside its checkout, logs and data
+- A `<key>.lock` file per slot beside its directory, and `released-<hash>` marks kept for a day
+
+Facts:
+- A failed switch keeps the claim; the packages, fresh data or `on_claim` it left undone are recorded and made up by the next switch
+- A claim lapses after 30 minutes without use or when its recorded holder process is gone
+- Snapshot commits have fixed dates, so a refresh without edits yields the same commit and switches nothing
+- A slot must be thawed before anything starts in its slice, else the start hangs
+- A warm app that never serves the new commit is restarted cold once before the claim fails
+- A cold start beside an app in use waits up to two minutes for memory and CPU; the first app of a pool always starts
+- The memory thresholds were measured on this app, 7 to 8 GB while starting
 
 ## Directory
 

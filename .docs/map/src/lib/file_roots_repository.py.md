@@ -1,14 +1,22 @@
 # `src/lib/file_roots_repository.py`
 
-Stores a user's file root list as vault_roots rows.
+Stores which folders a user has mounted, as database rows per user.
 
-Whole-registry replace per user; paths as the caller registered them.
+Keeps only the list of paths; the files in those folders never pass through here. The storage sits behind a small interface, so the file access code does not depend on the database.
 
 Consumes:
-- vault_roots table
+- The `vault_roots` table through a user scope that supplies the connection and the user id
 
 Provides:
-- FileRootRepository protocol, PostgresFileRootRepository
+- The user's root paths in registration order
+- A whole-list replace that writes only the differences and records each as a change event of kind `vault_root`
+
+Invariants:
+- Row changes and their change records commit in one transaction
+
+Facts:
+- Paths are stored in the spelling given and must be resolved again on load, because rows can come from another host
+- Saving replaces the whole list: a root another writer added since the load is deleted
 
 ## Directory
 

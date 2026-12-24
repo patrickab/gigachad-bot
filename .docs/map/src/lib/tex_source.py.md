@@ -1,6 +1,24 @@
 # `src/lib/tex_source.py`
 
-?
+Text helpers for LaTeX sources: find the slide around a line, place a new slide, fill an image placeholder.
+
+Consumes:
+- Source lines as plain text; nothing is parsed as LaTeX
+
+Provides:
+- The start and end of the beamer slide around a line
+- A place for a new slide that is always inside the document body, with blank lines and cursor row
+- Replacement of the templates' example-image placeholder by a path
+- Matching of whole words that are not command names
+
+Invariants:
+- Line numbers are 1-based like Neovim's cursor; only the slide start is a list index
+
+Facts:
+- Finding a slide's start expects lines whose comments are already removed
+- Slides are found by the literal text of their begin and end commands, so slides made by custom macros are not seen
+- A cursor in the preamble places the slide at the end of the document, not at its start
+- An escaped percent sign does not start a comment, but one after a double backslash is also taken as escaped
 
 ## Directory
 

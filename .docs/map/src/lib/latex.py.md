@@ -1,6 +1,36 @@
 # `src/lib/latex.py`
 
-?
+Builds PDFs from LaTeX files and works out which main document a file of a LaTeX project belongs to.
+
+Compiling runs `latexmk` in a hidden build folder beside the source and reports errors by file and line. Because a project is often split over several files, the module also finds the root document (the one that gets compiled) for any chapter, image or bibliography file.
+
+Consumes:
+- `latexmk` and a TeX distribution on the host
+- `% !TEX root` and `% !TEX program` comments in the first five lines of a file
+
+Provides:
+- Build results with errors, a log tail and the path of the last good PDF
+- The project of a file: its folder, its root document or the candidates to choose from
+- The rule for which files are build output, used by listings and file watching
+- Edits to sources: choosing the root document, adding a needed package, the text of a new document
+
+Invariants:
+- One build at a time per source file within a process
+- A published PDF is never changed: each build gets a new name from its content hash, since the viewer reads it in byte ranges
+- The root document search never reads above the ceiling the caller gives
+
+State:
+- Build output in `.latex-build` beside the source, with the three newest published PDFs per document
+- Build locks in memory
+
+Facts:
+- A failed build still returns the PDF of an earlier successful one, so check `ok` and not the path
+- TeX is always run in full: latexmk otherwise replays a cached failure without its errors
+- A timeout after 120 seconds kills the whole process group, because latexmk starts the TeX engine as a child
+- TeX's 79-character log wrapping is switched off, it would cut error messages
+- `build_output` points to TeX's own PDF, which is rewritten in place during a build
+- Adding a package looks only at the root file, so one loaded through an included preamble is added again
+- Adding a package or a root comment rewrites the file without a lock against a concurrent save
 
 ## Directory
 

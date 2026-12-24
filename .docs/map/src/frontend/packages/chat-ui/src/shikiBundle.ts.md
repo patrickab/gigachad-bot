@@ -1,6 +1,22 @@
 # `src/frontend/packages/chat-ui/src/shikiBundle.ts`
 
-Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,…
+The syntax highlighter with all supported programming languages, packed as one part that loads on first use.
+
+Shiki and its grammars are large, so they stay out of the page bundle and load with the first highlighted code block. A language missing here is shown as plain text.
+
+Consumes:
+- Shiki's core, its JavaScript regex engine and its grammars
+- The vendored LikeC4 grammar
+
+Provides:
+- The list of languages code blocks can highlight, and the one theme they use
+
+Invariants:
+- It is only imported dynamically; a static import would pull every grammar into the page bundle
+
+Facts:
+- Short names such as `ts` or `py` are mapped in `syntaxHighlighting.ts`, not here
+- The JSON import attribute on the LikeC4 grammar lets Node load it from the package
 
 ## Directory
 

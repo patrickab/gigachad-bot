@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/task`
 
-?
+Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
+
+A task is one coding agent working on its own branch towards one requested change. Actions, waves (groups of tasks merged together), plans and workspaces (long-lived worktrees of outside agents) all use this directory, the last three also to land their own branches, so every landing passes the same guarded merge.
+
+Launching creates the branch and starts `runner.ts` as a detached process, which leases a reusable worktree and runs the agent there, so the work outlives its caller. The agent runs either in Pi, where the factory's plugin drives its rounds, or as a thread on the agent engine, where the runner drives them through `thread-task.ts`; both hosts call the shared operations in `ops.ts`. After each coder turn `pipeline.ts` checks the change: a problem opens another round with feedback, a pass rests a wave's task for the wave's review and sends any other task to `merge.ts`, which queues, gates and then moves the target. A task's state is never stored on its own but folded from the `factory-*` entries of its session log, while its JSON record only says which repository, branch and session it belongs to. A broken environment or an exhausted limit leaves the task `blocked`, and a task whose runner died is reconciled from its log, where a merge that already landed counts as merged.
+
+## Boundaries
+
+- Views and worktree syncs must not read the wave or plan areas themselves: their caller hands in the wave's state and the facts about the target branch
+- Syncing workspaces after a target moved runs as a separate process, because it needs code of higher areas this directory may not import
+- Task steps that read or change the task's wave belong to the wave area, not here
+- The task state fold, the output limits and the commit message rules do no I/O
+- Only the process that runs a task writes its session log; other processes read it and send messages through the inbox file
+
+## Where to change
+
+- Change what is checked after a coder's turn, or when the coder gets another round: `packages/agent-factory/src/task/pipeline.ts`, `packages/agent-factory/src/task/state.ts`
+- Add a task state or log entry (raise the snapshot version with it): `packages/agent-factory/src/task/state.ts`, `packages/agent-factory/src/task/task-views.ts`
+- Change what a message does to a task in a given state: `packages/agent-factory/src/task/launch.ts`, `packages/agent-factory/src/task/ops.ts`
+- Change when a task accepts or refuses an action such as retry, cancel or remove: `packages/agent-factory/src/task/task-views.ts`
+- Add a field to what a task asks for: `packages/agent-factory/src/task/task-shape.ts`
+- Change how a coder is kept up to date with its target while it works: `packages/agent-factory/src/task/worktree-sync.ts`
 
 ## Parent
 

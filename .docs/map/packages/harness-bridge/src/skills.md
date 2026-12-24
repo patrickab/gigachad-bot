@@ -2,16 +2,11 @@
 
 Looks up the user's personal skills on disk, so a person can list them and call one by name.
 
-A skill is a folder with a `SKILL.md` instruction text. No agent session loads these skills and no model is told of them: they take effect only when a person names one. The library is the source folder of the user's dotfiles, managed with chezmoi (a dotfile manager that deploys renamed copies). Each call reads the whole library again, so an edit counts at once. A skill's text comes from the library, while the folder its relative paths refer to is the deployed copy when there is one, because chezmoi stores helper files under other names in the source. An unreadable skill is logged and left out without failing the others; asking for an unknown name is answered as not found.
+A skill is a folder with a `SKILL.md` instruction text. The library is the source folder of the user's dotfiles, managed with chezmoi (a dotfile manager that deploys renamed copies), unless the caller names another folder. Each call reads the library again, so an edit counts at once. The text comes from the library, but the folder its relative paths refer to is the deployed copy when there is one, because chezmoi stores helper files under other names in the source. An unreadable skill is logged and left out without failing the listing.
 
 ## Boundaries
 
 - Skills found here are never announced to a model or loaded into an agent session; only a person calls them by name
-
-## Where to change
-
-- Change where the skill library or its deployed copies are looked for: `packages/harness-bridge/src/skills/skills.ts`
-- Read more fields from a skill's frontmatter: `packages/harness-bridge/src/skills/skills.ts`
 
 ## Parent
 

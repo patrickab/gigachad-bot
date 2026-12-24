@@ -1,6 +1,29 @@
 # `src/frontend/lib/client/state/resources.ts`
 
-The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether…
+Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current.
+
+Every tab reads the same module-level values, so a change made in one tab shows in all. One subscription to change and file events decides which lists have to be read again.
+
+Consumes:
+- The backend calls of the API modules
+- The change feed, this device's own changes included, and the file events
+- The key conventions of projects, notes and architecture sources
+
+Provides:
+- One shared resource per value, or a family of them by project, mount or model
+- Re-reads after a change, when a tab comes to the front and for mounts
+
+Invariants:
+- The lists follow changes only while `watchDocumentLists` is subscribed
+- Reads call the client at load time, never at import, so tests that mock part of the client can still import this module
+
+Facts:
+- Worktrees, mount trees, plugins and folder entries on disk change without an event: they are read again on activation or on demand
+- The mount tree is keyed by the shown worktree paths joined with newlines
+- This device's architecture writes set their answer directly, so only other devices' changes read the workspace again
+- A failed usage read keeps the last reports and sets a flag instead of rejecting
+- A project that answers 404 has an empty document list
+- New chat histories also read the projects again, whose entries show chat labels, except on the first histories read
 
 ## Directory
 

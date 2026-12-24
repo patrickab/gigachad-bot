@@ -1,6 +1,28 @@
 # `src/lib/canvas_store.py`
 
-Transactional authority for collaborative ``.canvas`` mutation batches.
+Saves edits to drawing canvases so that several devices can work on the same canvas at once.
+
+Devices send small batches of changes (strokes, frames, attachments, text boxes) instead of the whole canvas. Each accepted batch becomes a numbered revision in a log, is applied to the stored canvas in the same transaction, and wakes the other devices, which replay the log from the revision they have.
+
+Consumes:
+- The canvas file in the `documents` table and the log in `canvas_mutations`
+- The per-user change log, whose broker wakes the canvas streams
+
+Provides:
+- The current canvas together with the revision that produced it
+- All batches after a given revision, in order
+- Safe retries: a mutation sent again is answered with the revision it first landed at
+
+Invariants:
+- The lock on the document row serializes all writers of a canvas
+- The log entries, the stored canvas and the change-log row commit together
+- Every entity has an id unique within its collection
+- A stored canvas that is not valid version 1 JSON is refused, never overwritten
+
+Facts:
+- Ids missing from older canvases are derived from content and position, so every read agrees with what the first saved batch writes
+- Older canvases with `pages`, `imageEmbeds` and `pdfEmbeds` are upgraded on read
+- Each accepted batch rewrites the canvas's reference metadata, which delete cleanup relies on; recorded `hosts` must be kept because they cannot be derived from content
 
 ## Directory
 

@@ -1,6 +1,29 @@
 # `src/lib/research.py`
 
-Configure and execute serialized GPT-Researcher runs, its chat models served by genai-host's gateway.
+Runs a deep web research job with GPT-Researcher and returns its report, sources and cost.
+
+Consumes:
+- genai-host's gateway for the chat models, with its gateway-only token
+- Ollama for embeddings, which the gateway does not serve
+- DuckDuckGo as the search engine
+
+Provides:
+- A finished report with its distinct source URLs and cost
+- Fallback to a given model for each unset research role
+
+Invariants:
+- Runs must not overlap: GPT-Researcher reads its settings from process-wide environment variables
+
+State:
+- A process-wide lock and, during a run, changed environment variables that are restored afterwards
+- A token encoding cache in the user's cache folder
+
+Facts:
+- A failed download of the token encodings makes the report empty without an error, so their cache is kept outside /tmp
+- Processes started during a run inherit the changed environment, hence the restricted token and a provider that leaves OPENAI_API_KEY alone
+- The reasoning effort does not reach deep research's planning and learnings calls
+- Source URLs come from two lists, because search hits used as they came are missing from the scraped ones
+- The research library is imported only when a run starts because it is heavy
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `src/frontend/lib/client/api/references.ts`
 
-Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to…
+Attaches any app or disk file to a chat as a live reference and saves text edits back to its source.
+
+A live reference is an attachment without a copy: the file is read again on every send. A path's form decides which backend store it belongs to, for attaching as for saving.
+
+Consumes:
+- The file-root, document and architecture calls of the API modules
+- The path conventions of project documents, loose notes, library PDFs and architecture sources
+
+Provides:
+- One attach and one save that work for every kind of file
+
+Invariants:
+- Only text documents are written back: a PDF or image path throws, so a text edit never overwrites it
+
+Facts:
+- Absolute paths and `PDFs/` go through the file roots, which follow moved files; other keys are read by key
+- A text save to an unrecognised key throws rather than guessing a target
+- The MIME type is guessed from the extension and has to match the backend's guess for images, PDFs and markdown
 
 ## Directory
 

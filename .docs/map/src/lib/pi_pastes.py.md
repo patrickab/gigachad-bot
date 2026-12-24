@@ -1,6 +1,25 @@
 # `src/lib/pi_pastes.py`
 
-Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
+Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
+
+An agent reads a video through a Pi extension on the user's machine that turns an `@` mention of the file into still frames. For that the pasted video must lie as a file in the session's folder, under `.pi/pastes/`, with a name that survives as a mention.
+
+Consumes:
+- The app's file roots, which decide what folders may be written and create the files
+- The user's Pi extension `~/.pi/agent/extensions/video-paste.ts`, which lives outside this repository and defines the accepted formats and the folder
+
+Provides:
+- A safe, timestamped mention path for a pasted video
+- Exclusive storing of the video: an existing name raises instead of being overwritten
+
+Invariants:
+- Only absolute, existing folders inside the file roots are written to
+- `.pi`, `.pi/pastes` and its `.gitignore` must not be symlinks, else the write could leave the folder
+- Pastes are never committed: a `.gitignore` of `*` lies beside them
+
+Facts:
+- The size limit is only declared here; `store_paste` does not check it, the caller has to
+- The filename's own suffix wins over the browser's MIME type, which counts only when the name has none
 
 ## Directory
 

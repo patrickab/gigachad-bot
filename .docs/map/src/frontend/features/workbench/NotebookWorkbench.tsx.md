@@ -1,6 +1,27 @@
 # `src/frontend/features/workbench/NotebookWorkbench.tsx`
 
-A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi…
+The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat.
+
+With Neovim on, the notebook is also open as plain text with cell markers (percent text). Changes go both ways, and the notebook always stays the source of truth.
+
+Consumes:
+- The notebook's text form, kept in step with the open notebook
+- The shared workbench frame, chat drawer and view choice
+
+Provides:
+- Saving in Neovim applies the text to the notebook, and a run request from Neovim runs the cell at that line
+- Lines selected in Neovim can be quoted into the chat
+
+Invariants:
+- The text buffer never exists on disk; its path is only the notebook's path plus the language's extension
+- Each session has its own text store, so another notebook opened in the same tab never starts on the previous one's text
+
+State:
+- Whether Neovim was quit is remembered per session; reopening starts a fresh buffer from the notebook as it is then
+
+Facts:
+- The render that renews the text store must not open a session yet, since it still reads the old store
+- Notebook changes are followed even while Neovim is closed, so a new session starts on current text
 
 ## Directory
 

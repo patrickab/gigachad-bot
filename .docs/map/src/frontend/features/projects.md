@@ -1,6 +1,13 @@
 # `src/frontend/features/projects`
 
-?
+A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
+
+The app shell opens the board on demand, and the backend stores its cards. A move shows at once and is silently reverted when the backend refuses it; a deleted card is only hidden until the app-wide undo period ends.
+
+## Boundaries
+
+- The app shell reaches the board only through its on-demand loader: a static import puts it into the start page's bundle
+- Whoever shows the board must remount it per project through its `key`: otherwise a late answer lands on another project's board
 
 ## Parent
 

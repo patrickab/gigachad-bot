@@ -1,6 +1,27 @@
 # `src/lib/latex_templates.py`
 
-?
+Loads the LaTeX template sets that new documents and presentation slides are made from.
+
+A template set is a folder in `templates/latex` with a manifest and a starting document. Presentation sets also hold slide primitives: ready-made example slides, each with a preview picture, that can be inserted into a talk. The script that renders those previews uses this module too.
+
+Consumes:
+- Each set's `template.toml` and `skeleton.tex`
+- Slide files `primitives/<group>/<NN>-<name>.tex`: a header line `% <Label>: <description>` and exactly one frame
+- Preview pictures below the set's `previews` folder
+
+Provides:
+- The available sets, and the one a presentation uses according to its `\usetheme` line
+- The slides of a set in group and number order
+- Filling a new document folder from a set
+
+State:
+- Loaded sets are cached per process by the manifest's modification time, slides by those of their files and previews
+
+Facts:
+- A malformed manifest or slide is only logged and left out, so a missing entry in the app means a look at the log
+- A presentation set must have the same folder name as its Beamer theme, otherwise it is not recognized in a document
+- A slide's id has no number, so renumbering is safe while renaming or moving to another group changes the id
+- Filling a folder refuses an existing `main.tex` but overwrites the set's other files
 
 ## Directory
 

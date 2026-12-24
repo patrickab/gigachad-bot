@@ -1,6 +1,23 @@
 # `src/frontend/components/content/markdown`
 
-?
+Rendering rules and in-place editing for markdown shown in the app: math, tables, checkboxes, links and blocks.
+
+Markdown written by models or read from documents breaks a plain renderer: prices look like formulas, unknown tags vanish, equal headings clash across texts on one page. The markdown component one level up uses these parts to clean the text before and while it is parsed, to draw its elements, and to let a reader edit the result where it stands.
+
+Editing never touches the rendered output. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`), and saving goes through the source side (`sourceBlocks.ts`, `markdownTables.ts`), which matches rendered elements to source text by their order and returns the whole new source to the host. Where the counts do not match, no edit is offered. If the text changed underneath in the meantime, the editor stays open so nothing typed is lost.
+
+## Boundaries
+
+- The parsing extensions used to find blocks and tables in the source must match the renderer's, or edits land on the wrong text
+- The rule for which dollar signs are math has a separate copy in src/frontend/components/ui/composerEditor/liveMath.ts: change both
+- Used only by src/frontend/components/content; other features go through the markdown component there
+
+## Where to change
+
+- Change which dollar signs count as math or money: `src/frontend/components/content/markdown/math.ts`
+- Change how a code block, diagram or table element is drawn: `src/frontend/components/content/markdown/components.tsx`
+- Add a table editing action such as a new row or column operation: `src/frontend/components/content/markdown/TableCellEditor.tsx`, `src/frontend/components/content/markdown/markdownTables.ts`
+- Fix ticking a task checkbox that changes the wrong item: `src/frontend/components/content/markdown/boxGlyphs.ts`, `src/frontend/components/content/markdown/sourceBlocks.ts`
 
 ## Parent
 

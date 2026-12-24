@@ -1,6 +1,24 @@
 # `src/frontend/features/factory`
 
-?
+Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
+
+The agent factory runs coding agents in the background, checks their work and merges it. Here the user sees which work waits on them, reads what an agent did, comments on its changes, tries a preview of the result and chooses which models the agents run on. A task is one piece of coding work; a wave is a group of tasks reviewed and merged together.
+
+A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen accordingly. Both take their data from `useFactoryTasks.ts`, which keeps one list of tasks and waves per repository in memory and reads it again when the backend reports a change. The task screen adds the task's history and agent session, polled while an agent works, and reloads the diff whenever the history grows; messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays on screen beside the error, and a refused start stays on the board as a card until it is retried or dismissed.
+
+## Boundaries
+
+- The app shell loads these screens only through `LazyFactory.ts`: a static import puts the board, task screen and dialogs in the start page's bundle
+- Whether a task can be messaged, retried, cancelled or deleted comes from the factory with the task, never derived here from its state
+
+## Where to change
+
+- Show a new task state, or change its wording, colour or board column: `src/frontend/features/factory/states.ts`
+- Change where waves appear on the board and how they are grouped: `src/frontend/features/factory/WaveTree.tsx`, `src/frontend/features/factory/waveTree.ts`
+- Add a pane or an action to a task's screen: `src/frontend/features/factory/TaskView.tsx`
+- Show a new kind of check, round trigger or event in a task's history: `src/frontend/features/factory/TaskTimeline.tsx`, `src/frontend/features/factory/useTaskTimeline.ts`
+- Offer another choice when a task is started: `src/frontend/features/factory/NewTaskDialog.tsx`, `src/frontend/features/factory/useFactoryTasks.ts`
+- Support another agent role in the floating agent window: `src/frontend/features/factory/AgentWindow.tsx`
 
 ## Parent
 
@@ -12,12 +30,12 @@
 | ------------------------------------------------------------------- | --- |
 | [`AgentPanel.tsx`](factory/AgentPanel.tsx.md)                       | Side panel of a factory task: what its coding agent did, and a box to send that agent a message |
 | [`AgentWindow.tsx`](factory/AgentWindow.tsx.md)                     | Floating window that shows one factory agent: its overview, and on request its session transcripts |
-| [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | ? |
+| [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | Shows a repository's changelog: what each merge into its default branch changed, newest first. |
 | [`ConfigDraft.tsx`](factory/ConfigDraft.tsx.md)                     | Editor for the generated factory.yaml of a repository that does not have one yet |
 | [`FactoryBoard.tsx`](factory/FactoryBoard.tsx.md)                   | Board of a repository's factory tasks and waves in the columns Working, Merging and Finished |
 | [`FactorySettingsDialog.tsx`](factory/FactorySettingsDialog.tsx.md) | Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role |
 | [`FactorySurface.tsx`](factory/FactorySurface.tsx.md)               | The factory tab of a repository: shows its task board, or one task's screen when the tab names a task |
-| [`LazyFactory.ts`](factory/LazyFactory.ts.md)                       | Loads the factory tab and the agent window only when first shown, keeping them out of the start page |
+| [`LazyFactory.ts`](factory/LazyFactory.ts.md)                       | Loads the factory tab, the changelog and the agent window only when first shown, outside the start page's bundle |
 | [`NewTaskDialog.tsx`](factory/NewTaskDialog.tsx.md)                 | Dialog that starts a single factory task from a title, a request, images and an optional model choice |
 | [`PreviewPane.tsx`](factory/PreviewPane.tsx.md)                     | Pane that starts, stops and shows a running preview of the app as a factory task changed it |
 | [`ReviewStep.tsx`](factory/ReviewStep.tsx.md)                       | One code review as a timeline row with its findings, plus the row styles the factory timelines share |

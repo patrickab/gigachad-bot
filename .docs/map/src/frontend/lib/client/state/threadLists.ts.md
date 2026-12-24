@@ -1,21 +1,22 @@
 # `src/frontend/lib/client/state/threadLists.ts`
 
-Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it.
-
-The plain thread list (no importable files) behind `useThreads`; create and fork seed the live summary before the first subscription read.
+Shares the user's agent thread lists and the catalogue of agent engines, and starts or forks threads.
 
 Consumes:
-- fetchThreads, postThread, forkThread, fetchHarnesses
-- threadSocket `threads_changed`/resync
+- The thread list, harness, create and fork routes
+- The thread socket's change signal
 
 Provides:
-- threadListResource(filter)
-- watchThreadLists
-- createThread (`POST /api/threads {cwd, model?}`), forkListedThread
-- harnessesResource
+- One shared list per filter, live while watched
+- The harnesses with their models and capabilities, which gate optional controls
+- New and forked threads that appear in the lists at once
 
 Invariants:
-- createThread sends `cwd` verbatim; a new thread's cwd is whatever the caller passes (PiTab sends the tab's `repo`)
+- Threads are created and forked through here: this refreshes the lists and seeds the new thread's live summary, which a bare route call does not
+
+Facts:
+- Lists follow changes only while `watchThreadLists` holds the socket open
+- A socket reopened after a drop reads every list again, since signals sent meanwhile are lost
 
 ## Directory
 

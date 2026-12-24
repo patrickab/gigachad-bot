@@ -1,6 +1,26 @@
 # `src/lib/storage_namespace.py`
 
-Canonical database namespaces for application-owned artifacts.
+Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data.
+
+Every stored document and asset has a path-like key. Building keys only here keeps readers, writers, renames and cleanup agreeing on where things are.
+
+Consumes:
+- Key validation from the data store library
+
+Provides:
+- Namespace names and functions that build a key for each kind of stored item
+- Parsing of sandbox record keys
+
+Invariants:
+- A slug, ID or name placed in a key is a single segment without separators
+- Keys identify stored records and never follow the layout of the local Documents folder
+
+Facts:
+- Changing a namespace or layout orphans data already stored under it
+- A project's state and the project catalog live in the chat namespace, not the project one
+- Library PDF and MinerU keys are built without validating the name, so callers must pass a safe one
+- PDFs and Mineru keep their capitalized folder names because only they may be mirrored to the Documents folder
+- The memory namespace belongs to an earlier memory system; chat listings leave its documents out
 
 ## Directory
 

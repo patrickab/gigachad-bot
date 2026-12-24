@@ -1,6 +1,28 @@
 # `src/lib/plugin_service.py`
 
-The backend workers' way to the one `lib.plugins.PluginHost`, which the plugin service (`backend.plugin_service`) runs.
+Connects each backend worker to the one shared service that runs the project plugins
+
+The backend runs several worker processes, but a plugin must have only one process and its changes must reach pages served by any worker. So a separate plugin service owns the plugins, and this file is the client the routes use to reach it over a local socket.
+
+Consumes:
+- The Unix socket named by `GIGACHAD_PLUGINS_SOCKET`, set by `run-backend.sh`, with the service's `/actions`, `/call` and `/live` endpoints
+
+Provides:
+- A host object with the same methods and exceptions as the in-process plugin host, so routes do not care which one they use
+- `UpstreamUnavailable` when the service does not answer
+- Live page events through a WebSocket, with a future that ends once the service is gone
+
+Invariants:
+- Status 404 means plugin not found and 422 means the plugin itself failed: the service must answer with the same mapping
+- The method set must stay in step with the plugin host in `plugins.py`
+
+State:
+- One remote client per worker process, created on first use
+
+Facts:
+- Without the environment variable plugins run inside the calling process, which is right only for a backend with a single worker (previews, tests)
+- Action calls have no read timeout and no connection limit, since an action may take as long as it needs; only connecting is limited to 10 s
+- Closing a worker's client leaves the plugins running in the service
 
 ## Directory
 

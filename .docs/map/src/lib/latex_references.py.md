@@ -1,6 +1,25 @@
 # `src/lib/latex_references.py`
 
-Repoints the references a LaTeX project holds to a file that was renamed.
+Updates the references in a LaTeX project's sources after one of its files was renamed.
+
+Without it, renaming an image, chapter or bibliography file would break the build. It rewrites the commands that include files, and the comment that names a file's root document.
+
+Consumes:
+- The `.tex` and `.bib` files below the project folder, and the old and new path of the renamed file
+- The LaTeX module's rules for comments, root lines and build output
+
+Provides:
+- The rewritten files on disk, and the list of them
+
+Invariants:
+- Everything except the matching references stays byte for byte, commented-out text included
+
+Facts:
+- Commands resolve against the project folder, but a root comment resolves against its own file's folder
+- It expects the rename to have happened: whether a reference can stay without extension is checked against files on disk
+- A reference without extension that now points to another format gets the full new name
+- Files that cannot be read, decoded or written are logged and skipped, so a rewrite can be partial
+- References built from macros, or commands outside the known list, are not followed
 
 ## Directory
 

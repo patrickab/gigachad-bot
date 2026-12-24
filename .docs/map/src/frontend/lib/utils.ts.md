@@ -1,24 +1,20 @@
 # `src/frontend/lib/utils.ts`
 
-Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-text conversion and set toggling.
-
-The one shared place for the app's tiny helpers. `describeError` is the one home of the caught-value-to-text conversion; `errorMessage(cause, fallback)` is its fallback variant.
+Small helpers used across the interface: class names, keyboard checks, error texts, elapsed times
 
 Consumes:
-- clsx and tailwind-merge for `cn`
+- clsx and tailwind-merge, for combining class names
 
 Provides:
-- cn
-- describeError(error): the Error's message, else String(error)
-- errorMessage(cause, fallback): the Error's non-empty message, else the fallback
-- isTerminalKeyEvent, isEditableTarget, isModKey, isAltOnly
-- compactElapsed, toggled, isRecord, blobToDataUrl
+- Class names merged so that later Tailwind classes win over conflicting earlier ones
+- The test for keys typed into a terminal, which owns every key while focused
+- Error texts: one helper describes any thrown value, the other replaces an empty or non-error message with a fallback
 
 Invariants:
-- describeError returns '' for an Error with an empty message; errorMessage returns the fallback then
+- The data layer under lib/client must not import this file; the linter enforces that boundary
 
 Facts:
-- lib/client may not import it (eslint boundary): lib/client/state/liveThread.ts keeps its own private conversion
+- The fallback helper drops thrown values that are not errors, so their content is lost to the user
 
 ## Directory
 

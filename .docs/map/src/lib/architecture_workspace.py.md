@@ -1,6 +1,29 @@
 # `src/lib/architecture_workspace.py`
 
-Storage for LikeC4 architecture workspaces.
+Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk.
+
+A workspace is every LikeC4 source file (`.c4`) below one location plus the saved diagram positions. A project linked to a checked-out repository keeps its architecture there, others keep it in the database; this module hides the difference. Parsing, layout and edits happen in the C4 service.
+
+Consumes:
+- The byte store contract of `lib.data_store`, met by the database store and by the directory storage defined here
+- `linked_root` in the project's `project.json`, else a workspace root named like the project
+- `git ls-files` for which files of a linked repository count
+
+Provides:
+- A snapshot of all sources and layouts with the revisions a commit must still match
+- The error types for a refused architecture request and for a project without architecture
+
+Invariants:
+- A key never leaves the workspace directory, symlinks resolved
+- Only `.c4` sources and `.likec4/*.likec4.snap` layouts are written
+- Snapshot texts are keyed by workspace-relative path, revisions by storage key
+
+Facts:
+- On disk every revision is checked before the first write, but the writes are not one transaction
+- The linked repository is used only once its `docs/architecture` directory exists; until then the database holds the workspace
+- Only files that existed in the snapshot are revision-checked; new files overwrite what appeared meanwhile
+- Deletions run after the write, one by one and unchecked; a leftover layout is harmless because nothing reads one without its view
+- Tracked files deleted from disk are still listed by git and are filtered out
 
 ## Directory
 

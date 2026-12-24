@@ -1,6 +1,30 @@
 # `src/lib/factory_changes.py`
 
-Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract pi-tab-threads).
+Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
+
+The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists on each notice.
+
+Consumes:
+- The factory's state folder ~/.pi/agent/factory and the memory store ~/.pi/memory_store, including the wave folders its symlinks lead to
+- The watchfiles library for file system events
+
+Provides:
+- One callback per notice on the event loop, without saying what changed
+- At most one notice per half-second window however many files change
+
+Invariants:
+- The releases folder and symlinks leading outside the two roots must stay unwatched: they hold tens of thousands to millions of folders
+- Folders are watched one by one, not recursively, because a recursive watch follows every symlink below it
+- Listeners are added from the event loop
+
+State:
+- One watch thread per process, started with the first listener and stopped after the last
+
+Facts:
+- A new folder ends the current watch and triggers a rescan, otherwise its files would go unnoticed
+- Some folders are watched only to see a brainstorm log folder appear; changes in them are no notice
+- A missing root or a watch error is tried again every 5 seconds
+- A stopped watch can still post once; such late posts are dropped by comparing the event loop
 
 ## Directory
 

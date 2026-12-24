@@ -52,7 +52,7 @@ import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
 import type { NewWaveEvent, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
-import { waveReviewsDir, appendWaveEvents, waveSlotDependencies } from "./wave-store.ts";
+import { waveReviewsDir, appendWaveEvents, readWave, waveSlotDependencies } from "./wave-store.ts";
 import { stackOf, type TaskStates } from "./wave-tasks.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
@@ -365,6 +365,8 @@ export async function dueReviews(fold: WaveFold, states: TaskStates, deps: Revie
 
 /** Reviews `due` after recording its `review_wait` span (none without a review of its own); records the verdict or pass unless one was recorded meanwhile. */
 async function runDueReview(fold: WaveFold, due: RestingTask, deps: ReviewEachDeps): Promise<boolean> {
+  // The look that found it due read the wave earlier: a review that ended meanwhile judged this round already.
+  if (recordedReview((await readWave(fold.id)).fold, due) !== undefined) return true;
   const coder = `${due.record.role ?? "coder"}:${due.record.id}`;
   const isReviewed = fold.tasks.find((task) => task.key === due.key)?.review === true;
   if (isReviewed) {

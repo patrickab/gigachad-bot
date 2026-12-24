@@ -1,6 +1,22 @@
 # `src/frontend/lib/domain/memoryTool.ts`
 
-The text of a memory tool call's row (`list_memories`, `read_memories`, `apply_memory_ops`), shared by the chat's tool…
+Turns an agent's memory tool call into the readable summary and change lines shown in a transcript
+
+When a model lists, reads or changes stored memories, the chat and the agent tab each show the call as a row. Both take the text from here, so the same call reads the same in either place.
+
+Consumes:
+- Raw tool call arguments, which are unchecked model output
+- The naming of the memory tools, bare in the chat and with the prefix `mcp__memory__` from Pi
+
+Provides:
+- The names of the memory tools
+- One summary line per call and one line per change, for display only
+
+Facts:
+- Null means another tool or arguments that cannot be read: the caller has to show the call some other way
+- An empty list of paths or operations counts as unreadable
+- An operation it does not know is still listed under its own name
+- These tools work on stores, paths and docs, a different model from the topics and facts of the user memory types
 
 ## Directory
 

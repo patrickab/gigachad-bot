@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/actions`
 
-?
+Defines every command of the agent factory, and the single tool through which agents call those offered to their role.
+
+An action is one command of the factory, such as starting a task or landing a plan. The command line, the agents' tool and other programs all enter here, so each command has one declaration for its parameters, help text, execution and the card shown to people. The work itself is done by the factory's domains (tasks, waves of tasks, plans, workspaces); an action checks the parameters, hands over and shapes the answer.
+
+A call names an action and passes JSON to the dispatcher in `namespaces.ts`, which checks the parameters, runs the action and returns plain JSON or fails with the factory's own error type. For agents, `factory-tool.ts` sits in front: it offers only the actions of the agent's role, keeps a wave's orchestrator to its own wave, turns the result into text and a card, and logs a call that settles a question or a block as a decision. Long work such as checks, landings and reviews goes on in the background after the call has answered. Its end reaches the starting session as a notice, built by the action modules, or a caller that waits through the wait action in `actions-tasks.ts`.
+
+## Boundaries
+
+- Only `namespaces.ts` and tests import the action modules; the help and notices modules get the action table and the notices handed in, so none imports back
+- The Pi plugin must not import `factory-tool.ts`: it reads the tool's description and schema from the command line
+- An action without a view is never offered to an agent: actions that run in the user's name or serve a host program stay without one
+
+## Where to change
+
+- Add a new group of actions: `packages/agent-factory/src/actions/action.ts`, `packages/agent-factory/src/actions/namespaces.ts`
+- Change which questions the supervisor must take to the owner: `packages/agent-factory/src/actions/actions-decisions.ts`
+- Change how a caller waits for tasks, waves, proofs or workspaces to finish: `packages/agent-factory/src/actions/actions-tasks.ts`
+- Change the overview of a session that interfaces draw: tree, costs, agents and brainstorm: `packages/agent-factory/src/actions/actions-waves.ts`
+- Reword a parameter description that several actions share: `packages/agent-factory/src/actions/action.ts`
+- Change how parameters are checked or how a wrong one is reported: `packages/agent-factory/src/actions/namespaces.ts`
 
 ## Parent
 

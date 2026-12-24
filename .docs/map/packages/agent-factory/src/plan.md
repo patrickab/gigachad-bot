@@ -1,12 +1,24 @@
 # `packages/agent-factory/src/plan`
 
-Everything about one plan: its brainstorm, approval, architect, branch syncing and landing on the target branch.
+Carries a plan from its brainstorm through approval and building to landing on the repository's target branch.
 
-A plan groups waves (planned sets of tasks) that land together through a central branch of the plan's own. This area also decides whether a commit of the target branch is proven green and may be merged into the branches forked from it.
+A plan groups specifications that are built in parallel as waves (batches of tasks built and merged together) and land as a whole, possibly across several repositories. Per repository it has a store and a central branch, so unfinished work stays off the target branch until all of it is merged and checked. The brainstorm, the repository's shared planning records, is where the user and the supervising agent decide what to build.
+
+Once a plan is approved, `plan-approval.ts` creates its stores and declares a wave for each specification that may start; it is safe to repeat and runs again whenever something may have become possible. A plan that asks for an architect first gets one agent turn that writes the contracts between its specifications. When a wave ends, the wave runner calls `plan-stage.ts`, which runs the approval again and, once every wave is final, has `plan-landing.ts` merge the central branch into the target. A conflict or failing check there becomes a fix wave where possible, up to three per plan, after which the landing fails. Meanwhile `target-sync.ts` merges target commits with passed checks into the open plan and wave branches. State lives in the plan store's event log and in the brainstorm's record logs.
 
 ## Boundaries
 
 - May import base, pool, agents, task and wave; those must not import it, except runner entries
+- The architect, landing and wave-end steps get what they need from the tiers above (pi, actions, reports) passed in by their callers
+
+## Where to change
+
+- Change when a specification's wave may start or what blocks a plan: `packages/agent-factory/src/plan/plan-approval.ts`
+- Add or change a field of ideas, questions, decisions, plans or specifications: `packages/agent-factory/src/plan/brainstorm.ts`
+- Change how a source branch is merged into a plan or wave branch: `packages/agent-factory/src/plan/plan-store.ts`, `packages/agent-factory/src/plan/target-sync.ts`
+- Change what counts as a green target commit or as a change that affects running work: `packages/agent-factory/src/plan/sync-facts.ts`
+- Change the goal text a wave gets from its specification: `packages/agent-factory/src/plan/plan-store.ts`
+- Change what happens to minor review findings after a wave merges: `packages/agent-factory/src/plan/plan-points.ts`
 
 ## Parent
 

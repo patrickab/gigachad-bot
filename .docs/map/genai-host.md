@@ -1,6 +1,15 @@
 # `genai-host`
 
-?
+The local service that gives the Python backend language models, agent threads, agent tools and user memory.
+
+The Python backend cannot run models or agents itself, so it calls this TypeScript service over HTTP on the same machine. The service holds the provider keys; sandboxed agents and containers get only a weaker token, which opens the models and nothing else.
+
+A request is checked for its token and then answered by the model gateway, the agent engine, the tool server or the memory routes in `src/`. Agent threads run outside this service, as processes of Pi, the coding agent program. The add-ons in `extensions/` are loaded into those processes and connect them back to the service's models and the user's memory. When an add-on fails, the thread still runs, without the models or the memory.
+
+## Boundaries
+
+- Model calls, agent control and memory storage come from the workspace packages completion-bridge, harness-bridge and memory-store in packages/
+- The repository's pi-extensions/ compile against this directory's dependencies and TypeScript settings
 
 ## Parent
 
@@ -10,7 +19,7 @@
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
-| [`extensions/`](genai-host/extensions.md)      | ? |
-| [`src/`](genai-host/src.md)                    | ? |
+| [`extensions/`](genai-host/extensions.md)      | Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user. |
+| [`src/`](genai-host/src.md)                    | Source of genai-host, the local service that gives the Python backend models, agent threads, agent tools and memory. |
 | [`package.json`](genai-host/package.json.md)   | Package manifest of genai-host: its dependencies and its start, test and type-check commands. |
 | [`tsconfig.json`](genai-host/tsconfig.json.md) | TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled. |

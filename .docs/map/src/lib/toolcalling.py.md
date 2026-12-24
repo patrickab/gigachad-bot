@@ -1,6 +1,31 @@
 # `src/lib/toolcalling.py`
 
-Offer, parse, dispatch, and answer with at most one tool call per turn.
+Runs a chat turn in which the model may call at most one tool and then answers with its result.
+
+This is the generic part of tool use in chats and knows no concrete tool. It offers the allowed tools to the model, streams the reply, runs the call the model makes while reporting progress, and asks the model once more for the answer. Models without native tool calling are covered too: a call written as JSON text is recognised.
+
+Consumes:
+- Streamed completions from `lib.completions`, with text, reasoning, tool call and usage parts
+- A catalog of tools, each with a JSON schema for its arguments and an async handler
+
+Provides:
+- A stream of `token`, `tool_call`, `tool_progress`, `tool_result` and `usage` events for the browser
+- Tool failures as a result the model can read, so the stream goes on
+- A tool result for the browser without the model-only content and source evidence
+
+Invariants:
+- At most one call runs per turn: the first named one, and the answer round offers no tools
+- A tool runs only when it was offered in this turn; being registered is not enough
+- Signed thinking blocks go back unchanged with the tool result, else the turn after the call runs without thinking; unsigned ones are left out because they would be rejected
+
+Facts:
+- Reply text that opens with `{`, `[` or a backtick is held back until the round ends when tools are offered, as it could be a call in text form
+- Held text is dropped when the model also made a native call
+- A stream chunk carrying usage is read for usage only; any content in it is ignored
+- Reasoning is streamed inside `<thought>` tags as ordinary tokens
+- Arguments that are not valid JSON become an empty object, so a tool with required arguments rejects the call
+- The schema check covers only required, unknown, string type and maximum length; other schema rules are not enforced
+- A tool marked as not answering ends the turn with its result
 
 ## Directory
 

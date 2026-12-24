@@ -1,6 +1,22 @@
 # `src/frontend/lib/fileLinks.ts`
 
-Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr).
+Recognises local file paths in agent answers and turns them into links that open the file
+
+Agents name files as markdown links or as inline code. This file decides which of them are local paths, resolves them against the working directory, and rewrites inline code paths into links while markdown is processed.
+
+Provides:
+- The absolute path a link names, or null for web addresses, anchors and API paths
+- A markdown plugin that links inline code holding exactly one path
+
+Invariants:
+- Recognition of inline code is deliberately narrow: commands such as /compact, fractions and text with spaces must stay code
+
+Facts:
+- Colons in generated links are percent-encoded, because the URL sanitizer reads a colon before any slash as a scheme
+- A trailing line and column number is dropped, so links open the file and not the line
+- Home paths keep their tilde for the file API to expand
+- A link with a malformed percent sequence makes path resolution throw
+- Adapted from the MIT-licensed ompweb project; its copyright line must stay
 
 ## Directory
 

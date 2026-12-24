@@ -1,14 +1,34 @@
 # `src/frontend/lib/settings/userSettings.ts`
 
-The registry of per-user settings synced to the server, with their frontend defaults and legacy local-storage migration.
+Registry of the settings that follow the user to every device, such as theme and default model, stored on the server.
 
-Defaults for launch_model (null = Pi) and last_model (null) live here; the Pi tab and workbench read them to choose the model they send when creating a thread.
+Components read and change settings here; a change shows at once and is then saved to the server. A copy is cached in the browser so the page's startup script can apply theme and glass look before the first paint.
 
 Consumes:
-- /api user settings route
+- The backend's `/api/settings`, which returns only what the user changed
+- Browser keys older versions used for these settings, imported once
 
 Provides:
-- useUserSetting, setUserSetting, DEFAULT user settings, last-model recorder
+- Each setting's value with its default filled in, re-rendering readers when it changes
+- A ready flag, false only on a browser's first visit until the server answers
+- The cache key the app layout's startup script reads before hydration
+
+Invariants:
+- Defaults live only here: the server never knows them
+- Changes made while a load is in flight win over the loaded values
+- During the import of old keys, a value already on the server wins
+
+State:
+- One module-level copy of the stored settings with its listeners
+- Browser cache under `user-settings`
+- Theme and glass as classes on the `<html>` element
+
+Facts:
+- A failed save is not reported: it reloads the settings, so the change reverts to the server's value
+- A stored null counts as unset and gives the default
+- Old keys are read only on a browser without a cache and removed after a successful load
+- A setting changed before the first load succeeds writes the cache, so if that load fails the next page visit no longer uploads the old keys' values
+- Resetting the in-memory copy, which tests do between cases, keeps the subscribed listeners
 
 ## Directory
 

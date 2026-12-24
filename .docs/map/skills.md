@@ -1,6 +1,8 @@
 # `skills`
 
-?
+Skills shipped with the app: instructions its coding agents load when a task calls for them.
+
+The one skill here teaches agents to build a gigachad plugin, a page with live data for one project, when the user asks for it. It describes the plugin interface by hand, so a change to how the app runs plugins has to be repeated here.
 
 ## Parent
 
@@ -10,4 +12,4 @@
 
 | Name                                            | Description |
 | ----------------------------------------------- | --- |
-| [`gigachad-plugin/`](skills/gigachad-plugin.md) | ? |
+| [`gigachad-plugin/`](skills/gigachad-plugin.md) | Skill that teaches coding agents to write a gigachad plugin: a page with live data for one project. |

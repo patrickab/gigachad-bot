@@ -1,6 +1,25 @@
 # `src/frontend/lib/client/api/threads.ts`
 
-Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their…
+Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
+
+An agent thread is one conversation with a coding agent. This is the only browser code that knows the thread routes; features reach threads through the live state built on it.
+
+Consumes:
+- Backend routes under `/api/threads`
+- Hand-kept engine shapes in `lib/domain/threads.ts`, to which loosely typed answers are cast
+
+Provides:
+- The reads and commands of a thread, and the URL of an image in its transcript
+
+Invariants:
+- After a rewind or a turn removal the caller must read the items again: the engine announces no removed items
+
+Facts:
+- The archived filter is left out when false, so such a list holds archived and active threads alike
+- 409 marks a capability the thread's harness lacks (checkpoints, pending messages, context breakdown), or for turn removal a turn that still runs
+- History images come as bare `/api/...` paths and are put on the API base, since the desktop app's origin differs from the backend's
+- A secret answer starting with `bw://` or `op://` is sent as a reference the backend resolves, never as the value itself
+- Turn removal restores workspace files unless told otherwise
 
 ## Directory
 

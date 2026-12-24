@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/pool`
 
-?
+Shares the machine's limited resources among factory agents: work folders, test and gate runs, and running apps.
+
+Many agents work at the same time in independent processes, and without limits they would exhaust the machine's cores and memory. Starting an agent from nothing is also slow, so work folders with installed dependencies and a running Pi (the coding agent program) are kept and reused; such a folder is called a pi-slot.
+
+A launch first queues in `pi-slots.ts` for a folder, which `pi-slots-folder.ts` brings to the wanted commit. `pi-slot-host.ts` then hands the agent's assignment over a local socket to the folder's background host process, which streams Pi's events back; closing the agent frees the folder and any app it claimed. Test runs and gates (a repository's checks) wait in queues of their own, built on the same `pool.ts`. All shared state is files and process locks under the factory home, so a process that dies loses its place by itself, and work it left in a folder is saved before the folder is reset.
+
+## Boundaries
+
+- A child whose parent waits for it while holding a slot must never queue: that could deadlock the factory
+
+## Where to change
+
+- Change how many agents may run at once on the machine: `packages/agent-factory/src/pool/pi-slots.ts`
+- Change how many tests or gates run at once, or how many jobs a test run may start: `packages/agent-factory/src/pool/test-slots.ts`
+- Change the queue order or how waiting works for every resource: `packages/agent-factory/src/pool/pool.ts`
+- Change how dependencies get into an agent's work folder: `packages/agent-factory/src/pool/pi-slots-folder.ts`
+- Change the protocol between a launch and the warm Pi process: `packages/agent-factory/src/pool/pi-slot-host-runner.ts`, `packages/agent-factory/src/pool/pi-slot-host.ts`
 
 ## Parent
 

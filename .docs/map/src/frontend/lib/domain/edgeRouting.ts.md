@@ -1,6 +1,31 @@
 # `src/frontend/lib/domain/edgeRouting.ts`
 
-Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): right-angled routes that keep clear of…
+Computes the paths of connection lines in diagrams so they avoid cards and do not run on top of each other
+
+Routing is done by libavoid, a WebAssembly library loaded once on demand. Until it has loaded, or when it cannot load, the same file supplies simpler geometry: attachment points spread along card sides, elbow lines, rounded corners and arrowheads. The user's bend of a line is a single offset, for which this file holds the conversion in both directions.
+
+Consumes:
+- `/libavoid.wasm`, served by the app itself
+- libavoid's untyped interface: the package ships no usable typings, so the slice used is declared by hand
+
+Provides:
+- Right-angled routes for all connections of a diagram in one synchronous call
+- Fallback geometry that needs no library
+- The basic point and rectangle types that other viewport and canvas code builds on
+
+Invariants:
+- All connections of a diagram must be routed in one call: libavoid can only nudge apart lines that share a router
+- Every plain libavoid value created must be registered for deletion; the router frees its own shapes, pins and connectors
+- A bend is measured from the midpoint of the card centres along the normal of source to target, so swapping the ends flips its sign
+
+State:
+- The loaded library and its load promise, module-wide for the page
+
+Facts:
+- A failed load is remembered and never retried: it logs once and resolves false
+- A null result means the library is not loaded; a connection missing from the result could not be routed, e.g. one card lies inside the other
+- Frames that hold other cards are no obstacles: lines cross their border freely and attach at a given point, else the top centre
+- Fallback lines may still cross each other and cards
 
 ## Directory
 

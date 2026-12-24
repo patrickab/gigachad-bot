@@ -1,6 +1,18 @@
 # `src/frontend/features/settings/useCompactLabel.ts`
 
-?
+Decides whether the model picker's name must collapse because it would cover the chat column.
+
+Consumes:
+- The chat column's element and an enclosing `main` element; without either the label never collapses
+
+Provides:
+- A collapse decision that follows every resize of the picker, its text, the chat column and the main area
+
+Invariants:
+- The check uses the width the label would have when expanded, not its current one: otherwise the collapse animation would flip the decision
+
+Facts:
+- `loading` re-runs the setup because the measured elements do not exist while the model catalog loads
 
 ## Directory
 

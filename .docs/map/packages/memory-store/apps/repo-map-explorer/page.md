@@ -1,6 +1,20 @@
 # `packages/memory-store/apps/repo-map-explorer/page`
 
-?
+Web code bundled into the explorer desktop app: its server address page and the zoom script for every page.
+
+The explorer itself is delivered by a repo-map server, so the app needs a page of its own to ask which server to open, and a script that gives pages unaware of the desktop window their zoom keys.
+
+At app start the page script looks for a stored address. Without one it shows the form, normalises what the user entered and has the app's Rust side store it; then it checks that the server is reachable and replaces itself with the server's explorer page, or shows the prompt again with the reason. Separately, the app adds `shell.ts` to every page it loads, which restores the stored zoom and changes it on key presses. Address and zoom are both stored by the Rust side, not here.
+
+## Boundaries
+
+- The app is reached only through the commands its Rust side offers and its permissions allow
+- Both scripts must be bundled to `dist/` before the Rust build, which embeds them
+
+## Where to change
+
+- Change which server addresses are accepted; the Rust side rechecks their shape and must agree: `packages/memory-store/apps/repo-map-explorer/page/address.ts`
+- Change the zoom keys, range, steps or default: `packages/memory-store/apps/repo-map-explorer/page/zoom.ts`
 
 ## Parent
 

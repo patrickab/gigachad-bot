@@ -1,6 +1,24 @@
 # `src/frontend/lib`
 
-?
+The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers.
+
+Pages, features and components on desktop and phone all build on this code, so a file path, a pen stroke, a saved setting or a backend error is handled the same way everywhere. The data layer in `client` is the way to the backend, `domain` holds the types and rules for what it returns, and `platform` hides whether the app runs in a browser or in the Linux desktop app. The files directly in this directory are helpers that several screens need, such as running a chat turn, exporting a canvas as an image or parsing a diff.
+
+Every page that talks to the backend first installs `clientSetup.ts`, which gives the data layer the backend address, browser storage and page signals; `platform` supplies the address the user chose in the desktop app. From then on screens call or subscribe through `client`, which types its answers with `domain`. Longer flows shared by desktop and phone sit on top: `chatTurn.ts` streams a model's reply into a message and writes a failure into that message instead of throwing, and `workbenchLead.ts` writes the lines that tell a document chat's agent which file it is about.
+
+## Boundaries
+
+- The data layer in `client` must not import `utils.ts`; the linter enforces that boundary
+- `client` calls no browser or desktop feature itself: it gets them through the adapter `clientSetup.ts` installs
+- Pages, features, components, contexts and hooks of the frontend may all import from here
+
+## Where to change
+
+- Call a new backend route or keep its answer current in every view: `src/frontend/lib/client`, `src/frontend/lib/domain`
+- Show the result of a new chat tool: `src/frontend/lib/toolCalls.ts`
+- Change how the app finds its backend address: `src/frontend/lib/clientSetup.ts`, `src/frontend/lib/platform`
+- Change how handwriting looks on screen and in exported images: `src/frontend/lib/canvasExport.ts`, `src/frontend/lib/drawing.ts`
+- Open a new file type or change how a file is shown by its extension: `src/frontend/lib/domain/workbench.ts`, `src/frontend/lib/paths.ts`
 
 ## Parent
 
@@ -10,34 +28,34 @@
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`client/`](lib/client.md)                        | ? |
-| [`domain/`](lib/domain.md)                        | ? |
-| [`factory-answers/`](lib/factory-answers.md)      | ? |
-| [`platform/`](lib/platform.md)                    | ? |
-| [`settings/`](lib/settings.md)                    | ? |
-| [`ambientCanvas.ts`](lib/ambientCanvas.ts.md)     | The canvas the app background draws on, for windows that show the same picture (`AmbientCopy`). |
-| [`canvasExport.ts`](lib/canvasExport.ts.md)       | Renders a canvas (strokes, highlights and embedded images) to a PNG for export. |
-| [`canvasRender.ts`](lib/canvasRender.ts.md)       | Renders canvases to JPEG with their image frames, for screenshots, PDF export and attaching a canvas to a chat. |
-| [`chatTurn.ts`](lib/chatTurn.ts.md)               | The UI-free half of a chat turn, shared by the desktop chat (`features/chat/chatStore.ts`) and the phone's chat session… |
-| [`clientSetup.ts`](lib/clientSetup.ts.md)         | The browser and desktop app's `ClientPlatform` for the data layer `@/lib/client` (contract client-data-layer, "Setup"):… |
-| [`diff.ts`](lib/diff.ts.md)                       | ? |
-| [`download.ts`](lib/download.ts.md)               | Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike. |
-| [`drawing.ts`](lib/drawing.ts.md)                 | Freehand ink shared by every canvas surface (desktop editor, PDF annotations, phone viewer, exports): stroke data,… |
-| [`fileLinks.ts`](lib/fileLinks.ts.md)             | Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr). |
-| [`fuzzy.ts`](lib/fuzzy.ts.md)                     | ? |
-| [`latexBuildQueue.ts`](lib/latexBuildQueue.ts.md) | Serializes LaTeX builds: one at a time, extra triggers during a build collapse into one follow-up (used by… |
-| [`models.ts`](lib/models.ts.md)                   | Model selector helpers: Pi gateway ids, catalog offerings, display names, provider order and reasoning levels. |
-| [`palette.ts`](lib/palette.ts.md)                 | Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports). |
-| [`pathTree.ts`](lib/pathTree.ts.md)               | Compressed path-prefix tree over path segments, for browsing flat filepaths as directories. Chains of directories with… |
-| [`paths.ts`](lib/paths.ts.md)                     | Return the last segment of a slash-separated path. |
-| [`pointer.ts`](lib/pointer.ts.md)                 | Pointer drag helpers: following the pointer on window, and capturing it on a drag handle. |
-| [`retryImport.ts`](lib/retryImport.ts.md)         | Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request… |
-| [`storage.ts`](lib/storage.ts.md)                 | Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage). |
-| [`store.ts`](lib/store.ts.md)                     | One value with listeners: `set` replaces it and calls every subscriber before it returns. |
-| [`themeTransition.ts`](lib/themeTransition.ts.md) | Color switches share one document, even when several workspace tabs are mounted. |
-| [`toolCalls.ts`](lib/toolCalls.ts.md)             | Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys. |
-| [`utils.ts`](lib/utils.ts.md)                     | Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-text conversion and set toggling. |
-| [`workbenchLead.ts`](lib/workbenchLead.ts.md)     | The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a… |
+| [`client/`](lib/client.md)                        | The web frontend's data layer: the one place through which screens read, change and follow backend data. |
+| [`domain/`](lib/domain.md)                        | The web frontend's shared vocabulary: types of what the backend answers, and the display-free rules all views agree on. |
+| [`factory-answers/`](lib/factory-answers.md)      | The frontend's local copy of what the agent factory accepts and answers: its actions, answer types and sample data. |
+| [`platform/`](lib/platform.md)                    | Hides the differences between web browser and Linux desktop app from the rest of the frontend. |
+| [`settings/`](lib/settings.md)                    | Defines the app's settings and stores them: per user on the server, or per browser on the device. |
+| [`ambientCanvas.ts`](lib/ambientCanvas.ts.md)     | Shares the canvas of the app's animated background with windows that show the same picture |
+| [`canvasExport.ts`](lib/canvasExport.ts.md)       | Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots |
+| [`canvasRender.ts`](lib/canvasRender.ts.md)       | Turns a saved canvas document into a JPEG, for screenshots, PDF export and attaching it to a chat |
+| [`chatTurn.ts`](lib/chatTurn.ts.md)               | Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message |
+| [`clientSetup.ts`](lib/clientSetup.ts.md)         | Tells the data layer where the backend is and how to reach browser storage and page signals |
+| [`diff.ts`](lib/diff.ts.md)                       | Parses unified patches into numbered lines for every diff view, inline or side by side |
+| [`download.ts`](lib/download.ts.md)               | Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app |
+| [`drawing.ts`](lib/drawing.ts.md)                 | Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision |
+| [`fileLinks.ts`](lib/fileLinks.ts.md)             | Recognises local file paths in agent answers and turns them into links that open the file |
+| [`fuzzy.ts`](lib/fuzzy.ts.md)                     | Fuzzy matching and ranking for the file pickers: scores how well a name or path fits typed letters |
+| [`latexBuildQueue.ts`](lib/latexBuildQueue.ts.md) | Queue that runs LaTeX builds one at a time and merges requests made meanwhile into one more build |
+| [`models.ts`](lib/models.ts.md)                   | Helpers for the model selector: translate model ids, name models and order their providers |
+| [`palette.ts`](lib/palette.ts.md)                 | Gives code that cannot use CSS, such as canvas drawing and exports, the active theme's colours |
+| [`pathTree.ts`](lib/pathTree.ts.md)               | Turns a flat list of file paths into a folder tree that opens where the paths first branch |
+| [`paths.ts`](lib/paths.ts.md)                     | Path helpers for the whole frontend: split, shorten, compare and classify file paths |
+| [`pointer.ts`](lib/pointer.ts.md)                 | Helpers that follow a pointer drag until release, on a drag handle or on the whole window |
+| [`retryImport.ts`](lib/retryImport.ts.md)         | Retries loading a lazy code chunk, so a rebuild or deploy does not break a page that is open |
+| [`storage.ts`](lib/storage.ts.md)                 | Safe access to browser storage that never throws, even when storage is blocked, full or missing |
+| [`store.ts`](lib/store.ts.md)                     | Minimal shared store: one value outside React that tells its subscribers when it is replaced |
+| [`themeTransition.ts`](lib/themeTransition.ts.md) | Plays the animated colour change when the theme switches, one switch at a time for the whole page |
+| [`toolCalls.ts`](lib/toolCalls.ts.md)             | Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps |
+| [`utils.ts`](lib/utils.ts.md)                     | Small helpers used across the interface: class names, keyboard checks, error texts, elapsed times |
+| [`workbenchLead.ts`](lib/workbenchLead.ts.md)     | Writes the opening lines that tell a document chat's agent which file it is about, and when to add them |
 
 ## Imports from
 

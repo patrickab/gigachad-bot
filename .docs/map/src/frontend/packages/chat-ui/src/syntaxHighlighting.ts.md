@@ -1,6 +1,29 @@
 # `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts`
 
-?
+Colors source code for display, including code that is still streaming in from a model.
+
+Offers a one-shot highlight for finished code and an incremental one for a code block that grows as the model writes. The incremental one keeps long blocks from being highlighted again for every character.
+
+Consumes:
+- The Shiki bundle, loaded on first use
+
+Provides:
+- HTML with colors for both schemes; unknown languages come out as plain text
+- Incremental results split into settled lines and the last line, equal to the one-shot markup
+
+Invariants:
+- Settled lines are tokenized once; the grammar state at their end carries over to the next lines
+- Code that does not continue the previous call's code starts over
+
+State:
+- One Shiki instance per page, shared by all callers
+- Settled text, markup and grammar state per incremental highlighter
+
+Facts:
+- The JavaScript regex engine is used to avoid shipping WASM
+- A failed load of the bundle is cached: highlighting stays off until the page reloads
+- The `<pre>` attributes and line markup are cut out of Shiki's HTML by string matching, which depends on its output shape
+- Highlighting errors give an empty string or null instead of throwing, but a failed bundle load rejects
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `packages/agent-factory/scripts`
 
-?
+Developer commands of the agent factory: run its affected tests, regenerate sample answers and measure tool sizes.
+
+The test command also runs as a gate, a check a change must pass before it merges. Two others produce sample answers of the factory, so that apps reading its JSON can test against real output and a changed answer is noticed.
+
+## Boundaries
+
+- Scripts that fill a temporary home set the home variables before importing any factory module, so they never touch the real factory
+- A script here named `migrate-`, `remove-`, `drop-` or `backfill-` is run once, automatically, when a release that adds it is promoted
+
+## Where to change
+
+- Publish a sample for a new factory answer: `packages/agent-factory/scripts/answer-samples.ts`
+- Change which tests the factory's gate runs, or how many at once: `packages/agent-factory/scripts/changed-tests.ts`
+- Include a new agent role in the tool size report: `packages/agent-factory/scripts/tool-sizes.ts`
 
 ## Parent
 

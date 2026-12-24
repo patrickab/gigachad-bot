@@ -1,6 +1,26 @@
 # `src/frontend/lib/client/setup.ts`
 
-What the data layer needs from the platform it runs on (contract client-data-layer, "Setup"): the app installs one…
+Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one.
+
+The data layer touches no browser or desktop API itself; the app hands it an adapter once at start. This lets the same layer run in the browser, the desktop app and tests.
+
+Consumes:
+- One platform adapter from the app, installed before the first request; the browser and desktop one is `lib/clientSetup.ts`
+
+Provides:
+- The backend's API base address, storage, display-frame scheduling and online, offline, foreground and storage-change signals for the whole layer
+
+Invariants:
+- Storage implementations never throw; persistence is best effort
+- The API base is read at call time and never cached, because the desktop app's chosen server can change
+
+State:
+- The installed platform, on `globalThis` under a registered symbol
+
+Facts:
+- Any use before the platform is installed throws an error naming the missing setup
+- The platform sits on `globalThis` rather than in a module variable so a module reloaded alone (hot reload, reset test modules) still finds it
+- Optional signals fall back to a no-op; frame scheduling falls back to a 50 ms timer, also when the page is hidden and no frame comes
 
 ## Directory
 

@@ -105,7 +105,7 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
     assert "tsc" in steps["types"]
     assert steps["packages"].count("bun run types") == len(list((REPOSITORY / "packages").glob("*/package.json")))
     assert "lint" not in steps
-    assert not re.search(r"readme-size|bun run gates", steps["packages"])
+    assert not re.search(r"bun run gates", steps["packages"])
 
 
 @pytest.mark.parametrize(

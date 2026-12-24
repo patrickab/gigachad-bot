@@ -1,6 +1,28 @@
 # `src/lib/attachments.py`
 
-Chat attachments: uploads with their parsed-markdown sidecars, and mounted files attached as live references.
+Handles files attached to chats: uploads, their parsed text, and files referenced from mounted folders.
+
+Uploads belong to one chat; a file from a mounted folder is attached as a live reference that is read again later. PDFs also go into the user's shared library, where their extracted markdown is cached.
+
+Consumes:
+- The user's asset store for uploads
+- The shared PDF library for cached markdown and extraction
+- MinerU, which needs a real file on disk and can be cancelled
+
+Provides:
+- One result shape for every attached file: name, type, inline text or parsed markdown
+- Upload names that never collide: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for
+- The storage keys that deleting an upload has to remove, its markdown included
+
+Invariants:
+- A filename that would escape the chat's folder is refused
+- Store and file work of a parse runs off the event loop
+
+Facts:
+- An uploaded PDF is stored in the library without dropping markdown cached under the same name, so a different PDF of that name gets the old text when parsed
+- The parsed markdown is stored as `<stem>.md` beside the upload, the same key an uploaded `<stem>.md` has
+- A failed or missing parse returns the attachment without text instead of raising; a cancel ends the batch with the results so far
+- A library key `PDFs/<name>` is still accepted because older chats stored it
 
 ## Directory
 

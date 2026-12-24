@@ -1,6 +1,22 @@
 # `src/frontend/lib/client/state/threadTypes.ts`
 
-The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from…
+Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread.
+
+Views depend on these shapes instead of the wire format of the agent engine, so a change of that format stops at the mapping in `transcript.ts`.
+
+Consumes:
+- The hand-kept wire shapes of `lib/domain/threads.ts`
+
+Provides:
+- The transcript a view shows, and the bookkeeping that events are folded into
+
+Invariants:
+- Features import thread types from here, never the engine's wire types
+- The streaming item is not among the finished items
+- Shown status lines are derived from the engine's and the tool servers' lines and are never set directly
+
+Facts:
+- A tool call, its result and its nested calls can arrive in any order, so each part of the stored pair is optional
 
 ## Directory
 

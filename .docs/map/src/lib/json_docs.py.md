@@ -1,6 +1,24 @@
 # `src/lib/json_docs.py`
 
-JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format.
+Reads and writes JSON documents in the app's data store, with revisions and small listing metadata.
+
+The data store holds raw bytes by key. This layer gives the rest of the backend one JSON format, one rule for missing or broken documents, and summaries for listings that spare reading every document.
+
+Consumes:
+- A data store with revisions, batch reads, per-key metadata and multi-key transactions
+
+Provides:
+- Tolerant reads with a fallback value, and a strict read that returns the revision
+- Writes guarded by an expected revision, and atomic writes and deletes of several documents
+- Listing metadata that is computed and stored when missing or outdated
+
+Invariants:
+- Every write uses the shared stored JSON format
+
+Facts:
+- Tolerant reads treat a malformed document like a missing one; use the strict read before overwriting based on content
+- Listing metadata can write: missing entries are derived from the documents and stored back with the hash of the content read
+- The multi-document write is atomic but unguarded, the last writer wins
 
 ## Directory
 

@@ -25,7 +25,8 @@ Facts:
 - Images pasted into a canvas stay stored but are hidden from listings by their `pasted-` name prefix.
 - References under the architecture prefix are skipped in listings, because the architecture workspace is the source of truth for them.
 - Handlers are plain functions on purpose: FastAPI runs them in its threadpool, so blocking IO does not stall the event loop.
-- Copies in Nextcloud are a convenience the app never reads back.
+- Text and binary writes carry no revision, so writing a document overwrites a newer version from another device.
+- These routes never read the Nextcloud copies; the docstring's claim that the app never does is too wide, since PDF chats and missing MinerU images use them.
 
 ## Directory
 

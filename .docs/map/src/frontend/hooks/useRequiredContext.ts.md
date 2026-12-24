@@ -1,6 +1,12 @@
 # `src/frontend/hooks/useRequiredContext.ts`
 
-?
+React hook that reads a context and throws a clear message when its provider is missing
+
+Consumes:
+- Contexts whose default value is null, which is what marks a missing provider
+
+Provides:
+- A context value that is never null
 
 ## Directory
 

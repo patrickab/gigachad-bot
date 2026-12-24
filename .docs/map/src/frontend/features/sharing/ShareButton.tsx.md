@@ -1,6 +1,16 @@
 # `src/frontend/features/sharing/ShareButton.tsx`
 
-The share panel of one resource: create, copy, replace or revoke its link.
+The share button and panel for one resource: create, copy, replace or revoke its public link.
+
+Consumes:
+- The backend's share routes: whether a link exists and what access it gives, creating one, revoking it
+
+Provides:
+- A new link is copied to the clipboard as soon as it is created
+
+Facts:
+- A link's address can be shown only right after creating it, since the backend keeps just a hash of the secret; for an existing link the panel offers a new one instead
+- The clipboard copy is best effort: the address stays selectable in the panel when it fails
 
 ## Directory
 

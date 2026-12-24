@@ -1,6 +1,18 @@
 # `src/frontend/features/editor/canvas/ink`
 
-?
+Handwriting on the canvas: turns pen, mouse and eraser input into strokes and draws the finished ones.
+
+The PDF viewer uses the same ink rules, so writing on a PDF feels like writing on a canvas. A press reaches `useInkSurface.ts` first, which asks the rules in `canvasInk.ts` whether it draws or erases; a press it does not claim goes on to the canvas and pans. The running stroke is drawn straight into the SVG, without a render per pointer move, and is committed to the document on release as one undo step. `CanvasStrokeLayer.tsx` then draws it with all other finished strokes, a layer that stays untouched while the canvas pans or zooms. The same input handling drives the drag of a lasso or screenshot box while one of those tools is active.
+
+## Boundaries
+
+- The ink rules and presets stay free of UI, because the canvas and the PDF viewer share them
+- Finished strokes are never mutated: their bounds are cached per stroke object
+
+## Where to change
+
+- Change which device or button draws, erases or does nothing, on canvas and PDFs: `src/frontend/features/editor/canvas/ink/canvasInk.ts`
+- Change gestures made while drawing, such as hold to straighten or the long-press menu: `src/frontend/features/editor/canvas/ink/useInkSurface.ts`
 
 ## Parent
 

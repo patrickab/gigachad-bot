@@ -3172,6 +3172,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/threads/{thread_id}/workspace/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Workspace Hold
+         * @description Hold the merge that is to follow by itself, since the user objects to it.
+         */
+        post: operations["post_workspace_hold_api_internal_tools_threads__thread_id__workspace_hold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/tools/threads/{thread_id}/config": {
         parameters: {
             query?: never;
@@ -6423,6 +6443,11 @@ export interface components {
             changelog: string;
             /** Brief */
             brief: string;
+            /**
+             * Aftermerge
+             * @default
+             */
+            afterMerge: string;
         };
         /**
          * WorkspaceTargets
@@ -12926,6 +12951,37 @@ export interface operations {
                 "application/json": components["schemas"]["WorkspaceMergeBody"] | null;
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_workspace_hold_api_internal_tools_threads__thread_id__workspace_hold_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

@@ -1,6 +1,28 @@
 # `src/lib/mineru.py`
 
-The MinerU PDF extraction engine.
+Converts a PDF into Markdown with its images by running the MinerU extraction tool.
+
+Each PDF is parsed in a process of its own, which loads the models itself or sends the file to a configured MinerU server. It is kept apart from the web routes so that the background extraction queue and the file routes can both use it.
+
+Consumes:
+- The `mineru` package in the app's Python environment
+- `MINERU_SERVER_URL`, optional, to parse on a remote server
+
+Provides:
+- A Markdown file and an `images` folder, images numbered in reading order and linked relatively
+- A cancel for shutdown that kills running parses and refuses new ones
+
+Invariants:
+- The process group of a parse is killed whenever the parse ends, so no model process stays behind
+
+State:
+- Process-wide: the running parse processes and a cancel flag that stays set until it is reset
+
+Facts:
+- Nothing is cached here; every call parses again, the stored result per user is the only cache
+- The tool is started through a small launcher that skips the C exit handlers, because the graphics driver crashed there after a complete parse
+- A parse is stopped after one hour, because extractions run one at a time and a hung one would block the rest
+- Images that the Markdown does not link are dropped
 
 ## Directory
 

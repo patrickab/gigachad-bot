@@ -1,6 +1,18 @@
 # `src/frontend/features/chat/messages`
 
-?
+Draws the messages of a conversation: questions, answers with their reasoning, attachments and code results.
+
+The chat view uses these parts for its history, and the agent view reuses some of them. The model's reasoning arrives inside the answer text in a `<thought>` block and is split off here into a foldable section; a block that is not closed yet means the reasoning is still streaming.
+
+## Boundaries
+
+- The search highlight finds message text by its `data-chat-text` attribute, so that marker must stay on the text element
+- Handlers passed to a message must stay the same between renders, or it is redrawn on every streamed frame
+
+## Where to change
+
+- Support another kind of result from code the chat ran, or change which one wins: `src/frontend/features/chat/messages/SandboxOutputElement.tsx`
+- Add an action to a message or change how reasoning is shown: `src/frontend/features/chat/messages/ChatMessage.tsx`
 
 ## Parent
 

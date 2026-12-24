@@ -1,6 +1,25 @@
 # `src/lib/wiki_links.py`
 
-Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
+Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open.
+
+Notes written in Obsidian name other files as `[[note]]` or `![[image]]`, which standard Markdown does not know. This looks the named files up in the mounted folders and rewrites the text before it is shown.
+
+Consumes:
+- The folders to search and a check that says whether a resolved path may be opened, both handed in by the caller
+
+Provides:
+- Markdown whose images load through `/api/fileviewer/raw` and whose links carry a `#file:<path>` target
+
+Invariants:
+- Embeds are rewritten before plain links, since `![[x]]` also matches the plain link pattern
+- The roots must be iterable repeatedly: a generator would be empty after the first lookup
+
+Facts:
+- Only paths resolved from the note's own folder go through the caller's access check; a file found by searching a root is returned without it
+- The note's folder wins over the roots, and within a root the first hit of a recursive search is taken
+- A name without a suffix is tried as `.md` first
+- A name containing glob characters breaks the recursive search
+- An unresolved link becomes a link to `#`; an unresolved embed is left by its own pass and then caught by the link pass, so it ends as `![name](#)`
 
 ## Directory
 

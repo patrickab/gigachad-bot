@@ -1,6 +1,29 @@
 # `src/frontend/lib/domain/types.ts`
 
-The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the…
+Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows
+
+These are the types used across features that belong to no single one; those of agent threads live separately in the same folder. It also decides whether a JSON document is a plot the app can draw.
+
+Consumes:
+- The generated API schema for the chat request, model lists, configuration and usage
+- Saved chats, tool call records and stream payloads, which have no schema
+
+Provides:
+- The chat message shape, saved and live
+- The tools the chat may offer a model
+- Recognition of Plotly figures in JSON files
+
+Invariants:
+- `Message` and `Usage` must stay type aliases: an interface does not fit the schema's loose dictionaries of a saved chat
+- Only the listed tool names may be offered to a model; a saved chat may name others and must still render
+
+Facts:
+- A plot tool's file (`.plot.json`) counts as a figure with any JSON object; another JSON file needs a list of traces and a layout
+- The text checks before parsing a JSON file are there because a large file would otherwise be parsed on every keystroke
+- A tool result carries no arguments or status: the browser keeps the arguments it has and derives the status
+- An attachment with `vaultPath` has no copy: it is read again on every send, and `missing` marks that this failed
+- An agent tab may still name an old Pi session instead of a thread, until that session is imported
+- A tool call belongs to the assistant message it interrupted and is no turn of its own, which keeps pair positions and branches intact
 
 ## Directory
 

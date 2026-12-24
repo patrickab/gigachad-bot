@@ -1,6 +1,25 @@
 # `src/lib/data_store.py`
 
-Backend-neutral storage for application-owned data.
+Defines the storage contract for the app's files: what a store must offer, its errors and its key rules.
+
+Chats, projects and documents are addressed by logical keys such as `chat/x.json`, not by disk paths. Code that reads or writes them depends on this contract, so the same code works on the database and on a workspace folder.
+
+Provides:
+- The full store contract and a smaller byte-level one that a plain directory can meet
+- Error types for missing keys, invalid keys and lost write races
+- Key validation that rejects absolute and traversing paths
+- Text helpers over a store
+
+Invariants:
+- A batch of writes and deletes is all or nothing: one stale revision aborts it
+- Every write replaces a file's metadata, and none given clears it, so metadata never describes older content
+- Metadata added later is stored only while the content's hash still matches, and gives no new revision
+
+Facts:
+- A write without an expected revision is unguarded and overwrites whatever is there
+- Backslashes count as separators, so Windows-style traversal is caught too
+- A directory can exist only through the files below it
+- Metadata of None means none was stored with the current content, not that the file is missing
 
 ## Directory
 

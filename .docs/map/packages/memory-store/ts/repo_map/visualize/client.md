@@ -1,6 +1,23 @@
 # `packages/memory-store/ts/repo_map/visualize/client`
 
-?
+Browser code of the map explorer, the web page for browsing a repository's map as a picture, a file tree and pages.
+
+The page runs in two forms: served live by repo-map, or exported as a static copy that carries its data and sends no request. `data.ts` hides that difference from the rest. The central store in `app.ts` takes the shown repository and the selected file or directory from the URL, loads the graph (the map's files, directories and imports) and, on a served page, keeps fetching it again. The sidebar, canvas, page panel and search never call each other: they ask the store for a change and redraw on the events it sends. Answers that arrive after the repository or graph has changed are dropped. The files ending in `-lib.ts` hold each panel's calculations and HTML building without browser access, so they are tested alone.
+
+## Boundaries
+
+- Panels depend on the store and never on each other
+- The `-lib.ts` files must not access the DOM
+- Strings from the map reach the page's HTML only escaped or through the sanitising markdown renderer
+- Requests use URLs relative to the page, so it works behind a proxy under a path prefix
+
+## Where to change
+
+- Change what the page of a selected file or directory shows: `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts`, `packages/memory-store/ts/repo_map/visualize/client/wiki.css`
+- Change how search results are matched and ordered: `packages/memory-store/ts/repo_map/visualize/client/palette-lib.ts`
+- Change circle layout, folding or which imports are drawn: `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts`, `packages/memory-store/ts/repo_map/visualize/client/canvas.ts`
+- Change navigation, browser history or live reload: `packages/memory-store/ts/repo_map/visualize/client/app.ts`
+- Change the colours of the selection's imports and importers: `packages/memory-store/ts/repo_map/visualize/client/canvas.css`
 
 ## Parent
 

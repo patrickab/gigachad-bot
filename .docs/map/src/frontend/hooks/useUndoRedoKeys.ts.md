@@ -1,6 +1,16 @@
 # `src/frontend/hooks/useUndoRedoKeys.ts`
 
-?
+React hook that binds the usual undo and redo keyboard shortcuts on the window
+
+Provides:
+- Undo and redo callbacks on the Ctrl or Cmd shortcuts, with the browser's own action prevented
+
+Invariants:
+- The undo check must come before the redo check: redo also matches the physical Y key, which is labelled Z on QWERTZ keyboards
+
+Facts:
+- Presses inside text fields are taken over too unless the caller asks to skip editable targets
+- The listener is on the window, so several enabled users at once all react
 
 ## Directory
 

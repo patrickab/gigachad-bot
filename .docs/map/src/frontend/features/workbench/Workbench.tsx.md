@@ -1,6 +1,25 @@
 # `src/frontend/features/workbench/Workbench.tsx`
 
-The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat…
+The desktop workspace for editing a file or LaTeX project: Neovim, the rendered result and an agent chat.
+
+The common base of the Markdown and LaTeX editing views. The owner draws the rendered pane; this part runs the Neovim session, ties the chat to the file or project, and connects the three: quoting lines into the chat, and jumping between source and rendered spot.
+
+Consumes:
+- The Neovim editing session, which follows each open file on disk
+- An owner that draws the rendered pane, follows path changes and holds the notice channel
+
+Provides:
+- The rendered pane gets the text Neovim and the disk last agreed on, and actions to move or command Neovim
+- A jump from source to the rendered spot brings the pane back when the view hides it
+
+Invariants:
+- Files of one project share a single chat keyed by the project folder; without a project the chat belongs to the file
+- Outside changes to an open file are merged by the backend into unsaved edits, whoever wrote them
+
+Facts:
+- The first path starts Neovim, a later one switches its buffer: the component must not be remounted per file
+- The editor actions are null while Neovim is not enabled, so owners must handle that
+- Focusing Neovim after the view hid it needs a synchronous render first, because a page takes focus only once it is laid out
 
 ## Directory
 

@@ -1,6 +1,22 @@
 # `src/frontend/lib/client/api/documents.ts`
 
-Project document routes under /api/documents, typed by the backend's schema through `apiClient`.
+Backend calls that list, create, move, rename and delete the documents of projects and loose notes.
+
+Consumes:
+- Backend routes under `/api/documents` and the file-root route that adds disk files to a project
+
+Provides:
+- Document lists per project, of loose notes and across all projects
+- Text and binary writes, and storing a rendered canvas image
+
+Invariants:
+- An empty project slug addresses loose notes outside any project
+
+Facts:
+- Deleting answers only the keys and paths that are really gone: a mounted file that was merely unlinked is not among them
+- Renaming can rewrite other files that refer to the document; their paths come back in `changed` and need re-reading
+- A folder holding a root `.tex` is added as one folder entry, other folders expand to their valid files
+- File bodies are cast because the schema types a file part as a string while a form carries the bytes
 
 ## Directory
 

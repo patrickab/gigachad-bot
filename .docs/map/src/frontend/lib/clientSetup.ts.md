@@ -1,6 +1,26 @@
 # `src/frontend/lib/clientSetup.ts`
 
-The browser and desktop app's `ClientPlatform` for the data layer `@/lib/client` (contract client-data-layer, "Setup"):…
+Tells the data layer where the backend is and how to reach browser storage and page signals
+
+The data layer knows nothing about the browser or the desktop app. This file supplies that platform: which backend address to use, storage, animation frames, and online, focus and storage events. Every page that talks to the backend installs it before its first request.
+
+Consumes:
+- The build-time API base setting, which can be a path for factory previews
+- The server address the user chose in the desktop app
+
+Provides:
+- The backend address: the configured one, else the local dev backend on a loopback page, else the page's own /api
+- Window signals that are listened to only while someone subscribes
+
+Invariants:
+- The app layout repeats the address rules in an inline script that loads the theme stylesheet before hydration; both must change together
+- It has to be installed before the first request
+
+Facts:
+- In the desktop app asking for the address throws until a server was chosen
+- No animation frame is scheduled while the page is hidden, because frames stall there
+- Importing the platform module here also installs the desktop app's external link handler
+- A path as API base resolves against the page's origin, which only the browser knows
 
 ## Directory
 

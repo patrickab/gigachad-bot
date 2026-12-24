@@ -1,6 +1,31 @@
 # `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`
 
-?
+Draws a markmap code fence as a mind map the user can pan and zoom.
+
+Markmap turns nested markdown into a mind map. The component works in chat messages and as an attachment on the canvas, where the host can move the map's camera so it follows the canvas zoom.
+
+Consumes:
+- The markmap libraries, loaded only when the first map appears because they are large
+- A `[data-canvas-attachment]` ancestor, which marks canvas use and gives the map its height
+- The host CSS variable `--markmap-height`, 400px when unset, outside the canvas
+
+Provides:
+- A camera handle for the host: read pan and zoom, or center on a world point
+- The original fence in `data-markdown-source`, so copying a selection yields the source
+- The source as a code block when rendering fails
+
+Invariants:
+- Only new content is fitted to the frame; a canvas resize or theme switch keeps the user's pan and zoom
+- Outside the canvas the map refits on resize only until the user pans or zooms
+
+State:
+- The markmap instance and its svg live in refs, outside React's rendering
+
+Facts:
+- The camera is read from the private `__zoom` property d3 stores on the svg
+- A failure is permanent for the mounted component: later code is shown as a code block too
+- Link colors are fixed when the map is created; a theme switch recolors only the text
+- Fitting never zooms below 0.5, so a large map can overflow its frame
 
 ## Directory
 

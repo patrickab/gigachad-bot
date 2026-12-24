@@ -1,8 +1,24 @@
 # `src/backend/routes`
 
-FastAPI routers of the backend: one file per route family, mounted by server.py under /api.
+The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 
-Most routes declare pydantic response models (schemas.py and per-file models), so app.openapi() describes them and the frontend's generated API types follow from it. Many handlers still return dicts and set the model through the decorator's response_model, because tests call them directly. Exceptions: SSE, file-byte, 204 and proxy routes (the Jupyter proxy is left out of the schema entirely), factory/call, and several untyped dict returns in routes such as projects, histories, models and prompts. A model used by more than one route module lives in schemas.py and a shared FastAPI dependency (provider with its Annotated alias) in deps.py; route modules import only helper functions from one another.
+Through these routes the browser works with stored data, host files, agent threads and the agent factory; one file serves genai-host, the service that runs the agents, instead of people. Routes translate requests and errors, while most rules and storage belong to the backend's libraries and to the services behind them.
+
+Most routes get what they need from `deps.py`: stores limited to the requesting user and the access checks on threads and files. Areas that run code on the host, such as terminals, notebooks, plugins and the factory, also need a login with host access. The route then calls a library or service and usually answers in a declared shape, from which the frontend's API types are generated; streams, file bytes and several untyped answers are exceptions. When a service the backend depends on fails, routes let the error escape and `upstream.py` turns it into an HTTP answer.
+
+## Boundaries
+
+- Shapes used by several route files live in `schemas.py`, shared dependencies in `deps.py`; route files import only helper functions from one another
+- A route that changes a thread or its workspace must list the guard in `deps.py` that keeps a preview copy of the app off the real app's threads; secret answers and widget errors in `threads.py` do not pass it
+- Handlers that block on the database or disk are plain functions or move the call to a thread, else they stall other requests
+
+## Where to change
+
+- Change who may reach a thread, a file or a user's stored data: `src/backend/routes/deps.py`
+- Give agents' tools something only the backend has: `src/backend/routes/tool_server.py`
+- Change what guests can do through a share link: `src/backend/routes/canvases.py`, `src/backend/routes/share_links.py`
+- Change how agent factory refusals reach the browser: `src/backend/routes/factory.py`
+- Change how files on the host are opened, attached or watched: `src/backend/routes/file_attach.py`, `src/backend/routes/file_roots.py`, `src/backend/routes/file_watch.py`, `src/backend/routes/fileviewer.py`
 
 ## Parent
 

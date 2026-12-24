@@ -1,6 +1,20 @@
 # `packages/completion-bridge/src/omp`
 
-?
+Adapter that sends Anthropic chat completions through the locally installed OMP command-line tool.
+
+OMP sends subscription requests as its own client, which Pi's SDK alone does not, so Anthropic models go through it when it is installed. Without OMP or its stored logins, or when it is switched off, there is no such adapter.
+
+The first completion starts OMP's two local services, a broker that holds the credentials and then a gateway that serves them, or reuses ones already listening. The request goes to the gateway unchanged, and its event stream comes back as plain values. A stream that breaks off ends with a failure value instead of throwing. A failed start is tried again by the next call, and closing stops only the services this instance started.
+
+## Boundaries
+
+- Must not import the Pi SDK: only the package's Pi adapter does
+- Passes request and answer through as they are: no field is validated, added or dropped
+
+## Where to change
+
+- Change how OMP is found, switched off, addressed or started: `packages/completion-bridge/src/omp/services.ts`
+- Follow a change in the gateway's stream format: `packages/completion-bridge/src/omp/chunks.ts`
 
 ## Parent
 

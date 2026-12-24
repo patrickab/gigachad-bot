@@ -1,6 +1,30 @@
 # `src/lib/share_links.py`
 
-Share links: a revocable secret granting one stored resource of its owner to whoever holds it.
+Creates, checks and revokes secret links that give anyone holding them access to one stored item.
+
+A link acts on the item with its owner's authority, so visitors need no account. Canvases open for editing together, everything else is view only.
+
+Consumes:
+- The share_links table, whose foreign keys tie a link to its document or asset
+- The owner's document and asset stores, to read the shared content
+
+Provides:
+- A new secret per item, which ends any earlier link to it
+- The owner and item a secret grants, or nothing for an unknown or revoked one
+
+Invariants:
+- Only the secret's hash is stored, so a secret cannot be shown again after creation
+- Exactly one target column is set per row, enforced by the table
+- Column names in the queries come from the fixed table of kinds, never from input
+
+State:
+- One row per shared item in share_links
+
+Facts:
+- A link follows renames of its item and disappears with it
+- Whether a link allows editing follows from the item's key, not from a stored permission
+- A new kind of shared item needs a kind entry here and a referencing column in the table
+- The hash is fast and unsalted on purpose: the secret is 256 random bits
 
 ## Directory
 

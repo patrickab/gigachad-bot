@@ -1,6 +1,23 @@
 # `src/lib/document_library.py`
 
-Helpers for document metadata and storage keys.
+Tells app-owned documents from external files by their path and describes a document for the API.
+
+Stored documents are addressed by a logical key, while files in mounted folders are addressed by their absolute path. The file and document routes both need to tell the two apart, so the logic sits here, free of route imports, to avoid import cycles.
+
+Consumes:
+- The configured Documents folder, under which an absolute path still counts as app-owned
+- The data store's key validation
+
+Provides:
+- The storage key of an app-owned path, or None for external files, empty paths and invalid keys
+- Path, name and MIME type of a document in the shape the API answers
+
+Invariants:
+- Must not import routes: both the files and the documents routes import it
+
+Facts:
+- The stored copy in Postgres is the source and the Documents folder on disk a mirror; the file's docstring says the app never reads the mirror back, but missing MinerU images are restored from it and PDF chats read the extracted text there
+- None means a live reference to an external file without a database copy, not an error
 
 ## Directory
 

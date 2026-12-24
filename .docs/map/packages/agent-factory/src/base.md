@@ -1,13 +1,25 @@
 # `packages/agent-factory/src/base`
 
-Shared helpers of the whole factory: commands, git, locks, background processes, settings and the memory store.
+Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts.
 
-Every other area of the factory builds on it. It decides how a background process is started and which environment variables that process inherits, so that rule holds for all of them.
+Tasks, waves (groups of tasks run together) and plans all start processes, work in git worktrees and read a repository's rules. Keeping that here gives every area the same answer to what a task changed, which settings apply and whether a process is still alive.
+
+Long work runs in a runner, a background process that outlives its caller. The starter takes a pid lock, spawns the runner with a filtered environment and hands it the lock, so a second runner cannot start in between; a failed start releases the lock. Inside a runner, commands run in process groups of their own, so a cancel or timeout ends everything they started. A background job writes its end before it gives up the lock, so one whose runner died reads as interrupted. Settings come from the `factory.yaml` committed on the default branch, while machine configuration, locks and run measurements lie in the factory's home folder, and plans and their facts in memory stores.
 
 ## Boundaries
 
-- Lowest area: imports no other area of src/, only src/answers.ts
-- Every other area may import it
+- Lowest area of the factory: imports no other area of src/, only from files directly in src/
+- Every other area of the factory and its scripts may import it
+- spawn.ts imports only Node built-ins and store.ts nothing heavy, because a task's runner loads them
+
+## Where to change
+
+- Add or change a key of factory.yaml: `packages/agent-factory/src/base/config.ts`, `packages/agent-factory/src/base/factory.template.yaml`
+- Add a factory setting, or change which model tier a role may run on: `packages/agent-factory/src/base/settings.ts`
+- Change which environment variables gates, hooks and runners inherit: `packages/agent-factory/src/base/lock.ts`, `packages/agent-factory/src/base/run.ts`
+- Change how a dead, stale or interrupted background process is recognized: `packages/agent-factory/src/base/job.ts`, `packages/agent-factory/src/base/lock.ts`
+- Record a new measurement for the statistics: `packages/agent-factory/src/base/run-facts.ts`
+- Follow a change of memory-store's file or text format: `packages/agent-factory/src/base/store-test-kit.ts`, `packages/agent-factory/src/base/store.ts`
 
 ## Parent
 

@@ -1,26 +1,31 @@
 # `src/lib/factory_sessions.py`
 
-Background sweep that adopts settled terminal Pi sessions the engine lists as threads of the owner login's user.
+Background job that turns agent sessions started in the terminal into the owner's threads in the app.
 
-Runs in every backend worker from the lifespan every 30 s; one worker adopts at a time. It never imports or resyncs a session file and never reads the harness catalog.
+Sessions of the Pi coding agent opened in a terminal belong to no app user, so the app would not show them. Every 30 seconds this job, started with the backend, looks for settled ones the engine lists, assigns them to the configured owner and announces them to the owner's open pages.
 
 Consumes:
-- engine.list_sessions
-- thread_imports.terminal_sessions (live ~/.pi/agent/sessions, engine files left out)
-- thread_owners: ThreadOwners.adopt/registered, created_thread_ids
-- config.session_owner_login
+- The engine's list of all sessions and the terminal session files under ~/.pi/agent/sessions
+- The host-wide record of threads that backends created
+- The configured owner login, matched against the users table
 
 Provides:
-- start(pool, announce) / stop() for the backend lifespan
-- sweep(pool, agent_dir, announce) -> number adopted
+- Start and stop for the backend's lifetime, and a single sweep that answers how many sessions it adopted
 
 Invariants:
-- Adopts only engine-listed terminal sessions that no user owns, are not in the created-threads record and were created more than ADOPTION_GRACE_SECONDS ago
-- Without a resolving owner login or a readable created-threads record it adopts nothing and warns once per reason
-- One worker adopts at a time (pg advisory lock)
+- Threads the engine created for a backend are never adopted: development and production share one engine but not a database, so an unowned one can belong to the other instance's user
+- An unreadable record of created threads means nothing is adopted in that round
+- Only one backend worker sweeps at a time, by a Postgres advisory lock
+- No user is created and no other user is chosen when the owner does not resolve
 
 State:
-- _warned_owner_problem, _warned_record_problem (warn-once markers, per process)
+- The last warned problem is kept in memory so each reason is logged once until it is resolved
+
+Facts:
+- Sessions younger than 60 seconds are skipped, so a thread just being created or forked can register first
+- A thread created before the record existed, or through a genai-host no backend drove, is adopted like a terminal session
+- A sweep keeps one pooled database connection for its whole duration to hold the lock
+- A failed sweep is logged and tried again at the next interval
 
 ## Directory
 

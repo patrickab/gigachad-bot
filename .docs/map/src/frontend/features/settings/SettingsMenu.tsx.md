@@ -1,6 +1,23 @@
 # `src/frontend/features/settings/SettingsMenu.tsx`
 
-The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server…
+The settings menu in the sidebar: system prompt, Deep Research options, display switches, desktop and host actions.
+
+Consumes:
+- The current tab's configuration, changed through the owner's callback
+- Per-user settings for the glass look and the animated background
+- What the backend reports about host access and Neovim, through the settings context
+
+Provides:
+- Starting a redeploy of the app, for users with host access
+- The ways into the prompt editor and the Pi package gallery
+
+Invariants:
+- Rows that depend on the backend appear only once it has answered; server address and dev mode appear only in the desktop app
+
+Facts:
+- Deep Research options show only while that tool is on; the domain filter and system instructions there are used by no other tool
+- Once started, the redeploy button stays disabled for as long as the component lives
+- The entrance animation comes from the popover, framer-motion animates only the exit
 
 ## Directory
 

@@ -1,8 +1,12 @@
 # `pi-extensions`
 
-The repository's own Pi extensions, loaded into Pi threads by the roles that list them, or into terminal Pi.
+Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.
 
-Type-checked with pi-host's node_modules through their own tsconfig; they have no packages or tests of their own.
+Pi runs both in the app's agent threads and on its own in a terminal. In the app, a picked file opens in the file panel of the agent's tab; in a terminal, it opens in the user's editor. Terminal Pi can also use gigachad's tool server, and the wake add-on starts a new turn there when a background process ends or another agent sends a message. The folder has no packages of its own: it is type-checked with genai-host's settings and dependencies.
+
+## Where to change
+
+- Connect terminal Pi to gigachad's tool server: `pi-extensions/README.md`, `pi-extensions/tool-server-wake.ts`
 
 ## Parent
 

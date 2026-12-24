@@ -1,6 +1,25 @@
 # `src/frontend/lib/workbenchLead.ts`
 
-The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a…
+Writes the opening lines that tell a document chat's agent which file it is about, and when to add them
+
+A document's chat is an ordinary agent thread that does not know its file. The first prompt therefore starts with a lead: lines naming the file, project or canvas. The desktop workbench and the phone's document chat both build it here.
+
+Consumes:
+- The opened chat from the backend: whether it has a user message, which threads the file moved away from, and any PDF text or templates
+
+Provides:
+- The lead lines, and whether a thread is still owed them
+- A message text without its lead, so chat titles show the request
+- The delivery mode of a send: new turn while idle, else steering the running one or queued after it
+
+Invariants:
+- A lead is owed when the thread has no user message or its file moved, never judged by a message count
+- A Pi command starting with a slash never carries the lead, because the command must stay first
+- Every line label a lead can write must also be known to the function that strips leads
+
+Facts:
+- Paths are relative to the thread's working directory when inside it, else absolute
+- Stripping also removes such label lines a user typed at the start of a message
 
 ## Directory
 

@@ -1,6 +1,35 @@
 # `src/lib/workspace_preview.py`
 
-Live previews of factory workspaces (contract thread-workspaces), on `lib.factory_preview`'s machinery.
+Runs a live preview of an agent's workspace, so its edits show in a running copy of the app at once.
+
+A workspace is a separate worktree an agent edits in. Selecting one starts the processes its repository's `factory.yaml` describes, right in that folder, and only a few recently used ones keep running. It builds on the machinery for previews of finished factory tasks, but keeps an address that stays true for the workspace's life.
+
+Consumes:
+- The `preview` section of the workspace folder's `factory.yaml`, in its live variant
+- The ports, lock, process handling and state folder of `lib.factory_preview`, including many of its private helpers
+- The development database, copied when the section says `database: copy`
+
+Provides:
+- Selecting, reading the status of, stopping when idle and forgetting a workspace's preview
+- One address for the browser through the preview gate and one fixed address for the agent's own browser
+
+Invariants:
+- Ports, the agent's address and an empty-made database stay from the first selection until the preview is forgotten, also while it is stopped
+- At most two previews per repository run; a selection stops only the least recently selected others of its own repository
+- Every start except a restart after a crash gets a fresh database copy; a stop or a failed start drops the copy
+- State is changed only under the lock shared with task previews
+
+State:
+- `state.json` per preview beside those of the task previews, under the key `live-<workspace id>`
+- One throwaway database per preview, `gigachad_preview_<key>` when it is a copy
+
+Facts:
+- The database copy runs outside the lock in its own process, this module started with `python -m`, which then starts the preview's processes: selecting does not wait for it
+- The copying process turns SIGTERM into an interrupt, so that a stop also cancels a running `CREATE DATABASE`
+- After a preview was ready, a process that runs but does not answer counts as reloading; only an ended process is a crash, and the next status call or selection restarts it
+- A preview that failed before it was ready stays failed until it is selected again
+- An idle preview is kept while an agent's browser has it open, seen as an established connection to its gate port in `/proc/net/tcp`, so this check is bound to Linux and IPv4
+- Every call can block on subprocesses, the database and HTTP: async callers run them in a thread
 
 ## Directory
 

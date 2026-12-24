@@ -1,6 +1,22 @@
 # `src/frontend/lib/domain/viewport.ts`
 
-?
+Camera maths for zoomable, pannable surfaces: converting between screen and world points, zooming and resizing
+
+A view can be described by the world point at its centre (camera) or by the screen position of the world's origin (offset). This file converts between the two and keeps the right point in place while zooming or resizing.
+
+Consumes:
+- Screen points relative to the viewport's top-left corner, and the viewport's size
+
+Provides:
+- Zooming that keeps the point under the cursor, or the viewport's centre, fixed
+- A resize that keeps the same world point centred, so an embedded canvas magnifies with its host
+
+Invariants:
+- Scale must not be 0: the conversions divide by it
+
+Facts:
+- Zooming at the cursor without a cursor position zooms at the centre instead
+- The scale is not limited here: callers set their own bounds
 
 ## Directory
 

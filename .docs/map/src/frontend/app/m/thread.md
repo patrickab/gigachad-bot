@@ -1,6 +1,8 @@
 # `src/frontend/app/m/thread`
 
-?
+The phone page `/m/thread`: shows one agent session as a live conversation.
+
+The address names the agent session by its id, and the page takes its title from the session's live state. Going back leads to the phone's sessions list. Saved chats have their own page, `/m/chat`.
 
 ## Parent
 

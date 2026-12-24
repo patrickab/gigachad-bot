@@ -1,6 +1,20 @@
 # `src/frontend/app`
 
-?
+The web frontend's pages by address: the main app, the phone UI, the presentation window and share links.
+
+Each page gives a part of the app its address and puts together views that are built in the frontend's features. The root layout wraps every page: before the first paint, its inline scripts apply the saved theme and load the user's colour scheme from the backend, and the global stylesheet turns both into the colours all components use. The main page `/` then sets up access to the backend and hands over to the app shell in `_components`, which joins sidebar, tabs, chats and editors into one window. The presentation window does not pass through the main page, so it sets up its backend access itself. A desktop app without a chosen server sends no request and asks for the server address first.
+
+## Boundaries
+
+- The root layout must not depend on the request or the platform at render time: it is prerendered into the static export
+- Components never name raw colours: they use the purpose-named colour tokens of the global stylesheet
+
+## Where to change
+
+- Add or change a theme colour, for dark and light: `src/frontend/app/globals.css`
+- Fix a wrong theme or a colour flash while a page loads: `src/frontend/app/layout.tsx`
+- Change how the backend address is chosen: the layout's head script repeats those rules: `src/frontend/app/layout.tsx`
+- Change how opening an item leads to a tab, or which view a tab shows: `src/frontend/app/_components`
 
 ## Parent
 
@@ -10,10 +24,10 @@
 
 | Name                                 | Description |
 | ------------------------------------ | --- |
-| [`_components/`](app/_components.md) | ? |
-| [`m/`](app/m.md)                     | ? |
-| [`present/`](app/present.md)         | ? |
-| [`share/`](app/share.md)             | ? |
+| [`_components/`](app/_components.md) | The desktop app's shell: starts the app and joins sidebar, tabs, chats and editors into one window. |
+| [`m/`](app/m.md)                     | The web addresses of the phone UI under `/m`: one page per phone screen, installable to the home screen. |
+| [`present/`](app/present.md)         | The presentation window `/present`: shows a PDF slide deck to the audience or in the presenter's view. |
+| [`share/`](app/share.md)             | The page behind a share link: shows the one canvas or file the link grants, without the app around it. |
 | [`globals.css`](app/globals.css.md)  | The app's global stylesheet: colour tokens for dark and light, glass mode, and the styling of shared surfaces. |
 | [`layout.tsx`](app/layout.tsx.md)    | The HTML shell around every page: fonts, metadata and the small scripts that must run before the app starts. |
 | [`page.tsx`](app/page.tsx.md)        | The main page `/`: connects the frontend to its backend and shows the whole app. |

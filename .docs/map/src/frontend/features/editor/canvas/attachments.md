@@ -1,6 +1,17 @@
 # `src/frontend/features/editor/canvas/attachments`
 
-?
+Content placed on a drawing canvas besides ink: pages, images, and live windows with PDFs, documents or canvases.
+
+A canvas holds two kinds of placed content. Frames are pages and images that lie below the ink and are drawn over; attachment windows are interactive HTML over the canvas, showing a PDF, document, architecture diagram or nested canvas. The plus menu or a paste starts an insertion, which `useCanvasInsert.ts` writes into the canvas document as one undo step; `useCanvasAttachments.ts` then handles renaming, fullscreen and removal. State a viewer reports back, such as the current PDF page, is saved without an undo step. Measured sizes and the fullscreen window are not saved. Canvases can lie inside each other, so `canvasTransfer.ts` keeps a registry of the mounted ones to find where dragged ink is dropped and which canvas owns an event. Screenshots are redrawn from the document, so of the live windows only PDF pages appear in them.
+
+## Boundaries
+
+- Must not import the canvas editor to show a nested canvas: the editor passes in the render function, which avoids an import cycle
+
+## Where to change
+
+- Let a new kind of content be placed on the canvas: `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`, `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`, `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts`
+- Change how windows follow a renamed or deleted file: `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`, `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts`
 
 ## Parent
 

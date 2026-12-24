@@ -1,6 +1,27 @@
 # `src/lib/asset_store.py`
 
-PostgreSQL storage for binary application state (uploads, PDFs, drawings).
+Stores one user's binary files (uploads, PDFs, drawings, parsed output) in PostgreSQL.
+
+The binary counterpart of the text document store. Files are addressed by a logical path, and every write or delete is entered in the user's change log so other devices follow. PDFs and their parsed output can also be copied to a folder on disk.
+
+Consumes:
+- The `assets` table with one row per user and logical path
+- A `UserScope` for the connection pool, the user and the change log
+
+Provides:
+- Metadata-only lookups and lists, and byte ranges sliced in the database, without loading whole files
+- An atomic copy to disk, for PDF and MinerU assets only
+
+Invariants:
+- An instance is scoped to one user for good: no operation takes a user id
+- A row change and its change-log entry commit in one transaction
+- Every logical path passes key validation
+
+Facts:
+- Never mirror inside a database transaction: it opens a connection of its own and then blocks on disk
+- Writes have no revision check: the last writer wins and the version goes up
+- Listing a prefix has directory semantics: `notes` never matches `notes-old/a.md`
+- Mirrored files get mode 0600
 
 ## Directory
 

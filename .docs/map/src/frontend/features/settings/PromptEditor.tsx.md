@@ -1,6 +1,25 @@
 # `src/frontend/features/settings/PromptEditor.tsx`
 
-Floating editor of prompt files: edit, reorder, create and delete, with `{{block}}` insertion.
+Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks.
+
+Opened from the settings menu. The backend keeps the prompts in its storage; a prompt can include shared snippets by writing `{{block}}`, which the backend resolves.
+
+Consumes:
+- The backend's prompt list, raw prompt texts, reusable blocks and saved order
+- The app-wide undo for deletions, which delays the actual delete
+
+Provides:
+- After a save, create or delete, the resolved prompts every tab uses are refreshed
+
+State:
+- The open prompt's text and unsaved flag live only in this component
+
+Facts:
+- Opening another prompt discards unsaved edits without asking
+- A new prompt is stored under a slug of its name, and neither this window nor the backend checks for an existing one: a name with the same slug overwrites that prompt
+- Reordering previews while dragging and is saved once on drop; a failed order save is not reported
+- A deleted prompt is only hidden until the undo period ends
+- Inserting a block appends it at the end of the text, not at the cursor
 
 ## Directory
 

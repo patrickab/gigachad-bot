@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/repo_map/cli`
 
-?
+The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests.
+
+Each command parses its arguments, calls the repo-map module that does the work, and turns the outcome into output and an exit code; a usage error exits with 2. The permanent explorer service runs the same viewer command a person starts by hand.
+
+## Boundaries
+
+- Commands hold no map logic: selection, rendering, populating and serving belong to the modules they call
+- The map viewer is loaded only when its command runs, so no other command loads it
+- Only repo-map's top-level code imports from this directory
+
+## Where to change
+
+- Change how a repository name or path on the command line is understood: `packages/memory-store/ts/repo_map/cli/repository.ts`
 
 ## Parent
 

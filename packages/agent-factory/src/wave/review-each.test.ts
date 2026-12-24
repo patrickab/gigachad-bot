@@ -54,6 +54,16 @@ describe("review per task", () => {
     expect((await readWave(WAVE())).fold.stage).toBe("merged");
   });
 
+  test("a look that read the wave before a review ended does not review that round again", async () => {
+    await eachWave(["a"]);
+    const deps = { ...reviewEachDeps, env: process.env, log: () => {} };
+    const states: TaskStates = new Map([["a", "reviewing"]]);
+    const { fold } = await readWave(WAVE());
+    expect(await reviewNext(fold, states, deps)).toBe(true);
+    expect(await reviewNext(fold, states, deps)).toBe(true);
+    expect(taskCalls()).toHaveLength(1);
+  });
+
   test("a task's round handed to review leaves one review_wait span of its coder, ending when its reviewer starts", async () => {
     await eachWave(["a"]);
     expect(await runWave(WAVE())).toBe(0);

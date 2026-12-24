@@ -1,6 +1,21 @@
 # `src/frontend/lib/storage.ts`
 
-Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage).
+Safe access to browser storage that never throws, even when storage is blocked, full or missing
+
+Provides:
+- Reads, writes and removals that fail silently, also during the server render
+- A variant that keeps a refused value in memory for this tab, so a draft being edited does not snap back to an older one
+- Removal of all keys under a prefix except some, to bound caches before they fill the quota
+
+Invariants:
+- User and device settings are registered in the settings library, not as keys here
+
+State:
+- Values storage refused are held in a module-level map until the tab closes or a later write succeeds
+
+Facts:
+- A plain write gives no sign of failure; the in-memory variant detects it by reading the value back
+- A value kept in memory must be read with the matching reader, as the plain one returns the older stored value
 
 ## Directory
 

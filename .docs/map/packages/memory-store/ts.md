@@ -1,6 +1,23 @@
 # `packages/memory-store/ts`
 
-?
+Stores what agents should remember as plain files, and builds the repository map and the user memory on top of that.
+
+Agents and commands share these files without a server, so the library itself has to keep concurrent writes apart and refuse unsafe paths. It has a general core and two plugins: the repository map, which describes what each file and directory of a repository is for, and the user memory, which holds lasting facts about the user.
+
+In the core, `store/` keeps memories as files that are changed in place, while `log/` keeps append-only histories from which the current state is replayed. Writes run under the file locks of `lock.ts`, which take over a lock left by a crashed process; reading a store takes no lock. The plugins reach the core through `plugin-kit.ts`, and `render/` gives both the same way of keeping generated pages in line with their source.
+
+## Boundaries
+
+- The repository map and the user memory import the core only through `plugin-kit.ts`; a test fails on any import around it
+- The main entry exports nothing of the two plugins; each has its own package entry
+- File locks rely on Linux `/proc`, so the library works on Linux only
+
+## Where to change
+
+- Offer something new to packages that import `memory-store`: `packages/memory-store/ts/index.ts`
+- Let the repository map or user memory use another part of the core: `packages/memory-store/ts/plugin-kit.ts`
+- Fix writers that block each other or a lock that is never released: `packages/memory-store/ts/lock.ts`
+- Add a failure code callers can react to: `packages/memory-store/ts/util.ts`
 
 ## Parent
 
@@ -11,12 +28,12 @@
 | Name                                   | Description |
 | -------------------------------------- | --- |
 | [`changelog/`](ts/changelog.md)        | ? |
-| [`cli/`](ts/cli.md)                    | ? |
-| [`log/`](ts/log.md)                    | ? |
-| [`render/`](ts/render.md)              | ? |
-| [`repo_map/`](ts/repo_map.md)          | ? |
-| [`store/`](ts/store.md)                | ? |
-| [`user_memory/`](ts/user_memory.md)    | ? |
+| [`cli/`](ts/cli.md)                    | The `memory-store` command line tool, with which agents create, list, read and change their file-based memory. |
+| [`log/`](ts/log.md)                    | Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state. |
+| [`render/`](ts/render.md)              | Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync. |
+| [`repo_map/`](ts/repo_map.md)          | The repository map: describes what each file and directory of a repository is for, as a library, command and viewer. |
+| [`store/`](ts/store.md)                | Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely. |
+| [`user_memory/`](ts/user_memory.md)    | Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools. |
 | [`index.ts`](ts/index.ts.md)           | Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks. |
 | [`lock.ts`](ts/lock.ts.md)             | File locks that let only one process at a time write to a memory store or log. |
 | [`plugin-kit.ts`](ts/plugin-kit.ts.md) | The only door through which the repository map and user memory may use the memory-store core. |

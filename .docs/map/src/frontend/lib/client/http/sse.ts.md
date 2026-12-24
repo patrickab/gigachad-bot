@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/http/sse.ts`
 
-Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR).
+Reads a server-sent event stream from a POST request, for chat replies and text recognition.
+
+The browser's own EventSource can only GET, while these streams need a request body.
+
+Consumes:
+- A function that sends the request and answers the response
+
+Provides:
+- An abortable stream iterated event by event
+
+Facts:
+- The request starts when the stream is created, not when it is first iterated
+- It never reconnects or resumes: a broken connection makes the iteration throw
+- Lines can be split over chunks, and an event left without its closing blank line is still delivered at the end
+- Event ids and retry fields are ignored
 
 ## Directory
 

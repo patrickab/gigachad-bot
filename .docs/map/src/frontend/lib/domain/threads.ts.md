@@ -1,6 +1,31 @@
 # `src/frontend/lib/domain/threads.ts`
 
-Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
+Types of agent threads and their live event stream, plus the model choice and transcript rules every thread view shares
+
+An agent thread is a conversation with a coding agent run by a harness such as Pi. This file defines what the thread routes answer, what the live socket sends, and the harness-neutral transcript item that the desktop and the phone both render. It also holds the pure rules both must agree on: which model and thinking level a choice resolves to, and how loosely typed content in a transcript is read.
+
+Consumes:
+- The generated API schema for route answers and bodies
+- harness-bridge's contract (`packages/harness-bridge/src/contract.ts`), of which the event and item types here are a hand-kept copy
+
+Provides:
+- The socket protocol between browser and backend, including which list to read again after each change frame
+- The transcript item every agent view renders
+- Safe readers for shell runs, widgets, previews, process ends and codemode scripts: anything malformed gives null
+
+Invariants:
+- A change to harness-bridge's event or item types must be repeated here by hand: those routes declare loose JSON, so no type check notices
+- The copy differs from the contract only where JSON forces it: ids are plain strings, capabilities an array
+- Nested calls are listed parent before child: the depth computation relies on that order
+
+Facts:
+- After a `resync` frame the cursor is expired: read the items again and subscribe without a cursor
+- A `tool_notice` is shown live and never stored, so a reload loses it
+- A stored model choice on the retired Claude harness maps to Pi's `anthropic/<model>`, or to null when Pi does not list it
+- The model id `default` is a harness's own pick and names no model: it must not be offered
+- Threads start only on harnesses whose id ends in `-bare`
+- A nested call without a result did not finish; one with an empty result succeeded
+- An imported thread with `continuable` false accepts no engine action
 
 ## Directory
 

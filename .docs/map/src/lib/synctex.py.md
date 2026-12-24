@@ -1,6 +1,28 @@
 # `src/lib/synctex.py`
 
-?
+Jumps between a spot in a built PDF and the LaTeX source line that produced it, in both directions.
+
+It reads SyncTeX data, which a LaTeX build writes beside the PDF. SyncTeX alone cannot place lines inside a beamer slide, so the clicked word or the line's words narrow the position down.
+
+Consumes:
+- The synctex command line tool and the .synctex.gz file of the last build
+- The current LaTeX sources, which may have changed since that build
+
+Provides:
+- Source file, line and column for a point in the PDF
+- Page, corner and searchable words for a source line
+- The source line after a page's slide, where a new slide goes
+
+Invariants:
+- Lines are 1-based, columns are 0-based UTF-8 byte offsets, points count from the page's top-left
+
+Facts:
+- SyncTeX puts a whole beamer slide on its closing line, because beamer reads the slide body as one macro argument
+- A clicked word is normalized first, since the PDF may hold ligature glyphs or split accents
+- A missing synctex tool raises an error, while missing build data, a failure or the 10 s timeout answer nothing
+- Finding a slide's end reads the SyncTeX file itself and needs no synctex tool
+- Slide ends are looked for only in .tex files of the main file's folder, build output excluded
+- A page without its own slide is taken to be drawn by a heading, and the new slide goes after the deeper headings below it
 
 ## Directory
 

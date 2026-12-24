@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/preview`
 
-?
+Shows a chat attachment without leaving the conversation: a peek on hover, a full view, or editing in Neovim.
+
+The message box, sent messages and the agent view all let the user look into an attachment, and they share these views so it looks the same everywhere.
+
+Hovering opens a small scrollable card; a click opens images in a floating window and everything else in the tab's side panel. Text can be read rendered or edited in Neovim, a PDF switched to its extracted text. An edit is not stored here: it goes to the function the caller passed in, and if that rejects, the edit did not happen.
+
+## Boundaries
+
+- Neovim must be loaded only on first use, or the terminal lands in the start page's download
+- The hover card must be rendered beside the hovered button, not inside it, because its events would reach the button
+- Text shown with rewritten image paths must stay read-only, or those paths are saved into the file
+
+## Where to change
+
+- Preview a new type of attachment: `src/frontend/features/chat/preview/AttachmentPreview.tsx`, `src/frontend/features/chat/preview/AttachmentView.tsx`
+- Change the size, placement or timing of the hover preview: `src/frontend/features/chat/preview/AttachmentHoverCard.tsx`
 
 ## Parent
 

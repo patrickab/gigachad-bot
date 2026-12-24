@@ -115,6 +115,9 @@ class FakeFactory:
         view |= {"state": "open", "lastLand": {"ok": False, "reason": reason, "detail": detail}}
 
 
+USER_TURN = "user-turn"
+
+
 class FakeEngine:
     """Threads that take everything they are told; `outcome` is how the turn of the last injection ended, None while it runs."""
 
@@ -126,6 +129,7 @@ class FakeEngine:
         self.failure: Exception | None = None
         self.outcome: engine.TurnOutcome | None = None
         self.stuck_thread: str | None = None
+        self.user_outcome: engine.TurnOutcome | None = None  # how the turn of the user's message ended
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         return engine.ThreadSummary(
@@ -152,15 +156,15 @@ class FakeEngine:
 
     async def send(self, thread_id: str, text: str, images: object = (), mode: engine.SendMode = "prompt") -> str:
         self.messages.append(text)
-        return "user-turn"
+        return USER_TURN
 
     async def latest_turn(self, thread_id: str) -> str:
         return TURN
 
     async def turn_outcome(self, thread_id: str, turn_id: str) -> engine.TurnOutcome | None:
-        assert turn_id == TURN
+        assert turn_id in (TURN, USER_TURN)
         await asyncio.sleep(0)
-        return self.outcome
+        return self.outcome if turn_id == TURN else self.user_outcome
 
 
 @pytest.fixture
@@ -288,23 +292,52 @@ def test_an_approved_review_merges_with_its_gates_once_the_agents_turn_completed
 
 
 @pytest.mark.parametrize("is_told_first", [False, True], ids=["during-the-review", "after-its-result"])
-def test_a_message_before_the_merge_calls_it_off(client, pool, factory, fake_engine, is_told_first):
-    fake_engine.outcome = FIXED
+def test_a_merge_held_for_the_user_does_not_follow(client, pool, factory, fake_engine, is_told_first):
+    fake_engine.outcome = fake_engine.user_outcome = FIXED
     _start_review(pool)
     if is_told_first:
         fake_engine.status = "running"
         factory.finish_review("approve", [])
         _advance(pool, rounds=2)
     asyncio.run(thread_sends.send(pool, THREAD, "wait"))
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
     fake_engine.status = "idle"
     if not is_told_first:
         factory.finish_review("approve", [])
     _advance(pool, rounds=3)
 
-    assert fake_engine.messages == [f"{thread_sends.MERGE_CALLED_OFF}\n\nwait"]
+    assert fake_engine.messages == [f"wait\n\n{thread_sends.MERGE_FOLLOWS}"]
     assert len(fake_engine.told) == 1
-    assert ("no merge follows" in fake_engine.texts[0]) is not is_told_first
+    assert ("You held the merge" in fake_engine.texts[0]) is not is_told_first
     assert (factory.landings, thread_workspaces.pending_follow_ups(pool)) == ([], {})
+    with pytest.raises(thread_workspaces.NoMergePending):
+        asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+
+
+def test_a_held_merge_stays_on_hold_when_the_review_requests_changes(client, pool, factory, fake_engine):
+    _start_review(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    factory.finish_review()
+    _advance(pool)
+
+    assert "stays on hold" in fake_engine.texts[0]
+    assert "Fix the valid ones" not in fake_engine.texts[0]
+
+
+def test_a_question_during_the_review_leaves_merge_and_count_alone(client, pool, factory, fake_engine):
+    fake_engine.outcome = fake_engine.user_outcome = FIXED
+    _start_review(pool)
+    factory.finish_review()
+    _advance(pool)
+    asyncio.run(thread_sends.send(pool, THREAD, "how far are you?"))
+    second = _start_review(pool)
+    asyncio.run(thread_sends.send(pool, THREAD, "is it running?"))
+    factory.finish_review("approve", [])
+    _advance(pool, rounds=2)
+
+    assert second == 2
+    assert fake_engine.messages == ["how far are you?", f"is it running?\n\n{thread_sends.MERGE_FOLLOWS}"]
+    assert factory.landing_count == 1
 
 
 def test_merge_now_skips_the_gates_also_after_a_fix(client, pool, factory, fake_engine):
@@ -631,22 +664,45 @@ def test_a_scheduled_merge_is_called_off_with_its_turn(client, pool, factory, fa
     assert (factory.landing_count, thread_workspaces.pending_follow_ups(pool)) == (0, {})
 
 
-def test_a_users_message_calls_off_a_scheduled_merge_but_no_running_one(client, pool, factory, fake_engine):
+def test_a_scheduled_merge_waits_for_the_answer_to_a_message(client, pool, factory, fake_engine):
     fake_engine.outcome = FIXED
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
-    asyncio.run(thread_sends.send(pool, THREAD, "wait", mode="steer"))
+    asyncio.run(thread_sends.send(pool, THREAD, "what merges?", mode="steer"))
     _advance(pool, rounds=2)
-    landings_after_the_message = factory.landing_count
+    landings_before_the_answer = factory.landing_count
+    fake_engine.user_outcome = FIXED
+    _advance(pool)
 
-    assert (landings_after_the_message, len(_notices(pool))) == (0, 1)
-    assert fake_engine.messages == [f"{thread_sends.MERGE_CALLED_OFF}\n\nwait"]
-
-    _click_merge(client)
+    assert (landings_before_the_answer, factory.landing_count) == (0, 1)
     with pytest.raises(thread_workspaces.MergeUnderway):
         asyncio.run(thread_sends.send(pool, THREAD, "thanks"))
-
     assert len(fake_engine.messages) == 1
     assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "landing"
+
+
+def test_no_merge_starts_under_the_turn_of_a_message_sent_while_it_was_about_to(client, pool, factory, fake_engine, monkeypatch):
+    fake_engine.outcome = FIXED
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    get_thread = fake_engine.get_thread
+
+    async def message_then_stale_idle(thread_id: str) -> engine.ThreadSummary:
+        idle = await get_thread(thread_id)
+        monkeypatch.setattr(engine, "get_thread", get_thread)
+        await thread_sends.send(pool, THREAD, "one question")
+        return idle
+
+    monkeypatch.setattr(engine, "get_thread", message_then_stale_idle)
+    _advance(pool)
+    pending = thread_workspaces.pending_follow_ups(pool)[THREAD]
+
+    assert (factory.landing_count, pending.step, pending.turn) == (0, "waiting", USER_TURN)
+
+
+def test_a_merge_shows_as_pending_while_a_message_is_sent(client, pool, factory, fake_engine):
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    asyncio.run(thread_workspaces.pause_merge(pool, THREAD))
+
+    assert _workspace(client)["follow_up"] == {"kind": "merge", "attempt": None}
 
 
 def test_a_message_is_held_back_from_the_moment_the_merge_starts(client, pool, factory, fake_engine):
@@ -660,32 +716,33 @@ def test_a_message_is_held_back_from_the_moment_the_merge_starts(client, pool, f
     assert fake_engine.messages == []
 
 
-def test_a_message_during_a_fix_calls_off_the_next_try(client, pool, factory, fake_engine):
+def test_a_hold_during_a_fix_stops_the_next_try(client, pool, factory, fake_engine):
     _click_merge(client)
     factory.fail_landing()
     _advance(pool)
     asyncio.run(thread_sends.send(pool, THREAD, "stop, do not merge", mode="steer"))
-    fake_engine.outcome = FIXED
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    fake_engine.outcome = fake_engine.user_outcome = FIXED
     _advance(pool, rounds=2)
 
-    assert fake_engine.messages == [f"{thread_sends.MERGE_CALLED_OFF}\n\nstop, do not merge"]
     assert (factory.landing_count, thread_workspaces.pending_follow_ups(pool)) == (1, {})
 
 
-def test_the_agent_learns_of_the_call_off_once_a_message_reaches_it(client, pool, factory, fake_engine, monkeypatch):
+def test_a_merge_goes_on_as_scheduled_after_a_message_the_engine_refused(client, pool, factory, fake_engine, monkeypatch):
     async def refuse(*_args: object) -> str:
+        assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "answering"
         raise engine.EngineUnavailable("down")
 
+    fake_engine.outcome = FIXED
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
     with monkeypatch.context() as patch:
         patch.setattr(engine, "send", refuse)
         with pytest.raises(engine.EngineUnavailable):
             asyncio.run(thread_sends.send(pool, THREAD, "wait"))
-    for text in ("wait", "go on"):
-        asyncio.run(thread_sends.send(pool, THREAD, text))
+    landings_before = factory.landing_count
+    _advance(pool)
 
-    assert fake_engine.messages == [f"{thread_sends.MERGE_CALLED_OFF}\n\nwait", "go on"]
-    assert len(_notices(pool)) == 1
+    assert (landings_before, factory.landing_count) == (0, 1)
 
 
 def test_a_conflict_is_merged_into_the_worktree_before_its_fix_is_asked_for(client, pool, factory, fake_engine):
@@ -711,6 +768,10 @@ def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client,
         return response.status_code, response.json() if response.content else None
 
     assert ask(THREAD, "review") == (200, {"number": 1, "limit": 3})
+    assert ask(OTHER_THREAD, "merge") == (204, None)
+    assert ask(OTHER_THREAD, "hold") == (204, None)
+    status, refusal = ask(OTHER_THREAD, "hold")
+    assert (status, "No merge is pending" in refusal["detail"]) == (409, True)
     assert ask(OTHER_THREAD, "merge") == (204, None)
     status, refusal = ask(THREAD, "merge")
     assert (status, "reviewing" in refusal["detail"]) == (409, True)

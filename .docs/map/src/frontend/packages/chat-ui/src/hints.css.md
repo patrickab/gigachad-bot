@@ -1,6 +1,19 @@
 # `src/frontend/packages/chat-ui/src/hints.css`
 
-Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,…
+Styles of the letter labels shown on clickable elements for keyboard navigation.
+
+Consumes:
+- The host's color, shadow and font tokens, each with a system-color fallback
+
+Provides:
+- The look of the label layer that the click-hints script creates
+
+Invariants:
+- The layer takes no pointer events, so clicks reach the page below
+- It imports nothing, so it can be copied with its script into any web app
+
+Facts:
+- The container is a popover: its rules must override the browser's default popover box, which is centered, bordered and opaque
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/features/settings/ParamSlider.tsx`
 
-?
+A labelled slider for whole-number settings, showing the current value.
+
+Consumes:
+- The `param-slider` style, which draws the filled part from the `--fill` variable set here
+
+Provides:
+- Whole-number values between the given limits, in steps of one
 
 ## Directory
 

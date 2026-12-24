@@ -1,21 +1,23 @@
 # `src/frontend/features/threads/useThreadReviewTarget.ts`
 
-Offers the user's threads working in a diff's folder as targets to send a review to, newest created first.
+Lets a diff review be sent to an agent thread that works in the reviewed folder.
 
-Candidates are filtered by path prefix of `thread.cwd` against the diff's folder; no worktree or repository resolution, so a thread in a linked worktree outside the folder is not offered.
+Offers the user's threads working in the diff's folder or below it, newest first and the newest preselected. The review goes to the chosen thread as one message.
 
 Consumes:
-- useThreads() (all the user's threads)
-- sendToThread (`POST /api/threads/{id}/send`, steer while running, else prompt)
+- The user's live thread list, with each thread's working folder and status
 
 Provides:
-- useThreadReviewTarget(folder), isWithinFolder(cwd, folder)
+- A review target in the shape the editor's diff viewer expects, or undefined when no thread works in the folder
 
 Invariants:
-- No candidate yields undefined and the diff viewer keeps its clipboard copy
+- This feature may not import the editor feature: the shape is repeated here and the caller hands it over
+- A folder contains only itself and paths below it, never a sibling whose name starts the same
 
 Facts:
-- A turn entry point: the review goes straight to a thread via send
+- Without a target the diff viewer falls back to copying the review to the clipboard
+- A running thread gets the review as steering of its current turn, any other as a new prompt
+- If the chosen thread leaves the list, the newest one is used instead
 
 ## Directory
 

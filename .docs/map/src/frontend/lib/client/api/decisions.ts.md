@@ -1,6 +1,19 @@
 # `src/frontend/lib/client/api/decisions.ts`
 
-Decision asks and "Decided for you" routes (`/api/decisions`, contract decision-asks-api): one function per route.
+Backend calls for questions agents ask the user and for decisions they took on the user's behalf.
+
+An ask waits for the user's answer; a "decided for you" entry is a decision already taken that the user can overrule.
+
+Consumes:
+- Backend routes under `/api/decisions`
+
+Provides:
+- Open asks oldest first, decided entries newest first, and answering or overruling them
+
+Facts:
+- The backend stores an answer first and delivers it second: a successful call does not mean the asker got it, the returned `delivery` says so
+- A second answer or overrule is rejected with 409
+- Factory decisions are listed only when the originating Pi session is named
 
 ## Directory
 

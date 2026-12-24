@@ -105,8 +105,8 @@ class ThreadConfigs:
             raise ThreadNotOwned(thread_id) from exc
         return cursor.rowcount == 1
 
-    def replace_context_file(self, thread_id: str, directory: str, context_file: str) -> None:
-        """Put *context_file* in place of the record's context files under *directory*; a thread without record keeps none."""
+    def replace_context_file(self, thread_id: str, directory: str, context_file: str | None) -> None:
+        """Put *context_file*, if any, in place of the record's context files under *directory*; without a record nothing happens."""
         with self._pool.connection() as connection, connection.transaction():
             row = connection.execute(
                 "SELECT deviations FROM thread_configs WHERE thread_id = %s FOR UPDATE", (thread_id,)
@@ -115,7 +115,7 @@ class ThreadConfigs:
                 return
             deviations = Deviations.model_validate(row[0])
             kept = [path for path in deviations.context_files or [] if not path.startswith(f"{directory}/")]
-            changed = deviations.model_copy(update={"context_files": [*kept, context_file]})
+            changed = deviations.model_copy(update={"context_files": kept if context_file is None else [*kept, context_file]})
             connection.execute(
                 "UPDATE thread_configs SET deviations = %s, updated_at = now() WHERE thread_id = %s",
                 (Jsonb(changed.as_json()), thread_id),

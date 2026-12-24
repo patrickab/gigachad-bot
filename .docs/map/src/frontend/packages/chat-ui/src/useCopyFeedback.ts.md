@@ -1,6 +1,16 @@
 # `src/frontend/packages/chat-ui/src/useCopyFeedback.ts`
 
-?
+Copies text to the clipboard and briefly reports success, for copy buttons that show a check mark.
+
+Consumes:
+- The browser's asynchronous clipboard API
+
+Provides:
+- A copied flag that is true for 1.5 seconds after a successful copy
+
+Facts:
+- A refused copy is silent: the button simply shows no check mark
+- Where `navigator.clipboard` is missing the click throws; there is no fallback
 
 ## Directory
 

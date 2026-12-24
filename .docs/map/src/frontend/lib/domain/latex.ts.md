@@ -1,6 +1,22 @@
 # `src/frontend/lib/domain/latex.ts`
 
-Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: the frontend's names for the generated…
+Types of the LaTeX API: builds, projects, source-to-PDF jumps, slide templates and pasted images
+
+The LaTeX editor compiles a project, jumps between source and PDF (SyncTeX) and offers template sets for presentations. This file names those answers for the LaTeX feature and the API clients, and holds the one rule for the file name a PDF is saved under.
+
+Consumes:
+- The generated API schema for `/api/latex` and the workbench image paste, owned by the backend's models
+
+Provides:
+- LaTeX issue and slide primitive types whose defaulted fields are always present
+- The PDF's file name for a LaTeX root file
+
+Facts:
+- A failed build can still carry a `pdf_path`: it is the newest PDF on disk, from an earlier build
+- A project's `root` is null when no rule found the file that builds; `candidates` then feed a picker
+- Positions use different bases: a source line is 1-based, the clicked `column` is a 0-based UTF-8 byte offset, not a character index
+- Pasting an image can rewrite other files: they are listed in `changed`, e.g. the root when `graphicx` was added
+- A null `theme` means the root is not a presentation
 
 ## Directory
 

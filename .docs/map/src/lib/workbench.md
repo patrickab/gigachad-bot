@@ -1,6 +1,21 @@
 # `src/lib/workbench`
 
-?
+Backend rules of the workbench: where its documents live on disk and which agent chats belong to each file.
+
+The workbench is where a user edits a document (LaTeX, Markdown, PDF, canvas or notebook) beside a chat with an agent. The code here lets a reopened document bring back its chat, and keeps files and chats together when a document or its project moves. The backend's routes call it.
+
+Each kind of document has one folder in which its chats run, and each document gets a folder of its own inside its project's folder. Renaming a project moves its folders of all kinds together, or puts back those already moved when one fails. The links from file to chats are stored per user in `workbench/chats.json`. When files are relocated, each linked chat is marked as still owed the new path, because an agent told the old path would go on editing there.
+
+## Boundaries
+
+- Does not check that a linked chat still exists or belongs to the user: the backend routes do that
+- Holds no prompt text: each kind of chat has its role in `roles/workbench-<kind>.role.md` and its prompt in `templates/workbench/<kind>.md`
+
+## Where to change
+
+- Add a kind of workbench chat: `src/lib/workbench/prompts.py`
+- Add a document kind or file suffix, or change the folder layout of documents: `src/lib/workbench/__init__.py`
+- Change which chat opens with a file, or what happens to chats when a file moves: `src/lib/workbench/links.py`
 
 ## Parent
 
@@ -10,9 +25,9 @@
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`__init__.py`](workbench/__init__.py.md) | Disk layout of workbench documents: one chat directory per kind, one folder per document inside it. |
-| [`links.py`](workbench/links.py.md)       | The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4). |
-| [`prompts.py`](workbench/prompts.py.md)   | The kinds of workbench chat, one per role `workbench-&lt;kind>` (contract workbench-chat). |
+| [`__init__.py`](workbench/__init__.py.md) | Decides where workbench documents (LaTeX, Markdown, PDF, canvas) live on disk and moves them with their project. |
+| [`links.py`](workbench/links.py.md)       | Remembers which agent chats belong to each workbench file or LaTeX project folder, and which one is active. |
+| [`prompts.py`](workbench/prompts.py.md)   | Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook. |
 
 ## Imports from
 

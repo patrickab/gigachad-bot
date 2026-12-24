@@ -1,6 +1,21 @@
 # `src/frontend/features/workbench`
 
-?
+The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.
+
+Markdown files, Jupyter notebooks and LaTeX projects are edited here together with an agent; files that are only viewed, such as PDFs and canvases, get the same chat without an editor. Neovim and agents need a real file, so the backend first moves a document stored in the app to disk and the tab takes over its new path. The Neovim session then follows the file: the rendered pane shows the text Neovim and the disk last agreed on, and the backend merges outside changes, from an agent or the preview, into unsaved edits. A notebook works the other way round: it stays the source of truth, and Neovim edits a text form of it that never exists on disk. The chat starts a thread only once its drawer is open, and each file or project keeps its own linked threads.
+
+## Boundaries
+
+- Start-page code reaches the Markdown and notebook workbenches and the file chat only through the on-demand loader: a static import puts them into the start page's bundle
+- The LaTeX feature builds its editing view on the shared workbench here and draws the rendered pane itself
+- The shared workbench must not be remounted per file: a later path switches the buffer of the running Neovim session
+
+## Where to change
+
+- Add an editing view for another kind of file: `src/frontend/features/workbench/LazyWorkbench.ts`, `src/frontend/features/workbench/MarkdownWorkbench.tsx`, `src/frontend/features/workbench/Workbench.tsx`
+- Change the pane layout, the view switch or resizing: `src/frontend/features/workbench/WorkbenchFrame.tsx`, `src/frontend/features/workbench/WorkbenchSplit.tsx`
+- Change how a file's agent threads are listed, switched, archived or started: `src/frontend/features/workbench/DocumentChat.tsx`
+- Change how a stored document is moved to disk before editing: `src/frontend/features/workbench/usePreparedWorkbench.ts`
 
 ## Parent
 
@@ -10,19 +25,19 @@
 
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
-| [`DocumentChat.tsx`](workbench/DocumentChat.tsx.md)               | The chat panel of a workbench file or viewed file: the docked `ThreadView` of the file's thread below a header holding… |
-| [`FileChat.tsx`](workbench/FileChat.tsx.md)                       | The chat of a file its owner only views (a PDF, a canvas): the file is prepared, then its thread shows in… |
-| [`LazyWorkbench.ts`](workbench/LazyWorkbench.ts.md)               | ? |
-| [`MarkdownWorkbench.tsx`](workbench/MarkdownWorkbench.tsx.md)     | ? |
-| [`NotebookWorkbench.tsx`](workbench/NotebookWorkbench.tsx.md)     | A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi… |
-| [`Workbench.tsx`](workbench/Workbench.tsx.md)                     | The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat… |
-| [`WorkbenchChat.tsx`](workbench/WorkbenchChat.tsx.md)             | A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the… |
-| [`WorkbenchFrame.tsx`](workbench/WorkbenchFrame.tsx.md)           | ? |
-| [`WorkbenchSplit.tsx`](workbench/WorkbenchSplit.tsx.md)           | The workbench's editor/render split: view choice, pane layout, page-edge resize handles and the view switch. |
-| [`pages.ts`](workbench/pages.ts.md)                               | The pages of the split view, the one source of their look. |
-| [`quote.ts`](workbench/quote.ts.md)                               | ? |
-| [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | Prepares workbench files on disk, asking the backend once per item across double effects and remounts. |
-| [`useWorkbenchNotice.ts`](workbench/useWorkbenchNotice.ts.md)     | ? |
+| [`DocumentChat.tsx`](workbench/DocumentChat.tsx.md)               | The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads. |
+| [`FileChat.tsx`](workbench/FileChat.tsx.md)                       | The agent chat beside a file that is only viewed, such as a PDF or a canvas. |
+| [`LazyWorkbench.ts`](workbench/LazyWorkbench.ts.md)               | Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle. |
+| [`MarkdownWorkbench.tsx`](workbench/MarkdownWorkbench.tsx.md)     | The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side. |
+| [`NotebookWorkbench.tsx`](workbench/NotebookWorkbench.tsx.md)     | The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat. |
+| [`Workbench.tsx`](workbench/Workbench.tsx.md)                     | The desktop workspace for editing a file or LaTeX project: Neovim, the rendered result and an agent chat. |
+| [`WorkbenchChat.tsx`](workbench/WorkbenchChat.tsx.md)             | The chat drawer of a workbench, including putting quoted lines from the editor into the message draft. |
+| [`WorkbenchFrame.tsx`](workbench/WorkbenchFrame.tsx.md)           | The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls. |
+| [`WorkbenchSplit.tsx`](workbench/WorkbenchSplit.tsx.md)           | Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges. |
+| [`pages.ts`](workbench/pages.ts.md)                               | The shared styles of the workbench's pages: Neovim, the Markdown preview and the notebook. |
+| [`quote.ts`](workbench/quote.ts.md)                               | Turns lines selected in Neovim into a quote for the chat draft, with file name and line range. |
+| [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | Gets a file ready on disk before the workbench opens it, asking the backend only once per file. |
+| [`useWorkbenchNotice.ts`](workbench/useWorkbenchNotice.ts.md)     | Holds the single error notice a workbench shows when something beside the editor fails. |
 
 ## Imports from
 

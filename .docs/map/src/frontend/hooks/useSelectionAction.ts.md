@@ -1,6 +1,17 @@
 # `src/frontend/hooks/useSelectionAction.ts`
 
-?
+React hook that tracks the text selected inside a container, for a floating action beside the selection
+
+Consumes:
+- A caller-supplied reader that turns the container's current selection into a value, or rejects it with null
+
+Provides:
+- The interpreted selection, cleared when it collapses and on scroll or resize, which would strand the floating action
+
+Facts:
+- By default a release counts only when the selection changed since the last one, so clicking a scrollbar does not read again
+- A rejected read keeps the previous value by default but clears it in live mode
+- Scroll is caught in the capture phase, so scrolling any nested element clears the selection too
 
 ## Directory
 

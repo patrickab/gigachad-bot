@@ -1,6 +1,12 @@
 # `src/lib/json_io.py`
 
-The stored JSON byte format, shared by ``JsonDocs`` and atomic multi-document writes.
+Defines the one text format in which the app stores JSON.
+
+Provides:
+- JSON text with 2-space indent, unescaped unicode and a trailing newline
+
+Facts:
+- Changing the format changes the bytes, and so the content hash, of every document written afterwards
 
 ## Directory
 

@@ -1,6 +1,31 @@
 # `src/lib/thread_configs.py`
 
-Each agent thread's configuration record (contract thread-config): its role name and its deviations.
+Stores each agent thread's role and the settings in which it differs from the defaults.
+
+genai-host, the service that runs the agents, combines this record with the role file and the defaults before every turn. The backend only stores the record and never works out the result itself.
+
+Consumes:
+- The thread ownership table: a thread must be registered before its record exists
+- harness-bridge's format for thread deviations, of which this is a subset
+
+Provides:
+- Creation that never overwrites an existing record and tells whether it stored one
+- Pinning a model, and swapping the context file of one directory
+- The record in the form genai-host reads
+
+Invariants:
+- This is the only writer of the thread_configs table
+- Unknown setting names are refused
+- Only settings the thread sets are stored; an empty record follows the defaults
+
+State:
+- One row per thread in thread_configs, removed with the thread's ownership row
+
+Facts:
+- Thread ownership is not checked here: callers must do it
+- Stored JSON uses camelCase names while Python code uses snake_case
+- Changing the model keeps the harness, and clears the pinned thinking level when the new choice has none
+- Updates to a thread without a record do nothing and raise no error
 
 ## Directory
 
@@ -26,7 +51,7 @@ Each agent thread's configuration record (contract thread-config): its role name
 | --- | --- | --- | --- | --- | --- |
 | [`Deviations`](#interface-Deviations) | class | ×4 | ×8 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`ThreadConfig`](#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
-| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×3 | ×6 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-137` |
+| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×3 | ×7 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-137` |
 | [`ROLE_NAME_PATTERN`](#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:29` |
 | [`RoleName`](#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:30` |
 | [`HiddenItems`](#interface-HiddenItems) | class | ×0 | ×0 | What a thread hides of its resolved definition. | `src/lib/thread_configs.py:33-38` |
@@ -53,7 +78,7 @@ A thread's role (file `roles/<role>.role.md`) and its deviations.
 
 <a id="interface-ThreadConfigs"></a>
 
-**`ThreadConfigs`** · `src/lib/thread_configs.py:76-137` · class · ×3 files · ×6 uses
+**`ThreadConfigs`** · `src/lib/thread_configs.py:76-137` · class · ×3 files · ×7 uses
 
 ```python
 class ThreadConfigs

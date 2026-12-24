@@ -1,6 +1,21 @@
 # `src/frontend/packages/chat-ui/src/schemeTheme.ts`
 
-Shiki theme of the code blocks: TextMate scopes on the color scheme's syntax roles (`--nb-syn-*`), the ones Neovim and…
+The color theme for highlighted code, matching the user's Neovim colors.
+
+Shiki, the syntax highlighter, needs a theme that assigns a color to each kind of token. This one assigns the shared scheme's CSS variables, so code in chat looks like code in Neovim and the notebook.
+
+Consumes:
+- The `--nb-syn-*` color variables, with the plain text color as fallback
+- The host's diff colors for added and removed lines
+
+Provides:
+- One theme for dark and light: a scheme switch recolors code without highlighting again
+
+Invariants:
+- Colors stay CSS variables; a literal color would be the same in both modes
+
+Facts:
+- It is registered as a dark theme although it serves both modes
 
 ## Directory
 

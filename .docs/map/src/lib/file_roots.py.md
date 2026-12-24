@@ -1,18 +1,35 @@
 # `src/lib/file_roots.py`
 
-Per-user registry of mounted file roots (folders) and validated access to files under them.
+Guards and serves every access to the folders a user has mounted: listing, reading, writing and renaming their files.
 
-Roots live in vault_roots rows; mount_repositories_of mounts the git repository of each listed thread cwd, which the thread list route then pairs with a project via ensure_folder_project.
+A file root is a folder on the host that a user registered, such as a git clone or an Obsidian vault. The app works on the real files there instead of copies, so every path coming from the UI has to pass one check that it lies inside a root. The sidebar tree, the file picker, chat attachments and saves all rely on that check.
 
 Consumes:
-- FileRootRepository (vault_roots table)
-- git helpers for worktrees
+- The user's list of root paths from a file root repository, loaded once when the object is created
+- Git's worktree listing, so a mounted clone also admits files in its linked worktrees
+- The host access rules, which let some logins reach their home directory minus credential stores
 
 Provides:
-- FileRoots: add/remove root, mount_repositories_of, root_of, resolve, tree
+- A path check (roots, their worktrees, optionally home) that raises ValueError for anything outside
+- Ignore-aware flat lists and trees of the mounted files, always with absolute paths
+- Following a moved file by its name inside the root that held it
+- Automatic mounting of the primary checkout of git repositories that hold given folders
 
 Invariants:
-- Every read/write path must lie under a root (or host-readable home for host-access logins)
+- Every read, write, create and rename resolves symlinks first and checks the resolved path
+- Explicit paths are checked against the roots only; `.gitignore` filters listings, never direct access
+- Relocation answers only when exactly one visible file has the name; several matches count as not found
+
+State:
+- The root list lives in memory per instance and is saved whole on every change
+- The worktree listing is cached per instance, so worktrees created later are not seen by the same object
+
+Facts:
+- A root's files listed for the picker are not deduplicated, so nested roots list a file twice
+- The tree can show a worktree's files in place of the clone's; the node's `mount` still names the registered root
+- `create` fails on an existing file, `write` overwrites it without any revision check
+- Worktrees are looked up only when no registered root holds the path, which keeps git calls rare
+- A clone whose worktrees git cannot list is treated as having none, without an error
 
 ## Directory
 

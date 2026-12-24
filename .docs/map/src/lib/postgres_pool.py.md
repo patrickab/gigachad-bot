@@ -1,6 +1,21 @@
 # `src/lib/postgres_pool.py`
 
-The process-wide PostgreSQL connection pool.
+Keeps the one pool of PostgreSQL connections that a backend process shares
+
+Consumes:
+- The database URL from the schema module
+- `GIGACHAD_PG_POOL_MIN_SIZE` (default 4) and `GIGACHAD_PG_POOL_MAX_SIZE` (default 10)
+
+Provides:
+- The shared pool, created on first use
+- Closing at backend shutdown, after which the next use creates a new pool
+
+State:
+- One pool per process, in a module variable: every backend worker has its own, so the size limits count per worker
+
+Facts:
+- Connections are checked before they are handed out, so one the server closed (restart, dropped database) is replaced instead of failing the request
+- The size variables are read only when the pool is created
 
 ## Directory
 
@@ -27,12 +42,12 @@ The process-wide PostgreSQL connection pool.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×10 | ×38 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×10 | ×39 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×10 files · ×38 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×10 files · ×39 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
