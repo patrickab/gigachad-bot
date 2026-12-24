@@ -1,3 +1,5 @@
+// The canvas mutation stream against a fake event source: it resumes from the last revision without repeating a batch.
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CanvasAcceptedBatch } from "@/lib/domain/canvasDocument"
 import type { CanvasEndpoint } from "../../api/canvases"
@@ -36,6 +38,9 @@ beforeEach(() => {
   FakeEventSource.instances = []
   vi.useFakeTimers()
   vi.stubGlobal("EventSource", FakeEventSource)
+  // The platform's online and focus signals listen on both, the only DOM a stream needs
+  vi.stubGlobal("window", new EventTarget())
+  vi.stubGlobal("document", new EventTarget())
 })
 
 afterEach(() => {

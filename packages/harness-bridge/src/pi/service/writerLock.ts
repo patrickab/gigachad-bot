@@ -17,7 +17,7 @@ import { EngineError, type SessionId } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { readFileUnlessMissingSync, writeFileByRename } from "../files";
-import { listProcesses, outsideWriterOf, type SessionFacts } from "./outsideWriters";
+import { listProcesses, outsideWriterOf, PROCESS_DIRECTORY, type SessionFacts } from "./outsideWriters";
 
 /** A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. */
 export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt">;
@@ -33,10 +33,12 @@ export class SessionWriterLocks {
   /**
    * `piCommand`: the argv the service runs Pi with, so its form of Pi process is recognised.
    * `ownWritesFile`: where the record of the service's own writes survives a restart.
+   * `processDirectory`: where the running processes are read; tests replace it.
    */
   constructor(
     private readonly piCommand: readonly string[],
     private readonly ownWritesFile: string,
+    private readonly processDirectory = PROCESS_DIRECTORY,
   ) {
     this.ownWriteMtimeMs = loadOwnWrites(ownWritesFile);
   }
@@ -67,7 +69,7 @@ export class SessionWriterLocks {
   }
 
   private async refuseWhenHeldOutside(session: SessionOnDisk): Promise<void> {
-    const [facts, processes] = await Promise.all([this.factsOf(session), listProcesses(this.piCommand)]);
+    const [facts, processes] = await Promise.all([this.factsOf(session), listProcesses(this.piCommand, this.processDirectory)]);
     const holder = outsideWriterOf(facts, processes, { pid: process.pid, piCommand: this.piCommand });
     if (holder === null) return;
     throw new EngineError(

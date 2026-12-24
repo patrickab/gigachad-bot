@@ -28,40 +28,41 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 
 ## Contents
 
-| Name                                                         | Description |
-| ------------------------------------------------------------ | --- |
-| [`contracts.ts`](wave/contracts.ts.md)                       | Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change. |
-| [`gates-prove.ts`](wave/gates-prove.ts.md)                   | Runs a branch tip's merge checks in the background to prove the branch is green before waves build or land on it. |
-| [`orchestrator-session.ts`](wave/orchestrator-session.ts.md) | Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions. |
-| [`orchestrator.ts`](wave/orchestrator.ts.md)                 | Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders. |
-| [`release-promotion.ts`](wave/release-promotion.ts.md)       | Shows how far the running factory release lags behind master and promotes master to the new release in the background. |
-| [`review-each.ts`](wave/review-each.ts.md)                   | Runs a wave's code reviews, per task and of the whole wave at the end, and hands each verdict to its task. |
-| [`review-preview.ts`](wave/review-preview.ts.md)             | Starts a running preview of the app around a wave's final review so the reviewer can check the UI in a browser. |
-| [`role-figures.ts`](wave/role-figures.ts.md)                 | Computes per agent role how a wave went: lines changed, review time, tasks cut, review findings, tokens per report. |
-| [`scout-caller.ts`](wave/scout-caller.ts.md)                 | Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session. |
-| [`wave-build.ts`](wave/wave-build.ts.md)                     | Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns. |
-| [`wave-cancel.ts`](wave/wave-cancel.ts.md)                   | Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state |
-| [`wave-declare.ts`](wave/wave-declare.ts.md)                 | Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one |
-| [`wave-fixes.ts`](wave/wave-fixes.ts.md)                     | Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings |
-| [`wave-kept.ts`](wave/wave-kept.ts.md)                       | Saves a finished wave's agent runs, task facts and result table in its log, so later views need not recompute them |
-| [`wave-message.ts`](wave/wave-message.ts.md)                 | Delivers a supervisor's message to a wave's orchestrator, answering its open question if it has one |
-| [`wave-process.ts`](wave/wave-process.ts.md)                 | Shared state and tools of the wave runner process: stop signal, stage changes, review worktree, background jobs |
-| [`wave-proof-gate.ts`](wave/wave-proof-gate.ts.md)           | Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks |
-| [`wave-queue.ts`](wave/wave-queue.ts.md)                     | Runs the queue of waves that wait for other waves: when each may start, on which commit, and why one never can |
-| [`wave-record.ts`](wave/wave-record.ts.md)                   | Defines a wave's event log and how its current state is computed from it, with the rules of each stage. |
-| [`wave-remove.ts`](wave/wave-remove.ts.md)                   | Deletes a wave's record and tasks, and its branch only when no unmerged work can be lost |
-| [`wave-retry.ts`](wave/wave-retry.ts.md)                     | Restarts a blocked or interrupted wave at the right stage, by request or once its target branch passes checks again |
-| [`wave-review.ts`](wave/wave-review.ts.md)                   | Takes a built wave through its final checks and review and lands it on the target branch as one commit |
-| [`wave-runner.ts`](wave/wave-runner.ts.md)                   | The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide. |
-| [`wave-store.ts`](wave/wave-store.ts.md)                     | Stores waves on disk: each wave's event log and state, the index of recent waves, and the poke that wakes its runner. |
-| [`wave-table.ts`](wave/wave-table.ts.md)                     | Computes a wave's statistics table: tokens, time and cost of every agent, sums per role, and how the work flowed. |
-| [`wave-task-start.ts`](wave/wave-task-start.ts.md)           | Launches the tasks of a wave that are ready to start, on the right base commit, and records each start. |
-| [`wave-task-steps.ts`](wave/wave-task-steps.ts.md)           | Finds a task by name and carries out the checked actions on it: start, message, retry, cancel and remove. |
-| [`wave-tasks.ts`](wave/wave-tasks.ts.md)                     | Decides which tasks of a wave may start, are stuck or are finished, and validates task specs added to a wave. |
-| [`wave-test-kit.ts`](wave/wave-test-kit.ts.md)               | Shared fixture for the wave tests: real git repositories, ready-made waves and task sessions, and a fake Pi. |
-| [`wave-update.ts`](wave/wave-update.ts.md)                   | Changes a wave or one of its tasks after it was declared, and passes notes between the coders of a wave. |
-| [`wave-views.ts`](wave/wave-views.ts.md)                     | Builds what clients see of a wave: its stage, tasks, agents, cost, allowed actions and whether it needs attention. |
-| [`wave-wait.ts`](wave/wave-wait.ts.md)                       | Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention. |
+| Name                                                                   | Description |
+| ---------------------------------------------------------------------- | --- |
+| [`contracts.ts`](wave/contracts.ts.md)                                 | Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change. |
+| [`gates-prove.ts`](wave/gates-prove.ts.md)                             | Runs a branch tip's merge checks in the background to prove the branch is green before waves build or land on it. |
+| [`orchestrator-session.ts`](wave/orchestrator-session.ts.md)           | Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions. |
+| [`orchestrator.ts`](wave/orchestrator.ts.md)                           | Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders. |
+| [`release-promotion.ts`](wave/release-promotion.ts.md)                 | Shows how far the running factory release lags behind master and promotes master to the new release in the background. |
+| [`review-each.ts`](wave/review-each.ts.md)                             | Runs a wave's code reviews, per task and of the whole wave at the end, and hands each verdict to its task. |
+| [`review-preview.ts`](wave/review-preview.ts.md)                       | Starts a running preview of the app around a wave's final review so the reviewer can check the UI in a browser. |
+| [`role-figures.ts`](wave/role-figures.ts.md)                           | Computes per agent role how a wave went: lines changed, review time, tasks cut, review findings, tokens per report. |
+| [`scout-caller.ts`](wave/scout-caller.ts.md)                           | Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session. |
+| [`stand-in-runners-test-kit.ts`](wave/stand-in-runners-test-kit.ts.md) | Stand-ins of the detached wave and task runners, for tests of what a start records or which release it runs from, not… |
+| [`wave-build.ts`](wave/wave-build.ts.md)                               | Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns. |
+| [`wave-cancel.ts`](wave/wave-cancel.ts.md)                             | Cancels a wave and cleans up after it: its scouts, its tasks, and a branch left in a half-finished state |
+| [`wave-declare.ts`](wave/wave-declare.ts.md)                           | Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one |
+| [`wave-fixes.ts`](wave/wave-fixes.ts.md)                               | Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings |
+| [`wave-kept.ts`](wave/wave-kept.ts.md)                                 | Saves a finished wave's agent runs, task facts and result table in its log, so later views need not recompute them |
+| [`wave-message.ts`](wave/wave-message.ts.md)                           | Delivers a supervisor's message to a wave's orchestrator, answering its open question if it has one |
+| [`wave-process.ts`](wave/wave-process.ts.md)                           | Shared state and tools of the wave runner process: stop signal, stage changes, review worktree, background jobs |
+| [`wave-proof-gate.ts`](wave/wave-proof-gate.ts.md)                     | Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks |
+| [`wave-queue.ts`](wave/wave-queue.ts.md)                               | Runs the queue of waves that wait for other waves: when each may start, on which commit, and why one never can |
+| [`wave-record.ts`](wave/wave-record.ts.md)                             | Defines a wave's event log and how its current state is computed from it, with the rules of each stage. |
+| [`wave-remove.ts`](wave/wave-remove.ts.md)                             | Deletes a wave's record and tasks, and its branch only when no unmerged work can be lost |
+| [`wave-retry.ts`](wave/wave-retry.ts.md)                               | Restarts a blocked or interrupted wave at the right stage, by request or once its target branch passes checks again |
+| [`wave-review.ts`](wave/wave-review.ts.md)                             | Takes a built wave through its final checks and review and lands it on the target branch as one commit |
+| [`wave-runner.ts`](wave/wave-runner.ts.md)                             | The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide. |
+| [`wave-store.ts`](wave/wave-store.ts.md)                               | Stores waves on disk: each wave's event log and state, the index of recent waves, and the poke that wakes its runner. |
+| [`wave-table.ts`](wave/wave-table.ts.md)                               | Computes a wave's statistics table: tokens, time and cost of every agent, sums per role, and how the work flowed. |
+| [`wave-task-start.ts`](wave/wave-task-start.ts.md)                     | Launches the tasks of a wave that are ready to start, on the right base commit, and records each start. |
+| [`wave-task-steps.ts`](wave/wave-task-steps.ts.md)                     | Finds a task by name and carries out the checked actions on it: start, message, retry, cancel and remove. |
+| [`wave-tasks.ts`](wave/wave-tasks.ts.md)                               | Decides which tasks of a wave may start, are stuck or are finished, and validates task specs added to a wave. |
+| [`wave-test-kit.ts`](wave/wave-test-kit.ts.md)                         | Shared fixture for the wave tests: real git repositories, ready-made waves and task sessions, and a fake Pi. |
+| [`wave-update.ts`](wave/wave-update.ts.md)                             | Changes a wave or one of its tasks after it was declared, and passes notes between the coders of a wave. |
+| [`wave-views.ts`](wave/wave-views.ts.md)                               | Builds what clients see of a wave: its stage, tasks, agents, cost, allowed actions and whether it needs attention. |
+| [`wave-wait.ts`](wave/wave-wait.ts.md)                                 | Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention. |
 
 ## Entry points
 
@@ -101,7 +102,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | --- | --- | --- | --- | --- | --- |
 | [`listWaves`](wave/wave-store.ts.md#interface-listWaves) | function | ×16 | ×23 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:295-305` |
 | [`WaveFile`](wave/wave-record.ts.md#interface-WaveFile) | interface | ×14 | ×39 |  | `packages/agent-factory/src/wave/wave-record.ts:214-218` |
-| [`waveFinal`](wave/wave-record.ts.md#interface-waveFinal) | constant | ×13 | ×22 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
+| [`waveFinal`](wave/wave-record.ts.md#interface-waveFinal) | constant | ×14 | ×23 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
 | [`planNameOf`](wave/wave-store.ts.md#interface-planNameOf) | function | ×12 | ×19 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:328-330` |
 | [`lookWave`](wave/wave-views.ts.md#interface-lookWave) | function | ×8 | ×10 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:166-226` |
 | [`findWave`](wave/wave-store.ts.md#interface-findWave) | function | ×7 | ×11 | The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not… | `packages/agent-factory/src/wave/wave-store.ts:477-486` |
@@ -110,13 +111,13 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`WaveLook`](wave/wave-views.ts.md#interface-WaveLook) | type | ×5 | ×11 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:130` |
 | [`ProofView`](wave/gates-prove.ts.md#interface-ProofView) | interface | ×4 | ×7 |  | `packages/agent-factory/src/wave/gates-prove.ts:63-73` |
 | [`WaveEvent`](wave/wave-record.ts.md#interface-WaveEvent) | type | ×4 | ×12 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:111-178` |
+| [`pokeWave`](wave/wave-store.ts.md#interface-pokeWave) | function | ×4 | ×4 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:95-97` |
+| [`readWave`](wave/wave-store.ts.md#interface-readWave) | function | ×4 | ×5 | The wave's file. A missing wave is a `not_found` `FactoryError`; a log without its declaration an `Error` naming it. | `packages/agent-factory/src/wave/wave-store.ts:284-289` |
 | [`CONTRACT_DIR`](wave/contracts.ts.md#interface-CONTRACT_DIR) | constant | ×3 | ×3 |  | `packages/agent-factory/src/wave/contracts.ts:32` |
 | [`EndedFold`](wave/wave-record.ts.md#interface-EndedFold) | type | ×3 | ×9 | An ended wave's fold with its kept record. | `packages/agent-factory/src/wave/wave-record.ts:307` |
 | [`ORCHESTRATOR_WAVE_ENV`](wave/orchestrator.ts.md#interface-ORCHESTRATOR_WAVE_ENV) | constant | ×3 | ×5 |  | `packages/agent-factory/src/wave/orchestrator.ts:78` |
 | [`declareWave`](wave/wave-declare.ts.md#interface-declareWave) | function | ×3 | ×3 | Declares a wave (`waves.start`) and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:118-198` |
-| [`pokeWave`](wave/wave-store.ts.md#interface-pokeWave) | function | ×3 | ×3 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:95-97` |
 | [`proofView`](wave/gates-prove.ts.md#interface-proofView) | function | ×3 | ×3 |  | `packages/agent-factory/src/wave/gates-prove.ts:121-123` |
-| [`readWave`](wave/wave-store.ts.md#interface-readWave) | function | ×3 | ×4 | The wave's file. A missing wave is a `not_found` `FactoryError`; a log without its declaration an `Error` naming it. | `packages/agent-factory/src/wave/wave-store.ts:284-289` |
 | [`ContractChange`](wave/contracts.ts.md#interface-ContractChange) | type | ×2 | ×3 | One changed part of a contract: a whole fact or document, or the lines of it that differ. | `packages/agent-factory/src/wave/contracts.ts:178-187` |
 | [`MessageSender`](wave/wave-task-steps.ts.md#interface-MessageSender) | type | ×2 | ×2 | Who sent a task a message: the orchestrator through its `factory` tool, the supervisor through any other call. | `packages/agent-factory/src/wave/wave-task-steps.ts:197` |
 | [`ORCHESTRATOR_PLAN_ENV`](wave/orchestrator.ts.md#interface-ORCHESTRATOR_PLAN_ENV) | constant | ×2 | ×3 |  | `packages/agent-factory/src/wave/orchestrator.ts:77` |
@@ -221,9 +222,11 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 | [`watchedWave`](wave/wave-wait.ts.md#interface-watchedWave) | function | ×1 | ×1 | The wave `waveId` and its started tasks. | `packages/agent-factory/src/wave/wave-wait.ts:91-98` |
 | [`waveBranchName`](wave/wave-declare.ts.md#interface-waveBranchName) | function | ×1 | ×1 | The wave branch of `tag` on `target`: `&lt;target>-&lt;tag with "/" as "-">`. | `packages/agent-factory/src/wave/wave-declare.ts:33-35` |
 | [`waveClosed`](wave/wave-record.ts.md#interface-waveClosed) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:71` |
+| [`waveDir`](wave/wave-store.ts.md#interface-waveDir) | function | ×1 | ×1 | The wave's entry in `wavesDir()`: a link to its home. | `packages/agent-factory/src/wave/wave-store.ts:58-60` |
 | [`waveLanding`](wave/wave-record.ts.md#interface-waveLanding) | function | ×1 | ×1 | The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do… | `packages/agent-factory/src/wave/wave-record.ts:476-483` |
 | [`waveNeedsAttention`](wave/wave-views.ts.md#interface-waveNeedsAttention) | function | ×1 | ×1 | It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck (building, whether or not its… | `packages/agent-factory/src/wave/wave-views.ts:119-121` |
 | [`wavePath`](wave/wave-store.ts.md#interface-wavePath) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-store.ts:62-64` |
+| [`wavePokePath`](wave/wave-store.ts.md#interface-wavePokePath) | function | ×1 | ×1 | The poke marker: present while a poke has not been looked at yet. | `packages/agent-factory/src/wave/wave-store.ts:77-79` |
 | [`waveSlotDependencies`](wave/wave-store.ts.md#interface-waveSlotDependencies) | function | ×1 | ×1 | The `.deps` links of a wave's pi-slots: its declaration's dependencies as shared checkouts of its plan; undefined… | `packages/agent-factory/src/wave/wave-store.ts:333-336` |
 | [`waveTable`](wave/wave-table.ts.md#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:36-39` |
 | [`waveTaskViews`](wave/wave-views.ts.md#interface-waveTaskViews) | function | ×1 | ×1 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:68-91` |
@@ -246,7 +249,7 @@ their declaration order), never in the varying order the directories are read in
 export interface WaveFile
 ```
 
-**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:69` · constant · ×13 files · ×22 uses
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:69` · constant · ×14 files · ×23 uses
 
 ```ts
 export const waveFinal
@@ -320,6 +323,23 @@ export type WaveEvent
 
 One line after the declaration.
 
+**`pokeWave`** · `packages/agent-factory/src/wave/wave-store.ts:95-97` · function · ×4 files · ×4 uses
+
+```ts
+export async function pokeWave(id: string, env?: RunnerEnv): Promise<boolean>
+```
+
+Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a
+live one holds the wave's lock. Resolves with true when it started a runner.
+
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:284-289` · function · ×4 files · ×5 uses
+
+```ts
+export async function readWave(id: string): Promise<WaveFile>
+```
+
+The wave's file. A missing wave is a `not_found` `FactoryError`; a log without its declaration an `Error` naming it.
+
 **`CONTRACT_DIR`** · `packages/agent-factory/src/wave/contracts.ts:32` · constant · ×3 files · ×3 uses
 
 ```ts
@@ -348,28 +368,11 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
 
 Declares a wave (`waves.start`) and pokes its runner; answers its view.
 
-**`pokeWave`** · `packages/agent-factory/src/wave/wave-store.ts:95-97` · function · ×3 files · ×3 uses
-
-```ts
-export async function pokeWave(id: string, env?: RunnerEnv): Promise<boolean>
-```
-
-Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a
-live one holds the wave's lock. Resolves with true when it started a runner.
-
 **`proofView`** · `packages/agent-factory/src/wave/gates-prove.ts:121-123` · function · ×3 files · ×3 uses
 
 ```ts
 export async function proofView(id: string): Promise<ProofView>
 ```
-
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:284-289` · function · ×3 files · ×4 uses
-
-```ts
-export async function readWave(id: string): Promise<WaveFile>
-```
-
-The wave's file. A missing wave is a `not_found` `FactoryError`; a log without its declaration an `Error` naming it.
 
 **`ContractChange`** · `packages/agent-factory/src/wave/contracts.ts:178-187` · type · ×2 files · ×3 uses
 
@@ -1200,6 +1203,14 @@ The wave branch of `tag` on `target`: `<target>-<tag with "/" as "-">`.
 export const waveClosed
 ```
 
+**`waveDir`** · `packages/agent-factory/src/wave/wave-store.ts:58-60` · function · ×1 files · ×1 uses
+
+```ts
+export function waveDir(id: string): string
+```
+
+The wave's entry in `wavesDir()`: a link to its home.
+
 **`waveLanding`** · `packages/agent-factory/src/wave/wave-record.ts:476-483` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1223,6 +1234,14 @@ It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or 
 ```ts
 export function wavePath(id: string): string
 ```
+
+**`wavePokePath`** · `packages/agent-factory/src/wave/wave-store.ts:77-79` · function · ×1 files · ×1 uses
+
+```ts
+export function wavePokePath(id: string): string
+```
+
+The poke marker: present while a poke has not been looked at yet.
 
 **`waveSlotDependencies`** · `packages/agent-factory/src/wave/wave-store.ts:333-336` · function · ×1 files · ×1 uses
 

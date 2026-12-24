@@ -1,3 +1,5 @@
+// A message's attachments before a send: normalized, read again from their source, with the text parsed from uploads.
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 
 import { applyReferenceReads, liveReferencePaths, normalizeAttachment, readReferences, withAttachments, withParsedAttachments, type AttachReference } from "@/features/chat/attachments"

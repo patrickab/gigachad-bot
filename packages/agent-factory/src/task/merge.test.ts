@@ -4,7 +4,7 @@
  */
 import { afterAll, describe, expect } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { renderChangelog } from "memory-store/changelog";
@@ -45,18 +45,22 @@ function gitIn(root: string, ...args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
-/** The running test's repo: a fresh one on `main` with one commit holding `README.md` and `factory.yaml`. */
+/** Made once, copied for every test: a repo on `main` with one commit holding `README.md` and `factory.yaml`. */
+const repoTemplate = join(scratch, "repo-template");
+mkdirSync(repoTemplate);
+gitIn(repoTemplate, "init", "--quiet", "--initial-branch", "main");
+gitIn(repoTemplate, "config", "user.name", "Factory Test");
+gitIn(repoTemplate, "config", "user.email", "factory@test.invalid");
+// Else each commit, merge and rebase starts git's maintenance, which has nothing to do in these repos.
+gitIn(repoTemplate, "config", "maintenance.auto", "false");
+writeFileSync(join(repoTemplate, "README.md"), "readme\n");
+writeFileSync(join(repoTemplate, "factory.yaml"), "gates: []\n");
+gitIn(repoTemplate, "add", "-A");
+gitIn(repoTemplate, "commit", "--quiet", "-m", "base");
+
+/** The running test's repo: its own copy of `repoTemplate`. */
 const repo = (): string => join(scratch, `repo-${caseSerial()}`);
-const test = caseTests(() => {
-  mkdirSync(repo());
-  gitIn(repo(), "init", "--quiet", "--initial-branch", "main");
-  gitIn(repo(), "config", "user.name", "Factory Test");
-  gitIn(repo(), "config", "user.email", "factory@test.invalid");
-  writeFileSync(join(repo(), "README.md"), "readme\n");
-  writeFileSync(join(repo(), "factory.yaml"), "gates: []\n");
-  gitIn(repo(), "add", "-A");
-  gitIn(repo(), "commit", "--quiet", "-m", "base");
-});
+const test = caseTests(() => cpSync(repoTemplate, repo(), { recursive: true }));
 
 /** A linked worktree of `repo` on a new branch, as a task gets one. */
 function addWorktree(branch: string): string {
@@ -875,6 +879,13 @@ describe("merge queue", () => {
   /** The first merge holds the queue's one slot, a merge after it waits in the queue. */
   const isMerging = () => mergeQueue().isHeld(1);
   const waiting = async () => (await mergeQueue().look()).length;
+  /** Runs commands, but a wait in the queue lasts until `ahead` ended instead of the poll interval. */
+  const waitingFor = (ahead: Promise<MergeOutcome>): Exec => async (argv, options) => {
+    if (argv[0] !== "sleep") return runner.run(argv, options);
+    await ahead;
+    return runner.run(["true"], options);
+  };
+
   test("a second merge waits its turn, then rebases onto the first and runs its gates on top of it", async () => {
     const one = addWorktree("queue-one");
     const two = addWorktree("queue-two");
@@ -887,7 +898,7 @@ describe("merge queue", () => {
     const first = mergeTask(input(one, taskOne, { ...noGates, merge_gates: [["sh", "-c", `while [ ! -f ${go} ]; do sleep 0.05; done`]] }));
     await until(isMerging);
     // Its gate proves the order: it only passes on top of the first merge.
-    const second = mergeTask(input(two, taskTwo, gated([["test", "-f", "one.txt"]])));
+    const second = mergeTask({ ...input(two, taskTwo, gated([["test", "-f", "one.txt"]])), exec: waitingFor(first) });
     await until(async () => (await waiting()) === 1);
     writeFileSync(go, "");
 
@@ -908,7 +919,7 @@ describe("merge queue", () => {
     const go = join(scratch, `go-${caseSerial()}`);
     const first = mergeTask(input(one, taskOne, { ...noGates, merge_gates: [["sh", "-c", `while [ ! -f ${go} ]; do sleep 0.05; done`]] }));
     await until(isMerging);
-    const second = mergeTask(input(two, taskTwo, gated([["true"]])));
+    const second = mergeTask({ ...input(two, taskTwo, gated([["true"]])), exec: waitingFor(first) });
     await until(async () => (await waiting()) === 1);
     writeFileSync(go, "");
 

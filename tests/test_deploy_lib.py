@@ -17,22 +17,21 @@ def _gone(pid: int) -> bool:
 
 
 def test_stop_tree_kills_a_tree_ignoring_term_within_one_grace_period():
+    # The pauses of stop_tree's grace period are counted instead of slept.
     script = f"""
 source {REPOSITORY / "deploy/lib.sh"}
 bash -c 'trap "" TERM; sleep 60 & wait' >/dev/null 2>&1 &
 parent=$!
 until child=$(pgrep -P "$parent"); do sleep 0.05; done
 echo "$parent $child"
-start=$EPOCHREALTIME
+sleep() {{ if [[ $1 == 0.25 ]]; then echo "$1"; else command sleep "$1"; fi; }}
 stop_tree 2 "$parent"
-echo "$start $EPOCHREALTIME"
 """
     done = subprocess.run(["bash", "-c", script], text=True, capture_output=True, timeout=30, check=True)
-    pids, times = done.stdout.splitlines()
+    pids, *grace_pauses = done.stdout.splitlines()
     parent, child = map(int, pids.split())
-    start, end = map(float, times.split())
 
-    assert 1.5 < end - start < 3.5
+    assert sum(map(float, grace_pauses)) == 2
     assert _gone(parent) and _gone(child)
     assert str(child) in done.stderr
 

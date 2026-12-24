@@ -1,3 +1,5 @@
+// Which chat an address of the app opens: its open parameter decoded, malformed ones ignored.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { parseOpenParam } from "../deepLink"
 

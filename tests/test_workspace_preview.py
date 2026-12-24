@@ -296,24 +296,17 @@ def test_forget_drops_the_previews_database_which_a_stop_keeps(tmp_path, monkeyp
     assert not exists()
 
 
-def test_a_copy_preview_serves_with_the_sources_rows_but_those_of_a_left_out_table(tmp_path, source_url, workspace_id):
-    worktree = _workspace(tmp_path, "copy", _copy_section(without_rows=["file"]))
-
-    assert select(workspace_id, tmp_path / "repo", worktree).state == "starting"
-
-    _wait_for(workspace_id, "ready")
-    copy_url = _copy_url(source_url, workspace_id)
-    assert (_ids(copy_url, "item"), _ids(copy_url, "file")) == ([1], [])
-
-
-def test_a_stop_drops_the_copy_and_the_next_selection_copies_the_source_as_it_is_then(
+def test_a_copy_has_the_sources_rows_but_those_of_a_left_out_table_and_a_stop_drops_it_for_a_new_one(
     tmp_path, monkeypatch, source_url, workspace_id,
 ):
     monkeypatch.setattr(workspace_preview, "WARM_PREVIEWS_PER_REPOSITORY", 1)
-    worktree = _workspace(tmp_path, "copy", _copy_section())
+    worktree = _workspace(tmp_path, "copy", _copy_section(without_rows=["file"]))
     first = select(workspace_id, tmp_path / "repo", worktree)
+    assert first.state == "starting"
     _wait_for(workspace_id, "ready")
     ports = _state(workspace_id).ports
+    copy_url = _copy_url(source_url, workspace_id)
+    assert (_ids(copy_url, "item"), _ids(copy_url, "file")) == ([1], [])
 
     select("ws-next", tmp_path / "repo", _workspace(tmp_path, "next", _section("exec sleep 30")))
 
@@ -325,7 +318,7 @@ def test_a_stop_drops_the_copy_and_the_next_selection_copies_the_source_as_it_is
 
     assert _wait_for(workspace_id, "ready").agent_url == first.agent_url
     assert _state(workspace_id).ports == ports
-    assert _ids(_copy_url(source_url, workspace_id), "item") == [1, 2]
+    assert _ids(copy_url, "item") == [1, 2]
 
 
 def test_a_crash_restart_keeps_the_copy_with_the_rows_written_in_the_preview(tmp_path, source_url, workspace_id):

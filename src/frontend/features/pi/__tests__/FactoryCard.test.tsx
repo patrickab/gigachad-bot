@@ -1,7 +1,8 @@
+// Tests of the factory's cards: reading a card from a message's details, its body and points, its conventional title, and the card drawn.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { FactoryCard } from "../FactoryCard"
-import { CARD_KINDS, cardBody, cardPoints, factoryCard } from "../factoryCard"
+import { CARD_KINDS, cardBody, cardPoints, factoryCard, splitConventionalTitle } from "../factoryCard"
 import { CARD_FIXTURES, CONTRACT_CHANGES_CARD, MERGED_POINTS_CARD, MILESTONE_POINTS_CARD, WAVE_TASKS_CARD } from "./factoryCardFixtures"
 
 afterEach(cleanup)
@@ -253,5 +254,46 @@ describe("FactoryCard wave tasks", () => {
     expect(tasks.map((task) => task.children[3].textContent)).toEqual(["align conventional titles", "draw the plan card"])
     expect(screen.getAllByRole("list", { name: "tasks" })).toHaveLength(1)
     expect(screen.getByText("time").nextElementSibling?.textContent).toBe("42 min")
+  })
+})
+
+describe("splitConventionalTitle", () => {
+  it.each([
+    ["feat(pi): x", "feat(pi)", "x"],
+    ["fix: y", "fix", "y"],
+    ["feat(api)!: z", "feat(api)!", "z"],
+    ["Merge branch 'a'", null, "Merge branch 'a'"],
+    ["", null, ""],
+    ["feat(pi):x", "feat(pi)", "x"],
+    ["fix(ui):   spaced  ", "fix(ui)", "spaced"],
+  ])("splits %j", (title, prefix, text) => {
+    expect(splitConventionalTitle(title)).toEqual({ prefix, text })
+  })
+})
+
+describe("factoryCard plan card (fake of contract cards-plan)", () => {
+  it("reads the plan card's fields", () => {
+    const { plan } = CARD_FIXTURES
+    expect(factoryCard({ card: plan })).toEqual(plan)
+  })
+
+  it("drops malformed tasks, commits, specifications, sections and counts", () => {
+    const task = { key: "a", title: "feat: a", state: "done" }
+    const card = factoryCard({
+      card: {
+        ...CARD_FIXTURES.plan,
+        landing: { sha: "1a2b3c4d", subject: "feat: x" },
+        minors: { fixed: 1 },
+        tasks: [{ ...task, commit: { sha: 1, subject: "x" }, extra: true }, { key: "b", title: "b" }],
+        specifications: [{ id: "s", title: "t", cost: "1", tasks: [task, null] }, { title: "no id" }],
+        summary: [{ title: "ok", items: ["a"] }, { title: "bad", items: ["a", 1] }, { items: ["a"] }],
+      },
+    })
+    expect(card?.kind).toBe("plan")
+    expect(card).not.toHaveProperty("landing")
+    expect(card).not.toHaveProperty("minors")
+    expect(card?.tasks).toEqual([task])
+    expect(card?.specifications).toEqual([{ id: "s", title: "t", tasks: [task] }])
+    expect(card?.summary).toEqual([{ title: "ok", items: ["a"] }])
   })
 })

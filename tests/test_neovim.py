@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ from backend.identity import get_request_identity
 from backend.routes import neovim as neovim_route
 from backend.routes.deps import get_file_roots
 from lib import neovim_session
+from lib.neovim_rpc import NeovimRpcError
 from lib.neovim_session import ClipboardError, NeovimSession
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
@@ -84,10 +86,16 @@ async def test_write_persists_through_save_and_failed_save_keeps_buffer_modified
         session.write_input(b"Goline\x1b:w\r")
         assert await asyncio.wait_for(saved.get(), 10) == "# Title\nbody\nline\n"
 
-        session.write_input(b"Goextra\x1b:w\r")
+        # Over RPC, as Neovim holds the screen for 2 s after each error of a typed command
+        session.write_input(b"Goextra\x1b")
+        await _evaluates_to(session, "[getline('$'), mode()]", ["extra", "n"])
+        with pytest.raises(NeovimRpcError, match="stale revision"):
+            await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
         assert await asyncio.wait_for(saved.get(), 10) == "# Title\nbody\nLINE\nextra\n"
         # The rejected save left the buffer modified, so `:q` must refuse to quit.
-        session.write_input(b"\r:q\r:w\r")
+        with pytest.raises(NeovimRpcError, match="E37"):
+            await asyncio.wait_for(session._rpc.request("nvim_command", "q"), 10)
+        session.write_input(b":w\r")
         assert await asyncio.wait_for(saved.get(), 10) == "# Title\nbody\nLINE\nextra\n"
 
         session.write_input(b":q\r")
@@ -131,8 +139,7 @@ async def test_base_content_opens_readonly_left_diff_and_only_working_buffer_sav
         assert right == {"diff": True, "modifiable": True, "readonly": False, "text": "one\nTWO", "current": True}
 
         # `:w` in the baseline must never reach the save callback.
-        session.write_input(b"\x17h:w\r")
-        await asyncio.sleep(0.5)
+        await _typed(session, b"\x17h:w\r")
         assert saved.empty()
 
         session.write_input(b"\x17lGoedit\x1b:w\r")
@@ -162,6 +169,16 @@ async def _evaluates_to(session: NeovimSession, expression: str, expected: objec
         return await session._rpc.request("nvim_eval", expression) == expected
 
     await _until(holds)
+
+
+_typed_markers = itertools.count(1)
+
+
+async def _typed(session: NeovimSession, keys: bytes) -> None:
+    """Type *keys* and wait until Neovim has carried them out, which leaves an error's hit-enter prompt too."""
+    marker = next(_typed_markers)
+    session.write_input(keys + f":let g:typed = {marker}\r".encode())
+    await _evaluates_to(session, "get(g:, 'typed', 0)", marker)
 
 
 async def _shows(session: NeovimSession, text: str) -> None:
@@ -913,8 +930,7 @@ async def test_no_kind_of_write_creates_the_virtual_file_or_reads_one_that_is_th
         session.write_input(b"Ay\x1b:e!\r")
         await _evaluates_to(session, "[getline(2), &modified]", ["import osx", 0])
         for command in (b":w!\r", b":up\r", b":1,2w!\r", b":1w >>\r", b":sav! copy.py\r"):
-            session.write_input(command)
-            await asyncio.sleep(0.2)
+            await _typed(session, command)
         assert [await asyncio.wait_for(saved.get(), 10) for _ in range(2)] == [NOTEBOOK_TEXT.replace("import os", "import osx")] * 2
         await _evaluates_to(session, "expand('%:p')", str(name))
 
@@ -922,8 +938,7 @@ async def test_no_kind_of_write_creates_the_virtual_file_or_reads_one_that_is_th
         name_from_cwd = os.path.relpath(name, neovim_home).encode()
         commands = (b":e #\r", b":r\r", b":r %\r", b":r " + name_from_cwd + b"\r", b":3r other.txt\r", b"2GAz\x1b:w\r", b":w!\r")
         for command in commands:
-            session.write_input(command)
-            await asyncio.sleep(0.2)
+            await _typed(session, command)
         text = NOTEBOOK_TEXT.replace("import os", "import osxz").replace("x = 1\n", "x = 1\nother = 2\n")
         assert await asyncio.wait_for(saved.get(), 10) == text
         await _evaluates_to(session, "[expand('%:p'), &modified]", [str(name), 0])

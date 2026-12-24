@@ -67,10 +67,10 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
     });
 
     test(
-      "after a turn the breakdown uses what contextUsage answers and its parts stay within it",
+      "after a turn the breakdown uses what contextUsage answers, splits the conversation within it and has rows for the definition's tools and skills",
       async () => {
         if (!hasCapability()) return;
-        const { id } = await newSession();
+        const { id, agent } = await newSession();
         await runTurn(id, subject.scenarios.reply("hello"));
         await usageRecorded(id);
 
@@ -80,19 +80,6 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
         expect({ usedTokens: breakdown.usedTokens, windowTokens: breakdown.windowTokens }).toEqual(usage);
         const isConversationLeftOver = breakdown.conversation.tokens > 0;
         if (isConversationLeftOver) expect(totalTokensOf(breakdown)).toBeLessThanOrEqual(usage.usedTokens);
-      },
-      TURN_TIMEOUT_MS,
-    );
-
-    test(
-      "after a turn the breakdown splits the conversation and has rows for the definition's tools and skills",
-      async () => {
-        if (!hasCapability()) return;
-        const { id, agent } = await newSession();
-        await runTurn(id, subject.scenarios.reply("hello"));
-
-        const breakdown = await engine().contextBreakdown(id);
-
         expect(breakdown.conversationParts?.user.tokens).toBeGreaterThan(0);
         expect(breakdown.conversationParts?.assistant.tokens).toBeGreaterThan(0);
         expectRowsNaming(breakdown.builtinTools.tools, agent.tools, breakdown.builtinTools.tokens);

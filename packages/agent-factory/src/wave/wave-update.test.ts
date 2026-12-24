@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { handOver, launchSpec } from "./wave-update.ts";
-import { approvedPlanStore, caseDir, expectError, fakeRecord, makeRepo, prompts, restingTask, RUN, runnerHolding, TASK_ENTRY, until, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, expectError, fakeRecord, makeRepo, prompts, RUN, runnerHolding, TASK_ENTRY, until, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
@@ -80,10 +80,9 @@ describe("tasks.update of a started task", () => {
 
   /** A building wave whose task `s` is a blocked coder's (it takes a message through a new runner). */
   async function startedTaskWave(n: number, task: WaveTaskEntry = { ...spec("s"), request: OLD_REQUEST }): Promise<{ id: string; record: TaskRecord }> {
-    const blocked = await restingTask(makeRepo(true, `coder-${n}`));
     const { id, ids } = await writtenWave(n, [task]);
-    const record = { ...blocked, id: ids.get("s") as string, wave: id };
-    await writeTask(record);
+    const { repo } = (await readWave(id)).declaration;
+    const record = await writeRestingTask(repo, "blocked", { id: ids.get("s") as string, wave: id });
     await appendWaveEvent(id, { kind: "task", key: "s", taskId: record.id, sessionId: record.sessionId });
     await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
     return { id, record };

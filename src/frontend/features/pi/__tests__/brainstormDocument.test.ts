@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Tests of the document model a brainstorm card opens into.
 import type { BrainstormRecordName, GraphNodeKind } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"

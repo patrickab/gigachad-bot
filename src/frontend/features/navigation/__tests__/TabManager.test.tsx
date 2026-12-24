@@ -1,0 +1,149 @@
+// The tab manager's rules for files: a file closed in its tab reopens there, a deleted one closes the tab showing it, and every
+// file no tab holds any more is announced once. And which tab the app's chrome sees and acts on.
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createRef, useContext } from "react"
+import { act, cleanup, render } from "@testing-library/react"
+import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
+import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
+import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { announceFileRemoval, onFileClosed } from "@/lib/client"
+
+vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
+vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefined }))
+
+const doc: WorkspaceItem = { kind: "document", path: "/work/a.md", projectSlug: null }
+const NOTEBOOK = "/work/a.ipynb"
+const tabShowing = (item: WorkspaceItem): Tab => ({ ...nextTab(), ...showingItem(item) })
+const notebookTab = (path = NOTEBOOK) => tabShowing({ kind: "document", path, projectSlug: null })
+
+afterEach(cleanup)
+
+describe("a file closed in its tab", () => {
+  function mount() {
+    const manager = createRef<TabManagerHandle>()
+    const probe: { tab?: TabContextValue } = {}
+    function Probe() {
+      const tab = useTab()
+      if (tab.isActive) probe.tab = tab
+      return null
+    }
+    render(<TabManager ref={manager}><Probe /></TabManager>)
+    return { manager, probe }
+  }
+
+  it("reopens a closed file in its tab", () => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.showItem(doc))
+    act(() => probe.tab!.hideItem())
+    expect(tabSurface(probe.tab!.tab)).toBe("chat")
+    act(() => manager.current!.showItem(doc))
+    expect(tabSurface(probe.tab!.tab)).toBe("document")
+    expect(manager.current!.getTabs()).toHaveLength(1)
+  })
+
+  it("reopens a closed file in its tab from another tab", () => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.showItem(doc))
+    const first = probe.tab!.tab.id
+    act(() => probe.tab!.hideItem())
+    act(() => manager.current!.openTab(nextTab()))
+    act(() => manager.current!.showItem(doc))
+    expect(probe.tab!.tab.id).toBe(first)
+    expect(tabSurface(probe.tab!.tab)).toBe("document")
+    expect(manager.current!.getTabs()).toHaveLength(2)
+  })
+
+  it("deleting a hidden file keeps the tab", () => {
+    const { manager, probe } = mount()
+    const closed = vi.fn()
+    const off = onFileClosed(closed)
+    act(() => manager.current!.showItem(doc))
+    const id = probe.tab!.tab.id
+    act(() => probe.tab!.hideItem())
+    act(() => announceFileRemoval(doc.path))
+    off()
+    expect(manager.current!.getTabs()).toHaveLength(1)
+    expect(probe.tab!.tab).toMatchObject({ id, workspaceItem: null })
+    expect(closed).toHaveBeenCalledWith(doc.path)
+  })
+
+  it("deleting a shown file closes the tab", () => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.showItem(doc))
+    const id = probe.tab!.tab.id
+    act(() => announceFileRemoval(doc.path))
+    expect(manager.current!.getTabs()).toHaveLength(1)
+    expect(probe.tab!.tab.id).not.toBe(id)
+  })
+})
+
+describe("files closed by tabs", () => {
+  /** A tab manager with the closed files collected, and the strip's close action. */
+  function mount() {
+    const manager = createRef<TabManagerHandle>()
+    const closed: string[] = []
+    const stop = onFileClosed((path) => closed.push(path))
+    let strip!: TabStripValue
+    function Probe() {
+      strip = useContext(TabStripContext)!
+      return null
+    }
+    render(<TabManager ref={manager}><Probe /></TabManager>)
+    return { manager, closed, stop, close: (id: string) => act(() => strip.close(id)) }
+  }
+
+  it("announces a file when the last tab holding it closes", () => {
+    const { manager, closed, stop, close } = mount()
+    const first = notebookTab()
+    const second = notebookTab()
+    act(() => { manager.current!.openTab(first); manager.current!.openTab(second) })
+    close(first.id)
+    expect(closed).toEqual([])
+    close(second.id)
+    expect(closed).toEqual([NOTEBOOK])
+    stop()
+  })
+
+  it("announces the file a tab leaves for another item, not the one it keeps", () => {
+    const { manager, closed, stop } = mount()
+    const tab = notebookTab()
+    act(() => manager.current!.openTab(tab))
+    act(() => manager.current!.switchToTab(tab.id))
+    act(() => manager.current!.showItem({ kind: "document", path: "/work/b.ipynb", projectSlug: null }))
+    expect(closed).toEqual([NOTEBOOK])
+    stop()
+  })
+
+  it("announces the old path of a renamed file, which the backend moved the kernel away from", () => {
+    const { manager, closed, stop } = mount()
+    act(() => manager.current!.openTab(notebookTab()))
+    act(() => manager.current!.relocateDocument(NOTEBOOK, "/work/renamed.ipynb"))
+    expect(closed).toEqual([NOTEBOOK])
+    expect([...filesOfTabs(manager.current!.getTabs())]).toEqual(["/work/renamed.ipynb"])
+    stop()
+  })
+})
+
+describe("chrome", () => {
+  it("sees the tab in front and acts on it alone, also after that tab opened another chat", () => {
+    const manager = createRef<TabManagerHandle>()
+    let front!: TabContextValue
+    function Probe() {
+      front = useTab()
+      return null
+    }
+    sessionStorage.clear()
+    render(<TabManager ref={manager} chrome={(stack) => <><Probe />{stack}</>}>{null}</TabManager>)
+    const [first] = manager.current!.getTabs()
+    const second = nextTab()
+    act(() => manager.current!.openTab(second))
+    expect(front.tab.id).toBe(second.id)
+    act(() => manager.current!.switchToTab(first.id))
+    expect(front.tab.id).toBe(first.id)
+    act(() => manager.current!.showChat("p/a.json"))
+    act(() => front.updateConfig({ selectedModel: "probe" }))
+    const configs = manager.current!.getTabs().map((tab) => tab.config.selectedModel)
+    expect(configs).toEqual(["probe", second.config.selectedModel])
+    expect(front.tab.historyFile).toBe("p/a.json")
+  })
+})

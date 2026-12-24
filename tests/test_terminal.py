@@ -95,6 +95,7 @@ async def test_close_ends_a_shell_that_ignores_sigterm(tmp_path):
     assert await shell.read_output() is None
 
 
+STALLED_SECONDS = 0.5
 MAX_WAITING_BYTES = 1024 * 1024
 PRINTED_ROUND = "".join(f"{number}\r\n" for number in range(1, 1001)).encode()  # what `seq 1 1000` prints on a terminal
 
@@ -107,22 +108,28 @@ async def _read_to_end(shell: PtyProcess) -> bytes:
     return b"".join(chunks)
 
 
+async def _printed_rounds(progress: Path, rounds: int, stalled_seconds: float = STALLED_SECONDS) -> int:
+    """How many of its *rounds* a program printed, once it is through or its *progress* did not grow for *stalled_seconds*."""
+    printed_rounds, grew_at = 0, time.monotonic()
+    while not printed_rounds or (printed_rounds < rounds and time.monotonic() - grew_at < stalled_seconds):
+        await asyncio.sleep(0.05)
+        previous_rounds = printed_rounds
+        printed_rounds = progress.read_text().count("\n") if progress.exists() else 0
+        if printed_rounds != previous_rounds:
+            grew_at = time.monotonic()
+    return printed_rounds
+
+
 async def _spawn_unread_printer(tmp_path: Path, rounds: int) -> tuple[PtyProcess, int]:
     """A program printing `PRINTED_ROUND` *rounds* times, left unread until it stops advancing, and the rounds it got to."""
     progress = tmp_path / "progress"
     script = f'round=0; while [ $round -lt {rounds} ]; do round=$((round+1)); echo $round >> {progress}; seq 1 1000; done; exit 7'
     shell = PtyProcess.spawn(["/bin/sh", "-c", script], cwd=tmp_path, rows=24, cols=80)
-    started_rounds = 0
-    while True:
-        await asyncio.sleep(0.5)
-        previous_rounds = started_rounds
-        started_rounds = progress.read_text().count("\n") if progress.exists() else 0
-        if started_rounds and started_rounds == previous_rounds:
-            return shell, started_rounds
+    return shell, await _printed_rounds(progress, rounds)
 
 
 async def test_unread_output_stays_bounded_and_arrives_complete(tmp_path):
-    rounds = 1000
+    rounds = 2 * MAX_WAITING_BYTES // len(PRINTED_ROUND)
     shell, rounds_while_unread = await _spawn_unread_printer(tmp_path, rounds)
     try:
         assert rounds_while_unread * len(PRINTED_ROUND) < MAX_WAITING_BYTES
@@ -135,7 +142,7 @@ async def test_unread_output_stays_bounded_and_arrives_complete(tmp_path):
 
 
 async def test_close_ends_a_program_held_back(tmp_path):
-    rounds = 1000
+    rounds = 2 * MAX_WAITING_BYTES // len(PRINTED_ROUND)
     shell, rounds_while_unread = await _spawn_unread_printer(tmp_path, rounds)
     await shell.close()
     assert rounds_while_unread < rounds
@@ -145,7 +152,7 @@ async def test_close_ends_a_program_held_back(tmp_path):
 
 @pytest.mark.parametrize("reports_progress", [True, False])
 def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home, reports_progress):
-    rounds = 1000
+    rounds = 3 * MAX_WAITING_BYTES // len(PRINTED_ROUND)
     progress, script = shell_home / "progress", shell_home / "print.sh"
     script.write_text(f"for round in $(seq 1 {rounds}); do echo $round >> {progress}; seq 1 1000; done; echo end-$((1+1))")
     client = route_client(terminal_route.router, overrides={get_request_identity: request_identity()})
@@ -154,11 +161,9 @@ def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home
         if reports_progress:
             socket.send_json({"type": "processed", "bytes": 0})
         socket.send_bytes(f"sh {script}\r".encode())
-        printed_rounds = previous_rounds = 0
-        while not printed_rounds or printed_rounds != previous_rounds:
-            time.sleep(0.5)
-            previous_rounds = printed_rounds
-            printed_rounds = progress.read_text().count("\n") if progress.exists() else 0
+        # A program that is not held back only pauses when the machine is busy, so it gets longer
+        stalled_seconds = STALLED_SECONDS if reports_progress else 10
+        printed_rounds = asyncio.run(_printed_rounds(progress, rounds, stalled_seconds))
         # What the program printed is at least what the page got: the unacknowledged output plus what waits in `PtyProcess`
         is_held_back = printed_rounds * len(PRINTED_ROUND) < 2 * MAX_WAITING_BYTES
         assert is_held_back == reports_progress

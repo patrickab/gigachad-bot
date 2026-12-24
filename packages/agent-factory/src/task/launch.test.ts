@@ -1,18 +1,14 @@
+/** Starting and deleting a task (`launch.ts`) with real git and the kit's fake `pi`; only `launchTask` starts real runners. */
 import { describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join } from "node:path";
-import { caseDir, git, makeRepo, runnerEnded, until, useCoreFixture } from "./core-test-kit.ts";
+import { caseDir, fakeRecord, git, ID_1, makeRepo, runnerEnded, until, useCoreFixture } from "./core-test-kit.ts";
 import { deleteTask, launchTask, stackCommit, taskInboxPath } from "./launch.ts";
 import { runCommand } from "../base/run.ts";
-import { listTasks } from "./tasks.ts";
+import { listTasks, writeTask } from "./tasks.ts";
 
 useCoreFixture();
-
-/** Waits until no runner of a task this test started is alive. */
-async function runnersEnded(): Promise<void> {
-  for (const record of await listTasks()) await until(() => runnerEnded(record));
-}
 
 /** A repo with `factory.yaml` committed as `config` (none: null). */
 function repoWith(config: string | null, name = "repo"): string {
@@ -45,7 +41,7 @@ describe("launchTask", () => {
     expect(record.sessionId).not.toBe("");
     expect([record.tag, record.plan, record.wave]).toEqual([userInfo().username, null, null]);
     expect(await listTasks()).toEqual([record]);
-    await runnersEnded();
+    await until(() => runnerEnded(record));
   });
 
   test("a target branch without factory.yaml: refused before any branch", async () => {
@@ -134,8 +130,9 @@ describe("deleteTask", () => {
   test("removes the task's own branch through git, never another", async () => {
     const repo = makeRepo();
     git(repo, "branch", "--quiet", "precious");
-    const record = await launchTask({ repo, target: "main", title: "Switch", request: "r" });
-    await runnersEnded();
+    const record = fakeRecord(ID_1, repo);
+    git(repo, "branch", "--quiet", record.branch);
+    await writeTask(record);
     writeFileSync(taskInboxPath(record.id), `${JSON.stringify({ text: "hi" })}\n`);
     writeFileSync(`${taskInboxPath(record.id)}.read`, "0\n");
     await deleteTask(record);

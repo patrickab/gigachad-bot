@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Tests of the message a review's diff comments are sent as.
 import { describe, expect, it } from "vitest"
 import type { ReviewNote } from "@/features/editor/diff/review"
 import { formatBranchReview } from "@/features/editor/diff/branchPatch"

@@ -1,3 +1,5 @@
+// A model's id for the gateway and for the model picker.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { gatewayModelId, PI_LITELLM_ID, selectorIdOf } from "@/lib/models"

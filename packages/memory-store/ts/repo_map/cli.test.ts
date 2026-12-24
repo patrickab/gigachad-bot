@@ -1,7 +1,9 @@
+/** Tests of the command `repo-map`: guidance, unknown names and exit codes; one success and one failure run as a process, the rest within the test's. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "./module-map/test-support.ts";
+import { runCommandInProcess, runCommandProcess, type CommandRun } from "./cli/test-support.ts";
+import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory } from "./module-map/test-support.ts";
 import {
   MAX_WRITER_INSTRUCTIONS_CHARACTERS,
   NOTE_WRITER_GUIDANCE,
@@ -12,8 +14,6 @@ import { resolveStore } from "./store.ts";
 
 afterEach(cleanUpTestWorld);
 
-const CLI_PATH = join(import.meta.dir, "cli.ts");
-
 /** Write the repository's writer instructions into its store under `root`. */
 async function writeInstructions(repository: string, root: string, instructions: string): Promise<void> {
   const { directory } = await resolveStore(repository, { root });
@@ -21,20 +21,16 @@ async function writeInstructions(repository: string, root: string, instructions:
   writeFileSync(join(directory, WRITER_INSTRUCTIONS_FILE_NAME), instructions);
 }
 
-interface CommandRun { exitCode: number; stdout: string; stderr: string }
-
-/** Run the command as a process with `args` in `cwd`, its store root set to `root`. */
-function runCommand(args: readonly string[], cwd: string, root: string): CommandRun {
-  const result = Bun.spawnSync(["bun", CLI_PATH, ...args], { cwd, env: { ...process.env, MEMORY_STORE_ROOT: root } });
-  return { exitCode: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+function runCommand(args: readonly string[], cwd: string, root: string): Promise<CommandRun> {
+  return runCommandInProcess(args, cwd, { MEMORY_STORE_ROOT: root });
 }
 
 /** A committed repository with a root file and the folder `ts`, plus an empty store root. */
 function createWorld(): { repository: string; root: string } {
-  const repository = createRepository();
-  writeRepositoryFile(repository, "README.md", "# Readme\n");
-  writeRepositoryFile(repository, "ts/a.ts", "/** Alpha module. */\nexport const a = 1;\n");
-  commitAll(repository, "initial");
+  const { repositoryDir: repository } = createCommittedRepository({
+    "README.md": "# Readme\n",
+    "ts/a.ts": "/** Alpha module. */\nexport const a = 1;\n",
+  });
   return { repository, root: createTemporaryDirectory() };
 }
 
@@ -48,7 +44,7 @@ const cases: Case[] = [
     name: "a directory outside a git checkout: exit 1",
     run: async () => {
       const directory = createTemporaryDirectory();
-      const result = runCommand([directory], directory, createTemporaryDirectory());
+      const result = runCommandProcess([directory], directory, { MEMORY_STORE_ROOT: createTemporaryDirectory() });
       return { result, expectedStdout: "", expectedExitCode: 1, isStderrEmpty: false };
     },
   },
@@ -56,7 +52,7 @@ const cases: Case[] = [
     name: "guidance without instructions: the writer rules alone",
     run: async () => {
       const { repository, root } = createWorld();
-      const result = runCommand(["guidance", repository], createTemporaryDirectory(), root);
+      const result = runCommandProcess(["guidance", repository], createTemporaryDirectory(), { MEMORY_STORE_ROOT: root });
       return { result, expectedStdout: `${NOTE_WRITER_GUIDANCE}\n`, expectedExitCode: 0, isStderrEmpty: true };
     },
   },
@@ -65,7 +61,7 @@ const cases: Case[] = [
     run: async () => {
       const { repository, root } = createWorld();
       await writeInstructions(repository, root, "Stress the wire format.\n");
-      const result = runCommand(["guidance"], repository, root);
+      const result = await runCommand(["guidance"], repository, root);
       expect(result.stdout.startsWith(NOTE_WRITER_GUIDANCE)).toBe(true);
       expect(result.stdout).toContain("Stress the wire format.");
       return { result, expectedStdout: `${await readWriterGuidance(repository, { root })}\n`, expectedExitCode: 0, isStderrEmpty: true };
@@ -76,7 +72,7 @@ const cases: Case[] = [
     run: async () => {
       const { repository, root } = createWorld();
       await writeInstructions(repository, root, "x".repeat(MAX_WRITER_INSTRUCTIONS_CHARACTERS + 1));
-      const result = runCommand(["guidance", repository], repository, root);
+      const result = await runCommand(["guidance", repository], repository, root);
       expect(result.stderr).toStartWith("repo-map: ");
       return { result, expectedStdout: "", expectedExitCode: 1, isStderrEmpty: false };
     },
@@ -85,14 +81,14 @@ const cases: Case[] = [
     name: "guidance with a flag: exit 2",
     run: async () => {
       const { repository, root } = createWorld();
-      return { result: runCommand(["guidance", "--help"], repository, root), expectedStdout: "", expectedExitCode: 2, isStderrEmpty: false };
+      return { result: await runCommand(["guidance", "--help"], repository, root), expectedStdout: "", expectedExitCode: 2, isStderrEmpty: false };
     },
   },
   {
     name: "guidance with a second argument: exit 2",
     run: async () => {
       const { repository, root } = createWorld();
-      const result = runCommand(["guidance", repository, "ts"], repository, root);
+      const result = await runCommand(["guidance", repository, "ts"], repository, root);
       return { result, expectedStdout: "", expectedExitCode: 2, isStderrEmpty: false };
     },
   },
@@ -119,16 +115,16 @@ describe("repo-map command", () => {
     });
   }
 
-  test("guidance writes nothing to the store root but the checkout record", () => {
+  test("guidance writes nothing to the store root but the checkout record", async () => {
     const { repository, root } = createWorld();
-    expect(runCommand(["guidance", repository], repository, root).exitCode).toBe(0);
+    expect((await runCommand(["guidance", repository], repository, root)).exitCode).toBe(0);
     expect(storeRootFiles(root)).toEqual(onlyCheckoutRecord(repository));
   });
 
-  test.each(["map", "page", "note", "files", "visualize"])("%s is no subcommand: it fails as an unknown repository and prints nothing", (formerSubcommand) => {
+  test.each(["map", "page", "note", "files", "visualize"])("%s is no subcommand: it fails as an unknown repository and prints nothing", async (formerSubcommand) => {
     const { repository, root } = createWorld();
 
-    const result = runCommand([formerSubcommand, "--no-open"], repository, root);
+    const result = await runCommand([formerSubcommand, "--no-open"], repository, root);
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe("");
@@ -138,10 +134,10 @@ describe("repo-map command", () => {
 });
 
 describe("a checkout holding a left-over .repo-map/", () => {
-  test("init is no subcommand: `repo-map init` fails as an unknown repository and creates no .repo-map/ and no AGENTS.md", () => {
+  test("init is no subcommand: `repo-map init` fails as an unknown repository and creates no .repo-map/ and no AGENTS.md", async () => {
     const { repository, root } = createWorld();
 
-    const result = runCommand(["init"], repository, root);
+    const result = await runCommand(["init"], repository, root);
 
     expect(result.exitCode).toBe(1);
     expect(existsSync(join(repository, ".repo-map"))).toBe(false);

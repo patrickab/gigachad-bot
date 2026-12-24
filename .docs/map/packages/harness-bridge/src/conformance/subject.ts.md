@@ -72,9 +72,9 @@ Facts:
 | [`LoadedDefinition`](#interface-LoadedDefinition) | type | ×3 | ×4 | What a fake harness process reports of its own start. | `packages/harness-bridge/src/conformance/subject.ts:187-192` |
 | [`conversationOnlyUnlessFileRestore`](#interface-conversationOnlyUnlessFileRestore) | function | ×3 | ×3 | Options of `rewind` / `removeTurn`: the default where the harness restores files, conversation-only where not. | `packages/harness-bridge/src/conformance/subject.ts:248-252` |
 | [`isAssistantItemAdded`](#interface-isAssistantItemAdded) | function | ×3 | ×4 |  | `packages/harness-bridge/src/conformance/subject.ts:86-88` |
+| [`transcriptOf`](#interface-transcriptOf) | function | ×3 | ×5 |  | `packages/harness-bridge/src/conformance/subject.ts:66-68` |
 | [`transcriptWhen`](#interface-transcriptWhen) | function | ×3 | ×8 | The session's transcript once `isComplete` holds for it; items and their outputs land after the turn ends. | `packages/harness-bridge/src/conformance/subject.ts:29-43` |
 | [`itemEventsUntilEnded`](#interface-itemEventsUntilEnded) | function | ×2 | ×2 | Items of `item.added` / `item.updated` events up to the end of `turn`. | `packages/harness-bridge/src/conformance/subject.ts:76-84` |
-| [`transcriptOf`](#interface-transcriptOf) | function | ×2 | ×4 |  | `packages/harness-bridge/src/conformance/subject.ts:66-68` |
 | [`turnsOfTranscript`](#interface-turnsOfTranscript) | function | ×2 | ×12 | The turns the session's transcript holds items of, in transcript order and repeated per item. | `packages/harness-bridge/src/conformance/subject.ts:71-73` |
 | [`CONNECT_TIMEOUT_MS`](#interface-CONNECT_TIMEOUT_MS) | constant | ×1 | ×1 | Suites start the engine themselves; allow a slow adapter to connect. | `packages/harness-bridge/src/conformance/subject.ts:23` |
 | [`EventReader`](#interface-EventReader) | type | ×1 | ×1 | A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. | `packages/harness-bridge/src/conformance/subject.ts:275-280` |
@@ -185,6 +185,14 @@ Options of `rewind` / `removeTurn`: the default where the harness restores files
 export function isAssistantItemAdded(event: EngineEvent): boolean
 ```
 
+<a id="interface-transcriptOf"></a>
+
+**`transcriptOf`** · `packages/harness-bridge/src/conformance/subject.ts:66-68` · function · ×3 files · ×5 uses
+
+```ts
+export async function transcriptOf(engine: Engine, session: SessionId): Promise<TranscriptItem[]>
+```
+
 <a id="interface-transcriptWhen"></a>
 
 **`transcriptWhen`** · `packages/harness-bridge/src/conformance/subject.ts:29-43` · function · ×3 files · ×8 uses
@@ -208,14 +216,6 @@ export async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, t
 ```
 
 Items of `item.added` / `item.updated` events up to the end of `turn`.
-
-<a id="interface-transcriptOf"></a>
-
-**`transcriptOf`** · `packages/harness-bridge/src/conformance/subject.ts:66-68` · function · ×2 files · ×4 uses
-
-```ts
-export async function transcriptOf(engine: Engine, session: SessionId): Promise<TranscriptItem[]>
-```
 
 <a id="interface-turnsOfTranscript"></a>
 

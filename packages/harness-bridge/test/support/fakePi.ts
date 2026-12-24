@@ -69,6 +69,7 @@
 //   `registerCommand` (a `/name args` prompt, also during a run, answers `handled`), `appendEntry`, `sendMessage`
 //   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset,
 //   with `PI_CODING_AGENT_DIR` set from `--agent-dir` as Pi sets it.
+//   Once all are loaded, `import("@earendil-works/pi-coding-agent")` gives an extension only Pi's message helpers.
 //   A throwing command handler is an `extension_error` (`extensionPath: "command:<name>"`) and its prompt `handled`
 // - Each run fires `context` once, after its first messages, with the branch's messages; what a handler returns goes to
 //   the next one only (the fake's turns read no context)
@@ -153,6 +154,7 @@ export const DEFAULT_STREAM_PAUSE_MS = 300;
 const FAKE_PI_VERSION = "0.84.3";
 const FAKE_CONTEXT_WINDOW_TOKENS = 200_000;
 const FILE_POLL_INTERVAL_MS = 20;
+const PI_PACKAGE = "@earendil-works/pi-coding-agent";
 const ABORTED_ERROR_MESSAGE = "Request was aborted";
 const BUSY_PROMPT_ERROR =
   "Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.";
@@ -1801,6 +1803,22 @@ async function runNativeFakePi(argv: string[]): Promise<void> {
   }
 }
 
+/**
+ * Answers a later `import("@earendil-works/pi-coding-agent")`, as the engine's extension does for `convertToLlm`, with
+ * Pi's one module holding it: a real Pi has the package loaded already, here loading it whole would take a third of a
+ * second of CPU time per process.
+ */
+function narrowLaterPiPackageImports(): void {
+  const importMessagesModule = () => {
+    const packageEntry = Bun.resolveSync(PI_PACKAGE, import.meta.dir);
+    return import(join(dirname(packageEntry), "core", "messages.js"));
+  };
+  Bun.plugin({
+    name: "narrow-pi-package",
+    setup: (build) => void build.module(PI_PACKAGE, async () => ({ loader: "object", exports: await importMessagesModule() })),
+  });
+}
+
 /** The fake Pi: its RPC commands, its runs and its extension host. */
 class NativeFakePi {
   private session: NativeSession;
@@ -2145,6 +2163,7 @@ class NativeFakePi {
       const extension = (await import(resolve(modulePath))) as { default: (pi: ExtensionApi) => unknown };
       await extension.default(api);
     }
+    narrowLaterPiPackageImports();
   }
 
   private extensionApi(): ExtensionApi {

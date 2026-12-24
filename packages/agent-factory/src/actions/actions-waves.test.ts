@@ -1,25 +1,26 @@
-import { createPlanStore } from "../plan/plan-store.ts";
 /** The waves namespace (`actions-waves.ts`), `tasks.wait` over waves and what the wave's runner asks, over the fixture of `core-test-kit.ts`. */
-import { describe, expect } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
+import { createPlanStore } from "../plan/plan-store.ts";
+import { stubTaskRunners } from "./actions-test-kit.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../task/task-views.ts";
-import { approvedPlanStore, startPlanStore, caseDir, caseTests, commitSettings, getWave, expectError, fakeRecord, failure, git, makeRepo, noted, prompts, recordById, registeredRepo, reviewGate, runnerEnded, runnerHolding, spec, startWave, stateOf, TAG, taskId, taskOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
+import { approvedPlanStore, startPlanStore, caseDir, caseTests, commitSettings, getWave, expectError, fakeRecord, failure, git, makeRepo, noted, prompts, recordById, registeredRepo, reviewGate, runnerEnded, runnerHolding, spec, startWave, stateOf, TAG, taskId, taskOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { loadSettings, resolveSettings, WAVE_TIERS } from "../base/settings.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
-import { seedOrchestratorRecord } from "../wave/wave-test-kit.ts";
+import { seedOrchestratorRecord, writeJsonl } from "../wave/wave-test-kit.ts";
 import { sessionWave } from "../pi/task-session.ts";
 import { failingProof, proofsDir, proofView } from "../wave/gates-prove.ts";
 import { landHooksDir } from "../task/land-hook.ts";
-import { stopRunners } from "../task/launch.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { DEFAULT_THINKING } from "../wave/wave-record.ts";
-import { liveWaveRunners, stopWaveRunners, waveLockPath, appendWaveEvent, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
+import * as waveStore from "../wave/wave-store.ts";
+import { liveWaveRunners, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { actionView, callFactoryTool } from "./factory-tool.ts";
 import type { PlanState, WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
@@ -28,6 +29,10 @@ import { ANSWER_SAMPLES } from "../answer-samples.ts";
 useCoreFixture();
 
 const test = caseTests();
+afterEach(() => mock.restore());
+
+/** Stands in for the wave runners the test's actions start, for tests of what the action itself records or answers. */
+const stubWaveRunners = () => spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
 
 /** A plan store of `repo` whose plan record is unapproved and has no specification: it lands without starting any. */
 async function landablePlanStore(repo: string): Promise<PlanState> {
@@ -64,6 +69,7 @@ describe("waves", () => {
     const plan = await createPlanStore(repo, name, repo, undefined);
     expect(git(plan.worktree, "rev-parse", "--abbrev-ref", "HEAD")).toBe(name);
     await expectError(createPlanStore(repo, name, repo, undefined), "refused");
+    stubWaveRunners();
     const wave = await startWave(repo, [spec("a")], { plan: plan.plan });
     expect(wave.target).toBe(name);
   });
@@ -86,17 +92,12 @@ describe("waves", () => {
   });
 
   test("a wave started with a goal and tasks orchestrates with its tasks", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_REVIEW_GATE: reviewGate() });
+    const pokeWaveRunner = stubWaveRunners();
     const repo = await registeredRepo();
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { goal: "GOAL-WITH-TASKS", plan: store });
-    try {
-      const started = await getWave(wave.id);
-      expect([started.stage, started.goal, started.tasks.map((task) => task.key)]).toEqual(["orchestrating", "GOAL-WITH-TASKS", ["a"]]);
-    } finally {
-      await stopWaveRunners(wave.id);
-    }
+    expect([wave.stage, wave.goal, wave.tasks.map((task) => task.key)]).toEqual(["orchestrating", "GOAL-WITH-TASKS", ["a"]]);
+    expect(pokeWaveRunner.mock.calls.map(([id]) => id)).toEqual([wave.id]);
   });
 
   test("an orchestrator turn that ends on a rate limit runs again in its session after a wait and orchestrates", async () => {
@@ -116,7 +117,7 @@ describe("waves", () => {
     }
   });
 
-  test("waves.retry runs the orchestrator on the model of the tier the repository's settings name now, in the same session", async () => {
+  test("waves.retry runs the orchestrator on the model of the tier the repository's settings name now, in the same session; each turn records its launch with the wave's thinking level", async () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     delete process.env.FAKE_ORCHESTRATION;
@@ -135,27 +136,6 @@ describe("waves", () => {
       const model = noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model")!;
       expect(`${model.provider}/${model.modelId}`).toBe(settings.models[newTier]);
       expect(new Set(orchestratorSessions(wave.id)).size).toBe(1);
-    } finally {
-      await stopWaveRunners(wave.id);
-    }
-  }, 60_000);
-
-  test("each orchestrator turn records its launch: the tier the repository's settings name at that turn, its model, the wave's thinking level", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
-    delete process.env.FAKE_ORCHESTRATION;
-    const { repo, goal } = await repoWithGoalPath();
-    const { plan: store } = await startPlanStore(repo);
-    const wave = await startWave(repo, [spec("a")], { goal, plan: store });
-    try {
-      await until(async () => (await getWave(wave.id)).stage === "blocked", 60_000);
-      const settings = resolveSettings([await loadSettings(repo)]);
-      const newTier = WAVE_TIERS.find((tier) => tier !== settings.roles.orchestrator && settings.models[tier] !== settings.models[settings.roles.orchestrator]);
-      if (!newTier) throw new Error("the default settings hold no tier with a model other than the orchestrator's");
-      commitSettings(repo, { roles: { orchestrator: newTier } });
-      process.env.FAKE_ORCHESTRATION = "orchestrated";
-      await callAction("waves.retry", { id: wave.id }, { cwd: repo });
-      await until(() => orchestratorSessions(wave.id).length === 2, 60_000);
       const oldTier = settings.roles.orchestrator;
       const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
       expect(launches.map((event) => event.agent)).toEqual([
@@ -180,6 +160,34 @@ describe("waves", () => {
     return wave;
   }
 
+  /**
+   * The wave of `buildingOrchestratedWave` written directly: the events, the session and the agent record its first turn
+   * leaves, and its task `a` running with a live stand-in as its runner. Its next turn runs for real, held at the gate.
+   */
+  async function writtenOrchestratedWave(): Promise<{ id: string }> {
+    Object.assign(process.env, { FAKE_REVIEW_GATE: reviewGate(), FAKE_ORCHESTRATION: "orchestrated" });
+    const repo = await registeredRepo();
+    const { plan, branch: target } = await startPlanStore(repo);
+    const id = waveId(3, 1);
+    const branch = `${target}-factory-w1`;
+    git(repo, "branch", branch, target);
+    await createWave({ id, repo, tag: TAG, plan, title: "feat: Wave one", request: "review the wave", goal: "GOAL-ONE", branch, target, base: git(repo, "rev-parse", target), origin: "session-0", createdAt: new Date().toISOString(), overrides: {} });
+    const a = await writeRestingTask(repo, "running", { id: taskId(1), wave: id, plan });
+    await runnerHolding(taskLockPath(a.id), a.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
+    const { dir, sessionId } = orchestratorHome(id);
+    writeJsonl(join(dir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), [{ type: "session", version: 3, id: sessionId, cwd: repo }]);
+    await seedOrchestratorRecord(id);
+    await appendWaveEvents(id, [
+      { kind: "tasks", tasks: [{ ...spec("a"), id: a.id }] },
+      { kind: "launch", key: "a" },
+      { kind: "task", key: "a", taskId: a.id, sessionId: a.sessionId },
+      { kind: "orchestrator_launch", agent: { tier: "huge", model: "a/b", thinking: DEFAULT_THINKING }, turn: "orchestrating" },
+      { kind: "orchestrated", summary: "orchestrated", goal: "GOAL-ONE" },
+      { kind: "stage", stage: "building", reason: null },
+    ]);
+    return { id };
+  }
+
   const releaseOrchestrator = () => writeFileSync(reviewGate(), "");
   const holdOrchestrator = () => rmSync(reviewGate(), { force: true });
 
@@ -195,12 +203,13 @@ describe("waves", () => {
   };
 
   test("a changed goal gets an orchestrator turn, told the goal before and the tasks, before the wave reviews", async () => {
-    const wave = await buildingOrchestratedWave();
+    const wave = await writtenOrchestratedWave();
     try {
       await callAction("waves.update", { id: wave.id, goal: "GOAL-TWO" });
       expect((await getWave(wave.id)).stage).toBe("orchestrating");
-      await until(() => orchestratorCalls().length === 2, 60_000);
-      const brief = briefOf(orchestratorCalls()[1]?.prompt as string);
+      releaseOrchestrator();
+      await until(() => orchestratorCalls().length === 1, 60_000);
+      const brief = briefOf(orchestratorCalls()[0]?.prompt as string);
       for (const text of ["GOAL-TWO", "GOAL-ONE", "- a "]) expect(brief).toContain(text);
       await until(() => orchestratedOn(wave.id, "GOAL-TWO"), 60_000);
       const events = await orchestratingEvents(wave.id);
@@ -233,11 +242,12 @@ describe("waves", () => {
   }, 60_000);
 
   test("a message to a building wave gets a relay turn before the wave reviews", async () => {
-    const wave = await buildingOrchestratedWave();
+    const wave = await writtenOrchestratedWave();
     try {
       await callAction("waves.message", { id: wave.id, text: "RELAY-ME" });
-      await until(() => orchestratorCalls().length === 2, 60_000);
-      const prompt = orchestratorCalls()[1]?.prompt as string;
+      releaseOrchestrator();
+      await until(() => orchestratorCalls().length === 1, 60_000);
+      const prompt = orchestratorCalls()[0]?.prompt as string;
       expect(prompt).toContain("RELAY-ME");
       const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
       expect(launches.at(-1)).toMatchObject({ turn: "relaying" });
@@ -256,6 +266,7 @@ describe("waves", () => {
     }
   }, 60_000);
   test("plans.report lists the waves of the plan with their tasks", async () => {
+    stubWaveRunners();
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
@@ -266,6 +277,7 @@ describe("waves", () => {
     expect(report.waves[0]).toMatchObject({ feedback: 0, cost: null, rejections: [], timeouts: 0 });
   });
   test("plans.report adds each wave's orchestrator session to its cost and their sum as the orchestrator's", async () => {
+    stubWaveRunners();
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
@@ -489,24 +501,26 @@ describe("waves", () => {
     expect(await stateOf(await recordById(taskOf(await getWave(wave.id), "a").taskId))).toBeDefined();
   });
 
-  /** A wave whose two tasks run held; then its runner and theirs are stopped: the wave and both tasks interrupted. */
-  async function interruptedWave(repo: string): Promise<{ wave: WaveView; a: TaskRecord; c: TaskRecord }> {
-    process.env.FAKE_PI_HOLD = "1";
-    const started = await startWave(repo, [spec("a"), spec("c")]);
-    await until(async () => (await getWave(started.id)).tasks.every((task) => task.taskId !== null));
-    const wave = await getWave(started.id);
-    const [a, c] = await Promise.all(["a", "c"].map((key) => recordById(taskOf(wave, key).taskId)));
-    for (const record of [a, c]) await until(async () => (await stateOf(record)) === "running");
-    await stopWaveRunners(wave.id);
-    for (const record of [a, c]) await stopRunners(record);
-    for (const record of [a, c]) expect(((await callAction("tasks.get", { id: record.id })) as TaskView).interrupted).toBe(true);
-    delete process.env.FAKE_PI_HOLD;
-    return { wave, a, c };
+  /** A building wave whose tasks run without a runner, its own runner gone too: written directly, as a crash leaves them. */
+  async function interruptedWave(repo: string, keys: string[]): Promise<{ id: string; records: TaskRecord[] }> {
+    const id = waveId(4, 1);
+    git(repo, "branch", "main-factory-w1", "main");
+    await createWave({ id, repo, tag: TAG, plan: null, title: "feat: Wave one", request: "review the wave", branch: "main-factory-w1", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    const records: TaskRecord[] = [];
+    for (const index of keys.keys()) records.push(await writeRestingTask(repo, "running", { id: taskId(index + 1), wave: id, tag: TAG }));
+    await appendWaveEvent(id, { kind: "tasks", tasks: keys.map((key, index) => ({ ...spec(key), id: records[index]!.id })) });
+    for (const [index, key] of keys.entries()) {
+      await appendWaveEvent(id, { kind: "launch", key });
+      await appendWaveEvent(id, { kind: "task", key, taskId: records[index]!.id, sessionId: records[index]!.sessionId });
+    }
+    return { id, records };
   }
 
   test("waves.retry of an interrupted wave retries its interrupted tasks; one whose retry is refused is named, the other runs", async () => {
     const repo = await registeredRepo();
-    const { wave, a, c } = await interruptedWave(repo);
+    const wave = await interruptedWave(repo, ["a", "c"]);
+    const [a, c] = wave.records as [TaskRecord, TaskRecord];
+    for (const record of wave.records) expect(((await callAction("tasks.get", { id: record.id })) as TaskView).interrupted).toBe(true);
     expect((await getWave(wave.id)).interrupted).toBe(true);
     // c's runner cannot start: its retry fails, a's goes on.
     git(repo, "update-ref", "-d", `refs/heads/${c.branch}`);
@@ -518,25 +532,19 @@ describe("waves", () => {
   });
 
   test("a task whose runner died before its first state, its wave's runner gone: both interrupted, waves.retry starts it again", async () => {
-    const repo = await registeredRepo();
-    process.env.FAKE_PI_HOLD = "1";
-    const started = await startWave(repo, [spec("a")]);
-    await until(async () => taskOf(await getWave(started.id), "a").taskId !== null);
-    const record = await recordById(taskOf(await getWave(started.id), "a").taskId);
-    await until(async () => (await stateOf(record)) === "running");
-    await stopWaveRunners(started.id);
-    await stopRunners(record);
+    const started = await interruptedWave(await registeredRepo(), ["a"]);
+    const [record] = started.records as [TaskRecord];
     // As if Pi had died before it answered: no session at all.
     rmSync((await sessionFile({ dir: record.sessionDir, id: record.sessionId })) as string);
-    delete process.env.FAKE_PI_HOLD;
     const wave = await getWave(started.id);
     expect([wave.stage, wave.interrupted, taskOf(wave, "a").interrupted]).toEqual(["building", true, true]);
     expect(((await callAction("waves.retry", { id: wave.id })) as { retried: string[] }).retried).toEqual([record.id]);
     await until(async () => (await stateOf(record)) !== undefined);
-    expect(prompts().filter((line) => line === record.start)).toHaveLength(2);
+    expect(prompts()).toEqual([record.start]);
   });
 
   test("tasks.start refuses the branch of a wave not merged or cancelled (invariant 13)", async () => {
+    const startRunner = stubTaskRunners();
     const repo = makeRepo();
     const waveCheckout = join(caseDir, "w9");
     git(repo, "worktree", "add", "--quiet", "-b", "main-factory-w9", waveCheckout);
@@ -553,7 +561,7 @@ describe("waves", () => {
     await createWave({ id: waveId(2, 7), repo, tag: "factory/w10", plan: null, title: "feat: q", request: "r", branch: "main-factory-w10", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:01.000Z", overrides: {}, after: [id] });
     await expectError(callAction("tasks.start", { title: "feat: t", request: "r", }, { cwd: queuedCheckout }), "refused");
     expect(await listTasks()).toEqual([]);
-    expect(prompts()).toEqual([]);
+    expect(startRunner).not.toHaveBeenCalled();
     // Another target of the same repository is no wave's.
     expect(((await callAction("tasks.start", { title: "feat: t", request: "r" }, { cwd: repo })) as TaskView).wave).toBeNull();
     // Once the wave is merged its branch takes tasks again.
@@ -597,12 +605,9 @@ describe("waiting on waves and the wave actions", () => {
     await appendWaveEvent(WAVE(), { kind: "start", base: "abc" });
     await appendWaveEvent(WAVE(), { kind: "orchestrated", summary: "s", goal: "G" });
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "blocked", reason: "infra" });
-    try {
-      const { wave } = (await callAction("waves.retry", { id: WAVE() })) as { wave: WaveView };
-      expect(wave.stage).toBe("building");
-    } finally {
-      await stopWaveRunners(WAVE());
-    }
+    stubWaveRunners();
+    const { wave } = (await callAction("waves.retry", { id: WAVE() })) as { wave: WaveView };
+    expect(wave.stage).toBe("building");
   });
 
   /** A live stand-in of the wave's runner; resolves with the function that ends it. */

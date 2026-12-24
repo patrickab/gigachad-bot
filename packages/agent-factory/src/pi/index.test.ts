@@ -1,8 +1,9 @@
 /**
  * The extension's handlers and commands against a fake `pi` and `ctx`, on throwaway git repos in a temp dir. The coder
- * is the test: it edits files between the events Pi would send. No model and no reviewer child runs.
+ * is the test: it edits files between the events Pi would send. No model and no reviewer child runs, and a supervisor
+ * session's look for notices fails at once: `notifier.test.ts` has them.
  */
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test, type Mock } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,6 +13,8 @@ import factory from "./index.ts";
 import { BRAINSTORM_DIFF } from "./brainstorm-session.ts";
 import { brainstormSession, brainstormStore, markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { useKeptCliSpecs } from "./cli-test-kit.ts";
+import * as cliCalls from "./tool.ts";
 import { CODER_REQUEST_LINE } from "../agents/prompts.ts";
 import { until } from "../task/core-test-kit.ts";
 import { modelsCommand } from "../base/models.ts";
@@ -21,6 +24,12 @@ import { restoreEnv, TASK_AGENTS } from "../task/core-test-kit.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
+useKeptCliSpecs();
+let noticeLooks: Mock<typeof cliCalls.factoryCall>;
+beforeAll(() => {
+  noticeLooks = spyOn(cliCalls, "factoryCall").mockRejectedValue(new Error("no notices in this file"));
+});
+afterAll(() => noticeLooks.mockRestore());
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
 process.env.GIT_CONFIG_SYSTEM = "/dev/null";
 

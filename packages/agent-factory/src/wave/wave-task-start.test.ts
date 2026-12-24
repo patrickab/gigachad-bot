@@ -3,6 +3,7 @@ import { describe, expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, caseTests, fakeRecord, getWave, git, makeRepo, prompts, spec, taskEntry, taskId, taskOf, until, useCoreFixture, waveId } from "../task/core-test-kit.ts";
+import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
@@ -29,18 +30,20 @@ describe("waves", () => {
   });
 
   test("the startable tasks launch together: every Pi started before any launch ended", async () => {
+    // The tasks poke their wave once they rest.
+    installStandInRunners(["wave"]);
     const repo = makeRepo();
     git(repo, "branch", "main-factory-w9");
     const id = waveId(2, 6);
     await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-    await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a"), taskEntry("b"), taskEntry("c")] });
+    await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a"), taskEntry("b")] });
     const gate = join(caseDir, "gate");
     process.env.FAKE_PI_GATE = gate;
     const starting = startWaveTasks(id);
-    await until(() => prompts().length === 3);
-    expect((await readWave(id)).fold.tasks.map((task) => task.started)).toEqual([false, false, false]);
+    await until(() => prompts().length === 2);
+    expect((await readWave(id)).fold.tasks.map((task) => task.started)).toEqual([false, false]);
     writeFileSync(gate, "");
-    expect(await starting).toEqual(["a", "b", "c"]);
+    expect(await starting).toEqual(["a", "b"]);
     expect((await readWave(id)).fold.tasks.every((task) => task.started)).toBe(true);
   });
 

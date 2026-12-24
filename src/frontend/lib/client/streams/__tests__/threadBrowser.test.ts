@@ -1,3 +1,5 @@
+// The live view of an agent's browser over a fake socket.
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { openThreadBrowser, type BrowserConnection, type BrowserInput, type BrowserPage, type ThreadBrowserSession } from "../threadBrowser"
 

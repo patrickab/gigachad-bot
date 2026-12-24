@@ -9,7 +9,10 @@ import { writeTask } from "../task/tasks.ts";
 import { readToolFailures } from "../stats/tool-failures.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { AGENT_ROLE_ENV, visibleTools } from "../agents/agent-roles.ts";
+import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import factoryAgent from "./factory-agent.ts";
+
+useKeptCliSpecs();
 
 const LOADED = ["read", "grep", "bash", "edit", "hashline_edit", "read_diff", "submit_verdict", "symbol_search", "lens_diagnostics", "pi_lens_activate_tools"];
 

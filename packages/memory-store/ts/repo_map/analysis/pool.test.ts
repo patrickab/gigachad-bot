@@ -60,6 +60,11 @@ function mixedInputs(count: number): AnalysisInput[] {
   return Array.from({ length: count }, (_, index) => languageFiles[index % languageFiles.length]!(index));
 }
 
+/** `count` files of TypeScript alone: enough where a case is about the workers, as each worker compiles every grammar it meets. */
+function typeScriptInputs(count: number): AnalysisInput[] {
+  return Array.from({ length: count }, (_, index) => ({ path: `src/m${index}.ts`, content: `export const m${index}: number = ${index};\n` }));
+}
+
 function contextOf(inputs: readonly AnalysisInput[], storeDirectory: string | null) {
   return { files: new Set(inputs.map((input) => input.path)), configs: new Map<string, string>(), storeDirectory };
 }
@@ -85,7 +90,7 @@ async function extractOnCallingThread(inputs: readonly AnalysisInput[]): Promise
 
 /** Inputs with the fault files placed among ordinary ones, so a worker holds others while a fault strikes. */
 function inputsWithFaults(...faultPaths: string[]): AnalysisInput[] {
-  const inputs = mixedInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
+  const inputs = typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
   faultPaths.forEach((path, index) => inputs.splice(10 + index * 7, 0, { path, content: `export const fault${index} = ${index};\n` }));
   return inputs;
 }
@@ -101,11 +106,11 @@ test("a parallel read answers what the calling thread answers, in input order", 
 });
 
 test("a call below the small-call rule and a call answered wholly from the cache start no worker", async () => {
-  await analyseWith("2", mixedInputs(MIN_FILES_FOR_WORKERS - 1));
+  await analyseWith("2", typeScriptInputs(MIN_FILES_FOR_WORKERS - 1));
   expect(startedWorkerCount).toBe(0);
 
   const store = temporaryStore();
-  const inputs = mixedInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
+  const inputs = typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
   await analyseWith("2", inputs, store);
   expect(startedWorkerCount).toBe(2);
   await analyseWith("2", inputs, store);
@@ -154,7 +159,7 @@ test.each<[string, () => void]>([
   ["a worker entry that cannot load", () => {}],
   ["a host without Worker", () => Reflect.deleteProperty(globalThis, "Worker")],
 ])("%s leaves the call to the calling thread", async (_case, breakHost) => {
-  const inputs = mixedInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
+  const inputs = typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
   const expected = await extractOnCallingThread(inputs);
   breakHost();
   const extractions = await extractAll(requestsOf(inputs), openExtractionCache(null), MISSING_WORKER_ENTRY);
@@ -175,7 +180,7 @@ test("no worker a call started is alive once the call settles, resolved or rejec
     const requestsOf = (inputs) => inputs.map((input) => ({ ...input, unit: unitFor(input.path) }));
     const entry = new URL(${JSON.stringify(FAULTY_WORKER_ENTRY.href)});
     const cache = openExtractionCache(null);
-    await extractAll(requestsOf(${JSON.stringify(mixedInputs(ENOUGH_FILES_FOR_TWO_WORKERS))}), cache, entry);
+    await extractAll(requestsOf(${JSON.stringify(typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS))}), cache, entry);
     await extractAll(requestsOf(${JSON.stringify(inputsWithFaults("src/worker-dies.ts"))}), cache, entry);
     await extractAll(requestsOf(${JSON.stringify(inputsWithFaults("src/grammar-missing.ts"))}), cache, entry).catch(() => {});
   `;

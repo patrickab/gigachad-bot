@@ -1,5 +1,6 @@
 // Tests of the Plans tab's groups (FactorySidebar): Planning, Building and Landed with their card counts, their start states
-// (Building open, Planning open when it has cards, Landed closed), and the owner's toggles surviving a remount.
+// (Building open, Planning open when it has cards, Landed closed), the owner's toggles surviving a remount, and
+// the fast-lane cards of the captured tasks.list in them.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
@@ -20,7 +21,8 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCaptured"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
-import { FactorySidebar, isPlanGroupOpenAtFirst, type PlanGroup } from "../FactorySidebar"
+import { AgentWindowContext } from "../agentWindow"
+import { FactoryBrainstorm, FactorySidebar, isPlanGroupOpenAtFirst, type PlanGroup } from "../FactorySidebar"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
@@ -168,5 +170,58 @@ describe("Plans groups", () => {
 
     await renderPanel("mine", ["my-thread"])
     expect(scope("Global")).toHaveAttribute("aria-pressed", "true")
+  })
+})
+
+describe("fast-lane cards in the Plans tab", () => {
+  const [RUNNING, DONE] = CAPTURED_TASKS_LIST.tasks
+  const NOW = new Date("2026-12-16T12:00:00.000Z")
+  const renderBrainstorm = (openAgentWindow = vi.fn()) => render(
+    <AgentWindowContext.Provider value={openAgentWindow}>
+      <FactoryBrainstorm brainstormRef={REF} origin={null} scrollerRef={{ current: null }} />
+    </AgentWindowContext.Provider>,
+  )
+  const answerWith = (tasks: unknown[]) => api.callFactory.mockImplementation(async (action: string) => {
+    if (action === "tasks.list") return { tasks }
+    return ANSWER_SAMPLES["brainstorm.get"]
+  })
+
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: NOW }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  it("lists a running task under Building with its label, state, cost and coder, which opens the agent window", async () => {
+    const openAgentWindow = vi.fn()
+    answerWith([RUNNING])
+    renderBrainstorm(openAgentWindow)
+
+    const card = await screen.findByRole("group", { name: RUNNING.title })
+    expect(within(screen.getByRole("region", { name: "Building" })).getByRole("group", { name: RUNNING.title })).toBe(card)
+    expect(card).toHaveTextContent("fast lane")
+    expect(card).toHaveTextContent("running")
+    fireEvent.click(within(card).getByRole("button", { name: /coder/ }))
+    expect(openAgentWindow).toHaveBeenCalledWith(RUNNING.contextHandles.coder)
+  })
+
+  it("leaves a waiting task's question out of its card and Decide, and lists a merged one under Landed", async () => {
+    const waiting = { ...RUNNING, id: "w1", title: "Waits", state: "waiting_answer", question: "Which branch?" }
+    const merged = { ...DONE, at: "2026-12-15T10:00:00.000Z" }
+    answerWith([waiting, merged])
+    renderBrainstorm()
+
+    const waitingCard = await screen.findByRole("group", { name: "Waits" })
+    expect(waitingCard).not.toHaveTextContent("Which branch?")
+    expect(within(waitingCard).queryByRole("button", { name: "Question waits · Decide" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Which branch\?/ })).toBeNull()
+    const landed = screen.getByRole("region", { name: "Landed" })
+    fireEvent.click(within(landed).getByRole("button", { name: /Landed/ }))
+    expect(within(landed).getByRole("group", { name: DONE.title })).toBeInTheDocument()
+  })
+
+  it("leaves out a landed task older than 7 days", async () => {
+    answerWith([RUNNING, DONE])
+    renderBrainstorm()
+
+    await screen.findByRole("group", { name: RUNNING.title })
+    expect(screen.queryByRole("group", { name: DONE.title })).toBeNull()
   })
 })

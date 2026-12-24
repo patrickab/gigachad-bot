@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Tests of the fast-lane cards' placement: section per state, the 7-day window, order, and tasks shown elsewhere.
 import { describe, expect, it } from "vitest"
 import type { FactoryListedTask } from "@/lib/domain/factory"

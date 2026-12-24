@@ -1,3 +1,4 @@
+// The Neovim session's frames against a fake socket and terminal: opening, saving, renames, notebook keys, clipboard images.
 import { renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { onFileChange } from "@/lib/client"
@@ -75,7 +76,7 @@ async function connect(options: Parameters<typeof useNeovimTerminal>[3] = {}, sa
     ({ document }: { document: NeovimDocument }) => useNeovimTerminal(document, save, vi.fn(), options),
     { initialProps: { document } },
   )
-  await waitFor(() => expect(view.result.current.terminal).not.toBeNull())
+  await waitFor(() => expect(view.result.current.terminal).not.toBeNull(), { interval: 5 })
   return { ...view, socket: FakeSocket.instances[0], save }
 }
 
@@ -226,7 +227,7 @@ describe("clipboard paste", () => {
     const { socket } = await connect()
     socket.open()
     socket.receive({ type: "clipboard_read", id: 3, path })
-    await waitFor(() => expect(socket.frames.at(-1)).toMatchObject({ type: "clipboard", id: 3 }))
+    await waitFor(() => expect(socket.frames.at(-1)).toMatchObject({ type: "clipboard", id: 3 }), { interval: 5 })
     return socket
   }
 

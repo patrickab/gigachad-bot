@@ -1,3 +1,5 @@
+// The work of building the sidebar's rows for a very large workspace: expanded folders only, one pass over the chats.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { FileTreeNode } from "@/lib/domain/files"

@@ -1,8 +1,9 @@
+/** Tests of ./read.ts on temporary git repositories: the state of notes on disk and at a commit, and what a read answers. */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import * as fsPromises from "node:fs/promises";
 import { join } from "node:path";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
 import { cacheEntriesDirectory } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
@@ -20,10 +21,7 @@ interface TestWorld {
 
 /** A repository holding `files`, committed, with its own empty memory-store root. */
 function createWorld(files: Record<string, string>): TestWorld {
-  const repositoryDir = createRepository();
-  for (const [path, content] of Object.entries(files)) writeRepositoryFile(repositoryDir, path, content);
-  commitAll(repositoryDir, "first");
-  return { repositoryDir, root: createTemporaryDirectory() };
+  return { repositoryDir: createCommittedRepository(files).repositoryDir, root: createTemporaryDirectory() };
 }
 
 /** Store a note on each of `paths` against the working tree as it is now. */

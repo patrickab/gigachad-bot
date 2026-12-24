@@ -1,3 +1,5 @@
+// The factory's change notices over a fake socket: one shared socket, and never two overlapping runs of a listener.
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { factoryChangesConnection, observeFactoryChanges } from "../factoryChanges"
 
@@ -34,6 +36,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   FakeSocket.instances = []
   vi.stubGlobal("WebSocket", FakeSocket)
+  // The platform's online and focus signals listen on both, the only DOM a stream needs
+  vi.stubGlobal("window", new EventTarget())
+  vi.stubGlobal("document", new EventTarget())
 })
 
 afterEach(() => {

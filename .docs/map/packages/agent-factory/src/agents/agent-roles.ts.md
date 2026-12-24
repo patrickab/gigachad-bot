@@ -53,6 +53,7 @@ Facts:
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
+- [`packages/agent-factory/src/pi/cli-test-kit.ts`](../pi/cli-test-kit.ts.md)
 - [`packages/agent-factory/src/pi/factory-agent.ts`](../pi/factory-agent.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](../pi/map-tools.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)
@@ -69,8 +70,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentRole`](#interface-AgentRole) | type | ×12 | ×23 |  | `packages/agent-factory/src/agents/agent-roles.ts:215` |
+| [`AGENT_ROLE_ENV`](#interface-AGENT_ROLE_ENV) | constant | ×9 | ×15 |  | `packages/agent-factory/src/agents/agent-roles.ts:287` |
 | [`ROLES`](#interface-ROLES) | constant | ×9 | ×13 |  | `packages/agent-factory/src/agents/agent-roles.ts:102-213` |
-| [`AGENT_ROLE_ENV`](#interface-AGENT_ROLE_ENV) | constant | ×8 | ×14 |  | `packages/agent-factory/src/agents/agent-roles.ts:287` |
 | [`AGENT_ROLES`](#interface-AGENT_ROLES) | constant | ×4 | ×9 |  | `packages/agent-factory/src/agents/agent-roles.ts:216` |
 | [`ToolRole`](#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:222` |
 | [`RoleRow`](#interface-RoleRow) | interface | ×3 | ×6 | - `fastSystem`: the system prompt of a fast-lane task, for the roles a task runs as | `packages/agent-factory/src/agents/agent-roles.ts:51-58` |
@@ -92,20 +93,20 @@ Facts:
 export type AgentRole
 ```
 
+<a id="interface-AGENT_ROLE_ENV"></a>
+
+**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:287` · constant · ×9 files · ×15 uses
+
+```ts
+export const AGENT_ROLE_ENV
+```
+
 <a id="interface-ROLES"></a>
 
 **`ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:102-213` · constant · ×9 files · ×13 uses
 
 ```ts
 export const ROLES
-```
-
-<a id="interface-AGENT_ROLE_ENV"></a>
-
-**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:287` · constant · ×8 files · ×14 uses
-
-```ts
-export const AGENT_ROLE_ENV
 ```
 
 <a id="interface-AGENT_ROLES"></a>

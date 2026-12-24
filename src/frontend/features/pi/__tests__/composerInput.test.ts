@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Tests of how the Pi composer reads its draft: commands, shell runs and completions.
 import { describe, expect, it } from "vitest"
 import { commandNames, composerAction, draftOf, fileCompletions, piCompletions, withSkills } from "../composerInput"
 

@@ -2,6 +2,8 @@
  * Review per task over real git repos in a temp dir: the wave's tasks rest `reviewing` in worktrees of their own, the
  * reviewer is the fake `pi` answering with `$FAKE_VERDICT_<key>`, and the task's Pi is the same fake playing the
  * `/factory reviewed` it is handed: approved, it merges; rejected, it changes a file and rests `reviewing` again.
+ * A test that takes the runner's steps itself runs on a stand-in wave runner (`stand-in-runners-test-kit.ts`): a task that comes to
+ * rest pokes its wave, and a real runner would go on with the wave behind the test.
  */
 import { afterAll, describe, expect } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -15,6 +17,7 @@ import { readDiffText } from "../task/reviewer.ts";
 import { listTasks, lockTask, readTask, taskLockPath } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { WaveFold } from "./wave-record.ts";
+import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { pokeWave, waveReviewsDir, appendWaveEvent, readWave } from "./wave-store.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { reviewEachDeps } from "./wave-process.ts";
@@ -39,6 +42,9 @@ const reviewNext = async (fold: WaveFold, states: TaskStates, deps: ReviewEachDe
   const [review] = await dueReviews(fold, states, deps);
   return review !== undefined && (await review.run());
 };
+/** `reviewNext` on the wave as it is now, its task a resting `reviewing`. */
+const reviewTaskA = async (): Promise<boolean> =>
+  reviewNext((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: () => {} });
 
 describe("review per task", () => {
   test("approve: the verdict goes to the task, which merges; the reviewer gets the diff only through read_diff", async () => {
@@ -66,7 +72,7 @@ describe("review per task", () => {
 
   test("a task's round handed to review leaves one review_wait span of its coder, ending when its reviewer starts", async () => {
     await eachWave(["a"]);
-    expect(await runWave(WAVE())).toBe(0);
+    expect(await reviewTaskA()).toBe(true);
     const [call] = taskCalls();
     const { spans } = await readRunFacts({ wave: WAVE() });
     const waits = spans.filter((span) => span.kind === "review_wait");
@@ -76,7 +82,7 @@ describe("review per task", () => {
 
   test("a task's review records the reviewer's launch: the repository's reviewer tier, its model, no thinking level", async () => {
     await eachWave(["a"]);
-    expect(await runWave(WAVE())).toBe(0);
+    expect(await reviewTaskA()).toBe(true);
     const settings = resolveSettings([await loadSettings((await readWave(WAVE())).fold.repo)]);
     const tier = settings.roles.reviewer;
     expect((await taskReviews()).map((review) => review.agent)).toEqual([{ tier, model: settings.models[tier], thinking: null }]);
@@ -87,25 +93,27 @@ describe("review per task", () => {
     appendFileSync(sessionPath("a"), `${JSON.stringify({ type: "message", message: { role: "user", content: "add a.txt" } })}\n${JSON.stringify({ type: "message", message: { role: "user", content: "also name it loudly" } })}\n`);
     const gate = { round: 1, phase: "gates", argv: ["bun", "scripts/changed-tests.ts"], exitCode: 0, killed: false, durationMs: 4000, outputTail: "ok src/a.test.ts 3.9s" };
     appendFileSync(sessionPath("a"), `${JSON.stringify({ type: "custom", customType: "factory-gate", data: gate })}\n`);
-    expect(await runWave(WAVE())).toBe(0);
+    expect(await reviewTaskA()).toBe(true);
     expect(taskCalls()[0]!.prompt).toContain("also name it loudly");
     expect(taskCalls()[0]!.prompt).toContain("ok src/a.test.ts");
     expect(taskCalls()[0]!.prompt).not.toContain("### Message 2");
   });
 
-  test("a major finding goes to the task's next round; its second review reads only what changed since", async () => {
+  test("a major finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
+    installStandInRunners(["wave"]);
     await eachWave(["a"]);
     process.env.FAKE_VERDICT_a = "reject approve";
     const { id, repo, branch } = (await listTasks())[0]!;
     const deps = { ...reviewEachDeps, env: process.env, log: () => {} };
-    expect(await reviewNext((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), deps)).toBe(true);
-    expect(await handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), deps)).toBe(true);
+    const handOver = async () => handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), deps);
+    expect(await reviewTaskA()).toBe(true);
+    expect(await handOver()).toBe(true);
     const isFixCommitted = () => git(repo, "ls-tree", "--name-only", branch).split("\n").includes("fix.txt");
     const restsAfterFix = async () => isFixCommitted() && lockTask(id).then(() => unlockFile(taskLockPath(id)).then(() => true), () => false);
     await until(restsAfterFix, 60_000);
-    expect(await runWave(WAVE())).toBe(0);
-    // The task that came to rest poked the wave: when the runner this started holds the wave, runWave returns at once.
-    await until(async () => (await readWave(WAVE())).fold.stage === "merged", 60_000);
+    expect(await reviewTaskA()).toBe(true);
+    expect(await handOver()).toBe(true);
+    await until(() => lastState("a") === "done", 60_000);
     const [first, second] = handed();
     expect([first!.round, first!.review.findings.map((finding) => finding.severity), second!.review.approved]).toEqual([1, ["major", "minor"], true]);
     const two = readDiffText(taskCalls()[1]!.diff!);
@@ -342,6 +350,7 @@ describe("tasks without a review of their own", () => {
   }, 40_000);
 
   test("one stacked on a task not merged is held until its stack merged", async () => {
+    installStandInRunners(["wave"]);
     await eachWave(["a", "b"]);
     await appendWaveEvent(WAVE(), { kind: "update", key: "b", after: ["a"], review: false });
     const deps = { ...reviewEachDeps, delivered: new Map(), env: process.env, log: () => undefined };
@@ -365,6 +374,7 @@ const lastState = (key: string): string | undefined =>
 
 describe("a task stacked on one not merged", () => {
   test("its approved verdict is held until its stack merged, then handed over", async () => {
+    installStandInRunners(["wave"]);
     await eachWave(["a", "b"]);
     const deps = { ...reviewEachDeps, delivered: new Map(), env: process.env, log: () => undefined };
     const unmerged: TaskStates = new Map([["a", "merging"], ["b", "reviewing"]]);
@@ -381,6 +391,7 @@ describe("a task stacked on one not merged", () => {
   });
 
   test("a rejecting verdict goes out at once", async () => {
+    installStandInRunners(["wave"]);
     await eachWave(["a", "b"]);
     process.env.FAKE_VERDICT_b = "reject";
     const deps = { ...reviewEachDeps, delivered: new Map(), env: process.env, log: () => undefined };
@@ -392,6 +403,7 @@ describe("a task stacked on one not merged", () => {
   });
 
   test("a task behind a held verdict is reviewed and gets its own", async () => {
+    installStandInRunners(["wave"]);
     await eachWave(["a", "b", "c"]);
     const deps = { ...reviewEachDeps, delivered: new Map(), env: process.env, log: () => undefined };
     const states: TaskStates = new Map([["a", "merging"], ["b", "reviewing"], ["c", "reviewing"]]);
@@ -405,6 +417,7 @@ describe("a task stacked on one not merged", () => {
   });
 
   test("its approved verdict is handed over at the next look after its stack merged, while another task's review still runs", async () => {
+    installStandInRunners(["wave"]);
     await eachWave(["a", "b", "c"]);
     await appendWaveEvent(WAVE(), { kind: "update", key: "b", after: ["a"] });
     setState("a", "merging");

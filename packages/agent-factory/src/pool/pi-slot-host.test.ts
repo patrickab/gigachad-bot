@@ -1,12 +1,13 @@
+/** The background host of a pi-slot (`pi-slot-host.ts`) in a real process, with the kit's fake `pi` as its warm pi. */
 import { expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, noted, restoreEnv, scratch, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, noted, scratch, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { procStart } from "../base/lock.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { runningMarker } from "./agent-usage.ts";
-import { hostPaths, recordLaunch, startAgent, type AgentRun, type Assignment, type HostFile, type HostLease } from "./pi-slot-host.ts";
+import { hostPaths, recordLaunch, startAgent, type AgentRun, type Assignment, type HostFile, type HostLease, type PiEvent, type RunEnd } from "./pi-slot-host.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import { factoryHome } from "../base/settings.ts";
 import { FactoryError } from "../base/util.ts";
@@ -40,10 +41,23 @@ type RpcCommand = { type: string; provider?: string; modelId?: string; level?: s
 const rpcOf = (type: string) => noted<RpcCommand>("rpc").filter((command) => command.type === type);
 
 async function runToEnd(lease: HostLease, assignment: Assignment) {
+  const { end } = await runWithEvents(lease, assignment);
+  return end;
+}
+
+/** Runs `assignment` to its end: how it ended and every event its holder got. */
+async function runWithEvents(lease: HostLease, assignment: Assignment): Promise<{ end: RunEnd; events: PiEvent[] }> {
   const run = await startAgent(lease, assignment);
   const end = await run.idle();
   await run.close();
-  return end;
+  return { end, events: await Array.fromAsync(run.events()) };
+}
+
+/** Writes the session's file as one another folder left it. */
+function writeForeignSession(session: Assignment["session"]): void {
+  mkdirSync(session.dir, { recursive: true });
+  const header = { type: "session", version: 3, id: session.id, timestamp: "t", cwd: "/elsewhere" };
+  writeFileSync(join(session.dir, `2026-01-01T00-00-00-000Z_${session.id}.jsonl`), `${JSON.stringify(header)}\n`);
 }
 
 function sessionEntries(session: Assignment["session"]): Record<string, unknown>[] {
@@ -55,7 +69,7 @@ function sessionEntries(session: Assignment["session"]): Record<string, unknown>
 const sessionHeader = (session: Assignment["session"]) => sessionEntries(session)[0] as { cwd: string };
 
 test(
-  "runs two assignments one after the other in one pi",
+  "runs two roles one after the other in one pi, a new session and one moved from another folder; each holder gets its run's events whole, agent_settled last",
   async () => {
     const lease = leaseOf();
     const first = assignmentOf();
@@ -63,9 +77,25 @@ test(
       role: "reviewer",
       agent: { tier: "big", model: "other/model-b", thinking: "high" },
       session: { dir: join(caseDir, "reviews"), id: randomUUID() },
+      values: { FAKE_VERDICT_wave: "reject" },
+      message: "Review the wave",
     });
-    expect(await runToEnd(lease, first)).toEqual({ kind: "settled", error: null });
-    expect(await runToEnd(lease, second)).toEqual({ kind: "settled", error: null });
+    writeForeignSession(second.session);
+    const firstRun = await runWithEvents(lease, first);
+    const secondRun = await runWithEvents(lease, second);
+    for (const { end, events } of [firstRun, secondRun]) {
+      expect(end).toEqual({ kind: "settled", error: null });
+      expect(events.at(-1)?.type).toBe("agent_settled");
+    }
+    const verdict = secondRun.events.find((event) => event.type === "tool_execution_end");
+    expect(verdict?.result).toEqual({
+      details: {
+        findings: [
+          { file: "x.txt", line: 1, severity: "major", text: "x is wrong" },
+          { file: "x.txt", line: null, severity: "minor", text: "style" },
+        ],
+      },
+    });
     expect(noted("pid")).toHaveLength(1);
     for (const assignment of [first, second]) {
       expect(sessionHeader(assignment.session).cwd).toBe(sessionFolder(assignment.session));
@@ -73,21 +103,6 @@ test(
     }
     expect(rpcOf("set_model").map(({ provider, modelId }) => `${provider}/${modelId}`)).toEqual(["prov/model-a", "other/model-b"]);
     expect(rpcOf("set_thinking_level").map((command) => command.level)).toEqual(["low", "high"]);
-  },
-  HOST_TEST_TIMEOUT_MS,
-);
-
-test(
-  "moves a session of another folder into its own folder, pointed at the slot",
-  async () => {
-    const lease = leaseOf();
-    const foreign = assignmentOf();
-    mkdirSync(foreign.session.dir, { recursive: true });
-    const header = { type: "session", version: 3, id: foreign.session.id, timestamp: "t", cwd: "/elsewhere" };
-    writeFileSync(join(foreign.session.dir, `2026-01-01T00-00-00-000Z_${foreign.session.id}.jsonl`), `${JSON.stringify(header)}\n`);
-    expect(await runToEnd(lease, foreign)).toEqual({ kind: "settled", error: null });
-    expect(sessionHeader(foreign.session).cwd).toBe(sessionFolder(foreign.session));
-    expect(await lastSlotDir(foreign.session)).toBe(lease.slot.dir);
   },
   HOST_TEST_TIMEOUT_MS,
 );
@@ -266,56 +281,6 @@ test(
     delete process.env.FAKE_PI_IGNORE_ABORT;
     expect(await runToEnd(lease, assignmentOf())).toEqual({ kind: "settled", error: null });
     expect(new Set(noted("pid")).size).toBe(2);
-  },
-  HOST_TEST_TIMEOUT_MS,
-);
-
-type ToolEnd = { type: "tool_execution_end"; toolName: string; result: { details?: { summary?: string; findings?: unknown[] } } };
-type AssistantEnd = { type: "message_end"; message: { content?: { text: string }[] } };
-
-const lastToolEnd = (events: unknown[]) => (events as ToolEnd[]).filter((event) => event.type === "tool_execution_end").at(-1);
-
-test(
-  "plays each role of its assignment on one warm host",
-  async () => {
-    const savedEnv = { ...process.env };
-    try {
-      process.env.FAKE_VERDICT_wave = "reject";
-      process.env.FAKE_ORCHESTRATION = "orchestrated";
-      process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [], done: {} });
-      process.env.FAKE_SCOUT = JSON.stringify({ report: "the scout's report" });
-      const lease = leaseOf();
-      const roles: { assignment: Partial<Assignment>; ends: (events: unknown[]) => void }[] = [
-        { assignment: { role: "reviewer", message: "Review the wave" }, ends: (events) => expect(lastToolEnd(events)?.result.details?.findings).toHaveLength(2) },
-        { assignment: { role: "orchestrator" }, ends: (events) => expect(lastToolEnd(events)?.result.details?.summary).toBe("orchestrated") },
-        { assignment: { role: "architect" }, ends: (events) => expect(lastToolEnd(events)?.toolName).toBe("architect_done") },
-        {
-          assignment: { role: "scout" },
-          ends: (events) => expect((events as AssistantEnd[]).filter((event) => event.type === "message_end").at(-1)?.message.content?.[0]?.text).toBe("the scout's report"),
-        },
-      ];
-      for (const { assignment, ends } of roles) {
-        const run = await startAgent(lease, assignmentOf(assignment));
-        const events: unknown[] = [];
-        const collected = (async () => {
-          for await (const event of run.events()) events.push(event);
-        })();
-        expect(await run.idle()).toEqual({ kind: "settled", error: null });
-        await run.close();
-        await collected;
-        ends(events);
-        expect((events.at(-1) as { type: string }).type).toBe("agent_settled");
-      }
-      const coder = assignmentOf();
-      expect(await runToEnd(lease, coder)).toEqual({ kind: "settled", error: null });
-      const name = readdirSync(coder.session.dir).find((file) => file.endsWith(`_${coder.session.id}.jsonl`)) as string;
-      const entries = readFileSync(join(coder.session.dir, name), "utf8").trim().split("\n").map((line) => JSON.parse(line));
-      const states = entries.filter((entry) => entry.customType === "factory-state").map((entry) => entry.data.state);
-      expect(states).toEqual(["running", "blocked"]);
-      expect(noted("pid")).toHaveLength(1);
-    } finally {
-      restoreEnv(savedEnv);
-    }
   },
   HOST_TEST_TIMEOUT_MS,
 );

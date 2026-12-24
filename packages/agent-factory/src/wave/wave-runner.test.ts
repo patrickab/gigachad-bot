@@ -16,7 +16,9 @@ import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, expectLandedAsOne, getWave, holding, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
 import type { WaveView } from "../answers.ts";
 import { NO_USAGE } from "../base/util.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+const runners = useInProcessRunners();
 const test = useWaveFixture();
 
 // Reviews wait for a file, not on a sleep: a pi-slot's warm pi keeps the environment it started with, so a later
@@ -40,6 +42,7 @@ describe("the wave runner", () => {
   });
 
   test("a poke during a run does not start a second runner; the running one is the wave's view", async () => {
+    runners.isolated();
     // A task still runs: the runner waits for it and lives.
     await waveRepo(undefined, "running");
     expect(await pokeWave(WAVE())).toBe(true);
@@ -84,6 +87,7 @@ describe("a wave never waits silently (invariant 8)", () => {
 
 describe("a runner stopped from outside", () => {
   test("SIGTERM while it reviews leaves the wave interrupted, not blocked: nothing recorded, the review folder released; a resume reviews again", async () => {
+    runners.isolated();
     const repo = await waveRepo();
     holdReviews();
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });

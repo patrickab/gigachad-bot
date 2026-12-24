@@ -1,12 +1,12 @@
 // Tests of a thread's turn actions as the transcript offers them: edit and delete through `removeTurn`, their confirmations
-// counting the later turns, and neither without the harness's `checkpoints`. The backend is `fakeThreadBackend`, the hook and the
+// counting the later turns, and neither without the harness's `checkpoints`, files restored only with `fileRestore`. The backend is `fakeThreadBackend`, the hook and the
 // transcript are the real ones.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { useThreadSelector } from "@/features/threads/useThread"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
 import { resetResources } from "@/lib/client"
 import type { Capability, TranscriptItem } from "@/lib/domain/threads"
-import { ThreadTranscript } from "../ThreadTranscript"
+import { ThreadTranscript, type ThreadTurnActions, type UserItem } from "../ThreadTranscript"
 import { useThreadTurnActions } from "../useThreadTurnActions"
 import { assistantItem, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
@@ -109,5 +109,51 @@ describe("thread turn actions", () => {
     fireEvent.click(await screen.findByRole("button", { name: "first" }))
     expect(screen.getAllByRole("button", { name: "Collapse question and answer" }).length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "Edit message" })).toBeNull()
+  })
+})
+
+describe("useThreadTurnActions", () => {
+  const FIRST_PROMPT: UserItem = { kind: "user", itemId: "u1", turnId: "turn-1", text: "first", images: [], contextLabels: [] }
+
+  /** The turn actions of thread `t1` (two settled turns) once its harness, having `capabilities` (not empty), is read. */
+  async function turnActionsWith(capabilities: Capability[]) {
+    backend.harnesses = [harnessWith(capabilities)]
+    backend.threads.set("t1", {
+      summary: threadSummary("t1"),
+      items: [userItem("u1", "turn-1", "first"), assistantItem("a1", "turn-1", "one"), userItem("u2", "turn-2", "second"), assistantItem("a2", "turn-2", "two")],
+    })
+    const { result } = renderHook(() => ({ actions: useThreadTurnActions("t1", vi.fn()), capabilities: useThreadCapabilities("t1") }))
+    socket()
+    await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
+    await waitFor(() => expect(bodiesOf("GET", "/threads/t1/items")).toHaveLength(1))
+    // Before the catalog is applied the hook already answers as for a harness without capabilities
+    await waitFor(() => expect(result.current.capabilities.size).toBe(capabilities.length))
+    return () => result.current.actions
+  }
+
+  async function edit(actions: ThreadTurnActions) {
+    await act(async () => { await actions.onEdit!(FIRST_PROMPT, "first, edited") })
+  }
+
+  beforeEach(() => resetResources())
+  afterEach(() => {
+    cleanup()
+    resetFakeThreadBackend()
+  })
+
+  it("edits without restoring files when the harness has checkpoints but no fileRestore", async () => {
+    const currentActions = await turnActionsWith(["checkpoints"])
+    await waitFor(() => expect(currentActions().onEdit).toBeDefined())
+
+    await edit(currentActions())
+
+    const removeBodies = bodiesOf("POST", "/threads/t1/remove-turn")
+    expect(removeBodies).toEqual([{ turn: "turn-1", dryRun: false, restoreFiles: false }])
+  })
+
+  it("offers only fork when the harness has no checkpoints", async () => {
+    const currentActions = await turnActionsWith(["fileRestore"])
+
+    expect(Object.keys(currentActions())).toEqual(["onFork"])
   })
 })

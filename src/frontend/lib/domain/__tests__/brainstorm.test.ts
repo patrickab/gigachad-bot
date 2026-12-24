@@ -1,4 +1,5 @@
 // Tests of lib/domain/brainstorm.ts: the plan store name.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { planStore } from "@/lib/domain/brainstorm"
 

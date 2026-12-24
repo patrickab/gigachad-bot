@@ -1,3 +1,5 @@
+// Labels of keyboard hints: unique, prefix-free and single letters while they suffice.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { hintLabels } from "../src/hints"
 

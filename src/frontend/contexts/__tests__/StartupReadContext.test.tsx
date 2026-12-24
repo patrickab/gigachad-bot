@@ -1,5 +1,6 @@
+// Startup reads: the quiet retry, the time limit, the banner's retry, and answers that arrive too late. On fake timers.
 import { StrictMode, useState } from "react"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { StartupReadProvider, useStartupRead } from "../StartupReadContext"
 
@@ -28,6 +29,10 @@ function Workspace({ load, healthy }: { load: (signal: AbortSignal) => Promise<s
   </StartupReadProvider>
 }
 
+/** How long a failed first read waits before it retries by itself. */
+const QUIET_RETRY_MS = 2_000
+const passTime = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds))
+
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
@@ -40,26 +45,29 @@ describe("startup read recovery", () => {
       .mockRejectedValueOnce(new Error("Backend restarting"))
       .mockResolvedValueOnce("Recovered models")
     render(<StartupReadProvider><Resource label="Models" load={load} /></StartupReadProvider>)
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    await passTime(0)
     expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
     expect(screen.getByText("Loading")).toBeVisible()
-    await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
+    await passTime(QUIET_RETRY_MS)
     expect(screen.getByText("Recovered models")).toBeVisible()
     expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
     expect(load).toHaveBeenCalledTimes(2)
   })
 
   it("retries only failed data and preserves the draft and successful content", async () => {
+    vi.useFakeTimers()
     const load = vi.fn<(signal: AbortSignal) => Promise<string>>()
       .mockRejectedValueOnce(new Error("Network unavailable"))
       .mockRejectedValueOnce(new Error("Network unavailable"))
       .mockResolvedValueOnce("Recovered models")
     const healthy = vi.fn(async () => "Existing projects")
     render(<Workspace load={load} healthy={healthy} />)
-    await screen.findByText("Network unavailable", undefined, { timeout: 4_000 })
+    await passTime(QUIET_RETRY_MS)
+    expect(screen.getByText("Network unavailable")).toBeVisible()
     fireEvent.change(screen.getByLabelText("Draft"), { target: { value: "Keep my unsent message" } })
     fireEvent.click(screen.getByRole("button", { name: "Retry" }))
-    await screen.findByText("Recovered models")
+    await passTime(0)
+    expect(screen.getByText("Recovered models")).toBeVisible()
     expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
     expect(screen.getByLabelText("Draft")).toHaveValue("Keep my unsent message")
     expect(screen.getByText("Existing projects")).toBeVisible()
@@ -76,7 +84,7 @@ describe("startup read recovery", () => {
       .mockImplementationOnce(() => deferred<string>().promise)
       .mockResolvedValueOnce("Recovered")
     render(<StartupReadProvider><Resource label="Models" load={load} /></StartupReadProvider>)
-    await act(async () => { await vi.advanceTimersByTimeAsync(15_000 + 2_000 + 15_000) })
+    await passTime(15_000 + QUIET_RETRY_MS + 15_000)
     expect(signal.aborted).toBe(true)
     expect(screen.getByText("Unavailable")).toBeVisible()
     expect(screen.getByText(/did not respond within/)).toBeVisible()
@@ -111,11 +119,14 @@ describe("startup read recovery", () => {
     expect(oldSignal.aborted).toBe(true)
     await act(async () => { stale.resolve("Old project") })
     expect(screen.queryByText("Old project")).not.toBeInTheDocument()
+    vi.useFakeTimers()
     const failing = async () => { throw new Error("Unavailable project") }
     view.rerender(<StartupReadProvider><Resource label="Projects" load={failing} /></StartupReadProvider>)
-    await screen.findByText("Unavailable project", undefined, { timeout: 4_000 })
+    await passTime(QUIET_RETRY_MS)
+    expect(screen.getByText("Unavailable project")).toBeVisible()
     view.rerender(<StartupReadProvider><div>Closed workspace</div></StartupReadProvider>)
-    await waitFor(() => expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument())
+    await passTime(0)
+    expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
   })
 
   it("aborts the discarded StrictMode request without surfacing a false error", async () => {

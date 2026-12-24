@@ -1,4 +1,5 @@
 // The shared thread socket against a fake backend: resubscribe with the last cursor after a reconnect, re-read on resync.
+// @vitest-environment node
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
@@ -101,6 +102,9 @@ const releases: (() => void)[] = []
 
 beforeAll(() => {
   vi.stubGlobal("WebSocket", FakeSocket)
+  // The platform's online and focus signals listen on both, the only DOM a live thread needs
+  vi.stubGlobal("window", new EventTarget())
+  vi.stubGlobal("document", new EventTarget())
   vi.stubGlobal("fetch", vi.fn(fakeFetch))
 })
 

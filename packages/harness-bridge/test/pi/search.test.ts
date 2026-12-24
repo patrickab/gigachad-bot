@@ -18,6 +18,7 @@ import searchGroup, { SCAN_WINDOW_BYTES, type SearchInput } from "../../src/pi/s
 import type { GroupContext } from "../../src/pi/service/sessionMethods";
 import type { Sessions } from "../../src/pi/service/sessions";
 import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, streamedText } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -34,6 +35,7 @@ beforeAll(async () => {
   agentDir = join(root, "agent");
   stateDir = join(root, "state");
   await mkdir(join(agentDir, "sessions"), { recursive: true });
+  await startQuietService({ agentDir, stateDir });
   engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
 });
 

@@ -1,0 +1,385 @@
+// Tests of the Analytics tab's views, one file for the `Insight*` components: the charts they share, then the context, runtime,
+// blocker and specification views and the swimlanes. Each says "not recorded" (a chart "unknown") for a null figure.
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import type {
+  AgentType, ErrorLog, InsightLane, OrchestrationOverhead, ParallelismInsight, ProviderEventKind, RoleContext, RoleWaiting, RuntimeBreakdown,
+  SpecificationOutcome, ToolFailures, ToolInputShare,
+} from "agent-factory/answers"
+import { BlockerViews, ErrorLogView } from "../InsightBlockers"
+import { BarChart, DistributionChart, NOT_RECORDED, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
+import { ContextViews } from "../InsightContext"
+import { RuntimeViews } from "../InsightRuntime"
+import { SpecificationsTable } from "../InsightSpecifications"
+import { InsightSwimlanes } from "../InsightSwimlanes"
+
+afterEach(cleanup)
+
+const formatValue = (value: number) => `${value}s`
+
+function chartRow(label: string, value: number | null, extra: Partial<ChartRow> = {}): ChartRow {
+  return { key: label, label, value, ...extra }
+}
+
+function rowLine(label: string): HTMLElement {
+  return screen.getByTitle(label).parentElement!
+}
+
+describe("BarChart", () => {
+  it("shows a null value as unknown and draws no bar for it", () => {
+    const { container } = render(<BarChart title="Cost" rows={[chartRow("coder", 4), chartRow("reviewer", null)]} formatValue={formatValue} />)
+
+    expect(within(rowLine("reviewer")).getByText("unknown")).toBeTruthy()
+    expect(rowLine("reviewer").querySelector('[data-chart="bar"]')).toBeNull()
+    expect(within(rowLine("coder")).getByText("4s")).toBeTruthy()
+    expect(container.querySelectorAll('[data-chart="bar"]')).toHaveLength(1)
+  })
+})
+
+describe("DistributionChart", () => {
+  const box = { min: 1, q1: 2, median: 3, q3: 4, max: 9, low: 1, high: 5 }
+
+  it("toggles one chart alone between bars and box plots, whose outlier points call onSelect", () => {
+    const onSelect = vi.fn()
+    const rows = [
+      chartRow("coder", 3, { distribution: box, outliers: [{ key: "coder:a", label: "a", value: 9, onSelect }] }),
+      chartRow("reviewer", 2, { distribution: null }),
+    ]
+    render(
+      <>
+        <DistributionChart title="Wall time" rows={rows} formatValue={formatValue} />
+        <DistributionChart title="Output" rows={rows} formatValue={formatValue} />
+      </>,
+    )
+    const [wallTimeToggle, outputToggle] = screen.getAllByRole("button", { name: "Box plots" })
+    expect(screen.queryByRole("button", { name: "a: 9s" })).toBeNull()
+
+    fireEvent.click(wallTimeToggle)
+
+    expect(wallTimeToggle.getAttribute("aria-pressed")).toBe("true")
+    expect(outputToggle.getAttribute("aria-pressed")).toBe("false")
+    expect(screen.getAllByRole("button", { name: "a: 9s" })).toHaveLength(1)
+    expect(within(screen.getAllByTitle("reviewer")[0].parentElement!).getByText("unknown")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "a: 9s" }))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(wallTimeToggle)
+    expect(screen.queryByRole("button", { name: "a: 9s" })).toBeNull()
+  })
+})
+
+describe("StackedBarChart", () => {
+  const rows: StackedRow[] = [
+    { key: "coder", label: "coder", segments: [{ key: "input", label: "Input", value: 6 }, { key: "output", label: "Output", value: 2 }], figure: "42%" },
+    { key: "reviewer", label: "reviewer", segments: [{ key: "input", label: "Input", value: 4 }] },
+    { key: "scout", label: "scout", segments: null },
+  ]
+
+  it("shows null segments as not recorded and draws no bar for them", () => {
+    render(<StackedBarChart title="Context" rows={rows} formatValue={formatValue} />)
+
+    expect(within(rowLine("scout")).getByText("not recorded")).toBeTruthy()
+    expect(rowLine("scout").querySelector('[data-chart="stack"]')).toBeNull()
+  })
+
+  it("scales row lengths to the largest row sum", () => {
+    render(<StackedBarChart title="Context" rows={rows} formatValue={formatValue} />)
+
+    const stackWidth = (label: string) => (rowLine(label).querySelector('[data-chart="stack"]') as HTMLElement).style.width
+    expect([stackWidth("coder"), stackWidth("reviewer")]).toEqual(["100%", "50%"])
+  })
+
+  it("exposes each segment's label and formatted value on hover", () => {
+    render(<StackedBarChart title="Context" rows={rows} formatValue={formatValue} />)
+
+    const coderSegments = [...rowLine("coder").querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("title"))
+    expect(coderSegments).toEqual(["Input: 6s", "Output: 2s"])
+  })
+})
+
+describe("TrendChart", () => {
+  it("leaves a gap at a null point instead of drawing it as 0", () => {
+    const points = [1, 2, null, 4, 5].map((value, index) => ({ key: `plan-${index}`, label: `plan-${index}`, value }))
+    const { container } = render(<TrendChart title="Cost per task" points={points} formatValue={formatValue} />)
+
+    const lines = [...container.querySelectorAll("polyline")].map((line) => line.getAttribute("points")!.split(" ").length)
+    expect(lines).toEqual([2, 2])
+    expect(container.querySelectorAll("circle")).toHaveLength(4)
+    expect(screen.getByRole("img").getAttribute("aria-label")).toContain("plan-2: unknown")
+  })
+})
+
+const NULL_OVERHEAD: OrchestrationOverhead = { cost: null, costShare: null, output: 0, outputShare: null, firstTask: { median: null, waves: [] } }
+const CODER_TOKENS = { uncached: 10, cacheRead: 30, output: 5 }
+
+function renderContextViews(context: Partial<Record<AgentType, RoleContext>>, toolInput: Partial<Record<AgentType, ToolInputShare[]>> = {}) {
+  return render(<ContextViews context={context} toolInput={toolInput} overhead={NULL_OVERHEAD} isAllWaves={false} />)
+}
+
+function chart(title: string): HTMLElement {
+  return screen.getByText(title).closest("figure")!
+}
+
+function roleLine(chartTitle: string, role: string): HTMLElement {
+  return within(chart(chartTitle)).getByTitle(role).parentElement!
+}
+
+describe("ContextViews", () => {
+  it("reads null medians, launch, cache share and overhead as not recorded and draws no bar for them", () => {
+    const unrecorded: RoleContext = { tokens: CODER_TOKENS, medianPerAgent: null, cacheShare: null, launch: null }
+    renderContextViews({ coder: unrecorded })
+
+    for (const title of ["Context per agent, median tokens", "Launch context"]) {
+      expect(within(roleLine(title, "coder")).getByText("not recorded")).toBeTruthy()
+      expect(roleLine(title, "coder").querySelector('[data-chart="stack"]')).toBeNull()
+    }
+    const overhead = chart("Orchestration overhead")
+    expect(within(overhead).getAllByText("not recorded")).toHaveLength(2)
+    expect(within(overhead).getByText("output not recorded")).toBeTruthy()
+  })
+
+  it("shows the cache share as the token bar's figure", () => {
+    const recorded: RoleContext = { tokens: CODER_TOKENS, medianPerAgent: CODER_TOKENS, cacheShare: 0.75, launch: null }
+    renderContextViews({ coder: recorded })
+
+    expect(within(roleLine("Context per agent, median tokens", "coder")).getByText("75%")).toBeTruthy()
+  })
+
+  it("shows each launch part under its label with its exact characters, the launches as figure", () => {
+    const chars = { systemPrompt: 1200, brief: 800, map: 0, contracts: 0, other: 0 }
+    const share = { systemPrompt: 0.6, brief: 0.4, map: 0, contracts: 0, other: 0 }
+    renderContextViews({ coder: { tokens: CODER_TOKENS, medianPerAgent: null, cacheShare: null, launch: { launches: 2, chars, share } } })
+
+    const launchLine = roleLine("Launch context", "coder")
+    expect(launchLine.querySelector('[title="system prompt: 1,200 chars"]')).not.toBeNull()
+    expect(launchLine.querySelector('[title="brief: 800 chars"]')).not.toBeNull()
+    expect(within(launchLine).getByText("2 launches")).toBeTruthy()
+  })
+
+  it("names the largest tools and sums the rest into one other segment", () => {
+    const tools = [
+      { tool: "read", inTokens: 40, share: 0.4 },
+      { tool: "bash", inTokens: 30, share: 0.3 },
+      { tool: "grep", inTokens: 10, share: 0.1 },
+      { tool: "find", inTokens: 10, share: 0.1 },
+      { tool: "ls", inTokens: 10, share: 0.1 },
+    ]
+    renderContextViews({}, { coder: tools })
+
+    const segments = [...roleLine("Tool results in input", "coder").querySelectorAll('[data-chart="segment"]')]
+    expect(segments.map((segment) => segment.getAttribute("title"))).toEqual(["read: 40%", "bash: 30%", "grep: 10%", "other: 20%"])
+  })
+})
+
+const share = (ms: number) => ({ ms, share: ms / 600_000 })
+const RUNTIME: RuntimeBreakdown = {
+  wallMs: 600_000,
+  parts: {
+    landing: share(0), gateRun: share(150_000), orchestrating: share(0), agents: share(400_000), gateQueue: share(0),
+    reviewWait: share(0), answerWait: share(0), slotWait: share(0), unaccounted: share(50_000),
+  },
+  gates: { task: { runs: 2, queueMs: 30_000, runMs: 100_000 }, nightly: { runs: 1, queueMs: 0, runMs: 50_000 } } as RuntimeBreakdown["gates"],
+  steps: [{ name: "lint", runs: 2, ms: 40_000 }, { name: "types", runs: 2, ms: 60_000 }],
+}
+const WAVE_PARALLELISM: ParallelismInsight = {
+  waves: [{ wave: "w1", tag: "t/w1", agentMs: 1_500_000, wallMs: 600_000, effective: 2.5, codersAverage: 1.8, codersPeak: 4 }],
+  box: null,
+}
+const NULL_PARALLELISM: ParallelismInsight = {
+  waves: [{ wave: "w1", tag: "t/w1", agentMs: null, wallMs: 600_000, effective: null, codersAverage: null, codersPeak: null }],
+  box: null,
+}
+
+function renderRuntimeViews(runtime: RuntimeBreakdown | null = RUNTIME, parallelism: ParallelismInsight = WAVE_PARALLELISM) {
+  return render(<RuntimeViews runtime={runtime} parallelism={parallelism} isAllWaves={false} />)
+}
+
+describe("RuntimeViews", () => {
+  it("reads a null runtime and null parallelism figures as not recorded", () => {
+    const { container } = renderRuntimeViews(null, NULL_PARALLELISM)
+
+    expect(within(screen.getByTitle("wall time").parentElement!).getByText("not recorded")).toBeTruthy()
+    expect(container.querySelector('[data-chart="stack"]')).toBeNull()
+    const figures = ["Effective parallelism", "Coders running, average", "Coders running, peak"].map((label) => screen.getByLabelText(label).textContent)
+    expect(figures).toEqual(["not recorded", "not recorded", "not recorded"])
+  })
+
+  it("shows the parts in their order and an unknown gate kind by its raw name", () => {
+    const { container } = renderRuntimeViews()
+
+    const segmentLabels = [...container.querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("title")!.split(":")[0])
+    expect(segmentLabels).toEqual([
+      "landing", "gate run", "orchestrating", "agents running", "gate queue", "review wait", "answer wait", "slot wait", "unaccounted",
+    ])
+    fireEvent.click(screen.getByRole("button", { name: "Gate time by kind" }))
+    expect(screen.getByRole("rowheader", { name: "nightly" })).toBeTruthy()
+  })
+
+  it("lists gate kinds, then the steps, once expanded", () => {
+    renderRuntimeViews()
+    expect(screen.queryByRole("table", { name: "Gate time by kind" })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Gate time by kind" }))
+
+    const table = screen.getByRole("table", { name: "Gate time by kind" })
+    const rowLabels = within(table).getAllByRole("row").slice(1).map((row) => row.firstElementChild!.textContent)
+    expect(rowLabels).toEqual(["task gate", "nightly", "lint", "types"])
+  })
+})
+
+const TOOL_NAMES = ["bash", "edit", "read", "write", "grep", "find", "ls"]
+
+describe("BlockerViews", () => {
+  it("reads a null waiting share and no tool-failure log as not recorded", () => {
+    const waiting: RoleWaiting = { waitingMs: 0, wallMs: 0, share: null, top: [] }
+    render(<BlockerViews failures={null} waiting={{ coder: waiting }} openAgentWindow={null} />)
+
+    expect(screen.getAllByText("not recorded")).toHaveLength(2)
+    expect(document.querySelector('[data-chart="bar"]')).toBeNull()
+  })
+
+  it("shows five tools until the disclosure opens", () => {
+    const failures: ToolFailures[] = TOOL_NAMES.map((tool, index) => ({ tool, failures: 10 - index, byRole: { coder: 10 - index } }))
+    render(<BlockerViews failures={failures} waiting={{}} openAgentWindow={null} />)
+    const table = screen.getByRole("table", { name: "Failed calls" })
+    const toolRowCount = () => within(table).getAllByRole("row").length - 1
+
+    expect(toolRowCount()).toBe(5)
+    fireEvent.click(screen.getByRole("button", { expanded: false }))
+    expect(toolRowCount()).toBe(TOOL_NAMES.length)
+  })
+
+  it("opens a top waiting agent's window", () => {
+    const openAgentWindow = vi.fn()
+    const waiting: RoleWaiting = {
+      waitingMs: 60_000, wallMs: 120_000, share: 0.5,
+      top: [{ agent: "coder:task0001", name: "parser", wave: "w1", tag: "t/w1", waitingMs: 60_000, share: 0.5 }],
+    }
+    render(<BlockerViews failures={[]} waiting={{ coder: waiting }} openAgentWindow={openAgentWindow} />)
+
+    fireEvent.click(screen.getByRole("button", { name: /parser/ }))
+    expect(openAgentWindow).toHaveBeenCalledWith("coder:task0001")
+  })
+})
+
+describe("ErrorLogView", () => {
+  it("reads a null error log as not recorded", () => {
+    render(<ErrorLogView errors={null} openAgentWindow={null} />)
+
+    expect(screen.getByText("not recorded")).toBeTruthy()
+  })
+
+  it("shows an unknown kind by its raw name and opens an event's agent", () => {
+    const openAgentWindow = vi.fn()
+    const unknownKind = "quota_exceeded" as ProviderEventKind
+    const errors: ErrorLog = {
+      byKind: { [unknownKind]: 1 },
+      byProvider: { anthropic: 1 },
+      incidents: 0,
+      rows: [{
+        at: "2025-01-01T12:00:00.000Z", agent: "coder:task0001", role: "coder", wave: "w1", model: "opus", provider: "anthropic",
+        kind: unknownKind, message: "quota", latencyMs: null,
+      }],
+    }
+    render(<ErrorLogView errors={errors} openAgentWindow={openAgentWindow} />)
+
+    expect(screen.getAllByText(/quota_exceeded/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole("button", { name: "coder:task0001" }))
+    expect(openAgentWindow).toHaveBeenCalledWith("coder:task0001")
+  })
+})
+
+const INPUTS: NonNullable<SpecificationOutcome["inputs"]> = {
+  at: "2025-01-01T10:00:00.000Z", requirements: 3, textChars: 1_000, estimate: "1h",
+  repo: { sourceFiles: 40, sourceChars: 20_000, map: { unexplored: 1, stale: 0, check: 0, current: 3 } },
+}
+
+function specification(id: string, figures: Partial<SpecificationOutcome>): SpecificationOutcome {
+  return { plan: "p1", id, inputs: INPUTS, waves: 1, tasks: 3, rounds: 2, cost: 2, durationMs: 60_000, ...figures }
+}
+
+const SPECIFICATIONS = [
+  specification("cheap", { cost: 1 }),
+  specification("unpriced", { cost: null }),
+  specification("dear", { cost: 5 }),
+]
+
+function titlesInOrder(): string[] {
+  return screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0].textContent ?? "")
+}
+
+describe("SpecificationsTable", () => {
+  it("sorts by a header click ascending, then descending, then back, nulls last both ways", () => {
+    render(<SpecificationsTable specifications={SPECIFICATIONS} />)
+    const costHeader = screen.getByRole("columnheader", { name: "Cost" })
+
+    fireEvent.click(costHeader)
+    expect(titlesInOrder()).toEqual(["cheap", "dear", "unpriced"])
+    fireEvent.click(costHeader)
+    expect(titlesInOrder()).toEqual(["dear", "cheap", "unpriced"])
+    fireEvent.click(costHeader)
+    expect(titlesInOrder()).toEqual(["cheap", "unpriced", "dear"])
+  })
+
+  it("reads null inputs and outcomes as not recorded", () => {
+    const unrecorded = specification("bare", { inputs: null, cost: null, durationMs: null })
+    render(<SpecificationsTable specifications={[unrecorded]} />)
+
+    const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell").slice(1).map((cell) => cell.textContent)
+    expect(cells).toEqual([...Array(8).fill(NOT_RECORDED), "1", "2", "3"])
+  })
+
+  it("renders nothing for one wave (null) or without specifications", () => {
+    const { container: oneWave } = render(<SpecificationsTable specifications={null} />)
+    const { container: empty } = render(<SpecificationsTable specifications={[]} />)
+
+    expect(oneWave.innerHTML).toBe("")
+    expect(empty.innerHTML).toBe("")
+  })
+})
+
+const LANES: InsightLane[] = [
+  { agent: "coder:a", role: "coder", name: "parser", startMs: 0, endMs: 300_000 },
+  { agent: "scout:s", role: "scout", name: "where", startMs: 100_000, endMs: null },
+  { agent: "coder:b", role: "coder", name: "printer", startMs: 300_000, endMs: 600_000 },
+  { agent: "reviewer:w", role: "reviewer", name: "reviewer", startMs: 450_000, endMs: 600_000 },
+]
+
+describe("InsightSwimlanes", () => {
+  it("groups lanes by role in order of first appearance", () => {
+    const { container } = render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
+
+    const roles = [...container.querySelectorAll("figure > div > span.text-ink-faint:first-child")].map((role) => role.textContent)
+    expect(roles).toEqual(["coder", "scout", "reviewer"])
+  })
+
+  it("places lanes on an axis from the wave's start to the latest end, figures their length", () => {
+    const { container } = render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
+
+    const bars = [...container.querySelectorAll<HTMLElement>('[data-chart="lane"]')]
+    expect(bars.map((bar) => [bar.style.left, bar.style.width])).toEqual([["0%", "50%"], ["50%", "50%"], ["16.666666666666664%", "0%"], ["75%", "25%"]])
+    expect(screen.getByTitle(/^printer: /).textContent).toContain("5m")
+  })
+
+  it("reads a lane without an end as unknown", () => {
+    render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
+
+    expect(screen.getByTitle(/^where: .* end unknown, unknown$/).textContent).toContain("unknown")
+  })
+
+  it("opens the agent window of a clicked lane", () => {
+    const openAgentWindow = vi.fn()
+    render(<InsightSwimlanes lanes={LANES} openAgentWindow={openAgentWindow} />)
+
+    fireEvent.click(screen.getByRole("button", { name: /^Open parser:/ }))
+
+    expect(openAgentWindow).toHaveBeenCalledWith("coder:a")
+  })
+
+  it("shows the gate runs as not recorded", () => {
+    render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
+
+    expect(screen.getByText("gate runs").nextElementSibling?.textContent).toBe("not recorded")
+  })
+})

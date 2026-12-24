@@ -1,3 +1,7 @@
+/**
+ * Scouts (`scouts.ts`) through the core's actions: who a scout belongs to, how it queues, joins, ends and is recorded.
+ * A test about a scout's own run starts a real one on the fake `pi`; the others start idle ones (`scout-test-kit.ts`).
+ */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,6 +15,7 @@ import { readPage } from "memory-store/repo-map";
 import { acquireSlot, type SlotLease, type SlotOwner } from "../pool/pi-slots.ts";
 import { createWave } from "../wave/wave-store.ts";
 import { recordAgentLaunch, type AgentCaller } from "./agent-runs.ts";
+import { reportScout, startIdleScouts } from "./scout-test-kit.ts";
 import { signalRunner } from "../base/spawn.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
@@ -20,6 +25,9 @@ afterEach(async () => {
   for (const dir of await scoutDirs()) await cancelScout(dir);
 });
 useCoreFixture();
+let startRealScouts = () => {};
+const useIdleScouts = () => (startRealScouts = startIdleScouts());
+afterEach(() => startRealScouts());
 
 /** The map's store of `makeRepo()`. */
 const MAP_STORE = "repo";
@@ -46,19 +54,21 @@ beforeEach(() => {
 });
 
 describe("scouts.start", () => {
-  test("a waited scout returns its report, run on the small model with the read tools and the scout's map tools only", async () => {
+  test("a waited scout returns its report, run on the small model", async () => {
+    useIdleScouts();
     const repo = makeRepo();
     await callAction("repos.add", { repo });
     commitSettings(repo, { models: { small: "a/b" } });
-    const result = (await callAction("scouts.start", { concern: "how a.txt is made", questions: ["who writes it?"], writes: ["src"], wait: true }, { cwd: repo, origin: "session-1" })) as {
-      scout: ScoutView;
-      timedOut: boolean;
-    };
+    const waited = start({ concern: "how a.txt is made", questions: ["who writes it?"], writes: ["src"], wait: true }, repo, "session-1");
+    await until(async () => (await scoutDirs()).length === 1);
+    await reportScout((await scoutDirs())[0], "KEY FACTS\n- a.txt:1 holds a");
+    const result = await waited;
     expect(result.timedOut).toBe(false);
     expect(result.scout).toMatchObject({ state: "done", caller: { kind: "session", id: "session-1" }, concern: "how a.txt is made", questions: ["who writes it?"], mapStore: MAP_STORE, agent: { tier: "small", model: "a/b", thinking: null } });
     expect(result.scout.report).toContain("KEY FACTS\n- a.txt:1 holds a");
   });
   test("the scout's view records the tier picked and the model it resolved to", async () => {
+    useIdleScouts();
     const repo = makeRepo();
     await callAction("repos.add", { repo });
     commitSettings(repo, { models: { mini: "c/d" } });
@@ -72,7 +82,7 @@ describe("scouts.start", () => {
       const lease = orchestratedWave === undefined ? undefined : await leaseSlot(repo, { kind: "wave", id: orchestratedWave });
       try {
         const cwd = lease?.slot.dir ?? repo;
-        const result = (await callAction("scouts.start", { concern: `c ${expected.tier}`, questions: [], writes: ["src"], wait: true, ...extra }, { cwd, origin: "session-1" })) as { scout: ScoutView };
+        const result = (await callAction("scouts.start", { concern: `c ${expected.tier}`, questions: [], writes: ["src"], ...extra }, { cwd, origin: "session-1" })) as { scout: ScoutView };
         expect(result.scout.agent).toEqual(expected);
       } finally {
         await lease?.release();
@@ -81,8 +91,9 @@ describe("scouts.start", () => {
   });
 
   test("a scout stores the length it is given, normal by default; an unknown length is refused", async () => {
+    useIdleScouts();
     const repo = makeRepo();
-    const start = (concern: string, extra: Record<string, unknown>) => callAction("scouts.start", { concern, wait: true, ...extra }, { cwd: repo, origin: "session-1" }) as Promise<{ scout: ScoutView }>;
+    const start = (concern: string, extra: Record<string, unknown>) => callAction("scouts.start", { concern, ...extra }, { cwd: repo, origin: "session-1" }) as Promise<{ scout: ScoutView }>;
     expect((await start("a", {})).scout.length).toBe("normal");
     expect((await start("b", { length: "brief" })).scout.length).toBe("brief");
     expect((await start("c", { length: "full" })).scout.length).toBe("full");
@@ -142,8 +153,12 @@ describe("scouts.start", () => {
   test("a fifth scout of a caller queues until one of the four ends", async () => {
     const repo = makeRepo();
     scoutPlan({ hold: true });
-    for (let n = 0; n < 5; n += 1) await callAction("scouts.start", { concern: `c${n}`, writes: WRITES }, { cwd: repo, origin: "s" });
-    await until(async () => (await scouts()).filter((scout) => scout.state === "running").length === 4);
+    const startOfS = (concern: string) => start({ concern, writes: WRITES }, repo, "s");
+    // The queue counts records and locks: idle scouts take the four places.
+    useIdleScouts();
+    for (let n = 0; n < 4; n += 1) await recordScoutState(await dirOf((await startOfS(`c${n}`)).scout.id), "running");
+    startRealScouts();
+    await startOfS("c4");
     // Another caller's scout does not wait for this one's: it runs while the fifth of "s", started before it, queues.
     await callAction("scouts.start", { concern: "other", writes: WRITES }, { cwd: repo, origin: "t" });
     await until(async () => (await scouts()).find((scout) => scout.concern === "other")?.state === "running");
@@ -202,12 +217,12 @@ const dirOf = async (id: string) => (await scoutDirs()).find((dir) => dir.endsWi
 
 describe("shared scouts of a repository", () => {
   test("a running scout's concern is joined by every caller of its repository, not by another repository's", async () => {
+    useIdleScouts();
     const repo = makeRepo();
     const [first, second] = await tasksOfPlans(repo, [PLAN, OTHER_PLAN]);
-    scoutPlan({ hold: true });
     const own = await start({ concern: "How  the map\nis written", questions: ["where?"], writes: ["src"] }, first);
     expect(own.joined).toBe(false);
-    await until(async () => (await scoutView(await dirOf(own.scout.id))).state === "running");
+    await recordScoutState(await dirOf(own.scout.id), "running");
 
     const joined = await start({ concern: "how the map is written", questions: ["when?"], writes: ["map/a/c"] }, second);
     expect(joined).toMatchObject({ joined: true, scout: { id: own.scout.id, caller: { kind: "task", id: ID_1 }, questions: ["where?"], writes: ["src"] } });
@@ -221,12 +236,13 @@ describe("shared scouts of a repository", () => {
   });
 
   test("planScouts lists the plan's scouts oldest first, with their state and report", async () => {
+    useIdleScouts();
     const repo = makeRepo();
     const [first, second] = await tasksOfPlans(repo, [PLAN, OTHER_PLAN]);
-    const reported = await start({ concern: "a", questions: ["q1"], writes: WRITES, wait: true }, first);
-    scoutPlan({ hold: true });
+    const reported = await start({ concern: "a", questions: ["q1"], writes: WRITES }, first);
+    await reportScout(await dirOf(reported.scout.id), "RESULT");
     const held = await start({ concern: "b", questions: ["q2"], writes: WRITES }, first);
-    await until(async () => (await scoutView(await dirOf(held.scout.id))).state === "running");
+    await recordScoutState(await dirOf(held.scout.id), "running");
     await start({ concern: "c", writes: WRITES }, second);
     await start({ concern: "d", writes: WRITES }, repo, "session-1");
 
@@ -239,6 +255,7 @@ describe("shared scouts of a repository", () => {
   });
 
   test("scouts.start with cwd inside a leased pi-slot is a scout of the slot's owner", async () => {
+    useIdleScouts();
     const repo = makeRepo();
     await writeTask({ ...fakeRecord(ID_2, repo), plan: PLAN, wave: "W2" });
     const owners: SlotOwner[] = [{ kind: "wave", id: ID_1 }, { kind: "plan", id: OTHER_PLAN }, { kind: "task", id: ID_2 }];
@@ -263,10 +280,13 @@ describe("shared scouts of a repository", () => {
   });
 
   test("sendScout and waitForScout run a scout for a caller inside the factory", async () => {
+    useIdleScouts();
     const repo = makeRepo();
     const caller = { kind: "plan" as const, id: PLAN };
     const sent = await sendScout({ caller, plan: PLAN, repo, waveOverrides: null, dir: repo, concern: "a", questions: [], writes: ["src"] });
-    const { scout, timedOut } = await waitForScout(sent.dir);
+    const waited = waitForScout(sent.dir);
+    await reportScout(sent.dir, "RESULT");
+    const { scout, timedOut } = await waited;
     expect(timedOut).toBe(false);
     expect(scout).toMatchObject({ state: "done", caller, plan: PLAN, writes: ["src"], mapStore: MAP_STORE });
   });

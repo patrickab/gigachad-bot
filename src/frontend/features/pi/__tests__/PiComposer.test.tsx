@@ -1,10 +1,13 @@
-// Tests of the Pi tab's composer: sends and queueing, chips, insertions, pasted files and drafts beyond localStorage's quota.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+// Tests of the Pi tab's composer: sends and queueing, chips, insertions, pasted files, drafts beyond localStorage's quota,
+// and its editor's focus: insertions and an opened picker focus the draft, and keys typed there do not reach the app's click hints.
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
+import type { ExtensionDialog } from "../types"
 
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -47,16 +50,18 @@ function plainAndHtmlClipboard(text: string) {
   return { files: [], items, types: Object.keys(byType), getData: (type: string) => byType[type] ?? "" }
 }
 
+interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog }
+
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn() } = {}) {
   const onSubmit = vi.fn<(submit: PiSubmit) => void>()
-  const element = (props: { disabled: boolean; insertion: PiInsertion | null }) => (
+  const element = (props: ComposerUpdate) => (
     <PiComposer
       sessionKey={SESSION}
       files={files}
       running={running}
       disabled={props.disabled}
       commands={[]}
-      dialog={undefined}
+      dialog={props.dialog}
       notices={[]}
       statusLines={{}}
       editorText={null}
@@ -70,7 +75,7 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
   const { rerender } = render(element({ disabled, insertion }))
   const textbox = composerEditor()
   const send = (text: string, keys: { altKey?: boolean } = {}) => sendText(textbox, text, keys)
-  const update = (props: { disabled: boolean; insertion: PiInsertion | null }) => rerender(element(props))
+  const update = (props: ComposerUpdate) => rerender(element(props))
   return { onSubmit, onAbort, onInserted, textbox, send, update }
 }
 
@@ -307,6 +312,53 @@ describe("PiComposer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add attachment" }))
     expect(screen.getByRole("button", { name: "Drawing" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Drawing (OCR)" })).toBeNull()
+  })
+
+  describe("focus in the draft", () => {
+    // jsdom lacks `isContentEditable`, which every shortcut's text-field check reads; browsers set it on the editor's content
+    beforeAll(() => {
+      Object.defineProperty(HTMLElement.prototype, "isContentEditable", {
+        configurable: true,
+        get(this: HTMLElement) { return this.closest("[contenteditable='true']") !== null },
+      })
+    })
+    afterAll(() => { Reflect.deleteProperty(HTMLElement.prototype, "isContentEditable") })
+
+    it("focuses the draft for an insertion", async () => {
+      const { textbox: draft, update } = renderComposer()
+      expect(draft).not.toHaveFocus()
+
+      update({ disabled: false, insertion: { id: 1, text: "notes.md:3\n> quoted" } })
+
+      await waitFor(() => expect(draftText(draft)).toBe("notes.md:3\n> quoted"))
+      expect(draft).toHaveFocus()
+    })
+
+    it("focuses the draft when an extension opens a picker", () => {
+      const { textbox: draft, update } = renderComposer()
+      expect(draft).not.toHaveFocus()
+
+      update({ disabled: false, insertion: null, dialog: { id: "d1", method: "select", title: "Pick a branch", options: ["main", "dev"] } })
+
+      expect(screen.getByRole("listbox", { name: "Pick a branch" })).toBeInTheDocument()
+      expect(draft).toHaveFocus()
+    })
+
+    it("leaves a typed f to the draft instead of opening the click hints", () => {
+      const uninstallHints = installClickHints()
+      try {
+        const { textbox: draft } = renderComposer()
+        draft.focus()
+
+        const isLeftToTheEditor = pressKey(draft, "f")
+
+        expect(isLeftToTheEditor).toBe(true)
+        expect(document.querySelector(".gc-hints")).toBeNull()
+        expect(draft).toHaveFocus()
+      } finally {
+        uninstallHints()
+      }
+    })
   })
 })
 

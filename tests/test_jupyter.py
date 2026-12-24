@@ -1,7 +1,8 @@
 """Jupyter notebooks on the host: kernelspecs, kernels per notebook, the proxy to the private Jupyter Server and the document hooks.
 
-Most tests share one real Jupyter Server (about two seconds to start) with the app's own `ipykernel`, venvs are
-wrappers around the test interpreter.
+- Most tests share one real Jupyter Server (about two seconds to start), venvs are wrappers around the test interpreter
+- A real `ipykernel` costs about 0.4 s: tests that need any one kernel share `shared_kernel`, tests that only follow which
+  kernel a notebook has start `IDLE_KERNEL`, a process that runs no code
 """
 
 import contextlib
@@ -56,6 +57,9 @@ from tests.support.scope import RecordingScope
 
 ORIGIN = "http://localhost:2999"
 SERVER = "/api/jupyter/server"
+# The kernelspec of a process that waits for the interrupt Jupyter ends a kernel with. Kernels start with SIGINT ignored.
+IDLE_KERNEL = "idle"
+IDLE_KERNEL_CODE = "import signal; signal.signal(signal.SIGINT, signal.SIG_DFL); signal.pause()"
 
 
 def executable(path: Path, script: str) -> Path:
@@ -97,6 +101,12 @@ def kernel_processes(kernel_id: str) -> list[int]:
             if entry.name.isdigit() and connection_file in (entry / "cmdline").read_bytes():
                 pids.append(int(entry.name))
     return pids
+
+
+def kernel_directory(kernel_id: str) -> str:
+    """The working directory of the kernel's process."""
+    [pid] = kernel_processes(kernel_id)
+    return os.readlink(f"/proc/{pid}/cwd")
 
 
 def names(specs: jupyter.KernelSpecList) -> list[str]:
@@ -259,19 +269,19 @@ class World:
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
-    """One real Jupyter Server for the module, `other` as a second discovered kernelspec, `proj/.venv` as a venv."""
+    """One real Jupyter Server for the module, `IDLE_KERNEL` as a second discovered kernelspec, `proj/.venv` as a venv."""
     base = tmp_path_factory.mktemp("jupyter").resolve()
     home = base / "home"
     project = home / "proj"
     project.mkdir(parents=True)
     fake_venv(project)
-    extra = base / "extra" / "kernels" / "other"
+    extra = base / "extra" / "kernels" / IDLE_KERNEL
     extra.mkdir(parents=True)
     (extra / "kernel.json").write_text(
         json.dumps(
             {
-                "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
-                "display_name": "Other",
+                "argv": [sys.executable, "-S", "-c", IDLE_KERNEL_CODE, "{connection_file}"],
+                "display_name": "Idle",
                 "language": "python",
             }
         )
@@ -292,6 +302,12 @@ def start(world, path, name):
     response = world.client.post("/api/jupyter/kernel", json={"path": str(path), "name": name})
     assert response.status_code == 200, response.text
     return response.json()
+
+
+@pytest.fixture
+def shared_kernel(world):
+    """The one real kernel of the tests that need any running kernel and leave it running."""
+    return start(world, notebook(world.project / "shared.ipynb"), "python3")
 
 
 def execute(client, kernel_id, code):
@@ -330,12 +346,12 @@ def test_the_kernelspecs_of_a_notebook_list_what_jupyter_finds_and_the_venv(worl
     assert response.status_code == 200
     body = response.json()
     by_name = {spec["name"]: spec for spec in body["specs"]}
-    assert {"python3", "other"} <= set(by_name)
+    assert {"python3", IDLE_KERNEL} <= set(by_name)
     assert body["default"].startswith("venv-")
     assert by_name[body["default"]] == {
         "name": body["default"], "display_name": "proj/.venv", "language": "python", "needs_ipykernel": False,
     }  # fmt: skip
-    assert by_name["other"]["display_name"] == "Other"
+    assert by_name[IDLE_KERNEL]["display_name"] == "Idle"
 
 
 def test_the_kernel_runs_in_the_folder_of_the_notebook_and_is_reused_for_the_same_kernelspec(world):
@@ -365,19 +381,19 @@ def test_another_kernelspec_replaces_the_kernel_of_the_notebook(world):
     nb = notebook(world.project / "switch.ipynb")
     first = start(world, nb, "python3")
 
-    second = start(world, nb, "other")
+    second = start(world, nb, IDLE_KERNEL)
 
-    assert second["name"] == "other" and second["kernel_id"] != first["kernel_id"]
+    assert second["name"] == IDLE_KERNEL and second["kernel_id"] != first["kernel_id"]
     assert world.client.get(f"{SERVER}/api/kernels/{first['kernel_id']}").status_code == 404
     assert world.client.get(f"{SERVER}/api/kernels/{second['kernel_id']}").status_code == 200
 
 
 def test_a_kernel_the_server_lost_is_started_again(world):
     nb = notebook(world.project / "lost.ipynb")
-    first = start(world, nb, "python3")
+    first = start(world, nb, IDLE_KERNEL)
     assert world.client.delete(f"{SERVER}/api/kernels/{first['kernel_id']}").status_code == 204
 
-    second = start(world, nb, "python3")
+    second = start(world, nb, IDLE_KERNEL)
 
     assert second["kernel_id"] != first["kernel_id"]
 
@@ -400,7 +416,7 @@ def test_notebooks_outside_the_file_roots_are_not_reachable(world):
 
 def test_shutting_a_kernel_down_is_idempotent(world):
     nb = notebook(world.project / "shutdown.ipynb")
-    kernel = start(world, nb, "python3")
+    kernel = start(world, nb, IDLE_KERNEL)
 
     first = world.client.delete("/api/jupyter/kernel", params={"path": str(nb)})
     second = world.client.delete("/api/jupyter/kernel", params={"path": str(nb)})
@@ -412,8 +428,8 @@ def test_shutting_a_kernel_down_is_idempotent(world):
 def test_deleting_a_folder_shuts_down_the_kernels_of_its_notebooks_only(world):
     doomed = notebook(world.project / "doomed" / "a.ipynb")
     sibling = notebook(world.project / "doomed-not" / "a.ipynb")
-    gone = start(world, doomed, "python3")
-    kept = start(world, sibling, "python3")
+    gone = start(world, doomed, IDLE_KERNEL)
+    kept = start(world, sibling, IDLE_KERNEL)
 
     world.host.shutdown_kernels_under(str(doomed.parent))
 
@@ -466,8 +482,7 @@ def test_the_proxy_reaches_the_server_with_its_token_whatever_the_browser_sends(
     assert "kernels" in response.json()
 
 
-def test_kernels_never_see_the_servers_token_and_it_is_in_no_file_or_command_line(world):
-    kernel = start(world, notebook(world.project / "env.ipynb"), "python3")
+def test_kernels_never_see_the_servers_token_and_it_is_in_no_file_or_command_line(world, shared_kernel):
     token = world.host._server.token
     code = (
         "import glob, os\n"
@@ -475,7 +490,7 @@ def test_kernels_never_see_the_servers_token_and_it_is_in_no_file_or_command_lin
         "glob.glob(os.environ['JUPYTER_RUNTIME_DIR'] + '/jpserver*'))"
     )
 
-    assert execute(world.client, kernel["kernel_id"], code).strip() == "[] False []"
+    assert execute(world.client, shared_kernel["kernel_id"], code).strip() == "[] False []"
     pid = world.host._server.process.pid
     for name in ("cmdline", "environ"):
         assert token.encode() not in Path(f"/proc/{pid}/{name}").read_bytes(), name
@@ -490,20 +505,20 @@ def test_a_notebook_has_one_kernel_whichever_way_its_path_is_spelled(world):
     link.symlink_to(real, target_is_directory=True)
     nb = notebook(real / "a.ipynb")
 
-    first = start(world, nb, "python3")
-    second = start(world, link / "a.ipynb", "python3")
-    third = start(world, real / "sub" / ".." / "a.ipynb", "python3")
+    first = start(world, nb, IDLE_KERNEL)
+    second = start(world, link / "a.ipynb", IDLE_KERNEL)
+    third = start(world, real / "sub" / ".." / "a.ipynb", IDLE_KERNEL)
 
     assert first == second == third
     assert [key for key in world.host._kernels if key.endswith("/a.ipynb") and "/real/" in key] == [str(nb)]
-    assert execute(world.client, first["kernel_id"], "import os; print(os.getcwd())").strip() == str(real)
+    assert kernel_directory(first["kernel_id"]) == str(real)
 
     world.host.move_kernel(str(link / "a.ipynb"), str(link / "b.ipynb"))
-    assert start(world, real / "b.ipynb", "python3") == first
+    assert start(world, real / "b.ipynb", IDLE_KERNEL) == first
     assert world.client.delete("/api/jupyter/kernel", params={"path": str(link / "b.ipynb")}).status_code == 204
     assert world.client.get(f"{SERVER}/api/kernels/{first['kernel_id']}").status_code == 404
 
-    again = start(world, real / "b.ipynb", "python3")
+    again = start(world, real / "b.ipynb", IDLE_KERNEL)
     world.host.shutdown_kernels_under(str(link))
     assert world.client.get(f"{SERVER}/api/kernels/{again['kernel_id']}").status_code == 404
 
@@ -512,24 +527,23 @@ def test_the_kernel_of_a_notebook_in_a_mount_runs_in_the_mount_root(world):
     mount = world.home / "repo"
     nb = notebook(mount / "notebooks" / "a.ipynb")
     with client_for(world.host, mount) as client:
-        kernel = client.post("/api/jupyter/kernel", json={"path": str(nb), "name": "python3"})
+        kernel = client.post("/api/jupyter/kernel", json={"path": str(nb), "name": IDLE_KERNEL})
         assert kernel.status_code == 200, kernel.text
 
-        assert execute(client, kernel.json()["kernel_id"], "import os; print(os.getcwd())").strip() == str(mount)
+        assert kernel_directory(kernel.json()["kernel_id"]) == str(mount)
     world.host.shutdown_kernel(str(nb))
 
 
-def test_the_proxy_forwards_request_bodies_and_methods(world):
-    nb = notebook(world.project / "restart.ipynb")
-    kernel = start(world, nb, "python3")
+def test_the_proxy_forwards_request_bodies_and_methods(world, shared_kernel):
+    kernel_url = f"{SERVER}/api/kernels/{shared_kernel['kernel_id']}"
 
-    restarted = world.client.post(f"{SERVER}/api/kernels/{kernel['kernel_id']}/restart")
-    interrupted = world.client.post(f"{SERVER}/api/kernels/{kernel['kernel_id']}/interrupt")
+    restarted = world.client.post(f"{kernel_url}/restart")
+    interrupted = world.client.post(f"{kernel_url}/interrupt")
     listed = world.client.get(f"{SERVER}/api/kernels")
 
-    assert restarted.status_code == 200 and restarted.json()["id"] == kernel["kernel_id"]
+    assert restarted.status_code == 200 and restarted.json()["id"] == shared_kernel["kernel_id"]
     assert interrupted.status_code == 204
-    assert kernel["kernel_id"] in [item["id"] for item in listed.json()]
+    assert shared_kernel["kernel_id"] in [item["id"] for item in listed.json()]
 
 
 def test_the_proxy_serves_kernel_logos_with_the_servers_csp_and_refuses_everything_else(world):
@@ -543,7 +557,7 @@ def test_the_proxy_serves_kernel_logos_with_the_servers_csp_and_refuses_everythi
 
 def test_requests_another_site_sent_neither_change_kernels_nor_list_specs(world):
     nb = notebook(world.project / "forged.ipynb")
-    kernel = start(world, nb, "python3")
+    kernel = start(world, nb, IDLE_KERNEL)
     kernels = set(world.host._kernels)
     kernel_url = f"{SERVER}/api/kernels/{kernel['kernel_id']}"
     session = {"path": ".datalayer/forged.ipynb", "type": "notebook", "kernel": {"id": kernel["kernel_id"]}}
@@ -588,7 +602,7 @@ def test_browsers_cannot_start_kernels_through_the_proxy(world):
     by_name = world.client.post(f"{SERVER}/api/sessions", json={**session, "kernel": {"name": "python3"}})
     without = world.client.post(f"{SERVER}/api/sessions", json=session)
     by_default = world.client.post(f"{SERVER}/api/sessions", json={**session, "kernel": {}})
-    stray = world.host._call("POST", "api/kernels", json={"name": "python3"}).json()["id"]
+    stray = world.host._call("POST", "api/kernels", json={"name": IDLE_KERNEL}).json()["id"]
     foreign = world.client.post(f"{SERVER}/api/sessions", json={**session, "kernel": {"id": stray}})
     unknown = world.client.post(f"{SERVER}/api/sessions", json={**session, "kernel": {"id": "no-such-kernel"}})
     legacy = world.client.post(f"{SERVER}/api/sessions", json={"notebook": {"path": "a.ipynb"}, "kernel": {"name": "python3"}})
@@ -602,8 +616,8 @@ def test_browsers_cannot_start_kernels_through_the_proxy(world):
 
 
 def test_a_session_binds_the_kernels_of_notebooks_and_nothing_else(world):
-    first = start(world, notebook(world.project / "session-one.ipynb"), "python3")
-    second = start(world, notebook(world.project / "session-two.ipynb"), "python3")
+    first = start(world, notebook(world.project / "session-one.ipynb"), IDLE_KERNEL)
+    second = start(world, notebook(world.project / "session-two.ipynb"), IDLE_KERNEL)
     body = {"path": ".datalayer/tab.ipynb", "type": "notebook", "name": "tab.ipynb", "kernel": {"id": first["kernel_id"]}}
 
     created = world.client.post(f"{SERVER}/api/sessions", json=body)
@@ -647,17 +661,15 @@ def test_the_browser_changes_only_what_a_notebook_editor_needs(method, path, all
     assert jupyter.allows_method(method, path) is allowed
 
 
-def test_the_websocket_proxy_negotiates_the_kernel_protocol_the_browser_asks_for(world):
-    kernel = start(world, notebook(world.project / "protocol.ipynb"), "python3")
-    url = f"{SERVER}/api/kernels/{kernel['kernel_id']}/channels?session_id={uuid4().hex}"
+def test_the_websocket_proxy_negotiates_the_kernel_protocol_the_browser_asks_for(world, shared_kernel):
+    url = f"{SERVER}/api/kernels/{shared_kernel['kernel_id']}/channels?session_id={uuid4().hex}"
 
     with world.client.websocket_connect(url, headers={"origin": ORIGIN}, subprotocols=["v1.kernel.websocket.jupyter.org"]) as socket:
         assert socket.accepted_subprotocol == "v1.kernel.websocket.jupyter.org"
 
 
-def test_the_websocket_proxy_refuses_other_paths_untrusted_origins_and_logins_without_host_access(world):
-    kernel = start(world, notebook(world.project / "refused.ipynb"), "python3")
-    channels = f"{SERVER}/api/kernels/{kernel['kernel_id']}/channels"
+def test_the_websocket_proxy_refuses_other_paths_untrusted_origins_and_logins_without_host_access(world, shared_kernel):
+    channels = f"{SERVER}/api/kernels/{shared_kernel['kernel_id']}/channels"
     denied = client_for(world.host, host_access=False)
 
     for client, url, origin in (
@@ -703,24 +715,6 @@ def test_a_server_that_died_is_started_again_without_the_kernels_it_took_along(w
     assert still_running(kernels, 5) == []
     assert second["kernel_id"] != first["kernel_id"]
     assert execute(world.client, second["kernel_id"], "1 + 2") == "3"
-
-
-@requires_proc
-def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(tmp_path, home):
-    host = JupyterHost(tmp_path / "jupyter")
-    kernel = host.start_kernel(str(notebook(home / "a.ipynb")), "python3", str(home))
-    kernels = kernel_processes(kernel.kernel_id)
-    process = host._server.process
-    scratch = Path(host._server.scratch.name)
-    assert scratch.is_dir()
-
-    host.stop()
-
-    assert process.poll() is not None
-    assert kernels
-    assert still_running(kernels, 0) == []
-    assert host._server is None
-    assert not scratch.exists()
 
 
 @pytest.fixture
@@ -774,12 +768,12 @@ def documents(world):
 
 def test_renaming_a_notebook_moves_its_kernel_with_it(world, documents):
     nb = notebook(documents.mount / "analysis" / "a.ipynb")
-    kernel = start(world, nb, "python3")
+    kernel = start(world, nb, IDLE_KERNEL)
 
     renamed = documents.client.post("/api/documents/rename", json={"path": str(nb), "slug": "", "name": "b.ipynb"})
 
     assert renamed.status_code == 200
-    assert start(world, documents.mount / "analysis" / "b.ipynb", "python3") == kernel
+    assert start(world, documents.mount / "analysis" / "b.ipynb", IDLE_KERNEL) == kernel
 
 
 def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(world, postgres_pool, clean_database, monkeypatch):
@@ -791,7 +785,7 @@ def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(worl
     slug = projects.create_project("Thesis")["slug"]
     nb = notebook(config.WORKBENCH / "latex" / slug / "paper" / "a.ipynb")
     projects.add_file(slug, str(nb))
-    kernel = start(world, nb, "python3")
+    kernel = start(world, nb, IDLE_KERNEL)
 
     removed = documents_route.remove_document(slug, str(nb), projects, References(docs, assets), DiskFiles(mounted_roots(), scope))[
         "removed"
@@ -799,6 +793,24 @@ def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(worl
 
     assert removed == [str(nb.parent)]
     assert world.client.get(f"{SERVER}/api/kernels/{kernel['kernel_id']}").status_code == 404
+
+
+@requires_proc
+def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(world, shared_kernel):
+    """The last test of `world`: a later one would pay for another server."""
+    host = world.host
+    kernels = kernel_processes(shared_kernel["kernel_id"])
+    process = host._server.process
+    scratch = Path(host._server.scratch.name)
+    assert scratch.is_dir()
+
+    host.stop()
+
+    assert process.poll() is not None
+    assert kernels
+    assert still_running(kernels, 0) == []
+    assert host._server is None
+    assert not scratch.exists()
 
 
 @pytest.fixture

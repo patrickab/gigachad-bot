@@ -1,6 +1,6 @@
 // A thread's usage readout against a fake backend: ended turns join the sums once, without a further `/usage` read.
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { liveThread } from "@/lib/client"
 import type { EngineEvent, ThreadUsage, TurnResult } from "@/lib/domain/threads"
 import { useThreadUsage } from "../threadUsage"
@@ -192,11 +192,16 @@ describe("useThreadUsage", () => {
     const readout = await mountLoadedReadout()
     emit({ type: "turn.started", turn: "t2" })
     const dropped = socket()
+    // The page reconnects after a delay: its timer waits until the other readout's read is in
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    onTestFinished(() => { vi.useRealTimers() })
     act(() => dropped.onclose?.())
     backendUsage = SUMMED_USAGE
     mountReadout()
-    await waitFor(() => expect(readout.result.current.usage).toEqual(SUMMED_USAGE))
-    await waitFor(() => expect(socket()).not.toBe(dropped), { timeout: 2_000 })
+    await vi.waitFor(() => expect(readout.result.current.usage).toEqual(SUMMED_USAGE))
+    act(() => { vi.runOnlyPendingTimers() })
+    vi.useRealTimers()
+    expect(socket()).not.toBe(dropped)
     endTurn(COMPLETED)
 
     await waitFor(() => expect(usageReadCount()).toBe(3))

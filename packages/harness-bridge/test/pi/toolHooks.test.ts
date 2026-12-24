@@ -1,8 +1,9 @@
 // `beforeTool` of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: what a
-// gated session's decision lets reach the workspace, asserted on the files. A denied call, a throwing hook, a hook
-// whose connection closed before the call and a service stopped while a call waits all leave the file unwritten; the
-// gate holds from the session's announcement on, across a Pi process restart and a service restart; an ungated
-// session writes without asking; an approval never shows as a dialog. With codemode on, each call of a script is put
+// gated session's decision lets reach the workspace, asserted on the files. A hook whose connection closed before the
+// call and a service stopped while a call waits leave the file unwritten; the gate holds from the session's
+// announcement on, across a Pi process restart and a service restart; an ungated session writes without asking. A
+// plain allow, denial and throwing hook, and that an approval shows as no dialog, are the conformance kit's
+// (`src/conformance/runHooks.ts`). With codemode on, each call of a script is put
 // to the hook on its own under the script's call, and a script reaches the definition's MCP tools but no built-in
 // the definition leaves out. No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
@@ -37,6 +38,7 @@ import {
   writeFileToolCall,
   type CodemodeNestedCall,
 } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -58,6 +60,9 @@ const openConnections: ServiceClient[] = [];
 /** One test's throwaway agent dir, state dir and workspace. */
 type Directories = { agentDir: string; stateDir: string; workspace: string };
 
+const sharedDirectories = await newDirectories();
+await startQuietService(sharedDirectories);
+
 async function newDirectories(): Promise<Directories> {
   const caseDirectory = join(root, `case-${stateDirs.length + 1}`);
   const directories = {
@@ -69,6 +74,11 @@ async function newDirectories(): Promise<Directories> {
   await mkdir(directories.workspace);
   stateDirs.push(directories.stateDir);
   return directories;
+}
+
+/** The directories of a test that leaves its service running: one service for all of them, a workspace of its own. */
+async function directoriesOnSharedService(): Promise<Directories> {
+  return { ...sharedDirectories, workspace: await mkdtemp(join(root, "workspace-")) };
 }
 
 async function connect({ agentDir, stateDir }: Directories): Promise<Engine> {
@@ -181,33 +191,9 @@ async function closeIdleProcess(directories: Directories, session: SessionId): P
 }
 
 test(
-  "in a gated session an allowed write reaches the workspace file and a denied one does not",
-  async () => {
-    const directories = await newDirectories();
-    const { workspace } = directories;
-    const engine = await connect(directories);
-    const { calls, beforeTool } = recordingHook(allowedFileOnly);
-    const session = await newSession(engine, workspace, { beforeTool });
-
-    const denied = await sendWrite(engine, session, "denied.txt", "never");
-    expect(await engine.awaitTurn(denied)).toMatchObject({ status: "completed" });
-    const allowed = await sendWrite(engine, session, "allowed.txt", "landed");
-    expect(await engine.awaitTurn(allowed)).toMatchObject({ status: "completed" });
-
-    expect(existsSync(join(workspace, "denied.txt"))).toBe(false);
-    expect(await readFile(join(workspace, "allowed.txt"), "utf8")).toBe("landed");
-    expect(calls).toEqual([
-      expect.objectContaining({ session, turn: denied, name: "write", writes: [join(workspace, "denied.txt")] }),
-      expect.objectContaining({ session, turn: allowed, name: "write", writes: [join(workspace, "allowed.txt")] }),
-    ]);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
   "the writes a hook gets name the file Pi writes: `file://` URL, `~/`, relative and absolute paths",
   async () => {
-    const directories = await newDirectories();
+    const directories = await directoriesOnSharedService();
     const { workspace } = directories;
     const engine = await connect(directories);
     const { calls, beforeTool } = recordingHook(() => DENIAL);
@@ -254,27 +240,9 @@ test(
 );
 
 test(
-  "a throwing hook leaves the file unwritten",
-  async () => {
-    const directories = await newDirectories();
-    const engine = await connect(directories);
-    const decide = (): never => {
-      throw new Error("decide failed");
-    };
-    const session = await newSession(engine, directories.workspace, { beforeTool: { decide } });
-
-    const turn = await sendWrite(engine, session, "thrown.txt", "never");
-    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-
-    expect(existsSync(join(directories.workspace, "thrown.txt"))).toBe(false);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
   "a call made after the connection holding the hook closed waits unrun, and ends unrun with its turn",
   async () => {
-    const directories = await newDirectories();
+    const directories = await directoriesOnSharedService();
     const creator = await connect(directories);
     const session = await newSession(creator, directories.workspace, { beforeTool: { decide: () => ({ allow: true }) } });
     await creator.close();
@@ -295,7 +263,7 @@ test(
 test(
   "a session stays gated after its Pi process was restarted",
   async () => {
-    const directories = await newDirectories();
+    const directories = await directoriesOnSharedService();
     const engine = await connect(directories);
     const { calls, beforeTool } = recordingHook(allowedFileOnly);
     const session = await newSession(engine, directories.workspace, { beforeTool });
@@ -344,7 +312,7 @@ test(
 test(
   "a session created without beforeTool writes without asking",
   async () => {
-    const directories = await newDirectories();
+    const directories = await directoriesOnSharedService();
     const engine = await connect(directories);
     const session = await newSession(engine, directories.workspace, { onRunEnd: () => ({ action: "done" }) });
 
@@ -357,33 +325,9 @@ test(
 );
 
 test(
-  "an approval never appears in pendingDialogs",
-  async () => {
-    const directories = await newDirectories();
-    const engine = await connect(directories);
-    const heldDecision = Promise.withResolvers<ToolDecision>();
-    const decideCalled = Promise.withResolvers<void>();
-    const decide = () => {
-      decideCalled.resolve();
-      return heldDecision.promise;
-    };
-    const session = await newSession(engine, directories.workspace, { beforeTool: { decide } });
-
-    const turn = await sendWrite(engine, session, "held.txt", "held");
-    await decideCalled.promise;
-    expect(await engine.pendingDialogs(session)).toEqual([]);
-    heldDecision.resolve({ allow: true });
-    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-
-    expect(await readFile(join(directories.workspace, "held.txt"), "utf8")).toBe("held");
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
   "each call of a codemode script is put to the hook under the script's call: an allowed write lands, a denied one does not and fails the script",
   async () => {
-    const directories = await newDirectories();
+    const directories = await directoriesOnSharedService();
     const { workspace } = directories;
     const engine = await connect(directories);
     const { calls, beforeTool } = nestedCallsDecidedBy(allowedFileOnly);
@@ -414,7 +358,7 @@ test(
 test(
   "a script's write whose hook throws does not run and fails the script",
   async () => {
-    const directories = await newDirectories();
+    const directories = await directoriesOnSharedService();
     const engine = await connect(directories);
     const { beforeTool } = nestedCallsDecidedBy(() => {
       throw new Error("decide failed");
@@ -433,7 +377,7 @@ test(
 test(
   "a script reaches the definition's MCP tool, and a built-in the definition leaves out fails it without writing",
   async () => {
-    const directories = await newDirectories();
+    const directories = await directoriesOnSharedService();
     const engine = await connect(directories);
     const echoServer = startEchoMcpServer();
     try {

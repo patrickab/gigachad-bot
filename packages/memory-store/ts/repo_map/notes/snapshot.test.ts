@@ -1,7 +1,8 @@
+/** Tests of ./snapshot.ts on a temporary git repository: the whole read of a map and the read of its directories alone. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { readPage, writeOverview } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author, type StoreOptions } from "../types.ts";
@@ -21,16 +22,16 @@ interface World {
 
 /** A committed repository with sources, a test file, an excluded folder and nested folders, plus an empty store root. */
 function createWorld(): World {
-  const repositoryDir = createRepository();
-  writeRepositoryFile(repositoryDir, ".repomapignore", "src/gen/\n");
-  writeRepositoryFile(repositoryDir, "README.md", "# Readme\n");
-  writeRepositoryFile(repositoryDir, "src/a.ts", '/** Alpha. */\nimport { b } from "./lib/b";\nimport { c } from "./lib/c";\n');
-  writeRepositoryFile(repositoryDir, "src/a.test.ts", 'import "./a";\n');
-  writeRepositoryFile(repositoryDir, "src/gen/out.ts", "// Generated.\n");
-  writeRepositoryFile(repositoryDir, "src/lib/b.ts", "// Beta.\nexport const b = 1;\n");
-  writeRepositoryFile(repositoryDir, "src/lib/c.ts", 'import { b } from "./b";\nexport const c = b;\n');
-  writeRepositoryFile(repositoryDir, "src/gone.ts", "// Gone soon.\n");
-  commitAll(repositoryDir, "initial");
+  const { repositoryDir } = createCommittedRepository({
+    ".repomapignore": "src/gen/\n",
+    "README.md": "# Readme\n",
+    "src/a.ts": '/** Alpha. */\nimport { b } from "./lib/b";\nimport { c } from "./lib/c";\n',
+    "src/a.test.ts": 'import "./a";\n',
+    "src/gen/out.ts": "// Generated.\n",
+    "src/lib/b.ts": "// Beta.\nexport const b = 1;\n",
+    "src/lib/c.ts": 'import { b } from "./b";\nexport const c = b;\n',
+    "src/gone.ts": "// Gone soon.\n",
+  });
   return { repositoryDir, options: { store: STORE, root: createTemporaryDirectory() } };
 }
 

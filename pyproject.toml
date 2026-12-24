@@ -124,7 +124,8 @@ minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_mode = "auto"
-addopts = "-ra --import-mode=importlib"
+# `langsmith` comes in with a dependency and registers a pytest plugin no test uses; loading it costs every process CPU time.
+addopts = "-ra --import-mode=importlib -p no:langsmith_plugin"
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]

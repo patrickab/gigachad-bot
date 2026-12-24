@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Tests of the texts an orchestrator's, a reviewer's and a plan's agent window shows.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"

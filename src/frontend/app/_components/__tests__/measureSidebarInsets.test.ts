@@ -1,6 +1,13 @@
+// How far a canvas runs on under the sidebars beside it, on elements laid out by hand (jsdom has no layout).
 import { renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { useSidebarInsets } from "../WorkspaceSurface"
+
+// The views the surface can show, most of what this file would import; the insets need none of them
+vi.mock("@/features/pi/PiTab", () => ({}))
+vi.mock("@/features/pi/PiTopBar", () => ({}))
+vi.mock("@/features/settings/ModelDropdown", () => ({}))
+vi.mock("@/components/content/LaTeXMarkdown", () => ({}))
 
 beforeEach(() => vi.stubGlobal("ResizeObserver", class {
   constructor(private readonly update: () => void) {}

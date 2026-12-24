@@ -1,3 +1,5 @@
+// The store of a chat's messages: a reply streamed into it, cancelled or failed.
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createChatStore, type ChatStore } from "@/features/chat/chatStore"
 import type { ChatRequest, Message } from "@/lib/domain/types"

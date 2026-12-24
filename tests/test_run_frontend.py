@@ -1,5 +1,6 @@
 """run-frontend.sh under run.sh (FRONTEND_FOLLOW_DEPS=1), against a real git repository and a fake npm."""
 
+from collections.abc import Callable
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,6 +11,11 @@ import pytest
 from tests.shell import REPOSITORY, environment_with, fake_command
 
 SERVE = "echo serving; exec sleep 60\n"
+# Records each round of the launcher's watch, which pauses 2 seconds, and shortens it. Any other sleep is a real one.
+SLEEP = f"""if [[ $1 == 2 ]]; then echo round >>"$WATCH_ROUNDS"; set -- 0.05; fi
+exec {shutil.which("sleep")} "$@"
+"""
+WATCH_SECONDS = 20
 
 
 def _git(root: Path, *arguments: str) -> None:
@@ -33,7 +39,14 @@ def _start(root: Path, npm: str) -> subprocess.Popen[str]:
     binaries.mkdir(parents=True)
     fake_command(binaries, "npm", npm)
     fake_command(binaries, "uv", "exit 0\n")
-    environment = environment_with(binaries, FRONTEND_FOLLOW_DEPS="1", GIGACHAD_DEPS_SYNCED="1", XDG_CONFIG_HOME=str(root / "config"))
+    fake_command(binaries, "sleep", SLEEP)
+    environment = environment_with(
+        binaries,
+        FRONTEND_FOLLOW_DEPS="1",
+        GIGACHAD_DEPS_SYNCED="1",
+        XDG_CONFIG_HOME=str(root / "config"),
+        WATCH_ROUNDS=str(root / "watch-rounds"),
+    )
     environment.pop("GIGACHAD_ENV_FILE", None)
     return subprocess.Popen(["bash", str(root / "run-frontend.sh")], env=environment, text=True, stdout=subprocess.PIPE)
 
@@ -43,23 +56,41 @@ def _wait_until_serving(launcher: subprocess.Popen[str]) -> None:
     assert any(line == "serving\n" for line in launcher.stdout)
 
 
-def _commit_lock(root: Path) -> None:
+def _is_kept_running(launcher: subprocess.Popen[str], root: Path) -> bool:
+    """Whether the launcher still runs after it looked at the dependencies as they are now."""
+    rounds = root / "watch-rounds"
+
+    def round_count() -> int:
+        return len(rounds.read_text().splitlines()) if rounds.exists() else 0
+
+    # The look of the round under way may be over already: the next round's is whole once the one after it starts.
+    wanted_count = round_count() + 2
+    deadline = time.monotonic() + WATCH_SECONDS
+    while launcher.poll() is None and round_count() < wanted_count:
+        assert time.monotonic() < deadline, "the launcher stopped watching"
+        time.sleep(0.02)
+    return launcher.poll() is None
+
+
+def _commit_lock(launcher: subprocess.Popen[str], root: Path) -> None:
     (root / "src/frontend/package-lock.json").write_text("new\n")
     _git(root, "commit", "-qam", "update")
 
 
-def _replace_packages(root: Path) -> None:
+def _replace_packages(launcher: subprocess.Popen[str], root: Path) -> None:
     shutil.rmtree(root / "src/frontend/node_modules")
-    time.sleep(2.5)  # an install under way is no change yet
+    assert _is_kept_running(launcher, root), "an install under way is no change yet"
     (root / "src/frontend/node_modules").mkdir()
     (root / "src/frontend/node_modules/.package-lock.json").write_text("{}")
 
 
 @pytest.mark.parametrize("change", [_commit_lock, _replace_packages])
-def test_changed_dependencies_ask_for_a_restart(tmp_path: Path, change) -> None:
+def test_changed_dependencies_ask_for_a_restart(
+    tmp_path: Path, change: Callable[[subprocess.Popen[str], Path], None]
+) -> None:
     launcher = _start(tmp_path, SERVE)
     _wait_until_serving(launcher)
-    change(tmp_path)
+    change(launcher, tmp_path)
     assert launcher.wait(timeout=20) == 75
 
 
@@ -72,8 +103,7 @@ def test_an_unrelated_commit_keeps_the_server_and_term_stops_it(tmp_path: Path) 
     launcher = _start(tmp_path, f"echo $$ >{tmp_path}/server.pid; {SERVE}")
     _wait_until_serving(launcher)
     _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "unrelated")
-    time.sleep(4.5)
-    assert launcher.poll() is None
+    assert _is_kept_running(launcher, tmp_path)
     launcher.terminate()
     assert launcher.wait(timeout=20) == 0
     assert not Path("/proc", (tmp_path / "server.pid").read_text().strip()).exists()

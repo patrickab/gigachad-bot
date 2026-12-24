@@ -1,0 +1,207 @@
+# `packages/memory-store/ts/repo_map/populate/test-support.ts`
+
+Shared test helpers of populate: a fake `factory` command, and the notes and overviews its fake scouts write.
+
+## Directory
+
+- [`packages/memory-store/ts/repo_map/populate/`](../populate.md)
+
+## Imports
+
+- [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`FactoryCall`](#interface-FactoryCall) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/test-support.ts:24-27` |
+| [`FactoryReply`](#interface-FactoryReply) | interface | ×0 | ×0 | What the fake command prints as JSON, and its exit code. | `packages/memory-store/ts/repo_map/populate/test-support.ts:30-33` |
+| [`FakeFactory`](#interface-FakeFactory) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/test-support.ts:35-37` |
+| [`ScoutParams`](#interface-ScoutParams) | interface | ×0 | ×0 | The params of `scouts.start` as the fake command got them on stdin. | `packages/memory-store/ts/repo_map/populate/test-support.ts:17-22` |
+| [`blockReport`](#interface-blockReport) | function | ×0 | ×0 | A scout's report holding `content` as its JSON block. | `packages/memory-store/ts/repo_map/populate/test-support.ts:156-158` |
+| [`finishedScoutReply`](#interface-finishedScoutReply) | function | ×0 | ×0 | The reply of a scout that ended in state done; `scoutChanges` replace parts of the scout. | `packages/memory-store/ts/repo_map/populate/test-support.ts:88-91` |
+| [`hashedFilesOf`](#interface-hashedFilesOf) | function | ×0 | ×0 | The [path, content hash] pairs of the header a notes scout reads in its first part file. | `packages/memory-store/ts/repo_map/populate/test-support.ts:107-111` |
+| [`holdingVerdict`](#interface-holdingVerdict) | function | ×0 | ×0 | A check scout's verdict on a page it found nothing wrong with. | `packages/memory-store/ts/repo_map/populate/test-support.ts:151-153` |
+| [`isCheckScout`](#interface-isCheckScout) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/test-support.ts:140-142` |
+| [`isRetry`](#interface-isRetry) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/test-support.ts:102-104` |
+| [`listedItemsOf`](#interface-listedItemsOf) | function | ×0 | ×0 | The list the concern opens with: pages to check, folders to examine or findings to judge. | `packages/memory-store/ts/repo_map/populate/test-support.ts:145-148` |
+| [`partPathsOf`](#interface-partPathsOf) | function | ×0 | ×0 | The part files the concern names, in order. | `packages/memory-store/ts/repo_map/populate/test-support.ts:98-100` |
+| [`runningScoutReply`](#interface-runningScoutReply) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/test-support.ts:93-95` |
+| [`startFakeFactory`](#interface-startFakeFactory) | function | ×0 | ×0 | Write a `factory` command to `scriptPath` that answers each `scouts.start` with `replyToStart` and each `scouts.get`… | `packages/memory-store/ts/repo_map/populate/test-support.ts:43-76` |
+| [`writeExecutable`](#interface-writeExecutable) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/test-support.ts:82-85` |
+| [`writeScoutNotes`](#interface-writeScoutNotes) | function | ×0 | ×0 | Play a notes scout: a note for each file of its pack but the `omitted` ones. | `packages/memory-store/ts/repo_map/populate/test-support.ts:114-120` |
+| [`writeScoutOverview`](#interface-writeScoutOverview) | function | ×0 | ×0 | Write the overview of `directory` as a fake scout, over whatever it has now. | `packages/memory-store/ts/repo_map/populate/test-support.ts:131-138` |
+| [`writeScoutOverviews`](#interface-writeScoutOverviews) | function | ×0 | ×0 | Play an overviews scout: a structured overview for each directory of `writes` but the `omitted` ones (the root as ""). | `packages/memory-store/ts/repo_map/populate/test-support.ts:123-128` |
+
+<a id="interface-FactoryCall"></a>
+
+**`FactoryCall`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:24-27` · interface · ×0 files · ×0 uses
+
+```ts
+export interface FactoryCall
+```
+
+<a id="interface-FactoryReply"></a>
+
+**`FactoryReply`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:30-33` · interface · ×0 files · ×0 uses
+
+```ts
+export interface FactoryReply
+```
+
+What the fake command prints as JSON, and its exit code.
+
+<a id="interface-FakeFactory"></a>
+
+**`FakeFactory`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:35-37` · interface · ×0 files · ×0 uses
+
+```ts
+export interface FakeFactory
+```
+
+<a id="interface-ScoutParams"></a>
+
+**`ScoutParams`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:17-22` · interface · ×0 files · ×0 uses
+
+```ts
+export interface ScoutParams
+```
+
+The params of `scouts.start` as the fake command got them on stdin.
+
+<a id="interface-blockReport"></a>
+
+**`blockReport`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:156-158` · function · ×0 files · ×0 uses
+
+```ts
+export function blockReport(content: Record<string, unknown>): string
+```
+
+A scout's report holding `content` as its JSON block.
+
+<a id="interface-finishedScoutReply"></a>
+
+**`finishedScoutReply`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:88-91` · function · ×0 files · ×0 uses
+
+```ts
+export function finishedScoutReply(scoutChanges: Record<string, unknown> = {}): FactoryReply
+```
+
+The reply of a scout that ended in state done; `scoutChanges` replace parts of the scout.
+
+<a id="interface-hashedFilesOf"></a>
+
+**`hashedFilesOf`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:107-111` · function · ×0 files · ×0 uses
+
+```ts
+export function hashedFilesOf(params: ScoutParams): [path: string, contentHash: string][]
+```
+
+The [path, content hash] pairs of the header a notes scout reads in its first part file.
+
+<a id="interface-holdingVerdict"></a>
+
+**`holdingVerdict`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:151-153` · function · ×0 files · ×0 uses
+
+```ts
+export function holdingVerdict(path: string): Record<string, unknown>
+```
+
+A check scout's verdict on a page it found nothing wrong with.
+
+<a id="interface-isCheckScout"></a>
+
+**`isCheckScout`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:140-142` · function · ×0 files · ×0 uses
+
+```ts
+export function isCheckScout(params: ScoutParams): boolean
+```
+
+<a id="interface-isRetry"></a>
+
+**`isRetry`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:102-104` · function · ×0 files · ×0 uses
+
+```ts
+export function isRetry(params: ScoutParams): boolean
+```
+
+<a id="interface-listedItemsOf"></a>
+
+**`listedItemsOf`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:145-148` · function · ×0 files · ×0 uses
+
+```ts
+export function listedItemsOf(params: ScoutParams): string[]
+```
+
+The list the concern opens with: pages to check, folders to examine or findings to judge.
+
+<a id="interface-partPathsOf"></a>
+
+**`partPathsOf`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:98-100` · function · ×0 files · ×0 uses
+
+```ts
+export function partPathsOf(params: ScoutParams): string[]
+```
+
+The part files the concern names, in order.
+
+<a id="interface-runningScoutReply"></a>
+
+**`runningScoutReply`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:93-95` · function · ×0 files · ×0 uses
+
+```ts
+export function runningScoutReply(scoutId: string): FactoryReply
+```
+
+<a id="interface-startFakeFactory"></a>
+
+**`startFakeFactory`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:43-76` · function · ×0 files · ×0 uses
+
+```ts
+export function startFakeFactory(
+  scriptPath: string,
+  replyToStart: (call: FactoryCall) => Promise<FactoryReply>,
+  replyToWait: (scoutId: string) => Promise<FactoryReply> = refuseWait,
+): FakeFactory
+```
+
+Write a `factory` command to `scriptPath` that answers each `scouts.start` with `replyToStart` and each `scouts.get`
+with `replyToWait`; a rejected reply fails the call, and so does every wait without `replyToWait`.
+
+<a id="interface-writeExecutable"></a>
+
+**`writeExecutable`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:82-85` · function · ×0 files · ×0 uses
+
+```ts
+export function writeExecutable(path: string, script: string): void
+```
+
+<a id="interface-writeScoutNotes"></a>
+
+**`writeScoutNotes`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:114-120` · function · ×0 files · ×0 uses
+
+```ts
+export async function writeScoutNotes(params: ScoutParams, omitted: ReadonlySet<string>): Promise<void>
+```
+
+Play a notes scout: a note for each file of its pack but the `omitted` ones.
+
+<a id="interface-writeScoutOverview"></a>
+
+**`writeScoutOverview`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:131-138` · function · ×0 files · ×0 uses
+
+```ts
+export async function writeScoutOverview(repositoryDir: string, directory: string, summary: string): Promise<void>
+```
+
+Write the overview of `directory` as a fake scout, over whatever it has now.
+
+<a id="interface-writeScoutOverviews"></a>
+
+**`writeScoutOverviews`** · `packages/memory-store/ts/repo_map/populate/test-support.ts:123-128` · function · ×0 files · ×0 uses
+
+```ts
+export async function writeScoutOverviews(params: ScoutParams, omitted: ReadonlySet<string>): Promise<void>
+```
+
+Play an overviews scout: a structured overview for each directory of `writes` but the `omitted` ones (the root as "").

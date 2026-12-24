@@ -100,6 +100,7 @@ Facts:
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
+- [`packages/agent-factory/src/wave/stand-in-runners-test-kit.ts`](../wave/stand-in-runners-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
@@ -115,7 +116,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×34 | ×42 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
+| [`factoryHome`](#interface-factoryHome) | function | ×35 | ×44 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
 | [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:375-386` |
 | [`loadSettings`](#interface-loadSettings) | function | ×10 | ×10 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/settings.ts:367-369` |
 | [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:390-396` |
@@ -128,6 +129,7 @@ Facts:
 | [`agentConfig`](#interface-agentConfig) | function | ×3 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:150-156` |
 | [`ownFactoryRoot`](#interface-ownFactoryRoot) | constant | ×3 | ×7 | The factory root of the running code. | `packages/agent-factory/src/base/settings.ts:274` |
 | [`settingsSchema`](#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:82-84` |
+| [`wavesDir`](#interface-wavesDir) | function | ×3 | ×16 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/settings.ts:304-306` |
 | [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×5 |  | `packages/agent-factory/src/base/settings.ts:145-147` |
 | [`factoryExtensions`](#interface-factoryExtensions) | function | ×2 | ×2 | Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one… | `packages/agent-factory/src/base/settings.ts:237-239` |
 | [`linkedCommit`](#interface-linkedCommit) | function | ×2 | ×6 | The commit the link `name` (`current`, `previous`) points at, null without one. | `packages/agent-factory/src/base/settings.ts:269-271` |
@@ -136,7 +138,6 @@ Facts:
 | [`taskCoderTier`](#interface-taskCoderTier) | function | ×2 | ×2 | DECISION GATE: Coder tier of a `tasks.start` task: factory, the supervisor's tier when its role's TASK_TIERS has it,… | `packages/agent-factory/src/base/settings.ts:410-415` |
 | [`taskFactoryRoot`](#interface-taskFactoryRoot) | function | ×2 | ×3 | The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. | `packages/agent-factory/src/base/settings.ts:285-288` |
 | [`threadHarness`](#interface-threadHarness) | function | ×2 | ×2 | The harness a thread of an agent on `tier` runs on: the configured one, else pi-bare. | `packages/agent-factory/src/base/settings.ts:159-161` |
-| [`wavesDir`](#interface-wavesDir) | function | ×2 | ×15 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/settings.ts:304-306` |
 | [`EngineConfig`](#interface-EngineConfig) | type | ×1 | ×2 | `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). | `packages/agent-factory/src/base/settings.ts:133` |
 | [`MODEL_ID_PATTERN`](#interface-MODEL_ID_PATTERN) | constant | ×1 | ×1 | A `provider/model` id, as a schema pattern; `models.ts` checks the models list with the same pattern. | `packages/agent-factory/src/base/settings.ts:40` |
 | [`ModelSettings`](#interface-ModelSettings) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/settings.ts:74` |
@@ -157,7 +158,7 @@ Facts:
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×34 files · ×42 uses
+**`factoryHome`** · `packages/agent-factory/src/base/settings.ts:255-258` · function · ×35 files · ×44 uses
 
 ```ts
 export function factoryHome(): string
@@ -287,6 +288,16 @@ export function settingsSchema(scope: Scope): Schema<StoredSettings>
 
 The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings.
 
+<a id="interface-wavesDir"></a>
+
+**`wavesDir`** · `packages/agent-factory/src/base/settings.ts:304-306` · function · ×3 files · ×16 uses
+
+```ts
+export function wavesDir(): string
+```
+
+What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers.
+
 <a id="interface-agentConfigPath"></a>
 
 **`agentConfigPath`** · `packages/agent-factory/src/base/settings.ts:145-147` · function · ×2 files · ×5 uses
@@ -364,16 +375,6 @@ export function threadHarness(tier: Tier): string
 ```
 
 The harness a thread of an agent on `tier` runs on: the configured one, else pi-bare.
-
-<a id="interface-wavesDir"></a>
-
-**`wavesDir`** · `packages/agent-factory/src/base/settings.ts:304-306` · function · ×2 files · ×15 uses
-
-```ts
-export function wavesDir(): string
-```
-
-What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers.
 
 <a id="interface-EngineConfig"></a>
 

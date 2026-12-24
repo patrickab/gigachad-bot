@@ -25,6 +25,7 @@ import { connectPi } from "harness-bridge/pi";
 import { stopService } from "../../src/pi/client";
 import { parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
 import { FAKE_PI_MODEL, FAKE_PI_SECOND_MODEL, fakePiNativeCommand } from "../support/fakePi";
+import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -45,6 +46,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
+  await startQuietService({ agentDir, stateDir });
   engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
 });
 

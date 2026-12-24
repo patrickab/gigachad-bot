@@ -1,3 +1,5 @@
+// Shared backend values: one request for all readers, no stale answer kept, and which change reads which value again.
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import type { ChangeEvent } from "../../streams/changes"
 import { createResource, refresh, resetResources, resourceFamily, revalidateStale } from "../resource"

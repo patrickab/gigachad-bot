@@ -1,4 +1,4 @@
-/** The full run after a landing, through the actions a client calls: the real land and proof runners, a fake `pi`. */
+/** The full run after a landing, through the actions a client calls: a fake `pi`, the real proof runner, the land runner in this process but for one case. */
 import { expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,7 +8,10 @@ import { modelsPath } from "../base/models.ts";
 import { failingLogPath } from "../wave/gates-prove.ts";
 import { caseDir, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
+import { useInProcessRunners } from "./runner-test-kit.ts";
+import { findWorkspace } from "./workspaces.ts";
 
+const runners = useInProcessRunners();
 useCoreFixture();
 
 const FULL_RUN_TIMEOUT_MS = 90_000;
@@ -26,15 +29,15 @@ async function repoWith(factoryYaml: string): Promise<string> {
 /** Lands a new workspace adding `file`; its view once the full run ended. No view may say `landed` before it names its run. */
 async function landAndFollow(repo: string, file: string): Promise<WorkspaceView> {
   const { id, path } = await callAction("workspaces.open", { repo, title: `add ${file}` });
+  // Agreed: no committer runs.
+  await callAction("workspaces.commitMessage", { id, message: `Add ${file}` });
   writeFileSync(join(path!, file), "new\n");
-  let view: WorkspaceView = await callAction("workspaces.land", { id });
-  expect(view.fullRun).toBeNull();
-  await until(async () => {
-    view = await callAction("workspaces.get", { id });
-    if (view.state !== "landed") return false;
-    expect(view.fullRun).not.toBeNull();
-    return view.fullRun?.state !== "running";
-  }, FULL_RUN_TIMEOUT_MS);
+  expect((await callAction("workspaces.land", { id })).fullRun).toBeNull();
+  // The record is watched, not the view: each view runs git.
+  await until(async () => (await findWorkspace(id)).state === "landed", FULL_RUN_TIMEOUT_MS);
+  expect((await callAction("workspaces.get", { id })).fullRun).not.toBeNull();
+  await until(async () => (await findWorkspace(id)).fullRun?.state !== "running", FULL_RUN_TIMEOUT_MS);
+  const view = await callAction("workspaces.get", { id });
   expect(view.lastLand).toEqual({ ok: true, commit: git(repo, "rev-parse", "main") });
   return view;
 }
@@ -69,11 +72,13 @@ test(
 );
 
 test.each([
-  ["another branch", ["checkout", "-q", "-b", "other"]],
-  ["a detached HEAD", ["checkout", "-q", "--detach"]],
+  // One landing with the real runners: a detached land process that starts a real fix task.
+  { head: "another branch", checkout: ["checkout", "-q", "-b", "other"], isIsolated: true },
+  { head: "a detached HEAD", checkout: ["checkout", "-q", "--detach"], isIsolated: false },
 ])(
-  "the fix task targets the landed branch while the primary checkout has %s, which stays checked out",
-  async (_case, checkout) => {
+  "the fix task targets the landed branch while the primary checkout has $head, which stays checked out",
+  async ({ checkout, isIsolated }) => {
+    if (isIsolated) runners.isolated();
     const repo = await repoWith(`merge_gates: [${shell("exit 1")}]`);
     // The default branch stays main whatever is checked out.
     git(repo, "update-ref", "refs/remotes/origin/main", "main");

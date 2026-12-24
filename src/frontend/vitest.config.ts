@@ -18,6 +18,8 @@ export default defineConfig({
   },
   resolve: {
     alias: [
+      // The bundled CommonJS build: Node loads the ES build's several hundred files again for every test file
+      { find: /^framer-motion$/, replacement: path.resolve(__dirname, "node_modules/framer-motion/dist/cjs/index.js") },
       { find: /^deepfocus-ambient$/, replacement: path.resolve(__dirname, "packages/deepfocus-ambient/src/index.ts") },
       { find: /^@gigachad\/chat-ui$/, replacement: path.resolve(__dirname, "packages/chat-ui/src/index.ts") },
       { find: /^@gigachad\/chat-ui\//, replacement: `${path.resolve(__dirname, "packages/chat-ui/src")}/` },

@@ -1,8 +1,9 @@
+/** Tests of ./write.ts on temporary git repositories: which note writes and confirms are stored and which are refused. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
 import { CACHE_DIRECTORY } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
@@ -22,10 +23,7 @@ interface TestWorld {
 
 /** A repository holding `files`, committed, with its own empty memory-store root. */
 function createWorld(files: Record<string, string>): TestWorld {
-  const repositoryDir = createRepository();
-  for (const [path, content] of Object.entries(files)) writeRepositoryFile(repositoryDir, path, content);
-  commitAll(repositoryDir, "first");
-  return { repositoryDir, root: createTemporaryDirectory() };
+  return { repositoryDir: createCommittedRepository(files).repositoryDir, root: createTemporaryDirectory() };
 }
 
 /** A valid write of `path` against its content now; `overrides` replace any part. */

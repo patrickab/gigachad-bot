@@ -2,6 +2,7 @@
 
 - The app is a server that reads `page.txt` per request (hot reload) and one that reads `api.txt` at its start
 - State goes to a scratch `XDG_STATE_HOME`, ports are free ones; no database
+- Only the test that freezes an app runs its processes in a systemd slice, the others start them directly
 """
 
 import os
@@ -25,23 +26,46 @@ from tests.conftest import git, requires_proc
 
 pytestmark = requires_proc
 
-FILES = [sys.executable, "-m", "http.server", "{port.web}", "--bind", "127.0.0.1"]
-API = """
-import http.server, pathlib, sys
-text = pathlib.Path("api.txt").read_bytes()
-if text.startswith(b"broken"): sys.exit("api.txt is broken")
-class Handler(http.server.BaseHTTPRequestHandler):
-    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(text)
-http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
+# Bare sockets: importing `http.server` takes longer than all the rest of a server's start.
+SERVE = """
+import socket, sys
+def serve(port, body_of):
+    listener = socket.create_server(("127.0.0.1", int(port)))
+    while True:
+        connection, _ = listener.accept()
+        with connection:
+            path = connection.recv(65536).split()[1].decode()
+            body = body_of(path)
+            status = "404 Not Found" if body is None else "200 OK"
+            connection.sendall(f"HTTP/1.0 {status}\\r\\n\\r\\n".encode() + (body or b""))
 """
+FILES = f"""{SERVE}
+def read(path):
+    try:
+        return open(path[1:], "rb").read()
+    except FileNotFoundError:
+        return None
+serve(sys.argv[1], read)
+"""
+API = f"""{SERVE}
+text = open("api.txt", "rb").read()
+if text.startswith(b"broken"): sys.exit("api.txt is broken")
+serve(sys.argv[1], lambda path: text)
+"""
+
+
+def _server(code: str, port: str) -> list[str]:
+    return [sys.executable, "-S", "-c", code, port]
+
+
 SECTION: dict[str, Any] = {
     "processes": [
         {
-            "name": "web", "argv": FILES, "ready_url": "http://127.0.0.1:{port.web}/page.txt",
+            "name": "web", "argv": _server(FILES, "{port.web}"), "ready_url": "http://127.0.0.1:{port.web}/page.txt",
             "keeps_running": True, "restart_on": [],
         },
         {
-            "name": "api", "argv": [sys.executable, "-c", API, "{port.api}"], "ready_url": "http://127.0.0.1:{port.api}/",
+            "name": "api", "argv": _server(API, "{port.api}"), "ready_url": "http://127.0.0.1:{port.api}/",
             "restart_on": ["api.txt"],
         },
     ],
@@ -53,10 +77,13 @@ SECTION: dict[str, Any] = {
     }},
 }
 
+find_user_manager = app_slots._manager_environment
+
 
 @pytest.fixture(autouse=True)
 def slots(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setattr(app_slots, "_manager_environment", dict)
     monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 10**6)
     monkeypatch.setattr(app_slots, "_cpu_wait_percent", lambda: 0.0)
     monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 0.0)
@@ -194,8 +221,9 @@ def _age(seconds: float) -> None:
     factory_preview._write_state(state)
 
 
-@pytest.mark.skipif(not app_slots._manager_environment(), reason="needs a systemd user manager")
+@pytest.mark.skipif(not find_user_manager(), reason="needs a systemd user manager")
 def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the_next_claimant(worktrees, monkeypatch):
+    monkeypatch.setattr(app_slots, "_manager_environment", find_user_manager)
     a, b = worktrees
     first = claim("main", "agent-a", a)
     release("agent-a")

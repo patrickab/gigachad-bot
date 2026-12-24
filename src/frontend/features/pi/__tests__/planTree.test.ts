@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The plan card's tree (contract plan-tree-model) through brainstormOverview's PlanCard.tree: placement by `from`, statuses,
 // summaries, spans and commits, and an older answer without span, cache kinds or commit.
 import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-factory/answers"

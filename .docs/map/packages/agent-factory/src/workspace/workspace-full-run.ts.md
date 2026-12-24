@@ -47,18 +47,19 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/workspace/runner-test-kit.ts`](runner-test-kit.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land-runner.ts`](workspace-land-runner.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landWithFullRun`](#interface-landWithFullRun) | function | ×1 | ×1 | Runs `land` for the `landing` workspace `id`, then the full run of what it landed, to its end. | `packages/agent-factory/src/workspace/workspace-full-run.ts:35-46` |
+| [`landWithFullRun`](#interface-landWithFullRun) | function | ×2 | ×2 | Runs `land` for the `landing` workspace `id`, then the full run of what it landed, to its end. | `packages/agent-factory/src/workspace/workspace-full-run.ts:35-46` |
 | [`FIX_TASK_TAG`](#interface-FIX_TASK_TAG) | constant | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspace-full-run.ts:31` |
 
 <a id="interface-landWithFullRun"></a>
 
-**`landWithFullRun`** · `packages/agent-factory/src/workspace/workspace-full-run.ts:35-46` · function · ×1 files · ×1 uses
+**`landWithFullRun`** · `packages/agent-factory/src/workspace/workspace-full-run.ts:35-46` · function · ×2 files · ×2 uses
 
 ```ts
 export async function landWithFullRun(id: string, land: () => Promise<void>, env: RunnerEnv): Promise<void>

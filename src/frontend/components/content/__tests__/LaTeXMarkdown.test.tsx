@@ -1,8 +1,10 @@
+// Everything the shared markdown display does with a text: HTML, formulas, streams, tables, checkboxes, block editing, links and images.
 import katex from "katex"
 import { useState } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { apiRoot, fileViewerRawUrl } from "@/lib/client"
 
 async function renderMarkdown(content: string): Promise<HTMLElement> {
   const { container } = render(<LaTeXMarkdown content={content} />)
@@ -57,6 +59,16 @@ describe("LaTeXMarkdown formulas", () => {
     expect(container.querySelector(".katex")).toBeNull()
     expect(container.textContent).toContain("<gc-formula>x^2</gc-formula>")
   })
+  it("renders math inside raw HTML tables, leaving prices and verbatim tags as text", () => {
+    const html = String.raw`<table><tr><td> $\chi _ { \mathrm { P Q M } } ^ { 2 } \downarrow$ </td><td>$5 and $10</td><td><code>$a$</code></td></tr></table>`
+    const { container } = render(<LaTeXMarkdown content={html} />)
+    const cells = container.querySelectorAll("td")
+
+    expect(cells[0].querySelector(".katex annotation")?.textContent).toBe(String.raw`\chi _ { \mathrm { P Q M } } ^ { 2 } \downarrow`)
+    expect(cells[1].textContent).toBe("$5 and $10")
+    expect(cells[2].querySelector(".katex")).toBeNull()
+    expect(cells[2].textContent).toBe("$a$")
+  })
   it("sorts a table column of formulas by the TeX", async () => {
     render(<LaTeXMarkdown content={"| f |\n|---|\n| $x_{10}$ |\n| $x_{9}$ |\n| $x_{11}$ |"} />)
     await screen.findByRole("table")
@@ -79,7 +91,7 @@ describe("LaTeXMarkdown drawing of formulas", () => {
   })
 
   it("draws none again while its text grows, however many there are", async () => {
-    const draw = vi.spyOn(katex, "renderToString")
+    const draw = vi.spyOn(katex, "renderToString").mockReturnValue('<span class="katex"></span>')
     const content = Array.from({ length: MORE_FORMULAS_THAN_CACHED }, (_, index) => `$g_{${index}}$`).join(" ")
     const { container, rerender } = render(<LaTeXMarkdown content={content} streaming />)
     await waitFor(() => expect(container.querySelectorAll(".katex")).toHaveLength(MORE_FORMULAS_THAN_CACHED))
@@ -226,5 +238,177 @@ describe("LaTeXMarkdown blocks and outline", () => {
     expect(rows()).toBe("11,10,9")
     press()
     expect(rows()).toBe("10,9,11")
+  })
+})
+
+describe("LaTeXMarkdown checkboxes", () => {
+  function boxes(content: string, onContentChange?: (next: string) => void) {
+    const { container } = render(<LaTeXMarkdown content={content} onContentChange={onContentChange} />)
+    return { container, inputs: [...container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")] }
+  }
+
+  it.each([
+    ["- ☐ open\n- ☑ done", [false, true]],
+    ["- ⬜ open\n- ✅ done", [false, true]],
+    ["☐ open\n☑️ done", [false, true]],
+    ["| a |\n|---|\n| ☑ |", [true]],
+    ["- ✅ fast\n- ❌ costly", []],
+    ["It works ✅", []],
+    ["`☐`", []],
+  ])("shows box characters as read-only checkboxes: %j", (content, checked) => {
+    const { inputs } = boxes(content)
+    expect(inputs.map((input) => input.checked)).toEqual(checked)
+    expect(inputs.every((input) => input.disabled)).toBe(true)
+  })
+
+  it("drops the box character and keeps the text", () => {
+    expect(boxes("- ☐ **open** task").container.textContent?.trim()).toBe("open task")
+  })
+
+  it("leaves toggling of task items on the right line beside a box character", () => {
+    const onContentChange = vi.fn()
+    const { inputs } = boxes("- ☐ typed\n\ntext\n\n- [ ] task", onContentChange)
+    expect(inputs.map((input) => input.disabled)).toEqual([true, false])
+    fireEvent.click(inputs[1])
+    expect(onContentChange).toHaveBeenCalledWith("- ☐ typed\n\ntext\n\n- [x] task")
+  })
+
+  it.each([
+    ["* [ ] first\n\ntext\n\n- [ ] second", 0, "* [x] first\n\ntext\n\n- [ ] second"],
+    ["```\n- [ ] example\n```\n\n- [ ] real", 0, "```\n- [ ] example\n```\n\n- [x] real"],
+    ["1. [ ] one\n2. [X] two", 1, "1. [ ] one\n2. [ ] two"],
+    ["> + [ ] quoted\n>   - [x] nested", 1, "> + [ ] quoted\n>   - [ ] nested"],
+  ])("toggles the clicked task item: %j", (content, index, expected) => {
+    const onContentChange = vi.fn()
+    fireEvent.click(boxes(content, onContentChange).inputs[index])
+    expect(onContentChange).toHaveBeenCalledExactlyOnceWith(expected)
+  })
+})
+
+describe("LaTeXMarkdown links to headings", () => {
+  const jumped: Element[] = []
+
+  beforeEach(() => {
+    jumped.length = 0
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { jumped.push(this) })
+  })
+  afterEach(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView") })
+
+  async function clickLink(content: string) {
+    render(<><LaTeXMarkdown content="# Setup" /><LaTeXMarkdown content={content} /></>)
+    const link = await waitFor(() => screen.getByText("go"))
+    return fireEvent.click(link)
+  }
+
+  it("jumps to the heading of its own text, not to an equal one elsewhere", async () => {
+    expect(await clickLink("[go](#setup)\n\n## Setup")).toBe(false)
+    expect(jumped.map((element) => element.tagName)).toEqual(["H2"])
+  })
+
+  it.each([
+    ["punctuation and spaces", "[go](#whats-new-in-20)\n\n## What's new in 2.0?\n"],
+    ["non-ASCII letters", "[go](#größe-über-alles)\n\n## Größe über alles\n"],
+  ])("matches GitHub's slug: %s", async (_, content) => {
+    await clickLink(content)
+    expect(jumped).toHaveLength(1)
+  })
+
+  it("counts repeated headings", async () => {
+    await clickLink("[go](#notes-1)\n\n## Notes\n\n### Notes\n")
+    expect(jumped.map((element) => element.tagName)).toEqual(["H3"])
+  })
+
+  it("opens the toggle a heading is folded in", async () => {
+    await clickLink("[go](#proof)\n\n<details><summary>More</summary>\n\n## Proof\n\n</details>\n")
+    expect(jumped[0]?.closest("details")?.open).toBe(true)
+  })
+
+  it("leaves links that name nothing alone", async () => {
+    await clickLink("[go](#nowhere)\n\n## Setup")
+    expect(jumped).toHaveLength(0)
+  })
+
+  it("computes the outline as anchor links, repeated headings included", async () => {
+    render(<LaTeXMarkdown outline content={"## One\n\n## Notes\n\n## Notes\n"} />)
+    const nav = await screen.findByRole("navigation", { name: "Outline" })
+    const links = [...nav.querySelectorAll("a")]
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#one", "#notes", "#notes-1"])
+    fireEvent.click(links[2])
+    expect(jumped).toEqual([screen.getAllByRole("heading", { name: "Notes" })[1]])
+  })
+})
+
+describe("LaTeXMarkdown addresses", () => {
+  const BLOCKED = "blocked"
+
+  it("loads relative images from the document's folder through the file API, other images as they are", () => {
+    const content = `<img src="images/sdf.png" alt="sdf"/> ![mesh](./mesh.png) ![remote](https://example.com/a.png)`
+    const { container } = render(<LaTeXMarkdown content={content} imageDirectory="/home/me/nb" />)
+    const sources = [...container.querySelectorAll("img")].map((image) => image.getAttribute("src"))
+
+    expect(sources).toEqual([fileViewerRawUrl("/home/me/nb/images/sdf.png"), fileViewerRawUrl("/home/me/nb/./mesh.png"), "https://example.com/a.png"])
+  })
+
+  it.each([
+    ["https://example.com/a", "https://example.com/a"],
+    ["mailto:me@example.com", "mailto:me@example.com"],
+    ["/chat?id=1", "/chat?id=1"],
+    ["#setup", "#setup"],
+    ["a.md", BLOCKED],
+    ["./a.md", BLOCKED],
+    ["../a.md", BLOCKED],
+    ["?q", BLOCKED],
+    ["//host/x", BLOCKED],
+    ["/\\host", BLOCKED],
+    ["\\\\host", BLOCKED],
+    ["/&#9;/host", BLOCKED],
+    ["javascript:alert(1)", BLOCKED],
+    ["", BLOCKED],
+  ])("without a folder, link to %j: %s", (address, expected) => {
+    const { container } = render(<LaTeXMarkdown content={`<a href="${address}">text</a>`} />)
+    const link = container.querySelector("a")
+
+    if (expected === BLOCKED) {
+      expect(link).toBeNull()
+      expect(container.querySelector("span.text-gray-500[title^='Blocked URL: ']")?.textContent).toBe("text [blocked]")
+      return
+    }
+    expect(link?.getAttribute("href")).toBe(expected)
+    expect(link?.target).toBe("_blank")
+    expect(link?.rel).toBe("noopener noreferrer")
+  })
+
+  it.each([
+    ["https://example.com/a.png", "https://example.com/a.png"],
+    ["http://example.com/a.png", "http://example.com/a.png"],
+    ["/mineru/a.png", `${apiRoot()}/mineru/a.png`],
+    ["mailto:me@example.com", BLOCKED],
+    ["data:image/png;base64,AAAA", BLOCKED],
+    ["#setup", BLOCKED],
+    ["a.png", BLOCKED],
+    ["./a.png", BLOCKED],
+    ["../a.png", BLOCKED],
+    ["?q", BLOCKED],
+    ["//host/x.png", BLOCKED],
+    ["/\\host/x.png", BLOCKED],
+    ["", BLOCKED],
+  ])("without a folder, image at %j: %s", (address, expected) => {
+    const { container } = render(<LaTeXMarkdown content={`<img src="${address}" alt="mesh">`} />)
+
+    expect(container.querySelector("img")?.getAttribute("src") ?? BLOCKED).toBe(expected)
+    if (expected === BLOCKED) expect(container.querySelector("span.bg-gray-200")?.textContent).toBe("[Image blocked: mesh]")
+  })
+
+  it("drops a set of images that names another host", () => {
+    const { container } = render(<LaTeXMarkdown content={`<picture><source srcset="/a.png 1x, //host/b.png 2x"><img src="/a.png"></picture>`} />)
+    expect(container.querySelector("img")).not.toBeNull()
+    expect(container.innerHTML).not.toContain("//host")
+  })
+
+  it("keeps a link and an image that are still being written", () => {
+    const link = render(<LaTeXMarkdown streaming content="[text](https://exa" />).container
+    expect(link.querySelector("a")?.textContent).toBe("text")
+    const image = render(<LaTeXMarkdown streaming content="![mesh](https://exa" />).container
+    expect(image.textContent).not.toContain("blocked")
   })
 })

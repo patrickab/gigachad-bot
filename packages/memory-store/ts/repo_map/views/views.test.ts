@@ -1,5 +1,6 @@
+/** Tests of ./views.ts on temporary git repositories: the index and the views of files and directories at each detail. */
 import { afterEach, describe, expect, test } from "bun:test";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { readCurrentBaselines } from "../notes/read.ts";
 import { appendNote } from "../notes/versions.ts";
 import { writeOverview } from "../pages/page.ts";
@@ -25,15 +26,15 @@ interface World {
  * - app/main.ts imports lib/util.ts; lib/util.ts imports lib/deep/x.ts (inside lib) and shared/s.ts
  */
 async function createWorld(): Promise<World> {
-  const repositoryDir = createRepository();
-  writeRepositoryFile(repositoryDir, "README.md", "# Readme\n");
-  writeRepositoryFile(repositoryDir, "app/main.ts", 'import { util } from "../lib/util";\n');
-  writeRepositoryFile(repositoryDir, "lib/util.ts", 'import { x } from "./deep/x";\nimport { s } from "../shared/s";\nexport const util = x + s;\n');
-  writeRepositoryFile(repositoryDir, "lib/plain.ts", "// Plain.\nexport const plain = 1;\n");
-  writeRepositoryFile(repositoryDir, "lib/util.test.ts", 'import "./util";\n');
-  writeRepositoryFile(repositoryDir, "lib/deep/x.ts", "export const x = 1;\n");
-  writeRepositoryFile(repositoryDir, "shared/s.ts", "export const s = 1;\n");
-  const firstCommit = commitAll(repositoryDir, "first");
+  const { repositoryDir, commit: firstCommit } = createCommittedRepository({
+    "README.md": "# Readme\n",
+    "app/main.ts": 'import { util } from "../lib/util";\n',
+    "lib/util.ts": 'import { x } from "./deep/x";\nimport { s } from "../shared/s";\nexport const util = x + s;\n',
+    "lib/plain.ts": "// Plain.\nexport const plain = 1;\n",
+    "lib/util.test.ts": 'import "./util";\n',
+    "lib/deep/x.ts": "export const x = 1;\n",
+    "shared/s.ts": "export const s = 1;\n",
+  });
   const world = { repositoryDir, options: { store: "repo", root: createTemporaryDirectory() }, firstCommit };
 
   await noteFile(world, "lib/util.ts", "Joins x and s.", "Start of the lib.");

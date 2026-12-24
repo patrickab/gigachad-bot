@@ -1,3 +1,5 @@
+"""Tests of live sync: change records, their replay and pruning, the Postgres listener and the stream to a browser."""
+
 import asyncio
 import json
 import random
@@ -6,6 +8,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from backend import sync
 from backend.identity import RequestIdentity
 from backend.routes.sync import stream_changes
 from backend.sync import CHANNEL, QUEUE_MAXSIZE, ChangeBroker
@@ -54,7 +57,8 @@ def _listener_pids(pool) -> list[int]:
 def _terminate_listeners(pool) -> None:
     with pool.connection() as connection:
         connection.execute(
-            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query = %s AND datname = current_database() AND pid <> pg_backend_pid()",
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+            " WHERE query = %s AND datname = current_database() AND pid <> pg_backend_pid()",
             (f"LISTEN {CHANNEL}",),
         )
 
@@ -65,11 +69,9 @@ async def _await_listener(pool) -> None:
     A fixed sleep is a bet: a NOTIFY sent before the LISTEN lands is lost, because the
     channel is at-most-once.
     """
-    for _ in range(80):
-        if await asyncio.to_thread(_listener_pids, pool):
-            return
-        await asyncio.sleep(0.25)
-    pytest.fail("listener connection never issued its LISTEN")
+    async with asyncio.timeout(20):
+        while not await asyncio.to_thread(_listener_pids, pool):
+            await asyncio.sleep(0.02)
 
 
 def test_insert_notifies_once_with_metadata_only(postgres_pool, listener):
@@ -77,9 +79,10 @@ def test_insert_notifies_once_with_metadata_only(postgres_pool, listener):
     device_id = create_device(postgres_pool, user_id)
 
     seq = _change(postgres_pool, user_id, "notes/a.md", version=3, device_id=device_id)
+    next_seq = _change(postgres_pool, user_id, "notes/b.md")
 
-    received = list(listener.notifies(timeout=5, stop_after=1))
-    assert [notify.channel for notify in received] == [CHANNEL]
+    received = list(listener.notifies(timeout=5, stop_after=2))
+    assert [notify.channel for notify in received] == [CHANNEL, CHANNEL]
     assert json.loads(received[0].payload) == {
         "seq": seq,
         "user_id": str(user_id),
@@ -90,7 +93,8 @@ def test_insert_notifies_once_with_metadata_only(postgres_pool, listener):
         "device_id": str(device_id),
         "moved_to": None,
     }
-    assert list(listener.notifies(timeout=0.5)) == []
+    # Notices keep the order of the commits: a second one for the first change would come before this one
+    assert json.loads(received[1].payload)["seq"] == next_seq
 
 
 def test_a_rename_records_where_the_resource_went_and_replays_it(postgres_pool):
@@ -291,7 +295,8 @@ async def test_stream_without_since_announces_the_head_then_only_later_changes(p
     assert (json.loads(live["data"])["seq"], json.loads(live["data"])["resource_key"]) == (live_seq, "new.md")
 
 
-async def test_broker_reconnects_after_its_connection_is_terminated(postgres_pool, database_url):
+async def test_broker_reconnects_after_its_connection_is_terminated(postgres_pool, database_url, monkeypatch):
+    monkeypatch.setattr(sync, "_BACKOFF_SECONDS", (0.05,))
     user_id = create_user(postgres_pool, "alice@example.test")
     broker = ChangeBroker()
     await broker.start(database_url)
@@ -303,12 +308,9 @@ async def test_broker_reconnects_after_its_connection_is_terminated(postgres_poo
             # A terminated backend lingers in pg_stat_activity, so "a listener exists"
             # can match the dying row and let us write before the broker has reconnected
             # — a NOTIFY sent then is simply lost. Wait for a pid we have not seen yet.
-            for _ in range(120):  # bounded backoff delays the reconnect by seconds
-                await asyncio.sleep(0.25)
-                if set(await asyncio.to_thread(_listener_pids, postgres_pool)) - before:
-                    break
-            else:
-                pytest.fail("listener did not reconnect after its connection dropped")
+            async with asyncio.timeout(30):
+                while not set(await asyncio.to_thread(_listener_pids, postgres_pool)) - before:
+                    await asyncio.sleep(0.02)
 
             # NOTIFY is at-most-once, so a write that races the re-LISTEN is lost by
             # design and the client recovers with ?since=. Keep writing until one lands

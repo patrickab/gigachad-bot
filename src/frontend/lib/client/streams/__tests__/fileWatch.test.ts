@@ -1,3 +1,5 @@
+// The file watch over a fake socket: which files and folders it registers, the changes it announces, and its reconnect.
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { onFileChange } from "../../state/fileEvents"
 import { fileWatchConnection, watchFiles, type WatchTargets } from "../fileWatch"
@@ -80,6 +82,9 @@ function connect(): FakeSocket {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal("WebSocket", FakeSocket)
+  // The platform's online and focus signals listen on both, the only DOM a stream needs
+  vi.stubGlobal("window", new EventTarget())
+  vi.stubGlobal("document", new EventTarget())
 })
 
 afterEach(() => {

@@ -102,12 +102,13 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-update.ts`](wave-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](wave-views.ts.md)
 - [`packages/agent-factory/src/wave/wave-wait.ts`](wave-wait.ts.md)
+- [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`waveFinal`](#interface-waveFinal) | constant | ×24 | ×45 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
+| [`waveFinal`](#interface-waveFinal) | constant | ×25 | ×46 |  | `packages/agent-factory/src/wave/wave-record.ts:69` |
 | [`WaveFile`](#interface-WaveFile) | interface | ×22 | ×61 |  | `packages/agent-factory/src/wave/wave-record.ts:214-218` |
 | [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×141 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:247-293` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×34 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:212` |
@@ -155,7 +156,7 @@ Facts:
 
 <a id="interface-waveFinal"></a>
 
-**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:69` · constant · ×24 files · ×45 uses
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:69` · constant · ×25 files · ×46 uses
 
 ```ts
 export const waveFinal

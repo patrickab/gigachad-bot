@@ -7,9 +7,11 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";
 import { restoreEnv, TASK_AGENTS } from "../task/core-test-kit.ts";
+import { useKeptCliSpecs } from "./cli-test-kit.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
+useKeptCliSpecs();
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
 process.env.GIT_CONFIG_SYSTEM = "/dev/null";
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-ask-tool-test-")));

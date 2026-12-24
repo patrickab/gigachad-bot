@@ -1,3 +1,5 @@
+// Which strokes a lasso selects.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { strokesInLasso } from "@/features/editor/canvas/selection/canvasSelection"
 import type { StrokeData } from "@/lib/drawing"

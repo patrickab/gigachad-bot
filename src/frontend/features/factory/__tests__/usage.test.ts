@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Tests of the token and cost readout of factory work.
 import { describe, expect, it } from "vitest"
 import { formatFlow } from "@/features/factory/usage"
 

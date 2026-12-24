@@ -1,5 +1,6 @@
 // A live thread's harness-neutral features against a fake backend: status lines, pending messages, live notices.
-// The `removeTurn` action is tested with its hook in `features/threads/__tests__/useThread.test.ts`.
+// The `removeTurn` action is tested with its hook in `features/threads/__tests__/liveThread.test.ts`.
+// @vitest-environment node
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, PendingMessage, ThreadServerFrame, ToolStatusLine, TranscriptItem } from "@/lib/domain/threads"
@@ -109,6 +110,9 @@ function noticeItem(id: string, text: string): TranscriptItem {
 
 beforeAll(() => {
   vi.stubGlobal("WebSocket", FakeSocket)
+  // The platform's online and focus signals listen on both, the only DOM a live thread needs
+  vi.stubGlobal("window", new EventTarget())
+  vi.stubGlobal("document", new EventTarget())
   vi.stubGlobal("fetch", vi.fn(fakeFetch))
 })
 

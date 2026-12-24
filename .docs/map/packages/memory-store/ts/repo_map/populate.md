@@ -37,6 +37,7 @@ A run first finds the files that need a note, measures their size and divides th
 | [`report.ts`](populate/report.ts.md)                 | Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run. |
 | [`scout-rounds.ts`](populate/scout-rounds.ts.md)     | Starts scouts (read-only agents) through the factory, awaits and checks them, and retries once what they missed. |
 | [`split.ts`](populate/split.ts.md)                   | Divides the files of a populate run into groups of related files, each about the size one scout can handle. |
+| [`test-support.ts`](populate/test-support.ts.md)     | Shared test helpers of populate: a fake `factory` command, and the notes and overviews its fake scouts write. |
 | [`types.ts`](populate/types.ts.md)                   | The data shapes the steps of a populate run hand to each other: sizes, groups, packs and scout outcomes. |
 
 ## Imports from

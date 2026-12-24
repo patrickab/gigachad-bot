@@ -1,3 +1,5 @@
+// Review notes on a diff: their place after the diff changed, and the text sent to the agent.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { parsePatch } from "@/lib/diff"
 import { anchorAt, formatReview, locateNote } from "@/features/editor/diff/review"

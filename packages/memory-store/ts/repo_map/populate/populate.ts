@@ -187,10 +187,12 @@ function runsPass(options: PopulateOptions, passName: PassName): boolean {
 
 /** The factory command resolved on PATH, null for a dry run, which needs none. */
 function preflight(options: PopulateOptions): string | null {
+  // Without PATH given, Bun.which searches the PATH the process started with
+  const searchPath = { PATH: process.env.PATH };
   const needsRepomix = runsPass(options, "notes") || runsPass(options, "check");
-  if (needsRepomix && Bun.which("repomix") === null) throw new PreflightError("repomix is not on PATH");
+  if (needsRepomix && Bun.which("repomix", searchPath) === null) throw new PreflightError("repomix is not on PATH");
   if (options.isDryRun) return null;
-  const factoryCommand = Bun.which("factory");
+  const factoryCommand = Bun.which("factory", searchPath);
   if (factoryCommand === null) throw new PreflightError("factory is not on PATH");
   return factoryCommand;
 }

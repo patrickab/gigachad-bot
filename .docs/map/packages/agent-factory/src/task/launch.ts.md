@@ -91,6 +91,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
+- [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
 - [`packages/agent-factory/src/workspace/sync-dependents.ts`](../workspace/sync-dependents.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
@@ -106,10 +107,10 @@ Facts:
 | [`requireTarget`](#interface-requireTarget) | function | ×5 | ×6 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
 | [`stopRunners`](#interface-stopRunners) | function | ×4 | ×4 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:422-424` |
 | [`DONE_REFUSAL`](#interface-DONE_REFUSAL) | constant | ×3 | ×3 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:335` |
+| [`TASK_WAVE_ENV`](#interface-TASK_WAVE_ENV) | constant | ×3 | ×3 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:34` |
 | [`deleteTask`](#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:452-459` |
 | [`MERGING_REFUSAL`](#interface-MERGING_REFUSAL) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:333` |
 | [`TASK_ID_VALUE`](#interface-TASK_ID_VALUE) | constant | ×2 | ×2 | The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`. | `packages/agent-factory/src/task/launch.ts:36` |
-| [`TASK_WAVE_ENV`](#interface-TASK_WAVE_ENV) | constant | ×2 | ×2 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:34` |
 | [`launchTask`](#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:181-255` |
 | [`refusesDone`](#interface-refusesDone) | constant | ×2 | ×2 | The one rule for a message to a done task, sent by an action or typed into its session: refused in a wave, else it runs… | `packages/agent-factory/src/task/launch.ts:337` |
 | [`sendCommand`](#interface-sendCommand) | function | ×2 | ×2 | Starts `bun runner.ts` of the task's factory root (`taskFactoryRoot`) for `message` (`startLoggedRunner`), output… | `packages/agent-factory/src/task/launch.ts:309-326` |
@@ -199,6 +200,16 @@ export const DONE_REFUSAL
 
 A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did.
 
+<a id="interface-TASK_WAVE_ENV"></a>
+
+**`TASK_WAVE_ENV`** · `packages/agent-factory/src/task/launch.ts:34` · constant · ×3 files · ×3 uses
+
+```ts
+export const TASK_WAVE_ENV
+```
+
+The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest.
+
 <a id="interface-deleteTask"></a>
 
 **`deleteTask`** · `packages/agent-factory/src/task/launch.ts:452-459` · function · ×3 files · ×3 uses
@@ -227,16 +238,6 @@ export const TASK_ID_VALUE
 ```
 
 The thread record value naming a coder thread's task id: its tools find their task by `readTask(value)`.
-
-<a id="interface-TASK_WAVE_ENV"></a>
-
-**`TASK_WAVE_ENV`** · `packages/agent-factory/src/task/launch.ts:34` · constant · ×2 files · ×2 uses
-
-```ts
-export const TASK_WAVE_ENV
-```
-
-The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest.
 
 <a id="interface-launchTask"></a>
 

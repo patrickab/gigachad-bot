@@ -4,9 +4,12 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseDir, caseTests, expectError, getWave, git, recordById, registeredRepo, spec, startWave, taskEntry, taskOf, until, useCoreFixture, waveId } from "../task/core-test-kit.ts";
-import { liveWaveRunners, pokeWave, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { lockHeld } from "../base/lock.ts";
+import { pokeWave, waveLockPath, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import type { WaveReason, WaveView } from "../answers.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+const runners = useInProcessRunners();
 useCoreFixture();
 
 const test = caseTests();
@@ -36,15 +39,16 @@ describe("waves", () => {
       git(repo, "merge", "--quiet", "--no-edit", declaration.branch);
       await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
       await pokeWave(id);
-      await until(async () => (await liveWaveRunners(id)).length === 0, 40_000);
+      await until(async () => !(await lockHeld(waveLockPath(id))), 40_000);
     }
 
     const restsQueued = async (id: string) => {
-      await until(async () => (await liveWaveRunners(id)).length === 0, 40_000);
+      await until(async () => !(await lockHeld(waveLockPath(id))), 40_000);
       return getWave(id);
     };
 
     test("queued until its one predecessor merged, then its branch moves to the target's tip with that code and its tasks start", async () => {
+      runners.isolated();
       const repo = await registeredRepo();
       const p1 = await predecessor(repo, "factory/p1", 1);
       const queued = await startWave(repo, [spec("a")], { tag: "factory/w3", after: ["factory/p1"] });

@@ -17,6 +17,7 @@ The one step into the CLI of a factory root (contract release-starts): a fresh p
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
+- [`packages/agent-factory/src/pi/cli-test-kit.ts`](../pi/cli-test-kit.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
@@ -27,7 +28,7 @@ The one step into the CLI of a factory root (contract release-starts): a fresh p
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`startInRelease`](#interface-startInRelease) | function | ×5 | ×7 | Does the work of the starting `action` in the release at `root`: `startHere` when that is the running code, else that… | `packages/agent-factory/src/base/release-call.ts:67-72` |
-| [`CLI_ENTRY`](#interface-CLI_ENTRY) | constant | ×1 | ×1 | The entry of the CLI below a factory root. | `packages/agent-factory/src/base/release-call.ts:15` |
+| [`CLI_ENTRY`](#interface-CLI_ENTRY) | constant | ×2 | ×2 | The entry of the CLI below a factory root. | `packages/agent-factory/src/base/release-call.ts:15` |
 | [`callCli`](#interface-callCli) | function | ×1 | ×1 | Runs one core action in the CLI at `root` (`--call`: no role check, no view); throws the core's `FactoryError`. | `packages/agent-factory/src/base/release-call.ts:57-61` |
 | [`runCliChild`](#interface-runCliChild) | function | ×1 | ×2 | Runs `&lt;action> - &lt;mode>` of the CLI at `root` with `params` on stdin and answers the JSON object it prints; a CLI that… | `packages/agent-factory/src/base/release-call.ts:29-52` |
 
@@ -43,7 +44,7 @@ Does the work of the starting `action` in the release at `root`: `startHere` whe
 
 <a id="interface-CLI_ENTRY"></a>
 
-**`CLI_ENTRY`** · `packages/agent-factory/src/base/release-call.ts:15` · constant · ×1 files · ×1 uses
+**`CLI_ENTRY`** · `packages/agent-factory/src/base/release-call.ts:15` · constant · ×2 files · ×2 uses
 
 ```ts
 export const CLI_ENTRY

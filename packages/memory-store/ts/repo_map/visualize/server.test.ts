@@ -4,7 +4,7 @@ import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
 import { readMapViews, readNote, resolveStore, writeNote, writeOverview, type KnownRepository } from "../index.ts";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import * as snapshotModule from "../notes/snapshot.ts";
 import { readMapGraph } from "./graph.ts";
 import { startViewer, type Viewer } from "./server.ts";
@@ -29,10 +29,10 @@ afterEach(async () => {
 
 /** A committed repository with two files, recorded under `name` in `root`; answer its checkout. */
 async function createRecordedRepository(root: string, name: string, extraFile = "src/b.ts"): Promise<string> {
-  const repositoryDir = createRepository();
-  writeRepositoryFile(repositoryDir, "src/a.ts", 'import { b } from "./b";\n');
-  writeRepositoryFile(repositoryDir, extraFile, "export const b = 1;\n");
-  commitAll(repositoryDir, "initial");
+  const { repositoryDir } = createCommittedRepository({
+    "src/a.ts": 'import { b } from "./b";\n',
+    [extraFile]: "export const b = 1;\n",
+  });
   await resolveStore(repositoryDir, { store: name, root });
   return repositoryDir;
 }

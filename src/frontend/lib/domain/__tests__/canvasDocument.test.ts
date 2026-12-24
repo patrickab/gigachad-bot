@@ -1,3 +1,5 @@
+// Canvas documents: reading them, and the entity changes between two versions and in the undo history.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { diffEntities, historyChanges, emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
 

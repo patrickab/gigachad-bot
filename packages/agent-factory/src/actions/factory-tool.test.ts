@@ -1,17 +1,19 @@
-import { expect, test } from "bun:test";
+/** The agents' `factory` tool (`factory-tool.ts`): the actions each role is offered, and an orchestrator's calls on its own wave, over the fixture of `core-test-kit.ts`. */
+import { afterEach, expect, mock, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACTIONS, type ActionName } from "../core.ts";
 import { AGENT_ROLES, type ToolRole } from "../agents/agent-roles.ts";
-import { caseDir, makeRepo, prompts, RUN, restingTask, runnerEnded, runnerHolding, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, makeRepo, RUN, runnerHolding, until, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
 import { readDecisions } from "../notify/decisions.ts";
 import { agentActions, callFactoryTool, hasView, offeredActions } from "./factory-tool.ts";
-import { stopRunners } from "../task/launch.ts";
-import { writeTask } from "../task/tasks.ts";
+import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { FactoryError } from "../base/util.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, waveLockPath } from "../wave/wave-store.ts";
 
 useCoreFixture();
+afterEach(() => mock.restore());
+
 test.each([
   ["coder", "tasks.start"],
   ["coder", "plans.report"],
@@ -67,7 +69,6 @@ test.each([...AGENT_ROLES])("offeredActions(%s) is the role's declared list", (r
 
 test("an orchestrator's tasks.retry acts on its own wave's task by key, and its decision is the declaring session's", async () => {
   const repo = makeRepo(true, "repo-orchestrator-retry");
-  const blocked = await restingTask(repo);
   const declare = async (n: number, origin: string | null) => {
     const wave = `62000000-${RUN}-4000-8000-00000000000${n}`;
     await createWave({ id: wave, repo, tag: `plan/o${n}`, plan: null, title: "feat: Wave", request: "r", branch: `main-plan-o${n}`, target: "main", base: "abc", origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
@@ -76,24 +77,22 @@ test("an orchestrator's tasks.retry acts on its own wave's task by key, and its 
   const origin = `declaring-session-${RUN}`;
   const ownWave = await declare(1, origin);
   const otherWave = await declare(2, null);
-  await appendWaveEvent(ownWave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: blocked.id }] });
-  await appendWaveEvent(ownWave, { kind: "task", key: "a", taskId: blocked.id, sessionId: blocked.sessionId });
-  const record = { ...blocked, wave: ownWave };
-  await writeTask(record);
+  const record = await writeRestingTask(repo, "blocked", { wave: ownWave });
+  await appendWaveEvent(ownWave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: record.id }] });
+  await appendWaveEvent(ownWave, { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
   // A stand-in of the wave's runner holds its lock, so the retry's poke starts none.
   const runnerEnd = join(caseDir, "orchestrator-retry-runner-end");
   const waveRunner = await runnerHolding(waveLockPath(ownWave), ownWave, { ...process.env, FAKE_RUNNER_END: runnerEnd });
   await until(async () => (await liveWaveRunners(ownWave)).length === 1);
+  const startRunner = stubTaskRunners();
   try {
     const params = { action: "tasks.retry", wave: otherWave, key: "a", message: "try the other way" };
     const { result } = await callFactoryTool(params, "orchestrator", { wave: ownWave, origin: "orchestrator-session" });
     expect((result as { id: string }).id).toBe(record.id);
-    await until(() => prompts().includes("From your orchestrator:\ntry the other way"));
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"], [record.id, "From your orchestrator:\ntry the other way"]]);
     expect(await readDecisions(origin)).toHaveLength(1);
     expect(await readDecisions("orchestrator-session")).toEqual([]);
   } finally {
-    await stopRunners(record);
-    await until(() => runnerEnded(record));
     writeFileSync(runnerEnd, "");
     await waveRunner.exited;
   }

@@ -1,3 +1,5 @@
+// The change feed's cursor: where a fresh page starts and where a dropped stream resumes.
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getDeviceId } from "../../http/deviceId"
 
@@ -44,6 +46,9 @@ beforeEach(() => {
   FakeEventSource.instances = []
   vi.useFakeTimers()
   vi.stubGlobal("EventSource", FakeEventSource)
+  // The platform's online and focus signals listen on both, the only DOM a stream needs
+  vi.stubGlobal("window", new EventTarget())
+  vi.stubGlobal("document", new EventTarget())
 })
 
 afterEach(() => {

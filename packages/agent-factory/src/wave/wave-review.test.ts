@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../task/core-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
+import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { runWave } from "./wave-runner.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -22,8 +22,15 @@ import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
 import type { UiCheck, WaveStage } from "../answers.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+const runners = useInProcessRunners();
 const test = useWaveFixture();
+
+/** Records an approving final review of the wave's branch: a test of what comes after it needs no reviewer. */
+async function approveBranch(repo: string): Promise<void> {
+  await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: git(repo, "rev-parse", BRANCH), sessionId: null, agent: { tier: "big", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
+}
 
 describe("the wave runner", () => {
 
@@ -58,7 +65,8 @@ describe("the wave runner", () => {
   });
 
   test("a gate exiting 75 blocks it with reason infra", async () => {
-    await waveRepo('gates:\n  - ["sh", "-c", "exit 75"]\n');
+    const repo = await waveRepo('gates:\n  - ["sh", "-c", "exit 75"]\n');
+    await approveBranch(repo);
     await runWave(WAVE());
     expect((await getWave()).reason).toBe("infra");
   });
@@ -71,6 +79,7 @@ describe("the wave runner", () => {
     test("the merge skips them when the target did not move since the review's run", async () => {
       const count = join(caseDir, "merge-gates");
       const repo = await waveRepo(config(count));
+      await approveBranch(repo);
       await runWave(WAVE());
       const wave = await getWave();
       expect([wave.stage, runs(count), wave.gates.map((gate) => gate.phase)]).toEqual(["merged", 1, ["review"]]);
@@ -86,6 +95,8 @@ describe("the wave runner", () => {
       const running = runWave(WAVE());
       await until(async () => (await getWave()).reviews.length > 0);
       await callAction("waves.cancel", { id: WAVE() });
+      // The runner is this process, which the cancel cannot stop: the poke lets it see the end at once.
+      await pokeWave(WAVE());
       await running;
       const wave = await getWave();
       expect([wave.reviews[0]?.verdict, runs(count), wave.gates]).toEqual(["rejected", 0, []]);
@@ -111,6 +122,7 @@ describe("the wave runner", () => {
       const repoPath = join(caseDir, "repo");
       const moveMain = `[ $(wc -l < ${count}) -gt 1 ] || { echo d > ${repoPath}/d.txt && git -C ${repoPath} add d.txt && git -C ${repoPath} commit --quiet -m "main: add d"; }`;
       const repo = await waveRepo(`gates:\n  - ["true"]\nmerge_gates:\n  - ["sh", "-c", ${JSON.stringify(`echo run >> ${count}; ${moveMain}`)}]\n`);
+      await approveBranch(repo);
       await runWave(WAVE());
       const wave = await getWave();
       expect([wave.stage, runs(count), wave.gates.map((gate) => [gate.phase, gate.passed])]).toEqual(["merged", 2, [["review", true], ["merge", true]]]);
@@ -181,8 +193,7 @@ describe("the wave runner", () => {
     // The hook passes now: the retry prepares a review folder again, its hook runs, the wave merges.
     writeFileSync(mark, "");
     await callAction("waves.retry", { id: WAVE() });
-    await until(async () => (await getWave()).stage === "merged");
-    await until(async () => (await liveWaveRunners(WAVE())).length === 0);
+    await runners.ended();
     expectLandedAsOne(repo, "init");
   }, 30_000);
 
@@ -264,6 +275,7 @@ test("a landed wave reaches the workspaces on its target without a proof of its 
   await registerRepo(repo);
   const { id, path } = await callAction("workspaces.open", { repo, title: "work" });
   await announceSession(await findWorkspace(id));
+  await approveBranch(repo);
   await runWave(WAVE());
   await until(() => existsSync(join(path!, "b.txt")));
   expect(await proofsOfCommit(repo, git(repo, "rev-parse", "main"))).toEqual([]);
@@ -291,6 +303,7 @@ describe("the closing minors task of a plan's last wave", () => {
   }
 
   test("with open minor points it builds again with one closing task, then passes reviewing with its gates only and merges", async () => {
+    runners.isolated();
     // The closing task's coder ends done.
     process.env.FAKE_PI_START_END = "done";
     const store = await planWave("merged");

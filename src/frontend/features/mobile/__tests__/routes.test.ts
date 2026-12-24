@@ -1,3 +1,5 @@
+// The addresses of the phone UI's pages and the ids read back from them.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 
 import { canvasHref, chatHref, documentHref, fileHref, threadHref } from "@/features/mobile/routes"

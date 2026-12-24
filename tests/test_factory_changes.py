@@ -10,7 +10,6 @@ import pytest
 from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
-from lib.factory_changes import WINDOW_SECONDS as DEFAULT_WINDOW_SECONDS
 from lib.factory_changes import FactoryChanges, scan
 from tests.support.routes import request_identity, route_client
 
@@ -23,11 +22,12 @@ BURST_WRITES = 4
 BURST_GAP_SECONDS = 0.12
 BURST_WINDOW_SECONDS = 1.0
 PROBE_ATTEMPTS = 20
-NOTICE_TIMEOUT_SECONDS = 5.0
+PROBE_WRITES = 4
+PROBE_INTERVAL_SECONDS = 0.05
+NOTICE_TIMEOUT_SECONDS = 10.0
 
-# Short windows for the tests that write many files one after another.
-FAST_WINDOW_SECONDS = 0.05
-FAST_QUIET_SECONDS = 0.4
+# A short window for the test that changes many files one after another.
+FAST_WINDOW_SECONDS = 0.02
 
 ID = "3b6f0c1a-0d5e-4c55-9a59-0f3f7f1c2d4e"
 TRANSCRIPT = f"2026-01-02T03-04-05-678Z_{ID}.jsonl"
@@ -89,6 +89,13 @@ def roots(tmp_path) -> tuple[Path, Path]:
     return factory_root, memory_store_root
 
 
+def write_as_one_event(path: Path, text: str, unwatched_folder: Path) -> None:
+    """Move a finished file to *path*. A plain write is two events, which a busy host can spread over two notices."""
+    unwatched_file = unwatched_folder / "unwatched"
+    unwatched_file.write_text(text)
+    unwatched_file.replace(path)
+
+
 class Notices:
     """Counts the notices of *changes*, whose own window *window_seconds* must equal: the quiet time follows from it."""
 
@@ -102,51 +109,37 @@ class Notices:
         self.count += 1
         self._noticed.set()
 
+    async def comes_within(self, seconds: float) -> bool:
+        """Whether a notice comes in the next *seconds*, answered as soon as it does."""
+        self._noticed.clear()
+        try:
+            await asyncio.wait_for(self._noticed.wait(), seconds)
+        except TimeoutError:
+            return False
+        return True
+
     async def quiet_count(self) -> int:
         """The notices once none came for the quiet time, counted from zero again afterwards."""
-        while True:
-            self._noticed.clear()
-            try:
-                await asyncio.wait_for(self._noticed.wait(), self._quiet_seconds)
-            except TimeoutError:
-                counted, self.count = self.count, 0
-                return counted
+        while await self.comes_within(self._quiet_seconds):
+            pass
+        counted, self.count = self.count, 0
+        return counted
 
     async def running(self, probe: Path) -> None:
-        """Rewrite *probe* until a notice comes, which shows the watch is up, then wait for quiet."""
-        for attempt in range(PROBE_ATTEMPTS):
-            probe.write_text(f"probe {attempt}")
+        """Rewrite *probe* until a notice comes, which shows the watch is up, then wait for quiet.
+
+        The watch is mostly up after some hundredths of a second, so a few quick writes save a second quiet time.
+        """
+        for _ in range(PROBE_ATTEMPTS):
+            for _ in range(PROBE_WRITES):
+                probe.write_text("probe")
+                await asyncio.sleep(PROBE_INTERVAL_SECONDS)
             if await self.quiet_count():
                 return
         pytest.fail(f"{probe} was never noticed")
 
-    async def is_noticed(self) -> bool:
-        """Whether a notice comes at once; waits until the ones that follow it are over."""
-        self.count = 0
-        deadline = time.monotonic() + NOTICE_TIMEOUT_SECONDS
-        while self.count == 0 and time.monotonic() < deadline:
-            await asyncio.sleep(FAST_WINDOW_SECONDS)
-        await asyncio.sleep(FAST_QUIET_SECONDS)
-        return self.count > 0
-
     def close(self) -> None:
         self._stop()
-
-
-@pytest.mark.parametrize(
-    "written", ["factory/tasks/t1.json", "factory/waves/w1/wave.jsonl", "memory_store/repo/brainstorm/run/idea.jsonl"],
-)
-async def test_write_under_the_factory_folder_is_noticed(tmp_path, roots, written):
-    factory_root, _ = roots
-    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
-    try:
-        await notices.running(factory_root / "tasks" / "probe.json")
-
-        (tmp_path / written).write_text("{}")
-
-        assert await notices.quiet_count() == 1
-    finally:
-        notices.close()
 
 
 async def test_records_and_runner_locks_are_noticed_temporary_files_and_other_locks_not(tmp_path, roots):
@@ -163,54 +156,53 @@ async def test_records_and_runner_locks_are_noticed_temporary_files_and_other_lo
 
         unnoticed = []
         for path in NOTICED_PATHS:
-            (tmp_path / path).write_text("{}")
-            if not await notices.is_noticed():
+            write_as_one_event(tmp_path / path, "{}", tmp_path)
+            if not await notices.comes_within(NOTICE_TIMEOUT_SECONDS):
                 unnoticed.append(path)
         assert unnoticed == []
     finally:
         notices.close()
 
 
-async def test_transcript_writes_are_noticed_at_once_then_once_per_interval_without_holding_records_back(roots):
-    interval_seconds = 4.0
-    # Room for the window, the watch's batching and a busy host.
-    at_once_seconds = 1.5
+async def test_transcript_writes_are_noticed_at_once_then_once_per_interval_without_holding_records_back(tmp_path, roots):
+    interval_seconds = 2.5
+    # Many windows long, so a transcript write that is not held back is noticed in it.
+    held_back_seconds = 0.6
     factory_root, _ = roots
     transcript = factory_root / "waves" / "w1" / TRANSCRIPT
-    changes = FactoryChanges(*roots, transcript_interval_seconds=interval_seconds)
-    notices = Notices(changes, DEFAULT_WINDOW_SECONDS)
-    noticed_at: list[float] = []
+    changes = FactoryChanges(*roots, window_seconds=WINDOW_SECONDS, transcript_interval_seconds=interval_seconds)
+    notices = Notices(changes)
 
-    async def write_transcript(seconds: float) -> None:
-        end = time.monotonic() + seconds
-        while time.monotonic() < end:
+    async def write_transcript() -> None:
+        while True:
             with transcript.open("a") as file:
                 file.write("{}\n")
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.05)
 
+    await notices.running(factory_root / "tasks" / "probe.json")
+    writing = asyncio.create_task(write_transcript())
     try:
-        await notices.running(factory_root / "tasks" / "probe.json")
-        stop_recording = changes.listen(lambda: noticed_at.append(time.monotonic()))
-        began = time.monotonic()
+        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
+        rest_began = time.monotonic()
+        assert not await notices.comes_within(held_back_seconds)
 
-        await write_transcript(at_once_seconds)
-        assert len(noticed_at) == 1
-
-        (factory_root / "tasks" / "t1.json").write_text("{}")
-        await write_transcript(at_once_seconds)
-        assert len(noticed_at) == 2
-        assert noticed_at[1] - began < 2 * at_once_seconds
+        write_as_one_event(factory_root / "tasks" / "t1.json", "{}", tmp_path)
+        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
+        rest_began_again = time.monotonic()
+        assert rest_began_again - rest_began < interval_seconds
+        assert not await notices.comes_within(held_back_seconds)
+        writing.cancel()
 
         # The writes stopped long before the interval's end: the last one is still told.
-        await asyncio.sleep(interval_seconds + at_once_seconds)
-        assert len(noticed_at) == 3
-        assert noticed_at[2] - noticed_at[1] >= interval_seconds - 0.1
-        stop_recording()
+        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
+        assert time.monotonic() - rest_began_again >= interval_seconds - 0.1
+        assert not await notices.comes_within(WINDOW_SECONDS + QUIET_MARGIN_SECONDS)
     finally:
+        writing.cancel()
         notices.close()
 
 
-async def test_folder_created_later_is_watched(roots):
+async def test_folder_created_later_is_watched(tmp_path, roots):
     factory_root, _ = roots
     notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
     try:
@@ -219,7 +211,7 @@ async def test_folder_created_later_is_watched(roots):
         new_folder.mkdir()
         await notices.quiet_count()
 
-        (new_folder / "wave.jsonl").write_text("{}")
+        write_as_one_event(new_folder / "wave.jsonl", "{}", tmp_path)
 
         assert await notices.quiet_count() == 1
     finally:
@@ -264,10 +256,9 @@ def test_socket_sends_factory_changed(roots, monkeypatch):
     received = threading.Event()
 
     def write_until_received() -> None:
-        for attempt in range(PROBE_ATTEMPTS):
-            (factory_root / "tasks" / "t1.json").write_text(f"{attempt}")
-            if received.wait(WINDOW_SECONDS + QUIET_MARGIN_SECONDS):
-                return
+        deadline = time.monotonic() + NOTICE_TIMEOUT_SECONDS
+        while time.monotonic() < deadline and not received.wait(PROBE_INTERVAL_SECONDS):
+            (factory_root / "tasks" / "t1.json").write_text("{}")
 
     with client.websocket_connect("/api/factory/changes", headers={"origin": "http://localhost:2999"}) as socket:
         writer = threading.Thread(target=write_until_received)

@@ -102,6 +102,12 @@ def with_host(use):
     return asyncio.run(main())
 
 
+async def until(is_met):
+    """Wait for *is_met*, inside `with_host`'s time limit."""
+    while not is_met():
+        await asyncio.sleep(0.02)
+
+
 def lab():
     return plugins.get_plugin("frog", "lab")
 
@@ -191,9 +197,7 @@ def test_the_server_stops_once_unused(folder, project, monkeypatch):
     async def use(host):
         await host.actions(lab(), project)
         server = host._running["frog", "lab"].server
-        await asyncio.sleep(1)
-        assert not host._running
-        assert not server.is_running
+        await until(lambda: not host._running and not server.is_running)
 
     with_host(use)
 
@@ -385,16 +389,18 @@ def test_the_projects_packages_win_over_the_backends_modules(folder, project):
 
 
 def test_a_program_an_action_starts_cannot_read_the_calls(folder, project):
+    program = "touch started; cat; until [ -e answered ]; do sleep 0.02; done"
     (folder / "server.py").write_text(
-        "import subprocess, time\nfrom gigachad_plugin import action\n"
-        "@action\ndef swallow():\n    return subprocess.run(['sh', '-c', 'cat; sleep 1'], capture_output=True, text=True).stdout\n"
+        "import subprocess\nfrom gigachad_plugin import action\n"
+        f"@action\ndef swallow():\n    return subprocess.run(['sh', '-c', {program!r}], capture_output=True, text=True).stdout\n"
         "@action\ndef echo(value): return value\n"
     )
 
     async def use(host):
         swallowing = asyncio.create_task(host.call(lab(), project, "swallow", {}))
-        await asyncio.sleep(0.5)
+        await until((project / "started").exists)
         answers = [await host.call(lab(), project, "echo", {"value": value}) for value in range(3)]
+        (project / "answered").touch()
         return await swallowing, answers
 
     assert with_host(use) == ("", [0, 1, 2])

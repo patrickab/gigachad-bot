@@ -1,6 +1,7 @@
 /**
  * Which release a wave's and a task's runner starts from, and that a start from an older release does its work there
- * (contract release-starts), over releases with the package's real code.
+ * (contract release-starts), over releases with the package's real code. A runner that is only asked which release it
+ * runs from is a stand-in (`stand-in-runners-test-kit.ts`): its command line names the release as a real one's does.
  */
 import { describe, expect } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -13,30 +14,29 @@ import {
   failure,
   getWave,
   git,
+  ID_1,
   makeCurrentRelease,
   prompts,
   recordById,
   registeredRepo,
-  restingTask,
-  reviewGate,
   spec,
   startTask,
   startWave,
   taskOf,
   until,
   useCoreFixture,
+  writeRestingTask,
 } from "../task/core-test-kit.ts";
 import { liveRunners, stopRunners } from "../task/launch.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
+import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { listWaves, liveWaveRunners, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
 
 useCoreFixture();
 
-// Coders hold their run, so their runners and the wave's stay alive to be looked at. A suite that runs inside a factory
-// pi would give the chats its role.
+// A suite that runs inside a factory pi would give the chats its role.
 const test = caseTests(() => {
   delete process.env[ASSIGNMENT_ENV];
-  process.env.FAKE_PI_HOLD = "1";
 });
 
 const COMMIT_A = "a".repeat(40);
@@ -95,6 +95,7 @@ const breakRunner = (root: string, entry: string, script: string): void => write
 
 describe("the release a start runs on", () => {
   test("a live wave keeps its release and its tasks follow it; every new start runs from the current one", async () => {
+    installStandInRunners(["task"]);
     const repo = await registeredRepo();
     makeCurrentRelease(COMMIT_A);
     const wave = await startWave(repo, [spec("a")]);
@@ -107,12 +108,11 @@ describe("the release a start runs on", () => {
     await callAction("waves.add", { id: wave.id, tasks: [spec("b")] });
     expect(releasesOf(await liveRunners(await runningTask(wave.id, "b")))).toEqual([COMMIT_A]);
     await stopRunners(taskA);
-    process.env.FAKE_PI_SCRIPT = JSON.stringify(["answer", "run", "running:retry", "hold"]);
     await callAction("tasks.retry", { id: taskA.id });
-    delete process.env.FAKE_PI_SCRIPT;
     expect(releasesOf(await liveRunners(taskA))).toEqual([COMMIT_A]);
     expect(await liveWaveRunners(wave.id)).toEqual(waveRunner);
 
+    installStandInRunners();
     const laterWave = await startWave(repo, [spec("c")], { tag: "factory/w2" });
     expect(releasesOf(await liveWaveRunners(laterWave.id))).toEqual([COMMIT_B]);
     expect(releasesOf(await liveRunners(await startTask(repo)))).toEqual([COMMIT_B]);
@@ -123,6 +123,7 @@ describe("the release a start runs on", () => {
   }, 60_000);
 
   test("a current release whose runners cannot run fails the start naming its commit, leaves nothing, and a live wave goes on", async () => {
+    installStandInRunners(["task"]);
     const repo = await registeredRepo();
     makeCurrentRelease(COMMIT_A);
     const wave = await startWave(repo, [spec("a")]);
@@ -130,6 +131,7 @@ describe("the release a start runs on", () => {
     const waveRunner = await liveWaveRunners(wave.id);
     const branches = git(repo, "branch", "--list");
 
+    installStandInRunners([]);
     const broken = makeCurrentRelease(COMMIT_B);
     breakRunner(broken, WAVE_RUNNER, 'throw new Error("broken release");\n');
     breakRunner(broken, TASK_RUNNER, 'console.error("broken release");\nprocess.exit(1);\n');
@@ -150,10 +152,12 @@ describe("the release a start runs on", () => {
   }, 60_000);
 
   test("a failed start names its own error, never that of an earlier start in the same log", async () => {
+    installStandInRunners();
     const repo = await registeredRepo();
     const root = makeCurrentRelease(COMMIT_A);
     const wave = await startWave(repo, [spec("a")]);
     await stopWaveRunners(wave.id);
+    installStandInRunners([]);
     breakRunner(root, WAVE_RUNNER, 'throw new Error("older failure");\n');
     expect((await failure(pokeWaveRunner(wave.id))).message).toContain("older failure");
     breakRunner(root, WAVE_RUNNER, "process.exit(1);\n");
@@ -163,7 +167,7 @@ describe("the release a start runs on", () => {
 
 describe("a start from an older release", () => {
   test("a chat starts a wave, a lone task and an approved plan in the current release as their origin, its reads stay on its own", async () => {
-    process.env.FAKE_REVIEW_GATE = reviewGate();
+    installStandInRunners();
     const repo = await registeredRepo();
     const chatRoot = makeCurrentRelease(COMMIT_A);
     changeSource(chatRoot, "src/actions/actions-tasks.ts", '"no tasks"', '"no tasks, says A"');
@@ -207,10 +211,9 @@ describe("a start from an older release", () => {
   }, 60_000);
 
   test("a blocked task's retry fails naming the release whose runner cannot run; one that runs passes on the orchestrator's message as its own", async () => {
-    delete process.env.FAKE_PI_HOLD;
     const repo = await registeredRepo();
     makeCurrentRelease(COMMIT_A);
-    const record = await restingTask(repo);
+    const record = await writeRestingTask(repo, "blocked", { id: ID_1 });
     const root = makeCurrentRelease(COMMIT_B);
     const runner = readFileSync(join(root, TASK_RUNNER), "utf8");
     breakRunner(root, TASK_RUNNER, 'throw new Error("broken release");\n');

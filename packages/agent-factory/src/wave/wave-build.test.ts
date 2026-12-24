@@ -18,7 +18,9 @@ import { writeStore } from "../base/store-test-kit.ts";
 import type { State, WaveView } from "../answers.ts";
 import { relayReason } from "./wave-build.ts";
 import type { UntoldItems } from "./orchestrator.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+const runners = useInProcessRunners();
 const test = useWaveFixture();
 
 type WaitResult = { waves: WaveView[]; attention: string[]; timedOut: boolean };
@@ -326,6 +328,8 @@ describe("a wave never waits silently (invariant 8)", () => {
   }, 30_000);
 
   test("a task that fails to launch blocks the wave (infra, the error in its stage event), the one launched beside it stays; waves.retry builds again", async () => {
+    // The launch fails in the pi-slot: only a real runner takes one.
+    runners.isolated();
     // The after_create hook fails in a new pi-slot at the branch of a task titled "Fail ..." only. d keeps running: at
     // rest it frees its slot, where a slower c would start without the hook, and it needs attention or pokes the wave.
     process.env.FAKE_PI_HOLD = "1";
@@ -370,6 +374,7 @@ describe("a task stacked on a cancelled one", () => {
   });
 
   test("on a blocked one keeps its state and raises no note", async () => {
+    runners.isolated();
     await stackedWave("blocked");
     // Held until aborted: the reviewer's prompt waits for a gate that never opens.
     process.env.FAKE_PI_GATE = join(caseDir, "never");

@@ -1,3 +1,5 @@
+// The WebSocket address built from the backend's HTTP address.
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import { apiWsUrl } from "../urls"
 

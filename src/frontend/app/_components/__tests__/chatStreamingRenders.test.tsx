@@ -1,5 +1,5 @@
 // Render-count tests: a streamed chat frame re-renders the live turn only (see the block comment below); and what `/` offers in the empty chat.
-import { Profiler, type ComponentProps } from "react"
+import type { ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
@@ -29,10 +29,8 @@ import { composerEditor, sendText, typeInto } from "@/components/ui/__tests__/co
  * Text is counted where it renders (`LaTeXMarkdown`, by content), a question's attachments where they render (`MessageAttachments`, by names).
  */
 
-const { renders, durations, stream, history, branches, undoDelete, enabledTools, project } = vi.hoisted(() => ({
+const { renders, stream, history, branches, undoDelete, enabledTools, project } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
-  /** Summed `actualDuration` per `<Profiler>` id, while `durations.measuring` */
-  durations: { measuring: false, ms: new Map<string, number>() },
   stream: { current: null as null | { push: (event: SSEEvent) => void } },
   history: { current: null as unknown },
   branches: {
@@ -86,10 +84,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchSkills: async () => [{ name: "repomix", description: "Regenerate the docs" }],
   writeDocument: async () => {},
 }))
-// The empty chat's harness selector reads the catalog: settled up front, so its read never lands mid-measure
-vi.mock("@/features/threads/threadLists", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/features/threads/threadLists")>(),
-  useHarnessCatalog: () => ({ harnesses: [], error: null, isSettled: true }),
+// No tab here shows an agent. The harness picks what an empty catalog gives, so no read of one lands mid-measure
+vi.mock("@/features/pi/PiTab", () => ({
+  PiTab: () => null,
+  useLaunchHarness: () => ({ choice: null, controls: null, modelRef: null }),
 }))
 vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
@@ -116,9 +114,6 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
     return <div>{content}</div>
   },
 }))
-const profile = vi.hoisted(() => (id: string, _phase: string, actualDuration: number) => {
-  if (durations.measuring) durations.ms.set(id, (durations.ms.get(id) ?? 0) + actualDuration)
-})
 vi.mock("@/features/pi/PiWorkspacePicker", () => ({
   PiWorkspacePicker: ({ onChange }: { onChange: (folder: string | null) => void }) => (
     <>
@@ -127,23 +122,10 @@ vi.mock("@/features/pi/PiWorkspacePicker", () => ({
     </>
   ),
 }))
-// The top bar, the composer, the surface and the tab workspace, counted and profiled around the real components
-vi.mock("@/features/navigation/TopBar", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/navigation/TopBar")>()
-  const { Profiler } = await import("react")
-  return { ...actual, TopBar: (props: ComponentProps<typeof actual.TopBar>) => <Profiler id="bar" onRender={profile}><actual.TopBar {...props} /></Profiler> }
-})
+// The top bar's model picker, the composer, the surface and the tab workspace, counted around the real components
 vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/settings/ModelDropdown")>()
   return { ...actual, ModelDropdown: (props: ComponentProps<typeof actual.ModelDropdown>) => { count("ModelDropdown"); return <actual.ModelDropdown {...props} /> } }
-})
-vi.mock("@/features/chat/composer/ChatInput", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/chat/composer/ChatInput")>()
-  const { forwardRef, Profiler } = await import("react")
-  const ChatInput = forwardRef<import("@/features/chat/composer/ChatInput").ChatInputHandle, ComponentProps<typeof actual.ChatInput>>((props, ref) => (
-    <Profiler id="composer" onRender={profile}><actual.ChatInput {...props} ref={ref} /></Profiler>
-  ))
-  return { ...actual, ChatInput }
 })
 // Counted inside the composer: only a render of `ChatInput`'s own body renders its editor
 vi.mock("@/components/ui/ComposerEditor", async (importOriginal) => {
@@ -180,10 +162,9 @@ const settled: Message[] = [
   { role: "user", content: "Question 2" },
   { role: "assistant", content: "Answer 2" },
 ]
-const shortHistory = {
+history.current = {
   messages: settled, filename: "c1.json", chat_id: "c1", title: null, usage: null, parent_id: null, branch_message_idx: 0, children: [], revision: "r1",
 } satisfies ChatHistory
-history.current = shortHistory
 
 const noop = () => {}
 const tab: TabContextValue = {
@@ -228,12 +209,14 @@ function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTa
   )
 }
 
+/** Enough to tell a render per frame from a late one, few enough to stay cheap: each frame waits for the pacer. */
+const COUNTED_FRAMES = 10
+
 describe("a tab's chat while a reply streams", () => {
   afterEach(() => {
     cleanup()
     stream.current = null
     renders.clear()
-    history.current = shortHistory
   })
 
   it("re-renders neither an open nor a collapsed settled pair", async () => {
@@ -309,7 +292,7 @@ describe("a tab's chat while a reply streams", () => {
 
     rerender(tabIn("hidden"))
     const rendersWhenHidden = answerRenders()
-    await streamTokens(20)
+    await streamTokens(COUNTED_FRAMES)
     expect(answerRenders() - rendersWhenHidden).toBe(0)
 
     rerender(tabIn("previewed"))
@@ -334,28 +317,21 @@ describe("a tab's chat while a reply streams", () => {
     render(<TabContext.Provider value={tab}><ChatOfTab onTabChat={(current) => { tabChat = current }} /></TabContext.Provider>)
     await screen.findByRole("button", { name: "Question 0" })
 
-    // None: the question keeps its props (it binds its index to the stable attachment handler). Was 20 before task pi-live.
-    expect(await questionRendersPerTokenFrames(() => tabChat, 20)).toBe(0)
+    // None: the question keeps its props (it binds its index to the stable attachment handler), else one per frame
+    expect(await questionRendersPerTokenFrames(() => tabChat, COUNTED_FRAMES)).toBe(0)
   })
 
   it("renders the top bar, the composer and the tab workspace per token frame (measure)", async () => {
-    // 20 settled turns, in the tab's real workspace: `TabContent` with its surface, top bar and composer
-    const messages = Array.from({ length: 20 }, (_, index): Message[] => [
-      { role: "user", content: `Question ${index}` },
-      { role: "assistant", content: `Answer ${index}` },
-    ]).flat()
-    history.current = { ...shortHistory, messages }
+    // In the tab's real workspace: `TabContent` with its surface, top bar and composer
     render(
-      <Profiler id="tab" onRender={profile}>
-        <SidebarProvider>
-          <TabContext.Provider value={tab}>
-            <TabContent onOpenChat={noop} onOpenItem={onOpenItem} reveal={reveal} />
-          </TabContext.Provider>
-        </SidebarProvider>
-      </Profiler>,
+      <SidebarProvider>
+        <TabContext.Provider value={tab}>
+          <TabContent onOpenChat={noop} onOpenItem={onOpenItem} reveal={reveal} />
+        </TabContext.Provider>
+      </SidebarProvider>,
     )
-    await waitFor(() => expect(renders.get("Answer 19")).toBeGreaterThan(0))
-    sendText(composerEditor(), "Question 20")
+    await waitFor(() => expect(renders.get("Answer 2")).toBeGreaterThan(0))
+    sendText(composerEditor(), "Question 3")
     await waitFor(() => expect(stream.current).not.toBeNull())
 
     let answer = ""
@@ -369,15 +345,10 @@ describe("a tab's chat while a reply streams", () => {
     await frame()
     const watched = ["ModelDropdown", "ChatInput", "WorkspaceSurface", "TabWorkspace"] as const
     const before = Object.fromEntries(watched.map((key) => [key, renders.get(key) ?? 0]))
-    durations.ms.clear()
-    durations.measuring = true
-    for (let index = 0; index < 100; index++) await frame()
-    durations.measuring = false
+    for (let index = 0; index < COUNTED_FRAMES; index++) await frame()
     const counts = Object.fromEntries(watched.map((key) => [key, (renders.get(key) ?? 0) - before[key]]))
-    const { bar = 0, composer = 0, tab: total = 0 } = Object.fromEntries(durations.ms)
-    console.info(`chat, 100 token frames: ${JSON.stringify(counts)}; bar ${(100 * bar / total).toFixed(1)}%, composer ${(100 * composer / total).toFixed(1)}% of ${total.toFixed(0)} ms`)
 
-    // Only the chat body follows the messages: the workspace, its surface and the bar were 100 each before task LA3, the composer before task LA4
+    // Only the chat body follows the messages
     expect(counts).toEqual({ ModelDropdown: 0, ChatInput: 0, WorkspaceSurface: 0, TabWorkspace: 0 })
 
     await act(async () => stream.current!.push({ event: "done", data: "" }))
@@ -385,9 +356,10 @@ describe("a tab's chat while a reply streams", () => {
 })
 
 describe("/ in an empty chat", () => {
-  afterEach(cleanup)
+  afterEach(() => { cleanup(); vi.useRealTimers() })
 
   it("offers the skill library only while a folder is picked, without a session's builtins", async () => {
+    vi.useFakeTimers()
     const emptyTab: TabContextValue = { ...tab, tab: { ...tab.tab, chatId: "new", historyFile: null } }
     render(
       <SidebarProvider>
@@ -402,7 +374,7 @@ describe("/ in an empty chat", () => {
       typeInto(composerEditor(), "")
       typeInto(composerEditor(), "/")
       // Twice: a state set during `act` renders at its end, so skills that load in the first wait are asked for in the second
-      for (let round = 0; round < 2; round++) await act(() => new Promise((resolve) => setTimeout(resolve, 150)))
+      for (let round = 0; round < 2; round++) await act(() => vi.advanceTimersByTimeAsync(150))
       return screen.queryAllByRole("option").map((option) => option.textContent)
     }
     expect(await offered()).toEqual([])

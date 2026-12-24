@@ -3,11 +3,14 @@
  * its tool result answers that notice's key, and the session's log lists them in order, also after a restart.
  */
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
-import { expectError, makeRepo, RUN, runnerEnded, startTask, stateOf, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, expectError, fakeRecord, ID_1, makeRepo, RUN, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { appendDecision, readDecisions } from "./decisions.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { lookWave } from "../wave/wave-views.ts";
+import { writeTask } from "../task/tasks.ts";
 import { pendingNotices, taskNotice } from "./notify.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 
@@ -25,24 +28,30 @@ async function writeWave(origin: string | null, goal?: string): Promise<string> 
   return id;
 }
 
+const taskLogEntry = (customType: string, data: object) => ({ type: "custom", customType, timestamp: "2026-01-01T00:00:01.000Z", data });
+
+/** Puts a `bun` that does nothing first on PATH: a runner the test starts ends at once. */
+function withRunnersEndingAtOnce(): void {
+  const bin = join(caseDir, "idle-bin");
+  mkdirSync(bin);
+  symlinkSync(Bun.which("true")!, join(bin, "bun"));
+  process.env.PATH = `${bin}:${process.env.PATH}`;
+}
+
 describe("decisions", () => {
   test("an answer to a question names that question's notice key; the log holds it under the session", async () => {
     const origin = `decide-q-${RUN}`;
-    const repo = makeRepo();
-    process.env.FAKE_PI_START_END = "waiting_answer";
-    const record = await startTask(repo);
-    await until(async () => (await stateOf(record)) === "waiting_answer");
-    await until(() => runnerEnded(record));
+    withRunnersEndingAtOnce();
+    const record = fakeRecord(ID_1, makeRepo());
+    await writeTask(record);
+    writeSession(record, [TASK_ENTRY, taskLogEntry("factory-question", { text: "Which table?" }), taskLogEntry("factory-state", { state: "waiting_answer", round: 1, reason: "question" })]);
     const asked = (await callAction("tasks.get", { id: record.id })) as TaskView;
     const question = taskNotice(asked, origin);
     expect(question?.key).toStartWith(`task:${record.id}:waiting_answer:`);
     const answer = await tool({ action: "tasks.message", id: record.id, text: "use the old table" }, origin);
     expect(answer.card).toMatchObject({ kind: "decision", answers: question?.key, text: "use the old table" });
-    // The message started a runner: stopped without the tool, so the log keeps only the answer.
-    await callAction("tasks.cancel", { id: record.id });
-    await until(() => runnerEnded(record));
     expect(await readDecisions(origin)).toEqual([{ at: expect.any(String), card: answer.card }]);
-  }, 30_000);
+  });
 
   test("waves.message answers the orchestrator's open question and settles its notice", async () => {
     const origin = `decide-orchestrator-${RUN}`;

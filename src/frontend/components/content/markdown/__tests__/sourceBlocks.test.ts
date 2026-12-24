@@ -1,3 +1,5 @@
+// Markdown source cut into its editable blocks, one block replaced, and the sort order of table cells.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { sourceBlocks, withBlock } from "@/components/content/markdown/sourceBlocks"
 import { compareCells } from "@/components/content/markdown/SortableTable"

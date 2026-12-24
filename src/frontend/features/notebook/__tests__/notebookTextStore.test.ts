@@ -1,3 +1,5 @@
+// Neovim's text of an open notebook: handed out, followed, and refused on save when the notebook changed since.
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { JsonObject, NotebookCellContent, NotebookContent } from "../notebookSync"
 import { createNotebookTextStore, NOTEBOOK_TEXT_DELAY_MS } from "../notebookTextStore"

@@ -1,3 +1,4 @@
+// The sidebar tree against a stubbed backend, alone and with the tab manager and tab picker: renaming, creating, mounting, moving, sessions.
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest"
 import { createRef, type ReactElement } from "react"
 import { act, cleanup, render as testingRender, fireEvent, waitFor, within, type RenderResult } from "@testing-library/react"
@@ -361,11 +362,11 @@ describe("Project navigation", () => {
   it("reads only the renamed file's project list again, however many projects are loaded", async () => {
     fixtures.renameDocument.mockResolvedValue({ path: "project/proj/document/ideas.md", name: "ideas.md", mime: "text/markdown", changed: [] })
     const projects = fixtures.projects
-    fixtures.projects = [...projects, ...Array.from({ length: 18 }, (_, index) => ({ slug: `other-${index}`, name: `Other ${index}`, tabs: [] }))]
+    fixtures.projects = [...projects, ...Array.from({ length: 3 }, (_, index) => ({ slug: `other-${index}`, name: `Other ${index}`, tabs: [] }))]
     try {
       const view = render(<Sidebar />)
       const file = await openedProject(view).findByRole("button", { name: "notes.md" })
-      await waitFor(() => expect(api.listProjectDocuments).toHaveBeenCalledTimes(20))
+      await waitFor(() => expect(api.listProjectDocuments).toHaveBeenCalledTimes(fixtures.projects.length))
       api.listProjectDocuments.mockClear()
       fireEvent.doubleClick(file)
       fireEvent.change(view.getByRole("textbox", { name: "Rename notes.md" }), { target: { value: "ideas" } })

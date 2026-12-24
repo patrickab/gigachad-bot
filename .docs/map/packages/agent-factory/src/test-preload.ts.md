@@ -2,11 +2,12 @@
 
 Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind.
 
-Factory tests start real runner processes. Without this setup they would open real systemd scopes, could list or stop the tasks and waves of the factory in use on the same machine, and would leave detached processes and temporary folders behind for good.
+Factory tests start real runner processes. Without this setup they would open real systemd scopes, could list or stop the tasks and waves of the factory in use on the same machine, and would leave detached processes and temporary folders behind for good. It also makes those processes cheap to start, by putting off the load of Pi's library until something calls it.
 
 Consumes:
 - The test runner's preload setting in `bunfig.toml`
 - Linux's /proc, through which leftover processes are found by their environment
+- The preload in `pi/`, which loads Pi's library at the first call of one of its functions
 
 Provides:
 - A stand-in `systemd-run`, first on PATH, that runs the wrapped command directly
@@ -15,6 +16,8 @@ Provides:
 - An environment without factory role variables, even when an agent's session starts the tests
 - The same core-budget environment run alone or inside a booked command: `FACTORY_SLOT_HELD=1` and no `FACTORY_TEST_JOBS`, so code under test books, waits for and measures nothing
 - No machine sampler beside the runners a test starts (`FACTORY_MACHINE_SAMPLER=off`)
+- The late load of Pi's library in the test process and, through `BUN_OPTIONS`, in every bun process a test starts
+- The user's cache of transpiled files for those processes, because a test's own `HOME` starts with an empty one
 - A default test timeout of 30 seconds, which a test's own timeout overrides
 - A watcher that ends the processes the run left and then removes its folder, also when the run was killed
 
@@ -30,6 +33,7 @@ State:
 - A detached watcher process per preload, which outlives the test process until the leftovers are gone
 
 Facts:
+- The preload in `BUN_OPTIONS` is written with `=`: as two arguments, bun takes the word `test` after it for the package script and starts itself for ever
 - Cleanup is the watcher's alone: `bun test` runs no `exit` handler
 - `Bun.spawn` without an `env` hands on the environment the process started with, not later changes to `process.env`; the preload replaces its default so that such a child carries `FACTORY_TEST_RUN`
 - The folder disappears a few seconds after the run, not with it: the watcher polls once a second and gives leftovers two seconds to end
@@ -40,3 +44,7 @@ Facts:
 ## Directory
 
 - [`packages/agent-factory/src/`](../src.md)
+
+## Imports
+
+- [`packages/agent-factory/src/pi/test-preload.ts`](pi/test-preload.ts.md)

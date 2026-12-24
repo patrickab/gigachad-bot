@@ -1,3 +1,5 @@
+// The architecture diagram's graph: what changed between two versions, and how it is fitted into a view.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { diffGraph, fitGraph, type DiagramEdge, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
 

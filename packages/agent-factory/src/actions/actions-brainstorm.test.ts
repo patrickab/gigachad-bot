@@ -1,5 +1,5 @@
 /** The brainstorm namespace (`actions-brainstorm.ts`) and plan approval and landing across repositories, over the fixture of `core-test-kit.ts`. */
-import { expect } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, type Mock } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { BRAINSTORM_RECORDS } from "../answers.ts";
@@ -11,6 +11,7 @@ import { startApprovedPlan } from "../plan/plan-approval.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { callFactoryTool } from "./factory-tool.ts";
+import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, listWaves, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import type { Item } from "memory-store";
@@ -20,6 +21,14 @@ import { saveDeadTaskWork } from "../task/merge.ts";
 
 useCoreFixture();
 const test = caseTests();
+
+// The waves are declared and updated without their runners: each would start an orchestrator no test here looks at.
+let pokeWaveRunner: Mock<typeof waveStore.pokeWaveRunner>;
+beforeEach(() => {
+  pokeWaveRunner = spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
+  spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+});
+afterEach(() => mock.restore());
 
 type LogView = { seq: number; items: Item[] };
 type BrainstormView = { repo: string; store: string; logs: Record<string, LogView>; graph: { nodes: { id: string; status: string }[] } };
@@ -105,6 +114,7 @@ test("approving a plan through brainstorm.call creates its store and declares a 
     ["p/specification-2", ["specification-2"]],
   ]);
   expect(waveOf("specification-2").after).toEqual([waveOf("specification-1").id]);
+  expect(new Set(pokeWaveRunner.mock.calls.map(([waveId]) => waveId))).toEqual(new Set(waves.map((wave) => wave.id)));
 
   const edited = (await callAction("brainstorm.call", { repo, record: "specification", op: "edit", id: a.id, based_on_seq: a.seq, data: { priority: 3 } }, { origin: "view-session" })) as { started: { declared: string[] } };
   expect(edited.started.declared).toEqual([]);

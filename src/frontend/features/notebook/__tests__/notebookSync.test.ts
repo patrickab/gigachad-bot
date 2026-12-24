@@ -1,3 +1,5 @@
+// An open notebook against its file: saving without the library's additions, and merging outside changes into the model.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import {
   applyIncomingNotebook,

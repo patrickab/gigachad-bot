@@ -35,12 +35,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`PROCESS_DIRECTORY`](#interface-PROCESS_DIRECTORY) | constant | ×1 | ×1 | Where Linux shows the running processes. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:48` |
 | [`SessionFacts`](#interface-SessionFacts) | type | ×1 | ×1 | What the decision needs to know of a session and its file. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:31-42` |
-| [`listProcesses`](#interface-listProcesses) | function | ×1 | ×1 | Every running process from `/proc`, with the cwd of those running Pi. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:133-139` |
-| [`outsideWriterOf`](#interface-outsideWriterOf) | function | ×1 | ×1 | The Pi process outside the service that holds `session`, `null` when none does. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:68-82` |
+| [`listProcesses`](#interface-listProcesses) | function | ×1 | ×1 | Every running process from `/proc` (`processDirectory`), with the cwd of those running Pi. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:135-147` |
+| [`outsideWriterOf`](#interface-outsideWriterOf) | function | ×1 | ×1 | The Pi process outside the service that holds `session`, `null` when none does. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:70-84` |
 | [`ProcessEntry`](#interface-ProcessEntry) | type | ×0 | ×0 | A running process as the decision needs it; `cwd` is read only for Pi processes, `null` otherwise. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:21-28` |
 | [`ServiceIdentity`](#interface-ServiceIdentity) | type | ×0 | ×0 | Who is asking: the service's own process and the command it runs Pi with. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:45` |
-| [`piArgumentsOf`](#interface-piArgumentsOf) | function | ×0 | ×0 | Pi's own arguments when `argv` runs Pi, `null` when it is no Pi process. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:60-65` |
+| [`piArgumentsOf`](#interface-piArgumentsOf) | function | ×0 | ×0 | Pi's own arguments when `argv` runs Pi, `null` when it is no Pi process. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:62-67` |
+
+<a id="interface-PROCESS_DIRECTORY"></a>
+
+**`PROCESS_DIRECTORY`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:48` · constant · ×1 files · ×1 uses
+
+```ts
+export const PROCESS_DIRECTORY
+```
+
+Where Linux shows the running processes.
 
 <a id="interface-SessionFacts"></a>
 
@@ -54,17 +65,20 @@ What the decision needs to know of a session and its file.
 
 <a id="interface-listProcesses"></a>
 
-**`listProcesses`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:133-139` · function · ×1 files · ×1 uses
+**`listProcesses`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:135-147` · function · ×1 files · ×1 uses
 
 ```ts
-export async function listProcesses(piCommand: readonly string[]): Promise<ProcessEntry[]>
+export async function listProcesses(
+  piCommand: readonly string[],
+  processDirectory = PROCESS_DIRECTORY,
+): Promise<ProcessEntry[]>
 ```
 
-Every running process from `/proc`, with the cwd of those running Pi.
+Every running process from `/proc` (`processDirectory`), with the cwd of those running Pi.
 
 <a id="interface-outsideWriterOf"></a>
 
-**`outsideWriterOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:68-82` · function · ×1 files · ×1 uses
+**`outsideWriterOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:70-84` · function · ×1 files · ×1 uses
 
 ```ts
 export function outsideWriterOf(
@@ -98,7 +112,7 @@ Who is asking: the service's own process and the command it runs Pi with.
 
 <a id="interface-piArgumentsOf"></a>
 
-**`piArgumentsOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:60-65` · function · ×0 files · ×0 uses
+**`piArgumentsOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:62-67` · function · ×0 files · ×0 uses
 
 ```ts
 export function piArgumentsOf(argv: readonly string[], piCommand: readonly string[]): string[] | null
