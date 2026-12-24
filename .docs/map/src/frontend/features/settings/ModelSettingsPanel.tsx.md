@@ -1,6 +1,23 @@
 # `src/frontend/features/settings/ModelSettingsPanel.tsx`
 
-?
+The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models.
+
+Shown inside the model dropdown in place of the pick list. Models from the user's Pi logins, subscription plans included, are added here with a click and join the same provider catalog as hand-entered ones, so nothing after the catalog needs to know where they came from.
+
+Consumes:
+- The admin view's state and save functions, owned by the model dropdown
+- The Pi catalog: whether genai-host is installed, whether its gateway answers, and the models of each login
+
+Provides:
+- Provider and model changes are saved at once, each as the complete new provider list
+
+Invariants:
+- All Pi picks share one provider row, found by its fixed label; the backend routes that row's prefix to genai-host's gateway
+- Provider labels are unique without regard to case: rows are keyed and patched by label
+
+Facts:
+- The Pi section is hidden when genai-host is not installed or the catalog could not be read; installed but unreachable shows a start hint instead
+- Default-model edits are only drafted here and saved when the dropdown closes
 
 ## Directory
 

@@ -1,8 +1,22 @@
 # `src/backend`
 
-The FastAPI backend: app assembly, identity and access gates, background services and one router file per route family.
+The Python web server behind the app: its web API, access checks, live sync and helper processes.
 
-`server.py` runs in every uvicorn worker (one in development, two by default in production) and starts the per-process background tasks. The factory preview gate (`preview_gate.py`) is a separate small app started by `run-preview-gate.sh`.
+The frontend reaches stored data, host files, agents and the agent factory through this server. The app has no login of its own: Tailscale, the private network in front of it, names the user in request headers, and anything that runs code on the host also needs a granted host permission.
+
+`server.py` runs in every worker process; at start it updates the database schema and starts the background work. A request passes the origin and identity checks and reaches a route in `routes/`, which leaves most of the work to the backend's libraries. Notebook kernels and plugin servers run in two separate processes (`jupyter_service.py`, `plugin_service.py`), so they survive a backend reload; the workers reach them over local sockets. `sync.py` passes database change notifications on to a user's open tabs. `preview_gate.py` is a server of its own that lets only the owner's browser reach the running app copy of a factory task.
+
+## Boundaries
+
+- The backend listens on the local machine only, behind Tailscale Serve: the identity headers are trustworthy only then
+- The Jupyter and plugin services check no access themselves: only the workers may call them
+
+## Where to change
+
+- Add or change an API address: `src/backend/routes`, `src/backend/server.py`
+- Change who counts as a user or may act on the host: `src/backend/identity.py`
+- Change which web pages may call the backend: `src/backend/server.py`, `src/backend/websocket_origin.py`
+- Change compression, caching or how library errors become HTTP answers: `src/backend/http_plumbing.py`, `src/backend/routes/upstream.py`
 
 ## Parent
 
@@ -12,7 +26,7 @@ The FastAPI backend: app assembly, identity and access gates, background service
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`routes/`](backend/routes.md)                          | FastAPI routers of the backend: one file per route family, mounted by server.py under /api. |
+| [`routes/`](backend/routes.md)                          | The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic. |
 | [`__init__.py`](backend/__init__.py.md)                 | Empty file that makes the backend folder an importable Python package. |
 | [`http_plumbing.py`](backend/http_plumbing.py.md)       | Shared HTTP helpers of the backend: error mapping, event streams, image decoding, caching and compression. |
 | [`identity.py`](backend/identity.py.md)                 | Works out who sends a request and whether they may act on the host machine. |

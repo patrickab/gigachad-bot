@@ -1,6 +1,16 @@
 # `src/frontend/features/threads/threadLists.ts`
 
-React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`).
+Gives components the user's live list of agent threads and the catalog of available agent harnesses.
+
+Consumes:
+- The shared client-side thread list and harness catalog
+
+Provides:
+- Thread lists that stay live while a component shows them
+- The harness catalog with each harness's models and capabilities, which decide the optional controls a view offers
+
+Facts:
+- The simpler harness reader returns an empty list both while loading and after a failure; use the catalog variant where that difference matters
 
 ## Directory
 

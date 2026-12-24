@@ -1,6 +1,21 @@
 # `src/frontend/features/threads`
 
-?
+Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
+
+An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what all views of a thread share, such as status dots, usage, workspace state and secret requests, so that desktop and phone behave alike and no view needs to know a particular harness. A view holds a thread live while it is mounted; actions go to the backend as requests, and their effect comes back as live events on the thread. Messages written while the agent works wait in a queue in the browser and go out one per ended turn, even after the user switches tabs, but are lost on a page reload. A message whose send got no answer is repeated only after the backend shows that it did not arrive.
+
+## Boundaries
+
+- Must not import the editor feature: the review target repeats the shape the diff viewer expects, and the caller hands it over
+- Optional controls are decided by a harness's capabilities, never by its name
+- Features that draw special transcript items register their renderers here; the registration runs only if something imports the feature's module
+
+## Where to change
+
+- Add a user action on a thread, such as another way to rewind or fork: `src/frontend/features/threads/useThread.ts`
+- Change what a session's status dot means or which one a group shows: `src/frontend/features/threads/threadSessions.ts`
+- Let a feature draw its own kind of transcript item: `src/frontend/features/threads/renderers.ts`
+- Change when held messages are sent, repeated or taken back: `src/frontend/features/threads/useThreadFollowUps.ts`
 
 ## Parent
 
@@ -10,17 +25,17 @@
 
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
-| [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md)       | One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests"). |
-| [`renderers.ts`](threads/renderers.ts.md)                         | Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript. |
-| [`threadLists.ts`](threads/threadLists.ts.md)                     | React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`). |
-| [`threadSessions.ts`](threads/threadSessions.ts.md)               | React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while… |
-| [`threadUsage.ts`](threads/threadUsage.ts.md)                     | React binding of a thread's usage readout (`@/lib/client`'s `state/threadUsage.ts`): its token and cost sums. |
-| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract… |
-| [`useThread.ts`](threads/useThread.ts.md)                         | A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the… |
-| [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md)       | Follow-ups held while an agent thread runs (contract pi-tab-threads, "Queued (follow-up) messages"): the browser holds… |
-| [`useThreadReviewTarget.ts`](threads/useThreadReviewTarget.ts.md) | Offers the user's threads working in a diff's folder as targets to send a review to, newest created first. |
-| [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)           | The open secret requests of one agent thread (contract thread-view, "Secret requests"), for `SecretRequestCard`. |
-| [`useThreadShell.ts`](threads/useThreadShell.ts.md)               | A thread's `!`/`!!` shell commands (contract pi-tab-threads, "Shell commands"): run in the thread's folder by the… |
+| [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md)       | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
+| [`renderers.ts`](threads/renderers.ts.md)                         | The registry through which features add their own rendering for special items in an agent thread's transcript. |
+| [`threadLists.ts`](threads/threadLists.ts.md)                     | Gives components the user's live list of agent threads and the catalog of available agent harnesses. |
+| [`threadSessions.ts`](threads/threadSessions.ts.md)               | Gives components the live session lists and works out each session's status dot, including unread and cache state. |
+| [`threadUsage.ts`](threads/threadUsage.ts.md)                     | Gives components an agent thread's token and cost totals, refreshed after each turn. |
+| [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)             | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling. |
+| [`useThread.ts`](threads/useThread.ts.md)                         | Connects a view to one agent thread: its live transcript and status, and every action a user can take on it. |
+| [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md)       | Queues messages written while an agent is still working and sends them one by one as its turns end. |
+| [`useThreadReviewTarget.ts`](threads/useThreadReviewTarget.ts.md) | Lets a diff review be sent to an agent thread that works in the reviewed folder. |
+| [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)           | Keeps the list of secrets an agent thread is asking for and sends the user's answers. |
+| [`useThreadShell.ts`](threads/useThreadShell.ts.md)               | Runs a shell command the user typed with `!` or `!!` in an agent thread's folder. |
 
 ## Imports from
 

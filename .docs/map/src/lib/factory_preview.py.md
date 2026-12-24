@@ -1,6 +1,41 @@
 # `src/lib/factory_preview.py`
 
-On-demand previews of a factory task's code, and where the browser reaches them.
+Starts, checks and stops running previews of a factory task's code, each with its own ports, database and data.
+Entry: Review preview command the factory runs: python -m lib.factory_preview review-start|review-stop
+
+A preview lets the owner or a reviewer open a task's version of the app in the browser before it is merged. It exports the task's code into a folder of its own, runs the setup and processes that the repository's factory.yaml describes, and is reached through the preview gate, a proxy in front of its loopback ports. The factory runs the same file as a command for the review preview of a wave, and workspace live previews build on its internals.
+
+Consumes:
+- The preview section of factory.yaml in the exported code; unknown keys are ignored
+- GIGACHAD_PREVIEW_DATABASE_URL, else the backend's own database, whose server holds every preview's database
+- GIGACHAD_PREVIEW_URL, where the browser reaches the preview gate
+- Linux /proc for telling whether a recorded process still runs
+
+Provides:
+- Task previews that answer starting at once and are polled until ready or failed
+- Review previews that block until they serve, print one URL and leave nothing behind on failure
+- The configuration model of the preview section, live variants and claimable apps included
+- The shared state, lock and port range for workspace live previews
+
+Invariants:
+- Nothing runs in or writes to the task's worktree, which the factory may hand to another task
+- Starts and stops hold one file lock across all backend workers, so no two take the same port
+- A process group is signalled only when boot and process start time do not show a reused process id
+- Preview processes get only PATH, HOME, USER, LANG and the configured variables, never the rest of the backend's environment
+- State keys starting with review- and live- are reserved for review and workspace previews
+
+State:
+- One directory per preview under the state directory's factory-previews: state.json, logs, checkout and data
+- A PostgreSQL database gigachad_preview_<key> per preview when the configuration asks for one
+
+Facts:
+- Previews outlive a backend reload and only an explicit stop, or a start that replaces them, ends them
+- A task start keeps a preview that is starting or ready; a review start always replaces the running one
+- When the database cannot be dropped, stopping fails and the state is kept for another try
+- Without a preview database URL the backend's PGPASSWORD is written into the preview's database URL, since its processes do not inherit it
+- A review start gives up 15 seconds before the factory's own timeout so its teardown still finishes
+- Setup commands run while the lock is held, up to 300 seconds each, so other starts and stops wait
+- A process is ready on any answer below status 500
 
 ## Directory
 

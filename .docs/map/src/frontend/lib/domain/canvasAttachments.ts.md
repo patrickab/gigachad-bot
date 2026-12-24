@@ -1,18 +1,20 @@
 # `src/frontend/lib/domain/canvasAttachments.ts`
 
-Per-kind traits of canvas attachment windows: default size, fixed height, rename behaviour, export exclusion, titles.
+Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export
 
-attachmentTraits is the one table of what differs between pdf, canvas, architecture-graph and document attachments.
+A canvas can hold live windows onto a PDF, another canvas, an architecture diagram or a document. Everything that differs between these kinds sits in one table here, so the rest of the canvas can treat them alike.
 
 Consumes:
-- lib/domain/canvasDocument.ts
+- The attachment kinds and default aspects of the canvas document model
 
 Provides:
-- attachmentTraits
-- attachmentName
+- One row of behaviour per attachment kind; the type check demands a row for a new kind
+- The title order: the window's own title, then the file's display or file name where the kind uses it, then the kind's name
 
-Invariants:
-- PDF attachments are excludedFromExport (not rasterized into canvas images)
+Facts:
+- Architecture sources have no rename: renaming such a window changes only its title, while the other kinds rename the backing file
+- An architecture window without a title shows the generic name, never its file name
+- Only PDF windows are left out of the rendered canvas image
 
 ## Directory
 

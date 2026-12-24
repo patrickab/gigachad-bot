@@ -1,6 +1,18 @@
 # `src/frontend/features/workbench/FileChat.tsx`
 
-The chat of a file its owner only views (a PDF, a canvas): the file is prepared, then its thread shows in…
+The agent chat beside a file that is only viewed, such as a PDF or a canvas.
+
+Gives viewed files the same threads and menu as the workbench, without an editor. The backend first says which path the chat belongs to, then the shared chat panel takes over.
+
+Consumes:
+- The backend's preparation of the file, which resolves the path the agent reads
+
+Provides:
+- By default a new thread's first message names the file; the owner can supply its own wording
+
+Facts:
+- Preparing here moves nothing: a stored PDF resolves to its library copy, and a canvas stays stored with its key linking its threads
+- The thread shown is remembered only in the file's links, not by the view that opened the chat
 
 ## Directory
 

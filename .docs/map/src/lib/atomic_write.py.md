@@ -1,6 +1,25 @@
 # `src/lib/atomic_write.py`
 
-Replace a file in one rename, so a reader sees the old content or the whole new one, never half a file.
+Replaces a file on disk in one step, so readers never see half-written content.
+
+The content goes to a temporary file beside the target, which is then renamed over it. Workspace files, Jupyter, previews, Pi model settings and mirrored assets are written this way.
+
+Consumes:
+- A target directory that already exists
+
+Provides:
+- All-or-nothing replacement, with an optional last check right before the rename that calls it off
+
+Invariants:
+- The temporary file lies in the target's directory under a name unique per write, so concurrent writers never share it
+- The temporary file never outlives the call
+- With a mode given, the file is never more widely readable than that, not even before the rename: the content may be a secret
+
+Facts:
+- A return value of False means the last check called the write off, not that it failed
+- Without a mode the file gets the umask default, not the replaced file's permissions
+- The target's name is left out of the temporary name, because a long one would exceed the file system's limit
+- Nothing is synced to disk: the guarantee covers concurrent readers, not a power loss
 
 ## Directory
 

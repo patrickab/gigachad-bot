@@ -84,7 +84,7 @@ Facts:
 | [`ReviewEachDeps`](#interface-ReviewEachDeps) | interface | ×1 | ×1 |  | `packages/agent-factory/src/wave/review-each.ts:65-73` |
 | [`dueReviews`](#interface-dueReviews) | function | ×1 | ×1 | The reviews of the tasks resting `reviewing` whose round has no recorded verdict, in declaration order. | `packages/agent-factory/src/wave/review-each.ts:361-364` |
 | [`fitFix`](#interface-fitFix) | function | ×1 | ×1 | The `fix:` task of a fit pass's blocker and major findings. | `packages/agent-factory/src/wave/review-each.ts:307-312` |
-| [`handOverVerdicts`](#interface-handOverVerdicts) | function | ×1 | ×1 | Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval once… | `packages/agent-factory/src/wave/review-each.ts:384-394` |
+| [`handOverVerdicts`](#interface-handOverVerdicts) | function | ×1 | ×1 | Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval once… | `packages/agent-factory/src/wave/review-each.ts:386-396` |
 | [`reviewFit`](#interface-reviewFit) | function | ×1 | ×1 | The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and on… | `packages/agent-factory/src/wave/review-each.ts:261-304` |
 | [`DueReview`](#interface-DueReview) | type | ×0 | ×0 | A task's review waiting to run: `run` records its verdict and answers true, false when cut short. | `packages/agent-factory/src/wave/review-each.ts:358` |
 | [`FinalReviewRun`](#interface-FinalReviewRun) | type | ×0 | ×0 | A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). | `packages/agent-factory/src/wave/review-each.ts:253` |
@@ -121,7 +121,7 @@ The `fix:` task of a fit pass's blocker and major findings.
 
 <a id="interface-handOverVerdicts"></a>
 
-**`handOverVerdicts`** · `packages/agent-factory/src/wave/review-each.ts:384-394` · function · ×1 files · ×1 uses
+**`handOverVerdicts`** · `packages/agent-factory/src/wave/review-each.ts:386-396` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handOverVerdicts(fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<boolean | string>

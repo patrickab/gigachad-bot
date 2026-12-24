@@ -1,6 +1,22 @@
 # `src/frontend/features/conversation`
 
-?
+Shared display of a conversation, for chats and agent threads: scrolling turns, their actions and tool calls.
+
+A turn is one question with its answer. Chats and agent threads (sessions of the Pi coding agent) both show their turns through these parts, so scrolling, keyboard movement, editing and search marks behave the same in both.
+
+The calling view hands its turns and drawing functions to `ConversationColumn.tsx`, which mounts only the newest turns, adds earlier ones on demand and follows the end while a reply streams. It wraps each turn in a card, open or collapsed to a preview, and the tick marks at the edge ask it to jump to a turn. Edits and branches are only reported back to the calling view, which carries them out. Which turns are open lives in the column and is lost when it is removed from the page. Settled turns must keep equal props on every streamed frame, or the whole conversation is drawn again.
+
+## Boundaries
+
+- Does not import the chat or agent thread view: their content and actions come in as turns, drawing functions and callbacks
+- The chat, agent thread and factory features build on it
+- The look of turn cards and turn regions belongs to `src/frontend/packages/chat-ui/`
+
+## Where to change
+
+- Change scrolling, loading of earlier turns or the keyboard shortcuts between turns: `src/frontend/features/conversation/ConversationColumn.tsx`
+- Add or change an action on a question or an answer, such as copy, edit or branch: `src/frontend/features/conversation/TurnQuestion.tsx`
+- Give one tool's calls a display of their own: `src/frontend/features/conversation/tools/renderers.ts`
 
 ## Parent
 
@@ -10,7 +26,7 @@
 
 | Name                                                                   | Description |
 | ---------------------------------------------------------------------- | --- |
-| [`tools/`](conversation/tools.md)                                      | ? |
+| [`tools/`](conversation/tools.md)                                      | Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays. |
 | [`ConversationColumn.tsx`](conversation/ConversationColumn.tsx.md)     | The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads. |
 | [`ConversationTurnCard.tsx`](conversation/ConversationTurnCard.tsx.md) | The card of one conversation turn, open or collapsed to a header with a preview. |
 | [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                 | The question and answer parts of a conversation turn, with their edit, copy and branch actions. |

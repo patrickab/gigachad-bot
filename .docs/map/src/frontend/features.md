@@ -1,6 +1,24 @@
 # `src/frontend/features`
 
-?
+The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
+
+The pages in `app/` decide which address shows what and mount the parts from here; the features hold the actual behaviour. They reach the backend through the frontend's shared data layer and build on its shared interface parts.
+
+On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor or a factory screen. Heavy views are loaded only when they are first shown, through small modules named `Lazy…`, because a static import would put them in the start page's bundle. Chats and agent threads share one message box from `chat/` and one display of turns from `conversation/`, so a change there shows in both. The phone screens in `mobile/` use the same backend data and thread state as the desktop, so work started on one device continues on the other.
+
+## Boundaries
+
+- Used only by the pages and the app shell under `src/frontend/app/`; shared components, contexts and `lib/` do not build on it
+- Heavy views are imported from outside their feature through their `Lazy…` module, never directly
+
+## Where to change
+
+- Change the message box of chats and agent threads: `src/frontend/features/chat/composer`
+- Change how questions, answers and tool calls look in chats and agent threads alike: `src/frontend/features/conversation`
+- Change where a picked file, chat or agent session opens, or add a kind of tab item: `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
+- Change the factory panel beside an agent's conversation, not the factory's own board: `src/frontend/features/pi`
+- Change how messages to a working agent are queued and sent, on desktop and phone: `src/frontend/features/threads`
+- Change the model picker used by chats and agent threads: `src/frontend/features/settings/ModelDropdown.tsx`
 
 ## Parent
 
@@ -10,23 +28,23 @@
 
 | Name                                        | Description |
 | ------------------------------------------- | --- |
-| [`ambient/`](features/ambient.md)           | ? |
-| [`chat/`](features/chat.md)                 | ? |
-| [`conversation/`](features/conversation.md) | ? |
-| [`editor/`](features/editor.md)             | ? |
-| [`factory/`](features/factory.md)           | ? |
-| [`latex/`](features/latex.md)               | ? |
-| [`memory/`](features/memory.md)             | ? |
-| [`mobile/`](features/mobile.md)             | ? |
-| [`navigation/`](features/navigation.md)     | The app's navigation chrome: sidebar with project and code trees, tab strip and pickers, top bar and usage dashboard. |
-| [`notebook/`](features/notebook.md)         | ? |
-| [`pi/`](features/pi.md)                     | ? |
-| [`plugins/`](features/plugins.md)           | ? |
-| [`projects/`](features/projects.md)         | ? |
-| [`settings/`](features/settings.md)         | ? |
-| [`sharing/`](features/sharing.md)           | ? |
-| [`threads/`](features/threads.md)           | ? |
-| [`workbench/`](features/workbench.md)       | ? |
+| [`ambient/`](features/ambient.md)           | The app's animated background: a night ocean drawn behind every view, or a plain grain when animation is off. |
+| [`chat/`](features/chat.md)                 | The chat with a language model: conversation view, message box, attachments, tools, saving and finding saved chats. |
+| [`conversation/`](features/conversation.md) | Shared display of a conversation, for chats and agent threads: scrolling turns, their actions and tool calls. |
+| [`editor/`](features/editor.md)             | Everything that opens a file or document in the desktop app: text, canvas, architecture, PDF and diff views, terminals. |
+| [`factory/`](features/factory.md)           | Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks. |
+| [`latex/`](features/latex.md)               | The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck. |
+| [`memory/`](features/memory.md)             | The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic. |
+| [`mobile/`](features/mobile.md)             | The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays. |
+| [`navigation/`](features/navigation.md)     | The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display. |
+| [`notebook/`](features/notebook.md)         | The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim. |
+| [`pi/`](features/pi.md)                     | The coding-agent tab: shows and steers an agent's conversation, with panels for factory work, browser and preview. |
+| [`plugins/`](features/plugins.md)           | Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app. |
+| [`projects/`](features/projects.md)         | A project's kanban board in a floating window, with cards in Backlog, Doing and Done. |
+| [`settings/`](features/settings.md)         | The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages. |
+| [`sharing/`](features/sharing.md)           | Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens. |
+| [`threads/`](features/threads.md)           | Gives desktop and phone views the live state of agent threads and the actions a user can take on them. |
+| [`workbench/`](features/workbench.md)       | The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side. |
 
 ## Imports from
 

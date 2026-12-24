@@ -1,6 +1,25 @@
 # `src/lib/sandbox_plot.py`
 
-Create interactive Plotly figures through the fast or persistent sandbox path.
+Draws interactive charts for a chat by letting a model write a plot script and running it in a sandbox.
+
+The fast path asks the chat model for one throwaway script and repairs it once if it fails. When that yields no figure, an agent in the chat's persistent sandbox workspace draws the chart instead.
+
+Consumes:
+- The chat model, given the user's message, history and images
+- The sandbox service, for one script or a workspace agent run
+- The sandbox-plot dependency group of pyproject.toml, named in the prompts
+
+Provides:
+- A tool result with the figure and its script for the browser, and a short brief for the model's answer
+
+Invariants:
+- A fast script must print only the figure JSON with a list of traces; the workspace agent must write plot.json
+
+Facts:
+- The dependency group is read at import, so removing or renaming it breaks loading this module
+- Any failure of the fast path is logged and leads to the workspace agent, never to the user
+- The answering model sees the script, not the chart; without a script it only gets the trace count
+- The workspace agent keeps its own sandbox scope, so later requests in a chat revise the same plot file
 
 ## Directory
 

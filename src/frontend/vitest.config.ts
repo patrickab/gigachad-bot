@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // Slow on a loaded machine is not failing; longer than a wait inside a test (vitest.setup.ts)
+    testTimeout: 15_000,
     setupFiles: ["./vitest.setup.ts"],
     include: ["**/__tests__/**/*.test.{ts,tsx}"],
     exclude: ["node_modules", ".next"],

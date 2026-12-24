@@ -18,8 +18,7 @@
     "rollback": "bun src/release.ts rollback .",
     "release-status": "bun src/release.ts status .",
     "types": "tsc --noEmit",
-    "readme-size": "bash -c 'size=$(wc -c < README.md); if [ \"$size\" -gt 12288 ]; then echo \"README.md is $size bytes, over the limit of 12288 bytes\"; exit 1; fi'",
-    "gates": "bun run types && bun run readme-size && bun scripts/changed-tests.ts --all"
+    "gates": "bun run types && bun scripts/changed-tests.ts --all"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "*",

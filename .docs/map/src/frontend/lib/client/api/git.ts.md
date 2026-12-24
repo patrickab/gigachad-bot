@@ -1,6 +1,19 @@
 # `src/frontend/lib/client/api/git.ts`
 
-Git worktree and diff routes of mounted file roots, typed by the backend's schema through `apiClient`.
+Backend calls for git worktrees and uncommitted changes of mounted folders.
+
+Consumes:
+- The worktree and diff routes under `/api/fileroots`
+
+Provides:
+- Listing, creating and removing worktrees and their branches
+- The files that differ from HEAD, and one file's patch or both contents
+
+Facts:
+- Removing a worktree with uncommitted changes, or a branch not fully merged, is rejected with 409 unless forced
+- Creating a worktree pulls its base branch first; opening the default branch neither pulls nor switches the main checkout
+- Binary and oversized files have no patch and are answered with `supported` false
+- Line counts are null for a file without a text diff
 
 ## Directory
 

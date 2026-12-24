@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/pi/service`
 
-?
+The background service that runs Pi agent sessions and serves them to applications over a local socket.
+
+Pi is a coding agent that runs as one process per session. This service owns those processes in a detached process of its own, so sessions keep running when the application that started them goes away, and several clients can follow the same session. The harness-bridge client for Pi launches it and calls its methods. One service runs per state directory.
+
+The server accepts connections and offers shared basics: an event log on disk, a writer lock per session and stop hooks. Each feature, such as forking or search, is an operation group that registers its methods there and hooks into the shared session state. A message goes through turn control to the session state, which takes the writer lock, gets a Pi process and sends the turn; the live session turns Pi's event stream into transcript events, which the event log stores and replays to clients that reconnect. Conversations live only in Pi's session files, while agent setups, marks, tool gates and running turns are files in the state directory and pending messages are lost on a restart. After a crash, `lifecycle.ts` ends every turn that was cut off before any client is answered.
+
+## Boundaries
+
+- Session files are written only inside the session writer lock; it is not reentrant and refuses a session that a Pi outside the service holds
+- Clients reach the service only through the socket protocol, whose three core methods never change shape
+- The server knows nothing of sessions: session features register with it, never the other way round
+- Only the Pi part of harness-bridge imports from this directory
+
+## Where to change
+
+- Add a new session operation or capability: `packages/harness-bridge/src/pi/service/sessionMethods.ts`
+- Change the shape of an existing method or message, which needs a protocol version raise: `packages/harness-bridge/src/pi/service/protocol.ts`
+- Change when a turn starts, ends or counts as failed: `packages/harness-bridge/src/pi/service/lifecycle.ts`, `packages/harness-bridge/src/pi/service/liveSession.ts`, `packages/harness-bridge/src/pi/service/sessions.ts`
+- Change how a session open in a terminal Pi is detected and refused: `packages/harness-bridge/src/pi/service/outsideWriters.ts`, `packages/harness-bridge/src/pi/service/writerLock.ts`
 
 ## Parent
 

@@ -1,6 +1,16 @@
 # `src/frontend/lib/client/api/memory.ts`
 
-The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the…
+Backend calls that read and edit the memory agents keep about the user.
+
+Consumes:
+- The backend's relay to the host's memory plugin, under `/api/pi/memory`
+
+Provides:
+- The topic tree, one topic's facts, and edits made as the user
+
+Facts:
+- The plugin refuses with a plain `{code, message}` body instead of FastAPI's `detail`; without the conversion here its message and code would be lost
+- Edits on one topic are all-or-nothing, but a batch over several topics can partly succeed: each result must be read
 
 ## Directory
 

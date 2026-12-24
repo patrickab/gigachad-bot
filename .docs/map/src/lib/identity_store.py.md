@@ -1,6 +1,22 @@
 # `src/lib/identity_store.py`
 
-Database users and browser devices behind a trusted login.
+Maps a trusted login name to its database user and keeps track of the user's browser devices.
+
+Every request needs its user's id. A login seen for the first time is registered as a user here, with no separate sign-up.
+
+Consumes:
+- A login name that was already authenticated; nothing is verified here
+- The `users` table (keyed by `tailscale_login`) and the `devices` table
+
+Provides:
+- The user id for a login, creating user and device rows when needed
+
+Invariants:
+- A known login on a recently seen device only reads; a write happens at most once a minute per device
+
+Facts:
+- The read-first path is deliberate: writing on every request made concurrent requests queue on the same user row
+- A device id that belongs to another user is reassigned to the current login
 
 ## Directory
 

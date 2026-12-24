@@ -1,6 +1,14 @@
 # `src/frontend/hooks/useAsyncAction.ts`
 
-?
+React hook that runs an async action and tracks whether it is pending and why it last failed
+
+Provides:
+- Running the action never rejects: it resolves true on success and false when the action threw, with the message kept as state
+- The error is an empty string when there is none, and each run clears it first
+
+Facts:
+- Overlapping runs are not counted: the first one to finish clears the pending flag while another still runs
+- An inline action or fallback gives a new run function on every render
 
 ## Directory
 

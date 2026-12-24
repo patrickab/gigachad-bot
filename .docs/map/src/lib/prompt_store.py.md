@@ -1,6 +1,31 @@
 # `src/lib/prompt_store.py`
 
-Prompt store backed by the database-native ``prompt`` namespace.
+Stores the user's editable prompt library and expands the shared text blocks prompts include.
+
+Prompts are Markdown documents with YAML frontmatter, kept in the database. The shipped templates only fill the library once; from then on the stored copies are what the app reads and edits.
+
+Consumes:
+- Shipped defaults under templates/prompts
+- The prompt namespace of the user's data store
+
+Provides:
+- Prompt texts by name with their {{block}} includes replaced
+- Raw prompt text for editing, plus saving, deleting and ordering
+- One-time seeding of a new user's library
+
+Invariants:
+- An existing collection is never seeded again, so deleted prompts stay deleted
+
+State:
+- Order, blocks and resolved prompts are cached per store instance on first read
+
+Facts:
+- Writes do not clear the instance's caches, so resolved texts and order stay as first read; use a new instance after a write
+- Changes to shipped templates do not reach users who already have a library
+- Includes inside a block are not expanded: replacement runs once over the prompt body
+- An unknown include is logged and left in the text
+- Invalid frontmatter is treated as empty, so the prompt falls back to its file name
+- Prompts are keyed by their frontmatter name when resolved, but by file name when read, saved or deleted
 
 ## Directory
 

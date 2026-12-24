@@ -1,6 +1,28 @@
 # `src/lib/pi_models.py`
 
-Pi as a model source: chats reach Pi's logins through genai-host's completion gateway.
+Lists the models Pi can serve and translates the app's stored model names into the gateway's names
+
+Backend chats run on the user's Pi logins (Pi is the coding agent the app builds on) through the completion gateway of genai-host, the app's Node-side service. This file reads that gateway's model list for the settings panel and for each model's reasoning effort levels, and maps a stored model selector to the id the gateway expects.
+
+Consumes:
+- The gateway's `/v1/models` list, with genai-host's bearer token
+
+Provides:
+- A model catalogue that never fails: when the gateway is unreachable it says so with a reason
+- Effort levels per model, None when the gateway is unreachable or lacks the model, empty when the model cannot reason
+- Translation of a stored selector to a gateway id
+
+Invariants:
+- `litellm_proxy` stays the selector prefix of Pi models: stored selectors carry it
+- The selector translation is mirrored by the frontend's `gatewayModelId` in `src/frontend/lib/models.ts`: change both together
+
+State:
+- Catalogue and effort levels cached in process memory for 60 s
+
+Facts:
+- The catalogue caches failures as well, so a gateway that just started shows as offline for up to 60 s unless refreshed; effort levels cache only successful reads
+- The provider `gemini` in stored selectors is called `google` by the gateway
+- genai-host counts as installed once its token exists, which it writes on its first start
 
 ## Directory
 

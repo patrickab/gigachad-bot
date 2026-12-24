@@ -1,6 +1,18 @@
 # `src/frontend/features/threads/threadWorkspace.ts`
 
-React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract…
+Gives components the state of an agent thread's workspace and its preview, kept up to date by polling.
+
+Consumes:
+- The shared client-side workspace state of a thread and its poll
+
+Provides:
+- One read and one poll per thread, however many components show it
+
+Invariants:
+- A change to the workspace answers the whole new state, and the caller must store it in the shared resource so that every reader sees it at once
+
+Facts:
+- Polling stops while the browser page is hidden
 
 ## Directory
 

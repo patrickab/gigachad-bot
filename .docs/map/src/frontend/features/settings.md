@@ -1,6 +1,20 @@
 # `src/frontend/features/settings`
 
-?
+The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages.
+
+Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that every chat and agent thread uses. The settings menu opens the prompt editor and the gallery of Pi packages (extensions for the Pi coding agent). The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes.
+
+## Boundaries
+
+- Start-page code reaches the prompt editor, the "Manage models" view and the package gallery only through the on-demand loader: a static import puts them into the start page's bundle
+- The desktop app's server address prompt must not call the backend: it shows before any server is known
+
+## Where to change
+
+- Add a switch or option to the settings menu: `src/frontend/features/settings/SettingsMenu.tsx`
+- Change how providers or default models are edited and when they are saved: `src/frontend/features/settings/ModelSettingsPanel.tsx`, `src/frontend/features/settings/useModelSettings.tsx`
+- Change which models can be picked, or the choice of harness for an agent thread: `src/frontend/features/settings/ModelDropdown.tsx`
+- Change which effort is sent when a model lacks the user's chosen level: `src/frontend/features/settings/ReasoningSelector.tsx`
 
 ## Parent
 
@@ -10,18 +24,18 @@
 
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
-| [`LazySettings.ts`](settings/LazySettings.ts.md)               | ? |
-| [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker popover of chats and agent threads, with provider tabs, a harness switcher and Manage models. |
-| [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | ? |
-| [`ParamSlider.tsx`](settings/ParamSlider.tsx.md)               | ? |
-| [`PiPackageGallery.tsx`](settings/PiPackageGallery.tsx.md)     | Pi package gallery of npm packages, see below; registry requests go to npm directly, outside the data layer. |
-| [`PromptEditor.tsx`](settings/PromptEditor.tsx.md)             | Floating editor of prompt files: edit, reorder, create and delete, with `{{block}}` insertion. |
-| [`ReasoningSelector.tsx`](settings/ReasoningSelector.tsx.md)   | The reasoning effort selector and the levels each model accepts. |
-| [`ServerAddress.tsx`](settings/ServerAddress.tsx.md)           | The desktop app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead… |
-| [`SettingsMenu.tsx`](settings/SettingsMenu.tsx.md)             | The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server… |
-| [`ThemeToggle.tsx`](settings/ThemeToggle.tsx.md)               | Light/dark theme toggle: the per-user `theme` setting. |
-| [`useCompactLabel.ts`](settings/useCompactLabel.ts.md)         | ? |
-| [`useModelSettings.tsx`](settings/useModelSettings.tsx.md)     | State of the model admin view, kept for the dropdown's lifetime, and its save error line. |
+| [`LazySettings.ts`](settings/LazySettings.ts.md)               | Loads the prompt editor, model settings and Pi package gallery on demand, outside the start page's bundle. |
+| [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models. |
+| [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models. |
+| [`ParamSlider.tsx`](settings/ParamSlider.tsx.md)               | A labelled slider for whole-number settings, showing the current value. |
+| [`PiPackageGallery.tsx`](settings/PiPackageGallery.tsx.md)     | Window for browsing Pi extension packages on npm, seeing which are installed and copying the install command. |
+| [`PromptEditor.tsx`](settings/PromptEditor.tsx.md)             | Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks. |
+| [`ReasoningSelector.tsx`](settings/ReasoningSelector.tsx.md)   | The control for how much a model should reason, and the rule for which effort level a model actually gets. |
+| [`ServerAddress.tsx`](settings/ServerAddress.tsx.md)           | The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode. |
+| [`SettingsMenu.tsx`](settings/SettingsMenu.tsx.md)             | The settings menu in the sidebar: system prompt, Deep Research options, display switches, desktop and host actions. |
+| [`ThemeToggle.tsx`](settings/ThemeToggle.tsx.md)               | The button that switches the app between light and dark theme. |
+| [`useCompactLabel.ts`](settings/useCompactLabel.ts.md)         | Decides whether the model picker's name must collapse because it would cover the chat column. |
+| [`useModelSettings.tsx`](settings/useModelSettings.tsx.md)     | Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save. |
 
 ## Imports from
 

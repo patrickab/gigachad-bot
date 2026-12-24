@@ -1,6 +1,29 @@
 # `src/lib/workbench/links.py`
 
-The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
+Remembers which agent chats belong to each workbench file or LaTeX project folder, and which one is active.
+
+Opening a document in the workbench brings back its chat, and earlier chats of that document stay reachable. When a file moves, its chats are marked as owed the new path, because an agent told the old path would go on editing there.
+
+Consumes:
+- The user's `DataStore`, written against the revision that was read
+- The mounted file roots, to find the root document of a LaTeX project
+
+Provides:
+- Per path: the active thread, every linked thread and the threads that still have to be told a new path
+- Marking the links of relocated files so that each of their threads is told the new path
+
+Invariants:
+- Writers of one process take turns, because the very first write has no revision that would guard it
+- A write that conflicts with another process is redone on freshly read links, up to ten times, then raises `StorageConflictError`
+
+State:
+- One user's links in `workbench/chats.json`: absolute path to active, linked and still-to-tell threads
+
+Facts:
+- The names say "session" for historical reasons; every id is an agent thread id
+- A stored id may name a thread the user no longer owns or one that is gone: the routes check that, not this file
+- Reading a LaTeX project folder without a link can write: it takes over the links of the LaTeX files inside it once
+- A link stored as a bare thread id is still read and is rewritten in the current shape on its next change
 
 ## Directory
 

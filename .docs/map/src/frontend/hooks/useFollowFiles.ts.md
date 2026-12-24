@@ -1,6 +1,22 @@
 # `src/frontend/hooks/useFollowFiles.ts`
 
-Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change…
+React hook that reports every change to a set of files and folders, whoever made the change
+
+Open documents and builds have to react when an agent, a shell or another device edits a file. This hook joins the two sources of such changes: the disk watch for absolute paths and the sync feed for documents the backend stores under keys.
+
+Consumes:
+- The data layer's disk file watch and its change notifications
+
+Provides:
+- A callback per changed file that is in the set or inside a followed folder
+
+Invariants:
+- Only absolute paths are handed to the disk watch; stored keys rely on the sync feed
+
+Facts:
+- Changes made by this device can be reported too, so callers must compare what they read with what they show
+- A folder also reports its own path once per reconnect
+- The path arrays may be new on every render: only their content decides what is watched
 
 ## Directory
 

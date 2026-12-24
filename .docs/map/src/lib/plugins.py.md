@@ -1,6 +1,35 @@
 # `src/lib/plugins.py`
 
-Project plugins: folders that add a page, a server or both to one project.
+Finds the plugins of each project and starts, watches and stops the processes behind them
+
+A plugin is a folder in the user's configuration that adds a page, callable actions or both to one project. This file lists them, prepares their pages and keeps each plugin's server process alive while a page is open or an agent calls it. Open pages are told when to read their data again or to reload.
+
+Consumes:
+- Plugin folders at `~/.config/gigachad/plugins/<project>/<plugin>/`, or under `GIGACHAD_PLUGINS_DIR`
+- The runner script, started with the project's `.venv` Python or else the backend's own, and its JSON-lines protocol
+- File watching for the plugin folder and the project folders its actions name
+
+Provides:
+- Listing that reads only `plugin.json`: no plugin code runs before a page opens or an action is called
+- A server that starts on demand, restarts when its code or project folder changed, and stops 10 minutes after the last use
+- `changed` and `reload` events to open pages
+
+Invariants:
+- A plugin process has the rights of the backend's user: every route to it needs host access or genai-host's token
+- One host must serve all backend workers, else a plugin gets several processes and events miss pages
+- The host lives on one event loop
+
+State:
+- Plugins in use, their processes, listeners and watchers, in memory of the hosting process
+
+Facts:
+- The backend's `PYTHONPATH`, `PYTHONHOME` and `VIRTUAL_ENV` are stripped from the child, else its packages would leak into the project's Python
+- An answer is one line of at most 64 MB: a longer one ends the reader, fails all open calls and makes the next use restart the server
+- Restarts look only at the modification time of `.py` files directly in the plugin folder, not in subfolders
+- A caller that gives up on a call does not stop the action inside the plugin process
+- A plugin with a broken `plugin.json` is still listed, with the error, so the mistake is visible
+- Renaming a project moves its plugins only when the new name has none yet
+- Changes in the plugin's `data/` folder never reload the page
 
 ## Directory
 

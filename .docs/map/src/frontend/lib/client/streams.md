@@ -1,6 +1,23 @@
 # `src/frontend/lib/client/streams`
 
-?
+The frontend's live connections to the backend, which report changes and agent activity as they happen.
+
+Open views follow other devices, running agents, files on disk and the agent factory (which runs coding agents in the background) through these connections instead of polling. Some carry the new data itself, such as canvas edits, thread events or browser images; others only say that something changed, and the listener reads it again.
+
+Except for the agent browser's stream, each one supplies only how to open its connection, and `connection.ts` does the rest: it opens on the first subscriber, retries after a drop, closes after the last one leaves and combines all states into the connection state the app shows. After a drop, a stream that knows its last position resumes from there; one without a position tells its subscribers to read their state again. The thread socket keeps a position per thread, because many threads share its one connection. Disk changes are not handed to the views that watch a path but announced as file events in the neighbouring `state` directory.
+
+## Boundaries
+
+- A stream on the shared reconnect core reports a broken connection to it and never reconnects by itself
+- The agent browser's stream stays off the shared core, so a browser that fails to start does not mark the whole app as offline
+- Views share a thread through `src/frontend/lib/client/state/liveThread.ts`: the thread socket takes one subscriber per thread
+
+## Where to change
+
+- Change retry timing, resuming after a drop or when the app counts as offline: `src/frontend/lib/client/streams/connection.ts`
+- Fix agent thread events lost or repeated after a reconnect: `src/frontend/lib/client/streams/threadSocket.ts`
+- Fix a view that misses changes made on another device: `src/frontend/lib/client/streams/changes.ts`
+- Change how often factory views re-read while a factory is busy: `src/frontend/lib/client/streams/factoryChanges.ts`
 
 ## Parent
 
@@ -10,14 +27,14 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`canvas.ts`](streams/canvas.ts.md)                 | The canvas mutation stream (SSE `&lt;canvas endpoint>/stream`): accepted mutation batches after a known revision. |
-| [`changes.ts`](streams/changes.ts.md)               | The change feed (SSE `/sync/stream`): every change to the user's documents and assets, resumed from the last applied… |
-| [`connection.ts`](streams/connection.ts.md)         | The shared core of every stream client (contract client-data-layer, "Streams" and "Connection state"): reconnect with… |
-| [`factoryChanges.ts`](streams/factoryChanges.ts.md) | The page's one WebSocket to the backend's factory change notices (`WS /api/factory/changes`,… |
-| [`fileWatch.ts`](streams/fileWatch.ts.md)           | The file watch socket (`WS /api/files/watch`): disk files the open views follow, announced through… |
-| [`pluginLive.ts`](streams/pluginLive.ts.md)         | The live socket of one open plugin page (`WS /api/plugins/{slug}/{name}/live`): it keeps the plugin's server running… |
-| [`threadBrowser.ts`](streams/threadBrowser.ts.md)   | A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG… |
-| [`threadSocket.ts`](streams/threadSocket.ts.md)     | The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched… |
+| [`canvas.ts`](streams/canvas.ts.md)                 | Streams the accepted edits of one canvas to its editor, without gaps after a reconnect. |
+| [`changes.ts`](streams/changes.ts.md)               | Streams every change to the user's documents, assets and mounts, so open views follow other devices. |
+| [`connection.ts`](streams/connection.ts.md)         | The shared reconnect logic of the frontend's live streams, and the app-wide connection state. |
+| [`factoryChanges.ts`](streams/factoryChanges.ts.md) | Tells factory views over one WebSocket when factory tasks changed, so they re-read instead of polling. |
+| [`fileWatch.ts`](streams/fileWatch.ts.md)           | Follows disk changes of the files and folders open views show, over one WebSocket. |
+| [`pluginLive.ts`](streams/pluginLive.ts.md)         | Tells an open plugin page when its data or its files changed, and keeps the plugin's server running. |
+| [`threadBrowser.ts`](streams/threadBrowser.ts.md)   | Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it. |
+| [`threadSocket.ts`](streams/threadSocket.ts.md)     | The page's one WebSocket for agent threads, carrying live events of every open thread and list changes. |
 
 ## Imports from
 

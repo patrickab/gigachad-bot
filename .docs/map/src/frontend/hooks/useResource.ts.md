@@ -1,26 +1,26 @@
 # `src/frontend/hooks/useResource.ts`
 
-The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads.
+React hooks that subscribe components to shared backend data and trigger its first load
 
-Load-once hooks read a resource only while it is unloaded: a label makes it a startup read through useStartupRead (shared banner, retry, 15 s bound); a null label reads quietly after syncCursorReady and retries by retryWhenStale, never reporting an error. The load-on-mount hook reads again on every mount even over a held value, aborts on unmount, answers the failure's text and offers a retry.
+The data layer keeps shared data such as lists in resources outside React. These hooks connect components to them, so many consumers share one read and one live value, and decide how a failed first load is shown.
 
 Consumes:
-- useStartupRead from contexts/StartupReadContext
-- syncCursorReady, retryWhenStale, Resource, ResourceFamily from @/lib/client
-- describeError from @/lib/utils
+- The data layer's resources and resource families, which hold the value and notify subscribers
+- The startup read mechanism, which shows a failed labelled read in a shared banner with retry and a time limit
 
 Provides:
-- useResource(label, resource, enabled?) -> value | undefined (load once)
-- useResourceState(label, resource, enabled?) -> {value, error} (load once)
-- useResourceFamily(label, family, keys, enabled?) (load once)
-- useResourceOnMount(resource) -> {value, error, retry}: loads on every mount and on retry(); error is the describeError text, cleared on a successful load or any new value of the resource
+- Load-once access: one read serves every consumer while the value is missing
+- Load-on-mount access: every mount reads again and gets its own error text and retry
+- Several members of a family as one value that keeps its identity while no member changed
 
 Invariants:
-- useResourceOnMount sets no state from its load after unmount (checks its aborted signal on both settle paths)
-- Tests that vi.mock this module must also export useResourceOnMount, else trees using thread/session/mobile list hooks throw
+- A first read waits until the change feed holds its position, so no later change is missed
+- The family snapshot must stay the same object while nothing changed, as the subscription compares by identity
 
 Facts:
-- useResourceOnMount serves features/threads (thread lists, usage, workspace, session rows), usePiSidebar and the phone canvas, chat and workbench lists
+- A null label means a quiet read: its failure shows nowhere and is retried only when stale data is revalidated or the hook is enabled again
+- The on-mount variant skips the wait for the change feed
+- Family members that are not loaded are absent from the result, not present as undefined
 
 ## Directory
 

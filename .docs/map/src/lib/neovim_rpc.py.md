@@ -1,6 +1,27 @@
 # `src/lib/neovim_rpc.py`
 
-Msgpack-RPC with a running Neovim, plus the Lua that bridges its `:w`, yanks and selections back to the caller.
+Minimal client for talking to a running Neovim over its RPC socket, in both directions
+
+The embedded Neovim editor needs a channel beside its terminal: the backend sends it commands, and Neovim asks the backend to save, reload or paste. This file is that channel, a small msgpack-RPC client. It also loads the Lua setup script that the editor session runs inside Neovim, and its header documents that script's behaviour.
+
+Consumes:
+- An already open stream pair to Neovim's `--listen` socket; connecting is the caller's job
+- `neovim_setup.lua` beside this file, read once at import: a missing file fails the import, and an edit needs a backend restart
+
+Provides:
+- Requests to Neovim that resolve with its result or raise `NeovimRpcError` with Neovim's message
+- Requests coming from Neovim are answered in tasks of their own, so a slow one (a paste waiting for the browser) blocks no other message
+- An exception in the caller's request handler becomes the error answer Neovim sees
+
+Invariants:
+- The caller's notification handler must be quick and must not raise: it runs inside the read loop, and an exception there ends the loop and fails every pending request
+
+State:
+- Pending requests by message id and running answers, in memory per connection
+
+Facts:
+- `request` has no timeout of its own, and one sent after the connection closed never resolves because only the ending read loop fails pending futures: callers wrap it in a timeout
+- Text that is not valid UTF-8 is decoded with replacement characters
 
 ## Directory
 

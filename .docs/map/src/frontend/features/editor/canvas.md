@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/canvas`
 
-?
+The infinite drawing canvas: handwriting, text notes, pages, images and live document windows, edited together live.
+
+The same editing surface serves every way a canvas is stored: an unsaved scratch canvas in the browser, a canvas in the database, one kept as a file on disk, one opened through a share link, and canvases nested inside others.
+
+A wrapper per kind of storage loads the document and mounts `CanvasEditor.tsx`, which holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Every local edit passes through `useCanvasHistory.ts`, which records gestures so that undo reverts only the user's own changes. For database, shared and nested file canvases `useCollaborativeCanvas.ts` shows the edit at once, sends it in small batches and applies the server's ordered stream of accepted changes; after network failures it retries and keeps the canvas editable. Canvas files on disk have no live sync and are autosaved as a whole. Zoom, selection and undo steps live in the open editor and are lost when it closes.
+
+## Boundaries
+
+- Code outside opens canvases through `LazyCanvas.ts`, which must import canvas code only dynamically, so the editor stays out of other bundles
+- Document writes inside the editor go through the canvas history, otherwise two writes before the next render lose one of them
+- The PDF viewer builds on the ink rules, toolbar parts, history and live sync here, so a change to them reaches it too
+- Attachment windows must not import the editor for nested canvases: it is passed to them as a function to avoid an import cycle
+
+## Where to change
+
+- Add a new kind of content that can be placed on a canvas: `src/frontend/features/editor/canvas/CanvasEditor.tsx`, `src/frontend/features/editor/canvas/attachments`
+- Change what the mouse, pen or its side button does: `src/frontend/features/editor/canvas/ink/canvasInk.ts`, `src/frontend/features/editor/canvas/ink/useInkSurface.ts`, `src/frontend/features/editor/canvas/useCanvasPointer.ts`
+- Change live sync, retries or offline behaviour: `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`
+- Change how a canvas is loaded or saved for one kind of storage: `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`, `src/frontend/features/editor/canvas/CanvasWorkspace.tsx`, `src/frontend/features/editor/canvas/FileCanvasEditor.tsx`, `src/frontend/features/editor/canvas/SharedCanvas.tsx`
+- Bring PDF export of a canvas back into the app: `src/frontend/features/editor/canvas/exportCanvasPdf.ts`
 
 ## Parent
 
@@ -10,10 +29,10 @@
 
 | Name                                                               | Description |
 | ------------------------------------------------------------------ | --- |
-| [`attachments/`](canvas/attachments.md)                            | ? |
-| [`camera/`](canvas/camera.md)                                      | ? |
-| [`ink/`](canvas/ink.md)                                            | ? |
-| [`selection/`](canvas/selection.md)                                | ? |
+| [`attachments/`](canvas/attachments.md)                            | Content placed on a drawing canvas besides ink: pages, images, and live windows with PDFs, documents or canvases. |
+| [`camera/`](canvas/camera.md)                                      | Pan and zoom of the drawing canvas, with the dotted background grid that moves along. |
+| [`ink/`](canvas/ink.md)                                            | Handwriting on the canvas: turns pen, mouse and eraser input into strokes and draws the finished ones. |
+| [`selection/`](canvas/selection.md)                                | Selecting, moving and resizing things on the canvas: lasso for ink, drags for frames, windows and text notes. |
 | [`CanvasContextMenu.tsx`](canvas/CanvasContextMenu.tsx.md)         | The canvas's long-press menu, offering to paste a clipboard image at the pressed point. |
 | [`CanvasDocumentEditor.tsx`](canvas/CanvasDocumentEditor.tsx.md)   | Full-screen editor for a canvas stored in the database, synced live with other clients. |
 | [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar. |

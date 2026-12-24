@@ -1,6 +1,23 @@
 # `src/frontend/features/threads/useThreadSecrets.ts`
 
-The open secret requests of one agent thread (contract thread-view, "Secret requests"), for `SecretRequestCard`.
+Keeps the list of secrets an agent thread is asking for and sends the user's answers.
+
+Secret requests are held by the app's backend, not by the agent engine, so they are not part of the transcript and need their own read.
+
+Consumes:
+- The backend's list of open secret requests for a thread
+- The thread socket's notice that secrets changed, and its fresh subscriptions, after which notices may have been missed
+
+Provides:
+- The open requests of the current thread, and answering or declining one with the refusal reason passed on
+
+Invariants:
+- The answer is only passed on, never stored or shown
+- The thread must be held live here, otherwise its change notices do not arrive
+
+Facts:
+- Outdated reads are dropped by a generation counter, and the list is keyed by thread, so switching threads never shows the previous one's requests
+- A failed read keeps the list read before
 
 ## Directory
 

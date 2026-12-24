@@ -1,6 +1,36 @@
 # `src/frontend/lib/platform/desktop.ts`
 
-The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
+The Linux desktop app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update.
+
+The desktop app is a Tauri shell (Rust host with a WebKitGTK webview) around the same frontend. When the page loads inside it, this file connects the page to the Rust side and adds what a browser would otherwise supply: opening links in the system browser, page zoom and app updates.
+
+Consumes:
+- Tauri's injected internals global, called directly instead of through an `@tauri-apps/*` package
+- The settings global (mode and server origin) that the Rust side defines before any page script
+- Rust commands `desktop_settings_set`, `desktop_update_check`, `desktop_update_install`, and the opener and webview-zoom plugin commands
+- localStorage for the page zoom and, once, the old server-origin key
+
+Provides:
+- Server origins normalized to scheme + host [+ port]: https when no scheme is typed, path and pasted quotes dropped
+- Clicks and `window.open` calls to http(s) URLs of another origin open in the system browser
+- The localStorage key names of zoom and old server origin, which the device-settings registry lists
+
+Invariants:
+- The opener plugin's own link handler stays off in Rust, or every external link opens twice
+- Mode and server origin are written only through `desktop_settings_set`, which restarts the app: code after a successful call must not be relied on, only a rejection comes back
+- The update check runs once per page load and only with a stored server origin, so a running turn is never interrupted later in the session
+
+State:
+- Page zoom in localStorage under `page-zoom`, also changed by Ctrl+wheel
+- The current zoom key and wheel handlers on the window object, so a module reload replaces them instead of adding a second pair
+
+Facts:
+- Creating the platform has side effects (link handler, zoom, migration, update); importing this file alone has none, which lets the device-settings registry import its key names
+- The link handler listens in the bubbling phase and skips prevented events, so links React handles stay in the app
+- Zoom handlers listen in the capture phase, so an editor that stops the event cannot swallow the zoom keys
+- An intercepted `window.open` returns null: callers get no window handle for external URLs
+- An invalid old server origin is dropped silently during migration
+- A failed update only warns in the console and removes the "Updating…" pill
 
 ## Directory
 

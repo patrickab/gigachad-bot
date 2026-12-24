@@ -1,6 +1,12 @@
 # `src/frontend/hooks/useModeLabel.ts`
 
-?
+React hook with which an embedded view announces its current mode label to its host
+
+Provides:
+- The host hears the label when it changes or when announcing becomes enabled
+
+Facts:
+- Nothing is announced on disable or unmount, so the host keeps the last label until it clears it itself
 
 ## Directory
 

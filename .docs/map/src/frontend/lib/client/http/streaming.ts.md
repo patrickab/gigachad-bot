@@ -1,6 +1,22 @@
 # `src/frontend/lib/client/http/streaming.ts`
 
-Decodes the chat stream's SSE events and folds them into the streamed assistant message.
+Turns the chat reply stream into the assistant message being shown, with its tool calls and errors.
+
+Consumes:
+- The event names and JSON payloads of the backend's chat stream
+
+Provides:
+- Decoded events, their folding into a message, and closing tool calls the turn left open
+
+Invariants:
+- Once a turn ends for any reason, running tool calls have to be settled as errors, or a saved chat reloads with a spinner
+
+Facts:
+- The message is changed in place; the chat store publishes the copy
+- Unknown event names are ignored, so the backend can add events, while malformed JSON throws and fails the turn
+- A result for an unknown call id is dropped
+- Usage and the end of the stream are left to the caller
+- A stream error is appended to the message's text
 
 ## Directory
 

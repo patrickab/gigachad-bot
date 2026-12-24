@@ -1,6 +1,24 @@
 # `src/frontend/hooks/useFrameOverSlot.ts`
 
-?
+React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves
+
+Moving an iframe in the page reloads it, so the frame stays where it is and is positioned over a slot instead. It also follows a slot whose tab the tab picker shows scaled down in its preview card.
+
+Consumes:
+- The tab picker's marker for a peeked tab and the stacking order variable defined in the global stylesheet
+
+Provides:
+- The frame follows its slot in the same paint, because styles are written directly instead of through a render
+- While its tab is peeked the frame keeps its layout size and is scaled onto the slot every animation frame
+
+Invariants:
+- The frame must never be moved in the DOM, since that reloads it
+
+Facts:
+- Without a slot the frame parks as a zero box at the viewport origin, not off-screen: Chrome throttles an off-screen cross-origin frame and its app then never reports ready
+- Outside a peek the frame is placed anew only when the slot, page body or window resizes or a transition ends; a slot that moves in any other way leaves the frame behind
+- A peek that starts after the frame was placed is not picked up until the frame or slot changes
+- Pointer events belong to React; during a peek a data attribute turns them off through CSS
 
 ## Directory
 

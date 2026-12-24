@@ -1,6 +1,8 @@
 # `src/frontend/app/m/document`
 
-?
+The phone page `/m/document`: shows one Markdown or LaTeX document rendered, together with its chat.
+
+Phone users come here from the document list at `/m/workbench`, which puts the document's path into the address. A link that names no document gets a notice instead. Files attached to a canvas open on `/m/file`, not here.
 
 ## Parent
 

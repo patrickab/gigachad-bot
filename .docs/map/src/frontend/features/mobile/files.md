@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/files`
 
-?
+Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF.
+
+The phone page for a canvas attachment and the phone's workbench document page both show files through these views. The desktop's diagram editor may not be imported by the phone UI, and the shared PDF viewer offers its zoom controls only on mouse hover, so diagrams are drawn and PDFs are zoomed here with touch in mind. Each view gets only a path and loads its content itself. The Markdown and architecture views read once and do not follow later changes: a caller that wants updates has to remount them.
+
+## Boundaries
+
+- Must not import the desktop's architecture editor or its connection routing library
+- Views take a path and nothing else, so any phone page can show a file
+
+## Where to change
+
+- Make connections or the initial fit of a diagram look different on the phone: `src/frontend/features/mobile/files/architectureGeometry.ts`
+- Show another kind of file on the phone: `src/frontend/features/mobile/files/MarkdownFileView.tsx`, `src/frontend/features/mobile/files/index.ts`
 
 ## Parent
 

@@ -6,7 +6,7 @@
   that leads the text until one send with it succeeded; a released one refuses the send (`WorkspaceEnded`); an open one
   is synced with its target when the message starts a turn, and a conflict not told yet leads the text
   - No sync while the thread runs: a merge would change the folder under the running turn
-  - The message calls off a merge that did not start yet, and a note of that leads the text until one send succeeded
+  - A merge that is to follow by itself waits for the message's turn, and a note of how to hold it leads the text
   - While a merge starts or runs the send is refused (`MergeUnderway`)
 - The output of every `!` run since the last send (`lib.thread_shell`) goes before the text, once
 - A text opening with `/skill:<name>` of the user's skill library gets the skill itself, before everything else: the
@@ -32,9 +32,9 @@ if TYPE_CHECKING:
     from lib.thread_workspaces import ThreadWorkspace, WorkspaceConflict
 
 
-MERGE_CALLED_OFF = (
-    "This message called off the merge that was to follow by itself. A review under way goes on, its result reaches you. Start "
-    "the merge again only if the user still wants it."
+MERGE_FOLLOWS = (
+    "A merge of this session's work follows by itself: after your turn, or once the review under way approved. If this message "
+    "objects to it or asks to change the work, call `hold_merge` first. Otherwise only answer: it goes on without you."
 )
 
 # A skill call and the request after it.
@@ -51,17 +51,11 @@ async def send(
     """Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn."""
     # Before anything is changed: a library that cannot be read refuses the send.
     skill_block, text = await _expanded_skill(text)
-    # Next: once the message is on its way, the merge must not start any more.
-    is_merge_called_off = await thread_workspaces.note_user_message(pool, thread_id)
     workspace = await thread_workspaces.workspace_for_turn(pool, thread_id)
     if workspace is None:
-        return await _send_in_folder(
-            pool, thread_id, text, images, mode, None, skill_block=skill_block, is_merge_called_off=is_merge_called_off
-        )
+        return await _send_in_folder(pool, thread_id, text, images, mode, None, skill_block=skill_block)
     async with thread_workspaces.awaited_folder_lock(pool, workspace.id):
-        return await _send_in_folder(
-            pool, thread_id, text, images, mode, workspace, skill_block=skill_block, is_merge_called_off=is_merge_called_off
-        )
+        return await _send_in_folder(pool, thread_id, text, images, mode, workspace, skill_block=skill_block)
 
 
 async def _send_in_folder(
@@ -73,7 +67,6 @@ async def _send_in_folder(
     workspace: ThreadWorkspace | None,
     *,
     skill_block: str | None,
-    is_merge_called_off: bool,
 ) -> str:
     """Sync the thread's workspace, if any, and send; under the folder's lock no other sync starts before the turn does."""
     is_moved = workspace is not None and await thread_workspaces.is_continuation_untold(pool, thread_id, workspace)
@@ -81,8 +74,6 @@ async def _send_in_folder(
     ui_parts = ThreadUiParts(pool)
     shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
     message = thread_shell.with_context(shell_context, text)
-    if is_merge_called_off:
-        message = f"{MERGE_CALLED_OFF}\n\n{message}"
     if conflict is not None:
         message = f"{thread_workspaces.conflict_message(conflict)}\n\n{message}"
     if workspace is not None and is_moved:
@@ -90,17 +81,30 @@ async def _send_in_folder(
     if skill_block is not None:
         message = f"{skill_block}\n\n{message}" if message else skill_block
     try:
-        turn = await engine.send(thread_id, message, images, mode)
+        turn = await _send_before_merge(pool, thread_id, message, images, mode)
     except Exception:
         taken_call_ids = [part.call_id for part in shell_context]
         await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
         raise
-    if is_merge_called_off:
-        await thread_workspaces.mark_merge_call_off_told(pool, thread_id)
     if workspace is not None and is_moved:
         await thread_workspaces.mark_continuation_told(pool, thread_id, workspace)
+    return turn
+
+
+async def _send_before_merge(
+    pool: ConnectionPool, thread_id: str, message: str, images: Iterable[engine.ImageRef], mode: engine.SendMode
+) -> str:
+    """Send *message*; a merge that is to follow by itself waits for its turn, and the agent is told how to hold it."""
+    turn = None
+    try:
+        # Paused only now, right before the send: no merge starts in between.
+        if await thread_workspaces.pause_merge(pool, thread_id):
+            message = f"{message}\n\n{MERGE_FOLLOWS}"
+        turn = await engine.send(thread_id, message, images, mode)
+    finally:
+        await thread_workspaces.resume_merge(pool, thread_id, turn)
     return turn
 
 

@@ -1,28 +1,33 @@
 # `src/frontend/lib/client/state/sessionRows.ts`
 
-Builds the rows of every Pi session list from the user's threads, with read marks and live list resources.
+Provides the rows of every agent session list, with status dots, unread marks, forks and search.
 
-Rows carry the thread's own `cwd`, copied verbatim from the summary; nothing here resolves a worktree to a repository. Grouping by checkout happens later in `features/pi/usePiSidebar`. Every row is a thread: pin, archive, delete and preview act on the row's thread, and nothing here imports session files.
+The sidebar, pickers, tab dots and notifications all show the user's agent threads. They share these lists, so status and unread marks agree everywhere.
 
 Consumes:
-- fetchThreads (`GET /api/threads`) with an optional `{cwd, archived}` filter
-- fetchThreadItems, fetchThreadHistory, pinThread, archiveThread, deleteThread, searchThreads
-- threadSocket `threads_changed` and resync frames, and the app returning to the foreground
-- platform storage for read marks (`thread-read-marks`)
+- The thread list, transcript and search routes
+- The thread socket's change signal and the platform's foreground signal
+- The platform's storage, for read marks
 
 Provides:
-- sessionRows, sessionForest (forks nested under their parent), sessionStatus, isUnread, importedSessionId
-- sessionRowList(filter), watchSessionRows, observeSessionThreads
-- threadOfSession, pin/archive/deleteSessionRow, readSessionTranscript, searchSessionThreads
+- Lists per filter that stay live while watched, and pin, archive and delete that refresh them
+- A thread found by its Pi session id, also when it was imported from that session's file
 
 Invariants:
-- A row's `key` is its thread id and its `cwd` is `thread.cwd`, unchanged
-- Every list is keyed by the filter's JSON (`cwd`, `archived`) and re-read on `threads_changed`, socket resync and foreground
-- threadOfSession answers only a listed thread (by thread id or by the session id of its imported file, read by importedSessionId from thread.imported.path), else null; it makes no request beyond the list read
-- readSessionTranscript of a thread with `imported` also reads /history
+- A thread seen for the first time counts as read, so old threads do not all show as unread
+- A running thread is never unread
+
+State:
+- Read marks (thread id to last read change time) in the platform's storage, synchronised between browser tabs
+- One list per filter and the watcher count, in module memory
 
 Facts:
-- No caller in the frontend passes a `cwd` filter today: every list is read with `{}`
+- Read marks belong to the installation, not the account
+- The storage is read on first use, because the platform is installed after this module loads
+- The warm prompt-cache time is an estimate: 5 minutes after the last change
+- A thread can be marked read only after a list has shown it
+- Side-question forks never appear, the backend leaves them out
+- These lists are cached apart from those of `threadLists.ts`; both follow the same socket signal
 
 ## Directory
 

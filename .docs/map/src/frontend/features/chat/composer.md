@@ -1,6 +1,23 @@
 # `src/frontend/features/chat/composer`
 
-?
+The message box of every conversation: draft text, attachments, drawings, staged text, suggestions and sending.
+
+Chats, agent sessions and workbench chats share this one message box and switch its features on or off. It collects what the user wants to send and hands it to its owner, which decides what happens with the message.
+
+Unsent text and chips (labeled pieces of text such as a large paste or a file selection) are stored in the browser under the conversation's key, so they survive a reload and any feature can stage a chip with the key alone (`composerChips.ts`). Attachments and running uploads live only in the open message box and are lost on reload. On send, `ChatInput.tsx` appends the chips to the text and passes it on with the attachments; if the owner rejects the send, everything returns to the box ahead of what was typed meanwhile. Nothing is sent while an upload runs or a question about extracting a PDF's text is open.
+
+## Boundaries
+
+- What happens to a sent message belongs to the owner of the message box, not here
+- The drawing pad may only be loaded through its lazy wrapper, or it lands in the start page's download
+
+## Where to change
+
+- Let another feature put text into a conversation's next message: `src/frontend/features/chat/composer/composerChips.ts`
+- Change how files are uploaded, replaced or asked about before sending: `src/frontend/features/chat/composer/useDraftAttachments.ts`
+- Add an entry to the attach menu or the tools menu: `src/frontend/features/chat/composer/ChatInput.tsx`, `src/frontend/features/chat/composer/ComposerControls.tsx`
+- Change how suggestions or an agent's question are picked with the keyboard: `src/frontend/features/chat/composer/CompletionMenu.tsx`
+- Change what survives a reload of an unsent message: `src/frontend/features/chat/composer/composerChips.ts`, `src/frontend/features/chat/composer/useComposerDraft.ts`
 
 ## Parent
 

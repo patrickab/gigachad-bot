@@ -1,6 +1,21 @@
 # `src/frontend/lib/domain/architecturePaths.ts`
 
-Path helpers for architecture windows (`graph/<slug>/<source>.c4`) and the entry a window opens by default.
+Recognises and splits architecture file paths, and picks the diagram a window opens by default
+
+An architecture source is addressed as `graph/<project slug>/<source>.c4`. The desktop window and the phone view share these rules so that both fall back to the same diagram.
+
+Consumes:
+- The workspace's source tree entries with their role and view
+
+Provides:
+- One default for a window opened without a file: the first system, else the first entry that has a view
+
+Invariants:
+- A path counts as architecture only below `graph/<slug>/` with the `.c4` extension; nested folders are allowed
+
+Facts:
+- The slug and source helpers do not validate: a path of another shape yields a wrong or empty part, so check the path first
+- The default entry is undefined for a tree without a system and without any view
 
 ## Directory
 

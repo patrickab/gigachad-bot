@@ -1,6 +1,34 @@
 # `src/frontend/hooks/useRootFileDocument.ts`
 
-Load, edit, save and follow one file the backend serves, through a codec for its text.
+React hook that loads, edits, saves and follows one backend-served file for an editor
+
+Editors share it so that none can overwrite a file with a stale or blank version. It keeps the edited value beside the last stored one, writes in order, and reloads when an agent, a shell or another device changes the file.
+
+Consumes:
+- The data layer's file reads, sync change feed and disk file watch
+- A codec turning stored text into the edited value and back, and the caller's write function
+
+Provides:
+- The value, whether it has unsaved edits, and a load failure reason such as missing, forbidden or binary
+- Queued saves, including one that decides what to write only when its turn comes
+- Every followed disk change is offered to editors that merge it themselves, also while there are unsaved edits
+
+Invariants:
+- Saves and followed disk reads run one at a time in a single chain, so a slow old write never lands after a newer one and an own write's echo is recognised
+- A load failure leaves the value null, except a 404 the caller allows to start blank, so no blank document overwrites a stored file
+- An outside change replaces the value only while there are no unsaved edits
+
+State:
+- The edited value and unsaved flag live in component state; the last saved value and last disk text live in refs
+- The unsaved flag is mirrored in a ref, so a change arriving before the next render still sees an edit
+
+Facts:
+- The hook does not load by itself: the caller has to start the first load in an effect
+- The codec must be a module constant, as every callback depends on it
+- The unsaved flag compares by identity, so an equal but newly created value counts as an edit
+- Stored keys follow change events whose key may be only a suffix of the path; absolute paths follow the disk watch
+- A failed read of a followed change is ignored silently
+- The save that Neovim triggers shows and returns the text as stored, since a store may normalize it
 
 ## Directory
 

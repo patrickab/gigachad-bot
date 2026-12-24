@@ -1,6 +1,20 @@
 # `packages/agent-factory/roles`
 
-?
+Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with.
+
+The factory hands different work to different agents: planning interfaces between parts, splitting work into tasks, coding, reviewing, exploring code and writing commit messages. Each role's file fixes what its agent is told, what it may touch and in which form it must answer; the factory adds the model, the thinking level and the briefing for the job at each run. The coder's file is the exception: its real instructions arrive with the first briefing, and it serves the documentation agent too.
+
+## Boundaries
+
+- The answer formats of architect, orchestrator and reviewer must equal the parameters of the closing tools in `src/pi/reviewer-tool.ts`
+- Model names in these files are required placeholders: the factory sets the real model at each run
+- The shared read-only shell text only informs agents; the refusal of writing commands is enforced elsewhere
+
+## Where to change
+
+- Change what the reviewer checks or what makes it reject: `packages/agent-factory/roles/reviewer.role.md`
+- Change how work is cut into tasks: `packages/agent-factory/roles/orchestrator.role.md`
+- Give coding or documentation agents another tool in the engine: `packages/agent-factory/roles/coder.role.md`
 
 ## Parent
 

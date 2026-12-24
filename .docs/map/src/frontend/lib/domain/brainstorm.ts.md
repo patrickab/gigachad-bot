@@ -1,6 +1,28 @@
 # `src/frontend/lib/domain/brainstorm.ts`
 
-The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is…
+Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited
+
+A brainstorm is the agent factory's record of ideas, questions, decisions, plans and specifications before work starts, linked as a graph. The factory publishes its items loosely typed; this file narrows them to the fields the frontend reads and holds what is the app's own: the editable card fields, the plan's store name and the message type of a change notice.
+
+Consumes:
+- The factory release's published answer types, taken from the committed copy in `lib/factory-answers`
+
+Provides:
+- The record fields that the factory answer parser checks brainstorm items against
+- The one table of what a card edits: its title field and its text fields
+- The name under which a plan is looked up in the factory: `<repo folder name>/<plan name>`
+
+Invariants:
+- Only types are imported from the factory package, so the bundle carries nothing of the release
+- `from` (parent item ids) is the only link between records
+- Every record name must be listed here: one the factory adds fails the type check until it is named
+
+Facts:
+- All record fields are optional on an item because older items lack newer fields: readers must default them
+- Narrowing an answer is a plain cast without a check; the factory answer parser is what verifies a value
+- An absent cache token count means unknown (older factory), not zero
+- Points and feedback are reported back by a plan's stores: they are shown, never edited
+- A specification with an empty `repo` belongs to the brainstorm's own repository
 
 ## Directory
 

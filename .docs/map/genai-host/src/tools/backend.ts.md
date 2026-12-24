@@ -47,9 +47,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BackendError`](#interface-BackendError) | class | ×3 | ×6 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:31-38` |
-| [`createBackendClient`](#interface-createBackendClient) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:66-144` |
-| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `genai-host/src/tools/backend.ts:48-64` |
-| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:154-174` |
+| [`createBackendClient`](#interface-createBackendClient) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:67-148` |
+| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `genai-host/src/tools/backend.ts:48-65` |
+| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:158-178` |
 | [`ThreadUiPart`](#interface-ThreadUiPart) | type | ×1 | ×1 | A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). | `genai-host/src/tools/backend.ts:43` |
 | [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:21` |
 | [`SecretRequestOutcome`](#interface-SecretRequestOutcome) | type | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:40` |
@@ -67,7 +67,7 @@ A backend answer other than success; `status` tells the cases of the contract ap
 
 <a id="interface-createBackendClient"></a>
 
-**`createBackendClient`** · `genai-host/src/tools/backend.ts:66-144` · function · ×2 files · ×2 uses
+**`createBackendClient`** · `genai-host/src/tools/backend.ts:67-148` · function · ×2 files · ×2 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
@@ -75,7 +75,7 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
 
 <a id="interface-BackendClient"></a>
 
-**`BackendClient`** · `genai-host/src/tools/backend.ts:48-64` · type · ×1 files · ×3 uses
+**`BackendClient`** · `genai-host/src/tools/backend.ts:48-65` · type · ×1 files · ×3 uses
 
 ```ts
 export type BackendClient
@@ -83,7 +83,7 @@ export type BackendClient
 
 <a id="interface-SecretValues"></a>
 
-**`SecretValues`** · `genai-host/src/tools/backend.ts:154-174` · class · ×1 files · ×2 uses
+**`SecretValues`** · `genai-host/src/tools/backend.ts:158-178` · class · ×1 files · ×2 uses
 
 ```ts
 export class SecretValues

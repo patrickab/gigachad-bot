@@ -1,6 +1,22 @@
 # `src/frontend/features/workbench/WorkbenchFrame.tsx`
 
-?
+The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls.
+
+Consumes:
+- The chosen view, held by the owner so that it can bring a hidden pane back itself
+- The top bar's slots for the view switch, status and centre controls
+
+Provides:
+- Both panes line up in width and height
+- The small shared pieces of a workbench: a centred page, a quiet note and a notice
+
+Invariants:
+- A hidden pane is hidden by style and stays mounted, so Neovim keeps its session and the pane its state
+- Without an editor the rendered pane is always shown and there is no view switch
+
+Facts:
+- The side padding must sit outside the measured area, because the size measurement reads the content box
+- The rendered pane gets zero top and bottom offsets, since its box is already placed below the top bar
 
 ## Directory
 

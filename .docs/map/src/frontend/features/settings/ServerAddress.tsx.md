@@ -1,6 +1,21 @@
 # `src/frontend/features/settings/ServerAddress.tsx`
 
-The desktop app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead…
+The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode.
+
+The desktop app has to be told which GigaChad server to connect to. On first start this prompt stands in for the whole app; later the address and the dev mode (running the server's own dev frontend) are changed in the settings menu.
+
+Consumes:
+- The platform layer, which stores the address and mode and restarts the app on success
+
+Provides:
+- A refused address or mode switch stays in the form with its reason
+
+Invariants:
+- Nothing here may call the backend: the prompt renders before any server is known
+- Dev mode cannot be switched on while no server address is stored, since it loads that server's frontend
+
+Facts:
+- There is no success state to show: a stored change restarts the app so that every client reconnects
 
 ## Directory
 

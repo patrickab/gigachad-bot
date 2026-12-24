@@ -1,6 +1,24 @@
 # `src/frontend/lib/platform/browser.ts`
 
-The browser platform, and the Web API helpers the desktop platform shares with it.
+The web-browser version of the platform layer, plus the notification and file-picker helpers the desktop app reuses.
+
+The frontend reaches things that differ between browser and Linux desktop app (notifications, external links, server address) through one platform object. This is the object used in a normal browser and during the static prerender.
+
+Consumes:
+- Web Notification API; in the desktop app the notification plugin's shim backs the same API
+- The browser's file input element for picking files
+
+Provides:
+- Notifications that ask for permission once and are silently skipped when refused or unsupported
+- A file picker that resolves with an empty list when cancelled, never rejects
+- External links open in a new tab without opener or referrer
+
+Invariants:
+- Reading or setting the desktop mode and setting a server origin fail here: callers check the platform kind first
+- The server origin is always null: the browser talks to the server that served it
+
+Facts:
+- Mode reading throws synchronously, while the two setters return rejected promises
 
 ## Directory
 

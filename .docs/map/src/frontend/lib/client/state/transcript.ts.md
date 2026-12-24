@@ -1,6 +1,29 @@
 # `src/frontend/lib/client/state/transcript.ts`
 
-Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine…
+Turns the agent engine's items and events into the transcript the thread views show.
+
+Pure functions take a thread's state and a batch of new data and answer the next state. The live thread and the session preview both build their transcripts with them.
+
+Consumes:
+- Engine items and events, checkpoints, UI-only tool output and tool-server status lines
+
+Provides:
+- The same transcript whether items were read whole, streamed or delivered twice
+- Tool calls merged with their results and nested calls, and items carrying their turn's checkpoint
+
+Invariants:
+- An item is replaced by its id and never appended twice
+- A result or nested call stays hidden until the call it belongs to is known, so arrival order does not matter
+- Imported history leads the items; its ids are prefixed so that events never touch it
+
+Facts:
+- While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
+- UI-only parts are taken out and placed again on every change: after their tool call, else by time
+- An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown
+- Engine notices become no transcript item, except a failed turn's error, which is added only if the turn shows no error yet
+- Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls
+- Unknown item types are dropped so a newer engine never breaks loading
+- When the engine and a tool server set the same status key, the later one wins
 
 ## Directory
 

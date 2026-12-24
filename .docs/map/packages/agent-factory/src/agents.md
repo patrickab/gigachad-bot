@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/agents`
 
-?
+Prepares, runs and records the factory's agents: their prompts, tools and scouts, and what each one cost.
+
+Every part of the factory that needs an agent (a task, a wave, a plan or a workspace) relies on this directory, so each role is defined once and each cost is computed by one rule. Agents run either in Pi, the coding agent harness, or as threads of an agent engine; the directory hides that difference from the views and statistics that read the results.
+
+A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` puts the caller's inputs and the repository map parts into the declared order, and the launch and its exact context are recorded in append-only files. Read-only roles then run through `role-child.ts`, which leases a checkout, reruns after rate limits and puts back anything the agent changed; coders and documenters are started by the task runner. A scout, a read-only agent that explores code for a caller, gets its own detached process (`scout-runner.ts`), which ends it as done, failed or cancelled and saves its report. Agents on the engine reach the factory's tools through one machine-wide tool server that accepts only what each thread was granted. Afterwards readers find an agent's sessions through its launch records, read them in Pi's format through `thread-transcript.ts`, and derive every figure from there.
+
+## Boundaries
+
+- Must not import the factory's views, waves or plans: detached runners, the slot host and the coder's Pi load these modules, so they stay light
+- Costs, times and counts are summed only in `metrics.ts`; other parts of the factory take their sums from there
+- A session's entries are read only through `thread-transcript.ts`: its file alone misses everything done in engine threads
+
+## Where to change
+
+- Give a role another tool, factory action or context part: `packages/agent-factory/src/agents/agent-roles.ts`
+- Reword the coder's, documenter's or fast-lane rules (read-only roles' texts live in the package's `roles/` folder): `packages/agent-factory/src/agents/prompts.ts`
+- Change which map directories an agent starts with: `packages/agent-factory/src/agents/context-map.ts`
+- Change rate-limit reruns or how a read-only agent's edits are undone: `packages/agent-factory/src/agents/role-child.ts`
+- Change how many scouts run at once, or when a new request joins a running scout: `packages/agent-factory/src/agents/scout-runner.ts`, `packages/agent-factory/src/agents/scouts.ts`
+- Change what counts as a failed tool call or as waiting time: `packages/agent-factory/src/agents/session-figures.ts`
 
 ## Parent
 

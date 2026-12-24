@@ -1,6 +1,16 @@
 # `src/frontend/features/threads/useThreadShell.ts`
 
-A thread's `!`/`!!` shell commands (contract pi-tab-threads, "Shell commands"): run in the thread's folder by the…
+Runs a shell command the user typed with `!` or `!!` in an agent thread's folder.
+
+Consumes:
+- The backend, which runs the command in the thread's folder
+
+Provides:
+- With `!` the output also goes to the agent with the next message; with `!!` it is only shown
+- A refused run rejects with the reason
+
+Facts:
+- Nothing is returned here: the output appears in the transcript as its own part
 
 ## Directory
 

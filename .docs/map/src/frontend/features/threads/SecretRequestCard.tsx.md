@@ -1,6 +1,20 @@
 # `src/frontend/features/threads/SecretRequestCard.tsx`
 
-One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests").
+The card in which a user answers or declines an agent's request for a secret such as a password or token.
+
+Shown beside the message composer while an agent thread waits for a secret. The user enters either the value or a reference to a password manager entry, which the backend resolves.
+
+Consumes:
+- One open secret request, and callbacks that answer or decline it and reject with the reason when refused
+
+Provides:
+- A refused answer shows its reason and leaves the request open for another try
+
+Invariants:
+- The secret is never displayed: the input is masked and cleared once the answer is accepted
+
+Facts:
+- The answer is trimmed before sending, so a literal secret loses spaces at its ends
 
 ## Directory
 

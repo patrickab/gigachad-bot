@@ -1,6 +1,24 @@
 # `src/frontend/features/editor/architecture`
 
-?
+The architecture editor: draw, connect and edit a project's software architecture as a diagram or as text.
+
+A project's architecture is written in LikeC4, a text language kept in `.c4` files that only the server changes. This editor lets a person work on that model by drawing boxes and connections instead of writing the source; it opens in a tab or as a window on a drawing canvas.
+
+`useArchitectureView.ts` loads the project's parsed model, which all its windows share, and `diagramGraph.ts` turns the view of the open file into a graph of boxes and connections. `ArchitectureDiagramSurface.tsx` draws that graph and hands every edit back as a whole new graph. The difference between the two graphs becomes a list of operations for the server; the edit shows at once and is replaced by the server's answer, and a refused edit appears as an error above the diagram. Writes of a project run one after another across all its windows, and a newly drawn box stays a local draft until it has a title.
+
+## Boundaries
+
+- Code outside opens the editor through `LazyArchitectureWindow.ts`: a static import of the window pulls React Flow and libavoid into the importer's bundle
+- The diagram surface knows nothing of LikeC4 or the server; it only takes a graph and returns an edited one
+- All writes, text edits included, go through the project's write queue, otherwise they lose their order
+
+## Where to change
+
+- Allow a new kind of diagram edit to be saved to the model: `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`, `src/frontend/features/editor/architecture/diagramGraph.ts`, `src/frontend/features/editor/architecture/graphEdits.ts`
+- Change how connections are routed, bent or drawn: `src/frontend/features/editor/architecture/ArchitectureEdge.tsx`, `src/frontend/features/editor/architecture/useEdgeGeometry.ts`
+- Change how cards size themselves to their text: `src/frontend/features/editor/architecture/architectureLabelWidth.ts`, `src/frontend/features/editor/architecture/diagramGraph.ts`, `src/frontend/features/editor/architecture/useCardFit.ts`
+- Change what adding to or removing from a saved view does: `src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx`, `src/frontend/features/editor/architecture/ArchitectureWindow.tsx`, `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts`
+- Change how edits are saved, queued or reconciled with other devices: `src/frontend/features/editor/architecture/useArchitectureView.ts`
 
 ## Parent
 

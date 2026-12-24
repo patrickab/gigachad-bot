@@ -1,6 +1,22 @@
 # `src/frontend/features/notebook`
 
-?
+The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim.
+
+It wraps JupyterLab's notebook component so that notebooks use the app's look, markdown display, file saving and top bar. An agent, Neovim or git can change a notebook while it is open, so outside changes are merged into the open notebook instead of replacing it. `NotebookDocument.tsx` loads the heavy editor on demand and keeps it through a rename. The editor then gets the content from `useNotebookFile.ts`, which saves edits after a short pause and merges disk changes, and a kernel (the process that runs the cells) from `useNotebookKernel.ts`, reached through the backend's Jupyter proxy. The live notebook model is the single source of truth: Neovim edits a plain text version of it through `notebookTextStore.ts`, and a save is refused if the notebook changed since that text was handed out. A kernel outlives its editor and is stopped when the notebook's last tab closes, or by the backend once idle.
+
+## Boundaries
+
+- The notebook libraries load only in the browser and only behind `NotebookDocument.tsx`; a static import of the editor breaks server rendering
+- The merge logic in `notebookSync.ts` never imports the Jupyter packages
+- The browser reaches Jupyter only through the backend's proxy and never sees the server's real token
+
+## Where to change
+
+- Change who wins when the file and the open notebook were both edited: `src/frontend/features/notebook/notebookSync.ts`
+- Change when a notebook is saved automatically: `src/frontend/features/notebook/useNotebookFile.ts`
+- Change how a notebook appears as text in Neovim, or how edited text maps back to cells: `src/frontend/features/notebook/notebookText.ts`, `src/frontend/features/notebook/notebookTextStore.ts`
+- Fix a notebook library that fails to load or bundle: `src/frontend/features/notebook/empty.css`, `src/frontend/features/notebook/turbopack`, `src/frontend/features/notebook/webpackGlobals.ts`
+- Change when kernels start, restart or stop: `src/frontend/features/notebook/NotebookEditor.tsx`, `src/frontend/features/notebook/useKernelShutdown.ts`, `src/frontend/features/notebook/useNotebookKernel.ts`
 
 ## Parent
 
@@ -10,7 +26,7 @@
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`turbopack/`](notebook/turbopack.md)                      | ? |
+| [`turbopack/`](notebook/turbopack.md)                      | Build-time loaders that let Turbopack bundle the Jupyter packages' stylesheets and icons for the notebook editor. |
 | [`NotebookDocument.tsx`](notebook/NotebookDocument.tsx.md) | Mount point of the notebook editor in a tab: loads it on demand and keeps it alive when the file is renamed. |
 | [`NotebookEditor.tsx`](notebook/NotebookEditor.tsx.md)     | The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar. |
 | [`NotebookToolbar.tsx`](notebook/NotebookToolbar.tsx.md)   | The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker. |

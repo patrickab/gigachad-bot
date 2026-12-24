@@ -1,6 +1,31 @@
 # `src/frontend/hooks/useDocumentChat.ts`
 
-One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF…
+React hook that opens and tracks the agent chat thread belonging to one file, LaTeX project or canvas
+
+Every document can have its own agent chat, linked to its path by the backend, so each device reopens the same thread. The desktop workbench and the phone's document view share this hook to decide which thread shows, what the first prompt must say about the file (the lead), and when sending has to wait.
+
+Consumes:
+- The backend's workbench-chat contract: opening a path answers its thread, link, PDF text state and template folder
+- The shared lead rules that decide whether a thread still has to be told its file
+
+Provides:
+- The open thread, its error, and the lead lines the next prompt must start with, or none when the thread knows the file
+- A pending flag that forbids sending while a PDF's text is still being extracted for a thread that needs it
+- Switching to another thread of the file, and starting a new one on a chosen model
+
+Invariants:
+- Nothing opens while the hook is disabled, so a closed chat drawer never starts a thread
+- After a lead was sent the owner has to report it, otherwise the next prompt carries it again
+
+State:
+- The opened chat, the last failure and the set of threads whose lead was sent live in component state
+- The chosen thread id lives in the owner's binding when one is given, else in local state
+
+Facts:
+- The binding's field is named after sessions but holds thread ids
+- A bound thread that answers 404 falls back to the file's active thread
+- PDF extraction is polled every 5 seconds, also while the page is hidden
+- A lead for a moved file is also confirmed to the backend, so other devices do not repeat it
 
 ## Directory
 

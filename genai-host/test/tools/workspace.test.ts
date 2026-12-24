@@ -1,4 +1,4 @@
-// The `review_fix_merge` and `merge_now` tools (src/tools/workspace.ts), and which roles offer them.
+// The `review_fix_merge`, `merge_now` and `hold_merge` tools (src/tools/workspace.ts), and which roles offer them.
 import { afterEach, expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -32,6 +32,13 @@ test("review_fix_merge passes brief and changelog entry on for the calling threa
   expect(calls).toEqual([[TEST_SESSION, "A form.", "- A form."]]);
 });
 
+test("hold_merge holds the merge of the calling thread", async () => {
+  const held: unknown[] = [];
+  const { callTool } = await start({ holdMerge: async (session) => void held.push(session) });
+  expect((await callTool("hold_merge")).text).toStartWith("The merge is on hold");
+  expect(held).toEqual([TEST_SESSION]);
+});
+
 test("merge_now answers a refusal of the backend as an error", async () => {
   const { callTool } = await start({ mergeNow: () => Promise.reject(new BackendError(409, "still busy")) });
   expect(await callTool("merge_now")).toEqual({ isError: true, text: "still busy" });
@@ -41,7 +48,7 @@ test("exactly the roles that work in a workspace offer the tools", async () => {
   const roles = (await readdir(ROLES)).filter((file) => file.endsWith(".role.md")).map((file) => file.replace(".role.md", ""));
   const offers = await Promise.all(roles.map(async (role) => {
     const place = await resolveThreadPlace(tmpdir(), role, {}, { rolesDirectory: ROLES, globalPlaceFile: null });
-    return [role, ["review_fix_merge", "merge_now"].filter((tool) => place.serverTools.gigachad?.includes(tool))] as const;
+    return [role, ["review_fix_merge", "merge_now", "hold_merge"].filter((tool) => place.serverTools.gigachad?.includes(tool))] as const;
   }));
-  expect(offers.filter(([, tools]) => tools.length > 0)).toEqual([["coding", ["review_fix_merge", "merge_now"]]]);
+  expect(offers.filter(([, tools]) => tools.length > 0)).toEqual([["coding", ["review_fix_merge", "merge_now", "hold_merge"]]]);
 });

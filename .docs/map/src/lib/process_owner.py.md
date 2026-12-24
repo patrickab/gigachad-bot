@@ -1,6 +1,28 @@
 # `src/lib/process_owner.py`
 
-Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
+Makes sure programs the backend started never keep running after the backend itself has ended
+
+The backend starts long-running programs such as notebook servers, Neovim and plugins, and those start others. Each gets a mark in its environment naming the backend process that owns it. At shutdown the backend kills what still carries its own mark, and at startup it kills what an earlier, crashed backend left behind.
+
+Consumes:
+- Linux `/proc`: process environments, parents and start times; elsewhere nothing is found or killed
+
+Provides:
+- An environment for child processes that carries the owner mark, inherited by their own children
+- Killing of this process's leftovers and of processes whose owner no longer runs
+
+Invariants:
+- Every long-lived child must be started with the marked environment, otherwise it cannot be found later
+- The owner is a pid plus its start time: a pid alone could be reused and name the wrong process
+- The calling process and its ancestors are never killed
+
+State:
+- None in memory: ownership lives in the `GIGACHAD_PROCESS_OWNER` variable of the processes themselves
+
+Facts:
+- Processes are killed at once with SIGKILL, so anything needing a clean end must be stopped before
+- A process handle is opened before the mark is read, so a pid reused in between is never signalled
+- Processes of other users are skipped because their environment cannot be read
 
 ## Directory
 

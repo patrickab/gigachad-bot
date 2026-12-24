@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/notify`
 
-?
+Decides what news of background factory work each supervising session is told, and ties its decisions to that news.
+
+A supervisor is the session that starts factory work and then goes on with other things. This directory turns the state of its tasks and waves (groups of tasks built together) into the few messages it needs, such as a question, a block, a merge or a long silence, and makes sure each event is told only once across sessions, processes and restarts.
+
+A look starts when the factory's Pi plugin sees that something may have changed. `notice-look.ts` gathers the stored work and has `notify.ts` compute every notice the current state gives. It then claims the due ones through `notified.ts`, which records each in a log shared by all sessions before it is sent, so a crash can lose one sending but never doubles it. The claimed notices go back to the plugin, which delivers them; if the look finds interrupted work, it returns only the retries and the plugin looks again. When the supervisor later acts, `decisions.ts` works out which open notice that action settles and appends it to the session's decision log.
+
+## Boundaries
+
+- The notice rules in `notify.ts` do no I/O: the look reads the state and claims, the Pi plugin delivers
+- Notices of other areas, such as scouts and gate proofs, are handed in by the actions tier through a function; the rules do not compute them
+- Notice keys are computed only by the notification rules; the decision log uses those keys and never rebuilds them
+- gigachad-bot reads the stored decision log, so its line format changes only by additions
+
+## Where to change
+
+- Tell supervisors about a new kind of event, or change the wording or timing of a notice: `packages/agent-factory/src/notify/notify.ts`
+- Change the format of a notice's key: `packages/agent-factory/src/notify/notice-look.ts`, `packages/agent-factory/src/notify/notify.ts`
+- Change how interrupted work is retried automatically: `packages/agent-factory/src/notify/notice-look.ts`
 
 ## Parent
 

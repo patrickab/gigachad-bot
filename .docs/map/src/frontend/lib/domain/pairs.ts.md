@@ -1,6 +1,23 @@
 # `src/frontend/lib/domain/pairs.ts`
 
-?
+Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits
+
+The chat shows and edits a conversation by pairs of a question and its answer. Pairs need keys that survive deleting an earlier pair or streaming a new answer, which their position in the list cannot give.
+
+Consumes:
+- A message list that alternates user and assistant
+
+Provides:
+- Pairs with both their message index and their position among the pairs
+- Keys derived from the previous list's keys
+
+Invariants:
+- A pair starts at an even message index: a list that breaks the alternation loses pairs
+- Keys match by message object identity: replacing both messages of a pair at once gives it a new key
+- Each key computation must receive the previous result, else all keys start over
+
+Facts:
+- A question without an answer yet is paired with an empty assistant message that is not in the message list
 
 ## Directory
 

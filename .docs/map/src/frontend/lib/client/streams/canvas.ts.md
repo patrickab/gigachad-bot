@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/streams/canvas.ts`
 
-The canvas mutation stream (SSE `<canvas endpoint>/stream`): accepted mutation batches after a known revision.
+Streams the accepted edits of one canvas to its editor, without gaps after a reconnect.
+
+Consumes:
+- The canvas's server-sent event route, for its owner or a share link
+- The revision of the snapshot the caller loaded
+
+Provides:
+- Every edit batch after that revision once, and the stream's connection state
+
+Invariants:
+- The caller has to pass the revision of the snapshot it shows, or edits are missed or replayed
+
+Facts:
+- There is no resync signal, because the server never prunes revisions
+- Each subscription opens its own connection; subscribers to one canvas do not share it
 
 ## Directory
 

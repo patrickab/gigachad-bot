@@ -1,6 +1,25 @@
 # `genai-host/src/tools`
 
-?
+The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them.
+
+Agent threads of every harness, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools. The directory also serves the live picture of an agent's browser to the user, who can take over control.
+
+At start, `host.ts` launches one tool server with every tool module listed in `index.ts`. A thread reaches it with a token bound to its session and role. The tools are written against the dependencies declared in `deps.ts`; the host fulfils them through the engine connection it is given and through the backend client in `backend.ts`. Browsers and terminal processes run outside genai-host's own lifetime where systemd is available, and terminal records, browser logins and bound tokens lie on disk, so they survive a restart. Messages between agents and secrets the user typed in are held in memory and are lost with it.
+
+## Boundaries
+
+- The server opens no second engine connection: it uses the engine bridge's
+- An agent asking for a secret gets only a handle or a name, never the value
+- Processes started for agents get an allow-listed environment, never a copy of genai-host's own
+- Only the browser sessions module knows agent-browser's command line
+
+## Where to change
+
+- Add a new agent tool: `genai-host/src/tools/deps.ts`, `genai-host/src/tools/index.ts`
+- Give tools something new from the engine or the backend: `genai-host/src/tools/backend.ts`, `genai-host/src/tools/deps.ts`, `genai-host/src/tools/host.ts`
+- Change which secrets a role may use: `genai-host/src/tools/host.ts`
+- Let agent-started processes see another environment variable: `genai-host/src/tools/childEnv.ts`
+- Allow or refuse a browser command: `genai-host/src/tools/browser.ts`
 
 ## Parent
 
@@ -50,7 +69,7 @@
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:63-70` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×3 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:106-109` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:40-49` |
-| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:66-144` |
+| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:67-148` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:92-223` |
 | [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-137` |
 
@@ -112,7 +131,7 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
-**`createBackendClient`** · `genai-host/src/tools/backend.ts:66-144` · function · ×1 files · ×1 uses
+**`createBackendClient`** · `genai-host/src/tools/backend.ts:67-148` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient

@@ -1,6 +1,27 @@
 # `src/frontend`
 
-?
+The app's web frontend: the desktop workspace, the phone UI and shared-link pages, built with Next.js as static files.
+
+It is the part of the system the user sees and works in: chats, coding agents, editors and the screens of the agent factory (background coding tasks). A build produces plain files without a Node server, and both the browser deployment and the Linux desktop app show those same files; everything dynamic comes from the Python backend.
+
+A page in `app/` gives an address its screen and first sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Every read, change and live update goes through the data layer in `lib/client`, which keeps shared copies of backend data so that all views agree. The TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here.
+
+## Boundaries
+
+- Features import each other only where `eslint.config.mjs` lists the pair; any other import between folders fails lint unless a policy there allows it
+- Shared folders never import from `features/`, and `packages/` never imports the app's modules
+- The data layer `lib/client` is reached only through its entry and stays free of React and browser globals
+- Only `lib/platform` may use Tauri, the desktop app's native interface, and only `features/notebook` the Jupyter libraries
+- No Next.js server features such as rewrites, route handlers or cookies: the static export refuses them, in development too
+
+## Where to change
+
+- Let one feature use another, or change which folders may import which: `src/frontend/eslint.config.mjs`
+- Work around a library that breaks in the bundle (the fix goes into both the Turbopack and the webpack block): `src/frontend/next.config.mjs`
+- Add an import alias (type check and tests each need it): `src/frontend/tsconfig.json`, `src/frontend/vitest.config.ts`
+- Follow a changed backend API: regenerate the types, then adapt the calls: `src/frontend/lib/client`, `src/frontend/package.json`
+- Supply a browser function tests lack, or reset more state between tests: `src/frontend/vitest.setup.ts`
+- Change theme colours or what happens before the first paint: `src/frontend/app`
 
 ## Parent
 
@@ -10,14 +31,14 @@
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`app/`](frontend/app.md)                              | ? |
-| [`components/`](frontend/components.md)                | ? |
-| [`contexts/`](frontend/contexts.md)                    | ? |
-| [`features/`](frontend/features.md)                    | ? |
-| [`hooks/`](frontend/hooks.md)                          | ? |
-| [`lib/`](frontend/lib.md)                              | ? |
-| [`packages/`](frontend/packages.md)                    | ? |
-| [`public/`](frontend/public.md)                        | ? |
+| [`app/`](frontend/app.md)                              | The web frontend's pages by address: the main app, the phone UI, the presentation window and share links. |
+| [`components/`](frontend/components.md)                | Building blocks shared by all screens of the web app: general interface parts and viewers for content such as PDFs. |
+| [`contexts/`](frontend/contexts.md)                    | State every part of the web frontend can ask for: projects, settings, the current tab and undoable deletions. |
+| [`features/`](frontend/features.md)                    | The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more. |
+| [`hooks/`](frontend/hooks.md)                          | Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen |
+| [`lib/`](frontend/lib.md)                              | The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers. |
+| [`packages/`](frontend/packages.md)                    | Holds the web frontend's internal library for showing conversations with a model in one consistent look. |
+| [`public/`](frontend/public.md)                        | Static files of the web frontend; holds only the web app manifest. |
 | [`.npmrc`](frontend/.npmrc.md)                         | npm install policy of the web frontend: no dependency install scripts, only releases at least 7 days old. |
 | [`AGENTS.md`](frontend/AGENTS.md.md)                   | Tells coding agents to read the installed Next.js version's own docs before writing frontend code. |
 | [`CLAUDE.md`](frontend/CLAUDE.md.md)                   | Points Claude at the frontend's shared agent instructions in AGENTS.md. |

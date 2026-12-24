@@ -1,6 +1,14 @@
 # `src/lib/naming.py`
 
-Shared naming utilities.
+Turns titles into short slugs and checks that a name is safe as a single folder or file name.
+
+Provides:
+- A lowercase dashed slug of at most 64 characters, with a fallback for empty results
+- A guard that raises ValueError for separators, control characters and hidden or relative names
+
+Facts:
+- Slugs keep letters of any script and underscores, so they are not limited to ASCII
+- Slugs are not unique; callers have to handle collisions
 
 ## Directory
 

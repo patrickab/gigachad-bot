@@ -1,6 +1,31 @@
 # `src/lib/thread_configs.py`
 
-Each agent thread's configuration record (contract thread-config): its role name and its deviations.
+Stores each agent thread's role and the settings in which it differs from the defaults.
+
+genai-host, the service that runs the agents, combines this record with the role file and the defaults before every turn. The backend only stores the record and never works out the result itself.
+
+Consumes:
+- The thread ownership table: a thread must be registered before its record exists
+- harness-bridge's format for thread deviations, of which this is a subset
+
+Provides:
+- Creation that never overwrites an existing record and tells whether it stored one
+- Pinning a model, and swapping the context file of one directory
+- The record in the form genai-host reads
+
+Invariants:
+- This is the only writer of the thread_configs table
+- Unknown setting names are refused
+- Only settings the thread sets are stored; an empty record follows the defaults
+
+State:
+- One row per thread in thread_configs, removed with the thread's ownership row
+
+Facts:
+- Thread ownership is not checked here: callers must do it
+- Stored JSON uses camelCase names while Python code uses snake_case
+- Changing the model keeps the harness, and clears the pinned thinking level when the new choice has none
+- Updates to a thread without a record do nothing and raise no error
 
 ## Directory
 

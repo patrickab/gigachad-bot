@@ -1,6 +1,19 @@
 # `src/lib/image_paths.py`
 
-Resolve chat upload filenames into image payloads.
+Loads the images a user uploaded to a chat so they can be sent along with a prompt.
+
+A chat message names its uploads by file name only. This turns those names into image content, either for a direct model call or for the agent in the sandboxed workspace.
+
+Consumes:
+- The asset store of one user, where uploads lie under their chat
+
+Provides:
+- Image bytes for model calls, optionally scaled down to 2048 tokens
+- Named images for the sandbox agent
+
+Facts:
+- Missing files and invalid names are skipped silently, so the result can be shorter than the list of names
+- Only the sandbox variant checks that an asset is an uploaded image; the model variant takes every named upload with content
 
 ## Directory
 

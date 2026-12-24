@@ -1,6 +1,23 @@
 # `src/frontend/components/content`
 
-?
+Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat.
+
+Chats, documents, canvases, the phone UI and plugins all show the same kinds of content, much of it written by models. These components give each kind one look and behaviour, and keep the hard parts in one place: isolating foreign HTML from the user's session, loading heavy PDF and chart libraries only when needed, and replacing a missing file with a clear notice.
+
+Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) cleans and draws text with the helpers in `markdown/`, and when its host accepts changes it hands back the whole source with each edit applied. The PDF viewer is reached only through `LazyPdfViewer.tsx`. It uses `pdf/` to draw just the pages near the visible area, and loads a rebuilt document hidden until its pages are ready to take over.
+
+## Boundaries
+
+- Depends on shared UI, contexts, hooks and libraries, never on `src/frontend/features`, which build on it
+- The PDF viewer and page preview are imported only through `LazyPdfViewer.tsx`; a static import pulls the PDF libraries into the server bundle
+- Untrusted HTML is shown only in `HtmlFrame.tsx`, whose sandbox must never allow same-origin access
+
+## Where to change
+
+- Change how markdown is drawn or edited in place: `src/frontend/components/content/LaTeXMarkdown.tsx`, `src/frontend/components/content/markdown`
+- Change PDF scrolling, zooming or the swap to a rebuilt file: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
+- Change what agent-written or plugin HTML may do or load: `src/frontend/components/content/HtmlFrame.tsx`
+- Change which chart styles a model may override: `src/frontend/components/content/plotTheme.ts`
 
 ## Parent
 
@@ -10,8 +27,8 @@
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`markdown/`](content/markdown.md)                  | ? |
-| [`pdf/`](content/pdf.md)                            | ? |
+| [`markdown/`](content/markdown.md)                  | Rendering rules and in-place editing for markdown shown in the app: math, tables, checkboxes, links and blocks. |
+| [`pdf/`](content/pdf.md)                            | Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview. |
 | [`AssistantChat.tsx`](content/AssistantChat.tsx.md) | Reusable small assistant chat: streams model replies and shows the message list with a composer. |
 | [`HtmlFrame.tsx`](content/HtmlFrame.tsx.md)         | Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs. |
 | [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md) | The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it. |

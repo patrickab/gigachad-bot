@@ -42,14 +42,14 @@ from lib.thread_owners import ThreadNotOwned
 from lib.thread_secrets import OutcomeState, SecretHandleUnusable, SecretReferenceRefused, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, ToolNotice
 from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import FollowUpPending, NoThreadWorkspace, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded
+from lib.thread_workspaces import FollowUpPending, NoMergePending, NoThreadWorkspace, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 MAX_REQUEST_TIMEOUT_SECONDS = 3600
 UNAUTHORIZED = "genai-host's bearer token is required"
 WORKSPACE_REFUSALS = (
     (NoThreadWorkspace, 409, "This session works in no workspace of its own: there is nothing to review or merge."),
-    ((FollowUpPending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
+    ((FollowUpPending, NoMergePending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
     (FactoryPluginMissing, 503, None),
 )
 
@@ -228,6 +228,13 @@ async def post_workspace_merge(thread_id: str, body: WorkspaceMergeBody | None =
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.merge_now(get_postgres_pool(), thread_id)
         await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog if body else "")
+
+
+@router.post("/threads/{thread_id}/workspace/hold", status_code=204)
+async def post_workspace_hold(thread_id: str) -> None:
+    """Hold the merge that is to follow by itself, since the user objects to it."""
+    with http_errors(*WORKSPACE_REFUSALS):
+        await thread_workspaces.hold_merge(get_postgres_pool(), thread_id)
 
 
 @router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)

@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/tools`
 
-?
+The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP.
+
+A harness is a coding agent program such as Pi or Claude Code. A consumer defines its tools once, and every harness calls them over MCP, the protocol agents use for outside tools. Messages also go the other way: a tool can wake the session that called it or show a status line or notice in the UI.
+
+The consumer starts the server with its tools and gets a grant per thread, whose access token works only once it is bound to a session. A request on the loopback server is authenticated first, then the MCP part lists or runs only the tools its token names; text and images go to the model, UI-only output to the consumer. Sessions run by the engine are woken through it, while clients started elsewhere use fixed tokens and read a resumable event stream. Bound tokens are kept in an optional state file so running threads survive a restart of the consumer; the event history is in memory and lost.
+
+## Boundaries
+
+- Depends on the engine contract only and never loads an engine adapter
+- Only modules in this directory may import the MCP SDK, so the package's other entries never load it
+- Tool input is not checked against a tool's schema here; the tool must do it
+
+## Where to change
+
+- Give tools a new way to act on their session or the UI: `packages/harness-bridge/src/tools/mcp.ts`, `packages/harness-bridge/src/tools/toolServer.ts`, `packages/harness-bridge/src/tools/types.ts`
+- Change how access is granted, stored or revoked: `packages/harness-bridge/src/tools/tokenStore.ts`, `packages/harness-bridge/src/tools/toolServer.ts`
 
 ## Parent
 

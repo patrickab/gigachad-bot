@@ -1,6 +1,23 @@
 # `src/frontend/lib/client/api/latex.ts`
 
-LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`.
+Backend calls that build LaTeX documents, jump between source and PDF, and offer slide templates.
+
+The jump between a line of source and a spot in the PDF uses SyncTeX, the position data a LaTeX build leaves behind.
+
+Consumes:
+- Backend routes under `/api/latex`, plus the workbench route that turns a stored file into a project folder
+
+Provides:
+- Build results, project root detection and choice, SyncTeX lookups in both directions, and template sets
+
+Invariants:
+- SyncTeX calls take the absolute root `.tex`, not the included file being shown
+- Pages and lines are 1-based, coordinates are PDF points from the top-left corner
+
+Facts:
+- A TeX error is a successful answer with `ok: false`; only a missing TeX install rejects, with 503
+- SyncTeX puts a whole beamer frame on its end line, so the clicked word, character offset and occurrence are sent to find the real line and column
+- Template preview images are bytes and are reached through `urls.ts`
 
 ## Directory
 

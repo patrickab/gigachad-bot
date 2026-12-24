@@ -1,6 +1,21 @@
 # `src/frontend/features/mobile/thread`
 
-?
+An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice.
+
+The phone's thread page and the chat sheet of a workbench document both show this conversation, and the phone's saved chats reuse its message and tool call pieces. Thread state and actions are the ones shared with the desktop; only the display is the phone's own, built for touch and for transcripts of thousands of items. A sent message starts a turn, steers the running one or is held as a follow-up until the turn ends. Held messages live in a store shared per thread, and while one is stuck every newer message waits behind it. The transcript alone redraws as text streams in; the conversation around it follows only status, model and connection.
+
+## Boundaries
+
+- Must not use the desktop's transcript renderers: a new kind of transcript entry needs its own rendering here
+- Must not copy thread state: it is read on every render, so a resumed thread redraws without loss or repetition
+- The message, reasoning and tool call pieces must keep taking plain values, because the phone's chat view uses them without an agent thread
+
+## Where to change
+
+- Show a new kind of transcript entry or change how one looks: `src/frontend/features/mobile/thread/transcriptParts.tsx`
+- Change when a message is sent, steers the running turn or is held back: `src/frontend/features/mobile/thread/ThreadConversation.tsx`
+- Fix scroll jumps or slowness in long transcripts: `src/frontend/features/mobile/thread/TranscriptList.tsx`
+- Support a new kind of question from an agent: `src/frontend/features/mobile/thread/ThreadRequests.tsx`
 
 ## Parent
 

@@ -1,6 +1,19 @@
 # `src/frontend/packages/chat-ui/src/scheme.css`
 
-Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With…
+Default syntax and markdown accent colors, used when the machine supplies no color scheme of its own.
+
+The app shares its code colors with the user's Neovim and Pi terminal. The backend serves the live scheme from the operating system's palette file; this is the copy for installs without one.
+
+Provides:
+- `--nb-syn-*` colors for code and `--md-*` colors for prose, in dark and light
+
+Invariants:
+- The live stylesheet from `/api/theme.css` (`lib/os_theme.py`) overrides these values, so both must use the same variable names
+
+Facts:
+- Edited by hand, no generator: a changed system scheme does not reach this file
+- With `~/.config/theme/palette.json` present, edits here have no visible effect
+- Dark is the default; light applies with the `light` class on `<html>`
 
 ## Directory
 

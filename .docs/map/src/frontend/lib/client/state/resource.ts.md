@@ -1,6 +1,30 @@
 # `src/frontend/lib/client/state/resource.ts`
 
-Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.…
+The shared cache for a value read from the backend, so many views share one copy and one request.
+
+Lists, settings and catalogues are each one such resource. A view subscribes to it, a change invalidates it, and every subscriber sees the newly read value.
+
+Consumes:
+- One read function per value
+
+Provides:
+- At most one request at a time per value, however many callers load or invalidate it
+- Families of resources by key, a re-read that can be awaited, and a retry of failed re-reads
+
+Invariants:
+- An answer whose request began before the latest invalidation or direct write never becomes the value
+- One caller's abort does not cancel the read for the others
+
+State:
+- Module-level sets of pending retries and reset functions; each resource holds its value and running read
+
+Facts:
+- Invalidating a value nobody subscribes to forgets it; one never loaded is not read
+- A running request is awaited and followed by one more instead of being aborted, because the backend's list routes run to their end anyway; only a request older than 15 s is aborted as hung
+- An invalidation in the same task a request began in does not restart it
+- A failed re-read keeps the old value and is repeated only when `revalidateStale` runs
+- A family never drops a member, so invalidating all members covers every key ever used
+- An equality test keeps the old object when the answer is the same, so nothing re-renders
 
 ## Directory
 

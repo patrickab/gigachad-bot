@@ -1,8 +1,24 @@
 # `src/frontend/lib/client/state`
 
-Shared client-side resources and live state: thread lists, session rows, live transcripts, files, usage, workspaces.
+Shared in-browser copies of backend data, such as projects, documents and agent threads, kept current for all views.
 
-Framework-free stores the React layers bind to. Thread and session lists are keyed by an optional `{cwd, archived}` filter and re-read whenever the thread socket announces `threads_changed`; a thread's live summary, items and notices come from `liveThread`. Per-thread values that change without a socket event (a thread's factory workspace and its preview) are polled only while a view watches them.
+Many views show the same values at once: the sidebar, pickers, tabs and open threads. They share one copy and one request here, so a change made in one place shows in all of them. An agent thread is one conversation with a coding agent; its transcript is translated here from the agent engine's format into the shapes the views render, so a change of that format stops here.
+
+A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. An open thread works differently: `liveThread.ts` reads the transcript once, then applies the socket's events to it through `transcript.ts`, holding back events that arrive during a reload. A thread's code workspace has no change event, so it is polled while a view watches it.
+
+## Boundaries
+
+- Views take thread types from here, never the agent engine's wire types
+- Whoever changes, moves or deletes a file on this device must announce it here, because the change feed's file events leave out this device's own writes
+- Threads are created and forked through here, not by a bare backend call, or the lists and the new thread's first view miss them
+
+## Where to change
+
+- Share a new backend value between views, or change when a list is read again: `src/frontend/lib/client/state/resources.ts`
+- Show a new kind of agent output or event in the transcript: `src/frontend/lib/client/state/threadTypes.ts`, `src/frontend/lib/client/state/transcript.ts`
+- Fix missing, doubled or late updates in an open thread: `src/frontend/lib/client/state/liveThread.ts`
+- Change unread marks or status dots of agent sessions: `src/frontend/lib/client/state/sessionRows.ts`
+- Change how often a thread's workspace or preview state is polled: `src/frontend/lib/client/state/threadWorkspace.ts`
 
 ## Parent
 
@@ -12,16 +28,16 @@ Framework-free stores the React layers bind to. Thread and session lists are key
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`fileEvents.ts`](state/fileEvents.ts.md)           | In-page announcements of file moves, changes, removals and closes, merged with the change feed's document events from… |
-| [`liveThread.ts`](state/liveThread.ts.md)           | One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection. |
-| [`resource.ts`](state/resource.ts.md)               | Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.… |
-| [`resources.ts`](state/resources.ts.md)             | The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether… |
-| [`sessionRows.ts`](state/sessionRows.ts.md)         | Builds the rows of every Pi session list from the user's threads, with read marks and live list resources. |
-| [`threadLists.ts`](state/threadLists.ts.md)         | Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it. |
-| [`threadTypes.ts`](state/threadTypes.ts.md)         | The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from… |
-| [`threadUsage.ts`](state/threadUsage.ts.md)         | Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums. |
-| [`threadWorkspace.ts`](state/threadWorkspace.ts.md) | A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread. |
-| [`transcript.ts`](state/transcript.ts.md)           | Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine… |
+| [`fileEvents.ts`](state/fileEvents.ts.md)           | Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device. |
+| [`liveThread.ts`](state/liveThread.ts.md)           | Keeps one agent thread's transcript, status, notices and connection current for every view showing it. |
+| [`resource.ts`](state/resource.ts.md)               | The shared cache for a value read from the backend, so many views share one copy and one request. |
+| [`resources.ts`](state/resources.ts.md)             | Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current. |
+| [`sessionRows.ts`](state/sessionRows.ts.md)         | Provides the rows of every agent session list, with status dots, unread marks, forks and search. |
+| [`threadLists.ts`](state/threadLists.ts.md)         | Shares the user's agent thread lists and the catalogue of agent engines, and starts or forks threads. |
+| [`threadTypes.ts`](state/threadTypes.ts.md)         | Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread. |
+| [`threadUsage.ts`](state/threadUsage.ts.md)         | Shares an agent thread's token usage between views and works out its cache hit rate. |
+| [`threadWorkspace.ts`](state/threadWorkspace.ts.md) | Shares and polls the state of an agent thread's code workspace and preview while a view watches it. |
+| [`transcript.ts`](state/transcript.ts.md)           | Turns the agent engine's items and events into the transcript the thread views show. |
 
 ## Imports from
 

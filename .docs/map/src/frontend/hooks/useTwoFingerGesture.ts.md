@@ -1,6 +1,21 @@
 # `src/frontend/hooks/useTwoFingerGesture.ts`
 
-?
+React hook for two-finger pinch zoom and pan, the touch behaviour every canvas shares
+
+It measures two touches and hands the caller a zoom ratio and the start and current centre; the caller moves its own camera from a snapshot taken when the second finger landed. Touch is ignored near pen use, so a resting palm does not move the canvas.
+
+Provides:
+- Frames computed from the gesture's start, so the caller applies them to its snapshot and not cumulatively
+- Palm rejection while a pen touches and for 700 ms after its last event, hover included
+
+Invariants:
+- It only observes: it never stops or prevents events, so one-finger interaction underneath keeps working
+
+Facts:
+- It uses pointer events, not touch events, because some Linux browsers never deliver touch events
+- A pen hover without buttons clears the contact flag, so a missed pen release cannot disable touch for good
+- Pen events are caught in the capture phase, so stopped propagation elsewhere cannot hide them
+- Moves and releases are heard on the window, so the gesture survives fingers leaving the element
 
 ## Directory
 

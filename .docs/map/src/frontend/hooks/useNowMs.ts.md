@@ -1,6 +1,12 @@
 # `src/frontend/hooks/useNowMs.ts`
 
-?
+React hook that returns the current time and renews it at an interval so shown ages stay right
+
+Provides:
+- Relative times age without refetching their data, every minute by default
+
+Facts:
+- While inactive the time stands still, and it is first renewed one interval after becoming active again
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `src/frontend/features/threads/useThread.ts`
 
-A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the…
+Connects a view to one agent thread: its live transcript and status, and every action a user can take on it.
+
+Views of an agent thread read and control it through this file. Actions such as sending, interrupting or rewinding are requests to the backend; their effect comes back as live events on the thread, not as return values.
+
+Consumes:
+- The shared live state of a thread, fed by the backend's events
+- The harness catalog, for what the thread's harness can do
+
+Provides:
+- The thread stays live while a component using it is mounted
+- Reading a single part of the state, so that a header or composer does not re-render on every streamed piece of text
+- The capabilities of the thread's harness, empty until both the catalog and the thread are read
+
+Invariants:
+- A selector must return the same value for unchanged state: a field or a primitive, never a new object
+- Features decide on optional controls by capability, never by harness name
+
+Facts:
+- Rewinding and removing turns re-read the thread themselves, because the engine announces no removed items
+- Forking answers the new thread; removing turns answers the dropped ones, and a dry run changes nothing
 
 ## Directory
 

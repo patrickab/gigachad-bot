@@ -1,6 +1,22 @@
 # `src/frontend/features/settings/ReasoningSelector.tsx`
 
-The reasoning effort selector and the levels each model accepts.
+The control for how much a model should reason, and the rule for which effort level a model actually gets.
+
+Models accept different effort levels. This keeps the user's stored choice untouched and derives the level to use for the current model, so the choice survives switching models.
+
+Consumes:
+- The backend's list of reasoning levels per model
+
+Provides:
+- The effort to send for a model: `none` when it cannot reason, `medium` when it lacks the stored level
+- No control at all for a model that cannot reason or whose levels are still loading
+
+Invariants:
+- Every reasoning model offers `medium`: it is the fallback for a level the model lacks
+
+Facts:
+- While levels load, the stored effort is used as it is; the backend drops parameters the model does not support
+- The level `none` is shown to the user as "off"
 
 ## Directory
 

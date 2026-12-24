@@ -1,6 +1,31 @@
 # `src/lib/upstream.py`
 
-Shared HTTP plumbing of the server-to-server adapters (the factory engine, C4, the Jupyter Server).
+Shared HTTP client for the backend's calls to other services such as the factory engine, C4 and Jupyter.
+
+Each adapter to another service keeps its own address and answer models, while sending, error handling and answer validation are the same for all and live here. Routes can so turn any failure into a fitting HTTP answer without knowing which service failed.
+
+Consumes:
+- One environment variable per service for its base URL, with a default
+
+Provides:
+- JSON answers validated against the adapter's model
+- Three failures for the routes to map: unreachable (503), unknown answer shape (502), refusal with the service's own status and message
+- Header filtering for proxied messages, without connection-specific fields
+- Closing of all pooled connections at the app's shutdown
+
+Invariants:
+- Every client registers itself on creation so shutdown can close it
+- A pooled HTTP client belongs to one event loop and one transport; a change of either builds a new one
+
+State:
+- Per service one pooled HTTP client, and one TLS context for the whole process
+
+Facts:
+- The base URL is read from the environment on every request, so a changed variable takes effect without a new client
+- The TLS context is shared because building one per client reloads the CA bundle each time
+- A pooled client replaced for a new loop or transport is not closed here; only the current one is at shutdown
+- Tests swap in a mock transport through the client's `transport` attribute
+- The default timeout is 10 seconds; long calls must pass their own
 
 ## Directory
 

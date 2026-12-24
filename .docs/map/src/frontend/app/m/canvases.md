@@ -1,6 +1,8 @@
 # `src/frontend/app/m/canvases`
 
-?
+The phone page `/m/canvases`: lists the global and per-project drawing canvases to open.
+
+It is how a phone user reaches a single canvas, which opens on its own page. The list itself belongs to the mobile feature; this is only its address.
 
 ## Parent
 

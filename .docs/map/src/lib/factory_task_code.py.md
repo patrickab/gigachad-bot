@@ -1,6 +1,28 @@
 # `src/lib/factory_task_code.py`
 
-A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
+Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
+
+The factory reuses its worktree folders (extra checkouts agents work in), so a folder recorded for a task may by now hold another task's code. This module works out from git where the task's code really is: the merged commit, the live worktree or the branch. Task previews use the export to run that code.
+
+Consumes:
+- The task's repository, worktree, branch and merged commit from the factory, and the target branch from its timeline
+- git in the repository's checkout
+
+Provides:
+- The task's diff against the point where it branched off, with line counts per file and lockfiles last
+- The task's files as plain files in a new folder
+- An error when the code is gone or the task has no target branch yet
+
+Invariants:
+- The worktree folder is read only while git still lists it on the task's branch
+- The worktree's own index is never written: a snapshot of uncommitted work is staged in a scratch copy
+
+Facts:
+- Snapshots include untracked files but leave out nested git repositories
+- The diff text is cut at one million characters, which can end it in the middle of a file; the file counts stay complete
+- A merged task is compared with the merge commit's first parent, not with its target branch
+- The export destination must not exist yet, and the archive is held in memory
+- Calls block on git, so async callers run them in a thread
 
 ## Directory
 

@@ -1,6 +1,27 @@
 # `src/frontend/lib/client/state/threadWorkspace.ts`
 
-A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread.
+Shares and polls the state of an agent thread's code workspace and preview while a view watches it.
+
+No event tells when a landing, review or preview start progresses, so the state is polled. All views of a thread share one read and one poll.
+
+Consumes:
+- The thread workspace route
+
+Provides:
+- One shared workspace state per thread, which a mutation's answer can replace
+- A poll that runs while at least one caller watches
+
+Invariants:
+- Polling needs a loaded value: an unread state schedules nothing until a reader loads it
+
+State:
+- One poll with its watcher count per watched thread, in module memory
+
+Facts:
+- The poll runs every 2 s while a landing, review, follow-up or preview start is under way, else every 10 s
+- A thread without a workspace or with a released one is not polled
+- A landed workspace is still polled, for its full check run and because the next message replaces it
+- Page visibility is not considered here: the React binding stops watching while the page is hidden
 
 ## Directory
 

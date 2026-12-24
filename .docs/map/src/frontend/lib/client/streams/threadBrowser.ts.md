@@ -1,6 +1,25 @@
 # `src/frontend/lib/client/streams/threadBrowser.ts`
 
-A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG…
+Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it.
+
+The user can watch the agent's Chrome and take over control. The backend relays the socket to genai-host, which relays the screencast of the agent-browser tool.
+
+Consumes:
+- The thread's browser socket, with agent-browser's frame and input messages and genai-host's `gigachad.*` messages
+
+Provides:
+- Frames, open pages, who holds control, and the connection state
+- Input, control and viewport requests
+
+Invariants:
+- Each frame is acknowledged after it is drawn: the sender paces its frames on the acknowledgements
+- Input is sent only while the last status says this socket holds control
+
+Facts:
+- It does not use the shared reconnect core, so that a browser that fails to start does not mark the whole app as offline
+- Close codes 1008 and 4404 are final; every other close is retried with backoff up to 30 s
+- A frame is acknowledged even when drawing it failed
+- The viewport size is remembered and sent again on every reconnect, control is not
 
 ## Directory
 

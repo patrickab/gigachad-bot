@@ -1,6 +1,17 @@
 # `src/frontend/hooks/useDebouncedSearch.ts`
 
-?
+React hook that runs a search once typing pauses and returns only the hits of the current query
+
+Consumes:
+- A search function that honours an abort signal and keeps a stable identity
+
+Provides:
+- Hits are null until the answer for exactly the current query is in, so results of an older query never show
+- A failed search yields an empty hit list plus an error text
+
+Facts:
+- An inline search function restarts the debounce on every render
+- Only the empty string asks nothing: the query is not trimmed here, so the caller has to trim it
 
 ## Directory
 

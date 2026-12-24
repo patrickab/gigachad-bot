@@ -1,6 +1,22 @@
 # `src/frontend/lib/domain/memory.ts`
 
-Shapes of the host's user memory (memory-store's user_memory plugin, contract user-memory-plugin), served through the…
+Types of the user memory: topics, the facts stored in them and the edits a person can make
+
+User memory is what agents have stored about the user, as a tree of topics with facts. It is kept by a plugin on the agent host and reaches the browser through a relay in the backend; the memory views and their API client use these names.
+
+Consumes:
+- The generated API schema for the answers of `/api/pi/memory/*`
+
+Provides:
+- The edit operations a batch may contain and the outcome of each
+
+Invariants:
+- Edits are hand-written and must match what the memory plugin accepts: the relay takes them as free JSON
+
+Facts:
+- A bad edit is reported in its own result, not as a failed request, so every result must be read
+- An update with `expect` fails with `conflict` when the stored text differs from the text last seen
+- A fact's `at`, `by` and `why` describe its last change, not its creation
 
 ## Directory
 

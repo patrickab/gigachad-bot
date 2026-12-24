@@ -1,6 +1,17 @@
 # `src/lib/reasoning_levels.py`
 
-Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
+Tells which reasoning effort levels a model accepts and turns a chosen level into request arguments.
+
+Consumes:
+- The thinking levels that genai-host's model catalogue lists per model
+
+Provides:
+- Effort levels for a stored model choice, empty when the gateway is down or lacks the model
+- Request arguments that carry the effort, or nothing when it is off
+
+Facts:
+- Off has two spellings: the app says none, Pi says off; both mean the argument is left out
+- The chosen level is not checked against the model here: the gateway clamps it
 
 ## Directory
 

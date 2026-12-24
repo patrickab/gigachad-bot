@@ -1,24 +1,32 @@
 # `src/lib/thread_owners.py`
 
-Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping.
+Records which user owns which agent thread and answers every ownership check.
 
-Every thread created through gigachad is registered here before its id reaches a browser; unknown and foreign threads answer the same ThreadNotOwned. Also hides side questions and earlier factory-session threads from `listed()`, and writes the adoption record the session sweep uses.
+The agent engine knows nothing of users, so this record is what keeps one user's threads from another. Every thread created through the app is registered to its creator before its id reaches a browser, and thread lists are built from it. It also covers side questions (forks asked beside a thread) and adopted threads (engine sessions nobody owned, given to a user later).
 
 Consumes:
-- tables agent_threads, thread_side_questions, thread_factory_sessions (read only), adopted_threads
-- created-threads file in config.state_dir()
+- Tables `agent_threads`, `thread_side_questions`, `thread_factory_sessions` and `adopted_threads`
+- The state directory shared by all backends of the host user, for the `created-threads` file
 
 Provides:
-- ThreadOwners: register, require, owned, listed, is_listed, register_side_question, side_questions, adopt, registered, forget
-- created_thread_ids, created_threads_path
+- One error, `ThreadNotOwned`, for unknown and foreign threads alike, so a thread's existence never leaks
+- The thread ids lists may show, without side questions and factory sessions
+- The ids of threads any backend of this host created, which adoption must skip
 
 Invariants:
-- _HIDDEN removes side questions and thread_factory_sessions rows from listed()/is_listed(); owned() still includes them
-- register and register_side_question append to the created-threads record; adopt never does
-- adopt inserts agent_threads and adopted_threads in one transaction, False when anyone owns the thread
+- Only this module writes `agent_threads`
+- A thread the app created is written to the `created-threads` file when registered; an adopted one never is
+- Each id is appended to the file in one `O_APPEND` write, so concurrent backends do not interleave lines
+
+State:
+- Ownership in PostgreSQL
+- `created-threads` in the state directory, one thread id per line, mode 0600
 
 Facts:
-- Factory-session threads imported earlier stay owned and hidden by _HIDDEN; dropping that clause would list them
+- Development and production have separate databases but share one engine and one Pi agent directory: without the file, one backend would adopt the other's threads as terminal sessions
+- A thread created before the file existed, or through a genai-host no backend drove, has no line and is adopted like a terminal session
+- The file is written inside the registration's transaction: a failed write also undoes the ownership record
+- Side questions and factory sessions are missing from `listed()` but present in `owned()`: ownership checks must not use the listed ids
 
 ## Directory
 

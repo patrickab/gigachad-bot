@@ -1,6 +1,22 @@
 # `src/lib/c4_service.py`
 
-Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits).
+Client for the local diagram service that parses, lays out and edits LikeC4 architecture files.
+
+LikeC4 runs as a separate service (`src/c4`) on the same host. The backend sends it the full text of all sources and saved layouts, and gets back the model the browser draws and, for edits, the changed files.
+
+Consumes:
+- The service's `/model` and `/apply` routes at `C4_SERVICE_URL`, by default `http://127.0.0.1:8011`
+
+Provides:
+- A rendered model with its parse errors, passed to the browser otherwise unread
+- Edited sources and layouts plus what each operation created
+
+Invariants:
+- HTTP 422 means the request was refused and becomes `ArchitectureError`; every other failure means the service is unavailable
+
+Facts:
+- Parse error lines count from zero
+- The 60 s timeout is on purpose: a batch parses again at every step and one cold parse with layout takes about a second
 
 ## Directory
 

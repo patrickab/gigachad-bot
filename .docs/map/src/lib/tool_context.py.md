@@ -1,6 +1,21 @@
 # `src/lib/tool_context.py`
 
-Request-owned settings and dependencies handed to one built-in tool call.
+Defines what a built-in chat tool receives with each call: request settings, models and conversation.
+
+The built-in chat tools, such as web search or charts, keep no settings of their own. Everything they need from the current request, from the user's search and research settings to the sandbox service, travels in this one immutable object.
+
+Consumes:
+- Search and research settings sent by the browser with each request
+
+Provides:
+- Bounds on the research settings: depth 1 to 5, breadth 1 to 10
+
+Invariants:
+- A context is frozen: a call gets its own copy with its tool call id
+
+Facts:
+- No sandbox service means the sandbox is not configured; tools that need it must answer so instead of failing
+- An empty small or vision model means none is set, and the tools fall back to the chat's model
 
 ## Directory
 

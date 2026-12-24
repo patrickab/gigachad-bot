@@ -197,7 +197,7 @@ function WorkspaceDetails({ workspace, refusal, onRename }: { workspace: ThreadW
           {conflict.files.map((file) => <li key={file} className="break-all">{file}</li>)}
         </ul>
       </div>}
-      {followUp?.kind === "merge" && <p>The merge starts once the agent&apos;s turn ends; a message to the agent calls it off.</p>}
+      {followUp?.kind === "merge" && <p>The merge starts once the agent&apos;s turn ends; a message to the agent delays it until it answered, and it holds the merge if you object.</p>}
       {followUp?.kind === "fix" && <p>The agent is fixing the failed merge (attempt {followUp.attempt} of {MAX_FIX_ATTEMPTS}); the merge is tried again by itself.</p>}
       {review?.state === "running" && <p>Review running…</p>}
       {review?.state === "done" && <div>

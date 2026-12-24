@@ -1,6 +1,19 @@
 # `src/frontend/lib/client/streams/pluginLive.ts`
 
-The live socket of one open plugin page (`WS /api/plugins/{slug}/{name}/live`): it keeps the plugin's server running…
+Tells an open plugin page when its data or its files changed, and keeps the plugin's server running.
+
+Consumes:
+- The backend's live socket of one plugin
+
+Provides:
+- `changed` when the plugin's data should be read again, `reload` when its page should be loaded again
+
+Invariants:
+- The socket has to stay open while the page is shown, because it is what keeps the plugin's server running
+
+Facts:
+- A reconnect after a drop reports `changed`, never `reload`: new plugin files during an outage are not noticed by it
+- Each open page has its own socket
 
 ## Directory
 

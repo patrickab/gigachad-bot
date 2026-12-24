@@ -1,6 +1,18 @@
 # `src/frontend/features/plugins`
 
-?
+Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app.
+
+Plugins are often written while they are shown, so an open tab keeps its plugin running, reloads the page when its files change and contains errors in it. The tab asks the backend for the page and gets either React code, compiled there and run inside the app with the app's full rights, or plain HTML, run in a sandboxed frame that reaches the app only through messages. Both kinds can call their own plugin's backend actions and are told when the plugin's data changed. A page that fails to load is replaced by the error with a retry, and every load starts without the old page's state.
+
+## Boundaries
+
+- What pages can import from the module `gigachad`, and `gigachad.call` and `gigachad.onChange` in HTML pages, is a contract with every written plugin: add, never rename
+- The app shell reaches the plugin tab only through its on-demand loader: a static import puts plugin code into the start page's bundle
+
+## Where to change
+
+- Offer plugin pages a new app function or component (React and HTML pages share no code, so each needs its own part): `src/frontend/features/plugins/HtmlPage.tsx`, `src/frontend/features/plugins/hostApi.ts`
+- Change live reload or how a broken plugin is shown: `src/frontend/features/plugins/PluginTab.tsx`
 
 ## Parent
 

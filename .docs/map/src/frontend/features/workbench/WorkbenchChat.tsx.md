@@ -1,6 +1,17 @@
 # `src/frontend/features/workbench/WorkbenchChat.tsx`
 
-A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the…
+The chat drawer of a workbench, including putting quoted lines from the editor into the message draft.
+
+Consumes:
+- The chat state of a file or project, and the thread id the tab remembers
+
+Provides:
+- Quoting text opens the drawer if it is closed
+- A page reload shows the same thread again, because the owner's tab keeps its id
+
+Invariants:
+- The chat opens only once the drawer is open, so browsing files starts no thread
+- Each quote gets a new id, so quoting the same text twice inserts it twice
 
 ## Directory
 

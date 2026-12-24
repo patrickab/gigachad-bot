@@ -1,21 +1,23 @@
 # `src/lib/pi_models_json.py`
 
-Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
+Safely edits the provider list in Pi's model configuration file, `models.json`
 
-Keeps the ollama provider in Pi's models.json; pi-host's gateway reloads the file on change.
+The file belongs to Pi, the coding agent the app builds on, and may hold the user's own settings. The app only needs to keep its Ollama entry there, so every change goes through one read-change-write that preserves the rest and refuses to touch a file it cannot understand.
 
 Consumes:
-- $PI_CODING_AGENT_DIR or ~/.pi/agent
-- lib.atomic_write for the temporary-file-then-rename write
+- Pi's agent directory, `$PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved as Pi does
 
 Provides:
-- update, write_json, agent_dir
+- An update of the `providers` object that keeps every other key and reports whether the file was rewritten
+- An atomic JSON write that keeps an existing file's mode and creates new files owner-only
 
 Invariants:
-- write_json keeps an existing file's mode; a new file is created 0o600
+- An unreadable or malformed file is never overwritten: the update raises `ModelsJsonError` instead
 
 Facts:
-- Pi agent dir resolution is duplicated: here, pi-host roleDefinition.ts, tools/web.ts, gateway/runtime.ts
+- The lock covers threads of one process only: two backend processes updating at once are not serialised
+- A change function that returns None means nothing to write
+- The gateway in genai-host reloads the file when it changes, so an update needs no restart
 
 ## Directory
 

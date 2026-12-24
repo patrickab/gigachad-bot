@@ -1,6 +1,14 @@
 # `src/frontend/hooks/useElementSize.ts`
 
-?
+React hook that measures an element's rendered size and follows its resizes without a stale frame
+
+Provides:
+- The size is measured before the first paint and rounded to whole pixels, with unchanged sizes causing no render
+
+Facts:
+- Resizes commit synchronously inside the observer callback on purpose: a normal render would show layouts derived from the size one frame late
+- The first measurement includes padding and border, later ones report the content box only, so they differ on an element that has either
+- With a ref object the element is read when the effect runs; an element that mounts later needs a callback ref kept in state
 
 ## Directory
 

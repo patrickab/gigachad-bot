@@ -1,6 +1,18 @@
 # `src/frontend/lib/domain/projects.ts`
 
-Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
+Types of projects, their files and kanban cards, and the lookup of a file's display name within a project
+
+Consumes:
+- The generated API schema, where a card's state is a plain string and a document's children are untyped
+
+Provides:
+- Project data with the card state limited to the three kanban columns and folder contents typed as a file tree
+- The display name a project gives a file
+
+Facts:
+- The narrowed fields are asserted, not checked at runtime
+- A document can be a folder: a promoted LaTeX project has the mime `inode/directory` and carries its tree in `children`
+- No display name means the file is shown under its own name; the caller supplies that fallback
 
 ## Directory
 

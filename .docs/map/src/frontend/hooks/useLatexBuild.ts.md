@@ -1,6 +1,25 @@
 # `src/frontend/hooks/useLatexBuild.ts`
 
-Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap. Shared by the…
+React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes
+
+The desktop LaTeX workbench and the phone's document view both show a PDF that keeps up with its sources, whoever edits them. This hook asks the backend to build, queues follow-up builds and holds the outcome.
+
+Consumes:
+- The backend's LaTeX build request, whose answer names a PDF path, and which answers 503 when latexmk is not installed
+- Change reports for every file in the project folder
+
+Provides:
+- The latest good PDF's URL, which survives later failed builds
+- A trigger that resolves once a build started after the call has finished
+
+Invariants:
+- Builds of one root never overlap; triggers during a build collapse into one follow-up
+- Switching to another root starts clean and drops answers of the old root's build
+
+Facts:
+- A build with LaTeX errors is a result, while a request that failed is a separate failure
+- Every build with new content has a new PDF path, so a reader's bytes never change under it
+- Without a root file nothing builds and nothing is watched
 
 ## Directory
 

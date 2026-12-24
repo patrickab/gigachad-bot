@@ -1,6 +1,31 @@
 # `src/frontend/lib/client/http/request.ts`
 
-The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`generated/openapi.ts`), plus the transport…
+The frontend's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors.
+
+Every request of the data layer passes here, so a backend restart or a stale connection does not surface as a failure in each feature. Calls are typed from the backend's generated API schema; routes the schema does not cover use untyped helpers over the same transport.
+
+Consumes:
+- The generated schema types, which must match the backend
+- The platform's API base and the device id
+
+Provides:
+- A rejected `ApiError` with status, message, code and detail for every non-2xx answer
+- Requests that wait out an unreachable backend for up to 30 s
+
+Invariants:
+- Only idempotent methods, or a POST marked `retryOffline`, are sent again after a network failure
+- The transport sends the init that was built, not the Request object: the body stays unread for a retry, form data keeps its boundary and stubbed `fetch` sees strings
+- The device header is added again on each attempt
+
+State:
+- A module-level connection-pool counter whose parity selects the credentials mode
+
+Facts:
+- Switching the credentials mode is a deliberate trick: the browser pools credentialed and uncredentialed requests apart, which escapes an HTTP/2 connection Tailscale Serve dropped without a reset
+- A chat stream's POST is retried: at worst a reply is generated twice
+- JSON bodies from 64 Ki characters on are gzipped, which the backend must inflate
+- Requests that are not compressed reach `fetch` in the caller's tick, which callers and tests rely on
+- Only `fetch`'s TypeError counts as offline; an abort ends the retry at once
 
 ## Directory
 

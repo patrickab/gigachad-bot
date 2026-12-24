@@ -1,41 +1,38 @@
 # `src/lib/engine.py`
 
-The backend's one client of the agent engine: threads over pi-host's engine bridge.
+The backend's only client of the agent engine: creates, drives, lists and streams agent threads through genai-host.
 
-Every engine call goes through pi-host's POST /engine/call; place resolution through POST /engine/resolve; events through WS /engine/events.
+A thread is one agent conversation, run by the engine behind the separate genai-host service. Everything in the backend that starts a thread, sends it a message, reads its transcript or follows its events goes through here, so engine shapes and errors are translated in one place. It also keeps thread summaries in memory, because asking the engine per thread on every list overloaded it.
 
 Consumes:
-- pi-host POST /engine/call, POST /engine/resolve, GET /engine/images, WS /engine/events (via lib.pi_host)
-- lib.thread_configs.Deviations
+- genai-host's engine routes: POST /engine/call runs one engine method, WS /engine/events streams events, plus resolve, skills and images
+- genai-host's URL, bearer token and HTTP plumbing from the shared genai-host client
 
 Provides:
-- create_thread(cwd: Path, deviations, role=CODING_ROLE, title=None) -> ThreadSummary: createSession with role, workspace, deviations
-- resolve(cwd: Path, role, deviations=None) -> Resolution (harness, model, thinking, server_tools, worktree, provenance, layers, version); the one backend call that answers a place before a thread exists
-- Resolution.worktree: the resolved place wants a workspace of its own (contract places-worktree); defaults to False when pi-host does not answer it
-- send (text and images only), interrupt, set_archived, delete_thread, fork, rewind/remove_turn with restore_files, events(thread_id, cursor), open_all_events
-- list_sessions(): every session the engine lists (pages through `list`), any user's; status never `waiting`; used for adoption
-- without_unread_output: empties unread Pi extension output of transcript items
-- start_directory/stop_directory: a lifespan task following the all-threads event stream; its _apply sees session.updated, session.deleted, dialog.requested, dialog.ended and turn.ended but only to keep the summary cache and waiting flag current
-- send answers the id of the turn the message is part of; turn_outcome(thread_id, turn_id) -> TurnOutcome (status, last assistant text), None while the turn is queued or runs
-- TURN_STARTING_STATUSES (idle, failed): a send to a thread in these states starts a turn
+- Thread operations in the client's own shapes; transcript items and events pass through as plain JSON
+- Errors mapped by the code in the error body, never by HTTP status
+- EngineUnreached tells callers that a request had no effect and may be repeated
+- Token and cost sums over a thread's ended turns
+- Transcripts with the unread output of extension records emptied, which is most of a long thread's bytes
 
 Invariants:
-- role null is never sent: pi-host would build the empty definition
-- The backend stores the role in lib.thread_configs, not here; ThreadSummary carries no role from the engine
-- The directory is the only browser-independent engine event consumer; it has no hook for a caller
-- Never checks thread ownership: callers do
-- Never asks the engine to import or resync a session file, and send carries no context blocks
+- Thread ownership is never checked here: every caller must check it, also for images, whose route serves any id
+- The directory's event stream is opened before any summary is fetched, and an event outranks a fetch still in flight
+- A thread counts as waiting only while it runs and a dialog is pending
 
 State:
-- _turn_usage: each ended turn's usage, in this process
-- _directory: the in-memory thread summary directory once start_directory ran
+- In-memory directory of thread summaries per backend process, filled lazily and kept current by the all-threads event stream
+- Usage of each ended turn is cached in the process and never evicted
 
 Facts:
-- HARNESS_TIMEOUT_SECONDS (75 s) is owned here: calls waiting on the harness (create, fork, rewind, send, command, set_model, delete, resolve) get it; reads keep upstream's TIMEOUT_SECONDS
-- CODING_ROLE is the backend's only role constant; workbench and factory callers pass their own role names
-- archive is a plain engine call: pi-host runs no cleanup for it, only for deleteSession
-- Resolution is also the base of routes/threads.py's ThreadConfiguration answer, so its fields reach the browser's schema
-- The engine has no non-blocking turn read: turn_outcome gives awaitTurn OPEN_TURN_WAIT_SECONDS (2 s) before it calls the turn open
+- When the event stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost
+- Without the started directory (tests, scripts) a list asks the engine once per thread
+- List and usage calls run in bounded numbers: hundreds at once block the event loop and time out
+- A resume cursor goes in the first socket frame: in the URL a long thread's cursor makes genai-host answer 431
+- The last turn of a running thread is left out of the usage sum, since awaiting it would block until it ends
+- The transcript is read without a page limit because the engine rebuilds it whole for every page
+- A null role would start a thread without tools, extensions or gateway, so a role is always sent
+- Listing all sessions never reports a thread as waiting, because no dialogs are asked
 
 ## Directory
 

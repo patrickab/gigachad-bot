@@ -1,6 +1,25 @@
 # `src/frontend/lib/domain`
 
-?
+The web frontend's shared vocabulary: types of what the backend answers, and the display-free rules all views agree on.
+
+Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas, a model choice or an unknown cost reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them.
+
+Most shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Where the backend passes loose JSON through (agent thread events, architecture models, memory edits, the usage report), the shapes are hand-written copies, and no type check notices when they drift. Factory answers are the exception that is checked at runtime: the factory is released separately, so its answers pass through a parser that returns either the typed answer or one readable problem. Apart from the lazily loaded line routing library for diagrams, the rules are plain functions over the data they are given.
+
+## Boundaries
+
+- Depends only on the frontend's `lib` and the committed factory answer types in `lib/factory-answers`, never on features, components, hooks or contexts
+- Any part of the frontend may import from here: the app shell, features, components, contexts, hooks and the API clients
+- Only the factory answer parser takes runtime values from the factory's published package; the other files import types only, so the bundle carries nothing of the release
+
+## Where to change
+
+- Follow a changed event or transcript item of harness-bridge, the library that runs the agent threads: `src/frontend/lib/domain/threads.ts`
+- Accept a new or changed answer of the agent factory: `src/frontend/lib/domain/brainstorm.ts`, `src/frontend/lib/domain/factory.ts`, `src/frontend/lib/domain/factoryAnswers.ts`
+- Add a kind of live window that can be placed on a canvas: `src/frontend/lib/domain/canvasAttachments.ts`, `src/frontend/lib/domain/canvasDocument.ts`
+- Offer the chat model another tool, or change the shape of a chat message: `src/frontend/lib/domain/types.ts`
+- Change which model and thinking level a thread starts on or may switch to: `src/frontend/lib/domain/threads.ts`
+- Change what undo and redo restore on a canvas: `src/frontend/lib/domain/canvasDocument.ts`
 
 ## Parent
 
@@ -10,29 +29,29 @@
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`architecture.ts`](domain/architecture.ts.md)           | Wire types for /api/architecture: the LikeC4 workspace the C4 service returns and the operations it accepts. The `.c4`… |
-| [`architecturePaths.ts`](domain/architecturePaths.ts.md) | Path helpers for architecture windows (`graph/&lt;slug>/&lt;source>.c4`) and the entry a window opens by default. |
-| [`brainstorm.ts`](domain/brainstorm.ts.md)               | The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is… |
-| [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Per-kind traits of canvas attachment windows: default size, fixed height, rename behaviour, export exclusion, titles. |
-| [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | Canvas document model: frames, strokes, text notes, attachments, snapshot and mutation types, parse, apply and diff. |
-| [`decisions.ts`](domain/decisions.ts.md)                 | Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, contract decision-asks-api): the… |
-| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): right-angled routes that keep clear of… |
-| [`factory.ts`](domain/factory.ts.md)                     | The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost… |
-| [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status`,… |
-| [`files.ts`](domain/files.ts.md)                         | File-root wire types (aliases of the backend's schema) and the tree helpers that read them. |
-| [`histories.ts`](domain/histories.ts.md)                 | Saved-chat wire shapes of `/api/chat-histories`: aliases of the backend's generated schema. |
-| [`historyFile.ts`](domain/historyFile.ts.md)             | Split `slug/filename` (project chat) into parts. A bare filename has no slug. |
-| [`jupyter.ts`](domain/jupyter.ts.md)                     | Wire shapes of the Jupyter kernel routes (`/api/jupyter`): the frontend's names for the generated schema types… |
-| [`latex.ts`](domain/latex.ts.md)                         | Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: the frontend's names for the generated… |
-| [`memory.ts`](domain/memory.ts.md)                       | Shapes of the host's user memory (memory-store's user_memory plugin, contract user-memory-plugin), served through the… |
-| [`memoryTool.ts`](domain/memoryTool.ts.md)               | The text of a memory tool call's row (`list_memories`, `read_memories`, `apply_memory_ops`), shared by the chat's tool… |
-| [`pairs.ts`](domain/pairs.ts.md)                         | ? |
-| [`projects.ts`](domain/projects.ts.md)                   | Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups. |
-| [`threads.ts`](domain/threads.ts.md)                     | Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames. |
-| [`types.ts`](domain/types.ts.md)                         | The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the… |
-| [`usageReport.ts`](domain/usageReport.ts.md)             | Usage dashboard report, the shape `GET /api/threads/usage/report` returns (`src/lib/usage_report.py`). Adapted from… |
-| [`viewport.ts`](domain/viewport.ts.md)                   | ? |
-| [`workbench.ts`](domain/workbench.ts.md)                 | Decides which files open in the workbench: .tex/.bib/.sty/.cls are LaTeX, .md is Markdown, notes excluded. |
+| [`architecture.ts`](domain/architecture.ts.md)           | Types of the architecture diagram API: the LikeC4 workspace the frontend reads and the edit operations it may send |
+| [`architecturePaths.ts`](domain/architecturePaths.ts.md) | Recognises and splits architecture file paths, and picks the diagram a window opens by default |
+| [`brainstorm.ts`](domain/brainstorm.ts.md)               | Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited |
+| [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export |
+| [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone |
+| [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled |
+| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Computes the paths of connection lines in diagrams so they avoid cards and do not run on top of each other |
+| [`factory.ts`](domain/factory.ts.md)                     | Types of everything the agent factory answers, plus the shared cost, duration and wave stage texts of its views |
+| [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | Checks the agent factory's answers before views use them, turning an unknown shape into one problem line |
+| [`files.ts`](domain/files.ts.md)                         | Types of browsed folders, worktrees and git changes, and the check whether a file is new since a folder was listed |
+| [`histories.ts`](domain/histories.ts.md)                 | Types of saved chats and their branches as the chat history API returns them |
+| [`historyFile.ts`](domain/historyFile.ts.md)             | Splits and builds the identifier of a saved chat: its file name, preceded by the project's slug for a project chat |
+| [`jupyter.ts`](domain/jupyter.ts.md)                     | Types of the notebook kernel API: the Python environments on offer and the kernel running for a notebook |
+| [`latex.ts`](domain/latex.ts.md)                         | Types of the LaTeX API: builds, projects, source-to-PDF jumps, slide templates and pasted images |
+| [`memory.ts`](domain/memory.ts.md)                       | Types of the user memory: topics, the facts stored in them and the edits a person can make |
+| [`memoryTool.ts`](domain/memoryTool.ts.md)               | Turns an agent's memory tool call into the readable summary and change lines shown in a transcript |
+| [`pairs.ts`](domain/pairs.ts.md)                         | Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits |
+| [`projects.ts`](domain/projects.ts.md)                   | Types of projects, their files and kanban cards, and the lookup of a file's display name within a project |
+| [`threads.ts`](domain/threads.ts.md)                     | Types of agent threads and their live event stream, plus the model choice and transcript rules every thread view shares |
+| [`types.ts`](domain/types.ts.md)                         | Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows |
+| [`usageReport.ts`](domain/usageReport.ts.md)             | Types of the usage dashboard's report: cost and tokens by provider, model, day and project |
+| [`viewport.ts`](domain/viewport.ts.md)                   | Camera maths for zoomable, pannable surfaces: converting between screen and world points, zooming and resizing |
+| [`workbench.ts`](domain/workbench.ts.md)                 | Decides which files open in the LaTeX and Markdown workbench and updates their paths when a project is renamed |
 
 ## Imports from
 

@@ -1,19 +1,23 @@
 # `src/frontend/lib/domain/workbench.ts`
 
-Decides which files open in the workbench: .tex/.bib/.sty/.cls are LaTeX, .md is Markdown, notes excluded.
+Decides which files open in the LaTeX and Markdown workbench and updates their paths when a project is renamed
 
-Pure path rules; also relocates workbench paths when a project is renamed.
+The workbench is the app's editor for LaTeX and Markdown files on disk. A project's files there lie in a folder named after the project, so renaming the project moves them, and paths the frontend still holds have to follow.
 
 Consumes:
-- lib/paths.ts extOf
+- File extensions, and the folder layout `<root>/workbench/<kind>/<slug>/<stem>/`
 
 Provides:
-- workbenchKindOf(path) -> latex|markdown|null
-- opensInWorkbench(path): kind known and path not under note/
-- relocatedWorkbenchPath
+- The workbench kind of a path, and whether it opens there at all
+- The new location of a workbench path after a project rename
 
 Invariants:
-- .ipynb and .canvas are not workbench kinds
+- The kinds double as folder names on disk: renaming one breaks the path relocation
+
+Facts:
+- Notes (`note/<name>`) stay in the document editor even though they are Markdown
+- A path changes only when the old slug sits directly below `workbench/<kind>` with something after it, so other folders of the same name stay untouched
+- With several matches only the last one in the path is replaced
 
 ## Directory
 

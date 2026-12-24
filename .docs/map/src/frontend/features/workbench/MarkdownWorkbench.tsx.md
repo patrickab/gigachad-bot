@@ -1,6 +1,21 @@
 # `src/frontend/features/workbench/MarkdownWorkbench.tsx`
 
-?
+The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side.
+
+Consumes:
+- The shared workbench, which supplies the text Neovim and the disk last agreed on
+- The project's display name for the file, if it has one
+
+Provides:
+- The preview follows every save and every agent edit
+- Edits made in the preview are written to the file, and Neovim merges them like any outside change
+
+Invariants:
+- Preview edits are written one at a time: overlapping writes could finish out of order and leave older text on disk
+
+Facts:
+- Diagram documents (Mermaid, markmap) fill the page height and are not editable in the preview
+- A failed preview save shows in the workbench's notice and clears with the next preview save that works
 
 ## Directory
 

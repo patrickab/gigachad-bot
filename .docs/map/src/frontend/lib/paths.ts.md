@@ -1,6 +1,23 @@
 # `src/frontend/lib/paths.ts`
 
-Return the last segment of a slash-separated path.
+Path helpers for the whole frontend: split, shorten, compare and classify file paths
+
+Files reach the frontend in two forms: absolute paths on the backend's disk and relative keys of documents the backend stores. These helpers tell them apart, decide how a file is shown and make paths readable.
+
+Consumes:
+- The base path setting of factory previews, which the Next configuration reads as well
+
+Provides:
+- The rule that a leading slash means a disk path and anything else a stored key
+- How a file is shown, by extension: image, PDF, markdown or text
+- Containment checks that respect folder boundaries, and relative paths between folders
+- The natural sort order for file names
+
+Facts:
+- Next prefixes its own links with the base path but not public files or URLs opened by hand; those need the helper here
+- Only absolute notebook paths open in the notebook editor, since kernels and saves need the host path
+- Dotfiles count as having no extension
+- Paths are compared as text: dot segments and symlinks are not resolved
 
 ## Directory
 

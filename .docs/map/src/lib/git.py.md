@@ -1,6 +1,23 @@
 # `src/lib/git.py`
 
-One way to run git: captured output, a timeout, and a locale-independent environment.
+The common way to run git commands, with a timeout, plain English output and one error type.
+
+Consumes:
+- The `git` executable and the inherited environment
+
+Provides:
+- Command output as text, with every failure turned into one error carrying git's own message
+- A yes/no probe for commands that may fail
+- The top of a work tree, and the primary checkout that all worktrees of a repository share
+
+Invariants:
+- Git runs with `LC_ALL=C`; callers match its English error texts
+
+Facts:
+- The default timeout is 10 seconds, so network operations must pass a longer one
+- The raw runner raises subprocess errors; only the text variant converts them to `GitError`
+- The probes answer None or False for any failure, a timeout included, not only outside a repository
+- A bare clone or separate git directory has no primary checkout; the work tree's own top is returned
 
 ## Directory
 

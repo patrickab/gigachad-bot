@@ -1,6 +1,30 @@
 # `src/lib/preview_cleanup.py`
 
-Live previews nobody uses end without anyone opening their thread: a background sweep stops the idle ones…
+Background job that stops unused live previews and removes those of finished workspaces
+
+A live preview is a running copy of the app for one factory workspace (a worktree an agent works in), with its own process, database and folder. Without this job previews would stay behind whenever nobody opens their thread again. The backend starts it for its whole lifetime, and it also triggers the more frequent upkeep of the app slots.
+
+Consumes:
+- The factory's `workspaces.list` answer, the only authority on which workspaces are still open
+- Preview state directories and the preview databases on the preview PostgreSQL server
+- Private helpers of `factory_preview`, among them its lock: changing them there affects this job
+
+Provides:
+- Idle previews stopped and ended ones dropped at start and every 10 minutes, app slot upkeep every minute
+
+Invariants:
+- Candidates are collected before the factory is asked, so a workspace opened in between is never taken for an ended one
+- A failed listing or factory answer aborts the sweep before anything is dropped
+- Only ids that are full UUIDs are touched: test suites use other ids on the same server
+
+State:
+- The two background tasks, in a module list
+
+Facts:
+- Every backend worker runs the job; overlapping sweeps are harmless because workspaces never reopen and drops take a lock
+- A preview selected again while the drop waited for the lock is left alone, as only its state names the processes to end
+- One preview that cannot be dropped is logged and left for the next sweep
+- Leftover databases are dropped with `FORCE`, which disconnects their users
 
 ## Directory
 

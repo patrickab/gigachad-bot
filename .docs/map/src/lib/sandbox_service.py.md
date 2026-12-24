@@ -1,6 +1,37 @@
 # `src/lib/sandbox_service.py`
 
-Coordinate workspace snapshots and durable rich sandbox outputs.
+Runs agent tasks and scripts in an isolated sandbox and keeps each chat's workspace between runs.
+
+A chat's sandbox workspace is saved as a snapshot after every run and restored before the next. Each chat has one workspace per scope, a name that separates uses such as plotting from general work. Runner failures become a failed tool result instead of breaking the chat.
+
+Consumes:
+- The agent_sandbox package, through its adapter, which executes the runs
+- The asset store for snapshots and outputs, addressed by content hash
+- The sandbox store for run records and manifests, which describe a saved workspace
+
+Provides:
+- One task run per tool call: a repeated call returns the recorded result
+- One-off script execution without workspace or secrets
+- Output texts of a result by media type
+- Deletion of a chat's sandbox state that spares assets others still reference
+
+Invariants:
+- Runs of the same chat and scope never overlap within this process
+- Assets are written before the manifest that names them
+- Storing a run and collecting unused assets exclude each other through one lock
+- Every scope in use must be in the list of known scopes, or deleting a chat leaves its state behind
+- A workspace snapshot's hash must match its manifest, otherwise the run is refused
+
+State:
+- Locks live in process memory; snapshots, outputs and records live in the stores
+
+Facts:
+- A failed run is recorded too, so repeating its tool call returns the failure instead of trying again
+- A run that could not be stored has no record, so repeating it runs again
+- A cancelled caller does not stop the sandbox run: it finishes and is released in the background
+- A failed run leaves the active snapshot as it was
+- The result lists at most 20 outputs, and inline text is cut at 8000 characters while the stored asset is whole
+- A plot.json in the workspace is attached as a chart to every run that has one
 
 ## Directory
 

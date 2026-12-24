@@ -1,6 +1,22 @@
 # `src/frontend/features/workbench/DocumentChat.tsx`
 
-The chat panel of a workbench file or viewed file: the docked `ThreadView` of the file's thread below a header holding…
+The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads.
+
+Used both by the workbench (the editing view of a file) and by files that are only viewed, such as PDFs. Each file has its own set of linked agent threads; this panel shows one and lets the user switch, archive or start another.
+
+Consumes:
+- The state of the file's chat, which decides the thread shown and the message naming the file
+- The backend's list of threads linked to the file
+
+Provides:
+- Text or images handed in from the file, such as a quote or a screenshot, go into the message draft
+- A new session starts on the shown thread's model, or on the role's defaults before that is known
+
+Facts:
+- The thread list is read each time the menu opens, because a new thread announces no list change
+- Archiving the shown thread starts a new one
+- The header is drawn by the thread view but placed in the panel's top row through a portal
+- While a PDF's text is still being extracted, a note stands in for the thread
 
 ## Directory
 

@@ -1,6 +1,14 @@
 # `packages/memory-store/ts/log`
 
-?
+Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
+
+It serves shared data such as a plan's brainstorm, where the history of changes matters as much as the current content. A consumer describes the fields of a record and what each audience may see and do; from that description the one tool agents use to list and change the records is generated too.
+
+A change is decided under a file lock and appended to the log file as a line, a batch either whole or not at all. An edit names the last change its author saw and is refused when the item changed since. Readers replay the file into current items; a computed state cached beside it can always be deleted and rebuilt. An unfinished last line is ignored and cut off by the next append, while a damaged complete line fails the read with its file and line number.
+
+## Boundaries
+
+- The log file alone is the truth; nothing may treat the cached state beside it as a source
 
 ## Parent
 

@@ -1,6 +1,23 @@
 # `src/frontend/packages/chat-ui/src/listEditing.ts`
 
-Enter and Tab in a markdown list, shared by every text input that edits markdown (textareas here, the composer's…
+Makes Enter and Tab continue, nest and end markdown lists while the user types.
+
+The rules are computed on plain text, so ordinary textareas and the chat composer's CodeMirror editor behave the same. A ready key handler applies them to textareas.
+
+Provides:
+- Text edits (range, replacement, caret) for Enter, Tab and Shift+Tab, null when the caret is in no list item
+- A textarea key handler that reports whether it took the key
+- The end position of the n-th list item, ignoring items inside code fences
+
+Invariants:
+- Enter acts only with the caret at the end of the line
+- An item that cannot move still answers with an empty edit, so Tab does not leave the field
+
+Facts:
+- Textarea edits go through the deprecated `execCommand`, the only way that keeps the field's undo history; without it an `input` event is sent so React notices
+- Only the textarea handler checks for code fences: other editors calling the pure functions must check themselves
+- Following items are not renumbered after an insert or move
+- A nested numbered item starts again at one
 
 ## Directory
 

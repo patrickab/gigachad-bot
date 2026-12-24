@@ -1,18 +1,29 @@
 # `src/lib/model_provider_store.py`
 
-User-managed model provider catalog and model defaults (small/vision) stored as YAML documents.
+Stores the user's editable list of model providers, the default models and the order of the model selector's tabs.
 
-Serves the legacy chat/sandbox model selector (model-providers.yaml, model-defaults.yaml, model-tab-order.yaml in the data store). Thread model choice does not read it: a thread's model comes from the request, the role's defaults or the preview pin.
+A provider is a selector prefix with the model names the user chose for it. The settings page edits this catalog and the model selector shows it. Files from older versions of the app are converted when they are read.
 
 Consumes:
-- DataStore documents
-- pi_models catalog
+- Three YAML files in the `model` namespace of the data store
+- The set of default-model keys from the app configuration
+- `OPENAI_API_KEY`, whose presence adds an OpenAI entry for display
 
 Provides:
-- ModelProviderStore
+- A validated catalog, defaults and tab order
+- ValueError with a readable reason for invalid input
+
+Invariants:
+- Provider ids contain no `/`, and the models of a provider are unique
+- Stored defaults hold exactly the configured keys
 
 Facts:
-- MODEL_DEFAULT_KEYS are small_model and vision_model only; the chat and sandbox default models moved to the last_model user setting
+- Loading can write: it seeds missing files, except the tab order, and saves converted legacy data once
+- Adding or removing a default-model key resets all stored defaults to the seed values, unless the key is listed as legacy
+- Only wrong defaults are reset; broken YAML raises instead
+- The OpenAI entry is added for display only and is not stored by that step
+- The tab order may name tabs that no longer exist; callers must append unlisted tabs themselves
+- The `source` field is written only when set, so hand-entered catalogs keep their stored form
 
 ## Directory
 

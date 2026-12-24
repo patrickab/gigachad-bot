@@ -1,6 +1,8 @@
 # `src/frontend/features/editor/canvas/camera`
 
-?
+Pan and zoom of the drawing canvas, with the dotted background grid that moves along.
+
+Everything on a canvas positions itself through the zoom and offset kept here, and pointer positions are converted to canvas points here. The view belongs to the open canvas on this device: it is lost when the canvas closes and is never written to the document; a view saved in an older document only serves as the starting point. A canvas nested in another one multiplies its own zoom with its host's. Content that is expensive to redraw follows a second, settled zoom that updates shortly after a gesture ends. Wheel and pinch over one of the canvas's own attachment windows are left to that window.
 
 ## Parent
 

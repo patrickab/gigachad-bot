@@ -1,6 +1,17 @@
 # `src/frontend/features/mobile/workbench`
 
-?
+Workbench documents on the phone: a list by project, and a read-only page per document with its agent chat.
+
+The workbench is where the app's Markdown and LaTeX documents are worked on together with an agent. The phone offers no editor: the user reads the document and asks the agent in the chat for changes. Opening a listed document has the backend prepare it, which yields its path on disk; the page then shows the Markdown or the built LaTeX PDF. The chat continues the same agent thread as on the desktop, one per file for Markdown and one per project folder for LaTeX, and is opened only when the user first opens the sheet. When files change on disk, Markdown is read again and LaTeX is rebuilt; a failed build keeps the newest PDF on screen with the errors above it.
+
+## Boundaries
+
+- The rule for which documents belong in the workbench and the link from a document to its thread are shared with the desktop, not defined here
+
+## Where to change
+
+- Change how the page follows file changes or shows build errors: `src/frontend/features/mobile/workbench/DocumentScreen.tsx`
+- Change how the agent is told which document a message is about: `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx`
 
 ## Parent
 

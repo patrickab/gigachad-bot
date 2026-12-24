@@ -1,6 +1,12 @@
 # `src/frontend/hooks/useDebouncedValue.ts`
 
-?
+React hook that returns a value only after it has stayed unchanged for a given delay
+
+Provides:
+- The first value is returned at once; only later changes are delayed
+
+Facts:
+- A value with a new identity on every render never settles
 
 ## Directory
 

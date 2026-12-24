@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/repo_map`
 
-?
+The repository map: describes what each file and directory of a repository is for, as a library, command and viewer.
+
+The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, one store per repository shared by all its worktrees, and are marked stale when the code they describe changes.
+
+A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, which the text output, the markdown pages in `.docs` and the browser viewer all build on. Texts are written one at a time through the library or in bulk by the populate command, which has agents write them; a write based on an outdated read is refused. The same import analysis also selects the tests a change can affect and answers "all" whenever it cannot tell.
+
+## Boundaries
+
+- Other packages use the map only through `index.ts`; anything it does not export is internal
+- The library entry neither exports nor loads the browser viewer
+- All git access goes through `git.ts`, which never changes a repository's index, working tree or refs
+- `DECISIONS.md` is generated from a plan's brainstorm and is never edited by hand
+
+## Where to change
+
+- Add a subcommand to the `repo-map` command: `packages/memory-store/ts/repo_map/cli`, `packages/memory-store/ts/repo_map/cli.ts`
+- Support another programming language: `packages/memory-store/ts/repo_map/affected-tests.ts`, `packages/memory-store/ts/repo_map/analysis/languages`
+- Change when a note or an overview counts as stale: `packages/memory-store/ts/repo_map/notes`, `packages/memory-store/ts/repo_map/pages`
+- Change the rules agents follow when writing notes and overviews: `packages/memory-store/ts/repo_map/notes`
+- Change which files belong to the map: `packages/memory-store/ts/repo_map/module-map`
+- Change where a repository's map is stored: `packages/memory-store/ts/repo_map/git.ts`, `packages/memory-store/ts/repo_map/store.ts`
 
 ## Parent
 
@@ -10,16 +30,16 @@
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`analysis/`](repo_map/analysis.md)                  | ? |
-| [`cli/`](repo_map/cli.md)                            | ? |
-| [`deploy/`](repo_map/deploy.md)                      | ? |
-| [`module-map/`](repo_map/module-map.md)              | ? |
-| [`notes/`](repo_map/notes.md)                        | ? |
-| [`pages/`](repo_map/pages.md)                        | ? |
-| [`populate/`](repo_map/populate.md)                  | ? |
-| [`render/`](repo_map/render.md)                      | ? |
-| [`views/`](repo_map/views.md)                        | ? |
-| [`visualize/`](repo_map/visualize.md)                | ? |
+| [`analysis/`](repo_map/analysis.md)                  | Source code analysis of repo-map: finds what each file defines, what it imports and which files those imports mean. |
+| [`cli/`](repo_map/cli.md)                            | The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests. |
+| [`deploy/`](repo_map/deploy.md)                      | Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale. |
+| [`module-map/`](repo_map/module-map.md)              | Builds the module map, a repository's file tree with one line per file, and decides which files belong to it. |
+| [`notes/`](repo_map/notes.md)                        | Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid. |
+| [`pages/`](repo_map/pages.md)                        | Reads, checks and stores the overview of each directory, and decides when an overview is out of date. |
+| [`populate/`](repo_map/populate.md)                  | The `repo-map populate` command: has agents write the missing file notes and directory overviews of a repository's map. |
+| [`render/`](repo_map/render.md)                      | Writes a repository's map as linked markdown pages into its `.docs` folder. |
+| [`views/`](repo_map/views.md)                        | Computes what the map shows for the whole repository, a directory or a file, and formats it as text. |
+| [`visualize/`](repo_map/visualize.md)                | The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk. |
 | [`DECISIONS.md`](repo_map/DECISIONS.md.md)           | Generated log of design decisions for the repository map, the memory store and the agent factory, with reasons. |
 | [`README.md`](repo_map/README.md.md)                 | Reference manual of the repository map: storage, note and overview rules, library, commands, viewer and setup. |
 | [`affected-tests.ts`](repo_map/affected-tests.ts.md) | Decides which test files a set of changed files can affect, or answers that all tests must run and why. |

@@ -1,6 +1,27 @@
 # `src/frontend/lib/client/state/fileEvents.ts`
 
-In-page announcements of file moves, changes, removals and closes, merged with the change feed's document events from…
+Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device.
+
+File changes come from several sources: this page, the feed of other devices' changes and the watcher of disk files. Subscribers listen here once instead of to each source.
+
+Consumes:
+- The change feed's document events from other devices
+- Announcements by this page and by the disk file watcher
+
+Provides:
+- Subscriptions for moves, changes, removals and closes, each returning its unsubscribe
+
+Invariants:
+- Whoever changes, moves or deletes a file on this device must announce it here: its own change events are filtered out of the feed
+
+State:
+- The listener sets, in module memory
+
+Facts:
+- A deletion on another device reaches change listeners as well as removal listeners
+- A move is announced before any tab follows the new path
+- Closed means the last tab showing the file left it, not that its editor is hidden; this is local to the page
+- A removal's path can be a folder
 
 ## Directory
 

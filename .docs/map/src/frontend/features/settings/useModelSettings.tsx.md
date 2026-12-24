@@ -1,6 +1,23 @@
 # `src/frontend/features/settings/useModelSettings.tsx`
 
-State of the model admin view, kept for the dropdown's lifetime, and its save error line.
+Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save.
+
+The model dropdown owns this state rather than the view itself, so the chosen tab, drafted defaults and the Pi catalog survive closing and reopening the view.
+
+Consumes:
+- The owner's functions that save providers and default models
+- The backend's Pi catalog, which depends on the optional genai-host
+
+Provides:
+- Provider saves that answer whether they succeeded
+- Default-model edits collected and saved once
+
+State:
+- Unsaved default-model edits wait in a ref until the dropdown closes
+
+Facts:
+- Only closing the dropdown saves the drafted defaults; Escape and the back button leave the view without saving them yet
+- The Pi catalog is read when the view first opens, not on mount, so that chat views do not probe genai-host; a failed read only hides the Pi section
 
 ## Directory
 

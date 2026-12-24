@@ -1,29 +1,48 @@
 # Module map
 
-?
+GigaChad Bot: a self-hosted personal workspace joining AI chats, coding agents and document editors in one app.
+
+The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in a Linux desktop window or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself.
+
+One command, `run.sh`, starts the development stack; production runs the same parts as system services from its own git worktree. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The web frontend sends every request to the backend, which stores user data in PostgreSQL and passes model calls and agent threads on to genai-host. The engine runs apart from genai-host, so running threads survive a restart of the other services. Once the factory has landed a change on the main branch, `redeploy.sh` brings it to production and restarts only what changed.
+
+## Boundaries
+
+- The web frontend is not part of the root bun workspace, which joins only genai-host and packages/; it has its own npm install
+- The run-*.sh launchers and run.sh rely on the shell helpers in deploy/, in development too
+- Packages under packages/ are developed only here; genai-host imports them from the workspace, not as published versions
+
+## Where to change
+
+- Add or change a screen together with the data behind it: `src/backend/routes`, `src/frontend/features`, `src/lib`
+- Give the app's agents a new tool, or a kind of thread different tools and instructions: `genai-host/src/tools`, `roles`
+- Change which checks block an agent's change, or how a preview of the app starts: `factory`, `factory.yaml`
+- Add, remove or reorder a service of the app in development and production: `deploy`, `redeploy.sh`, `run-backend.sh`, `run.sh`
+- Add a Python dependency or change lint and test settings: `pyproject.toml`
+- Change the rules coding agents follow in this repository: `.agents`, `.factory`, `AGENTS.md`
 
 ## Tree
 
 ```text
 .
-├── .agents/                                      ?
+├── .agents/                                      The repository's own addition to the setup of every agent thread that works in it: the project rules.
 │   └── place.md                                  Sets what every agent thread working in this repository gets as context, whatever its role: AGENTS.md.
-├── .factory/                                     ?
+├── .factory/                                     What this repository adds to the agent factory, which has agents code changes in the background and merges them.
 │   ├── .gitignore                                Keeps the factory folder's output directory `out/` out of git.
-│   └── agents/                                   ?
+│   └── agents/                                   This repository's own instructions for the agent factory's coding and reviewing agents.
 │       ├── coder.md                              Instructions for the coding agent that implements a factory task in this repository.
 │       └── reviewer.md                           Instructions for the agent that reviews a factory task's change in this repository, read-only.
-├── .githooks/                                    ?
+├── .githooks/                                    Git hooks of the repository: stops a commit whose generated frontend API types lag behind the backend.
 │   └── pre-commit                                Git hook that refuses a commit whose generated frontend API types lag behind the backend's API schema.
-├── .github/                                      ?
+├── .github/                                      GitHub's settings for this repository: publishing the Linux desktop app and weekly dependency updates.
 │   ├── dependabot.yml                            Schedules weekly dependency update pull requests for the Python backend, the frontend and the C4 service.
-│   └── workflows/                                ?
+│   └── workflows/                                GitHub automation that builds and publishes the Linux desktop app whenever its code or the frontend changes.
 │       └── desktop.yml                           Builds the Linux desktop app as a signed AppImage and publishes it as the update installed apps pick up.
 ├── .gitignore                                    Lists what git leaves out: local data, credentials, dependencies, build output and tool state.
 ├── .gitmodules                                   Declares the repository's one git submodule: the ambient backdrop package the frontend uses.
 ├── .python-version                               Pins the Python version used for the repository's virtual environment to 3.12.
 ├── .repomixignore                                Lists committed files left out when the repository is packed into one text for an agent (repomix).
-├── .vscode/                                      ?
+├── .vscode/                                      Launch configuration for developers who open this repository in the Visual Studio Code editor.
 │   └── launch.json                               ?
 ├── AGENTS.md                                     The rules every coding agent follows here: dev server, testing, packages, and which document to read when.
 ├── CONTEXT.md                                    The project's glossary: what memory, session, chat session and code session mean, and which words to avoid.
@@ -32,8 +51,8 @@
 ├── README.md                                     Public introduction: what GigaChad Bot can do, how to run it locally, and where the deeper documents are.
 ├── bunfig.toml                                   Makes bun install the workspace's packages into one flat node_modules folder at the repository root.
 ├── compose.yaml                                  Defines the PostgreSQL 17 container that holds the app's database, for development and production alike.
-├── db/                                           ?
-│   └── schema/                                   ?
+├── db/                                           Definition of the app's PostgreSQL database, which holds user content, settings and records about agent threads.
+│   └── schema/                                   The PostgreSQL schema of the app's database, as numbered SQL steps that build on one another.
 │       ├── 0001_postgres_storage.sql             Creates the base tables: users, devices, documents, binary assets, vault folders and the change log.
 │       ├── 0002_change_notify.sql                Announces every new change-log row over PostgreSQL notifications, so devices sync without polling.
 │       ├── 0003_sandbox_asset_kind.sql           Allows files produced by the code sandbox to be stored as assets.
@@ -73,7 +92,7 @@
 │       ├── 0035_thread_workspace_continuation.sql  Remembers that a thread moved to a fresh workspace and its agent has not been told yet.
 │       ├── 0036_thread_workspace_review_rounds.sql  Counts the reviews an agent started on its own, so a review and fix loop always returns to the user.
 │       └── 0037_thread_workspace_merge_call_off.sql  Remembers that a user's message called off a merge and the thread's agent has not been told yet.
-├── deploy/                                       ?
+├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── gigachad-bot-genai-host.service           Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools.
 │   ├── gigachad-bot-pi-engine.service            Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run.
 │   ├── gigachad-bot-preview-gate.service         Systemd user unit that keeps the identity gate running through which Tailnet users open factory previews.
@@ -84,17 +103,17 @@
 │   ├── run-production-genai-host.sh              Launcher of production's genai-host: loads secrets and the environment file, then starts the common launcher.
 │   └── tailscale-serve.sh                        Opens a local port to the private Tailnet over HTTPS, for the production backend or the preview gate.
 ├── factory.yaml                                  Tells the agent factory how to handle this repository: hooks, checks, previews and the apps agents can claim.
-├── factory/                                      ?
+├── factory/                                      Scripts that check a change to this repository and start a preview of it, for developers and the agent factory.
 │   ├── gates.sh                                  The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
 │   └── preview.sh                                Starts and stops the running copy of the app that the factory's final review checks for a wave of tasks.
-├── genai-host/                                   ?
-│   ├── extensions/                               ?
+├── genai-host/                                   The local service that gives the Python backend language models, agent threads, agent tools and user memory.
+│   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
 │   │   ├── gateway-provider.ts                   Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys.
 │   │   └── user-memory.ts                        Pi extension that puts the user's long-term memory rules and topics into an agent thread's system prompt.
 │   ├── package.json                              Package manifest of genai-host: its dependencies and its start, test and type-check commands.
-│   ├── src/                                      ?
+│   ├── src/                                      Source of genai-host, the local service that gives the Python backend models, agent threads, agent tools and memory.
 │   │   ├── auth.ts                               Access control of genai-host: creates its two bearer tokens and checks every request against them.
-│   │   ├── engine/                               ?
+│   │   ├── engine/                               Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events.
 │   │   │   ├── factoryGrants.ts                  Gives agent threads access to the agent factory's tools and takes it back when the thread is deleted.
 │   │   │   ├── index.ts                          Serves the agent engine to the backend over HTTP and websocket: threads, turns, live events, images and skills.
 │   │   │   ├── ownThreads.ts                     Keeps a preview copy of the app from changing the user's real threads: it may change only threads it created.
@@ -103,16 +122,16 @@
 │   │   │   ├── roleDefinition.ts                 Works out the full setup of an agent thread from its role, the user's and project's settings and its own changes.
 │   │   │   ├── threadSetup.ts                    Updates an existing agent thread to its role's current settings just before its next turn starts.
 │   │   │   └── threadsStore.ts                   Disk store for threads of the retired agent engine: which were moved to Pi, and read-only copies of the rest.
-│   │   ├── gateway/                              ?
+│   │   ├── gateway/                              Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
 │   │   │   ├── completionBridge.ts               Chooses which coding harness runs model completions here: Anthropic through OMP when installed, the rest through Pi.
 │   │   │   ├── extension.ts                      Locates the Pi extension that makes a Pi child process use this genai-host as its model provider.
 │   │   │   ├── index.ts                          Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota.
 │   │   │   └── previewModel.ts                   Pins every model call of a genai-host to one model named in the environment, so review previews stay cheap.
 │   │   ├── json.ts                               Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk.
-│   │   ├── memory/                               ?
+│   │   ├── memory/                               HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them.
 │   │   │   └── routes.ts                         HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics.
 │   │   ├── server.ts                             Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory.
-│   │   └── tools/                                ?
+│   │   └── tools/                                The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them.
 │   │       ├── backend.ts                        Client through which genai-host's agent tools reach the Python backend: secrets, widgets, plugins, merges, threads.
 │   │       ├── browser.ts                        The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots.
 │   │       ├── browserSessions.ts                Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up.
@@ -132,7 +151,7 @@
 │   │       └── workspace.ts                      The agent tools that have a thread's finished work reviewed and merged, or merged at once without checks.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
 ├── package.json                                  Joins genai-host and everything under packages/ into one bun workspace with a shared lockfile.
-├── packages/                                     ?
+├── packages/                                     Self-contained packages the app builds on: agent factory, agent control, model calls and stored knowledge.
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
 │   │   ├── .gitignore                            Keeps installed packages and local run output of the agent factory package out of git.
 │   │   ├── AGENTS.md                             The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
@@ -141,7 +160,7 @@
 │   │   ├── bunfig.toml                           Configures the Bun test runner to load the factory's shared test setup before every test file.
 │   │   ├── defaults.yaml                         Sets the default AI model of each tier, and the tier each factory agent role runs on.
 │   │   ├── package.json                          Package manifest of the agent factory: its command, library entries, Pi extension, scripts and dependencies.
-│   │   ├── roles/                                ?
+│   │   ├── roles/                                Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with.
 │   │   │   ├── architect.role.md                 Prompt, tools and answer format of the architect, the agent that defines the interfaces between a plan's parts.
 │   │   │   ├── coder.role.md                     Sets up the coding and documentation agents when they run as engine threads: their tools and a short opening prompt.
 │   │   │   ├── committer.role.md                 Prompt, tools and answer format of the agent that writes the commit message for a change someone else made.
@@ -149,13 +168,13 @@
 │   │   │   ├── read-only-shell.md                Shared prompt fragment telling agents that may only read how they are allowed to use their shell.
 │   │   │   ├── reviewer.role.md                  Prompt, tools and verdict format of the reviewer, the agent that judges a change before it may merge.
 │   │   │   └── scout.role.md                     Prompt, tools and report format of the scout, the read-only agent that explores code to answer one question.
-│   │   ├── scripts/                              ?
+│   │   ├── scripts/                              Developer commands of the agent factory: run its affected tests, regenerate sample answers and measure tool sizes.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
 │   │   │   ├── changed-tests.ts                  The factory package's test check: runs only the test files a change can affect, several at once.
 │   │   │   ├── tool-sizes.ts                     Prints how much text each agent role's tool definitions take up, as a markdown report.
 │   │   │   └── waves-list-sample.ts              Prints a realistic sample of the factory's progress listing as JSON, for the tests of apps that display it.
-│   │   ├── src/                                  ?
-│   │   │   ├── actions/                          ?
+│   │   ├── src/                                  Source of the agent factory, which has coding agents build changes in the background, checks them and merges them.
+│   │   │   ├── actions/                          Defines every command of the agent factory, and the single tool through which agents call those offered to their role.
 │   │   │   │   ├── action.ts                     Defines what a factory action is, plus the parameter schemas, helpers and help text all actions share
 │   │   │   │   ├── actions-brainstorm.ts         Actions to read, edit and open a repository's brainstorm: its ideas, questions, decisions, plans and specifications
 │   │   │   │   ├── actions-contexts.ts           Action that shows what an agent was given at each launch: its first context, part by part, and its cache share
@@ -177,7 +196,7 @@
 │   │   │   │   ├── factory-tool.ts               Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer
 │   │   │   │   └── namespaces.ts                 Collects all factory actions into one table and runs any of them by name after checking its parameters
 │   │   │   ├── agent-call.ts                     Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result.
-│   │   │   ├── agents/                           ?
+│   │   │   ├── agents/                           Prepares, runs and records the factory's agents: their prompts, tools and scouts, and what each one cost.
 │   │   │   │   ├── agent-contexts.ts             Records what text each agent session was given as context at launch, and how much of its first request hit the cache.
 │   │   │   │   ├── agent-roles.ts                Defines for each agent role its prompt parts, its allowed tools and factory actions, and its Pi extension.
 │   │   │   │   ├── agent-runs.ts                 Logs every agent launch and finds an agent's session files and engine threads from those records.
@@ -197,7 +216,7 @@
 │   │   │   ├── answer-samples.ts                 Generated sample answers of the factory's published read actions, type-checked against the answer contract.
 │   │   │   ├── answer-shapes.json                Committed snapshot of the JSON shape of each answer the factory publishes to clients, to notice breaking changes.
 │   │   │   ├── answers.ts                        Defines the data types of the factory's published answers: waves, plans, brainstorms, insights, workspaces, map views.
-│   │   │   ├── base/                             Shared helpers of the whole factory: commands, git, locks, background processes, settings and the memory store.
+│   │   │   ├── base/                             Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts.
 │   │   │   │   ├── card.ts                       Defines the card: the one data shape in which every factory event is shown to people and clients.
 │   │   │   │   ├── config.ts                     Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to.
 │   │   │   │   ├── decision-ask.ts               Defines how an agent asks its supervisor for a decision: the fields, their validation and the plain-text form.
@@ -219,12 +238,12 @@
 │   │   │   │   └── util.ts                       Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums.
 │   │   │   ├── cli.ts                            The `factory` command: runs any factory action from the shell and answers as text or JSON.
 │   │   │   ├── core.ts                           The factory's public programming interface: the one module clients import to run factory actions.
-│   │   │   ├── notify/                           ?
+│   │   │   ├── notify/                           Decides what news of background factory work each supervising session is told, and ties its decisions to that news.
 │   │   │   │   ├── decisions.ts                  Keeps the log of a supervisor's decisions and finds which open notice each one answers.
 │   │   │   │   ├── notice-look.ts                Answers a Pi session's regular check for news: what to tell it, retry, draw and watch.
 │   │   │   │   ├── notified.ts                   Remembers which notices were sent, so each event is told once even with several sessions or restarts.
 │   │   │   │   └── notify.ts                     Decides which events of tasks and waves a supervising session is told about, and how each notice reads.
-│   │   │   ├── pi/                               ?
+│   │   │   ├── pi/                               Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions.
 │   │   │   │   ├── agent-tools.ts                The table of factory tools that agents call, implemented once for both Pi sessions and engine threads
 │   │   │   │   ├── agent-values.ts               Reads what the current factory agent is assigned to: its role, task, wave, plan and system prompt
 │   │   │   │   ├── brainstorm-session.ts         Gives a supervisor session its brainstorm tool and tells it what changed in its brainstorm records
@@ -246,7 +265,7 @@
 │   │   │   │   ├── thread-supervisors.ts         Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line
 │   │   │   │   ├── tool.ts                       The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process
 │   │   │   │   └── workspace-session.ts          Keeps the worktree of a Pi session working in a factory workspace up to date with the branch it lands on
-│   │   │   ├── plan/                             Everything about one plan: its brainstorm, approval, architect, branch syncing and landing on the target branch.
+│   │   │   ├── plan/                             Carries a plan from its brainstorm through approval and building to landing on the repository's target branch.
 │   │   │   │   ├── architect-runner.ts           Background process that runs one architect turn for a plan, then lets the plan's waiting waves start.
 │   │   │   │   ├── architect.ts                  Runs a plan's architect, the read-only agent that writes the contracts between its specifications, and logs its turns.
 │   │   │   │   ├── brainstorm-graph.ts           Computes how ideas, questions, decisions, plans, waves, tasks and agents relate, with status and cost per item.
@@ -262,7 +281,7 @@
 │   │   │   │   ├── plan-views.ts                 Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost.
 │   │   │   │   ├── sync-facts.ts                 Decides whether a new target commit is safe to merge into running work, which files matter to it, and what to tell it.
 │   │   │   │   └── target-sync.ts                Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
-│   │   │   ├── pool/                             ?
+│   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, test and gate runs, and running apps.
 │   │   │   │   ├── app-claims.ts                 Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool.
 │   │   │   │   ├── pi-slot-host-runner.ts        Background process that keeps one Pi agent program warm in a work folder and runs one agent assignment at a time in it.
 │   │   │   │   ├── pi-slot-host.ts               Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles.
@@ -271,9 +290,9 @@
 │   │   │   │   ├── pool.ts                       The shared queue with numbered slots by which separate factory processes take turns on limited resources.
 │   │   │   │   └── test-slots.ts                 Limits how many test and gate runs execute at once on the machine, across every repository the factory serves.
 │   │   │   ├── release.ts                        Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
-│   │   │   ├── scenarios/                        ?
+│   │   │   ├── scenarios/                        Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked.
 │   │   │   │   └── scenario-kit.ts               Test kit that runs the whole factory end to end in a temporary folder, with only the language model faked.
-│   │   │   ├── stats/                            ?
+│   │   │   ├── stats/                            Measures the factory's work: cost, time, tokens and failures per agent role, task and plan, as statistics and reports.
 │   │   │   │   ├── cold-resumes.ts               Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost.
 │   │   │   │   ├── insights-errors.ts            Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents.
 │   │   │   │   ├── insights-roles.ts             Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting.
@@ -282,7 +301,7 @@
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
 │   │   │   │   ├── plan-report.ts                Builds a plan's report: cost, time, reviews, failures and a closing summary per wave and task.
 │   │   │   │   └── tool-failures.ts              Records every failed tool call of the factory's agents and the supervisor, and reads those logs back.
-│   │   │   ├── task/                             ?
+│   │   │   ├── task/                             Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
 │   │   │   │   ├── commit-writer.ts              Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 │   │   │   │   ├── commitmsg.ts                  Defines the rules for commit messages the factory lands with: format, limits, prompts, parsing and fallback.
 │   │   │   │   ├── core-test-kit.ts              Shared test kit for the factory's process tests: temporary git repos, a scripted fake Pi agent and helpers.
@@ -309,7 +328,7 @@
 │   │   │   │   ├── tool-outbox.ts                Hands a thread coder's notes and questions to the task runner through a file, and checks both.
 │   │   │   │   └── worktree-sync.ts              Merges a moved target branch into a running coder's worktree and blocks its writes outside that worktree.
 │   │   │   ├── test-preload.ts                   Test setup loaded before every test file, keeping tests away from the machine's real factory, memory and systemd.
-│   │   │   ├── views/                            ?
+│   │   │   ├── views/                            Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table.
 │   │   │   │   ├── agent-view.ts                 Cleans paths and long ids out of text shown to agents and words factory errors with a way out.
 │   │   │   │   ├── brainstorm-answer.ts          Builds the brainstorm answer: its records plus a graph linking them to the plans, waves, tasks and agents they led to.
 │   │   │   │   ├── cards.ts                      Builds the card of every factory event and the text, one-liner and short notice an agent reads from it.
@@ -321,7 +340,7 @@
 │   │   │   │   ├── view-fixtures.ts              Test fixtures of the factory's views, the published sample answers and the check data for their shape.
 │   │   │   │   ├── view-rows.ts                  Turns the factory's state into the tree of work (now, plans, history) and the agents table every surface shows.
 │   │   │   │   └── wave-answers.ts               Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in.
-│   │   │   ├── wave/                             The wave runner process: drives one wave through orchestrating, building, review and merge, with its orchestrator turns.
+│   │   │   ├── wave/                             Runs waves: groups of coding tasks that share one branch and are planned, built, reviewed and landed together.
 │   │   │   │   ├── contracts.ts                  Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change.
 │   │   │   │   ├── gates-prove.ts                Runs a branch tip's merge checks in the background to prove the branch is green before waves build or land on it.
 │   │   │   │   ├── orchestrator-session.ts       Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions.
@@ -354,7 +373,7 @@
 │   │   │   │   ├── wave-update.ts                Changes a wave or one of its tasks after it was declared, and passes notes between the coders of a wave.
 │   │   │   │   ├── wave-views.ts                 Builds what clients see of a wave: its stage, tasks, agents, cost, allowed actions and whether it needs attention.
 │   │   │   │   └── wave-wait.ts                  Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention.
-│   │   │   └── workspace/                        Long-lived worktrees that agents outside the factory work in: opening, syncing, reviewing, landing, releasing.
+│   │   │   └── workspace/                        Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it.
 │   │   │       ├── sync-dependents.ts            Brings every plan, wave and workspace that lands on a branch up to that branch after it moved.
 │   │   │       ├── target-moved-runner.ts        Background process started when a target branch moved; syncs everything that lands on that branch.
 │   │   │       ├── workspace-full-run.ts         Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
@@ -366,20 +385,20 @@
 │   │   │       ├── workspace-turns.ts            Tracks which agent sessions are working in a workspace right now, so that a sync never interferes with them.
 │   │   │       └── workspaces.ts                 Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking the agent factory's source and scripts.
-│   ├── completion-bridge/                        ?
+│   ├── completion-bridge/                        Package that runs the app's chat completions, model list and provider quota, through either Pi or OMP.
 │   │   ├── README.md                             Guide to the completion-bridge package: its entries, routing, how the two adapters differ and how to add one.
 │   │   ├── package.json                          Package manifest of completion-bridge: its four public entries, dependencies and check scripts.
-│   │   ├── src/                                  ?
-│   │   │   ├── conformance/                      ?
+│   │   ├── src/                                  Runs chat completions for genai-host behind one interface, whichever engine (Pi or OMP) answers the model call.
+│   │   │   ├── conformance/                      Shared test suite that every chat-completion adapter must pass, so that adapters stay interchangeable.
 │   │   │   │   ├── index.ts                      Shared test suite that every chat-completion adapter must pass, run against a scripted fake provider.
 │   │   │   │   └── subject.ts                    Defines the fake-provider setup an adapter must supply to run the shared adapter test suite.
 │   │   │   ├── contract.ts                       Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type.
 │   │   │   ├── index.ts                          Main entry of completion-bridge: the engine-neutral contract and the router between the adapters.
-│   │   │   ├── omp/                              ?
+│   │   │   ├── omp/                              Adapter that sends Anthropic chat completions through the locally installed OMP command-line tool.
 │   │   │   │   ├── chunks.ts                     Turns the OMP gateway's streamed answer into plain chunk values.
 │   │   │   │   ├── index.ts                      Adapter that runs Anthropic chat completions through the OMP command-line tool's local gateway.
 │   │   │   │   └── services.ts                   Finds the installed OMP tool and starts and stops its two local services: credential broker and gateway.
-│   │   │   ├── pi/                               ?
+│   │   │   ├── pi/                               Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins.
 │   │   │   │   ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library.
 │   │   │   │   ├── index.ts                      Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins.
 │   │   │   │   ├── models.ts                     Lists and looks up the models the app may use through Pi, limited to the allowed providers.
@@ -390,15 +409,15 @@
 │   │   │   │   └── usage.ts                      Reads how much of the Anthropic and Mistral subscription quotas is used, cached for 60 seconds.
 │   │   │   └── route.ts                          Decides which engine runs each chat completion: Anthropic models on OMP when present, all others on Pi.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking the completion-bridge package and its tests.
-│   ├── harness-bridge/                           ?
+│   ├── harness-bridge/                           Package through which apps configure, run and follow coding agents without depending on one agent program.
 │   │   ├── .gitignore                            Keeps the installed dependencies of the harness-bridge package out of git.
 │   │   ├── AGENTS.md                             Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine.
 │   │   ├── README.md                             Manual of harness-bridge: how apps run agents through it, configure roles and places, and serve tools to agents.
-│   │   ├── docs/                                 ?
+│   │   ├── docs/                                 Background reading on harness-bridge's Pi engine: why it is built as it is and which Pi behaviour it depends on.
 │   │   │   └── pi-engine-audit.md                Audit of the Pi engine against Pi 1.11.0: why it runs Pi as child processes and which Pi behaviour it relies on.
 │   │   ├── package.json                          Package manifest of harness-bridge: its four public entries, check scripts and dependencies.
-│   │   ├── src/                                  ?
-│   │   │   ├── conformance/                      ?
+│   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
+│   │   │   ├── conformance/                      Shared test kit that every engine adapter must pass to prove it runs coding agents as harness-bridge promises.
 │   │   │   │   ├── btw.ts                        Conformance suite: `handoff` gives a value of its schema, and `btw` answers with text or a typed value and its usage,…
 │   │   │   │   ├── capabilities.ts               Conformance tests that operations a harness does not support are refused as unsupported, naming the capability.
 │   │   │   │   ├── checkpoints.ts                Conformance tests for checkpoints: listing them, rewinding a session to one, and forking a session.
@@ -431,7 +450,7 @@
 │   │   │   ├── contextBreakdown.ts               Works out what fills an agent's context window: prompt, context files, tools, skills and conversation, in tokens.
 │   │   │   ├── contract.ts                       Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
 │   │   │   ├── index.ts                          Main entry of harness-bridge: what apps import to describe, configure and run agents, without any engine.
-│   │   │   ├── pi/                               ?
+│   │   │   ├── pi/                               The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent.
 │   │   │   │   ├── agentDir.ts                   Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows.
 │   │   │   │   ├── catalogue.ts                  Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state.
 │   │   │   │   ├── client.ts                     Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
@@ -446,7 +465,7 @@
 │   │   │   │   ├── piExtension.ts                Pi extension the service loads into its Pi processes to mark turns, inject context and rewind conversations.
 │   │   │   │   ├── piProcess.ts                  Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down.
 │   │   │   │   ├── runHooks.ts                   Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call.
-│   │   │   │   ├── service/                      ?
+│   │   │   │   ├── service/                      The background service that runs Pi agent sessions and serves them to applications over a local socket.
 │   │   │   │   │   ├── btw.ts                    Operation group of `btw` and `handoff` (which `engine.ts` asks through `btw`): one question to the session's model with…
 │   │   │   │   │   ├── checkpoints.ts            Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn.
 │   │   │   │   │   ├── commands.ts               Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name.
@@ -484,7 +503,7 @@
 │   │   │   │   ├── structuredOutput.ts           Lets a program get JSON of a given schema from a Pi turn: writes the request into the prompt and checks the answer.
 │   │   │   │   ├── toolHookExtension.ts          Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 │   │   │   │   └── transcriptItems.ts            Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming.
-│   │   │   ├── places/                           ?
+│   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project and per-thread settings.
 │   │   │   │   ├── layer.ts                      Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
 │   │   │   │   ├── layerFile.ts                  Reads and validates place files and role files, including the base roles a role file includes.
 │   │   │   │   ├── merge.ts                      Merges the layered agent settings into one agent definition and records which layer set each value.
@@ -492,13 +511,13 @@
 │   │   │   │   ├── projectFile.ts                Finds the project's agent settings file for a folder and reads it as committed on the default branch.
 │   │   │   │   ├── resolvePlace.ts               Works out the full agent setup for a folder from the global, role, project and per-thread settings.
 │   │   │   │   └── types.ts                      Public types of layered agent settings: a thread's deviations, the resolved result, its origins and errors.
-│   │   │   ├── roles/                            ?
+│   │   │   ├── roles/                            Loads reusable agent descriptions (roles) from files and runs them as agent sessions that return a result.
 │   │   │   │   ├── loadRole.ts                   Loads an agent role file, with the base roles it includes, into one ready-to-run role.
 │   │   │   │   ├── role.ts                       Types and errors of agent roles: a loaded role, the input for running it and the run's result.
 │   │   │   │   └── runRole.ts                    Starts an agent session from a role, sends its task and returns the role's structured result.
 │   │   │   ├── skills/                           Looks up the user's personal skills on disk, so a person can list them and call one by name.
 │   │   │   │   └── skills.ts                     Lists the user's personal skills on disk and reads one by name.
-│   │   │   ├── tools/                            ?
+│   │   │   ├── tools/                            The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP.
 │   │   │   │   ├── index.ts                      Package entry of the tool server kit, which serves a consumer's own tools to agent threads.
 │   │   │   │   ├── mcp.ts                        Answers the MCP requests with which agent threads list and call the consumer's tools.
 │   │   │   │   ├── sessionEvents.ts              Keeps and streams live events for agent clients that connect on their own and cannot be woken by the engine.
@@ -507,51 +526,51 @@
 │   │   │   │   └── types.ts                      Types of the tool server kit: how a consumer defines tools, starts the server and grants threads access.
 │   │   │   └── values.ts                         Small shared helpers of harness-bridge: checking plain objects, lenient JSON parsing and paging through lists.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking harness-bridge's source and tests.
-│   └── memory-store/                             ?
+│   └── memory-store/                             Package for what agents remember: file-based memory, the repository map and long-term memory about the user.
 │       ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
 │       ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library and user memory.
-│       ├── apps/                                 ?
-│       │   └── repo-map-explorer/                ?
+│       ├── apps/                                 Holds the desktop application of the memory-store package: a Linux window for browsing repository maps.
+│       │   └── repo-map-explorer/                Linux desktop app that shows the repository map explorer of a chosen server in a window of its own.
 │       │       ├── .gitignore                    Keeps the explorer desktop app's build output and generated files out of git.
 │       │       ├── Cargo.toml                    Rust package manifest of the repo-map explorer, the Linux desktop app around the explorer page.
 │       │       ├── build.rs                      Build step of the explorer desktop app: embeds its configuration and declares the commands pages may call.
-│       │       ├── capabilities/                 ?
+│       │       ├── capabilities/                 Permissions of the explorer desktop app: which app commands its own bundled page may call.
 │       │       │   └── default.json              Lists which app commands the explorer desktop app's own page may call.
 │       │       ├── mise.toml                     Toolchain versions and the build-and-install command of the explorer desktop app.
-│       │       ├── page/                         ?
+│       │       ├── page/                         Web code bundled into the explorer desktop app: its server address page and the zoom script for every page.
 │       │       │   ├── address.ts                Turns a server address as the user pasted it into the exact page address the explorer app opens.
 │       │       │   ├── index.html                The explorer desktop app's own page, where the user enters the address of the repo-map server.
 │       │       │   ├── main.ts                   Script of the explorer app's start page: asks for the server address, stores it and opens the explorer.
 │       │       │   ├── shell.ts                  Script the explorer app runs in every page it shows, giving the window its zoom keys and Ctrl+wheel zoom.
 │       │       │   └── zoom.ts                   Decides which page zoom a key press or Ctrl+wheel step asks for in the explorer desktop app.
-│       │       ├── src/                          ?
+│       │       ├── src/                          The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
 │       │       │   └── main.rs                   The explorer desktop app itself: opens its one window, guards which pages it shows and keeps its settings.
 │       │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
 │       ├── package.json                          Package manifest of memory-store: its two commands, three library entries, scripts and dependencies.
-│       ├── ts/                                   ?
+│       ├── ts/                                   Stores what agents should remember as plain files, and builds the repository map and the user memory on top of that.
 │       │   ├── changelog/                        ?
 │       │   │   └── index.ts                      Library entry of the changelog plugin, published as `memory-store/changelog`: what each landing of a repository…
-│       │   ├── cli/                              ?
+│       │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │       │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
 │       │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
 │       │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
-│       │   ├── log/                              ?
+│       │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
 │       │   │   ├── index.ts                      Entry of the append-only log part of memory-store.
 │       │   │   └── records.ts                    Append-only logs of typed records: every change is kept as a line and the current state is replayed from it.
 │       │   ├── plugin-kit.ts                     The only door through which the repository map and user memory may use the memory-store core.
-│       │   ├── render/                           ?
+│       │   ├── render/                           Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync.
 │       │   │   ├── sync.ts                       Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
 │       │   │   └── tree.ts                       Renders a tree of paths as nested bullets with a one-line description each.
-│       │   ├── repo_map/                         ?
+│       │   ├── repo_map/                         The repository map: describes what each file and directory of a repository is for, as a library, command and viewer.
 │       │   │   ├── DECISIONS.md                  Generated log of design decisions for the repository map, the memory store and the agent factory, with reasons.
 │       │   │   ├── README.md                     Reference manual of the repository map: storage, note and overview rules, library, commands, viewer and setup.
 │       │   │   ├── affected-tests.ts             Decides which test files a set of changed files can affect, or answers that all tests must run and why.
-│       │   │   ├── analysis/                     ?
+│       │   │   ├── analysis/                     Source code analysis of repo-map: finds what each file defines, what it imports and which files those imports mean.
 │       │   │   │   ├── cache.ts                  On-disk cache of what parsing a source file yielded, so unchanged files are never parsed twice.
 │       │   │   │   ├── extract.ts                Parses one source file and lifts out its definitions, imports and how often each imported name is used.
 │       │   │   │   ├── grammars.ts               Loads the tree-sitter parser and its language grammars, and hands out syntax trees and compiled queries.
 │       │   │   │   ├── index.ts                  Front door of source analysis: turns file contents into each file's imports, definitions and parse outcome.
-│       │   │   │   ├── languages/                ?
+│       │   │   │   ├── languages/                Per-language rules by which repo-map finds definitions, imports and doc comments in Python, Rust and TypeScript.
 │       │   │   │   │   ├── comments.ts           Turns the doc comments directly above a definition into plain documentation text.
 │       │   │   │   │   ├── index.ts              Lists the programming languages repo-map can analyse and picks the right one for a file by its extension.
 │       │   │   │   │   ├── python.ts             Teaches source analysis to read Python: its definitions, imports, docstrings and module lookup.
@@ -563,25 +582,25 @@
 │       │   │   │   ├── types.ts                  Defines the data shapes in which source analysis reports a file's imports, definitions and uses.
 │       │   │   │   └── worker.ts                 The program each parsing worker thread runs: it parses the files the pool sends and returns the results.
 │       │   │   ├── cli.ts                        Entry point of the `repo-map` command: picks the subcommand to run, or opens the map viewer.
-│       │   │   ├── cli/                          ?
+│       │   │   ├── cli/                          The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests.
 │       │   │   │   ├── affected-tests.ts         The `repo-map affected-tests` command: prints which test files a set of changed files can affect.
 │       │   │   │   ├── guidance.ts               The `repo-map guidance` command: prints the instructions someone writing map notes for a repository receives.
 │       │   │   │   ├── populate.ts               The `repo-map populate` command: has agents write the map's file notes and directory overviews.
 │       │   │   │   ├── render.ts                 The `repo-map render` command: writes a repository's map as markdown files.
 │       │   │   │   ├── repository.ts             Decides which repository a repo-map command means when given a name or a path.
 │       │   │   │   └── visualize.ts              The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy.
-│       │   │   ├── deploy/                       ?
+│       │   │   ├── deploy/                       Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
 │       │   │   │   └── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
 │       │   │   ├── git.ts                        All git access of the repository map: lists files, reads them at a commit and finds what changed.
 │       │   │   ├── index.ts                      Public library surface of the repository map: what other packages can import from it.
-│       │   │   ├── module-map/                   ?
+│       │   │   ├── module-map/                   Builds the module map, a repository's file tree with one line per file, and decides which files belong to it.
 │       │   │   │   ├── default.repomapignore     Default list of files left out of every repository's map, such as lockfiles, generated code and images.
 │       │   │   │   ├── index.ts                  Produces the module map: the repository's file tree with one summary line and note state per file.
 │       │   │   │   ├── module-lines.ts           Reads the comment at the top of a file and shortens it to the one line the map shows.
 │       │   │   │   ├── render.ts                 Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories.
 │       │   │   │   ├── test-support.ts           Test helpers that create throwaway git repositories and temporary directories for repo-map's tests.
 │       │   │   │   └── tree.ts                   Decides which files and folders of a repository belong to its map and which are left out.
-│       │   │   ├── notes/                        ?
+│       │   │   ├── notes/                        Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid.
 │       │   │   │   ├── guidance.ts               The instruction texts that tell agents how to write and read file notes and directory overviews.
 │       │   │   │   ├── interfaces.ts             Works out which names each file offers to others, who imports each one and how often it is used.
 │       │   │   │   ├── read.ts                   Reads files of the map with their notes, freshness state and import links, from the working tree or a commit.
@@ -591,12 +610,12 @@
 │       │   │   │   ├── types.ts                  The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests.
 │       │   │   │   ├── versions.ts               Stores every version of each file's note in an append-only log per file, and reads them back.
 │       │   │   │   └── write.ts                  Checks and stores new file notes, and confirms existing ones against a file's present content.
-│       │   │   ├── pages/                        ?
+│       │   │   ├── pages/                        Reads, checks and stores the overview of each directory, and decides when an overview is out of date.
 │       │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and reads the latest.
 │       │   │   │   ├── page.ts                   Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
 │       │   │   │   ├── render.ts                 Turns a directory's page into compact markdown for agents and for people on the command line.
 │       │   │   │   └── staleness.ts              The one rule that decides whether a directory's overview is out of date, and why.
-│       │   │   ├── populate/                     ?
+│       │   │   ├── populate/                     The `repo-map populate` command: has agents write the missing file notes and directory overviews of a repository's map.
 │       │   │   │   ├── fan-out.ts                Has scouts (read-only agents) write the file notes of a populate run, one scout per group of files.
 │       │   │   │   ├── measure.ts                Decides which files a populate run writes notes for and measures how many tokens each one has.
 │       │   │   │   ├── overview-pass.ts          Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up.
@@ -607,20 +626,20 @@
 │       │   │   │   ├── scout-rounds.ts           Starts scouts (read-only agents) through the factory, checks their work and retries once what they missed.
 │       │   │   │   ├── split.ts                  Divides the files of a populate run into groups of related files, each about the size one scout can handle.
 │       │   │   │   └── types.ts                  The data shapes the steps of a populate run hand to each other: sizes, groups, packs and scout outcomes.
-│       │   │   ├── render/                       ?
+│       │   │   ├── render/                       Writes a repository's map as linked markdown pages into its `.docs` folder.
 │       │   │   │   ├── pages.ts                  Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file.
 │       │   │   │   └── render.ts                 Writes a repository's map as markdown files into an output directory, by default the repository's `.docs`.
 │       │   │   ├── store.ts                      Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely.
 │       │   │   ├── types.ts                      Shared data shapes of directory pages and overviews, and the error type the whole repository map throws.
-│       │   │   ├── views/                        ?
+│       │   │   ├── views/                        Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
 │       │   │   │   ├── render.ts                 Turns the repository index and the map's directory and file views into compact markdown for agents and people.
 │       │   │   │   ├── types.ts                  Defines the data shapes of the map's index and of directory and file views at each detail level.
 │       │   │   │   └── views.ts                  Computes what the map shows for the repository index and for a directory or file at each detail level.
-│       │   │   └── visualize/                    ?
+│       │   │   └── visualize/                    The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk.
 │       │   │       ├── assets.ts                 Loads the map viewer's page, bundled browser script, stylesheet, fonts and vendored libraries into memory.
 │       │   │       ├── client-lib.ts             Shared pure helpers of the map viewer's browser code: URL fragments, state colours, escaping, start page entries.
 │       │   │       ├── client.ts                 Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages.
-│       │   │       ├── client/                   ?
+│       │   │       ├── client/                   Browser code of the map explorer, the web page for browsing a repository's map as a picture, a file tree and pages.
 │       │   │       │   ├── app.ts                The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload.
 │       │   │       │   ├── canvas-lib.ts         Computes the explorer canvas's circle layout, folding, import neighbourhoods and label choice, without a browser.
 │       │   │       │   ├── canvas.css            Styles the explorer's canvas area: drawing surface, fit/imports/focus controls, legend and hint.
@@ -644,13 +663,13 @@
 │       │   │       ├── server.ts                 The map viewer's local web server: serves the page, its assets and the map data of every known repository.
 │       │   │       ├── styles.css                The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages.
 │       │   │       └── types.ts                  Defines the data shapes the map viewer's server, static copy and browser code exchange.
-│       │   ├── store/                            ?
+│       │   ├── store/                            Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely.
 │       │   │   ├── index.ts                      Public surface of the memory store: which reading, listing and writing operations the rest of the package may use.
 │       │   │   ├── memory.ts                     Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
 │       │   │   ├── paths.ts                      Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root.
 │       │   │   ├── read.ts                       Lists and reads memory stores: their memories, documents and logs, as data or as text for agents.
 │       │   │   └── write.ts                      Changes memory stores: creates them and applies batches of fact and document edits under one lock.
-│       │   ├── user_memory/                      ?
+│       │   ├── user_memory/                      Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools.
 │       │   │   ├── edit.ts                       Applies every change to the user's memory topics: adding, changing, moving, removing and purging facts and topics.
 │       │   │   ├── index.ts                      Library entry of the user memory: the reads, edits, agent tools, prompt block and pages other packages may import.
 │       │   │   ├── lines.ts                      Formats what agents see of the user memory: the topic tree, a topic's facts and the result line of each edit.
@@ -660,14 +679,14 @@
 │       │   │   └── topics.ts                     Defines what a user memory topic is, where it lies on disk and how it is read from its log.
 │       │   └── util.ts                           Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes.
 │       └── tsconfig.json                         Type-check settings for memory-store and the web page of its explorer app.
-├── pi-extensions/                                The repository's own Pi extensions, loaded into Pi threads by the roles that list them, or into terminal Pi.
+├── pi-extensions/                                Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.
 │   ├── README.md                                 Guide to the repository's Pi extensions, mainly how to connect terminal Pi to gigachad's tool server.
 │   ├── files.ts                                  Pi extension adding `/files`: pick a file the agent changed in this session and open it.
 │   ├── tool-server-wake.ts                       Pi extension that wakes terminal Pi when gigachad's tool server reports something, such as a finished process.
 │   └── tsconfig.json                             TypeScript settings for checking the Pi extensions, based on those of genai-host.
 ├── pyproject.toml                                The Python project definition: backend dependencies, supply-chain rules, and the ruff and pytest settings.
 ├── redeploy.sh                                   The one way to deploy production: updates its checkout, takes dependencies and restarts only what changed.
-├── roles/                                        Agent role files: templates over harness-bridge's places giving each thread role its gigachad-specific setup.
+├── roles/                                        Defines the kinds of agent threads the app can start, each with its model, tools, skills and instructions.
 │   ├── coding.role.md                            Base role of gigachad's interactive agent threads: default model, tools, skills and Pi extensions.
 │   ├── supervisor.role.md                        Role of threads that drive agent-factory tasks: a coding thread with the factory and brainstorm tools.
 │   ├── workbench-canvas.role.md                  Role of the chat beside a canvas: a coding thread with the canvas instructions added.
@@ -681,15 +700,15 @@
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the preview gate, the one address through which a browser reaches every app preview of the factory.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
-├── scripts/                                      ?
+├── scripts/                                      Commands a developer runs by hand: set up or refill the development database, update copied factory types.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Copies the installed agent factory's answer types and action schemas into the frontend.
-├── skills/                                       ?
-│   └── gigachad-plugin/                          ?
+├── skills/                                       Skills shipped with the app: instructions its coding agents load when a task calls for them.
+│   └── gigachad-plugin/                          Skill that teaches coding agents to write a gigachad plugin: a page with live data for one project.
 │       └── SKILL.md                              Instructions for agents on writing a gigachad plugin: a page with live data for one project.
 ├── src/                                          The app's source: Python backend and its libraries, web frontend, Linux desktop app and the diagram service.
-│   ├── backend/                                  The FastAPI backend: app assembly, identity and access gates, background services and one router file per route family.
+│   ├── backend/                                  The Python web server behind the app: its web API, access checks, live sync and helper processes.
 │   │   ├── __init__.py                           Empty file that makes the backend folder an importable Python package.
 │   │   ├── http_plumbing.py                      Shared HTTP helpers of the backend: error mapping, event streams, image decoding, caching and compression.
 │   │   ├── identity.py                           Works out who sends a request and whether they may act on the host machine.
@@ -698,7 +717,7 @@
 │   │   ├── plugin_service.py                     Separate process that runs the servers of project plugins for all backend workers.
 │   │   ├── preview_gate.py                       Access gate in front of factory previews: lets only the owner's browser reach a task's running app.
 │   │   ├── reverse_proxy.py                      Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser.
-│   │   ├── routes/                               FastAPI routers of the backend: one file per route family, mounted by server.py under /api.
+│   │   ├── routes/                               The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 │   │   │   ├── __init__.py                       Empty package marker that makes the route modules importable as backend.routes.
 │   │   │   ├── architecture.py                   HTTP API to read and edit a project's software architecture diagrams, written in the LikeC4 language.
 │   │   │   ├── assets.py                         Serves the bytes of a user's stored binary files, such as images, by their storage path.
@@ -740,12 +759,12 @@
 │   │   ├── server.py                             The backend application: puts together all routes, browser access rules and background services.
 │   │   ├── sync.py                               Passes database change notifications on to each user's open browser tabs, so devices stay in sync.
 │   │   └── websocket_origin.py                   Decides which web pages may open sockets or send changes to the backend, to stop hostile sites.
-│   ├── c4/                                       ?
+│   ├── c4/                                       The diagram service: parses, lays out and edits architecture diagrams for the Python backend.
 │   │   ├── .npmrc                                npm install policy of the diagram service: no dependency install scripts, only releases at least 7 days old.
 │   │   ├── ast.ts                                The one place that knows how LikeC4's syntax tree is shaped, for the code that edits diagram source text.
 │   │   ├── fqn.ts                                Helpers for dotted element names such as `shop.api.db`: parent, last name, ancestry and renaming.
 │   │   ├── layout.ts                             Reads and writes hand-arranged diagram positions and merges them over LikeC4's automatic layout.
-│   │   ├── ops/                                  ?
+│   │   ├── ops/                                  Turns edits a user makes in an architecture diagram into changes of the diagram's LikeC4 source text.
 │   │   │   ├── apply.ts                          Runs a batch of diagram edits all or nothing, re-parsing and checking the sources after each one.
 │   │   │   ├── context.ts                        Shared toolkit of the diagram edit planners: finds elements and builds text edits that fit the source's layout.
 │   │   │   ├── ids.ts                            Derives identifiers for new diagram elements, views and files from their titles and makes them unique.
@@ -764,24 +783,24 @@
 │   │   ├── tsconfig.json                         TypeScript settings of the diagram service, type-check only since Node runs the sources directly.
 │   │   └── workspace.ts                          Loads a diagram workspace from in-memory sources and links each element and view to its place in the source.
 │   ├── config.py                                 Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys.
-│   ├── desktop/                                  ?
+│   ├── desktop/                                  The Linux desktop app: a native window around the web frontend, with notifications and self-updates.
 │   │   ├── .gitignore                            Keeps the desktop app's build output and generated Tauri schemas and permissions out of git.
 │   │   ├── Cargo.toml                            Rust package manifest of the Linux desktop app: Tauri, its plugins and the crates for probing a server.
 │   │   ├── build.rs                              Build step of the desktop app: embeds its configuration and puts its own commands under access control.
-│   │   ├── capabilities/                         ?
+│   │   ├── capabilities/                         Permissions of the Linux desktop app: which native functions its own bundled page may call.
 │   │   │   └── default.json                      Grants the desktop app's bundled page the native functions it may call, such as notifications and updates.
 │   │   ├── mise.toml                             Pins the Rust and Tauri CLI versions the desktop app is built with, installed by `mise install`.
-│   │   ├── src/                                  ?
+│   │   ├── src/                                  The native program of the Linux desktop app: one window around the web frontend, with app updates and a dev/prod mode.
 │   │   │   ├── main.rs                           Starts the Linux desktop app: registers native plugins and commands and opens its one window.
 │   │   │   ├── mode.rs                           Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice.
 │   │   │   └── updates.rs                        Lets the desktop app check for a newer release and install it, on request of the frontend.
 │   │   └── tauri.conf.json                       Main configuration of the desktop app: window, bundled frontend, update source and Linux packages.
-│   ├── frontend/                                 ?
+│   ├── frontend/                                 The app's web frontend: the desktop workspace, the phone UI and shared-link pages, built with Next.js as static files.
 │   │   ├── .npmrc                                npm install policy of the web frontend: no dependency install scripts, only releases at least 7 days old.
 │   │   ├── AGENTS.md                             Tells coding agents to read the installed Next.js version's own docs before writing frontend code.
 │   │   ├── CLAUDE.md                             Points Claude at the frontend's shared agent instructions in AGENTS.md.
-│   │   ├── app/                                  ?
-│   │   │   ├── _components/                      ?
+│   │   ├── app/                                  The web frontend's pages by address: the main app, the phone UI, the presentation window and share links.
+│   │   │   ├── _components/                      The desktop app's shell: starts the app and joins sidebar, tabs, chats and editors into one window.
 │   │   │   │   ├── App.tsx                       The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects.
 │   │   │   │   ├── AppChrome.tsx                 The frame shown once around all tabs: the sidebar, the pickers, the prompt editor and the Pi package gallery.
 │   │   │   │   ├── AppEntry.dev.tsx              Development stand-in for the app entry that renders the app in the browser only.
@@ -794,32 +813,32 @@
 │   │   │   │   └── useTabChat.ts                 Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts.
 │   │   │   ├── globals.css                       The app's global stylesheet: colour tokens for dark and light, glass mode, and the styling of shared surfaces.
 │   │   │   ├── layout.tsx                        The HTML shell around every page: fonts, metadata and the small scripts that must run before the app starts.
-│   │   │   ├── m/                                ?
-│   │   │   │   ├── canvas/                       ?
+│   │   │   ├── m/                                The web addresses of the phone UI under `/m`: one page per phone screen, installable to the home screen.
+│   │   │   │   ├── canvas/                       The phone page `/m/canvas`: shows one drawing canvas full screen, read-only.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/canvas` that shows one canvas full screen, read-only.
-│   │   │   │   ├── canvases/                     ?
+│   │   │   │   ├── canvases/                     The phone page `/m/canvases`: lists the global and per-project drawing canvases to open.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/canvases` that lists the global and per-project canvases to open.
-│   │   │   │   ├── chat/                         ?
+│   │   │   │   ├── chat/                         The phone page `/m/chat`: shows one saved chat as a conversation.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/chat` that shows one saved chat as a conversation.
-│   │   │   │   ├── document/                     ?
+│   │   │   │   ├── document/                     The phone page `/m/document`: shows one Markdown or LaTeX document rendered, together with its chat.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/document` that shows one Markdown or LaTeX document rendered, with its chat.
-│   │   │   │   ├── file/                         ?
+│   │   │   │   ├── file/                         The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, PDF or diagram.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/file` that shows a file attached to a canvas full screen: Markdown, PDF or a diagram.
 │   │   │   │   ├── layout.tsx                    The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs it to the home screen.
 │   │   │   │   ├── page.tsx                      The phone UI's start page `/m`, which forwards to the list of sessions.
-│   │   │   │   ├── sessions/                     ?
+│   │   │   │   ├── sessions/                     The phone page `/m/sessions`: the phone UI's start screen, listing agent sessions and chats together, with search.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/sessions` that lists agent sessions and chats together, with search.
-│   │   │   │   ├── thread/                       ?
+│   │   │   │   ├── thread/                       The phone page `/m/thread`: shows one agent session as a live conversation.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/thread` that shows one agent session as a live conversation.
-│   │   │   │   └── workbench/                    ?
+│   │   │   │   └── workbench/                    The phone page `/m/workbench`: lists each project's Markdown and LaTeX documents to open.
 │   │   │   │       └── page.tsx                  The phone page `/m/workbench` that lists each project's Markdown and LaTeX documents to open.
 │   │   │   ├── page.tsx                          The main page `/`: connects the frontend to its backend and shows the whole app.
-│   │   │   ├── present/                          ?
+│   │   │   ├── present/                          The presentation window `/present`: shows a PDF slide deck to the audience or in the presenter's view.
 │   │   │   │   └── page.tsx                      The presentation window `/present`: shows a PDF's slides to the audience or in the presenter's view.
-│   │   │   └── share/                            ?
+│   │   │   └── share/                            The page behind a share link: shows the one canvas or file the link grants, without the app around it.
 │   │   │       └── page.tsx                      The page behind a share link: shows the one canvas or file the link grants, full screen.
-│   │   ├── components/                           ?
-│   │   │   ├── content/                          ?
+│   │   ├── components/                           Building blocks shared by all screens of the web app: general interface parts and viewers for content such as PDFs.
+│   │   │   ├── content/                          Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat.
 │   │   │   │   ├── AssistantChat.tsx             Reusable small assistant chat: streams model replies and shows the message list with a composer.
 │   │   │   │   ├── HtmlFrame.tsx                 Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs.
 │   │   │   │   ├── LaTeXMarkdown.tsx             The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it.
@@ -827,7 +846,7 @@
 │   │   │   │   ├── MissingFile.tsx               The shared "File missing" placeholder, with image and video elements that fall back to it.
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
 │   │   │   │   ├── PlotElement.tsx               Shows an interactive chart produced by an agent's plot tool, with zoom, fullscreen and PNG download.
-│   │   │   │   ├── markdown/                     ?
+│   │   │   │   ├── markdown/                     Rendering rules and in-place editing for markdown shown in the app: math, tables, checkboxes, links and blocks.
 │   │   │   │   │   ├── BlockLayer.tsx            Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time.
 │   │   │   │   │   ├── Outline.tsx               Shows a table of contents beside a long markdown text, with a link to each heading.
 │   │   │   │   │   ├── SortableTable.tsx         Read-only markdown tables whose rows the reader can sort by clicking a column header.
@@ -839,7 +858,7 @@
 │   │   │   │   │   ├── markdownTables.ts         Finds the tables in a markdown source and writes edits of a cell, row or column back into it.
 │   │   │   │   │   ├── math.ts                   Decides which dollar signs in markdown are math and which are money or shell variables.
 │   │   │   │   │   └── sourceBlocks.ts           Finds the blocks and task items of a markdown source and writes an edited block or ticked checkbox back.
-│   │   │   │   ├── pdf/                          ?
+│   │   │   │   ├── pdf/                          Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview.
 │   │   │   │   │   ├── PdfLoadFailure.tsx        What the PDF views show when a document does not load: "File missing" with its name, or a plain error.
 │   │   │   │   │   ├── PdfPageSlot.tsx           One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme.
 │   │   │   │   │   ├── PdfPages.tsx              Shows all pages of a PDF stacked at a fixed width, for small read-only previews.
@@ -852,7 +871,7 @@
 │   │   │   │   │   ├── usePdfPageWindow.ts       Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
 │   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer, by buttons or Ctrl/Cmd + wheel, keeping the point under the cursor in place.
 │   │   │   │   └── plotTheme.ts                  Decides the colors, height and layout defaults of agent-made charts so they match the app's theme.
-│   │   │   └── ui/                               ?
+│   │   │   └── ui/                               The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor.
 │   │   │       ├── AmbientCopy.tsx               Shows the app's animated background inside a floating window, lined up with the background around it.
 │   │   │       ├── ArchitectureIcon.tsx          The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style.
 │   │   │       ├── BoardColumn.tsx               A kanban board column: a framed header with title and count over a scrolling list of cards.
@@ -893,15 +912,15 @@
 │   │   │       ├── ViewSwitch.tsx                Segmented switch between a few views or modes, one pressed button per option.
 │   │   │       ├── WorktreesIcon.tsx             The icon for git worktrees: one node branching into three, drawn in lucide's style.
 │   │   │       ├── columnResize.tsx              Lets the user drag the width of the chat column or the height of a box, and remembers the size.
-│   │   │       ├── composerEditor/               ?
+│   │   │       ├── composerEditor/               Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written.
 │   │   │       │   ├── composerHighlighting.ts   Colours the message draft as markdown while typing and marks skills, commands and file mentions in it.
 │   │   │       │   ├── liveMath.ts               Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them.
 │   │   │       │   └── markdownEditing.ts        Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences.
-│   │   │       └── file-tree/                    ?
+│   │   │       └── file-tree/                    The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming.
 │   │   │           ├── FileTree.tsx              The sidebar's tree of projects, folders, files and sessions, with drag, rename, create and row menus.
 │   │   │           ├── useFileTree.ts            Remembers which branches of a sidebar tree are open, across tabs and reloads.
 │   │   │           └── useInlineRename.ts        Tracks which tree row is being renamed in place, one at a time.
-│   │   ├── contexts/                             ?
+│   │   ├── contexts/                             State every part of the web frontend can ask for: projects, settings, the current tab and undoable deletions.
 │   │   │   ├── HostScaleContext.ts               Tells embedded content the zoom of the canvas it sits in, so it can magnify along with it.
 │   │   │   ├── ProjectContext.tsx                Gives the app its project list and the actions to create, rename, archive and delete projects and rename files.
 │   │   │   ├── SettingsContext.tsx               Provides app-wide settings: defaults for new tabs, the OCR model, the Neovim editor choice and host access.
@@ -910,10 +929,10 @@
 │   │   │   ├── UndoDeleteContext.tsx             Lets the user undo a deletion for six seconds before it is carried out, with a notice at the screen's bottom.
 │   │   │   └── tabWorkingDirectory.ts            Records which folder each tab is working in, as claimed by the surface the tab shows.
 │   │   ├── eslint.config.mjs                     Lint rules of the web frontend, including which folders may import from which.
-│   │   ├── features/                             ?
-│   │   │   ├── ambient/                          ?
+│   │   ├── features/                             The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
+│   │   │   ├── ambient/                          The app's animated background: a night ocean drawn behind every view, or a plain grain when animation is off.
 │   │   │   │   └── AmbientBackdrop.tsx           Draws the animated night ocean behind the whole app, or a plain grain when animation is turned off.
-│   │   │   ├── chat/                             ?
+│   │   │   ├── chat/                             The chat with a language model: conversation view, message box, attachments, tools, saving and finding saved chats.
 │   │   │   │   ├── ChatContainer.tsx             The chat view: the conversation's question and answer pairs, the floating composer and attachment previews.
 │   │   │   │   ├── ChatPair.tsx                  Draws one question and answer of a chat, open as a full card or collapsed as a short preview.
 │   │   │   │   ├── ChatPicker.tsx                The Alt+C picker: finds any saved chat by title or content, with a preview, and opens it in the active tab.
@@ -924,7 +943,7 @@
 │   │   │   │   ├── attachToComposer.ts           Attaches an existing file to the chat composer as a live reference to its source.
 │   │   │   │   ├── attachments.ts                The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to.
 │   │   │   │   ├── chatStore.ts                  Holds one tab's chat messages and usage, and streams the model's reply into them.
-│   │   │   │   ├── composer/                     ?
+│   │   │   │   ├── composer/                     The message box of every conversation: draft text, attachments, drawings, staged text, suggestions and sending.
 │   │   │   │   │   ├── AttachmentChip.tsx        The small pill above the message box that stands for one attachment, with preview, remove and on/off.
 │   │   │   │   │   ├── ChatInput.tsx             The message box of every conversation: text, attachments, staged text chips, suggestions and sending.
 │   │   │   │   │   ├── CompletionMenu.tsx        The menu above the message box: suggestions while typing, or a choice the typed text filters.
@@ -937,11 +956,11 @@
 │   │   │   │   │   ├── composerChips.ts          Stores labeled pieces of text staged for a conversation's next message, such as a selection or large paste.
 │   │   │   │   │   ├── useComposerDraft.ts       Keeps each conversation's unsent message text, so it survives closing the tab or reloading.
 │   │   │   │   │   └── useDraftAttachments.ts    Manages the attachments of a message not yet sent: uploading, removing, previewing and editing them.
-│   │   │   │   ├── messages/                     ?
+│   │   │   │   ├── messages/                     Draws the messages of a conversation: questions, answers with their reasoning, attachments and code results.
 │   │   │   │   │   ├── ChatMessage.tsx           Draws one chat message: a question with its attachments, or an answer with its foldable reasoning.
 │   │   │   │   │   ├── MessageAttachments.tsx    Shows the attachments of a sent message as image tiles and file chips that open a preview.
 │   │   │   │   │   └── SandboxOutputElement.tsx  Shows one result of code the chat's tools ran: an interactive figure, image, text or a download link.
-│   │   │   │   ├── preview/                      ?
+│   │   │   │   ├── preview/                      Shows a chat attachment without leaving the conversation: a peek on hover, a full view, or editing in Neovim.
 │   │   │   │   │   ├── AttachmentHoverCard.tsx   The peek card shown when hovering an attachment: a small scrollable preview above it.
 │   │   │   │   │   ├── AttachmentPreview.tsx     Opens a chat attachment in full: an image in a floating window, anything else in the tab's side panel.
 │   │   │   │   │   ├── AttachmentView.tsx        The ways an attachment can be drawn: its icon, its text as formatted markdown, or the image, video or PDF itself.
@@ -957,13 +976,13 @@
 │   │   │   │   ├── useChatTurns.ts               Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
 │   │   │   │   ├── useFilePicker.ts              Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one.
 │   │   │   │   └── useProjectDocuments.ts        Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message.
-│   │   │   ├── conversation/                     ?
+│   │   │   ├── conversation/                     Shared display of a conversation, for chats and agent threads: scrolling turns, their actions and tool calls.
 │   │   │   │   ├── ConversationColumn.tsx        The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads.
 │   │   │   │   ├── ConversationTurnCard.tsx      The card of one conversation turn, open or collapsed to a header with a preview.
 │   │   │   │   ├── TurnQuestion.tsx              The question and answer parts of a conversation turn, with their edit, copy and branch actions.
 │   │   │   │   ├── TurnRail.tsx                  Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click.
 │   │   │   │   ├── WideModeToggle.tsx            The top bar button that switches a conversation between its set column width and the full pane width.
-│   │   │   │   ├── tools/                        ?
+│   │   │   │   ├── tools/                        Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays.
 │   │   │   │   │   ├── CodemodeTool.tsx          Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript.
 │   │   │   │   │   ├── DiffView.tsx              Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise.
 │   │   │   │   │   ├── ProcessDetails.tsx        The folded "Process details" line that hides an agent turn's intermediate messages and tool calls behind their counts.
@@ -975,7 +994,7 @@
 │   │   │   │   │   ├── tools.css                 Styles for tool call rows, their expanded details and diffs, and the folded "Process details" line.
 │   │   │   │   │   └── types.ts                  Defines the shape of a tool call and its result that tool rows in the chat and agent transcripts read.
 │   │   │   │   └── useTextHighlights.ts          Highlights search hits in a conversation's rendered text and scrolls to the one being shown.
-│   │   │   ├── editor/                           ?
+│   │   │   ├── editor/                           Everything that opens a file or document in the desktop app: text, canvas, architecture, PDF and diff views, terminals.
 │   │   │   │   ├── AssistedConsoleEditor.tsx     Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines.
 │   │   │   │   ├── ConsoleEditor.tsx             Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers.
 │   │   │   │   ├── DocumentEditor.tsx            Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text.
@@ -993,7 +1012,7 @@
 │   │   │   │   ├── RootFileView.tsx              Shows a file from disk in the tab's side panel by its type, and offers a read-only preview of any file.
 │   │   │   │   ├── ShellTerminal.tsx             Floating terminal windows, one per tab, running a login shell on the backend host.
 │   │   │   │   ├── TextDocumentEditor.tsx        Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor.
-│   │   │   │   ├── architecture/                 ?
+│   │   │   │   ├── architecture/                 The architecture editor: draw, connect and edit a project's software architecture as a diagram or as text.
 │   │   │   │   │   ├── ArchitectureDiagramSurface.tsx  The interactive architecture diagram canvas: draw, move, connect, label and delete boxes and connections.
 │   │   │   │   │   ├── ArchitectureEdge.tsx      Draws one connection of the architecture diagram, with its arrow, label and draggable bend handle.
 │   │   │   │   │   ├── ArchitectureMenu.tsx      Popover menu shell of the architecture editor: a trigger button with a styled menu under it.
@@ -1016,7 +1035,7 @@
 │   │   │   │   │   ├── useRemoveFromViewOffer.ts  Removes elements from a saved architecture view, then offers to delete them from the model as well.
 │   │   │   │   │   ├── useSurfaceCamera.ts       Controls the architecture diagram's zoom, pan and fit, and keeps the view steady when its frame changes.
 │   │   │   │   │   └── useSurfaceDrawing.ts      Pen drawing and lasso selection on the architecture diagram: a closed loop becomes a box or a selection.
-│   │   │   │   ├── canvas/                       ?
+│   │   │   │   ├── canvas/                       The infinite drawing canvas: handwriting, text notes, pages, images and live document windows, edited together live.
 │   │   │   │   │   ├── CanvasContextMenu.tsx     The canvas's long-press menu, offering to paste a clipboard image at the pressed point.
 │   │   │   │   │   ├── CanvasDocumentEditor.tsx  Full-screen editor for a canvas stored in the database, synced live with other clients.
 │   │   │   │   │   ├── CanvasEditor.tsx          The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar.
@@ -1027,7 +1046,7 @@
 │   │   │   │   │   ├── FileCanvasEditor.tsx      Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file.
 │   │   │   │   │   ├── LazyCanvas.ts             Loads the canvas editors on demand, so pages that only might show a canvas stay small.
 │   │   │   │   │   ├── SharedCanvas.tsx          The canvas a visitor sees and edits after opening a share link.
-│   │   │   │   │   ├── attachments/              ?
+│   │   │   │   │   ├── attachments/              Content placed on a drawing canvas besides ink: pages, images, and live windows with PDFs, documents or canvases.
 │   │   │   │   │   │   ├── CanvasAddMenu.tsx     The canvas's plus menu: places pages, project files, architecture diagrams and other canvases on it.
 │   │   │   │   │   │   ├── CanvasAttachmentWindow.tsx  A live window on the canvas showing a PDF, document, architecture diagram or nested canvas.
 │   │   │   │   │   │   ├── CanvasDocumentAttachment.tsx  Shows a Markdown note or a Plotly plot read-only inside a canvas window.
@@ -1036,15 +1055,15 @@
 │   │   │   │   │   │   ├── useCanvasAttachments.ts  Manages frames and attachment windows once they are on the canvas: size ratio, title, fullscreen, removal.
 │   │   │   │   │   │   ├── useCanvasInsert.ts    Puts new content on a canvas: pages, images, attachment windows and images pasted from the clipboard.
 │   │   │   │   │   │   └── useCanvasScreenshot.ts  Captures a dragged rectangle of the canvas as a PNG, for the clipboard and the canvas's chat.
-│   │   │   │   │   ├── camera/                   ?
+│   │   │   │   │   ├── camera/                   Pan and zoom of the drawing canvas, with the dotted background grid that moves along.
 │   │   │   │   │   │   ├── CanvasDotGrid.tsx     The dotted background grid that moves and scales with the canvas.
 │   │   │   │   │   │   └── useCanvasCamera.ts    Pan and zoom of one canvas by wheel, touch and drag, and conversion between screen and canvas points.
 │   │   │   │   │   ├── exportCanvasPdf.ts        Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI.
-│   │   │   │   │   ├── ink/                      ?
+│   │   │   │   │   ├── ink/                      Handwriting on the canvas: turns pen, mouse and eraser input into strokes and draws the finished ones.
 │   │   │   │   │   │   ├── CanvasStrokeLayer.tsx  Draws all finished pen and highlighter strokes of the canvas.
 │   │   │   │   │   │   ├── canvasInk.ts          Ink rules for canvas and PDF writing: colours, widths, which pointer draws or erases, and how erasing hits.
 │   │   │   │   │   │   └── useInkSurface.ts      Handles pointer input on the drawing layer: pen strokes, erasing, and dragging a lasso or capture box.
-│   │   │   │   │   ├── selection/                ?
+│   │   │   │   │   ├── selection/                Selecting, moving and resizing things on the canvas: lasso for ink, drags for frames, windows and text notes.
 │   │   │   │   │   │   ├── CanvasSelectionOverlay.tsx  Draws the canvas's selection visuals: lasso outline, copy and delete buttons, and the capture rectangle.
 │   │   │   │   │   │   ├── canvasSelection.ts    Geometry of the ink selection: which strokes a lasso catches and how they move and scale.
 │   │   │   │   │   │   ├── useCanvasDrag.ts      Moves and resizes frames, windows and text notes on the canvas by dragging, one undo step per drag.
@@ -1056,7 +1075,7 @@
 │   │   │   │   │   ├── useCanvasView.ts          Tracks what a tab's canvas mode shows: a canvas, the scratch canvas or a project's architecture diagram.
 │   │   │   │   │   └── useCollaborativeCanvas.ts  Keeps one canvas in sync with the server, so several clients can edit it at the same time.
 │   │   │   │   ├── clipboardPaste.ts             Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files beside them.
-│   │   │   │   ├── diff/                         ?
+│   │   │   │   ├── diff/                         Code review views: show changed files as a diff, take comments on lines and send them as one review.
 │   │   │   │   │   ├── BranchDiff.tsx            Read-only diff view of a branch (factory task or thread workspace) with a file tree and line comments
 │   │   │   │   │   ├── DiffViewer.tsx            Folder diff view of a git checkout: changed files, line notes, sending the review, editing a file in Neovim
 │   │   │   │   │   ├── FileSection.tsx           Renders one file of a diff, unified or side by side, with its review notes under their lines
@@ -1072,7 +1091,7 @@
 │   │   │   │   │   ├── useReviewSession.ts       Runs a diff's review: pending notes, the open draft, and sending the review to a receiver or the clipboard
 │   │   │   │   │   └── useRootDiff.ts            Keeps the changed files and patches of a git checkout up to date by polling the backend
 │   │   │   │   ├── neovimProtocol.ts             Defines the JSON messages between the browser and a Neovim session on the backend.
-│   │   │   │   ├── pdf/                          ?
+│   │   │   │   ├── pdf/                          Working with PDFs: drawing and highlighting on the pages, and an AI assistant that answers questions about them.
 │   │   │   │   │   ├── AnnotatedPdfViewer.tsx    PDF viewer to draw and highlight on, with annotations shared by all copies of a PDF and an annotated download
 │   │   │   │   │   ├── LazyAnnotatedPdfViewer.ts  Loads the annotatable PDF viewer on demand, in the browser only
 │   │   │   │   │   ├── LazyPdfAssistant.ts       Loads the PDF assistant on demand, in the browser only
@@ -1084,7 +1103,7 @@
 │   │   │   │   ├── useEditorView.ts              Decides whether a text document opens as source or rendered, and recognises plots, mind maps and diagrams.
 │   │   │   │   ├── useOcrStream.ts               Streams the LaTeX a model reads from an image into editable text.
 │   │   │   │   └── useWorkbenchEditor.ts         Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file.
-│   │   │   ├── factory/                          ?
+│   │   │   ├── factory/                          Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
 │   │   │   │   ├── AgentWindow.tsx               Floating window that shows one factory agent: its overview, and on request its session transcripts
 │   │   │   │   ├── ChangelogView.tsx             ?
@@ -1115,7 +1134,7 @@
 │   │   │   │   ├── useTaskSession.ts             Loads a factory agent's session as a read-only transcript and keeps it current while the agent works
 │   │   │   │   ├── useTaskTimeline.ts            Loads a factory task's history piece by piece as it grows, and groups it into rounds
 │   │   │   │   └── waveTree.ts                   Decides which board column a factory wave belongs to and nests waves by track and milestone
-│   │   │   ├── latex/                            ?
+│   │   │   ├── latex/                            The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck.
 │   │   │   │   ├── AddSlide.tsx                  Picker in the LaTeX workbench's top bar for adding a ready-made slide to a presentation, with a rendered preview.
 │   │   │   │   ├── DownloadPdfButton.tsx         Button in the LaTeX workbench that saves the built PDF under the document's own name.
 │   │   │   │   ├── LatexBuildStatus.tsx          Top bar indicator of the LaTeX build: building, built or failed, with the TeX errors and log tail on click.
@@ -1123,7 +1142,7 @@
 │   │   │   │   ├── LatexRootPicker.tsx           List shown in place of the PDF when a LaTeX file has no known root document, to choose which file builds.
 │   │   │   │   ├── LatexWorkbench.tsx            The desktop LaTeX workbench: Neovim over a project's files beside its live-built PDF, with a chat about the project.
 │   │   │   │   ├── LazyLatexWorkbench.ts         Loads the LaTeX workbench on demand so its code stays out of the start page's bundle.
-│   │   │   │   ├── present/                      ?
+│   │   │   │   ├── present/                      Presents a built LaTeX slide deck: full-screen audience window and presenter view with notes and timer.
 │   │   │   │   │   ├── PresentButton.tsx         Button that starts presenting a built PDF by opening the presenter window.
 │   │   │   │   │   ├── PresentationWindow.tsx    One window of a PDF presentation, either the audience's full-screen slide or the presenter's view, with its keyboard.
 │   │   │   │   │   ├── PresenterView.tsx         The speaker's screen during a presentation: current and next slide, speaker notes, slide count and elapsed time.
@@ -1136,7 +1155,7 @@
 │   │   │   │   ├── useLatexTemplates.ts          Finds out whether a LaTeX document is a presentation, and which theme and ready-made slides it offers.
 │   │   │   │   ├── useSynctex.ts                 Lookups between LaTeX source lines and spots in the built PDF, both ways, plus where to insert the next slide.
 │   │   │   │   └── useTexProject.ts              Reads which LaTeX project a file belongs to: its folder, its root document, or the files that could be the root.
-│   │   │   ├── memory/                           ?
+│   │   │   ├── memory/                           The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic.
 │   │   │   │   ├── EditableText.tsx              Text in the Memory window that becomes an input on click and saves in place.
 │   │   │   │   ├── MemoryChrome.tsx              Small shared pieces of the Memory window: its loading indicator and the header that leads back to the topic list.
 │   │   │   │   ├── MemoryPage.tsx                An open topic in the Memory window: its description and facts, which the user edits, adds and deletes in place.
@@ -1146,20 +1165,20 @@
 │   │   │   │   ├── Overview.tsx                  The Memory window's start view: the tree of remembered topics and the form that creates a new one.
 │   │   │   │   ├── memoryUtils.ts                Pure helpers for the Memory window's topic tree and facts: flattening, naming, inserting and sorting.
 │   │   │   │   └── useMemoryLibrary.ts           State of the Memory window: reads topics and facts and writes the user's hand edits back in order.
-│   │   │   ├── mobile/                           ?
+│   │   │   ├── mobile/                           The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays.
 │   │   │   │   ├── MobileComposer.tsx            The phone's message field with Send and Stop, shared by agent threads and chats.
 │   │   │   │   ├── MobileScreen.tsx              The frame of every phone page: header with back link, title and connection state, scrolling body, bottom navigation.
 │   │   │   │   ├── PhoneOffer.tsx                Banner on the desktop start page that offers the phone layout on phone-sized touch screens.
-│   │   │   │   ├── canvas/                       ?
+│   │   │   │   ├── canvas/                       Drawing canvases on the phone: a list of all canvases and a read-only viewer with pan and zoom.
 │   │   │   │   │   ├── CanvasList.tsx            The phone's list of canvases, the global ones first and then each project's.
 │   │   │   │   │   ├── CanvasViewer.tsx          Shows a whole canvas read-only on the phone, moved with one finger and zoomed with two.
 │   │   │   │   │   ├── canvasGeometry.ts         Geometry of the phone's canvas viewer: how large things are and how the canvas maps onto the screen.
 │   │   │   │   │   └── useCanvasDocument.ts      Loads a canvas for the phone's viewer and applies other devices' edits to it live.
-│   │   │   │   ├── chat/                         ?
+│   │   │   │   ├── chat/                         Saved chats on the phone: read a conversation, continue it and choose the model that answers.
 │   │   │   │   │   ├── ChatConversation.tsx      A saved chat on the phone: its messages, the message field and the choice of model.
 │   │   │   │   │   ├── ChatModelPicker.tsx       Lets the phone user choose which model answers a chat, grouped by provider.
 │   │   │   │   │   └── useChatSession.ts         Runs one saved chat on the phone: reads its history, streams a reply at a time and saves each exchange.
-│   │   │   │   ├── files/                        ?
+│   │   │   │   ├── files/                        Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF.
 │   │   │   │   │   ├── ArchitectureFileView.tsx  Shows an architecture diagram read-only on the phone, with touch pan, pinch zoom and a fit button.
 │   │   │   │   │   ├── MarkdownFileView.tsx      Shows a document file read-only on the phone: formatted Markdown, or a chart for a saved plot.
 │   │   │   │   │   ├── PdfFileView.tsx           Shows a PDF on the phone at screen width, zoomed by pinch or touch buttons.
@@ -1167,20 +1186,20 @@
 │   │   │   │   │   ├── architectureGeometry.ts   Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes.
 │   │   │   │   │   └── index.ts                  The phone's full-screen file views offered to its pages: architecture, Markdown and PDF.
 │   │   │   │   ├── routes.ts                     The addresses of the phone UI's pages and the query parameters they carry.
-│   │   │   │   ├── sessions/                     ?
+│   │   │   │   ├── sessions/                     The phone's start list: agent sessions and chats in one list, newest first, searchable by content.
 │   │   │   │   │   ├── SessionList.tsx           The phone's start list: agent sessions and chats together, newest first, with a search over their content.
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
-│   │   │   │   ├── thread/                       ?
+│   │   │   │   ├── thread/                       An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice.
 │   │   │   │   │   ├── ThreadConversation.tsx    An agent's conversation on the phone: live transcript, questions it asks, message field and model choice.
 │   │   │   │   │   ├── ThreadModelPicker.tsx     Lets the phone user choose the model an agent thread runs on, grouped by harness.
 │   │   │   │   │   ├── ThreadRequests.tsx        Cards on the phone for what an agent is waiting on: its questions to the user and its requests for secrets.
 │   │   │   │   │   ├── TranscriptList.tsx        The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items.
 │   │   │   │   │   └── transcriptParts.tsx       How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context.
-│   │   │   │   └── workbench/                    ?
+│   │   │   │   └── workbench/                    Workbench documents on the phone: a list by project, and a read-only page per document with its agent chat.
 │   │   │   │       ├── DocumentChatSheet.tsx     The chat about a workbench document on the phone, as a sheet that slides over the document.
 │   │   │   │       ├── DocumentScreen.tsx        The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat.
 │   │   │   │       └── WorkbenchList.tsx         The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
-│   │   │   ├── navigation/                       The app's navigation chrome: sidebar with project and code trees, tab strip and pickers, top bar and usage dashboard.
+│   │   │   ├── navigation/                       The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display.
 │   │   │   │   ├── ArchiveSelector.tsx           Sidebar header popover that lists all projects and directories and restores archived ones.
 │   │   │   │   ├── BranchContext.tsx             Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them.
 │   │   │   │   ├── ChatBranchPreview.tsx         Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch.
@@ -1205,7 +1224,7 @@
 │   │   │   │   ├── useWorkspaceSwitch.ts         Tracks which tab is in front and keeps the previous one visible while the two cross-fade.
 │   │   │   │   ├── useWorktrees.tsx              Lets the user see, pick, create and remove the git worktrees of a mounted repository in the sidebar.
 │   │   │   │   └── workspaceTree.ts              Builds the rows of the sidebar's tree: projects with chats, canvases and files, and code folders with sessions.
-│   │   │   ├── notebook/                         ?
+│   │   │   ├── notebook/                         The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim.
 │   │   │   │   ├── NotebookDocument.tsx          Mount point of the notebook editor in a tab: loads it on demand and keeps it alive when the file is renamed.
 │   │   │   │   ├── NotebookEditor.tsx            The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar.
 │   │   │   │   ├── NotebookToolbar.tsx           The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker.
@@ -1217,7 +1236,7 @@
 │   │   │   │   ├── notebookTextStore.ts          Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in.
 │   │   │   │   ├── serviceManager.ts             Connects the Jupyter client library to the backend's Jupyter proxy, for kernels and their sockets.
 │   │   │   │   ├── syntaxHighlight.ts            Colors code in notebook cells after the user's Neovim scheme, beyond what JupyterLab's highlighter can tell apart.
-│   │   │   │   ├── turbopack/                    ?
+│   │   │   │   ├── turbopack/                    Build-time loaders that let Turbopack bundle the Jupyter packages' stylesheets and icons for the notebook editor.
 │   │   │   │   │   ├── emptyStylesheetLoader.cjs  Turbopack loader that empties the Jupyter packages' stylesheets the notebook editor does not use.
 │   │   │   │   │   ├── stylesheetLoader.cjs      Turbopack loader that turns a Jupyter stylesheet imported as text into a normal stylesheet of the page.
 │   │   │   │   │   └── svgMarkupLoader.cjs       Turbopack loader that gives the Jupyter packages' scripts their svg icons as markup text.
@@ -1225,7 +1244,7 @@
 │   │   │   │   ├── useNotebookFile.ts            Loads a notebook file, saves the editor's changes to it and merges in changes others write to disk.
 │   │   │   │   ├── useNotebookKernel.ts          Starts or reuses the kernel of an open notebook and lets the user switch to another environment.
 │   │   │   │   └── webpackGlobals.ts             Declares a webpack global that the notebook library assigns, so it also loads under Turbopack.
-│   │   │   ├── pi/                               ?
+│   │   │   ├── pi/                               The coding-agent tab: shows and steers an agent's conversation, with panels for factory work, browser and preview.
 │   │   │   │   ├── AgentLine.tsx                 One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
 │   │   │   │   ├── BrainstormCards.tsx           Cards for brainstorm ideas, plans and fast-lane tasks, plus the editable record pieces that documents and inbox reuse.
 │   │   │   │   ├── BrainstormDiffNotice.tsx      Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card.
@@ -1310,422 +1329,422 @@
 │   │   │   │   ├── useThreadTurnActions.ts       Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again.
 │   │   │   │   ├── useThreadWorkspace.tsx        Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes.
 │   │   │   │   └── waveAnalytics.ts              Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
-│   │   │   ├── plugins/                          ?
+│   │   │   ├── plugins/                          Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app.
 │   │   │   │   ├── HtmlPage.tsx                  Shows a plugin's HTML page in a sandboxed frame and lets it call that plugin's actions.
 │   │   │   │   ├── LazyPlugin.ts                 Loads the plugin tab only when one is first opened, so no plugin code is in the start page's bundle.
 │   │   │   │   ├── PluginTab.tsx                 The tab that shows a plugin's page, keeps the plugin running while open and reloads it when its files change.
 │   │   │   │   └── hostApi.ts                    Defines what a plugin's React page can import from the app, and runs the page's compiled code.
-│   │   │   ├── projects/                         ?
+│   │   │   ├── projects/                         A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
 │   │   │   │   ├── LazyProjectDashboard.ts       Loads the project board only when it is first opened, to keep it out of the start page's bundle.
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
-│   │   │   ├── settings/                         ?
-│   │   │   │   ├── LazySettings.ts               ?
-│   │   │   │   ├── ModelDropdown.tsx             The model picker popover of chats and agent threads, with provider tabs, a harness switcher and Manage models.
-│   │   │   │   ├── ModelSettingsPanel.tsx        ?
-│   │   │   │   ├── ParamSlider.tsx               ?
-│   │   │   │   ├── PiPackageGallery.tsx          Pi package gallery of npm packages, see below; registry requests go to npm directly, outside the data layer.
-│   │   │   │   ├── PromptEditor.tsx              Floating editor of prompt files: edit, reorder, create and delete, with `{{block}}` insertion.
-│   │   │   │   ├── ReasoningSelector.tsx         The reasoning effort selector and the levels each model accepts.
-│   │   │   │   ├── ServerAddress.tsx             The desktop app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead…
-│   │   │   │   ├── SettingsMenu.tsx              The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server…
-│   │   │   │   ├── ThemeToggle.tsx               Light/dark theme toggle: the per-user `theme` setting.
-│   │   │   │   ├── useCompactLabel.ts            ?
-│   │   │   │   └── useModelSettings.tsx          State of the model admin view, kept for the dropdown's lifetime, and its save error line.
-│   │   │   ├── sharing/                          ?
-│   │   │   │   ├── ShareButton.tsx               The share panel of one resource: create, copy, replace or revoke its link.
-│   │   │   │   └── useSharedResource.ts          What a share link opens: undefined while loading, null for an unknown, rotated or revoked link.
-│   │   │   ├── threads/                          ?
-│   │   │   │   ├── SecretRequestCard.tsx         One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests").
-│   │   │   │   ├── renderers.ts                  Registry of renderers for a thread's harness items and UI-only parts, read by the Pi transcript.
-│   │   │   │   ├── threadLists.ts                React bindings of the user's thread lists and the harness catalog (`@/lib/client`'s `state/threadLists.ts`).
-│   │   │   │   ├── threadSessions.ts             React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live while…
-│   │   │   │   ├── threadUsage.ts                React binding of a thread's usage readout (`@/lib/client`'s `state/threadUsage.ts`): its token and cost sums.
-│   │   │   │   ├── threadWorkspace.ts            React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract…
-│   │   │   │   ├── useThread.ts                  A view's hold on one agent thread: its live summary and transcript (`@/lib/client`'s `state/liveThread.ts`) plus the…
-│   │   │   │   ├── useThreadFollowUps.ts         Follow-ups held while an agent thread runs (contract pi-tab-threads, "Queued (follow-up) messages"): the browser holds…
-│   │   │   │   ├── useThreadReviewTarget.ts      Offers the user's threads working in a diff's folder as targets to send a review to, newest created first.
-│   │   │   │   ├── useThreadSecrets.ts           The open secret requests of one agent thread (contract thread-view, "Secret requests"), for `SecretRequestCard`.
-│   │   │   │   └── useThreadShell.ts             A thread's `!`/`!!` shell commands (contract pi-tab-threads, "Shell commands"): run in the thread's folder by the…
-│   │   │   └── workbench/                        ?
-│   │   │       ├── DocumentChat.tsx              The chat panel of a workbench file or viewed file: the docked `ThreadView` of the file's thread below a header holding…
-│   │   │       ├── FileChat.tsx                  The chat of a file its owner only views (a PDF, a canvas): the file is prepared, then its thread shows in…
-│   │   │       ├── LazyWorkbench.ts              ?
-│   │   │       ├── MarkdownWorkbench.tsx         ?
-│   │   │       ├── NotebookWorkbench.tsx         A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi…
-│   │   │       ├── Workbench.tsx                 The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat…
-│   │   │       ├── WorkbenchChat.tsx             A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the…
-│   │   │       ├── WorkbenchFrame.tsx            ?
-│   │   │       ├── WorkbenchSplit.tsx            The workbench's editor/render split: view choice, pane layout, page-edge resize handles and the view switch.
-│   │   │       ├── pages.ts                      The pages of the split view, the one source of their look.
-│   │   │       ├── quote.ts                      ?
-│   │   │       ├── usePreparedWorkbench.ts       Prepares workbench files on disk, asking the backend once per item across double effects and remounts.
-│   │   │       └── useWorkbenchNotice.ts         ?
-│   │   ├── hooks/                                ?
-│   │   │   ├── useAsyncAction.ts                 ?
-│   │   │   ├── useBusyCount.ts                   ?
-│   │   │   ├── useConnectionState.ts             The data layer's connection health for React: what the ambient indicators show and composers block on.
-│   │   │   ├── useDebouncedSave.ts               ?
-│   │   │   ├── useDebouncedSearch.ts             ?
-│   │   │   ├── useDebouncedValue.ts              ?
-│   │   │   ├── useDocumentChat.ts                One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF…
-│   │   │   ├── useElementSize.ts                 ?
-│   │   │   ├── useEscapeLayer.ts                 ?
-│   │   │   ├── useEventListener.ts               ?
-│   │   │   ├── useFollowFiles.ts                 Calls back with every changed file of a watch set: disk files through the file watch, stored keys through the change…
-│   │   │   ├── useFrameOverSlot.ts               ?
-│   │   │   ├── useLatestRequest.ts               ?
-│   │   │   ├── useLatexBuild.ts                  Builds a LaTeX project's root on demand and whenever a file in its folder changes; builds never overlap. Shared by the…
-│   │   │   ├── useLoadWhile.ts                   ?
-│   │   │   ├── useLoaded.ts                      ?
-│   │   │   ├── useModeLabel.ts                   ?
-│   │   │   ├── useNowMs.ts                       ?
-│   │   │   ├── useOutsidePress.ts                ?
-│   │   │   ├── usePolling.ts                     ?
-│   │   │   ├── useRequiredContext.ts             ?
-│   │   │   ├── useResetOnChange.ts               ?
-│   │   │   ├── useResource.ts                    The one module binding shared client resources to components: load-once (startup or quiet) and load-on-mount reads.
-│   │   │   ├── useRootFileDocument.ts            Load, edit, save and follow one file the backend serves, through a codec for its text.
-│   │   │   ├── useSelectionAction.ts             ?
-│   │   │   ├── useSpeechInput.ts                 Speech input: cuts the microphone stream at pauses and transcribes each segment once.
-│   │   │   ├── useStore.ts                       ?
-│   │   │   ├── useStoredJson.ts                  ?
-│   │   │   ├── useStoredString.ts                ?
-│   │   │   ├── useThemeName.ts                   ?
-│   │   │   ├── useTwoFingerGesture.ts            ?
-│   │   │   ├── useUndoRedoKeys.ts                ?
-│   │   │   └── useViewportReframe.ts             ?
-│   │   ├── lib/                                  ?
-│   │   │   ├── ambientCanvas.ts                  The canvas the app background draws on, for windows that show the same picture (`AmbientCopy`).
-│   │   │   ├── canvasExport.ts                   Renders a canvas (strokes, highlights and embedded images) to a PNG for export.
-│   │   │   ├── canvasRender.ts                   Renders canvases to JPEG with their image frames, for screenshots, PDF export and attaching a canvas to a chat.
-│   │   │   ├── chatTurn.ts                       The UI-free half of a chat turn, shared by the desktop chat (`features/chat/chatStore.ts`) and the phone's chat session…
-│   │   │   ├── client/                           ?
-│   │   │   │   ├── api/                          ?
-│   │   │   │   │   ├── architecture.ts           Architecture model routes under /api/architecture, typed by the backend's schema through `apiClient`.
-│   │   │   │   │   ├── canvases.ts               Canvas snapshot and mutation routes, typed by the backend's schema through `apiClient`.
-│   │   │   │   │   ├── chat.ts                   Chat stream and chat history routes.
-│   │   │   │   │   ├── decisions.ts              Decision asks and "Decided for you" routes (`/api/decisions`, contract decision-asks-api): one function per route.
-│   │   │   │   │   ├── documents.ts              Project document routes under /api/documents, typed by the backend's schema through `apiClient`.
-│   │   │   │   │   ├── factory.ts                Factory routes: every factory action through the core (`POST /api/factory/call`), and the task previews and task diffs…
-│   │   │   │   │   ├── fileroots.ts              File root routes under /api/fileroots (and the file viewer's text read), typed by the backend's schema through…
-│   │   │   │   │   ├── git.ts                    Git worktree and diff routes of mounted file roots, typed by the backend's schema through `apiClient`.
-│   │   │   │   │   ├── index.ts                  The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live…
-│   │   │   │   │   ├── jupyter.ts                Jupyter notebook kernel routes.
-│   │   │   │   │   ├── latex.ts                  LaTeX build, SyncTeX and template routes, typed by the backend's schema through `apiClient`.
-│   │   │   │   │   ├── memory.ts                 The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the…
-│   │   │   │   │   ├── models.ts                 Model catalog, model settings and prompt routes.
-│   │   │   │   │   ├── pi.ts                     Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings…
-│   │   │   │   │   ├── plugins.ts                A project's plugins (`/api/plugins`): their list, a plugin's page and its actions.
-│   │   │   │   │   ├── projects.ts               Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`.
-│   │   │   │   │   ├── references.ts             Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to…
-│   │   │   │   │   ├── shareLinks.ts             Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/<secret>` routes,…
-│   │   │   │   │   ├── system.ts                 Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes.
-│   │   │   │   │   ├── threadWorkspace.ts        A thread's factory workspace and its live preview (`backend/routes/thread_workspace.py`, contract thread-workspaces).
-│   │   │   │   │   ├── threads.ts                Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their…
-│   │   │   │   │   ├── uploads.ts                Chat upload routes under /files.
-│   │   │   │   │   └── workbench.ts              Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat).
-│   │   │   │   ├── http/                         ?
-│   │   │   │   │   ├── bytes.ts                  Byte reads of URLs the backend handed out (raw files, PDFs, images, attachments, canvas export images).
-│   │   │   │   │   ├── deviceId.ts               The per-install device id, kept in the platform's storage and sent as `X-Device-Id` on every request.
-│   │   │   │   │   ├── request.ts                The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`generated/openapi.ts`), plus the transport…
-│   │   │   │   │   ├── sse.ts                    Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR).
-│   │   │   │   │   └── streaming.ts              Decodes the chat stream's SSE events and folds them into the streamed assistant message.
-│   │   │   │   ├── index.ts                      The frontend's UI-free data layer (contract client-data-layer): every feature reads and writes backend data only…
-│   │   │   │   ├── setup.ts                      What the data layer needs from the platform it runs on (contract client-data-layer, "Setup"): the app installs one…
-│   │   │   │   ├── state/                        Shared client-side resources and live state: thread lists, session rows, live transcripts, files, usage, workspaces.
-│   │   │   │   │   ├── fileEvents.ts             In-page announcements of file moves, changes, removals and closes, merged with the change feed's document events from…
-│   │   │   │   │   ├── liveThread.ts             One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
-│   │   │   │   │   ├── resource.ts               Shared store for backend values every mounted tab reads, e.g. the model catalog. Consumes one read function per value.…
-│   │   │   │   │   ├── resources.ts              The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether…
-│   │   │   │   │   ├── sessionRows.ts            Builds the rows of every Pi session list from the user's threads, with read marks and live list resources.
-│   │   │   │   │   ├── threadLists.ts            Shared resource of the user's thread summaries by filter, plus thread creation and forking that re-read it.
-│   │   │   │   │   ├── threadTypes.ts            The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from…
-│   │   │   │   │   ├── threadUsage.ts            Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums.
-│   │   │   │   │   ├── threadWorkspace.ts        A thread's factory workspace and its preview (contract thread-workspaces) as one shared resource per thread.
-│   │   │   │   │   └── transcript.ts             Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine…
-│   │   │   │   ├── streams/                      ?
-│   │   │   │   │   ├── canvas.ts                 The canvas mutation stream (SSE `<canvas endpoint>/stream`): accepted mutation batches after a known revision.
-│   │   │   │   │   ├── changes.ts                The change feed (SSE `/sync/stream`): every change to the user's documents and assets, resumed from the last applied…
-│   │   │   │   │   ├── connection.ts             The shared core of every stream client (contract client-data-layer, "Streams" and "Connection state"): reconnect with…
-│   │   │   │   │   ├── factoryChanges.ts         The page's one WebSocket to the backend's factory change notices (`WS /api/factory/changes`,…
-│   │   │   │   │   ├── fileWatch.ts              The file watch socket (`WS /api/files/watch`): disk files the open views follow, announced through…
-│   │   │   │   │   ├── pluginLive.ts             The live socket of one open plugin page (`WS /api/plugins/{slug}/{name}/live`): it keeps the plugin's server running…
-│   │   │   │   │   ├── threadBrowser.ts          A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG…
-│   │   │   │   │   └── threadSocket.ts           The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched…
-│   │   │   │   └── urls.ts                       URL builders for the backend: query strings, asset and media URLs, SSE streams and WebSocket endpoints.
-│   │   │   ├── clientSetup.ts                    The browser and desktop app's `ClientPlatform` for the data layer `@/lib/client` (contract client-data-layer, "Setup"):…
-│   │   │   ├── diff.ts                           ?
-│   │   │   ├── domain/                           ?
-│   │   │   │   ├── architecture.ts               Wire types for /api/architecture: the LikeC4 workspace the C4 service returns and the operations it accepts. The `.c4`…
-│   │   │   │   ├── architecturePaths.ts          Path helpers for architecture windows (`graph/<slug>/<source>.c4`) and the entry a window opens by default.
-│   │   │   │   ├── brainstorm.ts                 The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is…
-│   │   │   │   ├── canvasAttachments.ts          Per-kind traits of canvas attachment windows: default size, fixed height, rename behaviour, export exclusion, titles.
-│   │   │   │   ├── canvasDocument.ts             Canvas document model: frames, strokes, text notes, attachments, snapshot and mutation types, parse, apply and diff.
-│   │   │   │   ├── decisions.ts                  Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, contract decision-asks-api): the…
-│   │   │   │   ├── edgeRouting.ts                Connection routing with libavoid (WebAssembly, served from /libavoid.wasm): right-angled routes that keep clear of…
-│   │   │   │   ├── factory.ts                    The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost…
-│   │   │   │   ├── factoryAnswers.ts             The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status`,…
-│   │   │   │   ├── files.ts                      File-root wire types (aliases of the backend's schema) and the tree helpers that read them.
-│   │   │   │   ├── histories.ts                  Saved-chat wire shapes of `/api/chat-histories`: aliases of the backend's generated schema.
-│   │   │   │   ├── historyFile.ts                Split `slug/filename` (project chat) into parts. A bare filename has no slug.
-│   │   │   │   ├── jupyter.ts                    Wire shapes of the Jupyter kernel routes (`/api/jupyter`): the frontend's names for the generated schema types…
-│   │   │   │   ├── latex.ts                      Wire shapes of the LaTeX routes (`/api/latex`) and the workbench image paste: the frontend's names for the generated…
-│   │   │   │   ├── memory.ts                     Shapes of the host's user memory (memory-store's user_memory plugin, contract user-memory-plugin), served through the…
-│   │   │   │   ├── memoryTool.ts                 The text of a memory tool call's row (`list_memories`, `read_memories`, `apply_memory_ops`), shared by the chat's tool…
-│   │   │   │   ├── pairs.ts                      ?
-│   │   │   │   ├── projects.ts                   Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
-│   │   │   │   ├── threads.ts                    Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
-│   │   │   │   ├── types.ts                      The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the…
-│   │   │   │   ├── usageReport.ts                Usage dashboard report, the shape `GET /api/threads/usage/report` returns (`src/lib/usage_report.py`). Adapted from…
-│   │   │   │   ├── viewport.ts                   ?
-│   │   │   │   └── workbench.ts                  Decides which files open in the workbench: .tex/.bib/.sty/.cls are LaTeX, .md is Markdown, notes excluded.
-│   │   │   ├── download.ts                       Saves a generated file (PDF, Markdown) to the user's device, in the browser and in the desktop app alike.
-│   │   │   ├── drawing.ts                        Freehand ink shared by every canvas surface (desktop editor, PDF annotations, phone viewer, exports): stroke data,…
-│   │   │   ├── factory-answers/                  ?
-│   │   │   │   ├── actions.json                  ?
-│   │   │   │   ├── answer-samples.ts             Generated by scripts/sync-factory-answers.sh from agent-factory 271608134dce78aef5707424fee8c6217c8a1dbf…
-│   │   │   │   └── answers.ts                    Generated by scripts/sync-factory-answers.sh from agent-factory 271608134dce78aef5707424fee8c6217c8a1dbf…
-│   │   │   ├── fileLinks.ts                      Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr).
-│   │   │   ├── fuzzy.ts                          ?
-│   │   │   ├── latexBuildQueue.ts                Serializes LaTeX builds: one at a time, extra triggers during a build collapse into one follow-up (used by…
-│   │   │   ├── models.ts                         Model selector helpers: Pi gateway ids, catalog offerings, display names, provider order and reasoning levels.
-│   │   │   ├── palette.ts                        Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports).
-│   │   │   ├── pathTree.ts                       Compressed path-prefix tree over path segments, for browsing flat filepaths as directories. Chains of directories with…
-│   │   │   ├── paths.ts                          Return the last segment of a slash-separated path.
-│   │   │   ├── platform/                         ?
-│   │   │   │   ├── browser.ts                    The browser platform, and the Web API helpers the desktop platform shares with it.
-│   │   │   │   ├── desktop.ts                    The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
-│   │   │   │   └── index.ts                      The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
-│   │   │   ├── pointer.ts                        Pointer drag helpers: following the pointer on window, and capturing it on a drag handle.
-│   │   │   ├── retryImport.ts                    Lazy chunk loading that survives a rebuild: while the dev server recompiles (or a deploy swaps chunks) a chunk request…
-│   │   │   ├── settings/                         ?
-│   │   │   │   ├── deviceSettings.ts             Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in…
-│   │   │   │   └── userSettings.ts               The registry of per-user settings synced to the server, with their frontend defaults and legacy local-storage migration.
-│   │   │   ├── storage.ts                        Best-effort `localStorage` access: reads, writes and removals never throw (server render, blocked or full storage).
-│   │   │   ├── store.ts                          One value with listeners: `set` replaces it and calls every subscriber before it returns.
-│   │   │   ├── themeTransition.ts                Color switches share one document, even when several workspace tabs are mounted.
-│   │   │   ├── toolCalls.ts                      Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
-│   │   │   ├── utils.ts                          Small shared UI helpers: class-name merge, key checks, elapsed time, error-to-text conversion and set toggling.
-│   │   │   └── workbenchLead.ts                  The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a…
+│   │   │   ├── settings/                         The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages.
+│   │   │   │   ├── LazySettings.ts               Loads the prompt editor, model settings and Pi package gallery on demand, outside the start page's bundle.
+│   │   │   │   ├── ModelDropdown.tsx             The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models.
+│   │   │   │   ├── ModelSettingsPanel.tsx        The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models.
+│   │   │   │   ├── ParamSlider.tsx               A labelled slider for whole-number settings, showing the current value.
+│   │   │   │   ├── PiPackageGallery.tsx          Window for browsing Pi extension packages on npm, seeing which are installed and copying the install command.
+│   │   │   │   ├── PromptEditor.tsx              Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks.
+│   │   │   │   ├── ReasoningSelector.tsx         The control for how much a model should reason, and the rule for which effort level a model actually gets.
+│   │   │   │   ├── ServerAddress.tsx             The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode.
+│   │   │   │   ├── SettingsMenu.tsx              The settings menu in the sidebar: system prompt, Deep Research options, display switches, desktop and host actions.
+│   │   │   │   ├── ThemeToggle.tsx               The button that switches the app between light and dark theme.
+│   │   │   │   ├── useCompactLabel.ts            Decides whether the model picker's name must collapse because it would cover the chat column.
+│   │   │   │   └── useModelSettings.tsx          Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save.
+│   │   │   ├── sharing/                          Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens.
+│   │   │   │   ├── ShareButton.tsx               The share button and panel for one resource: create, copy, replace or revoke its public link.
+│   │   │   │   └── useSharedResource.ts          Loads what a share link points to, or reports that the link does not work.
+│   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
+│   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
+│   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
+│   │   │   │   ├── threadLists.ts                Gives components the user's live list of agent threads and the catalog of available agent harnesses.
+│   │   │   │   ├── threadSessions.ts             Gives components the live session lists and works out each session's status dot, including unread and cache state.
+│   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, refreshed after each turn.
+│   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace and its preview, kept up to date by polling.
+│   │   │   │   ├── useThread.ts                  Connects a view to one agent thread: its live transcript and status, and every action a user can take on it.
+│   │   │   │   ├── useThreadFollowUps.ts         Queues messages written while an agent is still working and sends them one by one as its turns end.
+│   │   │   │   ├── useThreadReviewTarget.ts      Lets a diff review be sent to an agent thread that works in the reviewed folder.
+│   │   │   │   ├── useThreadSecrets.ts           Keeps the list of secrets an agent thread is asking for and sends the user's answers.
+│   │   │   │   └── useThreadShell.ts             Runs a shell command the user typed with `!` or `!!` in an agent thread's folder.
+│   │   │   └── workbench/                        The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.
+│   │   │       ├── DocumentChat.tsx              The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads.
+│   │   │       ├── FileChat.tsx                  The agent chat beside a file that is only viewed, such as a PDF or a canvas.
+│   │   │       ├── LazyWorkbench.ts              Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle.
+│   │   │       ├── MarkdownWorkbench.tsx         The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side.
+│   │   │       ├── NotebookWorkbench.tsx         The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat.
+│   │   │       ├── Workbench.tsx                 The desktop workspace for editing a file or LaTeX project: Neovim, the rendered result and an agent chat.
+│   │   │       ├── WorkbenchChat.tsx             The chat drawer of a workbench, including putting quoted lines from the editor into the message draft.
+│   │   │       ├── WorkbenchFrame.tsx            The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls.
+│   │   │       ├── WorkbenchSplit.tsx            Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges.
+│   │   │       ├── pages.ts                      The shared styles of the workbench's pages: Neovim, the Markdown preview and the notebook.
+│   │   │       ├── quote.ts                      Turns lines selected in Neovim into a quote for the chat draft, with file name and line range.
+│   │   │       ├── usePreparedWorkbench.ts       Gets a file ready on disk before the workbench opens it, asking the backend only once per file.
+│   │   │       └── useWorkbenchNotice.ts         Holds the single error notice a workbench shows when something beside the editor fails.
+│   │   ├── hooks/                                Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen
+│   │   │   ├── useAsyncAction.ts                 React hook that runs an async action and tracks whether it is pending and why it last failed
+│   │   │   ├── useBusyCount.ts                   React hook that reports busy while at least one of several overlapping async tasks is running
+│   │   │   ├── useConnectionState.ts             React hooks that tell components how healthy the backend connection is and whether the backend is down
+│   │   │   ├── useDebouncedSave.ts               React hooks that delay an action until input goes quiet, and autosave a value on that basis
+│   │   │   ├── useDebouncedSearch.ts             React hook that runs a search once typing pauses and returns only the hits of the current query
+│   │   │   ├── useDebouncedValue.ts              React hook that returns a value only after it has stayed unchanged for a given delay
+│   │   │   ├── useDocumentChat.ts                React hook that opens and tracks the agent chat thread belonging to one file, LaTeX project or canvas
+│   │   │   ├── useElementSize.ts                 React hook that measures an element's rendered size and follows its resizes without a stale frame
+│   │   │   ├── useEscapeLayer.ts                 React hook that gives the Escape key to the innermost open modal, form or overlay only
+│   │   │   ├── useEventListener.ts               React hook that listens to a DOM event on the window, the document or an element while active
+│   │   │   ├── useFollowFiles.ts                 React hook that reports every change to a set of files and folders, whoever made the change
+│   │   │   ├── useFrameOverSlot.ts               React hook that keeps a fixed iframe laid exactly over a placeholder element as that element moves
+│   │   │   ├── useLatestRequest.ts               React hook that lets only the newest of several overlapping requests deliver its answer
+│   │   │   ├── useLatexBuild.ts                  React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes
+│   │   │   ├── useLoadWhile.ts                   React hook that loads data each time a condition turns true and drops answers that arrive too late
+│   │   │   ├── useLoaded.ts                      React hook that loads the value belonging to a key and never shows the value of an earlier key
+│   │   │   ├── useModeLabel.ts                   React hook with which an embedded view announces its current mode label to its host
+│   │   │   ├── useNowMs.ts                       React hook that returns the current time and renews it at an interval so shown ages stay right
+│   │   │   ├── useOutsidePress.ts                React hook that calls back when the user presses outside an element, for closing menus and popovers
+│   │   │   ├── usePolling.ts                     React hook that repeats a load at an interval, pausing while the page is hidden
+│   │   │   ├── useRequiredContext.ts             React hook that reads a context and throws a clear message when its provider is missing
+│   │   │   ├── useResetOnChange.ts               React hooks that reset a component's state during render when a value changes or a dialog opens
+│   │   │   ├── useResource.ts                    React hooks that subscribe components to shared backend data and trigger its first load
+│   │   │   ├── useRootFileDocument.ts            React hook that loads, edits, saves and follows one backend-served file for an editor
+│   │   │   ├── useSelectionAction.ts             React hook that tracks the text selected inside a container, for a floating action beside the selection
+│   │   │   ├── useSpeechInput.ts                 React hook for dictation: records the microphone and turns speech into text in an input field
+│   │   │   ├── useStore.ts                       React hook that subscribes a component to a small shared store, or to one part of its value
+│   │   │   ├── useStoredJson.ts                  React hook for a validated JSON value kept in browser storage and synced across components and tabs
+│   │   │   ├── useStoredString.ts                React hook for a string kept in browser storage and synced across components and tabs
+│   │   │   ├── useThemeName.ts                   React hook that tells components whether the light or dark theme is active
+│   │   │   ├── useTwoFingerGesture.ts            React hook for two-finger pinch zoom and pan, the touch behaviour every canvas shares
+│   │   │   ├── useUndoRedoKeys.ts                React hook that binds the usual undo and redo keyboard shortcuts on the window
+│   │   │   └── useViewportReframe.ts             React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms
+│   │   ├── lib/                                  The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers.
+│   │   │   ├── ambientCanvas.ts                  Shares the canvas of the app's animated background with windows that show the same picture
+│   │   │   ├── canvasExport.ts                   Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots
+│   │   │   ├── canvasRender.ts                   Turns a saved canvas document into a JPEG, for screenshots, PDF export and attaching it to a chat
+│   │   │   ├── chatTurn.ts                       Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message
+│   │   │   ├── client/                           The web frontend's data layer: the one place through which screens read, change and follow backend data.
+│   │   │   │   ├── api/                          The web frontend's typed calls to the backend's HTTP routes, one file per route family.
+│   │   │   │   │   ├── architecture.ts           Backend calls that read and edit a project's architecture model (C4 diagrams and their source files).
+│   │   │   │   │   ├── canvases.ts               Backend calls that load a drawing canvas, submit its edits and find a PDF's annotation canvas.
+│   │   │   │   │   ├── chat.ts                   Backend calls for the plain chat: streaming a reply, saved histories, branches and search.
+│   │   │   │   │   ├── decisions.ts              Backend calls for questions agents ask the user and for decisions they took on the user's behalf.
+│   │   │   │   │   ├── documents.ts              Backend calls that list, create, move, rename and delete the documents of projects and loose notes.
+│   │   │   │   │   ├── factory.ts                Backend calls to the agent factory: run any factory action, control task previews and read task diffs.
+│   │   │   │   │   ├── fileroots.ts              Backend calls for folders mounted from the backend's disk: listing, mounting, cloning, reading and writing files.
+│   │   │   │   │   ├── git.ts                    Backend calls for git worktrees and uncommitted changes of mounted folders.
+│   │   │   │   │   ├── index.ts                  Collects the backend call modules, one per route family, into one import.
+│   │   │   │   │   ├── jupyter.ts                Backend calls that list, start and shut down the Jupyter kernel of a notebook.
+│   │   │   │   │   ├── latex.ts                  Backend calls that build LaTeX documents, jump between source and PDF, and offer slide templates.
+│   │   │   │   │   ├── memory.ts                 Backend calls that read and edit the memory agents keep about the user.
+│   │   │   │   │   ├── models.ts                 Backend calls for the model catalogue, model settings and the system prompts.
+│   │   │   │   │   ├── pi.ts                     Backend calls that support the agent composer: repositories, file completion, pasted videos and Pi packages.
+│   │   │   │   │   ├── plugins.ts                Backend calls that list a project's plugins, load a plugin's page and run its actions.
+│   │   │   │   │   ├── projects.ts               Backend calls for projects, their kanban cards and the chats saved inside them.
+│   │   │   │   │   ├── references.ts             Attaches any app or disk file to a chat as a live reference and saves text edits back to its source.
+│   │   │   │   │   ├── shareLinks.ts             Backend calls to create, check, revoke and open share links for documents and canvases.
+│   │   │   │   │   ├── system.ts                 Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy.
+│   │   │   │   │   ├── threadWorkspace.ts        Backend calls to review, land, rename, preview and diff the code workspace of an agent thread.
+│   │   │   │   │   ├── threads.ts                Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
+│   │   │   │   │   ├── uploads.ts                Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again.
+│   │   │   │   │   └── workbench.ts              Backend calls that prepare a file for the workbench editor and open the agent chat attached to it.
+│   │   │   │   ├── http/                         The frontend's HTTP access to the backend: typed requests, file downloads, streamed replies and the device id.
+│   │   │   │   │   ├── bytes.ts                  Downloads the raw bytes behind a URL the backend handed out, such as a PDF, image or attachment.
+│   │   │   │   │   ├── deviceId.ts               Creates and keeps the id that identifies this installation to the backend.
+│   │   │   │   │   ├── request.ts                The frontend's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors.
+│   │   │   │   │   ├── sse.ts                    Reads a server-sent event stream from a POST request, for chat replies and text recognition.
+│   │   │   │   │   └── streaming.ts              Turns the chat reply stream into the assistant message being shown, with its tool calls and errors.
+│   │   │   │   ├── index.ts                      The single public entry through which frontend features read and write backend data.
+│   │   │   │   ├── setup.ts                      Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one.
+│   │   │   │   ├── state/                        Shared in-browser copies of backend data, such as projects, documents and agent threads, kept current for all views.
+│   │   │   │   │   ├── fileEvents.ts             Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device.
+│   │   │   │   │   ├── liveThread.ts             Keeps one agent thread's transcript, status, notices and connection current for every view showing it.
+│   │   │   │   │   ├── resource.ts               The shared cache for a value read from the backend, so many views share one copy and one request.
+│   │   │   │   │   ├── resources.ts              Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current.
+│   │   │   │   │   ├── sessionRows.ts            Provides the rows of every agent session list, with status dots, unread marks, forks and search.
+│   │   │   │   │   ├── threadLists.ts            Shares the user's agent thread lists and the catalogue of agent engines, and starts or forks threads.
+│   │   │   │   │   ├── threadTypes.ts            Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread.
+│   │   │   │   │   ├── threadUsage.ts            Shares an agent thread's token usage between views and works out its cache hit rate.
+│   │   │   │   │   ├── threadWorkspace.ts        Shares and polls the state of an agent thread's code workspace and preview while a view watches it.
+│   │   │   │   │   └── transcript.ts             Turns the agent engine's items and events into the transcript the thread views show.
+│   │   │   │   ├── streams/                      The frontend's live connections to the backend, which report changes and agent activity as they happen.
+│   │   │   │   │   ├── canvas.ts                 Streams the accepted edits of one canvas to its editor, without gaps after a reconnect.
+│   │   │   │   │   ├── changes.ts                Streams every change to the user's documents, assets and mounts, so open views follow other devices.
+│   │   │   │   │   ├── connection.ts             The shared reconnect logic of the frontend's live streams, and the app-wide connection state.
+│   │   │   │   │   ├── factoryChanges.ts         Tells factory views over one WebSocket when factory tasks changed, so they re-read instead of polling.
+│   │   │   │   │   ├── fileWatch.ts              Follows disk changes of the files and folders open views show, over one WebSocket.
+│   │   │   │   │   ├── pluginLive.ts             Tells an open plugin page when its data or its files changed, and keeps the plugin's server running.
+│   │   │   │   │   ├── threadBrowser.ts          Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it.
+│   │   │   │   │   └── threadSocket.ts           The page's one WebSocket for agent threads, carrying live events of every open thread and list changes.
+│   │   │   │   └── urls.ts                       Builds every backend URL the frontend uses directly: files, images, event streams and WebSockets.
+│   │   │   ├── clientSetup.ts                    Tells the data layer where the backend is and how to reach browser storage and page signals
+│   │   │   ├── diff.ts                           Parses unified patches into numbered lines for every diff view, inline or side by side
+│   │   │   ├── domain/                           The web frontend's shared vocabulary: types of what the backend answers, and the display-free rules all views agree on.
+│   │   │   │   ├── architecture.ts               Types of the architecture diagram API: the LikeC4 workspace the frontend reads and the edit operations it may send
+│   │   │   │   ├── architecturePaths.ts          Recognises and splits architecture file paths, and picks the diagram a window opens by default
+│   │   │   │   ├── brainstorm.ts                 Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited
+│   │   │   │   ├── canvasAttachments.ts          Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export
+│   │   │   │   ├── canvasDocument.ts             The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone
+│   │   │   │   ├── decisions.ts                  Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled
+│   │   │   │   ├── edgeRouting.ts                Computes the paths of connection lines in diagrams so they avoid cards and do not run on top of each other
+│   │   │   │   ├── factory.ts                    Types of everything the agent factory answers, plus the shared cost, duration and wave stage texts of its views
+│   │   │   │   ├── factoryAnswers.ts             Checks the agent factory's answers before views use them, turning an unknown shape into one problem line
+│   │   │   │   ├── files.ts                      Types of browsed folders, worktrees and git changes, and the check whether a file is new since a folder was listed
+│   │   │   │   ├── histories.ts                  Types of saved chats and their branches as the chat history API returns them
+│   │   │   │   ├── historyFile.ts                Splits and builds the identifier of a saved chat: its file name, preceded by the project's slug for a project chat
+│   │   │   │   ├── jupyter.ts                    Types of the notebook kernel API: the Python environments on offer and the kernel running for a notebook
+│   │   │   │   ├── latex.ts                      Types of the LaTeX API: builds, projects, source-to-PDF jumps, slide templates and pasted images
+│   │   │   │   ├── memory.ts                     Types of the user memory: topics, the facts stored in them and the edits a person can make
+│   │   │   │   ├── memoryTool.ts                 Turns an agent's memory tool call into the readable summary and change lines shown in a transcript
+│   │   │   │   ├── pairs.ts                      Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits
+│   │   │   │   ├── projects.ts                   Types of projects, their files and kanban cards, and the lookup of a file's display name within a project
+│   │   │   │   ├── threads.ts                    Types of agent threads and their live event stream, plus the model choice and transcript rules every thread view shares
+│   │   │   │   ├── types.ts                      Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows
+│   │   │   │   ├── usageReport.ts                Types of the usage dashboard's report: cost and tokens by provider, model, day and project
+│   │   │   │   ├── viewport.ts                   Camera maths for zoomable, pannable surfaces: converting between screen and world points, zooming and resizing
+│   │   │   │   └── workbench.ts                  Decides which files open in the LaTeX and Markdown workbench and updates their paths when a project is renamed
+│   │   │   ├── download.ts                       Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app
+│   │   │   ├── drawing.ts                        Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision
+│   │   │   ├── factory-answers/                  The frontend's local copy of what the agent factory accepts and answers: its actions, answer types and sample data.
+│   │   │   │   ├── actions.json                  Catalogue of every action the agent factory accepts: what it does, its parameters and whether it changes state
+│   │   │   │   ├── answer-samples.ts             Generated example of each versioned agent-factory answer, type-checked against the copied answer types.
+│   │   │   │   └── answers.ts                    Generated copy of the agent factory's answer types: the shape of all factory data the frontend reads.
+│   │   │   ├── fileLinks.ts                      Recognises local file paths in agent answers and turns them into links that open the file
+│   │   │   ├── fuzzy.ts                          Fuzzy matching and ranking for the file pickers: scores how well a name or path fits typed letters
+│   │   │   ├── latexBuildQueue.ts                Queue that runs LaTeX builds one at a time and merges requests made meanwhile into one more build
+│   │   │   ├── models.ts                         Helpers for the model selector: translate model ids, name models and order their providers
+│   │   │   ├── palette.ts                        Gives code that cannot use CSS, such as canvas drawing and exports, the active theme's colours
+│   │   │   ├── pathTree.ts                       Turns a flat list of file paths into a folder tree that opens where the paths first branch
+│   │   │   ├── paths.ts                          Path helpers for the whole frontend: split, shorten, compare and classify file paths
+│   │   │   ├── platform/                         Hides the differences between web browser and Linux desktop app from the rest of the frontend.
+│   │   │   │   ├── browser.ts                    The web-browser version of the platform layer, plus the notification and file-picker helpers the desktop app reuses.
+│   │   │   │   ├── desktop.ts                    The Linux desktop app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update.
+│   │   │   │   └── index.ts                      The one place frontend code asks for things that differ between the web browser and the Linux desktop app.
+│   │   │   ├── pointer.ts                        Helpers that follow a pointer drag until release, on a drag handle or on the whole window
+│   │   │   ├── retryImport.ts                    Retries loading a lazy code chunk, so a rebuild or deploy does not break a page that is open
+│   │   │   ├── settings/                         Defines the app's settings and stores them: per user on the server, or per browser on the device.
+│   │   │   │   ├── deviceSettings.ts             Registry of the settings that belong to one browser, such as panel widths and open folders, kept in localStorage.
+│   │   │   │   └── userSettings.ts               Registry of the settings that follow the user to every device, such as theme and default model, stored on the server.
+│   │   │   ├── storage.ts                        Safe access to browser storage that never throws, even when storage is blocked, full or missing
+│   │   │   ├── store.ts                          Minimal shared store: one value outside React that tells its subscribers when it is replaced
+│   │   │   ├── themeTransition.ts                Plays the animated colour change when the theme switches, one switch at a time for the whole page
+│   │   │   ├── toolCalls.ts                      Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
+│   │   │   ├── utils.ts                          Small helpers used across the interface: class names, keyboard checks, error texts, elapsed times
+│   │   │   └── workbenchLead.ts                  Writes the opening lines that tell a document chat's agent which file it is about, and when to add them
 │   │   ├── mathjax.d.ts                          Lets TypeScript accept the import of MathJax's prebuilt SVG bundle, which is declared here without types.
 │   │   ├── next-env.d.ts                         Next.js's type references for the frontend, marked as not to be edited by hand.
 │   │   ├── next.config.mjs                       Build and dev-server configuration of the web frontend, exported as static files without a Node server.
 │   │   ├── package.json                          Package manifest of the web frontend: its dependencies and the dev, build, lint, test and API type commands.
-│   │   ├── packages/                             ?
-│   │   │   └── chat-ui/                          ?
-│   │   │       ├── package.json                  ?
-│   │   │       └── src/                          ?
-│   │   │           ├── CodeBlock.tsx             ?
-│   │   │           ├── MarkmapDiagram.tsx        ?
-│   │   │           ├── MermaidDiagram.tsx        ?
-│   │   │           ├── Turn.tsx                  ?
-│   │   │           ├── code.css                  Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
-│   │   │           ├── diagramPalette.ts         Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and…
-│   │   │           ├── grammars/                 ?
-│   │   │           │   └── likec4.tmLanguage.json  ?
-│   │   │           ├── hints.css                 Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,…
-│   │   │           ├── hints.ts                  Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
-│   │   │           ├── index.ts                  ?
-│   │   │           ├── listEditing.ts            Enter and Tab in a markdown list, shared by every text input that edits markdown (textareas here, the composer's…
-│   │   │           ├── markdown.css              Prose presentation of @gigachad/chat-ui.
-│   │   │           ├── modules.d.ts              ?
-│   │   │           ├── palette.css               gigachad-bot's role colors per mode, the one place their values live.
-│   │   │           ├── previewHead.ts            ?
-│   │   │           ├── scheme.css                Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With…
-│   │   │           ├── schemeTheme.ts            Shiki theme of the code blocks: TextMate scopes on the color scheme's syntax roles (`--nb-syn-*`), the ones Neovim and…
-│   │   │           ├── selectionToMarkdown.ts    ?
-│   │   │           ├── shikiBundle.ts            Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,…
-│   │   │           ├── syntaxHighlighting.ts     ?
-│   │   │           ├── turn.css                  Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
-│   │   │           ├── useCopyFeedback.ts        ?
-│   │   │           └── useHighlightedHtml.ts     ?
+│   │   ├── packages/                             Holds the web frontend's internal library for showing conversations with a model in one consistent look.
+│   │   │   └── chat-ui/                          The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams, copying.
+│   │   │       ├── package.json                  Package manifest of the frontend's shared chat rendering library, `@gigachad/chat-ui`.
+│   │   │       └── src/                          Shared display library for conversations: code blocks, diagrams, answer cards, markdown styles, list typing and copying.
+│   │   │           ├── CodeBlock.tsx             Shows a block of code with syntax colors, line numbers, its language and a copy button.
+│   │   │           ├── MarkmapDiagram.tsx        Draws a markmap code fence as a mind map the user can pan and zoom.
+│   │   │           ├── MermaidDiagram.tsx        Draws a mermaid code fence as a diagram in the app's colors.
+│   │   │           ├── Turn.tsx                  Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons.
+│   │   │           ├── code.css                  Styles of code blocks, mermaid diagrams and mind maps in chat and documents.
+│   │   │           ├── diagramPalette.ts         The app's dark and light colors as fixed RGB values for diagrams.
+│   │   │           ├── grammars/                 Syntax-highlighting grammars for code languages that the app's highlighter does not ship itself.
+│   │   │           │   └── likec4.tmLanguage.json  Syntax-highlighting grammar for LikeC4, the language of the app's architecture diagrams.
+│   │   │           ├── hints.css                 Styles of the letter labels shown on clickable elements for keyboard navigation.
+│   │   │           ├── hints.ts                  Keyboard navigation like Vimium: pressing `f` labels every visible clickable, typing a label activates it.
+│   │   │           ├── index.ts                  Public surface of the shared chat rendering library: what the rest of the frontend may import from it.
+│   │   │           ├── listEditing.ts            Makes Enter and Tab continue, nest and end markdown lists while the user types.
+│   │   │           ├── markdown.css              Styles of rendered markdown text: headings, lists, tables, links, toggles, the outline and in-place editing.
+│   │   │           ├── modules.d.ts              Type declaration that lets TypeScript accept the untyped GitHub-markdown plugin used when copying text.
+│   │   │           ├── palette.css               The app's color palette: the values of every text, surface, divider and shadow color for dark and light mode.
+│   │   │           ├── previewHead.ts            Cuts a long answer to its beginning for a collapsed chat card, until the reader scrolls or focuses the preview.
+│   │   │           ├── scheme.css                Default syntax and markdown accent colors, used when the machine supplies no color scheme of its own.
+│   │   │           ├── schemeTheme.ts            The color theme for highlighted code, matching the user's Neovim colors.
+│   │   │           ├── selectionToMarkdown.ts    Turns text the user selects and copies from the chat back into its markdown source.
+│   │   │           ├── shikiBundle.ts            The syntax highlighter with all supported programming languages, packed as one part that loads on first use.
+│   │   │           ├── syntaxHighlighting.ts     Colors source code for display, including code that is still streaming in from a model.
+│   │   │           ├── turn.css                  Styles of the chat's question-and-answer cards, collapsed and expanded.
+│   │   │           ├── useCopyFeedback.ts        Copies text to the clipboard and briefly reports success, for copy buttons that show a check mark.
+│   │   │           └── useHighlightedHtml.ts     React hooks that give components syntax-highlighted code, for finished text and for text still streaming in.
 │   │   ├── postcss.config.mjs                    Turns on Tailwind CSS for the frontend's stylesheets, as the only PostCSS plugin.
-│   │   ├── public/                               ?
+│   │   ├── public/                               Static files of the web frontend; holds only the web app manifest.
 │   │   │   └── manifest.webmanifest              ?
 │   │   ├── tsconfig.json                         TypeScript settings of the web frontend, including the import aliases for in-repo packages.
 │   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, shared setup file and import aliases.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
-│   └── lib/                                      The backend's libraries: storage, model calls, agent threads, factory access, previews, files and documents.
-│       ├── agent_sandbox_adapter.py              Adapt native sandbox calls to Gigachad's asynchronous runner seam.
-│       ├── app_slots.py                          App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one.
-│       ├── architecture_service.py               Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race.
-│       ├── architecture_workspace.py             Storage for LikeC4 architecture workspaces.
-│       ├── asset_store.py                        PostgreSQL storage for binary application state (uploads, PDFs, drawings).
-│       ├── async_utils.py                        Bridges from blocking code to asyncio.
-│       ├── atomic_write.py                       Replace a file in one rename, so a reader sees the old content or the whole new one, never half a file.
-│       ├── attachment_materialize.py             Shared attach/parse core for the documents/files/file_roots routes.
-│       ├── attachments.py                        Chat attachments: uploads with their parsed-markdown sidecars, and mounted files attached as live references.
-│       ├── c4_service.py                         Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits).
-│       ├── canvas_store.py                       Transactional authority for collaborative ``.canvas`` mutation batches.
-│       ├── changes.py                            Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_changes` and `head_cursor` read them for…
-│       ├── chat_cleanup.py                       Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
-│       ├── chat_store.py                         Single seam for all chat-file I/O, validation, indexing, and cleanup.
-│       ├── clock.py                              Shared timestamp helpers.
-│       ├── completions.py                        Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
-│       ├── data_store.py                         Backend-neutral storage for application-owned data.
-│       ├── database_copy.py                      Copies a PostgreSQL database under a new name on its own server.
-│       ├── db_schema.py                          Apply checksum-protected PostgreSQL schema steps.
-│       ├── decision_asks.py                      Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
-│       ├── disk_files.py                         Writes of file-root files that tell the user's other devices.
-│       ├── document_library.py                   Helpers for document metadata and storage keys.
-│       ├── document_service.py                   Where a stored document lives (the notes collection or one project's documents).
-│       ├── engine.py                             The backend's one client of the agent engine: threads over pi-host's engine bridge.
-│       ├── extract_queue.py                      Background MinerU extraction queue.
-│       ├── factory_changes.py                    Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract pi-tab-threads).
-│       ├── factory_cli.py                        Runs agent-factory's factory CLI actions for the backend; keeps no factory state.
-│       ├── factory_images.py                     Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them.
-│       ├── factory_preview.py                    On-demand previews of a factory task's code, and where the browser reaches them.
-│       ├── factory_revert.py                     Drop a merged factory task's code from its repository before the task is deleted.
-│       ├── factory_sessions.py                   Background sweep that adopts settled terminal Pi sessions the engine lists as threads of the owner login's user.
-│       ├── factory_task_code.py                  A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
-│       ├── file_roots.py                         Per-user registry of mounted file roots (folders) and validated access to files under them.
-│       ├── file_roots_repository.py              Stores a user's file root list as vault_roots rows.
-│       ├── file_walk.py                          Ignore-aware listing of a directory, as the file tree and the flat file lists show it.
-│       ├── file_watch.py                         Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
-│       ├── genai_host.py                         Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool…
-│       ├── git.py                                One way to run git: captured output, a timeout, and a locale-independent environment.
-│       ├── git_diff.py                           Working-tree changes of a git directory, as the file list and unified patches the diff viewer shows.
-│       ├── git_worktree.py                       Clones and their worktrees: clone, list, create, remove, and delete branches.
-│       ├── host_access.py                        What logins with host access reach outside the file roots: the home directory minus credential stores.
-│       ├── identity_store.py                     Database users and browser devices behind a trusted login.
-│       ├── image_paths.py                        Resolve chat upload filenames into image payloads.
-│       ├── json_docs.py                          JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format.
-│       ├── json_io.py                            The stored JSON byte format, shared by ``JsonDocs`` and atomic multi-document writes.
-│       ├── jupyter.py                            Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach…
-│       ├── jupyter_service.py                    The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket…
-│       ├── latex.py                              ?
-│       ├── latex_references.py                   Repoints the references a LaTeX project holds to a file that was renamed.
-│       ├── latex_templates.py                    ?
-│       ├── llm_json.py                           Extract JSON from chatty LLM responses.
-│       ├── mime.py                               MIME types and image suffixes of stored and referenced document paths.
-│       ├── mineru.py                             The MinerU PDF extraction engine.
-│       ├── model_provider_store.py               User-managed model provider catalog and model defaults (small/vision) stored as YAML documents.
-│       ├── naming.py                             Shared naming utilities.
-│       ├── neovim_rpc.py                         Msgpack-RPC with a running Neovim, plus the Lua that bridges its `:w`, yanks and selections back to the caller.
-│       ├── neovim_session.py                     Neovim in a PTY, editing private copies of documents.
-│       ├── neovim_setup.lua                      ?
-│       ├── ollama_models.py                      Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
-│       ├── os_theme.py                           Turns the user's desktop color scheme file into CSS variables that override the app's built-in colors.
-│       ├── pi_models.py                          Pi as a model source: chats reach Pi's logins through genai-host's completion gateway.
-│       ├── pi_models_json.py                     Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir.
-│       ├── pi_pastes.py                          Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension…
-│       ├── pi_session_files.py                   Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images.
-│       ├── plugin_runner.py                      Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line.
-│       ├── plugin_service.py                     The backend workers' way to the one `lib.plugins.PluginHost`, which the plugin service (`backend.plugin_service`) runs.
-│       ├── plugins.py                            Project plugins: folders that add a page, a server or both to one project.
-│       ├── postgres_data_store.py                PostgreSQL implementation of the application DataStore contract.
-│       ├── postgres_pool.py                      The process-wide PostgreSQL connection pool.
-│       ├── preview_cleanup.py                    Live previews nobody uses end without anyone opening their thread: a background sweep stops the idle ones…
-│       ├── process_owner.py                      Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
-│       ├── project_rename.py                     Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
-│       ├── project_store.py                      The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder.
-│       ├── prompt_store.py                       Prompt store backed by the database-native ``prompt`` namespace.
-│       ├── prompts/                              ?
-│       │   ├── __init__.py                       ?
-│       │   └── non_user_prompts.py               ruff: noqa
-│       ├── provider_usage.py                     Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
-│       ├── pty_process.py                        A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
-│       ├── reasoning_levels.py                   Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
-│       ├── references.py                         What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
-│       ├── repository_index.py                   Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table.
-│       ├── research.py                           Configure and execute serialized GPT-Researcher runs, its chat models served by genai-host's gateway.
-│       ├── sandbox_plot.py                       Create interactive Plotly figures through the fast or persistent sandbox path.
-│       ├── sandbox_service.py                    Coordinate workspace snapshots and durable rich sandbox outputs.
-│       ├── sandbox_store.py                      Persist chat-scoped sandbox metadata.
-│       ├── secret_allow_list.py                  Reads the owner's secret allow list file (secrets.env) that pi-host's tools may use by name.
-│       ├── share_links.py                        Share links: a revocable secret granting one stored resource of its owner to whoever holds it.
-│       ├── storage_namespace.py                  Canonical database namespaces for application-owned artifacts.
-│       ├── synctex.py                            ?
-│       ├── tex_source.py                         ?
-│       ├── text_merge.py                         Three-way text merge through `git merge-file`, conflicting hunks take the other side's text.
-│       ├── thread_configs.py                     Each agent thread's configuration record (contract thread-config): its role name and its deviations.
-│       ├── thread_imports.py                     Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files.
-│       ├── thread_owners.py                      Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping.
-│       ├── thread_secrets.py                     Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use.
-│       ├── thread_sends.py                       A user's message to an agent thread with everything gigachad does before its turn.
-│       ├── thread_shell.py                       The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract…
-│       ├── thread_tool_status.py                 Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices.
-│       ├── thread_ui_parts.py                    UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
-│       ├── thread_workspaces.py                  Which factory workspace an agent thread works in (contract thread-workspaces), and its life from start to end.
-│       ├── tool_context.py                       Request-owned settings and dependencies handed to one built-in tool call.
-│       ├── toolcalling.py                        Offer, parse, dispatch, and answer with at most one tool call per turn.
-│       ├── tools.py                              Bind Gigachad's built-in tools to the generic one-call runtime.
-│       ├── ttl_cache.py                          A single value cached for a fixed number of seconds.
-│       ├── upstream.py                           Shared HTTP plumbing of the server-to-server adapters (the factory engine, C4, the Jupyter Server).
-│       ├── usage_report.py                       Token and cost usage across every harness's session files, for the usage dashboard.
-│       ├── user_settings.py                      Per-user settings kept in the users.settings jsonb column; only values the user changed are stored.
-│       ├── web_search.py                         Plan queries and retrieve citation-ready Brave evidence.
-│       ├── wiki_links.py                         Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
-│       ├── workbench/                            ?
-│       │   ├── __init__.py                       Disk layout of workbench documents: one chat directory per kind, one folder per document inside it.
-│       │   ├── links.py                          The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
-│       │   └── prompts.py                        The kinds of workbench chat, one per role `workbench-<kind>` (contract workbench-chat).
-│       ├── workspace_follow_ups.py               Carries on by itself what a review or merge started, by the agent's tools or a click (contract workspace-follow-ups).
-│       └── workspace_preview.py                  Live previews of factory workspaces (contract thread-workspaces), on `lib.factory_preview`'s machinery.
-└── templates/                                    ?
-    ├── latex/                                    ?
-    │   ├── AGENTS.md                             ?
-    │   ├── draft/                                ?
-    │   │   ├── STYLE.md                          ?
-    │   │   ├── beamerthemedraft.sty              ?
-    │   │   ├── skeleton.tex                      ?
-    │   │   └── template.toml                     ?
-    │   ├── letter/                               ?
-    │   │   ├── layout.lco                        ?
-    │   │   ├── sender.lco                        ?
-    │   │   ├── skeleton.tex                      ?
-    │   │   └── template.toml                     ?
-    │   ├── presentation/                         ?
-    │   │   ├── STYLE.md                          ?
-    │   │   ├── beamerthemepresentation.sty       ?
-    │   │   ├── example.tex                       ?
-    │   │   ├── primitives/                       ?
-    │   │   │   ├── figures/                      ?
-    │   │   │   │   ├── 01-fullbleed.tex          ?
-    │   │   │   │   ├── 02-evidence.tex           ?
-    │   │   │   │   ├── 03-annotated.tex          ?
-    │   │   │   │   ├── 04-chart.tex              ?
-    │   │   │   │   ├── 05-bars.tex               ?
-    │   │   │   │   └── 06-figrow.tex             ?
-    │   │   │   ├── numbers/                      ?
-    │   │   │   │   ├── 01-hero.tex               ?
-    │   │   │   │   ├── 02-keyfigures.tex         ?
-    │   │   │   │   ├── 03-keyequation.tex        ?
-    │   │   │   │   └── 04-equations.tex          ?
-    │   │   │   ├── process/                      ?
-    │   │   │   │   ├── 01-steps.tex              ?
-    │   │   │   │   └── 02-gantt.tex              ?
-    │   │   │   ├── tables/                       ?
-    │   │   │   │   ├── 01-datatable.tex          ?
-    │   │   │   │   └── 02-decision.tex           ?
-    │   │   │   └── text/                         ?
-    │   │   │       ├── 01-bullets.tex            ?
-    │   │   │       ├── 02-cards.tex              ?
-    │   │   │       ├── 03-statement.tex          ?
-    │   │   │       └── 04-references.tex         ?
-    │   │   ├── skeleton.tex                      ?
-    │   │   └── template.toml                     ?
-    │   └── render.py                             Render each template set's primitives into example.tex, build example.pdf and one preview PNG per primitive.
-    ├── prompts/                                  ?
-    │   ├── _blocks/                              ?
-    │   │   ├── didactics.md                      ?
-    │   │   ├── format-emoji.md                   ?
-    │   │   ├── format-general.md                 ?
-    │   │   └── wiki-style.md                     ?
-    │   ├── _order                                ?
-    │   ├── advisor.md                            ?
-    │   ├── article.md                            ?
-    │   ├── concept-in-depth.md                   ?
-    │   ├── empty.md                              ?
-    │   ├── feynman.md                            ?
-    │   ├── quick-overview.md                     ?
-    │   └── tutor.md                              ?
-    └── workbench/                                ?
-        ├── canvas.md                             ?
-        ├── latex.md                              ?
-        ├── markdown.md                           ?
-        ├── notebook.md                           ?
-        └── pdf.md                                ?
+│   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
+│       ├── agent_sandbox_adapter.py              Lets async backend code run commands and scripts in the blocking native sandbox.
+│       ├── app_slots.py                          Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it.
+│       ├── architecture_service.py               Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first.
+│       ├── architecture_workspace.py             Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk.
+│       ├── asset_store.py                        Stores one user's binary files (uploads, PDFs, drawings, parsed output) in PostgreSQL.
+│       ├── async_utils.py                        Helpers for async code: iterate a blocking source without blocking, and take a lock per key.
+│       ├── atomic_write.py                       Replaces a file on disk in one step, so readers never see half-written content.
+│       ├── attachment_materialize.py             Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy.
+│       ├── attachments.py                        Handles files attached to chats: uploads, their parsed text, and files referenced from mounted folders.
+│       ├── c4_service.py                         Client for the local diagram service that parses, lays out and edits LikeC4 architecture files.
+│       ├── canvas_store.py                       Saves edits to drawing canvases so that several devices can work on the same canvas at once.
+│       ├── changes.py                            Records what changed in each user's data, so that the user's other devices can catch up.
+│       ├── chat_cleanup.py                       Cleans up after deleted chats: their uploads, derived data and sandbox state.
+│       ├── chat_store.py                         Stores all chats and does everything to them: save, delete, move, branch, merge, list and search.
+│       ├── clock.py                              Gives the current UTC time as an ISO 8601 text.
+│       ├── completions.py                        Sends every model call of the backend through the local model gateway, streaming or not.
+│       ├── data_store.py                         Defines the storage contract for the app's files: what a store must offer, its errors and its key rules.
+│       ├── database_copy.py                      Copies a PostgreSQL database under a new name on the same server, for previews that work on real data.
+│       ├── db_schema.py                          Brings the PostgreSQL schema up to date by applying the numbered SQL files in `db/schema`.
+│       ├── decision_asks.py                      Stores questions agents put to the owner and decisions they took for them, and delivers the owner's replies.
+│       ├── disk_files.py                         Creates and overwrites files in the user's mounted folders and tells their other devices about it.
+│       ├── document_library.py                   Tells app-owned documents from external files by their path and describes a document for the API.
+│       ├── document_service.py                   Writes, moves and renames notes and project documents while keeping every reference to them intact.
+│       ├── engine.py                             The backend's only client of the agent engine: creates, drives, lists and streams agent threads through genai-host.
+│       ├── extract_queue.py                      Background queue that extracts the text and images of PDFs with MinerU, one at a time.
+│       ├── factory_changes.py                    Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
+│       ├── factory_cli.py                        Runs the agent factory's actions for the backend by calling its command line tool once per request.
+│       ├── factory_images.py                     Stores images attached to a factory task or message where the coding agent can open them.
+│       ├── factory_preview.py                    Starts, checks and stops running previews of a factory task's code, each with its own ports, database and data.
+│       ├── factory_revert.py                     Reverts a merged factory task's commit in its repository, so deleting the task also removes its code.
+│       ├── factory_sessions.py                   Background job that turns agent sessions started in the terminal into the owner's threads in the app.
+│       ├── factory_task_code.py                  Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
+│       ├── file_roots.py                         Guards and serves every access to the folders a user has mounted: listing, reading, writing and renaming their files.
+│       ├── file_roots_repository.py              Stores which folders a user has mounted, as database rows per user.
+│       ├── file_walk.py                          Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals.
+│       ├── file_watch.py                         Watches a changeable set of files and folders on disk and reports each changed path live.
+│       ├── genai_host.py                         The backend's client for genai-host, the companion service that runs model calls, agent threads and agent tools.
+│       ├── git.py                                The common way to run git commands, with a timeout, plain English output and one error type.
+│       ├── git_diff.py                           Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions.
+│       ├── git_worktree.py                       Clones git repositories and manages their worktrees and branches in a fixed folder layout under the home directory.
+│       ├── host_access.py                        Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
+│       ├── identity_store.py                     Maps a trusted login name to its database user and keeps track of the user's browser devices.
+│       ├── image_paths.py                        Loads the images a user uploaded to a chat so they can be sent along with a prompt.
+│       ├── json_docs.py                          Reads and writes JSON documents in the app's data store, with revisions and small listing metadata.
+│       ├── json_io.py                            Defines the one text format in which the app stores JSON.
+│       ├── jupyter.py                            Runs a private Jupyter Server with one kernel per notebook and controls what the browser may reach of it.
+│       ├── jupyter_service.py                    The web backend's client for the separate Jupyter service that runs notebook kernels.
+│       ├── latex.py                              Builds PDFs from LaTeX files and works out which main document a file of a LaTeX project belongs to.
+│       ├── latex_references.py                   Updates the references in a LaTeX project's sources after one of its files was renamed.
+│       ├── latex_templates.py                    Loads the LaTeX template sets that new documents and presentation slides are made from.
+│       ├── llm_json.py                           Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
+│       ├── mime.py                               Guesses the content type of a file from its name and lists which file endings count as images.
+│       ├── mineru.py                             Converts a PDF into Markdown with its images by running the MinerU extraction tool.
+│       ├── model_provider_store.py               Stores the user's editable list of model providers, the default models and the order of the model selector's tabs.
+│       ├── naming.py                             Turns titles into short slugs and checks that a name is safe as a single folder or file name.
+│       ├── neovim_rpc.py                         Minimal client for talking to a running Neovim over its RPC socket, in both directions
+│       ├── neovim_session.py                     Runs the Neovim behind the app's embedded editor: its terminal, open documents, saving and merging
+│       ├── neovim_setup.lua                      Script run inside the embedded Neovim that ties its saves, yanks, clipboard and keys to the app
+│       ├── ollama_models.py                      Makes the chat models installed in the local Ollama available to chats by registering them with Pi
+│       ├── os_theme.py                           Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours
+│       ├── pi_models.py                          Lists the models Pi can serve and translates the app's stored model names into the gateway's names
+│       ├── pi_models_json.py                     Safely edits the provider list in Pi's model configuration file, `models.json`
+│       ├── pi_pastes.py                          Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
+│       ├── pi_session_files.py                   Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app
+│       ├── plugin_runner.py                      Runs a plugin's server code in its project's own Python, and checks a plugin from the command line
+│       ├── plugin_service.py                     Connects each backend worker to the one shared service that runs the project plugins
+│       ├── plugins.py                            Finds the plugins of each project and starts, watches and stops the processes behind them
+│       ├── postgres_data_store.py                Stores a user's documents in PostgreSQL behind the app's file-like storage interface
+│       ├── postgres_pool.py                      Keeps the one pool of PostgreSQL connections that a backend process shares
+│       ├── preview_cleanup.py                    Background job that stops unused live previews and removes those of finished workspaces
+│       ├── process_owner.py                      Makes sure programs the backend started never keep running after the backend itself has ended
+│       ├── project_rename.py                     Renames a project or moves one stored document, rewriting every stored reference to it in one transaction.
+│       ├── project_store.py                      Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder.
+│       ├── prompt_store.py                       Stores the user's editable prompt library and expands the shared text blocks prompts include.
+│       ├── prompts/                              System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
+│       │   ├── __init__.py                       Empty package marker for the backend's internal prompts.
+│       │   └── non_user_prompts.py               System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
+│       ├── provider_usage.py                     Reads how much of each model provider's subscription quota is used, for the app's usage display.
+│       ├── pty_process.py                        Runs a program on a pseudo-terminal, so a shell or terminal app can be driven from the backend.
+│       ├── reasoning_levels.py                   Tells which reasoning effort levels a model accepts and turns a chosen level into request arguments.
+│       ├── references.py                         Works out which stored files are still used, and deletes derived data once a delete leaves it unused.
+│       ├── repository_index.py                   Keeps the list of folders on the host where a coding session may start.
+│       ├── research.py                           Runs a deep web research job with GPT-Researcher and returns its report, sources and cost.
+│       ├── sandbox_plot.py                       Draws interactive charts for a chat by letting a model write a plot script and running it in a sandbox.
+│       ├── sandbox_service.py                    Runs agent tasks and scripts in an isolated sandbox and keeps each chat's workspace between runs.
+│       ├── sandbox_store.py                      Stores the JSON records of a chat's sandbox: its runs, workspace manifests and which manifest is current.
+│       ├── secret_allow_list.py                  Reads the owner's list of secrets that agent tools may use by name without asking.
+│       ├── share_links.py                        Creates, checks and revokes secret links that give anyone holding them access to one stored item.
+│       ├── storage_namespace.py                  Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data.
+│       ├── synctex.py                            Jumps between a spot in a built PDF and the LaTeX source line that produced it, in both directions.
+│       ├── tex_source.py                         Text helpers for LaTeX sources: find the slide around a line, place a new slide, fill an image placeholder.
+│       ├── text_merge.py                         Merges two edited versions of a text with their common original; on a conflict the other side wins.
+│       ├── thread_configs.py                     Stores each agent thread's role and the settings in which it differs from the defaults.
+│       ├── thread_imports.py                     Serves agent threads that were once imported from old Pi and OMP session files on disk.
+│       ├── thread_owners.py                      Records which user owns which agent thread and answers every ownership check.
+│       ├── thread_secrets.py                     Handles secrets an agent asks the user for: stores the requests and fetches the answered values.
+│       ├── thread_sends.py                       Sends a user's message to an agent thread, first adding what the agent must know before its turn.
+│       ├── thread_shell.py                       Runs the shell commands a user types with `!` or `!!` in an agent thread and records their output.
+│       ├── thread_tool_status.py                 Keeps the status lines that agents' tool servers show in a thread and passes on their one-time notices.
+│       ├── thread_ui_parts.py                    Stores tool output that agent threads show to people only, such as widgets, notices and command output.
+│       ├── thread_workspaces.py                  Ties agent threads to their own git worktree and guides it through sync, review, merge and end.
+│       ├── tool_context.py                       Defines what a built-in chat tool receives with each call: request settings, models and conversation.
+│       ├── toolcalling.py                        Runs a chat turn in which the model may call at most one tool and then answers with its result.
+│       ├── tools.py                              Defines the chat's built-in tools: web search, deep research, charts, diagrams, mind maps, OCR, workspace agent.
+│       ├── ttl_cache.py                          A small in-memory cache that keeps one computed value for a fixed number of seconds.
+│       ├── upstream.py                           Shared HTTP client for the backend's calls to other services such as the factory engine, C4 and Jupyter.
+│       ├── usage_report.py                       Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report.
+│       ├── user_settings.py                      Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device.
+│       ├── web_search.py                         Web search for chats: turns a request into a search query and fetches citable evidence from the Brave search API.
+│       ├── wiki_links.py                         Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open.
+│       ├── workbench/                            Backend rules of the workbench: where its documents live on disk and which agent chats belong to each file.
+│       │   ├── __init__.py                       Decides where workbench documents (LaTeX, Markdown, PDF, canvas) live on disk and moves them with their project.
+│       │   ├── links.py                          Remembers which agent chats belong to each workbench file or LaTeX project folder, and which one is active.
+│       │   └── prompts.py                        Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook.
+│       ├── workspace_follow_ups.py               Background driver that carries an agent workspace's review and merge through to the end without the user stepping in.
+│       └── workspace_preview.py                  Runs a live preview of an agent's workspace, so its edits show in a running copy of the app at once.
+└── templates/                                    Texts and documents the app starts from: LaTeX templates, selectable chat prompts and prompts for document agents.
+    ├── latex/                                    Starting templates for the LaTeX documents users create in the app: draft talks, polished slide decks and letters.
+    │   ├── AGENTS.md                             Rules for changing the LaTeX template sets: what a set contains, how slides are named and what to rebuild.
+    │   ├── draft/                                LaTeX template for drafting a talk: plain slides that settle the content before any design work.
+    │   │   ├── STYLE.md                          Guide for the agent while a slide deck is a draft: settle the story with the user, leave layout alone.
+    │   │   ├── beamerthemedraft.sty              Plain slide theme for drafting a talk, with placeholders for planned visuals and open questions.
+    │   │   ├── skeleton.tex                      Starting document of a new draft slide deck: title, agenda, two chapters and a closing line.
+    │   │   └── template.toml                     Registers the draft slide deck as a template: its name in the app and the theme file a new deck gets.
+    │   ├── letter/                               LaTeX template for German business letters (DIN 5008) with the sender's details already filled in.
+    │   │   ├── layout.lco                        Design of the letter template: one font, sender block at the top right, no fold marks or lines.
+    │   │   ├── sender.lco                        Sender details printed on every new letter: name, address, phone, mail, place and signature.
+    │   │   ├── skeleton.tex                      Starting document of a new German business letter: recipient, subject, greeting, text and closing.
+    │   │   └── template.toml                     Registers the letter as a template: its name in the app and the design and sender files a new letter gets.
+    │   ├── presentation/                         LaTeX template for polished slide decks: the theme, ready-made slide patterns and the guide for using them.
+    │   │   ├── STYLE.md                          Guide for building slides in the presentation theme: which slide pattern to use when, and the design rules.
+    │   │   ├── beamerthemepresentation.sty       The polished slide theme: colours, fonts, agenda and chapter slides, and the macros every slide pattern uses.
+    │   │   ├── example.tex                       Generated example deck that shows every slide pattern of the presentation theme once.
+    │   │   ├── primitives/                       Library of ready-made example slides for LaTeX presentations, grouped by what a slide has to show.
+    │   │   │   ├── figures/                      Ready-made LaTeX slides built around an image or a chart: full-page, annotated, compared or as proof of a claim.
+    │   │   │   │   ├── 01-fullbleed.tex          Slide pattern: one image fills the whole slide, with a short claim on a band at the lower left.
+    │   │   │   │   ├── 02-evidence.tex           Slide pattern: a claim in words on the left, the figure, table or chart that proves it on the right.
+    │   │   │   │   ├── 03-annotated.tex          Slide pattern: numbered markers on a figure with matching notes beside it, revealed one by one.
+    │   │   │   │   ├── 04-chart.tex              Slide pattern: a line chart with labels at the line ends and one series in the accent colour.
+    │   │   │   │   ├── 05-bars.tex               Slide pattern: a few named values as horizontal bars, with one bar in the accent colour.
+    │   │   │   │   └── 06-figrow.tex             Slide pattern: equally sized images side by side for comparison, one caption each.
+    │   │   │   ├── numbers/                      Ready-made LaTeX slides whose message is a number or an equation: key figures, one large value, explained formulas.
+    │   │   │   │   ├── 01-hero.tex               Slide pattern: one very large number with a line saying what it measures.
+    │   │   │   │   ├── 02-keyfigures.tex         Slide pattern: two or three key numbers side by side, optionally with a bar against a reference.
+    │   │   │   │   ├── 03-keyequation.tex        Slide pattern: one large equation with every term named below it and one term highlighted.
+    │   │   │   │   └── 04-equations.tex          Slide pattern: two or three related equations as rows, each with its name on the left.
+    │   │   │   ├── process/                      Ready-made LaTeX slides for things that unfold over time: a sequence of steps and a project timeline.
+    │   │   │   │   ├── 01-steps.tex              Slide pattern: a sequence of numbered steps on one rail, moving on one step per click.
+    │   │   │   │   └── 02-gantt.tex              Slide pattern: a project timeline with task bars, milestones and a mark for today.
+    │   │   │   ├── tables/                       Ready-made LaTeX slides that compare options in a table, by measured values or by ratings against criteria.
+    │   │   │   │   ├── 01-datatable.tex          Slide pattern: a table of options against measured values, with the winning row tinted.
+    │   │   │   │   └── 02-decision.tex           Slide pattern: options rated against criteria with filled circles, ending in when to pick each.
+    │   │   │   └── text/                         Ready-made LaTeX slides that make their point in words: bullet list, idea cards, a single statement, references.
+    │   │   │       ├── 01-bullets.tex            Slide pattern: a short bullet list of causes and their effects.
+    │   │   │       ├── 02-cards.tex              Slide pattern: two to four parallel ideas as cards of equal height, each with a few short points.
+    │   │   │       ├── 03-statement.tex          Slide pattern: one large sentence alone on the slide, for a thesis or a quote.
+    │   │   │       └── 04-references.tex         Slide pattern: the full reference for every source named on the slides, up to six per slide.
+    │   │   ├── skeleton.tex                      Starting document of a new polished slide deck: title, agenda, two placeholder chapters and a closing sentence.
+    │   │   └── template.toml                     Registers the presentation template: its name, theme file, image macro and the groups of slide patterns.
+    │   └── render.py                             Command that builds the example deck and the slide preview images of every presentation template set.
+    ├── prompts/                                  The system prompts a user can choose for a chat, each setting how the model answers: as tutor, critic, article writer.
+    │   ├── _blocks/                              Text passages shared by several chat prompts: teaching style, answer format, emoji use and wiki structure.
+    │   │   ├── didactics.md                      Shared prompt text on how to teach: intuition first, core concepts, correct but simple, takeaways at the end.
+    │   │   ├── format-emoji.md                   Shared prompt text that allows a few emojis with fixed meanings in answers.
+    │   │   ├── format-general.md                 Shared prompt text on answer format: Obsidian Markdown, LaTeX for math, no opening phrases.
+    │   │   └── wiki-style.md                     Shared prompt text on wiki structure: overview first, table of contents, then sections that go deeper.
+    │   ├── _order                                Lists the chat's selectable system prompts in their order, one prompt file name per line.
+    │   ├── advisor.md                            Chat prompt "Advisor": a blunt strategic critic that tests ideas and plans against evidence.
+    │   ├── article.md                            Chat prompt "Concept - Article": writes a wiki-style reference article to keep and reread.
+    │   ├── concept-in-depth.md                   Chat prompt "Concept - In-Depth": explains a topic as one continuous lesson from intuition to mastery.
+    │   ├── empty.md                              Chat prompt "<empty prompt>": the choice to chat without any instructions.
+    │   ├── feynman.md                            Chat prompt "Feynman": plays a sceptical student while the user explains a concept, to expose gaps.
+    │   ├── quick-overview.md                     Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic.
+    │   └── tutor.md                              Chat prompt "Tutor": guides a learner to the answer with one question and one hint per turn.
+    └── workbench/                                Instructions for the AI agents that work beside an open document in the app, one prompt per document type.
+        ├── canvas.md                             Instructions for the agent that answers questions about a whiteboard canvas beside it.
+        ├── latex.md                              Instructions for the agent that edits a LaTeX project beside its live PDF: papers, slide decks and letters.
+        ├── markdown.md                           Instructions for the agent that edits a Markdown document, Mermaid diagram or mind map beside it.
+        ├── notebook.md                           Instructions for the agent that edits a Jupyter notebook while the user runs it in the browser.
+        └── pdf.md                                Instructions for the agent that answers questions about a PDF from its extracted text.
 ```
 
 ## Entry points
@@ -1830,7 +1849,14 @@
 - [`src/frontend/features/latex/present/PresentationWindow.tsx`](map/src/frontend/features/latex/present/PresentationWindow.tsx.md) — Presentation popup windows
 - [`src/frontend/features/memory/MemoryWindow.tsx`](map/src/frontend/features/memory/MemoryWindow.tsx.md) — Memory window
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](map/src/frontend/features/mobile/workbench/DocumentScreen.tsx.md) — Phone page of a workbench document
+- [`src/frontend/lib/client/index.ts`](map/src/frontend/lib/client/index.ts.md) — The frontend's data layer, `@/lib/client`
 - [`src/frontend/package.json`](map/src/frontend/package.json.md) — The web frontend's commands: dev server, static build, lint, tests, API type generation
+- [`src/lib/app_slots.py`](map/src/lib/app_slots.py.md) — Command line for app slots (claim, refresh, release, visit, status, maintain), run by `factory/preview.sh app`
+- [`src/lib/db_schema.py`](map/src/lib/db_schema.py.md) — Command line for the database schema: `status` and `upgrade`
+- [`src/lib/factory_preview.py`](map/src/lib/factory_preview.py.md) — Review preview command the factory runs: python -m lib.factory_preview review-start|review-stop
+- [`src/lib/jupyter.py`](map/src/lib/jupyter.py.md) — Notebook kernels: the host object the Jupyter service process runs
+- [`src/lib/references.py`](map/src/lib/references.py.md) — Command `python -m lib.references --dry-run`: lists unused stored data per user
+- [`templates/latex/render.py`](map/templates/latex/render.py.md) — Command `python templates/latex/render.py [set ...]`: rebuilds example decks and slide previews
 
 ## Pages
 

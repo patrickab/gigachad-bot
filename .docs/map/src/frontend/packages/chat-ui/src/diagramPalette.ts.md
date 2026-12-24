@@ -1,6 +1,20 @@
 # `src/frontend/packages/chat-ui/src/diagramPalette.ts`
 
-Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and…
+The app's dark and light colors as fixed RGB values for diagrams.
+
+Mermaid cannot parse the oklch colors of the app's palette, and the browser does not convert them when they are read back. Diagrams therefore use this hand-made copy.
+
+Consumes:
+- The role colors in `palette.css`, copied by hand
+
+Provides:
+- Ink and surface colors for both color schemes in a format mermaid accepts
+
+Invariants:
+- Meant to equal the sRGB values of `palette.css`; nothing regenerates or checks them
+
+Facts:
+- The copy lags behind the palette: the dark ink colors match, but the dark surfaces and every light color except the faint ink differ (light ink is rgb(80, 77, 70) here, about rgb(49, 45, 39) in the palette)
 
 ## Directory
 

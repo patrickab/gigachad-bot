@@ -1,6 +1,19 @@
 # `src/lib/ttl_cache.py`
 
-A single value cached for a fixed number of seconds.
+A small in-memory cache that keeps one computed value for a fixed number of seconds.
+
+Provides:
+- The last value while it is fresh, else a newly computed one; a caller can force a refresh
+
+Invariants:
+- A computation that raises stores nothing, so the earlier entry stays as it was
+
+State:
+- One value with the time it was stored, per instance and process
+
+Facts:
+- It holds no lock: concurrent misses compute in parallel and the last one stored wins, so a caller that must compute once needs its own lock
+- A stale value is never served as a fallback: when the computation fails, the error reaches the caller
 
 ## Directory
 

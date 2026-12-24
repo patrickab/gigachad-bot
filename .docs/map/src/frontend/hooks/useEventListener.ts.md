@@ -1,6 +1,12 @@
 # `src/frontend/hooks/useEventListener.ts`
 
-?
+React hook that listens to a DOM event on the window, the document or an element while active
+
+Provides:
+- The latest handler is always called, so an inline closure causes no re-subscription
+
+Facts:
+- A ref target is resolved when the effect runs: an element that mounts or is replaced later is not listened to until another option changes
 
 ## Directory
 

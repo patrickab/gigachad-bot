@@ -1,8 +1,29 @@
 # `src/lib`
 
-The backend's libraries: storage, model calls, agent threads, factory access, previews, files and documents.
+The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 
-The HTTP routes stay thin and call into these modules, which hold the backend's logic and its clients of other services: PostgreSQL, pi-host (the service for model calls and agent threads) and the factory's command line.
+The web routes call into these modules, which hold the rules, the stored state and the clients of other services. PostgreSQL keeps the app's own data. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation), and the agent factory, which has coding agents build changes in the background, is reached through its command line tool.
+
+User data goes through stores bound to one user: each change and its entry in the user's change log commit together, and other devices catch up from that log. Deleting something shared happens in two steps: the delete commits first, then a cleanup in `references.py` removes only what nothing else uses.
+
+A message to an agent passes `thread_sends.py`, which updates the thread's worktree (its own git checkout) and adds what the agent must know, then `engine.py` hands it to genai-host. `thread_workspaces.py` ties a thread to that worktree, and the background job `workspace_follow_ups.py` carries a started review or merge to its end, with its steps kept in the database so they survive a restart.
+
+## Boundaries
+
+- The backend and its routes import this directory, and so does the LaTeX templates' preview script; `document_library.py` must stay free of route imports, else an import cycle arises
+- Every backend model call goes through `completions.py`, and everything done with an agent thread through `engine.py`
+- The agent factory is called only through `factory_cli.py`, which keeps the backend's credentials out of what it starts
+- The engine client and most per-thread stores do not check who owns a thread: callers check it first with `thread_owners.py`
+- Keys of stored documents and assets are built only in `storage_namespace.py`; changing a layout orphans data already stored
+
+## Where to change
+
+- Add or change a tool the chat model can call: `src/lib/tool_context.py`, `src/lib/toolcalling.py`, `src/lib/tools.py`
+- Store a new kind of item, or a new reference between items, so that renames and deletes follow it: `src/lib/project_rename.py`, `src/lib/references.py`, `src/lib/storage_namespace.py`
+- Change what an agent is told along with the user's message: `src/lib/thread_sends.py`, `src/lib/thread_ui_parts.py`, `src/lib/thread_workspaces.py`
+- Change how an agent's workspace is reviewed, fixed and merged: `src/lib/thread_workspaces.py`, `src/lib/workspace_follow_ups.py`
+- Change how running previews start, share ports and databases, or get cleaned up: `src/lib/app_slots.py`, `src/lib/factory_preview.py`, `src/lib/preview_cleanup.py`, `src/lib/workspace_preview.py`
+- Change which files on the host the app may open: `src/lib/file_roots.py`, `src/lib/host_access.py`
 
 ## Parent
 
@@ -12,117 +33,125 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
-| [`prompts/`](lib/prompts.md)                                    | ? |
-| [`workbench/`](lib/workbench.md)                                | ? |
-| [`agent_sandbox_adapter.py`](lib/agent_sandbox_adapter.py.md)   | Adapt native sandbox calls to Gigachad's asynchronous runner seam. |
-| [`app_slots.py`](lib/app_slots.py.md)                           | App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one. |
-| [`architecture_service.py`](lib/architecture_service.py.md)     | Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race. |
-| [`architecture_workspace.py`](lib/architecture_workspace.py.md) | Storage for LikeC4 architecture workspaces. |
-| [`asset_store.py`](lib/asset_store.py.md)                       | PostgreSQL storage for binary application state (uploads, PDFs, drawings). |
-| [`async_utils.py`](lib/async_utils.py.md)                       | Bridges from blocking code to asyncio. |
-| [`atomic_write.py`](lib/atomic_write.py.md)                     | Replace a file in one rename, so a reader sees the old content or the whole new one, never half a file. |
-| [`attachment_materialize.py`](lib/attachment_materialize.py.md) | Shared attach/parse core for the documents/files/file_roots routes. |
-| [`attachments.py`](lib/attachments.py.md)                       | Chat attachments: uploads with their parsed-markdown sidecars, and mounted files attached as live references. |
-| [`c4_service.py`](lib/c4_service.py.md)                         | Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits). |
-| [`canvas_store.py`](lib/canvas_store.py.md)                     | Transactional authority for collaborative ``.canvas`` mutation batches. |
-| [`changes.py`](lib/changes.py.md)                               | Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_changes` and `head_cursor` read them for… |
-| [`chat_cleanup.py`](lib/chat_cleanup.py.md)                     | Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state. |
-| [`chat_store.py`](lib/chat_store.py.md)                         | Single seam for all chat-file I/O, validation, indexing, and cleanup. |
-| [`clock.py`](lib/clock.py.md)                                   | Shared timestamp helpers. |
-| [`completions.py`](lib/completions.py.md)                       | Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes. |
-| [`data_store.py`](lib/data_store.py.md)                         | Backend-neutral storage for application-owned data. |
-| [`database_copy.py`](lib/database_copy.py.md)                   | Copies a PostgreSQL database under a new name on its own server. |
-| [`db_schema.py`](lib/db_schema.py.md)                           | Apply checksum-protected PostgreSQL schema steps. |
-| [`decision_asks.py`](lib/decision_asks.py.md)                   | Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api). |
-| [`disk_files.py`](lib/disk_files.py.md)                         | Writes of file-root files that tell the user's other devices. |
-| [`document_library.py`](lib/document_library.py.md)             | Helpers for document metadata and storage keys. |
-| [`document_service.py`](lib/document_service.py.md)             | Where a stored document lives (the notes collection or one project's documents). |
-| [`engine.py`](lib/engine.py.md)                                 | The backend's one client of the agent engine: threads over pi-host's engine bridge. |
-| [`extract_queue.py`](lib/extract_queue.py.md)                   | Background MinerU extraction queue. |
-| [`factory_changes.py`](lib/factory_changes.py.md)               | Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract pi-tab-threads). |
-| [`factory_cli.py`](lib/factory_cli.py.md)                       | Runs agent-factory's factory CLI actions for the backend; keeps no factory state. |
-| [`factory_images.py`](lib/factory_images.py.md)                 | Images attached to a factory task's request or message, stored on the host where the coder's `read` tool opens them. |
-| [`factory_preview.py`](lib/factory_preview.py.md)               | On-demand previews of a factory task's code, and where the browser reaches them. |
-| [`factory_revert.py`](lib/factory_revert.py.md)                 | Drop a merged factory task's code from its repository before the task is deleted. |
-| [`factory_sessions.py`](lib/factory_sessions.py.md)             | Background sweep that adopts settled terminal Pi sessions the engine lists as threads of the owner login's user. |
-| [`factory_task_code.py`](lib/factory_task_code.py.md)           | A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder. |
-| [`file_roots.py`](lib/file_roots.py.md)                         | Per-user registry of mounted file roots (folders) and validated access to files under them. |
-| [`file_roots_repository.py`](lib/file_roots_repository.py.md)   | Stores a user's file root list as vault_roots rows. |
-| [`file_walk.py`](lib/file_walk.py.md)                           | Ignore-aware listing of a directory, as the file tree and the flat file lists show it. |
-| [`file_watch.py`](lib/file_watch.py.md)                         | Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`. |
-| [`genai_host.py`](lib/genai_host.py.md)                         | Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool… |
-| [`git.py`](lib/git.py.md)                                       | One way to run git: captured output, a timeout, and a locale-independent environment. |
-| [`git_diff.py`](lib/git_diff.py.md)                             | Working-tree changes of a git directory, as the file list and unified patches the diff viewer shows. |
-| [`git_worktree.py`](lib/git_worktree.py.md)                     | Clones and their worktrees: clone, list, create, remove, and delete branches. |
-| [`host_access.py`](lib/host_access.py.md)                       | What logins with host access reach outside the file roots: the home directory minus credential stores. |
-| [`identity_store.py`](lib/identity_store.py.md)                 | Database users and browser devices behind a trusted login. |
-| [`image_paths.py`](lib/image_paths.py.md)                       | Resolve chat upload filenames into image payloads. |
-| [`json_docs.py`](lib/json_docs.py.md)                           | JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format. |
-| [`json_io.py`](lib/json_io.py.md)                               | The stored JSON byte format, shared by ``JsonDocs`` and atomic multi-document writes. |
-| [`jupyter.py`](lib/jupyter.py.md)                               | Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach… |
-| [`jupyter_service.py`](lib/jupyter_service.py.md)               | The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket… |
-| [`latex.py`](lib/latex.py.md)                                   | ? |
-| [`latex_references.py`](lib/latex_references.py.md)             | Repoints the references a LaTeX project holds to a file that was renamed. |
-| [`latex_templates.py`](lib/latex_templates.py.md)               | ? |
-| [`llm_json.py`](lib/llm_json.py.md)                             | Extract JSON from chatty LLM responses. |
-| [`mime.py`](lib/mime.py.md)                                     | MIME types and image suffixes of stored and referenced document paths. |
-| [`mineru.py`](lib/mineru.py.md)                                 | The MinerU PDF extraction engine. |
-| [`model_provider_store.py`](lib/model_provider_store.py.md)     | User-managed model provider catalog and model defaults (small/vision) stored as YAML documents. |
-| [`naming.py`](lib/naming.py.md)                                 | Shared naming utilities. |
-| [`neovim_rpc.py`](lib/neovim_rpc.py.md)                         | Msgpack-RPC with a running Neovim, plus the Lua that bridges its `:w`, yanks and selections back to the caller. |
-| [`neovim_session.py`](lib/neovim_session.py.md)                 | Neovim in a PTY, editing private copies of documents. |
-| [`neovim_setup.lua`](lib/neovim_setup.lua.md)                   | ? |
-| [`ollama_models.py`](lib/ollama_models.py.md)                   | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
-| [`os_theme.py`](lib/os_theme.py.md)                             | Turns the user's desktop color scheme file into CSS variables that override the app's built-in colors. |
-| [`pi_models.py`](lib/pi_models.py.md)                           | Pi as a model source: chats reach Pi's logins through genai-host's completion gateway. |
-| [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Locked read-change-write of Pi's models.json providers, the only thing the backend writes in Pi's agent dir. |
-| [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Videos pasted into a Pi composer, stored in the session folder's `.pi/pastes/` where the user's Pi extension… |
-| [`pi_session_files.py`](lib/pi_session_files.py.md)             | Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images. |
-| [`plugin_runner.py`](lib/plugin_runner.py.md)                   | Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line. |
-| [`plugin_service.py`](lib/plugin_service.py.md)                 | The backend workers' way to the one `lib.plugins.PluginHost`, which the plugin service (`backend.plugin_service`) runs. |
-| [`plugins.py`](lib/plugins.py.md)                               | Project plugins: folders that add a page, a server or both to one project. |
-| [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | PostgreSQL implementation of the application DataStore contract. |
-| [`postgres_pool.py`](lib/postgres_pool.py.md)                   | The process-wide PostgreSQL connection pool. |
-| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Live previews nobody uses end without anyone opening their thread: a background sweep stops the idle ones… |
-| [`process_owner.py`](lib/process_owner.py.md)                   | Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them. |
-| [`project_rename.py`](lib/project_rename.py.md)                 | Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk… |
-| [`project_store.py`](lib/project_store.py.md)                   | The project catalog: slug-named projects with kanban cards, chat tabs, files and an optional linked folder. |
-| [`prompt_store.py`](lib/prompt_store.py.md)                     | Prompt store backed by the database-native ``prompt`` namespace. |
-| [`provider_usage.py`](lib/provider_usage.py.md)                 | Subscription quota usage of Pi's logins, read from genai-host's `/usage`. |
-| [`pty_process.py`](lib/pty_process.py.md)                       | A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close. |
-| [`reasoning_levels.py`](lib/reasoning_levels.py.md)             | Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`. |
-| [`references.py`](lib/references.py.md)                         | What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more. |
-| [`repository_index.py`](lib/repository_index.py.md)             | Scans the home folder for where Pi sessions may start and keeps the host-wide list in the repositories table. |
-| [`research.py`](lib/research.py.md)                             | Configure and execute serialized GPT-Researcher runs, its chat models served by genai-host's gateway. |
-| [`sandbox_plot.py`](lib/sandbox_plot.py.md)                     | Create interactive Plotly figures through the fast or persistent sandbox path. |
-| [`sandbox_service.py`](lib/sandbox_service.py.md)               | Coordinate workspace snapshots and durable rich sandbox outputs. |
-| [`sandbox_store.py`](lib/sandbox_store.py.md)                   | Persist chat-scoped sandbox metadata. |
-| [`secret_allow_list.py`](lib/secret_allow_list.py.md)           | Reads the owner's secret allow list file (secrets.env) that pi-host's tools may use by name. |
-| [`share_links.py`](lib/share_links.py.md)                       | Share links: a revocable secret granting one stored resource of its owner to whoever holds it. |
-| [`storage_namespace.py`](lib/storage_namespace.py.md)           | Canonical database namespaces for application-owned artifacts. |
-| [`synctex.py`](lib/synctex.py.md)                               | ? |
-| [`tex_source.py`](lib/tex_source.py.md)                         | ? |
-| [`text_merge.py`](lib/text_merge.py.md)                         | Three-way text merge through `git merge-file`, conflicting hunks take the other side's text. |
-| [`thread_configs.py`](lib/thread_configs.py.md)                 | Each agent thread's configuration record (contract thread-config): its role name and its deviations. |
-| [`thread_imports.py`](lib/thread_imports.py.md)                 | Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files. |
-| [`thread_owners.py`](lib/thread_owners.py.md)                   | Records which user owns which agent thread (agent_threads), plus hidden-thread and adoption bookkeeping. |
-| [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Per-thread secret requests: store, answer by reference (bw/op CLI) or value, and resolution at use. |
-| [`thread_sends.py`](lib/thread_sends.py.md)                     | A user's message to an agent thread with everything gigachad does before its turn. |
-| [`thread_shell.py`](lib/thread_shell.py.md)                     | The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract… |
-| [`thread_tool_status.py`](lib/thread_tool_status.py.md)         | Stores tool-server status lines of threads and relays their notices live over Postgres NOTIFY, never storing notices. |
-| [`thread_ui_parts.py`](lib/thread_ui_parts.py.md)               | UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context. |
-| [`thread_workspaces.py`](lib/thread_workspaces.py.md)           | Which factory workspace an agent thread works in (contract thread-workspaces), and its life from start to end. |
-| [`tool_context.py`](lib/tool_context.py.md)                     | Request-owned settings and dependencies handed to one built-in tool call. |
-| [`toolcalling.py`](lib/toolcalling.py.md)                       | Offer, parse, dispatch, and answer with at most one tool call per turn. |
-| [`tools.py`](lib/tools.py.md)                                   | Bind Gigachad's built-in tools to the generic one-call runtime. |
-| [`ttl_cache.py`](lib/ttl_cache.py.md)                           | A single value cached for a fixed number of seconds. |
-| [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP plumbing of the server-to-server adapters (the factory engine, C4, the Jupyter Server). |
-| [`usage_report.py`](lib/usage_report.py.md)                     | Token and cost usage across every harness's session files, for the usage dashboard. |
-| [`user_settings.py`](lib/user_settings.py.md)                   | Per-user settings kept in the users.settings jsonb column; only values the user changed are stored. |
-| [`web_search.py`](lib/web_search.py.md)                         | Plan queries and retrieve citation-ready Brave evidence. |
-| [`wiki_links.py`](lib/wiki_links.py.md)                         | Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files. |
-| [`workspace_follow_ups.py`](lib/workspace_follow_ups.py.md)     | Carries on by itself what a review or merge started, by the agent's tools or a click (contract workspace-follow-ups). |
-| [`workspace_preview.py`](lib/workspace_preview.py.md)           | Live previews of factory workspaces (contract thread-workspaces), on `lib.factory_preview`'s machinery. |
+| [`prompts/`](lib/prompts.md)                                    | System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images. |
+| [`workbench/`](lib/workbench.md)                                | Backend rules of the workbench: where its documents live on disk and which agent chats belong to each file. |
+| [`agent_sandbox_adapter.py`](lib/agent_sandbox_adapter.py.md)   | Lets async backend code run commands and scripts in the blocking native sandbox. |
+| [`app_slots.py`](lib/app_slots.py.md)                           | Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it. |
+| [`architecture_service.py`](lib/architecture_service.py.md)     | Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first. |
+| [`architecture_workspace.py`](lib/architecture_workspace.py.md) | Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk. |
+| [`asset_store.py`](lib/asset_store.py.md)                       | Stores one user's binary files (uploads, PDFs, drawings, parsed output) in PostgreSQL. |
+| [`async_utils.py`](lib/async_utils.py.md)                       | Helpers for async code: iterate a blocking source without blocking, and take a lock per key. |
+| [`atomic_write.py`](lib/atomic_write.py.md)                     | Replaces a file on disk in one step, so readers never see half-written content. |
+| [`attachment_materialize.py`](lib/attachment_materialize.py.md) | Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy. |
+| [`attachments.py`](lib/attachments.py.md)                       | Handles files attached to chats: uploads, their parsed text, and files referenced from mounted folders. |
+| [`c4_service.py`](lib/c4_service.py.md)                         | Client for the local diagram service that parses, lays out and edits LikeC4 architecture files. |
+| [`canvas_store.py`](lib/canvas_store.py.md)                     | Saves edits to drawing canvases so that several devices can work on the same canvas at once. |
+| [`changes.py`](lib/changes.py.md)                               | Records what changed in each user's data, so that the user's other devices can catch up. |
+| [`chat_cleanup.py`](lib/chat_cleanup.py.md)                     | Cleans up after deleted chats: their uploads, derived data and sandbox state. |
+| [`chat_store.py`](lib/chat_store.py.md)                         | Stores all chats and does everything to them: save, delete, move, branch, merge, list and search. |
+| [`clock.py`](lib/clock.py.md)                                   | Gives the current UTC time as an ISO 8601 text. |
+| [`completions.py`](lib/completions.py.md)                       | Sends every model call of the backend through the local model gateway, streaming or not. |
+| [`data_store.py`](lib/data_store.py.md)                         | Defines the storage contract for the app's files: what a store must offer, its errors and its key rules. |
+| [`database_copy.py`](lib/database_copy.py.md)                   | Copies a PostgreSQL database under a new name on the same server, for previews that work on real data. |
+| [`db_schema.py`](lib/db_schema.py.md)                           | Brings the PostgreSQL schema up to date by applying the numbered SQL files in `db/schema`. |
+| [`decision_asks.py`](lib/decision_asks.py.md)                   | Stores questions agents put to the owner and decisions they took for them, and delivers the owner's replies. |
+| [`disk_files.py`](lib/disk_files.py.md)                         | Creates and overwrites files in the user's mounted folders and tells their other devices about it. |
+| [`document_library.py`](lib/document_library.py.md)             | Tells app-owned documents from external files by their path and describes a document for the API. |
+| [`document_service.py`](lib/document_service.py.md)             | Writes, moves and renames notes and project documents while keeping every reference to them intact. |
+| [`engine.py`](lib/engine.py.md)                                 | The backend's only client of the agent engine: creates, drives, lists and streams agent threads through genai-host. |
+| [`extract_queue.py`](lib/extract_queue.py.md)                   | Background queue that extracts the text and images of PDFs with MinerU, one at a time. |
+| [`factory_changes.py`](lib/factory_changes.py.md)               | Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll. |
+| [`factory_cli.py`](lib/factory_cli.py.md)                       | Runs the agent factory's actions for the backend by calling its command line tool once per request. |
+| [`factory_images.py`](lib/factory_images.py.md)                 | Stores images attached to a factory task or message where the coding agent can open them. |
+| [`factory_preview.py`](lib/factory_preview.py.md)               | Starts, checks and stops running previews of a factory task's code, each with its own ports, database and data. |
+| [`factory_revert.py`](lib/factory_revert.py.md)                 | Reverts a merged factory task's commit in its repository, so deleting the task also removes its code. |
+| [`factory_sessions.py`](lib/factory_sessions.py.md)             | Background job that turns agent sessions started in the terminal into the owner's threads in the app. |
+| [`factory_task_code.py`](lib/factory_task_code.py.md)           | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
+| [`file_roots.py`](lib/file_roots.py.md)                         | Guards and serves every access to the folders a user has mounted: listing, reading, writing and renaming their files. |
+| [`file_roots_repository.py`](lib/file_roots_repository.py.md)   | Stores which folders a user has mounted, as database rows per user. |
+| [`file_walk.py`](lib/file_walk.py.md)                           | Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals. |
+| [`file_watch.py`](lib/file_watch.py.md)                         | Watches a changeable set of files and folders on disk and reports each changed path live. |
+| [`genai_host.py`](lib/genai_host.py.md)                         | The backend's client for genai-host, the companion service that runs model calls, agent threads and agent tools. |
+| [`git.py`](lib/git.py.md)                                       | The common way to run git commands, with a timeout, plain English output and one error type. |
+| [`git_diff.py`](lib/git_diff.py.md)                             | Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions. |
+| [`git_worktree.py`](lib/git_worktree.py.md)                     | Clones git repositories and manages their worktrees and branches in a fixed folder layout under the home directory. |
+| [`host_access.py`](lib/host_access.py.md)                       | Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets. |
+| [`identity_store.py`](lib/identity_store.py.md)                 | Maps a trusted login name to its database user and keeps track of the user's browser devices. |
+| [`image_paths.py`](lib/image_paths.py.md)                       | Loads the images a user uploaded to a chat so they can be sent along with a prompt. |
+| [`json_docs.py`](lib/json_docs.py.md)                           | Reads and writes JSON documents in the app's data store, with revisions and small listing metadata. |
+| [`json_io.py`](lib/json_io.py.md)                               | Defines the one text format in which the app stores JSON. |
+| [`jupyter.py`](lib/jupyter.py.md)                               | Runs a private Jupyter Server with one kernel per notebook and controls what the browser may reach of it. |
+| [`jupyter_service.py`](lib/jupyter_service.py.md)               | The web backend's client for the separate Jupyter service that runs notebook kernels. |
+| [`latex.py`](lib/latex.py.md)                                   | Builds PDFs from LaTeX files and works out which main document a file of a LaTeX project belongs to. |
+| [`latex_references.py`](lib/latex_references.py.md)             | Updates the references in a LaTeX project's sources after one of its files was renamed. |
+| [`latex_templates.py`](lib/latex_templates.py.md)               | Loads the LaTeX template sets that new documents and presentation slides are made from. |
+| [`llm_json.py`](lib/llm_json.py.md)                             | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |
+| [`mime.py`](lib/mime.py.md)                                     | Guesses the content type of a file from its name and lists which file endings count as images. |
+| [`mineru.py`](lib/mineru.py.md)                                 | Converts a PDF into Markdown with its images by running the MinerU extraction tool. |
+| [`model_provider_store.py`](lib/model_provider_store.py.md)     | Stores the user's editable list of model providers, the default models and the order of the model selector's tabs. |
+| [`naming.py`](lib/naming.py.md)                                 | Turns titles into short slugs and checks that a name is safe as a single folder or file name. |
+| [`neovim_rpc.py`](lib/neovim_rpc.py.md)                         | Minimal client for talking to a running Neovim over its RPC socket, in both directions |
+| [`neovim_session.py`](lib/neovim_session.py.md)                 | Runs the Neovim behind the app's embedded editor: its terminal, open documents, saving and merging |
+| [`neovim_setup.lua`](lib/neovim_setup.lua.md)                   | Script run inside the embedded Neovim that ties its saves, yanks, clipboard and keys to the app |
+| [`ollama_models.py`](lib/ollama_models.py.md)                   | Makes the chat models installed in the local Ollama available to chats by registering them with Pi |
+| [`os_theme.py`](lib/os_theme.py.md)                             | Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours |
+| [`pi_models.py`](lib/pi_models.py.md)                           | Lists the models Pi can serve and translates the app's stored model names into the gateway's names |
+| [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Safely edits the provider list in Pi's model configuration file, `models.json` |
+| [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
+| [`pi_session_files.py`](lib/pi_session_files.py.md)             | Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app |
+| [`plugin_runner.py`](lib/plugin_runner.py.md)                   | Runs a plugin's server code in its project's own Python, and checks a plugin from the command line |
+| [`plugin_service.py`](lib/plugin_service.py.md)                 | Connects each backend worker to the one shared service that runs the project plugins |
+| [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |
+| [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | Stores a user's documents in PostgreSQL behind the app's file-like storage interface |
+| [`postgres_pool.py`](lib/postgres_pool.py.md)                   | Keeps the one pool of PostgreSQL connections that a backend process shares |
+| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops unused live previews and removes those of finished workspaces |
+| [`process_owner.py`](lib/process_owner.py.md)                   | Makes sure programs the backend started never keep running after the backend itself has ended |
+| [`project_rename.py`](lib/project_rename.py.md)                 | Renames a project or moves one stored document, rewriting every stored reference to it in one transaction. |
+| [`project_store.py`](lib/project_store.py.md)                   | Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder. |
+| [`prompt_store.py`](lib/prompt_store.py.md)                     | Stores the user's editable prompt library and expands the shared text blocks prompts include. |
+| [`provider_usage.py`](lib/provider_usage.py.md)                 | Reads how much of each model provider's subscription quota is used, for the app's usage display. |
+| [`pty_process.py`](lib/pty_process.py.md)                       | Runs a program on a pseudo-terminal, so a shell or terminal app can be driven from the backend. |
+| [`reasoning_levels.py`](lib/reasoning_levels.py.md)             | Tells which reasoning effort levels a model accepts and turns a chosen level into request arguments. |
+| [`references.py`](lib/references.py.md)                         | Works out which stored files are still used, and deletes derived data once a delete leaves it unused. |
+| [`repository_index.py`](lib/repository_index.py.md)             | Keeps the list of folders on the host where a coding session may start. |
+| [`research.py`](lib/research.py.md)                             | Runs a deep web research job with GPT-Researcher and returns its report, sources and cost. |
+| [`sandbox_plot.py`](lib/sandbox_plot.py.md)                     | Draws interactive charts for a chat by letting a model write a plot script and running it in a sandbox. |
+| [`sandbox_service.py`](lib/sandbox_service.py.md)               | Runs agent tasks and scripts in an isolated sandbox and keeps each chat's workspace between runs. |
+| [`sandbox_store.py`](lib/sandbox_store.py.md)                   | Stores the JSON records of a chat's sandbox: its runs, workspace manifests and which manifest is current. |
+| [`secret_allow_list.py`](lib/secret_allow_list.py.md)           | Reads the owner's list of secrets that agent tools may use by name without asking. |
+| [`share_links.py`](lib/share_links.py.md)                       | Creates, checks and revokes secret links that give anyone holding them access to one stored item. |
+| [`storage_namespace.py`](lib/storage_namespace.py.md)           | Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data. |
+| [`synctex.py`](lib/synctex.py.md)                               | Jumps between a spot in a built PDF and the LaTeX source line that produced it, in both directions. |
+| [`tex_source.py`](lib/tex_source.py.md)                         | Text helpers for LaTeX sources: find the slide around a line, place a new slide, fill an image placeholder. |
+| [`text_merge.py`](lib/text_merge.py.md)                         | Merges two edited versions of a text with their common original; on a conflict the other side wins. |
+| [`thread_configs.py`](lib/thread_configs.py.md)                 | Stores each agent thread's role and the settings in which it differs from the defaults. |
+| [`thread_imports.py`](lib/thread_imports.py.md)                 | Serves agent threads that were once imported from old Pi and OMP session files on disk. |
+| [`thread_owners.py`](lib/thread_owners.py.md)                   | Records which user owns which agent thread and answers every ownership check. |
+| [`thread_secrets.py`](lib/thread_secrets.py.md)                 | Handles secrets an agent asks the user for: stores the requests and fetches the answered values. |
+| [`thread_sends.py`](lib/thread_sends.py.md)                     | Sends a user's message to an agent thread, first adding what the agent must know before its turn. |
+| [`thread_shell.py`](lib/thread_shell.py.md)                     | Runs the shell commands a user types with `!` or `!!` in an agent thread and records their output. |
+| [`thread_tool_status.py`](lib/thread_tool_status.py.md)         | Keeps the status lines that agents' tool servers show in a thread and passes on their one-time notices. |
+| [`thread_ui_parts.py`](lib/thread_ui_parts.py.md)               | Stores tool output that agent threads show to people only, such as widgets, notices and command output. |
+| [`thread_workspaces.py`](lib/thread_workspaces.py.md)           | Ties agent threads to their own git worktree and guides it through sync, review, merge and end. |
+| [`tool_context.py`](lib/tool_context.py.md)                     | Defines what a built-in chat tool receives with each call: request settings, models and conversation. |
+| [`toolcalling.py`](lib/toolcalling.py.md)                       | Runs a chat turn in which the model may call at most one tool and then answers with its result. |
+| [`tools.py`](lib/tools.py.md)                                   | Defines the chat's built-in tools: web search, deep research, charts, diagrams, mind maps, OCR, workspace agent. |
+| [`ttl_cache.py`](lib/ttl_cache.py.md)                           | A small in-memory cache that keeps one computed value for a fixed number of seconds. |
+| [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP client for the backend's calls to other services such as the factory engine, C4 and Jupyter. |
+| [`usage_report.py`](lib/usage_report.py.md)                     | Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report. |
+| [`user_settings.py`](lib/user_settings.py.md)                   | Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device. |
+| [`web_search.py`](lib/web_search.py.md)                         | Web search for chats: turns a request into a search query and fetches citable evidence from the Brave search API. |
+| [`wiki_links.py`](lib/wiki_links.py.md)                         | Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open. |
+| [`workspace_follow_ups.py`](lib/workspace_follow_ups.py.md)     | Background driver that carries an agent workspace's review and merge through to the end without the user stepping in. |
+| [`workspace_preview.py`](lib/workspace_preview.py.md)           | Runs a live preview of an agent's workspace, so its edits show in a running copy of the app at once. |
+
+## Entry points
+
+- [`src/lib/app_slots.py`](lib/app_slots.py.md) — Command line for app slots (claim, refresh, release, visit, status, maintain), run by `factory/preview.sh app`
+- [`src/lib/db_schema.py`](lib/db_schema.py.md) — Command line for the database schema: `status` and `upgrade`
+- [`src/lib/factory_preview.py`](lib/factory_preview.py.md) — Review preview command the factory runs: python -m lib.factory_preview review-start|review-stop
+- [`src/lib/jupyter.py`](lib/jupyter.py.md) — Notebook kernels: the host object the Jupyter service process runs
+- [`src/lib/references.py`](lib/references.py.md) — Command `python -m lib.references --dry-run`: lists unused stored data per user
 
 ## Imports from
 
@@ -141,7 +170,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×14 | ×72 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-260` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×29 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:66-365` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×26 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×27 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:18-46` |
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×9 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×5 | ×6 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
@@ -162,7 +191,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`Relocate`](lib/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:25` |
 | [`ThreadConfig`](lib/thread_configs.py.md#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
 | [`UserScope`](lib/changes.py.md#interface-UserScope) | class | ×3 | ×16 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
-| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×4 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:121-122` |
+| [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×4 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:122-123` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×3 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:75-77` |
 | [`stop_owned`](lib/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/process_owner.py:102-105` |
 | [`sync_pdf`](lib/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:72-78` |
@@ -177,11 +206,11 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
 | [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×3 | What locates a task's code: its core view and the target branch of its timeline. | `src/lib/factory_task_code.py:31-39` |
-| [`FollowUpPending`](lib/thread_workspaces.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:148-152` |
+| [`FollowUpPending`](lib/thread_workspaces.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:156-160` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:149-151` |
 | [`KernelSpecList`](lib/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/jupyter.py:144-146` |
 | [`NOTE`](lib/storage_namespace.py.md#interface-NOTE) | constant | ×2 | ×2 |  | `src/lib/storage_namespace.py:17` |
-| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×4 | The thread works in no workspace. | `src/lib/thread_workspaces.py:117-118` |
+| [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×4 | The thread works in no workspace. | `src/lib/thread_workspaces.py:118-119` |
 | [`NoticeLevel`](lib/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/thread_tool_status.py:37` |
 | [`Plugin`](lib/plugins.py.md#interface-Plugin) | class | ×2 | ×4 |  | `src/lib/plugins.py:64-71` |
 | [`PluginFailed`](lib/plugins.py.md#interface-PluginFailed) | class | ×2 | ×3 | The plugin's own failure: its server does not start or ended, its page does not compile, its action raised. | `src/lib/plugins.py:59-60` |
@@ -194,13 +223,13 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`TaskCodeUnavailable`](lib/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×2 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:42-43` |
 | [`TaskDiff`](lib/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:54-59` |
 | [`ThreadConfigs`](lib/thread_configs.py.md#interface-ThreadConfigs) | class | ×2 | ×5 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/thread_configs.py:76-137` |
-| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×2 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:246-266` |
+| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×2 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:254-274` |
 | [`ToolNotice`](lib/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/thread_tool_status.py:49-57` |
 | [`UiPart`](lib/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one. | `src/lib/thread_ui_parts.py:43-50` |
 | [`UpstreamContractError`](lib/upstream.py.md#interface-UpstreamContractError) | class | ×2 | ×5 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×2 | ×4 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UserSettingsStore`](lib/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:72-92` |
-| [`WorkspaceBusy`](lib/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/thread_workspaces.py:132-136` |
+| [`WorkspaceBusy`](lib/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/thread_workspaces.py:133-137` |
 | [`forwardable_headers`](lib/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×2 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:86-89` |
 | [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:60-69` |
@@ -247,7 +276,8 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
 | [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:98-122` |
 | [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:160-170` |
-| [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:277-287` |
+| [`NoMergePending`](lib/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/thread_workspaces.py:149-153` |
+| [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:285-295` |
 | [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:49` |
 | [`OverruleRequest`](lib/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:173-181` |
 | [`PDFS`](lib/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:25` |
@@ -267,7 +297,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`Released`](lib/references.py.md#interface-Released) | class | ×1 | ×1 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:172-186` |
 | [`RemoteJupyterHost`](lib/jupyter_service.py.md#interface-RemoteJupyterHost) | class | ×1 | ×6 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/jupyter_service.py:62-161` |
 | [`RemotePluginHost`](lib/plugin_service.py.md#interface-RemotePluginHost) | class | ×1 | ×1 | `PluginHost` in the plugin service. Lives on the event loop. | `src/lib/plugin_service.py:37-93` |
-| [`ReviewLimitReached`](lib/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:139-145` |
+| [`ReviewLimitReached`](lib/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:140-146` |
 | [`RoleName`](lib/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:30` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/prompts/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/prompts/non_user_prompts.py:57-77` |
 | [`SandboxRunner`](lib/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×1 | ×2 |  | `src/lib/agent_sandbox_adapter.py:15-18` |
@@ -290,7 +320,7 @@ The HTTP routes stay thin and call into these modules, which hold the backend's 
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
 | [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:79-90` |
-| [`WorkspaceTargets`](lib/thread_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/thread_workspaces.py:269-273` |
+| [`WorkspaceTargets`](lib/thread_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/thread_workspaces.py:277-281` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:154-168` |
 | [`architecture_prefix`](lib/storage_namespace.py.md#interface-architecture_prefix) | function | ×1 | ×1 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:91-93` |
@@ -360,7 +390,7 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×8 files · ×26 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×8 files · ×27 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -526,7 +556,7 @@ class UserScope
 
 One authenticated user (and the device acting for them) over the shared connection pool.
 
-**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:121-122` · class · ×3 files · ×4 uses
+**`WorkspaceEnded`** · `src/lib/thread_workspaces.py:122-123` · class · ×3 files · ×4 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -642,7 +672,7 @@ class FactoryTaskRef
 
 What locates a task's code: its core view and the target branch of its timeline.
 
-**`FollowUpPending`** · `src/lib/thread_workspaces.py:148-152` · class · ×2 files · ×3 uses
+**`FollowUpPending`** · `src/lib/thread_workspaces.py:156-160` · class · ×2 files · ×3 uses
 
 ```python
 class FollowUpPending(Exception)
@@ -668,7 +698,7 @@ class KernelSpecList(BaseModel)
 NOTE
 ```
 
-**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:117-118` · class · ×2 files · ×4 uses
+**`NoThreadWorkspace`** · `src/lib/thread_workspaces.py:118-119` · class · ×2 files · ×4 uses
 
 ```python
 class NoThreadWorkspace(Exception)
@@ -773,7 +803,7 @@ class ThreadConfigs
 
 The configuration record of every thread; callers check thread ownership themselves.
 
-**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:246-266` · class · ×2 files · ×3 uses
+**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:254-274` · class · ×2 files · ×3 uses
 
 ```python
 class ThreadWorkspace(BaseModel)
@@ -821,7 +851,7 @@ class UserSettingsStore
 
 One user's settings.
 
-**`WorkspaceBusy`** · `src/lib/thread_workspaces.py:132-136` · class · ×2 files · ×3 uses
+**`WorkspaceBusy`** · `src/lib/thread_workspaces.py:133-137` · class · ×2 files · ×3 uses
 
 ```python
 class WorkspaceBusy(Exception)
@@ -1185,7 +1215,15 @@ class NewAsk(_Request)
 class NewDecided(_Request)
 ```
 
-**`OpenedWorkspace`** · `src/lib/thread_workspaces.py:277-287` · class · ×1 files · ×1 uses
+**`NoMergePending`** · `src/lib/thread_workspaces.py:149-153` · class · ×1 files · ×1 uses
+
+```python
+class NoMergePending(Exception)
+```
+
+No merge is to follow by itself, or it started already.
+
+**`OpenedWorkspace`** · `src/lib/thread_workspaces.py:285-295` · class · ×1 files · ×1 uses
 
 ```python
 class OpenedWorkspace
@@ -1351,7 +1389,7 @@ class RemotePluginHost
 
 `PluginHost` in the plugin service. Lives on the event loop.
 
-**`ReviewLimitReached`** · `src/lib/thread_workspaces.py:139-145` · class · ×1 files · ×1 uses
+**`ReviewLimitReached`** · `src/lib/thread_workspaces.py:140-146` · class · ×1 files · ×1 uses
 
 ```python
 class ReviewLimitReached(Exception)
@@ -1526,7 +1564,7 @@ class WorkspacePreview(BaseModel)
 
 A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`).
 
-**`WorkspaceTargets`** · `src/lib/thread_workspaces.py:269-273` · class · ×1 files · ×1 uses
+**`WorkspaceTargets`** · `src/lib/thread_workspaces.py:277-281` · class · ×1 files · ×1 uses
 
 ```python
 class WorkspaceTargets(BaseModel)

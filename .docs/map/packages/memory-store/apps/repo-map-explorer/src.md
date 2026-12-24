@@ -1,6 +1,13 @@
 # `packages/memory-store/apps/repo-map-explorer/src`
 
-?
+The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
+
+The window starts on the app's bundled address page and then shows the map explorer of the repo-map server the user chose. That page comes from the network, so this program keeps only the app's page and the stored server's origin in the window, sends every other link to the system browser and checks who calls its commands. The server address, zoom and window placement are kept as plain text files in the app's data directory.
+
+## Boundaries
+
+- A page of the server may call the zoom commands only, and only while that server is the stored one
+- The build needs the bundled page scripts in `dist/` first
 
 ## Parent
 

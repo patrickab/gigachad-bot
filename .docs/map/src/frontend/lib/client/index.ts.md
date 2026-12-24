@@ -1,6 +1,23 @@
 # `src/frontend/lib/client/index.ts`
 
-The frontend's UI-free data layer (contract client-data-layer): every feature reads and writes backend data only…
+The single public entry through which frontend features read and write backend data.
+Entry: The frontend's data layer, `@/lib/client`
+
+Features import `@/lib/client` instead of the files behind it, so the data layer stays free of UI code and can be reorganised inside. The app has to install its platform adapter before the first request or stream.
+
+Consumes:
+- A platform installed through `configureClient` before the first request
+
+Provides:
+- Everything the layer's API, stream, state, URL and setup modules export, under one import path
+
+Invariants:
+- Files inside the layer import each other by relative path, never through this entry, or import cycles arise
+- The layer uses no React, DOM-only globals, Tauri or `lib/platform`
+
+Facts:
+- Whole modules are re-exported: an export added to a listed module is public at once, a new module needs a line here
+- `http/request.ts` is deliberately not re-exported whole: only the error class and connection-pool functions come out, through `api/index.ts`
 
 ## Directory
 

@@ -1,6 +1,32 @@
 # `src/lib/completions.py`
 
-Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
+Sends every model call of the backend through the local model gateway, streaming or not.
+
+The gateway is the OpenAI-compatible interface of genai-host, a separate service. This module turns a stored model choice into the gateway's id, makes the call, and prepares messages and images for it.
+
+Consumes:
+- genai-host's gateway URL and bearer token
+- The mapping from a stored model selector to the gateway's model id
+
+Provides:
+- Raw streamed chunks for callers that use tools
+- Streamed text with reasoning wrapped in `<thought>` tags and one usage dict at the end
+- A plain text answer without streaming
+- Images shrunk to a token budget as JPEG data URIs
+
+Invariants:
+- Every backend model call takes this path
+- A model the gateway lacks and a gateway that does not answer raise distinct errors, the first naming the stored selector
+
+State:
+- One cached SDK client, replaced when the gateway's URL or token changes
+
+Facts:
+- The OpenAI package is imported on the first call because loading it takes about half a second
+- Text stream consumers must tell text from the final usage dict by type
+- Errors are translated when the call starts; one raised while a stream is read reaches the caller untranslated
+- The image budget assumes 28-pixel patches plus one token per row
+- EXIF rotation is applied before shrinking because re-encoding drops the tag
 
 ## Directory
 

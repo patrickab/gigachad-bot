@@ -1,6 +1,25 @@
 # `src/lib/changes.py`
 
-Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_changes` and `head_cursor` read them for…
+Records what changed in each user's data, so that the user's other devices can catch up.
+
+Every store writes a row here in the transaction that changes a resource. A device asks for everything after the last sequence number it saw and reloads the resources named. The module also defines the user scope (connection pool, user, acting device) that stores are built with.
+
+Consumes:
+- The `changes` table, whose sequence numbers order a user's changes
+
+Provides:
+- The latest change per resource after a cursor, oldest first
+- The user's newest cursor, 0 before any change
+- An escaped LIKE pattern for everything below a key, used for prefix queries
+
+Invariants:
+- A change row is written on the connection of the change it describes, so both commit together
+- Only the newest row per resource matters: the log is no history and older rows are deleted
+
+Facts:
+- Pruning skips rows another transaction holds, so several rows per resource can exist and readers must still collapse them
+- The version is empty for deletes, vacated rename sources and vault roots
+- A rename records the new key, so devices showing the resource can follow it
 
 ## Directory
 

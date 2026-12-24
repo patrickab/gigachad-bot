@@ -1,6 +1,10 @@
 # `src/frontend/features/workbench/useWorkbenchNotice.ts`
 
-?
+Holds the single error notice a workbench shows when something beside the editor fails.
+
+Provides:
+- The latest reported notice wins, whichever part reported it
+- A success clears the notice only when it comes from the part that reported it
 
 ## Directory
 

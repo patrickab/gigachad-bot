@@ -1,6 +1,8 @@
 # `src/frontend/app/m/canvas`
 
-?
+The phone page `/m/canvas`: shows one drawing canvas full screen, read-only.
+
+The address names the canvas, either by its stored key or by a path on disk. Going back leads to the phone's canvas list. The canvas view itself belongs to the mobile feature; this is only its address.
 
 ## Parent
 

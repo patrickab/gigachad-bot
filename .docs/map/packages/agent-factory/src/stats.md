@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/stats`
 
-?
+Measures the factory's work: cost, time, tokens and failures per agent role, task and plan, as statistics and reports.
+
+The figures show where money and time go when agents build a plan, which tools and model providers fail, and how well estimates held. They come in two forms: the insights answer, over all finished waves (batches of tasks built and merged together) or a single one, and the report of one plan.
+
+While agents run, `tool-failures.ts` logs each failed tool call into the plan's store, or into the factory home when there is no plan. For the insights answer, `insights.ts` reads the waves' kept records, the recorded run facts and those logs once, and passes them to the `insights-*` files, which each compute one section. `plan-report.ts` computes a plan's figures from its waves and tasks; when a wave merges or the plan lands, it also scans for cold resumes (requests sent after the model's prompt cache expired) and rewrites `run/report.md` in the plan's store. An unknown figure is null and never 0.
+
+## Where to change
+
+- Add a section or figure to the statistics answer: `packages/agent-factory/src/stats/insights.ts`
+- Change what the plan's report document shows: `packages/agent-factory/src/stats/plan-report.ts`
+- Change which activity a moment of a wave is counted as: `packages/agent-factory/src/stats/insights-runtime.ts`
+- Change how a request is judged to have lost its prompt cache, or its extra cost: `packages/agent-factory/src/stats/cold-resumes.ts`
 
 ## Parent
 

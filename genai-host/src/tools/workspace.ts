@@ -1,7 +1,8 @@
-// The `review_fix_merge` and `merge_now` tools of gigachad's MCP tool server: the agent of an interactive thread has its own
+// The `review_fix_merge`, `merge_now` and `hold_merge` tools of gigachad's MCP tool server: the agent of an interactive thread has its own
 // workspace reviewed and merged by the factory, as the workspace menu's buttons do.
-// - Both only ask the backend (`lib.thread_workspaces`), which owns the limits and carries on after the call: a review's
-//   result comes back as injected context, a merge starts once the agent's turn ended, since it deletes its folder
+// - All only ask the backend (`lib.thread_workspaces`), which owns the limits and carries on after the call: a review's
+//   result comes back as injected context, a merge starts once the agent's turn ended, since it deletes its folder.
+//   `hold_merge` stops a merge that did not start yet, for a user who objects
 // - Granted by role `coding`; roles that work in no workspace hide them, factory agents never have this tool server
 import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
@@ -78,8 +79,21 @@ export const workspaceTools: ToolFactory = (deps) => {
     call: (input, { session }) =>
       answered(async () => {
         await deps.workspaces.mergeNow(session, changelogOf(input));
-        return "The merge starts once your turn ends: finish now and change nothing more. A message by the user calls it off.";
+        return "The merge starts once your turn ends: finish now and change nothing more. A message by the user delays it until you answered.";
       }),
   };
-  return [reviewFixMerge, mergeNow];
+  const holdMerge: Tool = {
+    name: "hold_merge",
+    description:
+      "Stop the merge that is to follow by itself, after your turn or after a review. Call it before anything else when the " +
+      "user objects to the merge or asks for a change to the work; a question alone is no reason. A review under way goes on. " +
+      "Afterwards merge only when the user asks for it again.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    call: (_input, { session }) =>
+      answered(async () => {
+        await deps.workspaces.holdMerge(session);
+        return "The merge is on hold: nothing merges until it is asked for again.";
+      }),
+  };
+  return [reviewFixMerge, mergeNow, holdMerge];
 };

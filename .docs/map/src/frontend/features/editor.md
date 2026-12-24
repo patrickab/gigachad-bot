@@ -1,6 +1,25 @@
 # `src/frontend/features/editor`
 
-?
+Everything that opens a file or document in the desktop app: text, canvas, architecture, PDF and diff views, terminals.
+
+Tabs, chats, workbenches and the factory screens all open files, and this directory gives them one shared way to do it. A path is either absolute, meaning a file on the host's disk, or the key of a document stored by the app; that difference decides how it loads and saves. Text is edited in Neovim, which runs on the backend and is shown through a browser terminal, or in a plain browser code editor when the user turned Neovim off.
+
+`DocumentEditor.tsx` picks the view for a document by its path, while a file link in a conversation goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`. With Neovim, `NeovimEditor.tsx` owns the session and holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and merges changes made on disk into them. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. A file that cannot be loaded shows a message, and its stored content stays untouched.
+
+## Boundaries
+
+- Start page code loads the heavy editors only through the `Lazy*` modules: a static import puts them in the start page's bundle
+- Neovim messages must match the backend route `src/backend/routes/neovim.py` on both sides
+- Notebooks opened as a tab do not pass through the document editor; only the side panel opens them from here
+
+## Where to change
+
+- Support a new file type when opening a document or a file link: `src/frontend/features/editor/DocumentEditor.tsx`, `src/frontend/features/editor/RootFileView.tsx`
+- Add a message or command between the app and a running Neovim session: `src/frontend/features/editor/NeovimEditor.tsx`, `src/frontend/features/editor/neovimProtocol.ts`
+- Change how files are switched, renamed or merged with disk changes in one Neovim session: `src/frontend/features/editor/useWorkbenchEditor.ts`
+- Change the AI edits of a selection or of the whole text: `src/frontend/features/editor/AssistedConsoleEditor.tsx`, `src/frontend/features/editor/EditorSidebar.tsx`
+- Change terminal looks or resizing for both Neovim and the shell: `src/frontend/features/editor/terminalSlot.ts`, `src/frontend/features/editor/terminalTheme.ts`
+- Make a tool's documents open rendered instead of as text: `src/frontend/features/editor/useEditorView.ts`
 
 ## Parent
 
@@ -10,10 +29,10 @@
 
 | Name                                                               | Description |
 | ------------------------------------------------------------------ | --- |
-| [`architecture/`](editor/architecture.md)                          | ? |
-| [`canvas/`](editor/canvas.md)                                      | ? |
-| [`diff/`](editor/diff.md)                                          | ? |
-| [`pdf/`](editor/pdf.md)                                            | ? |
+| [`architecture/`](editor/architecture.md)                          | The architecture editor: draw, connect and edit a project's software architecture as a diagram or as text. |
+| [`canvas/`](editor/canvas.md)                                      | The infinite drawing canvas: handwriting, text notes, pages, images and live document windows, edited together live. |
+| [`diff/`](editor/diff.md)                                          | Code review views: show changed files as a diff, take comments on lines and send them as one review. |
+| [`pdf/`](editor/pdf.md)                                            | Working with PDFs: drawing and highlighting on the pages, and an AI assistant that answers questions about them. |
 | [`AssistedConsoleEditor.tsx`](editor/AssistedConsoleEditor.tsx.md) | Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines. |
 | [`ConsoleEditor.tsx`](editor/ConsoleEditor.tsx.md)                 | Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers. |
 | [`DocumentEditor.tsx`](editor/DocumentEditor.tsx.md)               | Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text. |

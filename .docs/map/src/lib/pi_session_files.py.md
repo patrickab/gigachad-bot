@@ -1,18 +1,31 @@
 # `src/lib/pi_session_files.py`
 
-Read-only parser and lister of Pi and OMP session files: headers, facts, branch transcripts and images.
+Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app
 
-Serves the legacy transcript routes (also factory agent sessions, since the factory root is in SESSION_ROOTS), read-only imported threads, the workbench's carry-over of linked session ids and adoption's terminal-session list. Never writes files.
+Users also run the coding agents Pi and OMP in a terminal, outside the app. This file finds those sessions, lists them with a title and time, and converts a session's log into the same items the app's thread view shows for its own threads. It serves the read-only transcript routes, the workbench and the import of sessions as threads.
 
 Consumes:
-- ~/.pi/agent/sessions, sessions-archive, ~/.omp/agent/sessions, ~/.pi/agent/factory, ~/.pi/memory_store
+- Pi and OMP session logs in JSON Lines format under the session roots in the home directory; OMP puts a `title` line before the session header
 
 Provides:
-- SESSION_ROOTS
-- list_sessions, find_session_file, read_session_header, read_session_facts, read_transcript, read_image, is_engine_file, is_archived_session_file
+- Cheap listing of top-level sessions, newest change first
+- A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed
+- Item ids that stay the same on every read of the same file
+- Image bytes for the `/api/threads/legacy/...` URLs the transcript contains
 
 Invariants:
-- is_engine_file: header.imported_from set (an engine's import copy) or file flat in a root (written by an earlier engine with --session-dir); adoption relies on the flat clause, since the Pi engine lists the session root recursively and old flat files remain there
+- Session files are only ever opened for reading: a running agent may still be writing them
+- Unknown entry types yield no item and never fail the read
+
+State:
+- Session names and first prompts cached in memory per path until size or modification time change
+
+Facts:
+- The transcript follows `parentId` back from the last entry, while session facts and image lookup cover every branch
+- Only files at `<root>/<cwd folder>/<file>` or shallower count as sessions: deeper ones are subagent runs, and several can share one session id
+- A file lying flat in a root, or one with `importedFrom` in its header, belongs to an engine thread and is not a terminal session
+- Finding a session by id checks files named after it first, then falls back to reading every other header under the roots
+- A tool result whose call is not on the active branch is dropped
 
 ## Directory
 

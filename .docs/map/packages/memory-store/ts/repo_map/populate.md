@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/populate`
 
-?
+The `repo-map populate` command: has agents write the missing file notes and directory overviews of a repository's map.
+
+It fills a map in bulk instead of file by file. The writing is done by scouts, read-only agents that the agent factory starts on request.
+
+A run first finds the files that need a note, measures their size and divides them into groups one scout can handle. Each group's source is packed into text parts, and a scout writes the notes from them. Overviews follow from the deepest directories up, because each one builds on the notes and on the overviews below it. After each round the map itself, not the scout's report, shows what was written, and missed paths get one retry. Finally the map is rendered into the repository's `.docs` and a report names everything missed, skipped or too large. The temporary work directory is kept when the run is incomplete.
+
+## Boundaries
+
+- Only the command line uses it
+- Writes nothing into the repository except the rendered map; Repomix must always get an output path outside it
+
+## Where to change
+
+- Change what note-writing scouts are told or how their work is checked: `packages/memory-store/ts/repo_map/populate/fan-out.ts`
+- Change what overview-writing scouts are told or shown: `packages/memory-store/ts/repo_map/populate/overview-pass.ts`, `packages/memory-store/ts/repo_map/populate/overview-views.ts`
+- Change how many scouts run at once, or how failures are retried: `packages/memory-store/ts/repo_map/populate/scout-rounds.ts`
+- Change how much work one scout gets: `packages/memory-store/ts/repo_map/populate/overview-views.ts`, `packages/memory-store/ts/repo_map/populate/pack.ts`, `packages/memory-store/ts/repo_map/populate/split.ts`
 
 ## Parent
 

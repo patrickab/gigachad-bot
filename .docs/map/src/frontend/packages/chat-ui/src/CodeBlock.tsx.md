@@ -1,6 +1,25 @@
 # `src/frontend/packages/chat-ui/src/CodeBlock.tsx`
 
-?
+Shows a block of code with syntax colors, line numbers, its language and a copy button.
+
+Used for code in chat answers and wherever else a script is shown, such as a tool call's source. Diagram renderers fall back to it when a diagram cannot be drawn.
+
+Consumes:
+- Highlighted markup from the package's Shiki wrapper, which arrives asynchronously
+- `code.css` for all styling and for the line numbers
+
+Provides:
+- Code that is readable at once: plain lines show until highlighting resolves, without a layout shift
+- The `data-code-language` attribute, from which copying a selection rebuilds the markdown fence
+
+Invariants:
+- The color scheme comes from the host as a prop; the component reads no theme state
+- Only Shiki's own output, which escapes the code, may go in as raw HTML
+- The plain fallback uses the same `.line` spans as Shiki, or line numbers appear late and the block shifts
+
+Facts:
+- Finished lines and the last line are separate DOM nodes, so a streamed character replaces only the last line's markup
+- `plain` mode is for diagrams drawn with text characters: no highlighting, no line numbers, no language label
 
 ## Directory
 

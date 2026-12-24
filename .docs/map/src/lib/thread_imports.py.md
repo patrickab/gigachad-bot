@@ -1,26 +1,30 @@
 # `src/lib/thread_imports.py`
 
-Reads and serves the existing imported_threads records: threads made earlier from old Pi/OMP session files.
+Serves agent threads that were once imported from old Pi and OMP session files on disk.
 
-Nothing creates new imports any more; rows already in `imported_threads` still shape lists, items and history. A continuable import lives in the engine with its whole transcript; a read-only import (id pi-import:<sessionId>) has no engine thread and is served from its original file.
+Some threads were made from session files that Pi or OMP (two coding-agent harnesses) had written earlier. A continuable import lives on in the agent engine; a read-only one, whose file the engine refused, exists only as a database record and its original file, so its summary and history are built here. No new imports are recorded any more. The module also finds the sessions a user ran in a terminal, which are candidates for adoption as threads.
 
 Consumes:
-- pi_session_files (headers, facts, transcripts, session listing)
-- table imported_threads
+- Table `imported_threads`: one record per import, with the original file's path and whether the engine can continue it
+- The original session files, only ever read, through the session file parser `lib.pi_session_files`
 
 Provides:
-- ThreadImports: by_thread, by_path, by_threads, every_import, recorded_paths, set_archived
-- terminal_sessions(roots): session files a user ran in a terminal, for adoption
-- with_imported, read_history, hidden_original_ids, read_only_summary, last_entry_time
+- Summary and transcript of a read-only import, for the thread routes
+- The session ids thread lists leave out because their import already shows them
+- The session files under given roots that a user ran in a terminal, never the engine's own files
 
 Invariants:
-- read_history answers no items for a continuable import; a read-only import's items come from its file with history: ids
-- with_imported only adds `imported`; it never changes updated_at
-- hidden_original_ids keeps an original listed when it got entries after its import's synced_last_entry
-- Only set_archived writes imported_threads (a read-only import's archived state)
+- History item ids carry the `history:` prefix so they never collide with engine item ids
+- The `archived` column counts only for read-only imports; a continuable thread is archived in the engine
+- A missing original file yields None, never an error
 
 State:
-- _last_entry_times cache per path (this process)
+- Per process: last entry time per original file, reused until the file's size or mtime changes
+
+Facts:
+- `read_history` answers a continuable import with an empty, complete transcript on purpose: the engine's transcript already holds the whole session
+- An original that got entries after the import's last sync stays listed beside its import; an import with no known sync time counts as synced and hides its original
+- A read-only thread's id holds the original session id after `pi-import:`; for a continuable one that id must be read from the file, so it is unknown once the file is gone
 
 ## Directory
 

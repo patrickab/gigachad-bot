@@ -1,6 +1,12 @@
 # `src/frontend/features/workbench/LazyWorkbench.ts`
 
-?
+Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle.
+
+Provides:
+- On-demand versions of the three views, rendered in the browser only
+
+Invariants:
+- Start-page code reaches these views only through this file: a static import of one puts it back into the start page's bundle
 
 ## Directory
 

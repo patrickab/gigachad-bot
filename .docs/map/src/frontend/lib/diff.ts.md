@@ -1,6 +1,21 @@
 # `src/frontend/lib/diff.ts`
 
-?
+Parses unified patches into numbered lines for every diff view, inline or side by side
+
+Consumes:
+- Unified patch text, with or without file headers
+
+Provides:
+- The files of a patch with old and new line numbers per line
+- Rows for a side-by-side view that pair removed lines with the added lines after them
+
+Invariants:
+- It is the only patch parser: every diff view reads patches through it
+
+Facts:
+- A removed line starting with two dashes and a space is read as a file header when an added line starting with two pluses and a space follows it
+- Lines before a file's first hunk are dropped, so renames and mode changes without a hunk do not appear
+- A hunk list without headers gives one file without paths
 
 ## Directory
 

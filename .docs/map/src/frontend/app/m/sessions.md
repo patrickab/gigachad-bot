@@ -1,6 +1,8 @@
 # `src/frontend/app/m/sessions`
 
-?
+The phone page `/m/sessions`: the phone UI's start screen, listing agent sessions and chats together, with search.
+
+Opening `/m` forwards here, and the pages of a single chat or agent session lead back to it. The list itself belongs to the mobile feature; this is only its address.
 
 ## Parent
 

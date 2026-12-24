@@ -2,7 +2,7 @@
 
 - Review (`review`): watch it, then hand its result to the thread's agent with what to do next
   - Changes requested: fix and review again or, after `MAX_REVIEWS`, leave the decision to the user
-  - Approved: fix what is left. The merge follows once that turn completed, unless the user wrote since the review started
+  - Approved: fix what is left. The merge follows once that turn completed, unless the agent held it for the user (`hold_merge`)
 - Merge (`fix`): a scheduled one lands once its turn completed and the thread is idle. Watch the landing; one that
   failed on gates or a conflict goes to the agent with its detail unchanged, and the landing starts again once that turn
   completed and the thread is idle, at most `MAX_FIX_ATTEMPTS` times
@@ -195,13 +195,18 @@ def _review_result(review: WorkspaceReview, number: int, *, is_merge_called_off:
     verdict = "approved." if is_approved else "changes requested."
     if is_approved and is_merge_called_off:
         way_on = (
-            "The user wrote during the review, so no merge follows by itself. Tell them the result, and call "
+            "You held the merge for the user during the review, so none follows by itself. Tell them the result, and call "
             "`review_fix_merge` again only if they still want the merge."
         )
     elif is_approved:
         way_on = (
             "The merge starts by itself once this turn ended. Before that, fix the findings that are valid and small, run the "
             "checks and commit: no further review follows. Then finish with a summary: what merges now and which findings stay open."
+        )
+    elif is_merge_called_off:
+        way_on = (
+            "You held the merge for the user during the review, and it stays on hold. Tell them the result, and call "
+            "`review_fix_merge` again only if they still want the merge."
         )
     elif number < MAX_REVIEWS:
         way_on = (
@@ -261,6 +266,8 @@ async def _advance_fix(
             await _act_on_landing_end(pool, thread_id, follow_up)
         case "asking":  # its worker died: the agent may have the message, so it is not sent again
             await _give_up_fix(pool, thread_id, "Asking the agent for a fix was interrupted, so the merge is not tried again.")
+        case "answering":  # a user's message is being sent: `resume_merge` has it wait for that turn
+            return
         case "waiting" if outcome is not None:
             await _act_on_turn_end(pool, thread_id, follow_up, outcome)
 
@@ -326,12 +333,12 @@ async def _act_on_turn_end(
         await _give_up_fix(pool, thread_id, why)
         return
     if await _is_idle(thread_id):
-        await _start_landing(pool, thread_id)
+        await _start_landing(pool, thread_id, follow_up)
 
 
-async def _start_landing(pool: ConnectionPool, thread_id: str) -> None:
-    """Start the landing; the user is told when the factory refuses it."""
-    if not await thread_workspaces.move_follow_up(pool, thread_id, "waiting", "starting"):
+async def _start_landing(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
+    """Start the landing unless a message had it wait for another turn since; the user is told when the factory refuses it."""
+    if not await thread_workspaces.move_follow_up(pool, thread_id, "waiting", "starting", waited_for=follow_up.turn):
         return
     try:
         workspace = await thread_workspaces.workspace_of(pool, thread_id)

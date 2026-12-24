@@ -1,6 +1,27 @@
 # `src/frontend/lib/platform/index.ts`
 
-The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
+The one place frontend code asks for things that differ between the web browser and the Linux desktop app.
+
+Feature code and the data layer use the platform object chosen here and never talk to Tauri, the desktop shell, themselves. The choice is made once, when the module loads.
+
+Consumes:
+- The presence of Tauri's injected globals, which decides for the desktop app
+
+Provides:
+- The contract both platforms fulfil: feature support, server origin, mode, external links, notifications, file picking
+- A synchronous server origin: null in the browser and in an app without a chosen server
+
+Invariants:
+- `@tauri-apps/*` and the Tauri globals stay inside this folder; eslint enforces it
+- Setting origin or mode restarts the desktop app, so these promises settle only with a refusal
+
+State:
+- One platform object per page, fixed at module load
+
+Facts:
+- Importing this module in the desktop app has side effects: it installs link and zoom handlers and may start an app update
+- Without a `window` (static prerender) the browser platform is used
+- Every feature counts as supported on both platforms today; the backend's own checks still apply on top
 
 ## Directory
 

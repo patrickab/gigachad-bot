@@ -1,6 +1,24 @@
 # `src/frontend/features/factory`
 
-?
+Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
+
+The agent factory runs coding agents in the background, checks their work and merges it. Here the user sees which work waits on them, reads what an agent did, comments on its changes, tries a preview of the result and chooses which models the agents run on. A task is one piece of coding work; a wave is a group of tasks reviewed and merged together.
+
+A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen accordingly. Both take their data from `useFactoryTasks.ts`, which keeps one list of tasks and waves per repository in memory and reads it again when the backend reports a change. The task screen adds the task's history and agent session, polled while an agent works, and reloads the diff whenever the history grows; messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays on screen beside the error, and a refused start stays on the board as a card until it is retried or dismissed.
+
+## Boundaries
+
+- The app shell loads these screens only through `LazyFactory.ts`: a static import puts the board, task screen and dialogs in the start page's bundle
+- Whether a task can be messaged, retried, cancelled or deleted comes from the factory with the task, never derived here from its state
+
+## Where to change
+
+- Show a new task state, or change its wording, colour or board column: `src/frontend/features/factory/states.ts`
+- Change where waves appear on the board and how they are grouped: `src/frontend/features/factory/WaveTree.tsx`, `src/frontend/features/factory/waveTree.ts`
+- Add a pane or an action to a task's screen: `src/frontend/features/factory/TaskView.tsx`
+- Show a new kind of check, round trigger or event in a task's history: `src/frontend/features/factory/TaskTimeline.tsx`, `src/frontend/features/factory/useTaskTimeline.ts`
+- Offer another choice when a task is started: `src/frontend/features/factory/NewTaskDialog.tsx`, `src/frontend/features/factory/useFactoryTasks.ts`
+- Support another agent role in the floating agent window: `src/frontend/features/factory/AgentWindow.tsx`
 
 ## Parent
 

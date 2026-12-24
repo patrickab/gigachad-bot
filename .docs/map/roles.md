@@ -1,8 +1,19 @@
 # `roles`
 
-Agent role files: templates over harness-bridge's places giving each thread role its gigachad-specific setup.
+Defines the kinds of agent threads the app can start, each with its model, tools, skills and instructions.
 
-A thread picks one role here; harness-bridge's place resolver layers it between the owner's global place file (~/.config/agents/place.md: home instruction files, skills, user Pi extensions, agent-dir items, the workspace's AGENTS.md) and a repository's project place file (.agents/place.md). coding is the base: defaults, built-in tools, gigachad's tool server and the Pi extensions of this repository; it alone remembers (user memory tools and prompt extension). supervisor and the workbench-<kind> roles include coding and state only their differences through hide and their own lists: the workbench roles add their kind's prompt, supervisor adds the factory MCP tools and hides agent-factory's Pi extension so its factory tools come only over MCP.
+A thread is one agent conversation, and it starts with one role from here: coding, supervising the agent factory, or helping beside an open document. harness-bridge, the package that launches agents, reads the role and combines it with the user's global setup and the setup of the repository the thread works in.
+
+The coding role is the base, and every other role includes it and states only what differs. The document roles add the instructions for their document type from `templates/workbench`, and the supervisor role adds the factory's tools. All of them hide the user's long-term memory and the review and merge tools, and they work in the main checkout, while a coding thread gets its own workspace in repositories registered with the factory.
+
+## Boundaries
+
+- Role files carry no prompt text: instructions for document chats belong in templates/workbench
+
+## Where to change
+
+- Give every agent thread a new tool, skill or Pi extension (other roles inherit it unless they hide it): `roles/coding.role.md`
+- Change the default model of agent threads: `roles/coding.role.md`
 
 ## Parent
 

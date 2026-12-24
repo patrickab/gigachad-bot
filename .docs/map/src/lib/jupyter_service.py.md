@@ -1,6 +1,28 @@
 # `src/lib/jupyter_service.py`
 
-The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket…
+The web backend's client for the separate Jupyter service that runs notebook kernels.
+
+The backend can have several worker processes, but notebooks need one shared Jupyter server and one map of kernels. Workers therefore call a single service over a Unix socket. The client offers the same methods as the in-process host, so routes do not notice the difference.
+
+Consumes:
+- The Jupyter service's HTTP and WebSocket routes on the socket named by `GIGACHAD_JUPYTER_SOCKET`
+
+Provides:
+- Kernel listing, start, move and shutdown, plus the streaming proxy for browser traffic
+- The same failure types the in-process host raises, restored from the service's status codes
+
+Invariants:
+- Its methods must stay in step with the in-process host and with the service's routes
+
+State:
+- One lazily created client per process, holding a sync and an async HTTP client
+
+Facts:
+- Moving a kernel or ending those below a path is only logged when the service is down, since its kernels end with it
+- Ending a single notebook's kernel does raise when the service is down
+- The kernel start timeout of 240 seconds must exceed the server start plus the `ipykernel` install
+- A proxied answer of 502 or 503 is raised as a service failure instead of being passed through
+- Tests put an in-process host in place of the client
 
 ## Directory
 

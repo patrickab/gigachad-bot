@@ -1,6 +1,33 @@
 # `src/lib/thread_ui_parts.py`
 
-UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
+Stores tool output that agent threads show to people only, such as widgets, notices and command output.
+
+Some output is meant for the user and would only fill the agent's context: long tool results, interactive widgets, workspace notices, commands the user ran. It is kept here beside the engine's transcript and pushed to open browsers. A part can be marked to reach the agent once, with the user's next message.
+
+Consumes:
+- Table `thread_ui_parts`, whose rows depend on a registered agent thread
+- Parts posted by genai-host with secrets already masked; nothing is masked here
+
+Provides:
+- A thread's parts, oldest first, and the newest version of a widget
+- Parts waiting for the next send, each handed out exactly once
+- A stream of thread ids that got a part, on any backend worker
+
+Invariants:
+- Parts are never items of the engine's transcript
+- A mark `contextPending: true` in the content is cleared by a single UPDATE, so only one of several workers gets each part
+- A widget has one part per version, and the newest one counts
+- This module is the only reader and writer of `thread_ui_parts`
+
+State:
+- Parts in PostgreSQL; additions are announced on the channel `thread_ui_parts`, payload the thread id
+
+Facts:
+- Script errors of a widget are limited to 3 distinct messages per version, 500 characters each: a page failing in a loop must not fill the agent's context
+- A failed send must give taken parts back through `restore_pending_context`, or the agent never sees them
+- Taking or restoring the mark announces no change; only added parts do
+- The notification iterator must be closed before its connection, else closing hangs on the connection's lock
+- Callers check thread ownership themselves
 
 ## Directory
 

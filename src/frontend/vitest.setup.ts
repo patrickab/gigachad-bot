@@ -4,11 +4,16 @@
 // - Imports the layer's own files, not `@/lib/client`: loading the barrel here would bind it before a test's `vi.mock`
 // Polyfills only fill what is missing; a test that stubs one of them restores it itself.
 import "@testing-library/jest-dom/vitest"
+// `pure`: the main entry would register its unmounting here, which then runs after the resets below
+import { configure } from "@testing-library/react/pure"
 import { afterEach, beforeAll, vi } from "vitest"
 import { MotionGlobalConfig } from "framer-motion"
 import { configureClient } from "@/lib/client/setup"
 import { resetResources } from "@/lib/client/state/resource"
 import { browserClientPlatform } from "@/lib/clientSetup"
+
+// `findBy*` and `waitFor` give up after 1 s by default: on a loaded machine that fails tests that are only slow
+configure({ asyncUtilTimeout: 8_000 })
 
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)

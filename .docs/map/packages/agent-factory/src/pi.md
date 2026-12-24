@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/pi`
 
-?
+Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions.
+
+This directory lets agents and users work with the factory from inside a session. It serves supervisors, who direct the factory, coders, who work on one task, and the reviewing, planning and exploring agents. Agents that run as threads of another engine get their shared tools from the same definitions, so both kinds behave alike.
+
+Pi enters through two extensions. `index.ts` decides at every session start whether the session holds a task: `task-session.ts` then runs the coder's checks and merge, otherwise `supervisor-session.ts` brings notices, the waves widget and scouts (read-only exploring agents). `factory-agent.ts` is loaded first in every factory agent's process, which stays warm and serves one agent after another; it shows only the tools of the role named in the current assignment file. Factory actions run through `tool.ts` in a fresh process of the factory's command line, so a long-running session uses updated code without a reload. A coder session's task state is rebuilt from its own message history; what the modules keep in memory lasts only for the session or process.
+
+## Boundaries
+
+- No module here runs a core action in its own process: action calls go through `tool.ts` to a child process of the CLI
+- An agent's identity is read through `agent-values.ts` at each use, never from the process environment and never cached
+- Each Pi event of the factory extension is registered once, in `index.ts`, and passed to the kind of session that is current
+- The shared tool table stays independent of Pi, because the tool server offers it to engine threads too
+
+## Where to change
+
+- Add or change a tool that both Pi agents and engine threads get: `packages/agent-factory/src/pi/agent-tools.ts`
+- Change how a reviewer, orchestrator or architect hands in its result: `packages/agent-factory/src/pi/reviewer-tool.ts`
+- Give agents' tools a new value from their assignment: `packages/agent-factory/src/pi/agent-values.ts`
+- Allow or refuse a command in the shell of agents that must not change files: `packages/agent-factory/src/pi/git-tool.ts`, `packages/agent-factory/src/pi/read-only-bash.ts`
+- Change how notices reach a supervisor, in Pi or as an engine thread: `packages/agent-factory/src/pi/notifier.ts`, `packages/agent-factory/src/pi/supervisor-session.ts`, `packages/agent-factory/src/pi/thread-supervisors.ts`
+- Change what happens when a coder ends its turn: `packages/agent-factory/src/pi/task-session.ts`
 
 ## Parent
 

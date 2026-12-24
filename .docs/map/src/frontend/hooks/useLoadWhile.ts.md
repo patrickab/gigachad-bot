@@ -1,6 +1,16 @@
 # `src/frontend/hooks/useLoadWhile.ts`
 
-?
+React hook that loads data each time a condition turns true and drops answers that arrive too late
+
+Consumes:
+- A load function with a stable identity
+
+Provides:
+- Results arriving after deactivation, a changed load function or unmount are never delivered
+
+Facts:
+- An inline load function loads again on every render
+- Without an error handler a failure is silently ignored
 
 ## Directory
 

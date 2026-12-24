@@ -1,6 +1,28 @@
 # `src/frontend/lib/domain/factoryAnswers.ts`
 
-The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status`,…
+Checks the agent factory's answers before views use them, turning an unknown shape into one problem line
+
+The factory is released separately from this frontend, so an answer can be newer or older than the code reading it. Every hook and tab that reads a factory answer, or a stored copy of one, passes it through this parser first; without it a changed shape would crash the rendering. It compares the version first, then walks the value against a table of expected fields.
+
+Consumes:
+- The factory release's published answer types and its lists of roles, gate kinds and context parts
+- The brainstorm record fields and the hand-written task and release types of this folder
+
+Provides:
+- For each supported action either the typed answer or a readable problem naming the field; it never throws
+- The highest answer version this frontend understands, per action
+
+Invariants:
+- Every check table is typed after its answer type: a key added to the committed type copy fails the type check until the table names it
+- Only the kind of a value is checked: an unknown value of an enumeration passes, so views must tolerate it
+- Unknown keys are ignored and an unknown variant of a `kind` union is accepted
+
+Facts:
+- Unlike the rest of the domain types, this file imports runtime lists from the factory answers package, not only types
+- A field the factory may leave out must be marked optional: absent and null are different, and null fails an optional field that is not nullable
+- A `waves.list` answer also has its nested brainstorm's version checked
+- The tree row table refers to itself through a getter; a plain property would read it before it exists
+- For `tasks.list` only the fields the Plans tab reads are checked
 
 ## Directory
 

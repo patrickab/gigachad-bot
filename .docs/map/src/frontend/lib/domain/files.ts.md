@@ -1,6 +1,21 @@
 # `src/frontend/lib/domain/files.ts`
 
-File-root wire types (aliases of the backend's schema) and the tree helpers that read them.
+Types of browsed folders, worktrees and git changes, and the check whether a file is new since a folder was listed
+
+A file root is a folder of the host registered for browsing in the app. These types name what the backend answers about such folders. The new-file check tells a view whether a path it learned about is missing from the tree it already holds.
+
+Consumes:
+- The generated API schema for all wire shapes
+
+Provides:
+- The registered path of a root node, also while one of its worktrees is shown
+- Detection of files created after a folder tree was listed
+
+Facts:
+- A root node's `path` differs from its `mount` while a worktree is shown: use the mount to address the registered root
+- A file the tree hides on purpose (ignored, build output) counts as new every time, so refreshing on it does not settle
+- Line counts of a changed file are null when there is no text diff; the schema marks them optional but the backend always sends them
+- Only a mount that holds a `.git` folder has worktrees
 
 ## Directory
 

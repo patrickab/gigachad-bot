@@ -1,6 +1,24 @@
 # `src/lib/disk_files.py`
 
-Writes of file-root files that tell the user's other devices.
+Creates and overwrites files in the user's mounted folders and tells their other devices about it.
+
+File roots are the folders on disk the app may read and write. A write through this module also adds an entry to the user's change log, so other open devices learn that the file changed.
+
+Consumes:
+- The file roots decide which paths are allowed and do the actual writing
+- The user's change scope supplies the database connection and records the change
+
+Provides:
+- Exclusive create and overwrite, each followed by one recorded document change
+- Recording alone, for callers that already wrote or deleted the files themselves
+
+Invariants:
+- A change is keyed by the file's path as written on disk, so callers of the record functions must pass the resolved path
+
+Facts:
+- The disk write and the change record are not atomic: when recording fails, the file is already written
+- Disk files have no version, so their change rows carry none
+- Several removals are recorded in one transaction
 
 ## Directory
 

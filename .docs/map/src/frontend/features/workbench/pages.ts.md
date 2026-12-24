@@ -1,6 +1,9 @@
 # `src/frontend/features/workbench/pages.ts`
 
-The pages of the split view, the one source of their look.
+The shared styles of the workbench's pages: Neovim, the Markdown preview and the notebook.
+
+Provides:
+- One place for the pages' look, matching the PDF viewer's page
 
 ## Directory
 

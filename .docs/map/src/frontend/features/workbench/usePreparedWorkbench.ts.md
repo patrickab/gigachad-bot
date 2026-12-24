@@ -1,6 +1,26 @@
 # `src/frontend/features/workbench/usePreparedWorkbench.ts`
 
-Prepares workbench files on disk, asking the backend once per item across double effects and remounts.
+Gets a file ready on disk before the workbench opens it, asking the backend only once per file.
+
+Neovim and agents need a real file. A document that so far lives in the app's own storage is moved to disk by the backend first, and the tab is told its new path.
+
+Consumes:
+- The backend's prepare call, which answers the file's path on disk
+
+Provides:
+- A ready flag, the reason of a failure and a retry
+- The new path when the document was moved
+
+Invariants:
+- A renamed file or another file of the same session counts as prepared and is not prepared again
+- A stored document's entry stays until a mounted view has taken the move, so a move is not lost when its view went away
+
+State:
+- Prepare calls by path, in flight or done, in a module-level map
+
+Facts:
+- The shared map exists because effects run twice and views remount: a second call would ask to move the same document again
+- A failed call is dropped from the map so that a retry asks again; after a taken move the old name is dropped so that a new document of that name is prepared on its own
 
 ## Directory
 

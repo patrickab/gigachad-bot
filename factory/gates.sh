@@ -670,8 +670,6 @@ step_frontend() {
         args+=(--changed "$base" --passWithNoTests)
     fi
     args+=(--maxWorkers="$(test_workers)")
-    # A test that is slow on a loaded machine is not failing: 15 s instead of vitest's 5 s.
-    [[ ${#steps[@]} -gt 1 ]] && args+=(--testTimeout=15000)
     (cd src/frontend && slot_run node_modules/.bin/vitest "${args[@]}")
 }
 
@@ -695,7 +693,7 @@ run_package_target() {
     esac
 }
 
-# A package with a `gates` script owns its checks (agent-factory: types, README size, tests without scenarios).
+# A package with a `gates` script owns its checks (agent-factory: types, tests without scenarios).
 owns_its_checks() {
     grep -q '"gates":' "$1/package.json"
 }

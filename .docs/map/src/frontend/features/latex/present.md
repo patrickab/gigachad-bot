@@ -1,6 +1,20 @@
 # `src/frontend/features/latex/present`
 
-?
+Presents a built LaTeX slide deck: full-screen audience window and presenter view with notes and timer.
+
+A PDF cannot hold running web content, so besides the slides this shows the web applets and videos a deck links to, live over the page.
+
+The present button in the LaTeX editor opens the presenter window as a popup with a fresh channel name, and the presenter opens the audience window from there. Both windows run `PresentationWindow.tsx`, which loads the PDF and turns keys into slide changes; `useSlidePosition.ts` broadcasts each change over the channel, so moving in one window moves all. `SlideView.tsx` draws the page and overlays the applets and videos that `slideEmbeds.ts` finds in the PDF's links. Nothing is saved: slide, timer and window status live in the open windows, and a window that joins takes over the others' slide.
+
+## Boundaries
+
+- The windows of a talk share only their address parameters and the broadcast channel, which connects windows of the same origin
+
+## Where to change
+
+- Support another kind of live content on slides: `src/frontend/features/latex/present/SlideView.tsx`, `src/frontend/features/latex/present/slideEmbeds.ts`
+- Add or change a presentation key: `src/frontend/features/latex/present/PresentationWindow.tsx`
+- Pass another setting to the presentation windows: `src/frontend/features/latex/present/presentParams.ts`
 
 ## Parent
 

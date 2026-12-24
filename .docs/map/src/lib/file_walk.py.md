@@ -1,6 +1,29 @@
 # `src/lib/file_walk.py`
 
-Ignore-aware listing of a directory, as the file tree and the flat file lists show it.
+Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals.
+
+Consumes:
+- `.gitignore` files from the listed folder downward
+- The LaTeX module's rules for what counts as build output
+
+Provides:
+- A recursive file iterator and a nested tree, folders first and without empty folders
+
+Invariants:
+- The last matching pattern wins and deeper `.gitignore` files override shallower ones, as in git
+- An ignored folder is never entered, so nothing inside it can be re-included
+- Directory symlinks are never followed
+
+State:
+- Process-wide cache of compiled `.gitignore` files keyed by path and stat values, cleared whole at 1024 entries
+
+Facts:
+- `.gitignore` files above the listed folder are not read, so listing a subfolder can show files its repository ignores
+- Linked git worktrees below the listed folder are dropped because they repeat the clone; the listed folder itself may be one
+- Submodules stay listed: their `.git` file points into `.git/modules/`, not `.git/worktrees/`
+- The build output rule is repeated here against the scanned siblings to save a stat per entry; keep it in line with `latex.is_build_output`
+- Paths are sliced as strings because pathlib's `relative_to` was most of a listing's cost
+- Unreadable folders list as empty instead of raising
 
 ## Directory
 

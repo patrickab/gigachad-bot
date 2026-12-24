@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/api/jupyter.ts`
 
-Jupyter notebook kernel routes.
+Backend calls that list, start and shut down the Jupyter kernel of a notebook.
+
+Consumes:
+- Backend routes under `/api/jupyter`, called through the untyped request helpers
+
+Provides:
+- The kernel environments available to a notebook, and the running kernel to connect to
+
+Invariants:
+- A notebook is addressed by its absolute path and has at most one kernel
+
+Facts:
+- Starting the kernel name that already runs reuses it; another name replaces the running kernel
+- Answers are not checked against the backend's schema: the domain types are kept by hand
+- Shutdown succeeds whether or not a kernel runs
 
 ## Directory
 

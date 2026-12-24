@@ -1,6 +1,18 @@
 # `src/frontend/hooks/useLoaded.ts`
 
-?
+React hook that loads the value belonging to a key and never shows the value of an earlier key
+
+Consumes:
+- A load function with a stable identity
+
+Provides:
+- The value is undefined while loading, after a failure and for a null key; the failure is returned separately
+
+Invariants:
+- Every answer carries the key and load function it was read with, so a late one never passes for the current read
+
+Facts:
+- Loading and a null key look the same to the caller: both give no value and no error
 
 ## Directory
 

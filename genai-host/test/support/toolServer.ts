@@ -132,6 +132,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     workspaces: {
       review: async () => notFaked("workspaces.review"),
       mergeNow: async () => notFaked("workspaces.mergeNow"),
+      holdMerge: async () => notFaked("workspaces.holdMerge"),
       ...workspaceOverrides,
     },
   };

@@ -1,6 +1,26 @@
 # `src/frontend/lib/drawing.ts`
 
-Freehand ink shared by every canvas surface (desktop editor, PDF annotations, phone viewer, exports): stroke data,…
+Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision
+
+The desktop editor, PDF annotations, the phone viewer and image exports all draw the same handwriting. This file defines what a stroke is and how it becomes a shape, so ink looks the same everywhere.
+
+Consumes:
+- The perfect-freehand library, which computes stroke outlines from points and pressure
+
+Provides:
+- Outline paths for pen and highlighter strokes, cached for committed ones
+- Stroke points rounded for storage
+- The display colour of stored ink, bounding boxes and the lasso's point-in-shape test
+
+Invariants:
+- Committed strokes must never be mutated: their outline is cached per stroke object and would go stale
+
+Facts:
+- Stored black means the default pen and is shown in the theme's text colour, so real black ink cannot be told apart from it
+- Points are rounded to 0.01 units because full precision made ink about three times larger to store and send
+- Highlighters keep a constant width whatever the pressure
+- Pointers reporting no pressure count as half pressure
+- Very short strokes give an empty outline
 
 ## Directory
 

@@ -1,6 +1,27 @@
 # `src/frontend/lib/client/streams/fileWatch.ts`
 
-The file watch socket (`WS /api/files/watch`): disk files the open views follow, announced through…
+Follows disk changes of the files and folders open views show, over one WebSocket.
+
+Views register the paths they show. Changes are not handed back to them but announced as file events, where every interested editor and list listens.
+
+Consumes:
+- The backend's file watch socket, which takes the whole watch set in one frame
+
+Provides:
+- Change announcements through `state/fileEvents.ts`
+- The socket's connection state
+
+Invariants:
+- Paths are absolute, and a folder covers everything below it
+- A path stays watched until its last registration is released
+
+State:
+- Holder counts per path, the open socket and the last sent set, in module memory
+
+Facts:
+- After a reconnect every watched path is announced once, a folder by its own path, since changes during the outage were missed
+- The watch set is sent before the reconnect is reported, so re-reads happen while the server already watches
+- Registrations within 50 ms go out as one frame
 
 ## Directory
 

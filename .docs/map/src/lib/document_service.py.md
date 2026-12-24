@@ -1,6 +1,34 @@
 # `src/lib/document_service.py`
 
-Where a stored document lives (the notes collection or one project's documents).
+Writes, moves and renames notes and project documents while keeping every reference to them intact.
+
+A document belongs either to the notes collection or to one project, and chats, canvases and projects point at it by its key or disk path. This module changes where a document lives and makes those references follow, for stored documents as well as for files on disk. It also decides whether a document is visible at all, so another user's documents stay undiscoverable.
+
+Consumes:
+- A relocate callback that repoints every reference and then rekeys or deletes the stored document
+- The project store for file lists and display names, the data and asset stores for content
+- File roots decide where renaming on disk is allowed
+- The LaTeX helpers find a file's tex project and rewrite references inside it
+
+Provides:
+- Moves between notes and projects that keep the name the user sees
+- Renames of stored documents and of files on disk, with references following
+- Moving a stored project file out into a folder on disk, after which it is a mounted file
+- Domain errors for not found, name conflict, unknown project and invalid name, for the caller to map
+
+Invariants:
+- An existing document at the destination is never overwritten by a move or rename: it raises a name conflict
+- A disk rename or a move to a folder is undone when the references cannot follow
+- Only notes and project documents can be renamed; library PDFs and architecture sources cannot
+
+Facts:
+- A name is rejected with a slash, a backslash or a control character, and gets the old suffixes back when it lacks the last one
+- Overwriting a project document also refreshes the chat attachment copies of the same file name
+- A failure while rewriting LaTeX references is only logged: the rename stays in place
+- Renaming a .tex file discards its build outputs under both names so the next build starts clean
+- Removing a note deletes it outright; a project file is released only once nothing else references it
+- Canvases cannot be moved to a folder: they are reported as not found
+- An extraction never replaces a markdown file already stored under the same name
 
 ## Directory
 

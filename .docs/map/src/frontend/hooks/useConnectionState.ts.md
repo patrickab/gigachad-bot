@@ -1,6 +1,22 @@
 # `src/frontend/hooks/useConnectionState.ts`
 
-The data layer's connection health for React: what the ambient indicators show and composers block on.
+React hooks that tell components how healthy the backend connection is and whether the backend is down
+
+The ambient connection indicators show this state and the message composers block on it. It separates one failing live stream from a backend that answers nothing at all.
+
+Consumes:
+- The data layer's aggregate stream state, which is the worst state of all its streams
+- The data layer's reachability request, used to confirm an outage
+
+Provides:
+- The backend counts as down only when a stream is reconnecting or offline and a plain request also goes unanswered
+
+Invariants:
+- No reachability check runs while every stream is up; while one is down it repeats 2 seconds after each answer
+
+Facts:
+- The connecting state is a page still loading and never counts as an outage
+- The server render and the first hydration report the connection as open
 
 ## Directory
 

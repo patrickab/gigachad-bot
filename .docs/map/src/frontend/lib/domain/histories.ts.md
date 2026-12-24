@@ -1,6 +1,16 @@
 # `src/frontend/lib/domain/histories.ts`
 
-Saved-chat wire shapes of `/api/chat-histories`: aliases of the backend's generated schema.
+Types of saved chats and their branches as the chat history API returns them
+
+Consumes:
+- The generated API schema for `/api/chat-histories`, whose messages and usage are loose dictionaries
+
+Provides:
+- A saved chat with its messages and usage typed as the frontend uses them, and the revision it was read at
+
+Facts:
+- The message and usage types are asserted, not checked: the schema does not guarantee them
+- A branch's `qa_count` is null when the chat's messages are malformed
 
 ## Directory
 

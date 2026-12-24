@@ -1,6 +1,28 @@
 # `src/lib/provider_usage.py`
 
-Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
+Reads how much of each model provider's subscription quota is used, for the app's usage display.
+
+The numbers come from genai-host, the service that holds the provider logins. Providers' usage endpoints often refuse for a while, so the last good report stands in for up to an hour.
+
+Consumes:
+- genai-host's GET /usage, authorized with its token; it caches answers for 60 s unless asked to refresh
+
+Provides:
+- One report per provider with the most used limit per time window and the minutes until it resets
+- An unavailable report once the last good one is older than an hour
+- An error only when genai-host fails and no provider has a recent report
+
+Invariants:
+- The lock covers both the fetch and the update of last good reports, so answers are applied in fetch order
+
+State:
+- Last good report per provider, in process memory
+
+Facts:
+- Concurrent callers wait for each other's request, which may take up to its 30 s timeout
+- A window name missing from the fixed window order is dropped silently, so a provider's new window must be added there
+- A provider that genai-host no longer lists loses its remembered report, since its login is gone
+- Reports that stand in have their reset countdown reduced by their age
 
 ## Directory
 

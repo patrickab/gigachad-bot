@@ -1,6 +1,32 @@
 # `src/frontend/lib/client/state/liveThread.ts`
 
-One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
+Keeps one agent thread's transcript, status, notices and connection current for every view showing it.
+
+Opening a thread view attaches to its shared state. That subscribes the thread on the page's socket, reads the transcript over HTTP and applies the events that arrive from then on. When the last view lets go, it unsubscribes and empties the state.
+
+Consumes:
+- The thread socket's events, reload requests and change signals
+- The thread HTTP reads: summary, items, checkpoints, pending messages, context usage, history, UI parts and tool status
+- The pure mapping of `transcript.ts`
+
+Provides:
+- One observable state per thread, shared by all its views
+- A re-read on request, which a caller needs after a rewind because the engine announces no removed items
+
+Invariants:
+- Events that arrive during a reload are held and applied after it, so none is lost or doubled
+- Each kind of read has a generation counter, and an outdated answer is dropped
+
+State:
+- A module-level registry of threads; entries stay registered after release, with their state reset
+
+Facts:
+- Events are applied in one batch per display frame, so a burst of deltas renders once
+- 409 from checkpoints or pending messages means the harness lacks them and reads as none; a failed context-usage read is ignored
+- Notices show for 6 s and come only from live events, so a reload never repeats them
+- An imported thread's earlier history is read again on every summary change, which only follows the display: continuing the thread uses the engine's copy from the import
+- A new or forked thread is seeded with its summary, so its first view is not empty while the subscription reads
+- UI parts and tool status are kept across reloads and placed again, so they do not wait for their re-read
 
 ## Directory
 

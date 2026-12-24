@@ -1,6 +1,8 @@
 # `src/lib/prompts`
 
-?
+System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
+
+The backend sends these when it needs one structured result from a model, such as a diagram of a conversation, so each prompt demands the bare result with no prose around it. They are kept apart from the prompts a user picks in the chat, which a separate prompt store serves.
 
 ## Parent
 
@@ -10,8 +12,8 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`__init__.py`](prompts/__init__.py.md)                 | ? |
-| [`non_user_prompts.py`](prompts/non_user_prompts.py.md) | ruff: noqa |
+| [`__init__.py`](prompts/__init__.py.md)                 | Empty package marker for the backend's internal prompts. |
+| [`non_user_prompts.py`](prompts/non_user_prompts.py.md) | System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images. |
 
 ## Imported by
 

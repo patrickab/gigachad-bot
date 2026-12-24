@@ -1,6 +1,20 @@
 # `templates/prompts`
 
-?
+The system prompts a user can choose for a chat, each setting how the model answers: as tutor, critic, article writer.
+
+Each prompt is one Markdown file with a name in its header and the instructions as its body; one prompt is empty on purpose, for chatting without instructions. A separate order file decides the sequence in which the prompts are offered.
+
+Prompts pull in shared passages by writing the passage's name in double braces, such as `{{didactics}}`, so common teaching and format rules are worded once. The article and in-depth prompts consist almost entirely of such passages, while the tutor and Feynman prompts use none and state their own format rules, so a change to a shared passage does not reach those two.
+
+## Boundaries
+
+- The tutor prompt names the chat tools `plot`, `mermaid` and `mindmap`: renaming one of these tools needs a change here
+
+## Where to change
+
+- Add, rename, remove or reorder a selectable chat prompt: `templates/prompts/_order`
+- Change the answer format or teaching style of several prompts at once: `templates/prompts/_blocks`
+- Change the answer format of the prompts that use no shared passages: `templates/prompts/feynman.md`, `templates/prompts/tutor.md`
 
 ## Parent
 
@@ -10,12 +24,12 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`_blocks/`](prompts/_blocks.md)                        | ? |
-| [`_order`](prompts/_order.md)                           | ? |
-| [`advisor.md`](prompts/advisor.md.md)                   | ? |
-| [`article.md`](prompts/article.md.md)                   | ? |
-| [`concept-in-depth.md`](prompts/concept-in-depth.md.md) | ? |
-| [`empty.md`](prompts/empty.md.md)                       | ? |
-| [`feynman.md`](prompts/feynman.md.md)                   | ? |
-| [`quick-overview.md`](prompts/quick-overview.md.md)     | ? |
-| [`tutor.md`](prompts/tutor.md.md)                       | ? |
+| [`_blocks/`](prompts/_blocks.md)                        | Text passages shared by several chat prompts: teaching style, answer format, emoji use and wiki structure. |
+| [`_order`](prompts/_order.md)                           | Lists the chat's selectable system prompts in their order, one prompt file name per line. |
+| [`advisor.md`](prompts/advisor.md.md)                   | Chat prompt "Advisor": a blunt strategic critic that tests ideas and plans against evidence. |
+| [`article.md`](prompts/article.md.md)                   | Chat prompt "Concept - Article": writes a wiki-style reference article to keep and reread. |
+| [`concept-in-depth.md`](prompts/concept-in-depth.md.md) | Chat prompt "Concept - In-Depth": explains a topic as one continuous lesson from intuition to mastery. |
+| [`empty.md`](prompts/empty.md.md)                       | Chat prompt "&lt;empty prompt>": the choice to chat without any instructions. |
+| [`feynman.md`](prompts/feynman.md.md)                   | Chat prompt "Feynman": plays a sceptical student while the user explains a concept, to expose gaps. |
+| [`quick-overview.md`](prompts/quick-overview.md.md)     | Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic. |
+| [`tutor.md`](prompts/tutor.md.md)                       | Chat prompt "Tutor": guides a learner to the answer with one question and one hint per turn. |

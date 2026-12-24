@@ -1,6 +1,25 @@
 # `src/frontend/lib/themeTransition.ts`
 
-Color switches share one document, even when several workspace tabs are mounted.
+Plays the animated colour change when the theme switches, one switch at a time for the whole page
+
+A theme change reveals the new colours from the centre of the window through the browser's view transitions. Several mounted tabs share one document, so switches are queued here instead of cutting each other off.
+
+Consumes:
+- Styles for the transition class and radius variable set on the root element during a switch
+
+Provides:
+- A colour change with the reveal, or an instant one without browser support or with reduced motion
+- A way to run something once the reveal shows, for embedded cross-origin frames
+
+Invariants:
+- The colour change must update the page synchronously, so React state changes need a forced flush
+
+State:
+- The running transition and the queue of waiting switches, module-level for the whole page
+
+Facts:
+- Embedded cross-origin frames recolour only after the old snapshot covers them, because Chrome paints their updates while it holds the page
+- The colour change is applied later than the call when a switch is already running
 
 ## Directory
 

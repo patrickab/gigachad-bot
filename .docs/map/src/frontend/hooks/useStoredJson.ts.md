@@ -1,6 +1,17 @@
 # `src/frontend/hooks/useStoredJson.ts`
 
-?
+React hook for a validated JSON value kept in browser storage and synced across components and tabs
+
+Consumes:
+- A stable parse function that turns any decoded JSON, or undefined, into a valid value
+
+Provides:
+- Missing or malformed storage never throws: the parse function gets undefined and supplies the default
+- Updates start from what storage holds now, so a write from another tab is not lost
+
+Facts:
+- The value must survive JSON serialization, so sets, maps and dates need converting
+- When storage refuses a write the update is lost silently
 
 ## Directory
 

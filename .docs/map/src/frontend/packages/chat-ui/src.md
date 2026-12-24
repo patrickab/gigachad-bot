@@ -1,6 +1,25 @@
 # `src/frontend/packages/chat-ui/src`
 
-?
+Shared display library for conversations: code blocks, diagrams, answer cards, markdown styles, list typing and copying.
+
+Chat, agent threads, the editor and the factory views all show model output, and they take its look and behavior from here so that it is the same everywhere. It also holds the app's color palette and the keyboard labels that let a user click anything by typing letters.
+
+A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) loads on first use and then replaces it with colored lines; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which copying a selection rebuilds the original markdown.
+
+## Boundaries
+
+- Components are imported through `index.ts`; the stylesheets and the click hints are not exported there and are imported by their own path
+- `hints.ts` and `hints.css` import nothing, so the pair can be copied into any web app
+- `shikiBundle.ts` is only imported dynamically: a static import would pull every grammar into the page bundle
+- Code blocks and diagrams get the dark or light scheme from the host as a prop
+
+## Where to change
+
+- Support another programming language in highlighted code: `src/frontend/packages/chat-ui/src/grammars`, `src/frontend/packages/chat-ui/src/shikiBundle.ts`, `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts`
+- Change the app's colors, including the hand-made copy that diagrams use: `src/frontend/packages/chat-ui/src/diagramPalette.ts`, `src/frontend/packages/chat-ui/src/palette.css`
+- Change the default colors of code tokens and markdown accents: `src/frontend/packages/chat-ui/src/scheme.css`, `src/frontend/packages/chat-ui/src/schemeTheme.ts`
+- Resize or respace the action buttons of a card, whose sizes are stated twice: `src/frontend/packages/chat-ui/src/Turn.tsx`, `src/frontend/packages/chat-ui/src/turn.css`
+- Render a new kind of block so that it still copies as markdown: `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx`, `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`
 
 ## Parent
 
@@ -10,29 +29,29 @@
 
 | Name                                                      | Description |
 | --------------------------------------------------------- | --- |
-| [`grammars/`](src/grammars.md)                            | ? |
-| [`CodeBlock.tsx`](src/CodeBlock.tsx.md)                   | ? |
-| [`MarkmapDiagram.tsx`](src/MarkmapDiagram.tsx.md)         | ? |
-| [`MermaidDiagram.tsx`](src/MermaidDiagram.tsx.md)         | ? |
-| [`Turn.tsx`](src/Turn.tsx.md)                             | ? |
-| [`code.css`](src/code.css.md)                             | Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`). |
-| [`diagramPalette.ts`](src/diagramPalette.ts.md)           | Mirrors the role colors in palette.css (sRGB of the oklch palette). Hardcoded because mermaid can't parse oklch() and… |
-| [`hints.css`](src/hints.css.md)                           | Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,… |
-| [`hints.ts`](src/hints.ts.md)                             | Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it. |
-| [`index.ts`](src/index.ts.md)                             | ? |
-| [`listEditing.ts`](src/listEditing.ts.md)                 | Enter and Tab in a markdown list, shared by every text input that edits markdown (textareas here, the composer's… |
-| [`markdown.css`](src/markdown.css.md)                     | Prose presentation of @gigachad/chat-ui. |
-| [`modules.d.ts`](src/modules.d.ts.md)                     | ? |
-| [`palette.css`](src/palette.css.md)                       | gigachad-bot's role colors per mode, the one place their values live. |
-| [`previewHead.ts`](src/previewHead.ts.md)                 | ? |
-| [`scheme.css`](src/scheme.css.md)                         | Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator. With… |
-| [`schemeTheme.ts`](src/schemeTheme.ts.md)                 | Shiki theme of the code blocks: TextMate scopes on the color scheme's syntax roles (`--nb-syn-*`), the ones Neovim and… |
-| [`selectionToMarkdown.ts`](src/selectionToMarkdown.ts.md) | ? |
-| [`shikiBundle.ts`](src/shikiBundle.ts.md)                 | Shiki with every grammar and theme the code blocks use: one chunk `syntaxHighlighting` loads on the first highlight,… |
-| [`syntaxHighlighting.ts`](src/syntaxHighlighting.ts.md)   | ? |
-| [`turn.css`](src/turn.css.md)                             | Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders. |
-| [`useCopyFeedback.ts`](src/useCopyFeedback.ts.md)         | ? |
-| [`useHighlightedHtml.ts`](src/useHighlightedHtml.ts.md)   | ? |
+| [`grammars/`](src/grammars.md)                            | Syntax-highlighting grammars for code languages that the app's highlighter does not ship itself. |
+| [`CodeBlock.tsx`](src/CodeBlock.tsx.md)                   | Shows a block of code with syntax colors, line numbers, its language and a copy button. |
+| [`MarkmapDiagram.tsx`](src/MarkmapDiagram.tsx.md)         | Draws a markmap code fence as a mind map the user can pan and zoom. |
+| [`MermaidDiagram.tsx`](src/MermaidDiagram.tsx.md)         | Draws a mermaid code fence as a diagram in the app's colors. |
+| [`Turn.tsx`](src/Turn.tsx.md)                             | Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons. |
+| [`code.css`](src/code.css.md)                             | Styles of code blocks, mermaid diagrams and mind maps in chat and documents. |
+| [`diagramPalette.ts`](src/diagramPalette.ts.md)           | The app's dark and light colors as fixed RGB values for diagrams. |
+| [`hints.css`](src/hints.css.md)                           | Styles of the letter labels shown on clickable elements for keyboard navigation. |
+| [`hints.ts`](src/hints.ts.md)                             | Keyboard navigation like Vimium: pressing `f` labels every visible clickable, typing a label activates it. |
+| [`index.ts`](src/index.ts.md)                             | Public surface of the shared chat rendering library: what the rest of the frontend may import from it. |
+| [`listEditing.ts`](src/listEditing.ts.md)                 | Makes Enter and Tab continue, nest and end markdown lists while the user types. |
+| [`markdown.css`](src/markdown.css.md)                     | Styles of rendered markdown text: headings, lists, tables, links, toggles, the outline and in-place editing. |
+| [`modules.d.ts`](src/modules.d.ts.md)                     | Type declaration that lets TypeScript accept the untyped GitHub-markdown plugin used when copying text. |
+| [`palette.css`](src/palette.css.md)                       | The app's color palette: the values of every text, surface, divider and shadow color for dark and light mode. |
+| [`previewHead.ts`](src/previewHead.ts.md)                 | Cuts a long answer to its beginning for a collapsed chat card, until the reader scrolls or focuses the preview. |
+| [`scheme.css`](src/scheme.css.md)                         | Default syntax and markdown accent colors, used when the machine supplies no color scheme of its own. |
+| [`schemeTheme.ts`](src/schemeTheme.ts.md)                 | The color theme for highlighted code, matching the user's Neovim colors. |
+| [`selectionToMarkdown.ts`](src/selectionToMarkdown.ts.md) | Turns text the user selects and copies from the chat back into its markdown source. |
+| [`shikiBundle.ts`](src/shikiBundle.ts.md)                 | The syntax highlighter with all supported programming languages, packed as one part that loads on first use. |
+| [`syntaxHighlighting.ts`](src/syntaxHighlighting.ts.md)   | Colors source code for display, including code that is still streaming in from a model. |
+| [`turn.css`](src/turn.css.md)                             | Styles of the chat's question-and-answer cards, collapsed and expanded. |
+| [`useCopyFeedback.ts`](src/useCopyFeedback.ts.md)         | Copies text to the clipboard and briefly reports success, for copy buttons that show a check mark. |
+| [`useHighlightedHtml.ts`](src/useHighlightedHtml.ts.md)   | React hooks that give components syntax-highlighted code, for finished text and for text still streaming in. |
 
 ## Imported by
 

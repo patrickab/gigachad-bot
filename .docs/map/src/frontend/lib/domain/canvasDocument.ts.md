@@ -1,28 +1,29 @@
 # `src/frontend/lib/domain/canvasDocument.ts`
 
-Canvas document model: frames, strokes, text notes, attachments, snapshot and mutation types, parse, apply and diff.
+The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone
 
-The shared shape of a canvas (`.canvas` file or database canvas), used by the desktop editor, PDF annotations, exports and the phone viewer. parseCanvasDoc migrates legacy on-disk shapes; CanvasSnapshot is what the backend snapshot route answers, and applyCanvasMutations folds the mutation stream's batches into it.
+A canvas holds pages and images, pen strokes, text notes and live file windows. The desktop editor, PDF annotations, exports and the phone viewer all share this model, so a saved canvas reads the same everywhere. Edits travel to the server as single-entity changes instead of whole documents, and undo replays recorded per-entity differences onto whatever the document has become since.
 
 Consumes:
-- lib/drawing.ts StrokeData
-- lib/domain/edgeRouting.ts EdgeStyle
+- Saved canvas JSON of version 1, in the current shape or the older one with `pages`, `pdfEmbeds` and `imageEmbeds`
+- The backend's mutation protocol: singular entity names, upsert or delete, an accepted batch with its revision
 
 Provides:
-- CanvasDocument {version:1, viewport?, frames, strokes, attachments, texts}
-- CanvasFrame kind page|image (image has path)
-- CanvasAttachment kinds: pdf, canvas (nested, inline canvas or path), architecture-graph, document
-- CanvasText {x,y,width,height,text,color,size}
-- CanvasSnapshot {revision, document}
-- parseCanvasDoc / serializeCanvasDoc / emptyCanvasDoc
-- CanvasMutation protocol types and applyCanvasMutations, shared by the desktop collaboration hook and the phone viewer
-- History diff/restore helpers
+- Loading that upgrades legacy canvases, nested inline ones included
+- The per-entity difference between two documents, for saving and for history
+- Undo and redo that leave alone what was edited since the recorded change
 
 Invariants:
-- Every entity carries a stable id
-- There is no image attachment kind: images are frames of kind image
-- parseCanvasDoc returns an empty doc for invalid JSON or version other than 1
-- applyCanvasMutations never mutates its input: it copies only the collections a mutation touches; an upsert replaces the whole entity in place or appends it
+- Every entity needs a stable `id`: mutations, differences and history all match by it
+- An upsert replaces the whole entity; it does not merge fields
+- Unchanged collections keep their array reference; the history difference uses that to skip them
+
+Facts:
+- Invalid JSON or an unknown version loads as an empty canvas, which a caller cannot tell from a really empty one
+- A legacy stroke without an id gets a random one on each load, so parsing the same text twice gives different ids
+- Entities are compared by their JSON text: the same fields in another key order count as a change
+- Turning a PDF window's page is navigation: history ignores it, and undoing another change keeps the current page
+- Frames are the artwork that gets rasterised into exports; attachments are live references
 
 ## Directory
 

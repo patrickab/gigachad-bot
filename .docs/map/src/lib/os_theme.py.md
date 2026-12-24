@@ -1,18 +1,21 @@
 # `src/lib/os_theme.py`
 
-Turns the user's desktop color scheme file into CSS variables that override the app's built-in colors.
+Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours
 
-The palette file, deployed by the user's ~/.os dotfiles, is the one color source for Neovim, Pi and this app. The backend's theme route uses this file; without a usable palette the app keeps its built-in fallback colors.
+The same palette file colours Neovim, Pi and this app, so text markup and code look alike in all three. When the file is missing or unusable, the app keeps the fallback colours shipped with the chat UI package.
 
 Consumes:
-- `~/.config/theme/palette.json`: `dark` and `light` color maps plus `markup` and `syntax` maps from role name to color key
+- `~/.config/theme/palette.json`: colour tables `dark` and `light`, and `markup` and `syntax` tables mapping a role to a colour key
 
 Provides:
-- `render_theme_css`: CSS with a dark and a light block of `--md-*` and `--nb-syn-*` variables, or None when the palette is missing, unreadable or malformed
+- CSS variables for both themes, or None when there is no usable palette
 
 Invariants:
-- Variable names match the fallback scheme in `src/frontend/packages/chat-ui/src/scheme.css`
-- The selectors' specificity must stay above the fallback's `html:root`, so the override wins in any stylesheet order
+- Variable names (`--md-*`, `--nb-syn-*`) must match the fallback in `packages/chat-ui/src/scheme.css`
+
+Facts:
+- All or nothing: one role naming a missing colour key silently discards the whole palette
+- The doubled `:root:root` selector is deliberate: it beats the fallback's `html:root` whatever the stylesheet order
 
 ## Directory
 

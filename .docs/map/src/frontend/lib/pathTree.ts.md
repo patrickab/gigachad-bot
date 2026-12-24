@@ -1,6 +1,16 @@
 # `src/frontend/lib/pathTree.ts`
 
-Compressed path-prefix tree over path segments, for browsing flat filepaths as directories. Chains of directories with…
+Turns a flat list of file paths into a folder tree that opens where the paths first branch
+
+Folders that hold no files and only one subfolder are merged into that subfolder, so a list of deep paths can be browsed without clicking through empty levels.
+
+Provides:
+- A collapsed tree with full paths on every node
+- A folder's label relative to its parent, which can span several merged levels
+
+Facts:
+- The root itself collapses too, so the returned node can be a deep folder
+- Folders and files keep the order of the input; nothing is sorted
 
 ## Directory
 

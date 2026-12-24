@@ -1,6 +1,19 @@
 # `src/frontend/lib/client/api/architecture.ts`
 
-Architecture model routes under /api/architecture, typed by the backend's schema through `apiClient`.
+Backend calls that read and edit a project's architecture model (C4 diagrams and their source files).
+
+Consumes:
+- Backend routes under `/api/architecture`, which pass the C4 service's model through
+
+Provides:
+- Every read and write answers the project's whole workspace, so a caller can replace its state with the answer
+
+Invariants:
+- The domain type `ArchitectureWorkspace` mirrors the C4 service by hand: the schema types the model loosely and the answer is only cast
+
+Facts:
+- Writes carry no revision: an operation that no longer fits the current model is rejected with 400, while a source save overwrites whatever the file held meanwhile
+- A source save or deletion is rejected when the remaining model would not parse or still uses what is deleted
 
 ## Directory
 

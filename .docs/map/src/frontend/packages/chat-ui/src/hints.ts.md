@@ -1,6 +1,30 @@
 # `src/frontend/packages/chat-ui/src/hints.ts`
 
-Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
+Keyboard navigation like Vimium: pressing `f` labels every visible clickable, typing a label activates it.
+
+The app shell installs it once for the whole page. It works on the DOM alone, so features need no code of their own for their buttons and links to get labels.
+
+Consumes:
+- The Popover API and `checkVisibility` (Chrome 114, Firefox 125, Safari 17.4)
+- `hints.css` for the look of the labels
+
+Provides:
+- Labels where none is the start of another, so a full label activates at once without Enter
+- A cleanup function that removes the listener and any open labels
+
+Invariants:
+- It imports nothing, so script and stylesheet can be copied into any web app
+- `f` does nothing inside text entry or when another handler already took the key
+
+State:
+- At most one open hint session per installation, held in its closure
+
+Facts:
+- Text fields get focus, everything else a click: focusing a button from a key press would leave a lasting focus ring
+- An element counts as visible only if the middle of its on-screen part is not covered
+- Label positions are fixed when the labels open; scrolling by script does not move or close them
+- While labels are open, every key without a modifier is swallowed, also those matching no label
+- A custom clickable gets a label only with a listed role, a non-negative tabindex or a native clickable tag
 
 ## Directory
 

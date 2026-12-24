@@ -1,6 +1,26 @@
 # `src/lib/web_search.py`
 
-Plan queries and retrieve citation-ready Brave evidence.
+Web search for chats: turns a request into a search query and fetches citable evidence from the Brave search API.
+
+A model first condenses the user's request into one query and rates how much research it needs, which sets how many pages and tokens are fetched. The results become labelled sources and a system instruction that makes the answering model cite them.
+
+Consumes:
+- Brave's LLM-context endpoint, authenticated with `BRAVE_API_KEY` from the backend's environment
+- A chat model named by the caller, for planning the query as JSON
+
+Provides:
+- A search query with its result budget; a failed planning call falls back to the raw request at medium size
+- Sources with unique URLs and unique short labels, which the answer cites in square brackets
+- An instruction that limits the answer to the evidence and marks web content as untrusted
+
+Invariants:
+- Labels are unique within one result set, since the answer's citations refer to sources by label only
+
+Facts:
+- Query planning blocks while the Brave request is async: an async caller has to run the planning off the event loop
+- A missing or rejected key and an exhausted quota raise `RuntimeError` with a text meant for the user; the caller renders it
+- A label comes from the first host name part that is not `www` or a common ending, so `en.wikipedia.org` is labelled `en`
+- Queries are cut to 600 characters and an empty one raises `ValueError`
 
 ## Directory
 

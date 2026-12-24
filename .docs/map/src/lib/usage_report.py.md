@@ -1,6 +1,37 @@
 # `src/lib/usage_report.py`
 
-Token and cost usage across every harness's session files, for the usage dashboard.
+Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report.
+
+Pi, OMP, Claude Code and Codex each write their sessions to disk in their own format, including sessions run in a terminal. A background job reads the changed files into the database every five minutes and sums them per day; the dashboard's report is then built from the daily sums alone, so it never scans files.
+
+Consumes:
+- Session files under the host user's `~/.pi/agent`, `~/.omp`, `~/.claude/projects` and `~/.codex/sessions`; a missing directory is skipped
+- Tables `usage_files`, `usage_records` and `usage_daily`
+
+Provides:
+- A usage report per time range by provider, model, day and project, in the shape of ompweb's `UsageReport`, whose dashboard the frontend reuses
+- A refresh on demand and a periodic one for the backend's lifetime
+
+Invariants:
+- A request copied into several files counts once, by its `entry_key`
+- A refresh is one transaction under an advisory lock: refreshes run one after another, and no report sees records without their daily sums
+- A change to a parser or to the price table needs `PARSER_VERSION` raised: costs are fixed when a file is parsed
+- Deleting a file's row in `usage_files` must delete its `usage_records`: nothing here deletes those itself
+- The column order of `usage_daily` must match both the insert and the row type read from it, as neither names columns
+
+State:
+- Parsed requests and daily sums in PostgreSQL
+- Per process: the refresh task and the time of its last refresh
+
+Facts:
+- Cost is what the agent wrote into the file, else an estimate from a built-in price table by model family, else unpriced
+- Prices match the first family name found in the model's name, so the order of the table matters
+- Claude Code repeats a message's usage on every content block's line, and Codex repeats a count without a new request; the parsers drop these repeats
+- Codex counts cached tokens within its input, so they are subtracted to keep input and cache read apart
+- Days split at the server's local midnight, from `TZ` or `/etc/localtime`, else UTC
+- A changed file is parsed again as a whole; lines without a usage marker are skipped unparsed because tool output lines are large
+- Records of a session file deleted from disk leave the report at the next refresh
+- Refresh and report block, so they belong off the event loop
 
 ## Directory
 

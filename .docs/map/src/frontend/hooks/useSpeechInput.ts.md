@@ -1,6 +1,30 @@
 # `src/frontend/hooks/useSpeechInput.ts`
 
-Speech input: cuts the microphone stream at pauses and transcribes each segment once.
+React hook for dictation: records the microphone and turns speech into text in an input field
+
+The backend's speech recogniser (voxtype) cannot stream, so the recording is cut into segments at speech pauses and each is transcribed once. Meanwhile the open segment is transcribed again about every second for a live preview, in which words two passes agree on stay fixed. On stop all segments are appended to the field's text.
+
+Consumes:
+- The backend's dictation request, which takes a 16 kHz mono WAV
+- Microphone access in a secure browser context
+
+Provides:
+- Toggling dictation, a preview split into settled and still changing words, and a flag while the last segments are transcribed
+- The transcript lands on the latest text, including edits typed during dictation
+
+Invariants:
+- Audio must be recorded at 16 kHz mono, because the backend does no conversion
+- A preview answer for a segment that has closed since is dropped
+- Only one preview request runs at a time; slow answers skip ticks
+
+State:
+- The running recording, its segments and pending requests live in a ref; unmounting stops the microphone
+
+Facts:
+- Speech is a block louder than four times a noise floor that follows the quietest recent level
+- Noise bursts shorter than three blocks are dropped, and speech without a pause is cut every 25 seconds
+- When a segment's transcription fails its preview text is kept and the user is alerted
+- It uses the deprecated script processor audio node on purpose: it is widely supported and needs no separate worklet file
 
 ## Directory
 

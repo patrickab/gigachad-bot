@@ -1,6 +1,26 @@
 # `src/lib/host_access.py`
 
-What logins with host access reach outside the file roots: the home directory minus credential stores.
+Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
+
+Some logins may already run commands as the host user. For them this is no confinement: it keeps credentials from being handed out through the file APIs. It also lets such a login browse the host's folders to pick one to mount.
+
+Consumes:
+- Paths already resolved by the caller; symlinks are not followed in the check itself
+
+Provides:
+- A yes/no answer whether a path is a credential store or may be opened
+- The linked git worktree that holds a path
+- The subfolders of any host folder, for picking a new mount
+
+Invariants:
+- Access is limited to the home directory, and a credential store inside it is always refused
+
+Facts:
+- Secrets are recognized by a fixed list of names; a new tool's credential file is readable until it is added here
+- Folder names match case-sensitively, file names in lower case
+- Every `.env` and `.env.*` file counts as a secret, example files included
+- Folder browsing covers the whole host and does not apply the secret check
+- The worktree lookup only checks for a `gitdir:` pointer, so a submodule is accepted as well
 
 ## Directory
 

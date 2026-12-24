@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/http`
 
-?
+The frontend's HTTP access to the backend: typed requests, file downloads, streamed replies and the device id.
+
+Every backend request of the data layer passes through here, so a backend restart or a stale connection does not surface as a failure in each feature. A call gets the id of this installation attached, which lets the feed of changes tell its own writes from those of other devices. If the backend is unreachable, requests that are safe to repeat wait up to 30 seconds for it; any refused request ends in one uniform error with status, code and detail.
+
+Chat replies and text recognition come back as event streams from a POST request, which the browser's own EventSource cannot send. `request.ts` starts the stream, `sse.ts` splits it into events, and for chat `streaming.ts` folds each event into the message being shown. A broken stream is not resumed: reading it throws, and the tool calls the turn left open have to be settled as errors.
+
+## Boundaries
+
+- Only the frontend's data layer (`src/frontend/lib/client/` and its `api`, `state` and `streams` directories) imports from here
+- Long-lived live connections with reconnect belong in `src/frontend/lib/client/streams/`; streams here last for one request
+
+## Where to change
+
+- Change which failed requests are retried, for how long, or what an error carries: `src/frontend/lib/client/http/request.ts`
+- Handle a new kind of event in the chat reply: `src/frontend/lib/client/http/streaming.ts`
 
 ## Parent
 
@@ -10,11 +24,11 @@
 
 | Name                                   | Description |
 | -------------------------------------- | --- |
-| [`bytes.ts`](http/bytes.ts.md)         | Byte reads of URLs the backend handed out (raw files, PDFs, images, attachments, canvas export images). |
-| [`deviceId.ts`](http/deviceId.ts.md)   | The per-install device id, kept in the platform's storage and sent as `X-Device-Id` on every request. |
-| [`request.ts`](http/request.ts.md)     | The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`generated/openapi.ts`), plus the transport… |
-| [`sse.ts`](http/sse.ts.md)             | Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR). |
-| [`streaming.ts`](http/streaming.ts.md) | Decodes the chat stream's SSE events and folds them into the streamed assistant message. |
+| [`bytes.ts`](http/bytes.ts.md)         | Downloads the raw bytes behind a URL the backend handed out, such as a PDF, image or attachment. |
+| [`deviceId.ts`](http/deviceId.ts.md)   | Creates and keeps the id that identifies this installation to the backend. |
+| [`request.ts`](http/request.ts.md)     | The frontend's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors. |
+| [`sse.ts`](http/sse.ts.md)             | Reads a server-sent event stream from a POST request, for chat replies and text recognition. |
+| [`streaming.ts`](http/streaming.ts.md) | Turns the chat reply stream into the assistant message being shown, with its tool calls and errors. |
 
 ## Imports from
 

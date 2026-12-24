@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/pdf`
 
-?
+Working with PDFs: drawing and highlighting on the pages, and an AI assistant that answers questions about them.
+
+Two independent parts add to the app's plain PDF viewer: one lets a person write on the pages, the other lets them ask a model about the document. The PDF file itself is never changed.
+
+The annotating viewer asks the backend for the key of the PDF's annotation document, which all copies of that PDF share, and stores strokes there as a live-synced canvas document. `pdfInk.ts` places each stroke on its page independent of zoom, and `annotatedPdfExport.ts` draws the strokes into a copy when the user downloads it. When the annotations are unavailable, the PDF still shows without ink. The assistant waits for the Markdown text the backend extracts from the PDF and sends the whole of it along with every chat turn or question about a selected passage; its built-in chat is not stored.
+
+## Boundaries
+
+- Code outside loads the viewer and the assistant through their lazy-loading modules, so PDF libraries and chat code stay out of other bundles
+- Ink rules, history and live sync come from the drawing canvas; they are not reimplemented here
+
+## Where to change
+
+- Change how annotations look or land in the downloaded PDF: `src/frontend/features/editor/pdf/annotatedPdfExport.ts`, `src/frontend/features/editor/pdf/pdfInk.ts`
+- Change what the assistant knows about the PDF or how it is asked: `src/frontend/features/editor/pdf/PdfAssistant.tsx`
+- Change pen, highlighter or eraser behaviour on PDF pages: `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`
 
 ## Parent
 

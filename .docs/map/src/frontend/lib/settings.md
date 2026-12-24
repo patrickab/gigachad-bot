@@ -1,6 +1,20 @@
 # `src/frontend/lib/settings`
 
-?
+Defines the app's settings and stores them: per user on the server, or per browser on the device.
+
+Two registries list every setting with its default, so it is clear what is stored where and all views show the same value. Settings that should follow the user to every device, such as theme and default model, go to the server; those that fit only one browser, such as panel widths, stay in its localStorage.
+
+A changed user setting shows at once and is then saved; if saving fails, the server's value is loaded again and the change reverts without a message. User settings are also cached in the browser, where the page's startup script reads theme and glass look before the first paint. Device settings are kept in sync between components and between open tabs.
+
+## Boundaries
+
+- The defaults of user settings live only here: the server stores and returns only what the user changed
+- Every localStorage key that holds a device setting is listed here, also one whose reader parses the value itself
+
+## Where to change
+
+- Add a setting that follows the user to every device, or change its default: `src/frontend/lib/settings/userSettings.ts`
+- Remember a layout or view choice in this browser only: `src/frontend/lib/settings/deviceSettings.ts`
 
 ## Parent
 
@@ -10,8 +24,8 @@
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`deviceSettings.ts`](settings/deviceSettings.ts.md) | Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in… |
-| [`userSettings.ts`](settings/userSettings.ts.md)     | The registry of per-user settings synced to the server, with their frontend defaults and legacy local-storage migration. |
+| [`deviceSettings.ts`](settings/deviceSettings.ts.md) | Registry of the settings that belong to one browser, such as panel widths and open folders, kept in localStorage. |
+| [`userSettings.ts`](settings/userSettings.ts.md)     | Registry of the settings that follow the user to every device, such as theme and default model, stored on the server. |
 
 ## Imports from
 

@@ -1,6 +1,37 @@
 # `src/lib/jupyter.py`
 
-Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach…
+Runs a private Jupyter Server with one kernel per notebook and controls what the browser may reach of it.
+Entry: Notebook kernels: the host object the Jupyter service process runs
+
+Notebooks in the app need Python kernels on the host. This starts and supervises the server that runs them, offers the right Python environments for a notebook, and forwards the browser's traffic without exposing the server's token or port. It runs in the separate Jupyter service process; the web backend's workers talk to that service.
+
+Consumes:
+- `jupyter_server` from the app's own Python environment, started as a child process on a free loopback port
+- `.venv` folders beside the notebook and in its ancestors up to home
+- `uv`, to install `ipykernel` into an environment that lacks it
+
+Provides:
+- The kernels a notebook can use with a default: the one named in the notebook, else the nearest `.venv`, else the app's
+- Starting, reusing, moving and ending the kernel of a notebook path
+- The allow-lists of paths, methods and session bodies for the browser's proxied traffic, and the proxy connections
+
+Invariants:
+- At most one kernel per resolved notebook path, and the browser cannot start one through the proxy
+- The server's token never reaches the browser, the environment, the command line or a lasting file
+- The server ends with its parent process, and its kernels end with the server on Linux
+
+State:
+- In memory: the server process, its token and the map from notebook path to kernel; all are lost when the server dies
+- On disk below the Jupyter home: generated kernelspecs and `server.log`, private to the user
+
+Facts:
+- The token is passed on stdin because kernels inherit the environment and run as the same user
+- The server's info file holds the token, so it is deleted right after the port is read from it
+- Kernels start with SIGINT ignored: an interrupt while native modules load crashes them
+- Listing kernels never runs an environment's Python; `ipykernel` is only looked up as a file
+- A first kernel start can take minutes, because the server start and an `ipykernel` install run inside it
+- Kernels with no connected browser are shut down after two idle hours, so a page reload can reattach
+- Changing which routes the browser needs means editing the allow-lists here, anything unlisted is refused
 
 ## Directory
 

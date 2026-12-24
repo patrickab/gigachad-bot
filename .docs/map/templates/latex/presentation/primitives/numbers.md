@@ -1,6 +1,13 @@
 # `templates/latex/presentation/primitives/numbers`
 
-?
+Ready-made LaTeX slides whose message is a number or an equation: key figures, one large value, explained formulas.
+
+Each file is one example slide that the slide picker offers and the example deck shows. The slides only fill in content; their look comes from the macros and environments of the presentation theme.
+
+## Boundaries
+
+- Every file starts with a line `% <Label>: <purpose>` followed by exactly one frame, else it is skipped
+- The build script opens deck subsections at `01-hero.tex` and `03-keyequation.tex`: renaming either stops the build
 
 ## Parent
 
@@ -10,7 +17,7 @@
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`01-hero.tex`](numbers/01-hero.tex.md)               | ? |
-| [`02-keyfigures.tex`](numbers/02-keyfigures.tex.md)   | ? |
-| [`03-keyequation.tex`](numbers/03-keyequation.tex.md) | ? |
-| [`04-equations.tex`](numbers/04-equations.tex.md)     | ? |
+| [`01-hero.tex`](numbers/01-hero.tex.md)               | Slide pattern: one very large number with a line saying what it measures. |
+| [`02-keyfigures.tex`](numbers/02-keyfigures.tex.md)   | Slide pattern: two or three key numbers side by side, optionally with a bar against a reference. |
+| [`03-keyequation.tex`](numbers/03-keyequation.tex.md) | Slide pattern: one large equation with every term named below it and one term highlighted. |
+| [`04-equations.tex`](numbers/04-equations.tex.md)     | Slide pattern: two or three related equations as rows, each with its name on the left. |

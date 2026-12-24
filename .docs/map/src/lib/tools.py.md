@@ -1,6 +1,29 @@
 # `src/lib/tools.py`
 
-Bind Gigachad's built-in tools to the generic one-call runtime.
+Defines the chat's built-in tools: web search, deep research, charts, diagrams, mind maps, OCR, workspace agent.
+
+Holds what the model is told about each tool and the code that carries out a call. Chats use it to stream a reply in which the model may use one of these tools; the turn itself is run by the generic tool runtime in `lib.toolcalling`.
+
+Consumes:
+- Brave web search and the deep research agent, for sources and reports
+- The sandbox service, for charts and the workspace agent
+- The whole conversation, sent to the chat's model again for diagrams and mind maps
+
+Provides:
+- The closed set of built-in tools a chat can enable by name
+- A streamed chat reply with at most one tool call
+
+Invariants:
+- Tools without arguments take the request from the conversation in the context, so the caller must fill in history and message
+
+Facts:
+- The tool descriptions and the guidance text are prompts: rewording them changes when a model calls a tool
+- The mind map is the whole reply, so no answer round follows it
+- The diagram result tells the model the user already sees the diagram, else it would repeat it
+- Deep research sources carry only a URL and label, without title or evidence text
+- The search domain setting is a keyword put before the planned query, not a filter
+- Without a sandbox service the chart and workspace tools answer that they are not configured
+- OCR uses the vision model, else the chat's model, and needs an attached image
 
 ## Directory
 

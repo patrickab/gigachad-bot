@@ -512,13 +512,15 @@ thread-workspaces).
   - **Review, fix & merge**: the agent hands over a brief of what the user wanted; the button only asks it to. The findings
     come back to it as injected context, never as a user message
     - Changes requested: it fixes the valid findings and has them reviewed again. After the third review without approval it
-      stops and the user decides; the backend refuses a fourth until the user wrote or clicked again
+      stops and the user decides; the backend refuses a fourth until the user wrote or clicked again. A message before that leaves the count alone
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
   - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
     - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
     - A conflict still stops it. The full run after the merge is the only check
   - **No merge starts under a running turn**, because a landing deletes the folder the agent works in. A message by the user
-    before it starts calls it off, also while the review runs or the agent fixes a failed merge, and both are told
+    before it starts delays it until the agent answered. The agent holds it (`hold_merge`) when the user objects or asks for
+    a change, also while the review runs or a failed merge is fixed. Stopping the answer calls
+    off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge
     - While the merge starts or runs a message is refused: send it again once the merge ended
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told

@@ -1,6 +1,19 @@
 # `src/frontend/hooks/useThemeName.ts`
 
-?
+React hook that tells components whether the light or dark theme is active
+
+The theme is a class on the page's root element. Consumers that need the theme in code, not only in CSS, subscribe to it here.
+
+Consumes:
+- The class list of the root element, the only source of the active theme
+
+Provides:
+- The theme name, re-rendering only when it flips
+- A plain subscription to root class changes for other readers
+
+Facts:
+- The server render and hydration assume the dark theme
+- The plain subscription fires on every root class change, not only on theme changes
 
 ## Directory
 

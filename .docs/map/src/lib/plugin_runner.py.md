@@ -1,6 +1,32 @@
 # `src/lib/plugin_runner.py`
 
-Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line.
+Runs a plugin's server code in its project's own Python, and checks a plugin from the command line
+
+A plugin adds a page or callable actions to one project, and its code needs that project's packages rather than the backend's. The plugin host therefore starts this script as a separate process with the project's interpreter and exchanges calls and results over stdin and stdout. Plugin authors, agents included, run the same script by hand to verify a plugin before using it.
+
+Consumes:
+- The plugin folder: `server.py` with its actions, `page.tsx`, and `plugin.json` when checking
+- `bun` on PATH to compile a React page
+
+Provides:
+- The module `gigachad_plugin` for plugin code: `action`, `changed`, `project` and `data`
+- A JSON-lines protocol: first `ready` or `failed`, then one result or error per call id, plus `changed` messages
+- Page compilation to one script, also used in-process by the plugin host
+- Results converted to plain JSON, with NaN and infinities as null
+
+Invariants:
+- Standard library only and valid on Python 3.9: the project's interpreter executes this file
+- The externals of a compiled page must match what the frontend provides in `src/frontend/features/plugins/hostApi.ts`
+
+State:
+- The plugin's own state lives in its `data/` folder, created on load
+
+Facts:
+- Stdin and stdout are swapped away before the plugin loads: its prints go to stderr and programs it starts cannot read or corrupt the protocol
+- The script removes its own folder from the import path, since backend files such as `git.py` would shadow the project's packages
+- At most 8 actions run at once, further calls wait
+- It ends when stdin closes, by a hard exit so that threads the plugin started cannot keep it alive
+- Pages compile in production mode because the development JSX runtime is not among the externals
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/views`
 
-?
+Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table.
+
+The Pi terminal panel, the chat bot and the agents themselves all report on the same factory work; building their content here once keeps them in agreement, so a surface only draws what it is given. The factory's commands, its notices to supervising sessions and its Pi connection call in here. A card is the structured summary of one thing or event, such as a task, a wave (a group of tasks built, reviewed and merged together) or a workspace.
+
+For the overview of work, `tree-input.ts` first reads the records of waves, plans, tasks, scouts and workspaces, `view-rows.ts` turns them into nested rows and a table of raw numbers without any I/O, and `session-widget.ts` lays these out as the panel's lines. The wave listing in `wave-answers.ts` uses the same input and rows and joins in the brainstorm answer. Cards take a separate path: `cards.ts` builds the card and derives the agent's text from it, which `agent-view.ts` cleans of machine paths and long ids. No state is kept here: the surface holds the panel's state, and a card that cannot be built becomes a quiet one with a fallback title instead of failing the action.
+
+## Boundaries
+
+- Cards, rows, panel layout, detail pages and text cleaning do no I/O: records are read only by the tree input and the answer and plan card builders
+- Cards never import Pi: the terminal and the chat bot both render them
+- Surfaces compute no rows or card content themselves: they add only colours, formatting, the animation frame and stored panel state
+
+## Where to change
+
+- Show a new kind of work or a new number in both the wave listing and the Pi panel: `packages/agent-factory/src/views/session-widget.ts`, `packages/agent-factory/src/views/tree-input.ts`, `packages/agent-factory/src/views/view-rows.ts`
+- Change what a notice tells the supervising session, or how much of it reaches the agent's context: `packages/agent-factory/src/views/cards.ts`
+- Change the hint an agent gets after a failed factory call: `packages/agent-factory/src/views/agent-view.ts`
+- Change which notices count as waiting for the user's ruling: `packages/agent-factory/src/views/session-widget.ts`
+- Add, remove or retype a field of a published answer, with its sample and shape check: `packages/agent-factory/src/views/brainstorm-answer.ts`, `packages/agent-factory/src/views/plan-answer.ts`, `packages/agent-factory/src/views/view-fixtures.ts`, `packages/agent-factory/src/views/wave-answers.ts`
 
 ## Parent
 

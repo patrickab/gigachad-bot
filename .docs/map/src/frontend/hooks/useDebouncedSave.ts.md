@@ -1,6 +1,20 @@
 # `src/frontend/hooks/useDebouncedSave.ts`
 
-?
+React hooks that delay an action until input goes quiet, and autosave a value on that basis
+
+One hook debounces any action for sources that change outside React state. The other builds on it to autosave a React value after a pause and once more when the component unmounts.
+
+Provides:
+- The debounced call can be flushed or cancelled by its owner, and an optional maximum wait makes a never-quiet source still run
+- Autosave writes the last value on unmount, so edits inside the debounce window are not lost
+
+Invariants:
+- The plain debounced call must not clean up on unmount: its cleanup would run before the owner's and drop what the owner wants to flush
+
+Facts:
+- The unmount save runs for any non-null value, even one already saved, so the save function has to tolerate unchanged values
+- The save function gets a force flag that is false for autosaves and the unmount save
+- An explicit autosave flush does not cancel the pending timer, so the same value can be saved again
 
 ## Directory
 

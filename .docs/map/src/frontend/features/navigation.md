@@ -1,8 +1,22 @@
 # `src/frontend/features/navigation`
 
-The app's navigation chrome: sidebar with project and code trees, tab strip and pickers, top bar and usage dashboard.
+The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display.
 
-The Code section of the sidebar joins file mounts, git worktrees and the Pi sessions of each repository: `useCodeMounts` gathers them, `useWorktrees` lists a mount's git worktrees, and `workspaceTree` turns them into rows. Which repository a session belongs to is decided in `features/pi/usePiSidebar`, not here.
+It decides what the user can open and in which tab it appears; the chats, editors and agent views shown there live in other features. The sidebar gathers projects, chats, files and code folders (folders on the backend's disk, with their git worktrees and agent sessions) through its hooks, and `workspaceTree.ts` turns that data into rows without keeping state of its own. Picking a row asks the app shell to show the item, and `TabManager.tsx` places it by the rules in `tabs.ts` and `itemKinds.ts`: in the tab that already holds it, a new tab or the front one. All tabs stay mounted, so their work continues in the background, while sidebar and top bar exist once for the tab in front; open tabs are kept in the browser's session storage and survive a reload. The view in front puts its own controls into the top bar through named slots. Deletions wait in a shared undo scheduler, and the tree hides the affected rows by their pending key until the backend call runs.
+
+## Boundaries
+
+- The tab rules and the item kind table import no components, so they can be tested without UI
+- Which repository an agent session belongs to is decided in `features/pi`, not here
+- Editors, conversations, the workbench and the factory views use the top bar and its slots from here to place their controls
+
+## Where to change
+
+- Let tabs show a new kind of item: `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
+- Change which rows the sidebar shows, their order, menus or drag and drop: `src/frontend/features/navigation/workspaceTree.ts`
+- Change what happens to open tabs when a file is renamed, moved or deleted: `src/frontend/features/navigation/TabManager.tsx`, `src/frontend/features/navigation/tabs.ts`
+- Give a view a new place for its controls in the top bar: `src/frontend/features/navigation/TopBar.tsx`, `src/frontend/features/navigation/TopBarSlots.tsx`
+- Change how often provider limits are refreshed: `src/frontend/features/navigation/ProviderUsage.tsx`
 
 ## Parent
 

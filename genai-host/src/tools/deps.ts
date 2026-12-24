@@ -53,6 +53,8 @@ export type WorkspaceActions = {
   review(session: SessionId, brief: string, changelog: string): Promise<{ number: number; limit: number }>;
   /** Merge without review and gates once the session's running turn ended. */
   mergeNow(session: SessionId, changelog: string): Promise<void>;
+  /** Hold the merge that is to follow by itself: a scheduled one, or the one after a review under way. */
+  holdMerge(session: SessionId): Promise<void>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */

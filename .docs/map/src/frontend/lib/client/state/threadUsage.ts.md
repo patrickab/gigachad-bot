@@ -1,6 +1,17 @@
 # `src/frontend/lib/client/state/threadUsage.ts`
 
-Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums.
+Shares an agent thread's token usage between views and works out its cache hit rate.
+
+Consumes:
+- The thread usage route
+
+Provides:
+- One shared usage value per thread
+- The share of prompt tokens served from cache
+
+Facts:
+- Nothing here refreshes the value: the React binding reads it again when the live thread loads or a turn ends
+- Prompt tokens are the sum of input, cache-read and cache-write tokens; the rate is null while that is zero
 
 ## Directory
 

@@ -1,6 +1,37 @@
 # `src/lib/neovim_session.py`
 
-Neovim in a PTY, editing private copies of documents.
+Runs the Neovim behind the app's embedded editor: its terminal, open documents, saving and merging
+
+Lets a user edit app documents in their own Neovim, shown in the browser as a terminal. Neovim works on private temporary copies, never on the real files, so every save passes through the app and is merged with edits an agent or another program made meanwhile. One session is one Neovim process with any number of open documents, among them a notebook shown as percent text (cells separated by `# %%`).
+
+Consumes:
+- `nvim` on PATH and the user's own config directory; `is_neovim_installed` requires both
+- The Lua setup script and its `_G.gigachad_*` functions, called by name over RPC
+- The caller's `save(path, text)`, which must return the text actually stored: it becomes the new merge base and replaces the buffer when it differs
+- Three-way text merging, where a conflict takes the other side's text, and LaTeX source helpers that compute where a frame or image goes
+
+Provides:
+- `:w` stores the buffer merged with the current disk text, and writes nothing when that text is not UTF-8 or the merge fails
+- `set_text` brings outside edits into a buffer, hidden ones too, keeping the cursor and the user's unsaved edits
+- Callbacks for yanks, selections, document switches, cell runs, leaving the editor and LaTeX forward search
+- Neovim's `+` and `*` registers backed by the caller's clipboard, falling back to the last copy on an error or after 15 s
+
+Invariants:
+- A document's `base` is always the text Neovim and the stored file last agreed on: every merge starts from it
+- `set_text`, `rename` and `:w` of one document never overlap: each holds that document's lock
+- `connect` must run after `spawn`: document calls wait for the installed save hook and time out without it
+
+State:
+- Open documents by app path, in memory
+- Private copies, baseline and RPC socket in a `gigachad-nvim-*` temporary directory, deleted on close
+
+Facts:
+- Closing a session discards unsaved edits
+- `_save` captures `base` before waiting for the lock on purpose: the text grew from that base, and a running `set_text` may move it on
+- Setup runs only after Neovim reports it finished starting, since the user's config and plugins would otherwise override it
+- Edits computed from buffer lines are applied only when the buffer has not changed since: inserts try twice, `set_text` five times, then they raise
+- A notebook's text starts on an empty placeholder file, because a user config would restore a session or show a start screen without one
+- A notebook text renamed onto a virtual name where a file exists refuses a plain `:w` (E13), `:w!` still saves
 
 ## Directory
 

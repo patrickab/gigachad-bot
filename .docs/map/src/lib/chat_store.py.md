@@ -1,6 +1,36 @@
 # `src/lib/chat_store.py`
 
-Single seam for all chat-file I/O, validation, indexing, and cleanup.
+Stores all chats and does everything to them: save, delete, move, branch, merge, list and search.
+
+Chats are JSON files that form trees: a branch is a chat of its own that names its parent, and the parent lists its children. Everything that touches chat files goes through here, so tree links, project tabs and the lookup by chat id stay consistent.
+
+Consumes:
+- The JSON document layer over the data store, with small metadata stored beside each chat
+- `project.json` of a project for its tabs; a folder counts as a project only when that file exists
+
+Provides:
+- Tree operations whose writes and deletes commit in one transaction
+- Lists and tree metadata without reading chat bodies
+- Case-insensitive text search, newest chats first, read in batches until enough matched
+- A record of what deleted chats referenced, for the caller to clean up
+
+Invariants:
+- Uploads and derived data of deleted chats are released by the caller after the commit, never before
+- Two messages make one question-answer pair, and pair indexes must match the frontend's pairing
+- A chat file keeps the chat id it was saved with
+
+State:
+- An index from chat id to storage key, built on first use, kept per store instance and updated after each commit
+
+Facts:
+- Saves and tree operations are not revision-checked: the last writer wins
+- Saving merges over the stored chat, so empty messages, titles or usage never clear what is there
+- Branching copies the branch-point pair into the child, and merging appends the child's messages from that same pair on: a parent that still holds the pair ends up with it twice
+- A merge is refused once the parent has pairs beyond the branch point
+- Reading tree metadata also removes links to missing children from the chat files
+- Loading returns nothing for any failure, a missing chat and a storage error alike
+- Files starting with `_` are left out of lists and search but count as histories; folders starting with `_` are hidden everywhere
+- Legacy chats are bare message lists and are still read
 
 ## Directory
 

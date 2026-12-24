@@ -1,6 +1,16 @@
 # `src/frontend/lib/client/api/index.ts`
 
-The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live…
+Collects the backend call modules, one per route family, into one import.
+
+Provides:
+- Every backend call of the listed modules, plus the error class and the connection-pool switch of the HTTP client
+
+Invariants:
+- Any export of a listed module is public, so request helpers belong in `http/request.ts`
+
+Facts:
+- `references.ts` is left out on purpose: it imports from this file, so listing it would make a cycle; the layer's entry exports it separately
+- A new route-family module is reachable only once it is listed here
 
 ## Directory
 

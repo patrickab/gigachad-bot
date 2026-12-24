@@ -1,6 +1,30 @@
 # `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`
 
-?
+Turns text the user selects and copies from the chat back into its markdown source.
+
+A native copy of rendered markdown loses headings, code fences and formulas. This rebuilds them from the page, for a selection inside one text and for one that spans several messages.
+
+Consumes:
+- `data-code-language` and `data-markdown-source` attributes set by the code and diagram renderers
+- `data-markdown-root` on every rendered markdown text
+- The LaTeX annotation KaTeX puts inside its formulas
+
+Provides:
+- Markdown for a selection, or null when nothing is selected
+- A document-wide copy handler for selections no single text contains
+- Code fences whose backtick run is longer than any inside the code
+
+Invariants:
+- Renderers keep these attributes: without them a diagram or code block copies wrongly or not at all
+- The copy handler leaves inputs, editors, already handled events and selections without rendered markdown to the browser
+
+Facts:
+- Escaping is turned off on purpose, or `snake_case` would copy as `snake\_case`
+- A formula touched by the selection is copied whole, because part of one has no LaTeX source
+- When the selection covers an element's whole text, that element's syntax is included, e.g. a heading's `#`
+- A table selected without its header gets it added, since rows alone are no markdown table
+- Closed toggles of the interface are left out, closed toggles inside a text are kept
+- Buttons, svg, `.select-none` and aria-hidden elements are dropped: content marked that way cannot be copied
 
 ## Directory
 

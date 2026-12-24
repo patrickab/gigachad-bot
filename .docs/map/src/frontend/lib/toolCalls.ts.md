@@ -1,6 +1,20 @@
 # `src/frontend/lib/toolCalls.ts`
 
-Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
+Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
+
+The chat shows each tool's result in its own way. This file is the one place that knows the tools' names and the shape of their details, so the renderers and the chat turn need not.
+
+Consumes:
+- Tool-call records as the backend streams and stores them
+
+Provides:
+- A typed payload per tool family, with missing or malformed main content given as null
+
+Invariants:
+- Tool names are read nowhere else; a new tool gets its case here
+
+Facts:
+- An unknown name, for example from an older saved chat, becomes a generic payload and never an error
 
 ## Directory
 

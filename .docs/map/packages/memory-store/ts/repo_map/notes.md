@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/notes`
 
-?
+Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid.
+
+A file note is a short text telling a reader what one source file is for. Notes are kept outside the repository and tied to file contents instead of commits, so rewriting git history does not invalidate them. Every view of the map that shows files gets its data here, and the texts that teach agents to write notes and overviews live here too.
+
+A read takes the files of the module tree from disk or from a commit, analyses their imports, attaches the stored notes and lets the status rule mark each one as current, stale, to be checked or missing. A write must pass back the content hash the writer read. All checks run before anything is stored, so a refusal changes nothing. Each accepted write or confirmation appends one version to that file's own log under the store directory.
+
+## Boundaries
+
+- Knows no caller's tool names: the guidance texts are embedded by callers and must not mention their tools
+- The status rule, the interface computation and the note rendering stay pure, without file access
+
+## Where to change
+
+- Add a new part to a file note: `packages/memory-store/ts/repo_map/notes/guidance.ts`, `packages/memory-store/ts/repo_map/notes/render.ts`, `packages/memory-store/ts/repo_map/notes/types.ts`, `packages/memory-store/ts/repo_map/notes/versions.ts`, `packages/memory-store/ts/repo_map/notes/write.ts`
+- Change the rules agents follow when writing notes or directory overviews: `packages/memory-store/ts/repo_map/notes/guidance.ts`
+- Change when a note counts as stale or to be checked: `packages/memory-store/ts/repo_map/notes/status.ts`
+- Change how notes follow moved files: `packages/memory-store/ts/repo_map/notes/read.ts`, `packages/memory-store/ts/repo_map/notes/write.ts`
 
 ## Parent
 

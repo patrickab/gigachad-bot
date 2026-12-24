@@ -1,6 +1,20 @@
 # `src/frontend/lib/platform`
 
-?
+Hides the differences between web browser and Linux desktop app from the rest of the frontend.
+
+The same frontend runs in a normal browser and inside the desktop app, a native window around the page built with Tauri. Notifications, external links, file picking, the server address and the production or development mode work differently in each, so the rest of the frontend asks one platform object for them.
+
+The object is chosen once, when the module loads: the desktop version if Tauri's injected globals are present, otherwise the browser version, which also serves the static prerender. Choosing the desktop version starts work at once: it takes over external links and page zoom, moves an old stored server address to its new place and checks for an app update. Setting the server address or mode restarts the desktop app, so the caller only ever hears back about a refusal; in the browser these calls fail, so callers check the platform first.
+
+## Boundaries
+
+- Tauri packages and globals are used only inside this directory; eslint enforces it
+- Any part of the frontend may use the platform object; the device settings registry also reads the desktop version's storage key names
+
+## Where to change
+
+- Offer the frontend another capability that differs between browser and desktop app: `src/frontend/lib/platform/browser.ts`, `src/frontend/lib/platform/desktop.ts`, `src/frontend/lib/platform/index.ts`
+- Change how notifications or file picking work, in the desktop app too: `src/frontend/lib/platform/browser.ts`
 
 ## Parent
 
@@ -10,9 +24,9 @@
 
 | Name                                   | Description |
 | -------------------------------------- | --- |
-| [`browser.ts`](platform/browser.ts.md) | The browser platform, and the Web API helpers the desktop platform shares with it. |
-| [`desktop.ts`](platform/desktop.ts.md) | The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app). |
-| [`index.ts`](platform/index.ts.md)     | The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load. |
+| [`browser.ts`](platform/browser.ts.md) | The web-browser version of the platform layer, plus the notification and file-picker helpers the desktop app reuses. |
+| [`desktop.ts`](platform/desktop.ts.md) | The Linux desktop app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update. |
+| [`index.ts`](platform/index.ts.md)     | The one place frontend code asks for things that differ between the web browser and the Linux desktop app. |
 
 ## Imported by
 

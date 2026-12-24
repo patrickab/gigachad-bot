@@ -1,6 +1,15 @@
 # `src/frontend/hooks/useStore.ts`
 
-?
+React hook that subscribes a component to a small shared store, or to one part of its value
+
+Consumes:
+- A store offering a current value and a subscription
+
+Provides:
+- The component re-renders only when the selected part changes
+
+Invariants:
+- The selector must return a primitive or a reference the value already holds; a new object each time never compares equal
 
 ## Directory
 

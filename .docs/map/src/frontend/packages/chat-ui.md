@@ -1,6 +1,12 @@
 # `src/frontend/packages/chat-ui`
 
-?
+The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams, copying.
+
+Chats, agent threads, the editor and the factory views all show model output and take its look and behaviour from here, so that it is the same everywhere. The library only displays: the view using it assembles the cards, passes in the color scheme and keeps which cards are open.
+
+## Boundaries
+
+- The package declares no dependencies: React, Shiki, mermaid, markmap and turndown must come from the surrounding frontend
 
 ## Parent
 
@@ -10,8 +16,8 @@
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`src/`](chat-ui/src.md)                  | ? |
-| [`package.json`](chat-ui/package.json.md) | ? |
+| [`src/`](chat-ui/src.md)                  | Shared display library for conversations: code blocks, diagrams, answer cards, markdown styles, list typing and copying. |
+| [`package.json`](chat-ui/package.json.md) | Package manifest of the frontend's shared chat rendering library, `@gigachad/chat-ui`. |
 
 ## Imported by
 

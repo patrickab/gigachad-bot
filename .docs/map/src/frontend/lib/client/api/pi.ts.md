@@ -1,6 +1,22 @@
 # `src/frontend/lib/client/api/pi.ts`
 
-Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings…
+Backend calls that support the agent composer: repositories, file completion, pasted videos and Pi packages.
+
+Consumes:
+- Backend routes under `/api/pi`
+
+Provides:
+- Git checkouts an agent session can start in
+- File paths for `@` mentions, and a stored video's path to mention
+- The packages installed in the user's Pi settings
+
+Invariants:
+- Completion and pastes share one scope: a checkout under `~/git` by name, or an absolute folder
+
+Facts:
+- At most 500 files come back and they are unranked; the UI ranks them
+- The header names genai-host settings, but no such call exists in this file
+- A pasted video is sent through a body serializer over a placeholder, since the schema types the multipart body as plain fields
 
 ## Directory
 

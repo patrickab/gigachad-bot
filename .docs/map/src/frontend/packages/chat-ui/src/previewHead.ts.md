@@ -1,6 +1,22 @@
 # `src/frontend/packages/chat-ui/src/previewHead.ts`
 
-?
+Cuts a long answer to its beginning for a collapsed chat card, until the reader scrolls or focuses the preview.
+
+A collapsed card shows only a small part of the answer. This lets it render just the head and the whole answer once the reader interacts with the preview.
+
+Consumes:
+- The preview's scroll region, found by its class `gc-turn-preview-scroll`
+
+Provides:
+- A markdown head cut at a blank line outside code fences and math blocks, so it parses like the start of the whole
+- A flag that turns true at the first scroll or focus in the preview and stays true
+
+Invariants:
+- The head stays longer than the visible preview, or there is nothing to scroll and the full answer cannot be reached that way
+
+Facts:
+- A block still open at four times the limit is cut at a line end, so the head can end inside a fence
+- Fence tracking only toggles: a ``` line inside a ~~~ block counts as its end
 
 ## Directory
 

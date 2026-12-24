@@ -1,12 +1,23 @@
 # `packages/agent-factory/src/workspace`
 
-Long-lived worktrees that agents outside the factory work in: opening, syncing, reviewing, landing, releasing.
+Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it.
 
-An outside host such as gigachad keeps one workspace per thread, so its agent gets a branch of its own and the factory's gates. Landing and review run as background jobs; an interrupted one is started again when the workspace is next read, except when a sandbox (an app's preview) reads it. After a landing the same job runs the repository's full gates on the landed commit; a failure there never undoes the landing but starts one task that repairs the target.
+An outside host such as gigachad opens a workspace, a prepared git worktree on a branch of its own, so that its agent works apart from others and still gets the factory's checks, reviewer and merge. It ends only by a landing or an explicit release, never by age, because it may hold the only copy of its work.
+
+One JSON record per workspace in the factory home holds its state, and every step changes it under that record's lock. A request to land or review marks the record and starts a background process; if that process dies, the next reader outside a sandbox (an app's preview) starts it again. A landing merges after the blocking checks, then the same process follows the repository's full checks on the landed commit: a failure there never undoes the landing, but on the default branch it starts one repair task. When a target branch moves, another background process merges its proven tip into the plans, waves and resting workspaces based on it. Sessions mark their turns with lock files, so a sync never changes files under a running tool; a busy workspace catches up between two steps of its turn.
 
 ## Boundaries
 
 - May import base, pool, agents, task, wave and plan; those must not import it
+- Used by the factory's actions, Pi integration and views
+
+## Where to change
+
+- Change what blocks a landing, or what happens right after the merge such as push and hook: `packages/agent-factory/src/workspace/workspace-land.ts`
+- Change when a repair task starts after a landing: `packages/agent-factory/src/workspace/workspace-full-run.ts`
+- Change what an agent is told about conflicts and merged changes during its turn: `packages/agent-factory/src/workspace/workspace-sync.ts`
+- Change what the reviewer is given or how its verdict is recorded: `packages/agent-factory/src/workspace/workspace-review-runner.ts`
+- Add a field to the workspace record or its published view: `packages/agent-factory/src/workspace/workspaces.ts`
 
 ## Parent
 
