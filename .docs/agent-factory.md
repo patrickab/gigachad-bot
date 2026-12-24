@@ -532,8 +532,9 @@ thread-workspaces).
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
     names the work left after the merge (`after_merge`) and is woken with it once it landed
-    - With `new_worktree` in a fresh workspace, for work that changes files again. By default in the repository's folder without
-      a slot: to do what needs no file change and report, or to summarize the whole session when nothing is left
+    - With `new_worktree` in a fresh workspace, for work that changes files again. By default in the main checkout, read-only and
+      without a slot ([reading sessions](architecture.md#reading-sessions)): to do what needs no file change and report, or
+      to summarize the whole session when nothing is left
     - A message by the user after the landing takes the place of that turn; when the agent cannot be woken, a notice says so
   - **Merge now**: no review and no gates, for a change that must go live at once (`workspaces.land` with `skipGates`)
     - It takes no turn in the merge queue. A merge at its gates finds the target moved, brings it in and runs them again
@@ -544,7 +545,8 @@ thread-workspaces).
     a change, also while the review runs or a failed merge is fixed. `resume_merge` lifts a hold while the review runs. Stopping the answer calls
     off only a merge that already waited for the agent's turn: a running review or fix goes on to its merge. How the turn of a
     fork or side question ends calls nothing off
-    - While the merge starts or runs a message is refused: send it again once the merge ended
+    - While the merge starts or runs, messages, `!` commands and harness commands read the main checkout and do not delay it
+      ([reading sessions](architecture.md#reading-sessions))
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told
   - **A failed Merge goes to the agent**: when gates or a conflict stop the landing, the thread gets the failure text
@@ -574,10 +576,12 @@ thread-workspaces).
   - Only the default branch is pushed and deployed by a Merge. Any other one stays local, and a failed full run there
     starts no fix task, whose own merge would push it
 - **Session folder**: a session is shown under its repository, never under its slot. It runs in the slot's folder until
-  its workspace ended, then it is moved to the repository
-- **Going on after a Merge**: the folder is gone, the conversation stays. The thread's next message, or its planned work, opens a fresh
-  workspace from the target and moves the session there, so every Merge is one self-contained change. `!` commands and
-  side questions work again after that message
+  its workspace ended, or a message arrives during the merge, then it is moved to the repository's main checkout
+- **Going on after a Merge**: the folder is gone, the conversation stays. Messages, side questions, `!` commands and
+  harness commands then read the main checkout, read-only and without a slot
+  ([reading sessions](architecture.md#reading-sessions))
+  - Only the agent's tool `request_worktree`, or work planned with `new_worktree`, opens a fresh workspace from the target
+    and moves the session there, so every Merge is one self-contained change
 - **Parking**: a workspace nobody used for one hour is released, so its slot serves other work. Its open work is committed
   to its branch, and the thread's next message goes on there in a fresh workspace (`workspaces.open {from}`)
 - **After a Merge** the factory runs `merge_gates` ([Checks](#checks-the-ci)) on the landed commit in the background; the
@@ -587,8 +591,9 @@ thread-workspaces).
   - A factory release without the full run shows only the merge
 - **No turn runs in an ended workspace**: its folder is a factory slot other work may get; the thread keeps one
   transcript notice of the landing or release
-  - Refused until the next message opened a fresh one: `!` commands and harness commands. Not guarded: rewind, context
-    reads and dialog answers
+  - After a release, `!` commands and harness commands are refused until the next message opened a fresh one: the work is
+    on the branch, not in the main checkout. After a landing they read the main checkout
+  - Not guarded: rewind, context reads and dialog answers
   - The end is noticed when the thread's workspace is next read, not pushed by the factory
 - **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so
   edits hot-reload

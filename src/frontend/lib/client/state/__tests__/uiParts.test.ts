@@ -103,7 +103,7 @@ class FakeSocket {
 
 const summary: ThreadSummary = {
   threadId: THREAD_ID, title: null, cwd: "/w", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-  createdAt: at(0), updatedAt: at(0), status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
+  createdAt: at(0), updatedAt: at(0), status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
 }
 
 /** The backend's stored UI-only parts of the thread. */

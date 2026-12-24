@@ -221,8 +221,10 @@ export type SessionSummary = {
   model: ModelId;
   /** The level the next turn runs with; `null` when the harness has no thinking levels. */
   thinking: ThinkingLevel | null;
-  /** The path given at creation, verbatim. */
+  /** The path given at creation or by the last `moveSession`, verbatim. */
   workspace: string;
+  /** Whether the session's processes see `workspace` read-only (`moveSession` with `readOnly`). */
+  isReadOnly: boolean;
   /** Non-empty once the session has run a turn. */
   title: string;
   /** `createdAt` / `updatedAt`: ISO 8601 in UTC, as `Date.prototype.toISOString` writes it. */
@@ -652,8 +654,13 @@ export interface Engine {
    * - Rejects before anything changes: `not_found`; `invalid_input` unless `workspace` is the absolute path of a
    *   directory; `conflict` / `running` while a turn runs
    * - The old workspace need not exist any more. Files are not copied. No capability
+   * - `readOnly: true`: until the next move, no process started for the session, its tools and their children included,
+   *   can change anything in `workspace`; every other path stays as it is, tools and system prompt too. A fork is
+   *   read-only as well. Where that cannot be enforced, the process does not start and the turn fails
+   * - Absent or false makes the session writable again. A move to the workspace it already has changes only this
+   * - `outdated` when the running engine service does not know `readOnly`
    */
-  moveSession(id: SessionId, workspace: string): Promise<SessionSummary>;
+  moveSession(id: SessionId, workspace: string, opts?: { readOnly?: boolean }): Promise<SessionSummary>;
   /**
    * Gives the session's agent `input.text` and the user one `context_injected` item. Capability `injectContext`.
    * - Rejects before adding anything: `not_found`; `invalid_input` for an empty `text`, an empty `summary` or one with a

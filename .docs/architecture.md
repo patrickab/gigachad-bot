@@ -240,7 +240,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 
 ### Tool server
 
-- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, widgets, file previews, project plugins, review and merge. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
+- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, widgets, file previews, project plugins, review and merge, worktree request. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
 - Supervisor threads also get agent-factory's tools, through a grant issued by the `factory` CLI. Other threads have them from agent-factory's Pi extension, hidden until `/skill:factory` or `/skill:brainstorm`.
 - **Secrets**: a tool asks, the user answers in the browser with a `bw://` or `op://` reference or a value. A value is never stored, logged or shown to the agent, which gets a handle. The owner's allow list (`GIGACHAD_SECRETS_FILE`) is refused when others can read it.
 - **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host and can take control; while it does, the agent's actions are refused.
@@ -260,24 +260,51 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 
 - Role `coding` asks for its own worktree. In a repository registered with the factory, each thread works in its own factory workspace, forks and side questions in their opener's.
 - A new thread starts from the branch picked in the composer, by default the one the checkout is on (`workspaces.targets`), and merges back into it. Only a landing on the repository's default branch is pushed and deployed; one on any other branch stays local.
-- A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the worktree it runs in. Once the workspace ended, `moveSession` sets that to the repository.
+- A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the folder it runs in: its worktree, or the main checkout while it reads ("Reading sessions" below). `moveSession` changes it.
 - `lib/thread_workspaces.py` is the only writer of that link and reaches the factory only through its CLI. Only the opening thread releases the workspace.
 - Landing, review and sync with the target branch are the factory's. A conflict is told once: by the factory's Pi extension within a running turn, else by the backend.
 - A worktree follows its target branch: the factory merges new commits whose gates passed, into a resting workspace from outside, into a running one between two steps of its turn.
 - A landing waits only for the blocking checks, Merge now for none. The full run follows on the landed commit; a failure there starts a repair task and never undoes the landing.
 - Review and merge are asked for by the agent's tools `review_fix_merge` and `merge_now` or by a click, held by its tool `hold_merge` (`resume_merge` lifts that during a review), and carry on by themselves (`lib/workspace_follow_ups.py`), with no browser open and across restarts: findings and failed landings go back to the agent. Each step is claimed on the thread's row before it runs, so it happens at most once. A review result or conflict is injected again only when the engine provably did not take it (`_is_undelivered`).
 - **A central worktree is never merged or deleted while an agent works in it** (terms: `CONTEXT.md`), because both take the folder away. Sessions of other workspaces never matter.
-  - A merge waits until every session of the worktree is idle, the opener, its forks and side questions alike, and then starts by itself. A session the engine no longer knows counts as idle; an engine that does not answer keeps the merge waiting.
-  - The idle check, the claim of the step and the landing happen under one hold of the workspace's `folder_lock`, which a message or harness command takes too: it either comes first, and the merge waits for its turn, or it is refused with `MergeUnderway`.
+  - A merge waits until every session that works in the worktree is idle, the opener, its forks and side questions alike, and then starts by itself. A reading session does not work there: it holds up neither a landing nor a release and is not named in `waits_for`. A session the engine no longer knows counts as idle; an engine that does not answer keeps the merge waiting.
+  - The idle check, the claim of the step and the landing happen under one hold of the workspace's `folder_lock`, which a message or harness command takes too: it either comes first, and the merge waits for its turn, or it runs as a reading turn beside the merge.
   - Only the asking thread's own turn can call a merge off, by ending other than completed.
   - The factory is the last guard, since some turns start without the backend (genai-host waking a session, a terminal Pi): it refuses to land or release with `busy` while a turn runs, and lets no turn begin from the start of a landing until the folder is freed or the landing failed. The backend takes `busy` as "not yet": the merge goes on waiting, with no error and no attempt used up.
   - Deleting or archiving the opening thread is refused (409, naming the sessions) while another session of the worktree works. The opener's own running turn is interrupted first.
 - What the backend tells an agent by itself is injected context (`engine.inject`), never a user message: the agent must be able to tell what the user said. `thread_sends.send` is for user messages only, since a merge that did not start yet waits for the turn they start, and they reset a used-up review limit.
 - A landing, archiving or deleting the opening thread, or parking ends a workspace. An ended one gives its folder back to the factory's pool, where another session may get it.
 - **Parking**: a workspace unused for one hour gives its slot back, its open work committed to its branch (`park_unused`). Never with a turn, review, merge, conflict or process in it. Files git ignores are lost.
-- The next message after the end opens a fresh workspace, from the target after a landing, on the same branch after a release, and moves the engine session there (`workspace_for_turn`, `moveSession`), so one conversation spans many merges. The binding changes last: a failure in between leaves the ended one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
-- An engine older than the code cannot move sessions, and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it, as it does held follow-ups.
+- A thread goes on after the end in a fresh workspace, and its engine session moves there, so one conversation spans many merges. After a landing only a worktree request opens it, from the target; after a release the next message does too, on the same branch. The binding changes last: a failure in between leaves the ended one and the next message retries. The agent is told, since its history names a folder another session may hold by now.
+- An engine older than the code cannot move sessions or cannot make them read-only (`EngineOutdated`), and is replaced only once no session runs a turn. The send is refused before a workspace is opened, and the browser holds the message and repeats it until it goes out. A page reload loses it, as it does held follow-ups.
 - A workspace the factory no longer knows counts as released, but is not gone on with: nothing tells what its branch held.
+
+#### Reading sessions
+
+A session with a workspace is either in its worktree or **reading**: in the repository's main checkout, read-only, without a slot. So the user can go on talking while the worktree merges and after it is gone.
+
+| Situation | A user's message goes |
+| --- | --- |
+| The thread runs a turn | Into that turn, wherever it runs; refused (409) when that turn works in a worktree that landed or is merging |
+| Its merge starts or runs | Into a reading turn, which neither pauses nor delays the merge |
+| Landed | Into a reading turn: no workspace is opened |
+| Released (parked) | Into a fresh workspace on its branch |
+| Open, no merge under way, also one that still waits for idle sessions | Into the worktree; a reading session is moved back first |
+| A worktree request is pending, no merge under way | Into the worktree the request asks for, led by the request's task; the request is then done |
+
+- Harness commands and `!` commands also read the main checkout while the merge runs and after the landing. After a release both are refused (409): the work is on the branch, not in the checkout.
+- `place_for_turn` (`lib/thread_workspaces.py`) decides this and holds the thread there until the turn started.
+- **One place for the fact**: the engine's session file holds the read-only mark beside `cwd`, both written at once, so a crash leaves neither without the other. The backend stores no copy and reads it from the summary (`is_read_only`, `isReadOnly` in JSON). Forks and side questions of a reading session read too.
+- **Every move into the main checkout is read-only** (`engine.move_thread(..., read_only=True)`), also after a release and for the report after a merge. A session found there writable is moved again.
+- **Enforced by a mount, not by the prompt**: the engine starts the session's Pi process through `bwrap` with the checkout, its `.git` included, mounted read-only. Tools, shell, extensions and subagents all get the system's read-only error; every other path stays as it is. `!` commands run with the same mount.
+  - Never silently writable: without a working `bwrap` the turn fails with a message naming bubblewrap.
+  - Processes of the `terminal` tool run outside the session's process, so the mount does not cover them: the tool refuses `start`, `send` and `keys` for a reading session.
+- Tools and system prompt stay the same. Each message of a reading turn carries a note instead: the checkout cannot be changed, whether it holds the merge yet, and that a change needs `request_worktree`.
+- What the backend tells an agent to do in the worktree (fix a failed merge, a conflict, a review's result) waits until that session is idle and has moved back. A click on Review during a reading turn is refused instead.
+- **Worktree request**: a reading agent asks for a worktree with the tool `request_worktree`, giving the task it goes on with, and ends its turn. Only role `coding` has the tool.
+  - Stored on the thread's row (`thread_workspaces.worktree_request`), beside a pending follow-up and never inside it: it survives a restart, and a second request replaces the first.
+  - Carried out once the thread is idle, no merge of the workspace is under way and the thread's own follow-up is done: back into a worktree that is still open, else into a fresh workspace. The agent is then woken there with its task, at most once; only a wake that provably did not reach it is repeated.
+  - Without a free slot or an answering engine it is tried again a limited number of times, then the user is told.
 
 ## Agent factory
 

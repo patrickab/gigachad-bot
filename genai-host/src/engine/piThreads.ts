@@ -277,8 +277,8 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.setAgent(session, agent));
   }
 
-  moveSession(id: SessionId, workspace: string): Promise<SessionSummary> {
-    return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.moveSession(session, workspace)));
+  moveSession(id: SessionId, workspace: string, opts?: { readOnly?: boolean }): Promise<SessionSummary> {
+    return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.moveSession(session, workspace, opts)));
   }
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
@@ -367,15 +367,15 @@ async function loadDirectory(store: ThreadsStore): Promise<ThreadDirectory> {
     piSessionOfThread: new Map(movedThreads.map(([thread, moved]) => [thread, moved.piSession])),
     threadOfPiSession: new Map(movedThreads.map(([thread, moved]) => [moved.piSession, thread as SessionId])),
     movedTitles: new Map(movedThreads.map(([thread, moved]) => [thread, moved.title])),
-    frozenThreads: new Map(frozenIndex.threads.map((thread) => [thread.id, neverRunning(thread)])),
+    frozenThreads: new Map(frozenIndex.threads.map((thread) => [thread.id, frozenSummary(thread)])),
     frozenHarnesses: frozenIndex.harnesses,
     frozenFailure,
   };
 }
 
-/** A frozen thread runs no turn, whatever its stored status said when it was frozen. */
-function neverRunning(thread: SessionSummary): SessionSummary {
-  return thread.status === "running" ? { ...thread, status: "idle" } : thread;
+/** A frozen thread runs no turn, whatever its stored status said when it was frozen, and was never moved read-only. */
+function frozenSummary(thread: SessionSummary): SessionSummary {
+  return { ...thread, status: thread.status === "running" ? "idle" : thread.status, isReadOnly: false };
 }
 
 async function allSessions(listPage: (cursor?: Cursor) => Promise<Page<SessionSummary>>): Promise<SessionSummary[]> {

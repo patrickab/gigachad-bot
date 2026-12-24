@@ -188,6 +188,7 @@ export class LiveSession {
       sessionId: session.id,
       sessionFile: session.file,
       workspace: session.workspace,
+      isReadOnly: session.isReadOnly,
       setup,
       userAgentDir: api.agentDir,
       stateDir: api.stateDir,

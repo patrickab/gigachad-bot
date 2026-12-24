@@ -42,8 +42,7 @@ import { runGates } from "../task/gates.ts";
 import { mergeTask, saveDeadTaskWork, type MergedTask, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
-import { requireNoTurn } from "./workspace-turns.ts";
-import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireTargetBranch, restingState, updateWorkspace, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;

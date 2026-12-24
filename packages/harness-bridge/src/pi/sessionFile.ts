@@ -15,6 +15,8 @@ export type PiSessionHeader = {
   id: string;
   timestamp: string;
   cwd: string;
+  /** The engine's own field, absent for a writable session: its Pi processes see `cwd` read-only. */
+  readOnly?: true;
   parentSession?: string;
 };
 

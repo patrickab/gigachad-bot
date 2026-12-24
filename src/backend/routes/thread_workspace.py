@@ -10,8 +10,9 @@
 - `review`, `land` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
   answer 409; a factory refusal on any route answers as `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
 - `review` has the thread's agent start review, fixes and merge with its own brief (its tool `review_fix_merge`,
-  `routes.tool_server`), 409 unless the workspace is open; `review` and `land` answer 409 while a follow-up is pending on the workspace
-- `land` merges without review and gates, at once or as soon as every session bound to the worktree is idle (contract
+  `routes.tool_server`), 409 unless the workspace is open or while a reading turn runs; an idle
+  reading session is moved back into its worktree first; `review` and `land` answer 409 while a follow-up is pending on the workspace
+- `land` merges without review and gates, at once or as soon as no session works in the worktree (contract
   central-worktree-rule), and has the landing watched: one that fails on a conflict goes to the agent (`follow_up` kind
   `fix`) and starts again by itself, so it counts as pending from the click until it is settled
 - A shown `follow_up` names in `waits_for` the sessions that work in the worktree now; only then the engine is asked for them

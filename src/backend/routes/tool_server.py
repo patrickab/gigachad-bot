@@ -13,6 +13,8 @@
   before every turn, since only threads of a project with plugins get the plugin tools
 - The review and merge of the workspace a thread works in (`lib.thread_workspaces`), asked for by its agent; every refusal
   is a text the agent can act on
+- The worktree a reading session's agent asks for (contract reading-session): stored here, carried out by
+  `lib.workspace_follow_ups` once the turn ended
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message
 """
@@ -47,6 +49,7 @@ from lib.thread_workspaces import (
     NoHeldMerge,
     NoMergePending,
     NoThreadWorkspace,
+    NotReading,
     ReviewLimitReached,
     WorkspaceBusy,
     WorkspaceEnded,
@@ -60,6 +63,7 @@ WORKSPACE_REFUSALS = (
     ((FollowUpPending, NoHeldMerge, NoMergePending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
     (FactoryPluginMissing, 503, None),
 )
+NO_WORKTREE_NEEDED = "This session has no worktree of its own: make the change in the folder it works in, no other one opens."
 
 
 def require_genai_host_token(authorization: Annotated[str | None, Header()] = None) -> None:
@@ -254,6 +258,19 @@ async def post_workspace_resume(thread_id: str) -> None:
     """Let the held merge follow the running review again, since the user wants it after all."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.lift_hold(get_postgres_pool(), thread_id)
+
+
+class WorktreeRequestBody(ContractModel):
+    """What the user wants changed, as the plan the agent goes on with."""
+
+    task: str = Field(min_length=1)
+
+
+@router.post("/threads/{thread_id}/workspace/worktree", status_code=204)
+async def post_worktree_request(thread_id: str, body: WorktreeRequestBody) -> None:
+    """Have the reading agent woken in a worktree with its task once its turn ended; 409 when it can already change files."""
+    with http_errors((NoThreadWorkspace, 409, NO_WORKTREE_NEEDED), (NotReading, 409, None)):
+        await thread_workspaces.request_worktree(get_postgres_pool(), thread_id, body.task)
 
 
 @router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)

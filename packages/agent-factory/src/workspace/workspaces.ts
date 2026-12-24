@@ -7,7 +7,8 @@
  *   A released one stays on disk, so a second release answers the same
  * - Every release but the one after a landing first commits the worktree's open work onto the branch (a snapshot
  *   commit: also mid rebase nothing is lost), then unpins the slot; the branch goes only when the target holds it all
- * - No release while an agent's turn runs in the worktree (`requireNoTurn` of `workspace-turns.ts`): it fails as `busy`
+ * - No release while an agent's turn runs in the worktree (`requireNoTurn`): it fails as `busy`. The turn locks are read
+ *   here and written by `workspace-turns.ts`
  * - A released record keeps `landed` when it landed; `listWorkspaces` leaves out both, they hold no worktree
  * - `commitMessage` is what the user agreed to for the landing (`workspace-land.ts` commits it); it never changes while
  *   the workspace lands
@@ -31,7 +32,6 @@ import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
-import { requireNoTurn } from "./workspace-turns.ts";
 
 export type FullRun = NonNullable<WorkspaceView["fullRun"]>;
 
@@ -83,6 +83,9 @@ const lockPath = (id: string): string => join(workspacesDir(), `${id}.lock`);
 export const fullRunLockPath = (id: string): string => join(workspacesDir(), `${id}.full-run.lock`);
 /** Held while a full run of `repo` looks for its unfinished fix task or starts one. */
 export const fixTaskLockPath = (repo: string): string => join(workspacesDir(), `${repoDirName(repo)}.fix-task.lock`);
+/** Holds one lock per session whose turn runs in the workspace. */
+export const turnsDir = (id: string): string => join(workspacesDir(), `${id}.turns`);
+export const turnLockPath = (id: string, session: string): string => join(turnsDir(id), `${encodeURIComponent(session)}.lock`);
 const slotOwner = (id: string): SlotOwner => ({ kind: "workspace", id });
 const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(record.state);
 
@@ -98,6 +101,20 @@ async function withRecordLock<T>(id: string, act: () => Promise<T>): Promise<T> 
 async function readAllRecords(): Promise<WorkspaceRecord[]> {
   const names = (await ifMissing(readdir(workspacesDir()), [])).filter((name) => name.endsWith(".json"));
   return Promise.all(names.map((name) => readRecord(name.slice(0, -".json".length))));
+}
+
+/** Whether a session other than `session` (null: any) is in a turn; read under the record's lock. */
+export async function isTurnRunning(id: string, session: string | null): Promise<boolean> {
+  const names = (await ifMissing(readdir(turnsDir(id)), [])).filter((name) => name.endsWith(".lock"));
+  const locks = names.map((name) => join(turnsDir(id), name));
+  const own = session === null ? null : turnLockPath(id, session);
+  const held = await Promise.all(locks.filter((lock) => lock !== own).map((lock) => lockHeld(lock)));
+  return held.includes(true);
+}
+
+/** Refuses as `busy` while any session, the caller's own included, is in a turn; called under the record's lock. */
+export async function requireNoTurn(id: string): Promise<void> {
+  if (await isTurnRunning(id, null)) throw new FactoryError("busy", `an agent works in workspace ${short(id)}: try again once its turn ended`);
 }
 
 /** The state of a workspace no job holds: `conflict` while markers remain, else `open`. */

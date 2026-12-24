@@ -53,7 +53,7 @@ const harness: Harness = {
 function summary(threadId: string): ThreadSummary {
   return {
     threadId, title: "Phone thread", cwd: "/w", harness: "pi-bare", model: { harness: "pi-bare", model: "anthropic/opus", thinking: "high" },
-    role: null, createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
+    role: null, createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
 }
 

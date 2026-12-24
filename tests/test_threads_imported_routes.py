@@ -159,6 +159,7 @@ def test_a_read_only_import_is_listed_and_fetched_from_its_file(fake, client, tm
         "status": "idle",
         "archived": False,
         "pinned": False,
+        "isReadOnly": False,
         "parentThreadId": None,
         "harnessSessionId": None,
         "imported": {"source": "pi", "path": str(tmp_path / "old.jsonl"), "continuable": False},

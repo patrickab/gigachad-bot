@@ -93,6 +93,7 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
         "status": status,
         "archived": False,
         "pinned": True,
+        "isReadOnly": False,
         "parentThreadId": "thread-0",
         "harnessSessionId": "pi-session-1",
         "imported": None,
@@ -314,6 +315,19 @@ async def test_each_error_code_raises_its_exception(monkeypatch, code, exception
 
     if isinstance(raised.value, engine.EngineRejected):
         assert (raised.value.status, raised.value.code) == (status, code)
+
+
+async def test_a_read_only_move_needs_an_answer_that_says_so(monkeypatch, tmp_path):
+    fake = _fake(monkeypatch, {"moveSession": SESSION | {"status": "idle", "isReadOnly": True}})
+    moved = await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
+    fake.answers["moveSession"] = SESSION | {"status": "idle"}  # an engine that ignores the option
+    with pytest.raises(engine.EngineOutdated):
+        await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
+    await engine.move_thread(THREAD_ID, tmp_path)
+
+    assert moved.is_read_only
+    read_only_call = [THREAD_ID, str(tmp_path), {"readOnly": True}]
+    assert fake.args_of("moveSession") == [read_only_call, read_only_call, [THREAD_ID, str(tmp_path)]]
 
 
 async def test_an_engine_that_can_move_threads_passes_the_check(monkeypatch):

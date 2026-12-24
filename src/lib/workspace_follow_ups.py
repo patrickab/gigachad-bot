@@ -13,9 +13,14 @@
   - Every other failure ends it: the workspace's `last_land` shows it, and a notice when the agent was to be woken after it
 - Planned turn (`continue`): after a landing the agent is woken, where its review request chose (`new_worktree`)
   - With it: in a fresh workspace, for the work it planned for after the merge
-  - Without: in the repository's folder, to report to the user what the whole session did, with its notes if it left any
+  - Without: reading the main checkout, to report to the user what the whole session did, with its notes if it left any
   - Tried again while the engine is down or a turn runs, and within `MAX_WAKE_TRIES` without a free slot or when the thread
     cannot be moved. Any other failure ends it and the user is told
+- Worktree request (`WorktreeRequest`, contract reading-session): the agent of a reading session is woken with its task in
+  a worktree the same way, a fresh one or the one still open after a merge that failed for good. Not before its turn ended,
+  no merge of the workspace is under way and the thread's own follow-up is done
+- A reading session is moved back before it is given work in the worktree (a review's result, a fix, a conflict), which
+  waits until its reading turn ended (`thread_workspaces.worktree_for_agent`)
 - Parking (`park_unused`, every `PARK_SECONDS`): an open workspace gives its slot back once its threads rested for
   `PARK_AFTER`. Its work stays on its branch, where the next message goes on. Not with a merge to follow, a conflict or a
   process at work in the folder
@@ -23,13 +28,13 @@
 - Target branches (`follow_targets`, every `FOLLOW_SECONDS`): the factory keeps every worktree up to the branch it lands on.
   The backend adds what only a host can
   - `report_moved_targets`: a target branch that moved is reported, since the factory sees only its own landings by itself
-  - `tell_conflicts`: a conflict a sync left goes to the opener's agent once all threads of the folder are idle, each one once.
+  - `tell_conflicts`: a conflict a sync left goes to the opener's agent once no session works in the folder, each one once.
     The folder's lock (`thread_workspaces.folder_lock`) keeps it apart from a message being sent
 
 - Provides `start(pool, is_foreign_thread)`/`stop()` for the backend lifespan: `advance` every `POLL_SECONDS` in every
-  worker. Without a pending follow-up a round is one indexed query: no factory or engine call. While a review or landing runs
+  worker. With nothing pending a round is two indexed queries: no factory or engine call. While a review or landing runs
   each round reads the workspace, which starts a factory process only as `thread_workspaces.factory_view` needs one
-- The follow-up lives on the thread's row, written only through `lib.thread_workspaces`, so it survives a restart
+- Follow-up and request live on the thread's row, written only through `lib.thread_workspaces`, so they survive a restart
 - A step happens at most once, across workers and restarts:
   - One worker advances a thread's follow-up at a time: a Postgres advisory lock per thread, gone with its process
     (`thread_workspaces.follow_up_lock`, held by the Merge click too while it starts the landing)
@@ -65,7 +70,7 @@ from lib import engine, factory_cli, thread_workspaces
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.factory_preview import PreviewError
 from lib.git import git_ok, git_text
-from lib.thread_workspaces import FACTORY_BUSY, MAX_REVIEWS, WorkspaceEnded
+from lib.thread_workspaces import FACTORY_BUSY, MAX_REVIEWS, SessionBusy, WorkspaceEnded, WorktreeRequest
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed
 
 if TYPE_CHECKING:
@@ -75,7 +80,8 @@ if TYPE_CHECKING:
     from lib.thread_workspaces import (
         PendingFollowUp,
         RestingWorkspace,
-        ThreadWorkspace,
+        TurnPlace,
+        WakeColumn,
         WorkspaceConflict,
         WorkspaceLanding,
         WorkspaceReview,
@@ -90,7 +96,7 @@ PARK_SECONDS = 600
 PARK_AFTER = timedelta(hours=1)
 # One per round while nothing is opened: the factory reports a landing before it frees the landed workspace's slot.
 MAX_WAKE_TRIES = 15
-MOVE_FAILURE_TRIES = 5  # each such try opened a real worktree, so only three of them
+MOVE_FAILURE_TRIES = 5  # what a try uses up that opened a real worktree, so only three of them
 CONFLICT_ONLY = (
     "The user did not write: this is only about the conflict. Keep what both sides intended, run the checks for the files you "
     "resolved, commit, then end your turn with one short line. Start no other work, and leave open questions to the user open. "
@@ -103,14 +109,17 @@ PLANNED_TURN = (
 REPORT_TURN = (
     "The user did not write: your work landed on `{target}` and nothing is left to do. Report to the user with a concise summary of "
     "what this entire session did, every earlier merge included: the outcome first, then what they need to know or decide, such as "
-    "review findings left open. Write it from what you know. Change no files and start no other work: your worktree is gone and "
-    "you are in the repository's main checkout."
+    "review findings left open. Write it from what you know and start no other work. Your worktree is gone and you are in the "
+    "repository's main checkout, which you can read but not change. When the user asks for a change later, call "
+    "`request_worktree` with the task."
 )
 NOTED_TURN = (
     "The user did not write: your work landed on `{target}`. Your worktree is gone and you are in the repository's main "
-    "checkout: change no files in it. Do now what your notes below ask for as far as it needs no such change, then report to the "
-    "user with a concise summary: the outcome first, then what is left or needs their decision. Your notes for after the merge:"
+    "checkout, which you can read but not change. Do now what your notes below ask for as far as it needs no change there, then "
+    "report to the user with a concise summary: the outcome first, then what is left or needs their decision. For a change the "
+    "notes ask for, call `request_worktree` with the task last. Your notes for after the merge:"
 )
+REQUESTED_TURN = "The user did not write: this is the worktree you asked for. Go on with your task now:"
 _FINDING_SEVERITY = re.compile(r" (blocker|major|minor): ")
 _ENGINE_CONFLICT = "conflict"
 FIX_REQUEST = (
@@ -133,11 +142,52 @@ def _is_undelivered(exc: Exception) -> bool:
     return isinstance(exc, _UNDELIVERED) or getattr(exc, "code", None) == _ENGINE_CONFLICT
 
 
-class _NotInRepositoryYet(WorkspaceEnded):
-    """The landed thread still has its slot as its folder, which other work may get."""
+@dataclass(frozen=True)
+class _Wake:
+    """A turn the backend starts for work the agent left itself: planned after a landing, or a worktree request.
 
-    def __init__(self) -> None:
-        super().__init__("The session could not be moved to the repository's folder.")
+    - `ready_step`: its step until it is claimed as `telling`
+    - `is_in_worktree`: else it reads the main checkout
+    - `text`: may name the `{target}` the work landed on; `task` follows it unchanged
+    - `failure`: the user's line when the agent cannot be woken
+    """
+
+    column: WakeColumn
+    ready_step: Literal["landed", "waiting"]
+    used_tries: int
+    is_in_worktree: bool
+    text: str
+    task: str
+    summary: str
+    failure: str
+
+
+def _planned_wake(follow_up: PendingFollowUp) -> _Wake:
+    is_report = not follow_up.new_worktree
+    report_text = NOTED_TURN if follow_up.after_merge else REPORT_TURN
+    return _Wake(
+        column="follow_up",
+        ready_step="landed",
+        used_tries=follow_up.attempt or 0,
+        is_in_worktree=follow_up.new_worktree,
+        text=report_text if is_report else PLANNED_TURN,
+        task=follow_up.after_merge or "",
+        summary="Merged, a summary is requested" if is_report else "Merged, going on with the planned work",
+        failure="The merge is done, but the agent could not be woken after it",
+    )
+
+
+def _requested_wake(request: WorktreeRequest) -> _Wake:
+    return _Wake(
+        column="worktree_request",
+        ready_step="waiting",
+        used_tries=request.attempt or 0,
+        is_in_worktree=True,
+        text=REQUESTED_TURN,
+        task=request.task,
+        summary="Worktree ready, going on with the requested change",
+        failure="The agent asked for a worktree, but could not be woken there",
+    )
 
 
 # Whether this process is a preview that did not create the thread.
@@ -146,7 +196,7 @@ IsForeignThread = Callable[[str], bool]
 
 @dataclass(frozen=True)
 class _FailedStep:
-    follow_up: PendingFollowUp
+    pending: PendingFollowUp | WorktreeRequest
     pause_seconds: float
     retry_at: float  # on the monotonic clock
 
@@ -155,36 +205,45 @@ _failed_steps: dict[str, _FailedStep] = {}  # by thread
 
 
 async def advance(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
-    """Take the next step of every pending follow-up no other round is at."""
-    follow_ups = await asyncio.to_thread(thread_workspaces.pending_follow_ups, pool)
-    own_thread_ids = [thread_id for thread_id in follow_ups if not is_foreign_thread(thread_id)]
-    await asyncio.gather(*(_advance_thread(pool, thread_id, follow_ups[thread_id]) for thread_id in own_thread_ids))
+    """Take the next step of every pending follow-up and due worktree request no other round is at."""
+    pending = await asyncio.to_thread(_pending_by_thread, pool)
+    own_thread_ids = [thread_id for thread_id in pending if not is_foreign_thread(thread_id)]
+    await asyncio.gather(*(_advance_thread(pool, thread_id, pending[thread_id]) for thread_id in own_thread_ids))
 
 
-async def _advance_thread(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
-    """Take the next step of the thread's follow-up under its lock; a failure is logged and leaves the others alone."""
+def _pending_by_thread(pool: ConnectionPool) -> dict[str, PendingFollowUp | WorktreeRequest]:
+    """A thread's follow-up comes before its request."""
+    return thread_workspaces.due_worktree_requests(pool) | thread_workspaces.pending_follow_ups(pool)
+
+
+async def _advance_thread(pool: ConnectionPool, thread_id: str, pending: PendingFollowUp | WorktreeRequest) -> None:
+    """Take the thread's next step under its lock; a failure is logged and leaves the others alone."""
     failed = _failed_steps.get(thread_id)
-    if failed and failed.follow_up != follow_up:
+    if failed and failed.pending != pending:
         failed = None
     if failed and time.monotonic() < failed.retry_at:
         return
     try:
         outcome = None
-        if follow_up.step == "waiting":
-            outcome = await _turn_outcome(thread_id, follow_up)
+        if not isinstance(pending, WorktreeRequest) and pending.step == "waiting":
+            outcome = await _turn_outcome(thread_id, pending)
             if outcome is None:
                 return
         async with thread_workspaces.follow_up_lock(pool, thread_id) as is_locked:
             if not is_locked:
                 return
             # Read again: another round may have moved it on before this one got the lock.
-            follow_ups = await asyncio.to_thread(thread_workspaces.pending_follow_ups, pool)
-            if follow_ups.get(thread_id) == follow_up:
-                await _advance_follow_up(pool, thread_id, follow_up, outcome)
-                _failed_steps.pop(thread_id, None)
+            pending_now = await asyncio.to_thread(_pending_by_thread, pool)
+            if pending_now.get(thread_id) != pending:
+                return
+            if isinstance(pending, WorktreeRequest):
+                await _advance_wake(pool, thread_id, _requested_wake(pending), pending.step)
+            else:
+                await _advance_follow_up(pool, thread_id, pending, outcome)
+            _failed_steps.pop(thread_id, None)
     except Exception as exc:
         pause_seconds = min(2 * (failed.pause_seconds if failed else POLL_SECONDS), MAX_RETRY_SECONDS)
-        _failed_steps[thread_id] = _FailedStep(follow_up, pause_seconds, time.monotonic() + pause_seconds)
+        _failed_steps[thread_id] = _FailedStep(pending, pause_seconds, time.monotonic() + pause_seconds)
         message = "The workspace follow-up of thread %s failed, next try in %s s: %r"
         log.error(message, thread_id, pause_seconds, exc, exc_info=failed is None)
 
@@ -199,7 +258,7 @@ async def _advance_follow_up(
         case "fix":
             await _advance_fix(pool, thread_id, follow_up, outcome)
         case "continue":
-            await _advance_planned_turn(pool, thread_id, follow_up)
+            await _advance_wake(pool, thread_id, _planned_wake(follow_up), follow_up.step)
 
 
 async def _advance_review(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
@@ -222,9 +281,17 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, follow_up: Pe
     if review is None or review.state != "done":
         await thread_workspaces.end_follow_up(pool, thread_id)
         return
+    async with thread_workspaces.worktree_for_agent(pool, thread_id, workspace) as place:
+        if place is not None:
+            await _hand_over_review(pool, thread_id, follow_up, place, review)
+
+
+async def _hand_over_review(
+    pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp, place: TurnPlace, review: WorkspaceReview
+) -> None:
     # The target may have moved during the review: this turn is the agent's next step, so it is told here. Synced before the
     # step `telling`, which counts as possibly told after a restart: the sync can take long and tells the agent nothing.
-    conflict = await _merge_target_in(pool, thread_id, workspace)
+    conflict = await _merge_target_in(pool, thread_id, place)
     if not await thread_workspaces.move_follow_up(pool, thread_id, "reviewing", "telling"):
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
@@ -238,6 +305,7 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, follow_up: Pe
         text = _review_result(review, number, is_merge_called_off=follow_up.is_merge_called_off)
         if conflict is not None:
             text = f"{thread_workspaces.conflict_message(conflict)}\n\n{text}"
+        text = _with_way_back(place, text)
         turn = await engine.inject(thread_id, text, _review_summary(review, number), outcome)
     except _ENGINE_FAILURES as exc:
         if _is_undelivered(exc):
@@ -311,9 +379,9 @@ async def _settle_interrupted_start(
     await thread_workspaces.end_follow_up(pool, thread_id)
 
 
-async def _is_idle(thread_id: str) -> bool:
-    thread = await engine.get_thread(thread_id)
-    return thread.status in engine.TURN_STARTING_STATUSES
+def _with_way_back(place: TurnPlace, text: str) -> str:
+    """*text* after the note that the agent is back in its worktree, when it was reading until now."""
+    return f"{thread_workspaces.returned_message(place.workspace)}\n\n{text}" if place.is_moved_back else text
 
 
 async def _turn_outcome(thread_id: str, follow_up: PendingFollowUp) -> engine.TurnOutcome | None:
@@ -364,21 +432,23 @@ async def _act_on_landing_end(pool: ConnectionPool, thread_id: str, follow_up: P
         why = f"The merge failed again after {follow_up.attempt} fixes by the agent."
         await _give_up_fix(pool, thread_id, why)
     else:
-        await _ask_for_fix(pool, thread_id, workspace, landing, follow_up.next_attempt)
+        async with thread_workspaces.worktree_for_agent(pool, thread_id, workspace) as place:
+            if place is not None:
+                await _ask_for_fix(pool, thread_id, place, landing, follow_up.next_attempt)
 
 
 async def _ask_for_fix(
-    pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace, landing: WorkspaceLanding, attempt: int
+    pool: ConnectionPool, thread_id: str, place: TurnPlace, landing: WorkspaceLanding, attempt: int
 ) -> None:
     if not await thread_workspaces.move_follow_up(pool, thread_id, "landing", "asking", attempt=attempt):
         return
     text = f"{FIX_REQUEST}\n\n{landing.detail}"
     conflict = None
     if landing.reason == "conflict":
-        text += f"\n\n{CONFLICT_HINT.format(target=workspace.target)}"
-        conflict = await _merge_target_in(pool, thread_id, workspace)
+        text += f"\n\n{CONFLICT_HINT.format(target=place.workspace.target)}"
+        conflict = await _merge_target_in(pool, thread_id, place)
     try:
-        turn = await engine.inject(thread_id, text, "Merge failed, a fix is requested", "error")
+        turn = await engine.inject(thread_id, _with_way_back(place, text), "Merge failed, a fix is requested", "error")
     except _ENGINE_FAILURES as exc:
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
@@ -387,106 +457,103 @@ async def _ask_for_fix(
     await thread_workspaces.move_follow_up(pool, thread_id, "asking", "waiting", turn=turn)
 
 
-async def _advance_planned_turn(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
-    """Wake the agent of a landed thread: in a fresh worktree when it asked for one, else for its report."""
-    if follow_up.step == "telling":  # its worker died: the agent may have been woken, so it is not woken again
-        await _leave_planned_turn_to_user(pool, thread_id, "waking it was interrupted.")
+async def _advance_wake(pool: ConnectionPool, thread_id: str, wake: _Wake, step: str) -> None:
+    """Wake the idle agent; tried again within the limits of `MAX_WAKE_TRIES`."""
+    if step == "telling":  # its worker died: the agent may have been woken, so it is not woken again
+        await _leave_wake_to_user(pool, thread_id, wake, "waking it was interrupted.")
         return
     try:
         thread = await engine.get_thread(thread_id)
         await engine.require_move(thread_id)
     except engine.EngineUnavailable as exc:  # nothing was opened yet, so waiting for the engine costs nothing
-        log.warning("Thread %s is not woken after its merge yet: %s", thread_id, exc)
+        log.warning("Thread %s is not woken yet: %s", thread_id, exc)
         return
     except _ENGINE_FAILURES as exc:
-        await _leave_planned_turn_to_user(pool, thread_id, str(exc))
+        await _leave_wake_to_user(pool, thread_id, wake, str(exc))
         return
     if thread.archived:
-        await thread_workspaces.end_follow_up(pool, thread_id)
+        await thread_workspaces.drop_wake(pool, thread_id, wake.column)
         return
     if thread.status not in engine.TURN_STARTING_STATUSES:
         return
-    wake = _wake_for_plan if follow_up.new_worktree else _wake_for_report
     try:
-        await wake(pool, thread_id, follow_up)
+        await (_wake_in_worktree if wake.is_in_worktree else _wake_for_report)(pool, thread_id, wake)
     except (WorkspaceEnded, PreviewError, UpstreamContractError, *_ENGINE_FAILURES, *_FACTORY_FAILURES) as exc:
-        used_tries = (follow_up.attempt or 0) + _tries_used_by(exc)
+        used_tries = wake.used_tries + _tries_used_by(exc, wake)
         if used_tries < MAX_WAKE_TRIES:
-            log.warning("Thread %s is not woken after its merge yet: %s", thread_id, exc)
-            await thread_workspaces.move_follow_up(pool, thread_id, "landed", "landed", attempt=used_tries)
+            log.warning("Thread %s is not woken yet: %s", thread_id, exc)
+            await thread_workspaces.move_wake(pool, thread_id, wake.column, wake.ready_step, wake.ready_step, used_tries)
         else:
-            await _leave_planned_turn_to_user(pool, thread_id, str(exc))
+            await _leave_wake_to_user(pool, thread_id, wake, str(exc))
     except Exception as exc:  # each further round would open another worktree
-        log.exception("Waking thread %s after its merge failed", thread_id)
-        await _leave_planned_turn_to_user(pool, thread_id, str(exc))
+        log.exception("Waking thread %s failed", thread_id)
+        await _leave_wake_to_user(pool, thread_id, wake, str(exc))
 
 
-def _tries_used_by(exc: Exception) -> int:
+def _tries_used_by(exc: Exception, wake: _Wake) -> int:
     """How many of the `MAX_WAKE_TRIES` the failure uses up: all when trying again cannot help."""
-    if isinstance(exc, _NotInRepositoryYet) or getattr(exc, "code", None) == FACTORY_BUSY:
+    if isinstance(exc, SessionBusy) or getattr(exc, "code", None) == FACTORY_BUSY:
         return 1
+    if not isinstance(exc, engine.EngineUnavailable):
+        return MAX_WAKE_TRIES
     # genai-host restarting under the move, for one: the workspace opened for it was released, and the next try opens another.
-    return MOVE_FAILURE_TRIES if isinstance(exc, engine.EngineUnavailable) else MAX_WAKE_TRIES
+    return MOVE_FAILURE_TRIES if wake.is_in_worktree else 1
 
 
-async def _wake_for_plan(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
+async def _wake_in_worktree(pool: ConnectionPool, thread_id: str, wake: _Wake) -> None:
     # Before the step `telling`, which is never repeated: opening can take long, and doing it again finds it done.
-    workspace = await thread_workspaces.workspace_for_turn(pool, thread_id)
-    if workspace is None:
-        return
-    text = f"{thread_workspaces.continuation_message(workspace)}\n\n{PLANNED_TURN}\n\n{follow_up.after_merge}"
-    if await _wake(pool, thread_id, text, "Merged, going on with the planned work"):
-        await thread_workspaces.mark_continuation_told(pool, thread_id, workspace)
+    async with thread_workspaces.place_for_turn(pool, thread_id, "work") as place:
+        if place is None or place.is_reading or place.is_running:  # a turn or a merge came first: not yet
+            return
+        workspace = place.workspace
+        is_fresh = await thread_workspaces.is_continuation_untold(pool, thread_id, workspace)
+        where = thread_workspaces.continuation_message(workspace) if is_fresh else thread_workspaces.returned_message(workspace)
+        if await _wake(pool, thread_id, f"{where}\n\n{wake.text}\n\n{wake.task}", wake) and is_fresh:
+            await thread_workspaces.mark_continuation_told(pool, thread_id, workspace)
 
 
-async def _wake_for_report(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:
-    """The report changes no files, so it runs in the repository's folder and takes no slot."""
+async def _wake_for_report(pool: ConnectionPool, thread_id: str, wake: _Wake) -> None:
+    """The report changes no files, so it reads the main checkout and takes no slot."""
     workspace = await thread_workspaces.workspace_of(pool, thread_id)
     if workspace is None or workspace.state != "landed":  # a message of the user moved the session on
-        await thread_workspaces.end_follow_up(pool, thread_id)
+        await thread_workspaces.drop_wake(pool, thread_id, wake.column)
         return
-    async with thread_workspaces.continuation_lock(pool, thread_id) as is_locked:
-        # Reading the landed workspace moved the thread out of its slot; when that failed a next round tries again.
-        if not is_locked or (await engine.get_thread(thread_id)).cwd != workspace.repo:
-            raise _NotInRepositoryYet
-        await thread_workspaces.drop_context_file(pool, thread_id, workspace)
-        text = REPORT_TURN.format(target=workspace.target)
-        if follow_up.after_merge:
-            text = f"{NOTED_TURN.format(target=workspace.target)}\n\n{follow_up.after_merge}"
-        await _wake(pool, thread_id, text, "Merged, a summary is requested")
+    async with thread_workspaces.place_for_turn(pool, thread_id, "report") as place:
+        if place is None or place.is_running or not place.is_reading:
+            return
+        text = wake.text.format(target=place.workspace.target)
+        await _wake(pool, thread_id, f"{text}\n\n{wake.task}" if wake.task else text, wake)
 
 
-async def _wake(pool: ConnectionPool, thread_id: str, text: str, summary: str) -> bool:
-    """Start the turn after the landing; False when the agent was not reached or the user's message took its place."""
-    if not await thread_workspaces.move_follow_up(pool, thread_id, "landed", "telling"):
+async def _wake(pool: ConnectionPool, thread_id: str, text: str, wake: _Wake) -> bool:
+    """Start the turn; False when the agent was not reached or the user's message took its place."""
+    if not await thread_workspaces.move_wake(pool, thread_id, wake.column, wake.ready_step, "telling", wake.used_tries):
         return False
     try:
-        await engine.inject(thread_id, text, summary, "success")
+        await engine.inject(thread_id, text, wake.summary, "success")
     except _ENGINE_FAILURES as exc:
         if _is_undelivered(exc):
-            await thread_workspaces.move_follow_up(pool, thread_id, "telling", "landed")
+            await thread_workspaces.move_wake(pool, thread_id, wake.column, "telling", wake.ready_step, wake.used_tries)
         else:
-            await _leave_planned_turn_to_user(pool, thread_id, str(exc))
+            await _leave_wake_to_user(pool, thread_id, wake, str(exc))
         return False
-    await thread_workspaces.end_follow_up(pool, thread_id)
+    await thread_workspaces.drop_wake(pool, thread_id, wake.column)
     return True
 
 
-async def _leave_planned_turn_to_user(pool: ConnectionPool, thread_id: str, why: str) -> None:
-    if not await thread_workspaces.drop_planned_turn(pool, thread_id):  # a message of the user took its place
+async def _leave_wake_to_user(pool: ConnectionPool, thread_id: str, wake: _Wake, why: str) -> None:
+    if not await thread_workspaces.drop_wake(pool, thread_id, wake.column):  # a message of the user took its place
         return
-    text = f"The merge is done, but the agent could not be woken after it: {why}\n\nSend a message to continue."
-    await thread_workspaces.tell(pool, thread_id, text)
+    await thread_workspaces.tell(pool, thread_id, f"{wake.failure}: {why}\n\nSend a message to continue.")
 
 
-async def _merge_target_in(
-    pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace
-) -> WorkspaceConflict | None:
+async def _merge_target_in(pool: ConnectionPool, thread_id: str, place: TurnPlace) -> WorkspaceConflict | None:
     """Sync the idle thread's worktree so that it holds the conflict's markers; a failure is only logged."""
+    if place.is_running:
+        return None
     try:
-        if await _is_idle(thread_id):
-            return await thread_workspaces.conflict_to_tell(pool, thread_id, workspace)
-    except (*_ENGINE_FAILURES, *_FACTORY_FAILURES) as exc:
+        return await thread_workspaces.conflict_to_tell(pool, thread_id, place.workspace)
+    except _FACTORY_FAILURES as exc:
         log.warning("The target of thread %s's workspace was not merged in: %s", thread_id, exc)
     return None
 
@@ -584,19 +651,25 @@ async def _follow_conflict(pool: ConnectionPool, workspace: RestingWorkspace) ->
 
 async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, recorded: JsonValue) -> None:
     async with thread_workspaces.folder_lock(pool, workspace.workspace_id) as is_locked:
-        if not is_locked or not all([await _is_idle(thread_id) for thread_id in workspace.thread_ids]):
+        if not is_locked or await thread_workspaces.working_sessions(pool, workspace.workspace_id):
             return
-        conflict = await thread_workspaces.untold_conflict(pool, workspace.opener, recorded)
-        if conflict is None:
+        opened = await thread_workspaces.workspace_of(pool, workspace.opener)
+        if opened is None or opened.is_ended:
             return
-        text = f"{thread_workspaces.conflict_message(conflict)}\n\n{CONFLICT_ONLY}"
-        try:
-            await engine.inject(workspace.opener, text, f"Conflict with {conflict.target}, a fix is requested", "warning")
-        except _ENGINE_FAILURES as exc:
-            # After any other failure the agent may have the text: telling it again would cost a second turn.
-            if _is_undelivered(exc):
-                await thread_workspaces.untell_conflict(pool, workspace.opener)
-            raise
+        async with thread_workspaces.worktree_for_agent(pool, workspace.opener, opened) as place:
+            if place is None:
+                return
+            conflict = await thread_workspaces.untold_conflict(pool, workspace.opener, recorded)
+            if conflict is None:
+                return
+            text = _with_way_back(place, f"{thread_workspaces.conflict_message(conflict)}\n\n{CONFLICT_ONLY}")
+            try:
+                await engine.inject(workspace.opener, text, f"Conflict with {conflict.target}, a fix is requested", "warning")
+            except _ENGINE_FAILURES as exc:
+                # After any other failure the agent may have the text: telling it again would cost a second turn.
+                if _is_undelivered(exc):
+                    await thread_workspaces.untell_conflict(pool, workspace.opener)
+                raise
 
 
 async def _follow_targets_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:

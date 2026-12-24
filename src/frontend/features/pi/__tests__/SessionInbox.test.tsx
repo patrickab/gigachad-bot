@@ -20,7 +20,7 @@ function thread(threadId: string, ageMs: number, archived = false): ThreadSummar
   const at = new Date(Date.now() - ageMs).toISOString()
   return {
     threadId, title: threadId, cwd: "/git/proj", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived, pinned: false, parentThreadId: null, imported: null,
+    createdAt: at, updatedAt: at, status: "idle", archived, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
 }
 

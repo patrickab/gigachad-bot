@@ -74,6 +74,7 @@ export class FakeEngine implements Engine {
       model: input.model,
       thinking: input.thinking ?? null,
       workspace: input.workspace,
+      isReadOnly: false,
       title: input.title ?? "",
       createdAt: now,
       updatedAt: now,

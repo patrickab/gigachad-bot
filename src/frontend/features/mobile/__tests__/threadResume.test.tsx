@@ -60,7 +60,7 @@ function toolCall(name: string): TranscriptItem {
 function summary(): ThreadSummary {
   return {
     threadId: THREAD_ID, title: null, cwd: "/w", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, parentThreadId: null, imported: null,
+    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
   }
 }
 

@@ -1,5 +1,7 @@
 // A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon whose popover
 // holds the workspace's state, details and the actions Diff, "Review, fix & merge" and "Merge now".
+// - Beside the icon stands where the session is (contract reading-session): "Worktree", or "Read-only" while it reads the main checkout.
+//   Only the live summary's `isReadOnly` says so, never the workspace's state: a session can read while its worktree is open again
 // - Reads the thread's shared workspace state (`useThreadWorkspaceState`, one poll per thread); renders nothing without a workspace
 // - Diff (`onDiff`) shows the workspace's changes in the file panel (./useThreadWorkspace) until the workspace ended
 // - "Merge now" skips review and gates; the backend waits for a running turn first
@@ -27,7 +29,8 @@ import { useEffect, useRef, useState } from "react"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
-import { landThreadWorkspace, renameThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource } from "@/lib/client"
+import { useThreadSelector } from "@/features/threads/useThread"
+import { landThreadWorkspace, renameThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, type LiveThreadState } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { cn, describeError } from "@/lib/utils"
 import { useAgentWindow } from "./agentWindow"
@@ -111,6 +114,18 @@ function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
   return []
 }
 
+/** What the user's next message does where that is not simply going on in the worktree. */
+function nextMessageNote(workspace: ThreadWorkspace, isReadOnly: boolean): string | null {
+  switch (workspace.state) {
+    case "landing": return "The next message is answered from the main checkout, read-only, and does not delay the merge."
+    case "landed": return "The next message is answered from the main checkout, read-only. For a change the agent opens a fresh worktree."
+    case "released": return "Its folder was freed. The next message continues on this branch. A fresh worktree opens for it."
+    default: return isReadOnly ? "When no turn runs, the next message takes the agent back into the worktree." : null
+  }
+}
+
+const selectIsReadOnly = (state: LiveThreadState) => state.summary?.isReadOnly ?? null
+
 interface ThreadWorkspaceControlsProps {
   threadId: string
   /** Show the workspace's changes. */
@@ -120,6 +135,7 @@ interface ThreadWorkspaceControlsProps {
 /** The thread's workspace state and actions; nothing while it has no workspace or before its first read. */
 export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceControlsProps) {
   const { state } = useThreadWorkspaceState(threadId)
+  const isReadOnly = useThreadSelector(threadId, selectIsReadOnly)
   const popover = usePillPopover()
   const [pendingAction, setPendingAction] = useState<WorkspaceAction | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
@@ -156,7 +172,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
     popover.close()
     onDiff()
   }
-  return (
+  return <div className="flex shrink-0 items-center">
     <PillPopover
       popover={popover}
       triggerLabel={`Workspace ${workspace.branch}: ${status.label}`}
@@ -167,7 +183,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
       align="center"
       panelClassName="w-max max-w-[min(90vw,24rem)] max-h-[min(70vh,32rem)] overflow-y-auto p-3"
     >
-      <WorkspaceDetails threadId={threadId} workspace={workspace} refusal={shownRefusal} onRename={rename} />
+      <WorkspaceDetails threadId={threadId} workspace={workspace} isReadOnly={isReadOnly === true} refusal={shownRefusal} onRename={rename} />
       {workspace.full_run && <FullRunDetails fullRun={workspace.full_run} onFixTaskOpened={popover.close} />}
       {(!isEnded || offeredActions(workspace).length > 0) && <div className="mt-3 flex items-center gap-1 border-t border-divider pt-2">
         {!isEnded && <button type="button" onClick={showDiff} className={ACTION_BUTTON_CLASS}>Diff</button>}
@@ -178,19 +194,22 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
         ))}
       </div>}
     </PillPopover>
-  )
+    {isReadOnly !== null && <span className="whitespace-nowrap pr-2 text-xs text-ink-muted">{isReadOnly ? "Read-only" : "Worktree"}</span>}
+  </div>
 }
 
 interface WorkspaceDetailsProps {
   threadId: string
   workspace: ThreadWorkspace
+  isReadOnly: boolean
   refusal: Refusal | null
   onRename: (branch: string) => void
 }
 
-/** Everything the owner may need: branch and target, how far behind, the conflict, what a pending merge waits for, the review, the last landing, a refusal. */
-function WorkspaceDetails({ threadId, workspace, refusal, onRename }: WorkspaceDetailsProps) {
+/** Everything the owner may need: branch and target, what the next message does, how far behind, the conflict, what a pending merge waits for, the review, the last landing, a refusal. */
+function WorkspaceDetails({ threadId, workspace, isReadOnly, refusal, onRename }: WorkspaceDetailsProps) {
   const { conflict, review, follow_up: followUp, last_land: lastLanding } = workspace
+  const messageNote = nextMessageNote(workspace, isReadOnly)
   const isEnded = workspace.state === "landed" || workspace.state === "released"
   const isRenamable = workspace.state === "open" || workspace.state === "conflict"
   return (
@@ -199,8 +218,8 @@ function WorkspaceDetails({ threadId, workspace, refusal, onRename }: WorkspaceD
         {isRenamable ? <BranchName branch={workspace.branch} onRename={onRename} /> : workspace.branch} → {workspace.target}
       </p>
       {refusal && <p role="alert" className="text-danger">{ACTION_LABELS[refusal.action]} refused: {refusal.message}</p>}
-      {workspace.state === "released" && <p>Its folder was freed. The next message continues on this branch.</p>}
       {workspace.state === "landing" && <p>Merging into {workspace.target}…</p>}
+      {messageNote && <p>{messageNote}</p>}
       {!isEnded && workspace.behind > 0 && <p>{workspace.behind} commits behind {workspace.target}</p>}
       {conflict && <div>
         <p>Conflicts with {conflict.target} in:</p>

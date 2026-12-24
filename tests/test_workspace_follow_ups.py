@@ -150,6 +150,7 @@ class FakeEngine:
         self.outcome: engine.TurnOutcome | None = None
         self.stuck_thread: str | None = None
         self.user_outcome: engine.TurnOutcome | None = None  # how the turn of the user's message ended
+        self.reading: set[str] = set()
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         if thread_id in self.unreadable:
@@ -157,7 +158,7 @@ class FakeEngine:
         return engine.ThreadSummary(
             thread_id=thread_id,
             title=f"work of {thread_id}",
-            cwd="/worktree",
+            cwd="/repo" if thread_id in self.reading else "/worktree",
             harness="pi",
             model=engine.ModelRef(harness="pi", model="opus"),
             created_at="2026-11-19T10:00:00Z",
@@ -165,7 +166,15 @@ class FakeEngine:
             status=self.status_by_thread.get(thread_id, self.status),
             archived=False,
             pinned=False,
+            is_read_only=thread_id in self.reading,
         )
+
+    async def require_move(self, thread_id: str) -> None:
+        pass
+
+    async def move_thread(self, thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
+        self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
+        return await self.get_thread(thread_id)
 
     async def inject(self, thread_id: str, text: str, summary: str, outcome: str = "info") -> str:
         if thread_id == self.stuck_thread:
@@ -209,7 +218,7 @@ def factory(monkeypatch) -> FakeFactory:
 @pytest.fixture
 def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("get_thread", "inject", "send", "command", "latest_turn", "turn_outcome"):
+    for name in ("get_thread", "require_move", "move_thread", "inject", "send", "command", "latest_turn", "turn_outcome"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -630,7 +639,7 @@ async def _longest_pause_of_the_loop(until: asyncio.Task[None]) -> float:
     return longest_pause_seconds
 
 
-def test_more_follow_ups_than_pool_connections_block_neither_the_loop_nor_the_pool(pool, factory, monkeypatch):
+def test_more_follow_ups_than_pool_connections_block_neither_the_loop_nor_the_pool(pool, factory, fake_engine, monkeypatch):
     pool_timeout_seconds = 3.0
     monkeypatch.setattr(pool, "timeout", pool_timeout_seconds)
     user = create_user(pool)
@@ -828,9 +837,8 @@ def test_a_scheduled_merge_waits_for_the_answer_to_a_message(client, pool, facto
     _advance(pool)
 
     assert (landings_before_the_answer, factory.landing_count) == (0, 1)
-    with pytest.raises(thread_workspaces.MergeUnderway):
-        asyncio.run(thread_sends.send(pool, THREAD, "thanks"))
-    assert len(fake_engine.messages) == 1
+    asyncio.run(thread_sends.send(pool, THREAD, "thanks"))
+    assert fake_engine.reading == {THREAD}
     assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "landing"
 
 
@@ -859,15 +867,63 @@ def test_a_merge_shows_as_pending_while_a_message_is_sent(client, pool, factory,
     assert _workspace(client)["follow_up"] == {"kind": "merge", "attempt": None, "waits_for": []}
 
 
-def test_a_message_is_held_back_from_the_moment_the_merge_starts(client, pool, factory, fake_engine):
+def test_a_message_only_reads_from_the_moment_the_merge_starts(client, pool, factory, fake_engine):
     fake_engine.outcome = FIXED
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
     asyncio.run(thread_workspaces.move_follow_up(pool, THREAD, "waiting", "starting"))
 
-    with pytest.raises(thread_workspaces.MergeUnderway):
-        asyncio.run(thread_sends.send(pool, THREAD, "one more thing"))
+    asyncio.run(thread_sends.send(pool, THREAD, "one more thing"))
 
-    assert fake_engine.messages == []
+    assert (fake_engine.reading, len(fake_engine.messages)) == ({THREAD}, 1)
+    assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "starting"
+
+
+def test_the_fix_of_a_failed_merge_waits_for_a_reading_turn_and_is_asked_for_in_the_worktree(client, pool, factory, fake_engine):
+    _click_merge(client)
+    asyncio.run(thread_sends.send(pool, THREAD, "what merges?"))
+    fake_engine.status = "running"
+    factory.fail_landing()
+    _advance(pool, rounds=2)
+    told_while_reading = list(fake_engine.told)
+    was_reading = THREAD in fake_engine.reading
+    fake_engine.status = "idle"
+    _advance(pool)
+
+    assert (told_while_reading, was_reading) == ([], True)
+    assert fake_engine.told == [(THREAD, "Merge failed, a fix is requested")]
+    assert fake_engine.reading == set()
+    assert "You are back in this session's worktree" in fake_engine.texts[0]
+    assert GATE_FAILURE in fake_engine.texts[0]
+
+
+def test_a_reading_fork_holds_up_no_landing(client, pool, factory, fake_engine):
+    fork = _share_workspace(pool)
+    fake_engine.reading = {fork}
+    fake_engine.status_by_thread[fork] = "running"
+
+    assert _click_merge(client)["state"] == "landing"
+
+
+def test_a_request_without_a_free_slot_is_tried_again_and_then_told(client, pool, factory, fake_engine, monkeypatch):
+    factory.view_of(f"ws-{THREAD}").update(state="landed", path=None)
+    _workspace(client)
+    asyncio.run(thread_workspaces.request_worktree(pool, THREAD, "Build the chart."))
+    call = factory.call
+
+    async def call_without_a_slot(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        if action == "workspaces.open":
+            raise FactoryCallError("busy", "no free pi-slot")
+        return await call(action, params, origin)
+
+    monkeypatch.setattr(factory_cli, "factory_call", call_without_a_slot)
+    _advance(pool, rounds=workspace_follow_ups.MAX_WAKE_TRIES - 1)
+    pending = thread_workspaces.due_worktree_requests(pool)
+    notices_while_trying = [notice for notice in _notices(pool) if "no free pi-slot" in notice]
+    _advance(pool, rounds=3)
+
+    assert (THREAD in pending, notices_while_trying) == (True, [])
+    assert ["no free pi-slot" in notice for notice in _notices(pool)] == [False, True]
+    assert (thread_workspaces.due_worktree_requests(pool), fake_engine.told) == ({}, [])
 
 
 def test_a_hold_during_a_fix_stops_the_next_try(client, pool, factory, fake_engine):
@@ -910,15 +966,17 @@ def test_a_conflict_is_merged_into_the_worktree_before_its_fix_is_asked_for(clie
     assert "`git merge master`" in text
 
 
-def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client, pool, factory, monkeypatch):
+def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client, pool, factory, fake_engine, monkeypatch):
     monkeypatch.setattr(genai_host, "token", lambda: "token")
     monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
     tools = route_client(tool_server.router)
     headers = {"Authorization": "Bearer token"}
 
+    bodies = {"review": {"brief": BRIEF}, "worktree": {"task": "Build the chart."}}
+
     def ask(thread_id: str, action: str) -> tuple[int, Any]:
         path = f"/api/internal/tools/threads/{thread_id}/workspace/{action}"
-        response = tools.post(path, json={"brief": BRIEF} if action == "review" else None, headers=headers)
+        response = tools.post(path, json=bodies.get(action), headers=headers)
         return response.status_code, response.json() if response.content else None
 
     assert ask(THREAD, "review") == (200, {"number": 1, "limit": 3})
@@ -931,6 +989,12 @@ def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client,
     assert (status, "reviewing" in refusal["detail"]) == (409, True)
     status, refusal = ask("unbound", "review")
     assert (status, "no workspace" in refusal["detail"]) == (409, True)
+    status, refusal = ask(THREAD, "worktree")
+    assert (status, "Make the change there now" in refusal["detail"]) == (409, True)
+    status, refusal = ask("unbound", "worktree")
+    assert (status, "no worktree of its own" in refusal["detail"]) == (409, True)
+    fake_engine.reading = {THREAD}
+    assert ask(THREAD, "worktree") == (204, None)
     factory.review_refusal = FactoryCallError("refused", "nothing to review")
     factory.view_of("ws-thread-2")
     asyncio.run(thread_workspaces.end_follow_up(pool, OTHER_THREAD))
@@ -1184,7 +1248,7 @@ def test_a_merge_waits_for_the_turn_a_fork_is_just_starting(
 
 
 @TURN_STARTS
-def test_a_fork_starts_no_turn_once_the_merge_came_first(
+def test_a_fork_only_reads_once_the_merge_came_first(
     client, pool, factory, fake_engine, monkeypatch, start_turn, engine_call
 ):
     fork = _share_workspace(pool)
@@ -1208,12 +1272,12 @@ def test_a_fork_starts_no_turn_once_the_merge_came_first(
         monkeypatch.setattr(thread_workspaces, "awaited_folder_lock", want_folder)
         monkeypatch.setattr(thread_workspaces, "are_sessions_idle", ask_with_the_turn_about_to_start)
         await thread_workspaces.land(pool, THREAD)
-        with pytest.raises(thread_workspaces.MergeUnderway):
-            await starting[0]
+        await starting[0]
 
     asyncio.run(merge_with_a_turn_waiting_for_the_folder())
 
-    assert (len(factory.landings), fake_engine.messages, fake_engine.commands) == (1, [], [])
+    assert (len(factory.landings), fake_engine.reading) == (1, {fork})
+    assert len(fake_engine.messages) + len(fake_engine.commands) == 1
 
 
 def test_a_message_to_the_idle_asking_thread_has_its_pending_merge_wait_for_the_answer(client, pool, factory, fake_engine):

@@ -579,12 +579,23 @@ const engine = await connectPi({
 - Every `*.jsonl` below `<agentDir>/sessions` whose first line is a Pi session header is a session, also one a terminal Pi wrote. It is listed and continued in place, without import
 - `SessionId` is the header's `id`, `harnessSessionId` the same; `workspace` is the header's `cwd`
 - `createSession` writes a new file where Pi would: a folder per workspace below `<agentDir>/sessions`
-- A file is only appended to, as Pi does; never rewritten or moved. Only `deleteSession` removes one
+- A file is only appended to, as Pi does, and never moved; only `moveSession` rewrites its header line. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
 - What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
 - A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
 - Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
 - `archive` / `pin` marks live in `<stateDir>/marks.json`, never in a session file: `list` shows them, also for a session open in a terminal Pi
+
+### Read-only sessions
+
+`moveSession(id, folder, { readOnly: true })` lets a session read a folder it must not change; a move without `readOnly` makes it writable again. `SessionSummary.isReadOnly` tells which it is.
+
+- Requires bubblewrap (`bwrap`) and GNU coreutils' `env` on the `PATH` of the service, and a kernel that allows unprivileged user namespaces. Without them no Pi process of the session starts and the turn fails `unavailable`, naming bubblewrap
+- Every Pi process of the session runs under `bwrap` with the folder, its `.git` included, mounted read-only: tools, extensions and subagents fail with the system's read-only error. Every other path, the tools and the system prompt stay as they are
+- Not covered: what a process outside Pi's process tree does on the agent's behalf, e.g. an MCP server or a systemd unit
+- `bwrap` sets `no_new_privs`, so `sudo` does not work in such a session
+- The mark is `readOnly: true` in the session file's header, beside `cwd`; a fork copies it. A terminal Pi ignores it
+- A running service from before this option rejects the move `outdated`
 
 ### Capabilities
 
@@ -612,7 +623,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 
-Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder; rewrites the `cwd` of its file's header), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
+Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
 
 Not declared: each operation rejects `EngineError` `unsupported` with the capability.
 

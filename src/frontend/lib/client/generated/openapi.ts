@@ -2477,6 +2477,8 @@ export interface paths {
         /**
          * Post Shell
          * @description Run the command in the thread's folder and record it; with `context` its output goes with the next send.
+         *
+         *     - It runs read-only in the repository's main checkout where the thread reads that; 409 after a release
          */
         post: operations["post_shell_api_threads__thread_id__shell_post"];
         delete?: never;
@@ -2610,7 +2612,7 @@ export interface paths {
         put?: never;
         /**
          * Post Command
-         * @description Run the harness command; 409 in an ended workspace and while its merge starts or runs, as the command can start a turn.
+         * @description Run the harness command where the thread's next turn belongs, as it can start one; 409 after a release.
          */
         post: operations["post_command_api_threads__thread_id__command_post"];
         delete?: never;
@@ -2910,7 +2912,8 @@ export interface paths {
          * @description A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
          *
          *     - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
-         *       before records existed) gives role `coding` on its current model
+         *       before records existed) gives role `coding` on its current model. A reading parent's one is made read-only before
+         *       anybody can use it, as a fork is by itself
          *     - The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
@@ -3196,6 +3199,26 @@ export interface paths {
          * @description Let the held merge follow the running review again, since the user wants it after all.
          */
         post: operations["post_workspace_resume_api_internal_tools_threads__thread_id__workspace_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/workspace/worktree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Worktree Request
+         * @description Have the reading agent woken in a worktree with its task once its turn ended; 409 when it can already change files.
+         */
+        post: operations["post_worktree_request_api_internal_tools_threads__thread_id__workspace_worktree_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6008,6 +6031,11 @@ export interface components {
             archived: boolean;
             /** Pinned */
             pinned: boolean;
+            /**
+             * Isreadonly
+             * @default false
+             */
+            isReadOnly: boolean;
             /** Parentthreadid */
             parentThreadId?: string | null;
             /** Harnesssessionid */
@@ -6527,6 +6555,14 @@ export interface components {
              * @default []
              */
             worktrees: components["schemas"]["WorktreeEntry"][];
+        };
+        /**
+         * WorktreeRequestBody
+         * @description What the user wants changed, as the plan the agent goes on with.
+         */
+        WorktreeRequestBody: {
+            /** Task */
+            task: string;
         };
         /** WriteDocumentRequest */
         WriteDocumentRequest: {
@@ -13044,6 +13080,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_worktree_request_api_internal_tools_threads__thread_id__workspace_worktree_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorktreeRequestBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

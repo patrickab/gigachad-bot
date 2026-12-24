@@ -11,8 +11,7 @@ import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { syncDependents } from "../workspace/sync-dependents.ts";
 import { landWorkspace } from "../workspace/workspace-land.ts";
-import { isTurnRunning } from "../workspace/workspace-turns.ts";
-import { findWorkspace, updateWorkspace } from "../workspace/workspaces.ts";
+import { findWorkspace, isTurnRunning, updateWorkspace } from "../workspace/workspaces.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
 useCoreFixture();

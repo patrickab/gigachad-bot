@@ -248,9 +248,10 @@ export class PiEngine implements Engine {
     return this.connection.call<void>(SET_AGENT_METHODS.setAgent, { id, agent });
   }
 
-  moveSession(id: SessionId, workspace: string): Promise<SessionSummary> {
+  moveSession(id: SessionId, workspace: string, opts: { readOnly?: boolean } = {}): Promise<SessionSummary> {
     const input: MoveSessionInput = { id, workspace };
-    return this.connection.call<SessionSummary>(MOVE_SESSION_METHODS.moveSession, input);
+    const method = opts.readOnly === true ? MOVE_SESSION_METHODS.moveSessionReadOnly : MOVE_SESSION_METHODS.moveSession;
+    return this.connection.call<SessionSummary>(method, input);
   }
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {

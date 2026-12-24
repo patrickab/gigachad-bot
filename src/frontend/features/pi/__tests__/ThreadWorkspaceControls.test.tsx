@@ -1,8 +1,8 @@
 // Tests of a thread's workspace controls in the composer row (ThreadWorkspaceControls) over the workspace's states, with the API faked:
 // what each state and pending follow-up offers (Diff, the review, Merge now, nothing), what its details show, the sessions a pending merge
-// waits for, the reason of a refused Merge,
+// waits for, the reason of a refused Merge, where the session is by its live summary's `isReadOnly`,
 // the rename of the branch, and the full run after a merge with its fix task.
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
@@ -13,6 +13,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal
 
 import { AgentWindowContext } from "../agentWindow"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
+import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
@@ -46,8 +47,17 @@ const actionNames = () => screen.queryAllByRole("button").map((button) => button
 
 const openDetails = () => fireEvent.click(screen.getByRole("button", { name: /^Workspace / }))
 
+/** The engine moved the thread: its summary reads anew and the socket announces the change. */
+function moveThread(threadId: string, isReadOnly: boolean) {
+  backend.threads.set(threadId, { summary: threadSummary(threadId, { isReadOnly }), items: [] })
+  socket().frame({ type: "threads_changed", threadIds: [threadId] })
+}
+
+beforeAll(() => installFakeThreadBackend())
+
 afterEach(() => {
   cleanup()
+  resetFakeThreadBackend()
   vi.clearAllMocks()
 })
 
@@ -115,6 +125,31 @@ describe("ThreadWorkspaceControls", () => {
     const shownDetails = await screen.findByRole("dialog", { name: "Workspace" })
     expect(actionNames()).toEqual(actions)
     for (const text of details) expect(shownDetails).toHaveTextContent(text)
+  })
+
+  it.each<{ name: string; workspace: ThreadWorkspace; readingNote: string }>([
+    { name: "open", workspace: OPEN, readingNote: "the next message takes the agent back into the worktree" },
+    { name: "landing", workspace: { ...OPEN, state: "landing" }, readingNote: "does not delay the merge" },
+    {
+      name: "after a failed merge", workspace: { ...OPEN, last_land: { ok: false, commit: null, reason: "gates", detail: null } },
+      readingNote: "the next message takes the agent back into the worktree",
+    },
+    { name: "landed", workspace: LANDED, readingNote: "The next message is answered from the main checkout" },
+  ])("shows the session's place by its live summary: $name", async ({ workspace, readingNote }) => {
+    const threadId = `t${threadCount + 1}`
+    backend.threads.set(threadId, { summary: threadSummary(threadId), items: [] })
+    await renderControls(workspace)
+    socket()
+    expect(await screen.findByText("Worktree")).toBeInTheDocument()
+
+    moveThread(threadId, true)
+    expect(await screen.findByText("Read-only")).toBeInTheDocument()
+    expect(screen.queryByText("Worktree")).not.toBeInTheDocument()
+    openDetails()
+    expect(await screen.findByRole("dialog", { name: "Workspace" })).toHaveTextContent(readingNote)
+
+    moveThread(threadId, false)
+    expect(await screen.findByText("Worktree")).toBeInTheDocument()
   })
 
   it.each<{ kind: "merge" | "fix"; attempt: number | null }>([
