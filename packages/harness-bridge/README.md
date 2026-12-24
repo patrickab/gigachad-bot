@@ -582,6 +582,7 @@ const engine = await connectPi({
 - A file is only appended to, as Pi does, and never moved; only `moveSession` rewrites its header line. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
 - What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
+- The engine's own Pi extensions are copied to `<stateDir>/extensions/` when the service starts, and every session loads those copies: changing the source files under a running service (a deploy) never mixes versions. They reach sessions with the next service start
 - A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
 - Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
 - `archive` / `pin` marks live in `<stateDir>/marks.json`, never in a session file: `list` shows them, also for a session open in a terminal Pi

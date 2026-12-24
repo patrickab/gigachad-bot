@@ -16,6 +16,7 @@ import type { Capability, Cursor, Harness, SessionId } from "harness-bridge";
 
 import { SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS } from "../definition";
+import { copyEngineExtensions } from "../launch";
 import btw from "./btw";
 import checkpoints from "./checkpoints";
 import commands from "./commands";
@@ -116,6 +117,7 @@ export function sessionMethods(extraGroups: readonly OperationGroup[] = []): Ser
   const groups = [...OPERATION_GROUPS, ...extraGroups];
   const capabilities = capabilitiesOf(groups);
   return async (service) => {
+    await copyEngineExtensions(service.stateDir);
     const catalogue = await SessionCatalogue.open({ agentDir: service.agentDir, stateDir: service.stateDir });
     const models = new ModelList(service);
     const sessions = new Sessions(service, catalogue, models);

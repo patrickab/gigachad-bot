@@ -5,11 +5,12 @@
 // plain allow, denial and throwing hook, and that an approval shows as no dialog, are the conformance kit's
 // (`src/conformance/runHooks.ts`). With codemode on, each call of a script is put
 // to the hook on its own under the script's call, and a script reaches the definition's MCP tools but no built-in
-// the definition leaves out. No process is left after the services stop.
+// the definition leaves out. A gated session starts with the extensions its service started with, also when a deploy
+// changed their source files since. No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -215,6 +216,39 @@ test(
     expect(calls.map((call) => call.writes)).toEqual(pathsAndFiles.map(([, file]) => [file]));
   },
   TURN_TIMEOUT_MS * 2,
+);
+
+test(
+  "a gated session completes its turn on a service whose extension source files changed since it started",
+  async () => {
+    const directories = await newDirectories();
+    const { agentDir, stateDir, workspace } = directories;
+    const packageRoot = join(import.meta.dir, "..", "..");
+    const deployedPackage = join(root, "deployed-package");
+    await mkdir(deployedPackage);
+    await cp(join(packageRoot, "src"), join(deployedPackage, "src"), { recursive: true });
+    await cp(join(packageRoot, "package.json"), join(deployedPackage, "package.json"));
+    await symlink(join(packageRoot, "..", "..", "node_modules"), join(deployedPackage, "node_modules"));
+    const launch = { agentDir, stateDir, piCommand: fakePiNativeCommand() };
+    const serviceEntry = join(deployedPackage, "src", "pi", "service", "main.ts");
+    const service = spawn(process.execPath, [serviceEntry, JSON.stringify(launch)], { stdio: "ignore" });
+    const connection = await connectService(launch, { waitMs: TURN_TIMEOUT_MS / 2 });
+    openConnections.push(connection);
+    expect(connection.service.pid).toBe(service.pid!);
+
+    for (const extension of ["piExtension.ts", "toolHookExtension.ts"]) {
+      await writeFile(join(deployedPackage, "src", "pi", extension), 'throw new Error("changed by a deploy");');
+    }
+    const engine = await connect(directories);
+    const { calls, beforeTool } = recordingHook(() => ({ allow: true }));
+    const session = await newSession(engine, workspace, { beforeTool });
+    const turn = await sendWrite(engine, session, "after-deploy.txt", "written");
+
+    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    expect(calls.map((call) => call.name)).toEqual(["write"]);
+    expect(await readFile(join(workspace, "after-deploy.txt"), "utf8")).toBe("written");
+  },
+  TURN_TIMEOUT_MS,
 );
 
 test(

@@ -49,7 +49,6 @@
 // Created and held by `sessions.ts`, which owns the writer lock, the running-turn bookkeeping and `session.updated`;
 // `lifecycle.ts` closes idle processes and handles crashes through `onExit`.
 import { stat } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import { parseStreamingJson } from "@earendil-works/pi-ai";
@@ -59,7 +58,7 @@ import type { AgentDefinition, ModelId, SessionId, ThinkingLevel, TranscriptItem
 import type { CatalogueEntry } from "../catalogue";
 import { NEWLINE, readBytes } from "../files";
 import { encodeTurnId } from "../ids";
-import { buildPiLaunch, type ToolGate } from "../launch";
+import { buildPiLaunch, engineExtensionPaths, type ToolGate } from "../launch";
 import { REWIND_RECORD_TYPE, TURN_HANDLED_COMMAND, TURN_MARKER_COMMAND, TURN_REFUSED_COMMAND } from "../piExtension";
 import { PiProcess, type PiRecord } from "../piProcess";
 import {
@@ -82,8 +81,6 @@ import {
 import type { ServiceApi } from "./server";
 import type { SessionFileCache } from "./sessionFiles";
 import { readToolGate } from "./toolHooks";
-
-const PI_EXTENSION = fileURLToPath(new URL("../piExtension.ts", import.meta.url));
 
 const TURN_SETTLED_WITHOUT_RESULT: TurnResult = {
   status: "failed",
@@ -203,7 +200,7 @@ export class LiveSession {
       userAgentDir: api.agentDir,
       stateDir: api.stateDir,
       piCommand: api.piCommand,
-      extensions: [PI_EXTENSION],
+      extensions: [engineExtensionPaths(api.stateDir).engine],
       toolGate,
       ...selectionPiWouldDrop(branch),
     });

@@ -13,6 +13,9 @@
 //   session files flat into it)
 // - A gated session (`toolGate`, from `beforeTool`) also loads the tool hook extension (`toolHookExtension.ts`) after
 //   the caller's, its `alsoTools` in the environment; an ungated one never loads it
+// - The engine's own extensions load from `<stateDir>/extensions/`, copied there when the service starts
+//   (`copyEngineExtensions`). Trap: a deploy changes the source files under a running service, and a session loading
+//   the changed ones may wait forever for an answer the older service does not know
 // - Every call with a setup re-resolves the definition (so changed context files, extensions, settings and tools reach
 //   old sessions) and rebuilds `<stateDir>/launch/<sessionId>/`; it rejects what `definition.ts` rejects. Call it only
 //   while no Pi process of the session runs
@@ -25,7 +28,7 @@
 // - It starts no Pi: the caller spawns the returned description
 // Works with `definition.ts` (resolving the setup) and `agentDir.ts` (the session's agent dir).
 import { execFile } from "node:child_process";
-import { mkdir, realpath, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, realpath, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -38,7 +41,8 @@ import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
 
 const execFileAsync = promisify(execFile);
 
-const TOOL_HOOK_EXTENSION = fileURLToPath(new URL("./toolHookExtension.ts", import.meta.url));
+/** Each must stay a single file: only it is copied, so it may import packages but no file of this project. */
+const ENGINE_EXTENSION_FILES = { engine: "piExtension.ts", toolHook: "toolHookExtension.ts" };
 
 /** Pi drops its own resources with these, so a session loads only its definition. */
 const BARE_PI_FLAGS = ["--no-skills", "--no-prompt-templates", "--no-context-files", "--no-themes", "--no-approve"];
@@ -81,6 +85,27 @@ export type ToolGate = { alsoTools: string[] };
 
 export type PiLaunch = { command: string; args: string[]; env: Record<string, string>; cwd: string };
 
+/** The running service's own copies of the engine's extensions. */
+export function engineExtensionPaths(stateDir: string): { engine: string; toolHook: string } {
+  const directory = join(stateDir, "extensions");
+  return {
+    engine: join(directory, ENGINE_EXTENSION_FILES.engine),
+    toolHook: join(directory, ENGINE_EXTENSION_FILES.toolHook),
+  };
+}
+
+/** Copies the engine's extensions into `stateDir`; only the service holding its socket may, once, as it starts. */
+export async function copyEngineExtensions(stateDir: string): Promise<void> {
+  const copies = engineExtensionPaths(stateDir);
+  await mkdir(dirname(copies.engine), { recursive: true });
+  await copyFile(sourceFile(ENGINE_EXTENSION_FILES.engine), copies.engine);
+  await copyFile(sourceFile(ENGINE_EXTENSION_FILES.toolHook), copies.toolHook);
+}
+
+function sourceFile(name: string): string {
+  return fileURLToPath(new URL(name, import.meta.url));
+}
+
 /** Where a session with a setup keeps its launch files below `stateDir`. */
 export function sessionLaunchPaths(stateDir: string, sessionId: SessionId): { agentDir: string; systemPromptFile: string } {
   if (!SAFE_SESSION_ID_PATTERN.test(sessionId)) {
@@ -97,7 +122,7 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
   const sessionArguments = ["--mode", "rpc", "--session", input.sessionFile];
   const setupArguments =
     input.setup === undefined ? ["--agent-dir", input.userAgentDir] : await preparedSetupArguments(input, input.setup);
-  const gateExtensions = input.toolGate === undefined ? [] : [TOOL_HOOK_EXTENSION];
+  const gateExtensions = input.toolGate === undefined ? [] : [engineExtensionPaths(input.stateDir).toolHook];
   const extensionArguments = [...input.extensions, ...gateExtensions].flatMap((extension) => ["--extension", extension]);
   const environment = definedValues(input.environment ?? process.env);
   const gateEnvironment: Record<string, string> =
