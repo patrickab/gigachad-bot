@@ -7,16 +7,20 @@ Each plan has one store per repository, with a central branch and worktree on wh
 Consumes:
 - The plan record and the specifications in the brainstorm that the plan names
 - The branch checked out in the repository at creation: it becomes the plan's target
+- The start's refusals in `plan-startable.ts`, run before the claim: they keep a foreign branch of the plan's name from being taken for a leftover
 - The merge step's guarded branch move, which takes the branch's worktree along
 
 Provides:
 - A new plan store named `<repo dir>/<plan name>`, whose branch has the plan's name
+- The removal of a branch and worktree that a cut-off creation left
 - The order in which a plan's stores land, built-on repositories first
 - The Markdown of a specification that serves as its wave's goal
 - The plan-specific steps that declaring and updating a wave need
 - Whether a plan has landed with no wave declared since
 
 Invariants:
+- A store is created only after the plan record claimed it: creation deletes an existing branch of the plan's name as a leftover
+- A leftover branch holding commits its base lacks is refused, never deleted
 - The sync of a source into a forked branch lives only here; wave branches use it as well
 - A sync never rewrites the branch: nothing, a fast-forward, or a merge commit with the branch as first parent
 - A branch that moved during a sync is read again, up to a fixed number of attempts
@@ -25,8 +29,8 @@ State:
 - The central branch and its worktree in the repository; the plan's identity is in the store's plan log
 
 Facts:
+- A store exists as a plan only once its plan log has a declaration; a store directory without one is completed by the creation
 - Any change of the specification Markdown changes the goal of every open wave at the next approval
-- A failed creation removes its worktree and branch again, because a leftover branch would refuse the retry
 - `map` and `brainstorm` are no valid plan names: stores of these names exist per repository
 - A cycle among specifications written after the approval makes the landing order throw
 - A sync conflict is an answer and not an error: the caller decides what to do with it

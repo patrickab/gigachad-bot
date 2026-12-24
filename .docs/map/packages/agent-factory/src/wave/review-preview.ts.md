@@ -7,7 +7,8 @@ A repository declares in its factory.yaml how to start and stop a preview and wh
 Consumes:
 - The review_preview declaration: start and stop commands, a ready timeout and globs of user-visible paths
 - The start command's contract: exit 0 and an http(s) URL as the last non-empty line of its stdout
-- The reviewer's slot folder at the reviewed commit, where both commands run
+- A prepared folder borrowed at the reviewed commit, where both commands run
+- The caller's command executor, for start, browser close and stop alike
 
 Provides:
 - A wrapper that runs the review with the preview up and cleans up afterwards
@@ -15,14 +16,16 @@ Provides:
 - The reviewer's instructions on the preview, and the UI checks to record with the verdict
 
 Invariants:
-- Stop runs after every start, also a failed or timed-out one, and the review's browser is closed before it
+- Stop is asked for after every start, also a failed or timed-out one, and the review's browser is closed before it
+- The borrowed folder is given back only after stop; a review without a due UI check borrows none
 - The reviewer gets the browser values only when the preview is ready
 - A due UI check is never silently skipped: a preview that did not come up, or a verdict without checks, is recorded as not checked with the reason
 
 Facts:
+- The wave runner passes its cancellable executor: once the review is cancelled, browser close and stop are not started and report as killed, so the preview is left running in a folder that is given back
 - The commands get the wave's id as FACTORY_TASK_ID: a repository's script may rely only on it being unique to the reviewed checkout
 - Ready also requires one request to the URL to answer below 500; redirects are not followed and count as an answer
-- The folder's packages are refreshed before the start; a failing refresh fails the review instead of marking the preview not ready
+- The folder's packages are refreshed before the start; a failing borrow or refresh fails the review instead of marking the preview not ready
 - A failing browser close or a stop that exits non-zero is only logged, the verdict stays
 - Start output beyond the kept limit counts as printing no URL
 

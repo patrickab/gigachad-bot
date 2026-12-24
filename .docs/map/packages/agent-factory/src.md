@@ -36,7 +36,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`plan/`](src/plan.md)                            | Carries a plan from its brainstorm through approval and building to landing on the repository's target branch. |
 | [`pool/`](src/pool.md)                            | Shares the machine's limited resources among factory agents: work folders, test and gate runs, and running apps. |
 | [`scenarios/`](src/scenarios.md)                  | Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked. |
-| [`stats/`](src/stats.md)                          | Measures the factory's work: cost, time, tokens and failures per agent role, task and plan, as statistics and reports. |
+| [`stats/`](src/stats.md)                          | Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports. |
 | [`task/`](src/task.md)                            | Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch. |
 | [`views/`](src/views.md)                          | Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table. |
 | [`wave/`](src/wave.md)                            | Runs waves: groups of coding tasks that share one branch and are planned, built, reviewed and landed together. |

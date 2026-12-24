@@ -4,13 +4,13 @@ Shared groundwork of the whole factory: running commands, git, locks, background
 
 Tasks, waves (groups of tasks run together) and plans all start processes, work in git worktrees and read a repository's rules. Keeping that here gives every area the same answer to what a task changed, which settings apply and whether a process is still alive.
 
-Long work runs in a runner, a background process that outlives its caller. The starter takes a pid lock, spawns the runner with a filtered environment and hands it the lock, so a second runner cannot start in between; a failed start releases the lock. Inside a runner, commands run in process groups of their own, so a cancel or timeout ends everything they started. A background job writes its end before it gives up the lock, so one whose runner died reads as interrupted. Settings come from the `factory.yaml` committed on the default branch, while machine configuration, locks and run measurements lie in the factory's home folder, and plans and their facts in memory stores.
+Long work runs in a runner, a background process that outlives its caller. The starter takes a pid lock, spawns the runner with a filtered environment and hands it the lock, so a second runner cannot start in between; a failed start releases the lock. With systemd, runners share one control group, whose CPU, memory and process use can be read as a whole, and yield a busy CPU to the user's own programs. Beside the first runner starts the machine sampler, a process that records how busy the machine and those groups are and ends by itself once nothing of the factory works; runners that stay up without work, marked as standing where they are started, do not keep it running. Inside a runner, commands run in process groups of their own, so a cancel or timeout ends everything they started. Heavy commands (checks and tests) go through `machine-usage.ts`, which gives each a control group of its own, records what it cost and ends whatever it left running. A background job writes its end before it gives up the lock, so one whose runner died reads as interrupted. Settings come from the `factory.yaml` committed on the default branch, while machine configuration, locks and run measurements lie in the factory's home folder, and plans and their facts in memory stores.
 
 ## Boundaries
 
 - Lowest area of the factory: imports no other area of src/, only from files directly in src/
 - Every other area of the factory and its scripts may import it
-- spawn.ts imports only Node built-ins and store.ts nothing heavy, because a task's runner loads them
+- spawn.ts imports only Node built-ins and control-group.ts, which keeps to them at runtime too, and store.ts nothing heavy, because a task's runner loads them
 
 ## Where to change
 
@@ -18,7 +18,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 - Add a factory setting, or change which model tier a role may run on: `packages/agent-factory/src/base/settings.ts`
 - Change which environment variables gates, hooks and runners inherit: `packages/agent-factory/src/base/lock.ts`, `packages/agent-factory/src/base/run.ts`
 - Change how a dead, stale or interrupted background process is recognized: `packages/agent-factory/src/base/job.ts`, `packages/agent-factory/src/base/lock.ts`
-- Record a new measurement for the statistics: `packages/agent-factory/src/base/run-facts.ts`
+- Record a new measurement for the statistics: `packages/agent-factory/src/base/control-group.ts`, `packages/agent-factory/src/base/machine-usage.ts`, `packages/agent-factory/src/base/run-facts.ts`
 - Follow a change of memory-store's file or text format: `packages/agent-factory/src/base/store-test-kit.ts`, `packages/agent-factory/src/base/store.ts`
 
 ## Parent
@@ -42,7 +42,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`models.ts`](base/models.ts.md)                             | Keeps the user's list of models the factory may use, and the /factory models command that edits it. |
 | [`release-call.ts`](base/release-call.ts.md)                 | The one step into the CLI of a factory root (contract release-starts): a fresh process with that root's code. |
 | [`release-users.ts`](base/release-users.ts.md)               | Marks of the processes that loaded the plugin from a release: a Pi session does not name the release in its command… |
-| [`run-facts.ts`](base/run-facts.ts.md)                       | Records and reads the measurements of factory runs: launches, prompts, prices, gate runs, waits and merges. |
+| [`run-facts.ts`](base/run-facts.ts.md)                       | Records and reads the measurements of factory runs: launches, prompts, gates, waits, merges and machine use. |
 | [`run.ts`](base/run.ts.md)                                   | Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment. |
 | [`session-move.ts`](base/session-move.ts.md)                 | Lets a Pi agent session resume in another work folder without losing its prompt cache. |
 | [`settings.ts`](base/settings.ts.md)                         | Defines the factory's settings and resolves them: per repository, per task, and per machine for its agents. |

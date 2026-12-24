@@ -2,12 +2,16 @@
 
 Explains what the agent factory is: its concepts, lifecycles, repository settings, installation and stored state.
 
-The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It defines the terms the code assumes (task, round, wave, plan, contract, release, workspace) and says who decides what. It also documents what a repository has to declare to be worked on, and how other hosts supervise the factory or keep workspaces in it.
+The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It defines the terms the code assumes (task, round, wave, plan, contract, release, workspace, the folders agents work in) and says who decides what. It also documents what a repository has to declare to be worked on, and how other hosts supervise the factory or keep workspaces in it.
+
+Consumes:
+- The default caps of pi-slots and reading folders, which src/pool owns: a changed default there makes the concepts table wrong
 
 Provides:
 - The key reference of `factory.yaml`, a repository's contract with the factory
 - The stages of a task, a wave and a plan, with the reasons a wave can be blocked
 - Which release (the factory's code as one landed commit) a chat, a wave, a task and a new start run on, and when a release is deleted
+- Which agents work in a prepared folder and which in a bare one, the cap of each kind, and how a reading agent runs a test
 - How a commit on a target branch reaches the branches and worktrees forked from it
 - The rules of workspaces, the long-lived worktrees that agents outside the factory edit: sync, review, landing and release
 - The locations of all persistent state: factory home, map store, git directory and worktrees

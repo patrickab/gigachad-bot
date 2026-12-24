@@ -5,19 +5,20 @@ Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) 
 These agents read a checkout but must never change it. A run leases a working folder, starts the agent either as a thread of the agent engine or in a warm Pi process, collects its events and undoes any change it made. Callers get the events, the end state, the list of changed files and, on the engine, a typed result.
 
 Consumes:
-- A leased pi-slot (a reusable checkout with a warm Pi) at a detached commit
-- The agent engine when it is connected, else the slot's Pi host
+- The pool of reading folders: a bare checkout at a detached commit, nothing installed, never a coder's pi-slot
+- The agent engine when it is connected, else the Pi host of the folder
 - The role's file, its composed context and the machine's tool server for its tools
 - The machine's global place file and the repository's committed `.agents/place.md`, layered with the role file into a new thread's setup
 
 Provides:
 - One run of a read-only role with automatic reruns after the provider's rate limit
 - A guarantee that the folder is put back when the agent changed it, with the changed paths reported so callers can void the run
-- The slot lease around a run, released whatever happens
+- The lease of a reading folder around a run, released whatever happens; a session gets its last folder back while it is free
+- The recorded wait for that folder, with the reading folders then in use (its own included) and their cap
 - A tool server wrapper that writes a thread's record before its first turn
 
 Invariants:
-- The slot must be at a detached checkout: with a branch checked out, a merge during the run would look like the agent's edit
+- The folder must be at a detached checkout: with a branch checked out, a merge during the run would look like the agent's edit
 - The agent launch is recorded before the agent starts, reruns included
 - A resumed session keeps the system prompt file written when it started, whatever the role's prompt says now
 - Scout, reviewer, architect and committer calls each start their own thread and revoke it afterwards, so a reviewer never sees an earlier review's diff; the orchestrator keeps its thread
@@ -27,7 +28,7 @@ Invariants:
 
 State:
 - `system-prompt.md` in the session folder
-- The wait for a leased slot, held in memory and reported with the first run in that lease only
+- The wait for a leased folder, held in memory and reported with the first run in that lease only
 
 Facts:
 - Runs have no time limit: only a cancel ends one early

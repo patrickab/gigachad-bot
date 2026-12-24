@@ -10,10 +10,12 @@ Consumes:
 
 Provides:
 - One failure form for all commands: exit 1 with `repo-map: <message>` on stderr
+- The same command line as a function that answers the exit code, which the tests call without starting a process
 
 Invariants:
 - Command modules are loaded only when chosen, so no subcommand loads the viewer
 - A command module writes to stdout only once its whole output is computed, so a failure leaves stdout empty
+- Importing the file runs no command: only the file the process was started with does, also when started through a symlink
 
 Facts:
 - Any first argument that is not a reserved subcommand goes to the viewer as a repository name or path, so a mistyped subcommand is reported as an unknown repository

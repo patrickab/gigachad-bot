@@ -2,10 +2,11 @@
 
 Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
 
-Much of the frontend's state lives at module level, so without the resets here one test's data would leak into the next. It also supplies browser functions that jsdom, the simulated browser, lacks.
+Much of the frontend's state lives at module level, so without the resets here one test's data would leak into the next. It also supplies browser functions that jsdom, the simulated browser, lacks, and replaces its slow reading of element styles.
 
 Consumes:
 - The data layer's setup and resource modules and the browser platform it is configured with
+- jsdom's default stylesheet naming neither `visibility` nor `opacity`, and choosing `display` only by element, parent, `hidden`, `type` and `open`
 
 Provides:
 - A configured data layer before a test file loads
@@ -13,14 +14,20 @@ Provides:
 - Animations that settle at once, as under reduced motion
 - Waits inside a test that give up only after 8 seconds, so a loaded machine does not fail slow tests
 - Stand-ins for text-range measuring, object URLs and `Promise.withResolvers` where missing
+- A `getComputedStyle` that answers `display`, `visibility` and `opacity` as jsdom does, without matching its default stylesheet each time
 
 Invariants:
 - The data layer's own files are imported, never its entry `@/lib/client`: loading that here would bind it before a test's mock applies
 - Testing Library is imported through its `pure` entry: the main one would register its unmounting here, which then runs after the resets
+- Every static import here is loaded again for each test file: framer-motion and the user settings are reached only inside their mocks, for the tests that use them
+- It runs without a DOM too: some test files use the node environment
 
 Facts:
+- Animations are switched off inside the framer-motion mock: a test that mocks framer-motion itself has to switch them off too
+- The user settings are wrapped in a mock only to get hold of their reset: a test that mocks them itself resets them itself, and after `vi.resetModules` the first instance is still answered
+- The cheap `getComputedStyle` steps aside for jsdom's once the page has a stylesheet, for pseudo elements and for every other property
+- The style object it returns reads the element when a property is read, while jsdom's own is a snapshot
 - The data layer is configured twice: early, because some tests build backend addresses while they are collected, and again so a test's mock of the storage module takes effect
-- The user settings module is imported only after each test, so a mocked data layer still applies to it
 - A test that stubs one of the stand-ins has to restore it itself
 
 ## Directory

@@ -5,18 +5,18 @@ Finds out on whose behalf a scout (a read-only exploring agent) is started: a wa
 A scout is started from a folder, and that folder's owner tells who asked. The answer decides which plan the scout belongs to and which wave's model overrides it runs with.
 
 Consumes:
-- The pi-slots (pooled working folders) and their owners
+- The pi-slots (coders, workspaces) and the reading folders (orchestrators, reviewers, architects) with their owners
 - Task and wave records, for the plan and the wave's overrides
 
 Provides:
 - The scout's caller, its plan's store and the overrides of the wave whose models it runs on
 
 Invariants:
-- The start directory must be a real path: only the slot folders are resolved here
+- The start directory must be a real path: only the pooled folders are resolved here
 - It must stay above the agents layer, since it reads task and wave records
 
 Facts:
-- A folder in no owned slot falls back to the calling session, without plan or overrides
+- A folder in no owned pi-slot or reading folder falls back to the calling session, without plan or overrides
 - A removed wave does not fail the start: a scout of the wave then has neither plan nor overrides, a scout of its task keeps the task's plan
 - A plan's scout gets no wave overrides
 

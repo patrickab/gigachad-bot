@@ -2,9 +2,9 @@
 
 Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report.
 
-An exploration is one run through a repository with a goal and a yardstick; a finding is one problem it turned up, proposed first and then confirmed, rejected or marked a duplicate. Finders add findings and judges settle them, either through a generated agent tool or through the shell command `memory-store exploration`.
+An exploration is one run through a repository with a goal and a yardstick; a finding is one problem it turned up, proposed first and then confirmed, rejected or marked a duplicate. Finders add findings and judges settle them, through a generated agent tool or the shell command `memory-store exploration`. A program that holds agents' whole reports, such as the repository map's check, loads findings and verdicts in batches instead.
 
-Starting an exploration creates a memory store with two logs, one for the goal and one for the findings. `index.ts` gives each role its tool, and `cli.ts` runs the same tools, so both ways meet the same refusals. Every write passes the rules in `records.ts` under the log's lock; a refused one writes nothing. `report.ts` turns the logs' current state into Markdown and contains each model-written text so that it cannot change the structure around it.
+Starting an exploration creates a memory store with two logs, one for the goal and one for the findings. `index.ts` gives each role its tool and offers the batch functions, which can take the same report twice without adding or changing anything; `cli.ts` runs the tools. Every write passes the rules in `records.ts` under the log's lock; a refused one writes nothing. `report.ts` turns the logs' current state into Markdown and contains each model-written text so that it cannot change the structure around it.
 
 ## Boundaries
 

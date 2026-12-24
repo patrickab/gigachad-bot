@@ -14,7 +14,7 @@ Provides:
 - HTTP statuses for errors of the architecture store, storage conflicts and unavailable services
 
 Invariants:
-- Production refuses to start when the allowed origins are empty or hold `*`
+- Production refuses to start when `is_cors_unsafe_for_production` holds: the allowed origins must be exact, never `*`
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
 - The compression middleware must stay inside CORS, so that 304 and gzipped answers carry the CORS headers
 - A preview's backend must not run the preview cleanup, and runs workspace follow-ups only for its own threads

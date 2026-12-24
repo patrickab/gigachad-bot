@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Threads on the `pi-bare` harness that work in their own factory workspace when the repository is registered with the factory
-- gigachad's own tools for the agent, among them the browser, secrets, user memory and the review and merge of its workspace
+- gigachad's own tools for the agent, among them the terminal, web, browser, secrets, widgets, previews, user memory and the review and merge of its workspace
 
 Invariants:
 - The body stays empty: gigachad adds no prompt of its own

@@ -16,7 +16,7 @@ Invariants:
 - Imports only `answers.ts`; `answers.test.ts` holds it to that closed set
 
 Facts:
-- About 3,500 lines of literal data: read the answer types for the contract, and this file only for an example value
+- Thousands of lines of literal data: read the answer types for the contract, and this file only for an example value
 - The samples are not one consistent snapshot: the same workspace is `open` in the list and `conflict` in the single answer
 
 ## Directory

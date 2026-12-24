@@ -4,7 +4,7 @@ Gives agents outside the factory a long-lived branch and folder, keeps it curren
 
 An outside host such as gigachad opens a workspace, a prepared git worktree on a branch of its own, so that its agent works apart from others and still gets the factory's checks, reviewer and merge. It ends only by a landing or an explicit release, never by age, because it may hold the only copy of its work.
 
-One JSON record per workspace in the factory home holds its state, and every step changes it under that record's lock. A request to land or review marks the record and starts a background process; if that process dies, the next reader outside a sandbox (an app's preview) starts it again. A landing merges after the blocking checks, then the same process follows the repository's full checks on the landed commit: a failure there never undoes the landing, but on the default branch it starts one repair task. When a target branch moves, another background process merges its proven tip into the plans, waves and resting workspaces based on it. Sessions mark their turns with lock files, so a sync never changes files under a running tool; a busy workspace catches up between two steps of its turn.
+One JSON record per workspace in the factory home holds its state, and every step changes it under that record's lock. A request to land or review marks the record and starts a background process; if that process dies, the next reader outside a sandbox (an app's preview) starts it again. A landing merges after the blocking checks, then the same process follows the repository's full checks on the landed commit: a failure there never undoes the landing, but on the default branch it starts one repair task. When a target branch moves, another background process merges its proven tip into the plans, waves and resting workspaces based on it. Sessions mark their turns with lock files: a sync never changes files under a running tool, a landing or release is refused as busy while a turn runs, and no turn begins from a landing's start until its folder is freed or it failed. A workspace that was busy when its target moved catches up between two steps of its turn.
 
 ## Boundaries
 
@@ -16,6 +16,7 @@ One JSON record per workspace in the factory home holds its state, and every ste
 - Change what blocks a landing, or what happens right after the merge such as push and hook: `packages/agent-factory/src/workspace/workspace-land.ts`
 - Change when a repair task starts after a landing: `packages/agent-factory/src/workspace/workspace-full-run.ts`
 - Change what an agent is told about conflicts and merged changes during its turn: `packages/agent-factory/src/workspace/workspace-sync.ts`
+- Change when a turn may begin, or what a running turn keeps out: `packages/agent-factory/src/workspace/workspace-turns.ts`
 - Change what the reviewer is given or how its verdict is recorded: `packages/agent-factory/src/workspace/workspace-review-runner.ts`
 - Add a field to the workspace record or its published view: `packages/agent-factory/src/workspace/workspaces.ts`
 
@@ -35,7 +36,7 @@ One JSON record per workspace in the factory home holds its state, and every ste
 | [`workspace-review-runner.ts`](workspace/workspace-review-runner.ts.md) | Background process that lets the factory's reviewer agent judge one workspace's changes and records the verdict. |
 | [`workspace-review.ts`](workspace/workspace-review.ts.md)               | Starts and resumes the review of a workspace's changes by the factory's reviewer agent. |
 | [`workspace-sync.ts`](workspace/workspace-sync.ts.md)                   | Merges new commits of the target branch into a workspace's worktree without disturbing a running agent. |
-| [`workspace-turns.ts`](workspace/workspace-turns.ts.md)                 | Tracks which agent sessions are working in a workspace right now, so that a sync never interferes with them. |
+| [`workspace-turns.ts`](workspace/workspace-turns.ts.md)                 | Marks which agent sessions work in a workspace right now, so no sync, landing or release interferes with them. |
 | [`workspaces.ts`](workspace/workspaces.ts.md)                           | Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory. |
 
 ## Entry points

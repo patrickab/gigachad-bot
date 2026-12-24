@@ -7,14 +7,16 @@ Several agents test at the same time, and each test run would otherwise take all
 Consumes:
 - The slot queue of pool.ts, one pool per queue under the factory home
 - `FACTORY_SLOTS` and `FACTORY_GATE_SLOTS` as size overrides
+- The measured run of a command, for `factory slot`
 
 Provides:
 - Two queues: tests, sized by cores, and gates (the checks after a coder's turn), sized by memory
 - `FACTORY_TEST_JOBS` and `FACTORY_SLOT_HELD` in the environment of a command that holds a test slot
 - Whether given processes, or children of them, currently wait in a queue
+- One command fact of use `probe` per `factory slot` command, also when it runs in a borrowed folder
 
 Invariants:
-- A process with `FACTORY_SLOT_HELD` set takes no test slot: a nested run would wait for its own parent
+- A process with `FACTORY_SLOT_HELD` set takes no test slot and is not measured: a nested run would wait for its own parent and is part of its measurement
 - Factory gate runs go before an agent's `factory slot` run
 
 State:
@@ -23,7 +25,8 @@ State:
 Facts:
 - A held slot is `<n>/hold`, never `<n>.lock`: that name belongs to older flock holds, and the two must not misread each other during a deploy
 - A wait ended by its stop condition answers like a killed command
-- Signals to `factory slot` are forwarded to its command, and a signalled end exits 128 plus the signal number
+- A `factory slot` command writes to the caller's own streams; signals are forwarded to it, and a signalled end exits 128 plus the signal number
+- A command run in another folder than the caller's gets that folder as `PWD` too, else it would inherit the caller's
 - An already set `FACTORY_TEST_JOBS` is left as it is
 
 ## Directory

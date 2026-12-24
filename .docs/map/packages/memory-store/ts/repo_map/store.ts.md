@@ -41,6 +41,14 @@ Facts:
 
 ## Imported by
 
+- [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](checks/check-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/checks/records.ts`](checks/records.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](explore/decoupling-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/findings.ts`](explore/findings.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](explore/judge-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/records.ts`](explore/records.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/types.ts`](explore/types.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/guidance.ts`](notes/guidance.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
@@ -54,12 +62,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`resolveStore`](#interface-resolveStore) | function | ×14 | ×25 | The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory. | `packages/memory-store/ts/repo_map/store.ts:49-55` |
+| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×13 | ×40 |  | `packages/memory-store/ts/repo_map/store.ts:33-36` |
 | [`KnownRepository`](#interface-KnownRepository) | interface | ×9 | ×20 | A repository repo-map was used for: a store under the memory-store root that holds a checkout record. | `packages/memory-store/ts/repo_map/store.ts:39-46` |
-| [`resolveStore`](#interface-resolveStore) | function | ×8 | ×15 | The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory. | `packages/memory-store/ts/repo_map/store.ts:49-55` |
 | [`listRepositories`](#interface-listRepositories) | function | ×6 | ×6 | Every known repository under the root (default memory-store's), sorted by name by code unit. | `packages/memory-store/ts/repo_map/store.ts:80-87` |
-| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×4 | ×15 |  | `packages/memory-store/ts/repo_map/store.ts:33-36` |
-| [`prepareStoreForAppend`](#interface-prepareStoreForAppend) | function | ×2 | ×2 | Make `store` ready for its first append. | `packages/memory-store/ts/repo_map/store.ts:105-108` |
-| [`readStoreLog`](#interface-readStoreLog) | function | ×2 | ×5 | The items of a store log after memory-store's check of every line; a missing file has none. | `packages/memory-store/ts/repo_map/store.ts:111-119` |
+| [`prepareStoreForAppend`](#interface-prepareStoreForAppend) | function | ×4 | ×6 | Make `store` ready for its first append. | `packages/memory-store/ts/repo_map/store.ts:105-108` |
+| [`readStoreLog`](#interface-readStoreLog) | function | ×4 | ×12 | The items of a store log after memory-store's check of every line; a missing file has none. | `packages/memory-store/ts/repo_map/store.ts:111-119` |
+
+<a id="interface-resolveStore"></a>
+
+**`resolveStore`** · `packages/memory-store/ts/repo_map/store.ts:49-55` · function · ×14 files · ×25 uses
+
+```ts
+export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore>
+```
+
+The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory.
+
+<a id="interface-ResolvedStore"></a>
+
+**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:33-36` · interface · ×13 files · ×40 uses
+
+```ts
+export interface ResolvedStore extends StoreOptions
+```
 
 <a id="interface-KnownRepository"></a>
 
@@ -71,16 +97,6 @@ export interface KnownRepository
 
 A repository repo-map was used for: a store under the memory-store root that holds a checkout record.
 
-<a id="interface-resolveStore"></a>
-
-**`resolveStore`** · `packages/memory-store/ts/repo_map/store.ts:49-55` · function · ×8 files · ×15 uses
-
-```ts
-export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore>
-```
-
-The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory.
-
 <a id="interface-listRepositories"></a>
 
 **`listRepositories`** · `packages/memory-store/ts/repo_map/store.ts:80-87` · function · ×6 files · ×6 uses
@@ -91,17 +107,9 @@ export async function listRepositories(options: { root?: string } = {}): Promise
 
 Every known repository under the root (default memory-store's), sorted by name by code unit.
 
-<a id="interface-ResolvedStore"></a>
-
-**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:33-36` · interface · ×4 files · ×15 uses
-
-```ts
-export interface ResolvedStore extends StoreOptions
-```
-
 <a id="interface-prepareStoreForAppend"></a>
 
-**`prepareStoreForAppend`** · `packages/memory-store/ts/repo_map/store.ts:105-108` · function · ×2 files · ×2 uses
+**`prepareStoreForAppend`** · `packages/memory-store/ts/repo_map/store.ts:105-108` · function · ×4 files · ×6 uses
 
 ```ts
 export async function prepareStoreForAppend(store: ResolvedStore): Promise<void>
@@ -111,7 +119,7 @@ Make `store` ready for its first append.
 
 <a id="interface-readStoreLog"></a>
 
-**`readStoreLog`** · `packages/memory-store/ts/repo_map/store.ts:111-119` · function · ×2 files · ×5 uses
+**`readStoreLog`** · `packages/memory-store/ts/repo_map/store.ts:111-119` · function · ×4 files · ×12 uses
 
 ```ts
 export async function readStoreLog<F extends Record<string, Field>>(log: Log<F>): Promise<Item<F>[]>

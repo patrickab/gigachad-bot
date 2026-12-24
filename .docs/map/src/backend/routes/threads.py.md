@@ -41,6 +41,8 @@ Facts:
 - Side questions are hidden forks, absent from lists and search and not announced at creation
 - The items of a side question leave out what it inherited from its parent: only items whose time is later than the fork's registration are answered; an ordinary fork is answered whole
 - If starting a thread in a new workspace fails at any point, the workspace is released again
+- A side question made without a checkpoint is moved read-only when its parent reads, before it is registered; a fork inherits that from the engine
+- A `!` command runs in the main checkout read-only while the thread's merge runs and after it landed, and answers 409 after a release
 - Secret answers and widget errors do not pass the guard that protects threads a preview did not create, unlike the other changing routes
 - A secret given by value goes to genai-host before the request settles, so a failure there leaves the request open
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats

@@ -5,7 +5,7 @@ Runs the turns of a wave's orchestrator, the agent that turns the wave's goal in
 Each wave with a goal has one orchestrator session, resumed for every turn. The wave's runner calls it to plan the wave, to answer a coder's question, to rule on a blocked task or a rejected wave, to pass changes on while the wave builds, and to write the changelog entry once the review passed. Every turn first tells the agent what happened since its last one; planning, ruling and relay turns can end with a structured closing that the plan report reads.
 
 Consumes:
-- A pi-slot (a pooled working folder) at the wave branch's tip as the turn starts, with the wave's cross-repository dependencies linked
+- A reading folder (a bare pooled checkout, no pi-slot) at the wave branch's tip as the turn starts, with the wave's cross-repository dependencies linked
 - The plan's memory store: contracts and the list of scouts with their report paths; the plan document itself is fetched by the runner and passed in
 - The repository map at the wave's base: its index goes into the system prompt, the views of the directories the goal names into the brief
 - The wave's log, its sync records and its coders' sessions, for what the orchestrator was not told yet

@@ -12,6 +12,7 @@ Provides:
 
 Facts:
 - Only a call over all waves carries the trend per landed plan and the specifications' inputs against their outcome
+- The optional start and end time bound only the machine section, not the other figures
 - Figures drawn from run facts are null or unknown for waves that predate them, not zero
 
 ## Directory

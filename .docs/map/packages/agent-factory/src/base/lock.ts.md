@@ -2,12 +2,13 @@
 
 Pid locks of the factory's background runners and the one way such a runner is started.
 
-A lock file marks a task, wave or job as being worked on and names the process doing it. The starter takes the lock and passes it to the runner it spawns, so there is no moment in which a second runner could start.
+A lock file marks a task, wave or job as being worked on and names the process doing it. The starter takes the lock and passes it to the runner it spawns, so there is no moment in which a second runner could start. Every start also makes sure the machine sampler runs, the process that records how busy the machine is while the factory works.
 
 Consumes:
 - memory-store's lock helpers, re-exported here
 - `/proc` for process start times and command lines
 - `bun` on PATH
+- The start of the machine sampler, which does nothing while one runs
 
 Provides:
 - Start of a detached runner that owns the lock afterwards; on failure the lock is released and the error thrown
@@ -16,11 +17,14 @@ Provides:
 Invariants:
 - The caller holds the lock before it starts a runner
 - Only the process that holds a lock can hand it over
+- The sampler's start is never awaited: it must not delay or fail the runner's
+- A runner that stays up without work of its own is started with `isStanding`; without it the machine sampler never ends while that runner lives
 
 State:
 - A lock file holds `<pid> <process start time>`; the start time tells a reused pid from the holder
 
 Facts:
+- This file and `machine-sampler.ts` import each other: neither may call the other while the modules load
 - A lock whose holder is gone is stale and taken over by the next locker
 - A held lock throws memory-store's `busy` error, not the factory's own error class
 - Variables passed in `vars` are added after filtering, so they are the only way to give a runner the factory's private variables
