@@ -17,7 +17,7 @@ Invariants:
 Facts:
 - The page replaces itself, so going back in the explorer never returns to it
 - The address is stored before the server is checked, so an unreachable one stays stored and is offered again
-- The app's commands are called through Tauri's injected object, without its npm package; outside the app the page only shows an error
+- The app's commands are called through Tauri's injected object, without its npm package; outside the app the page shows the prompt with an error
 
 ## Directory
 

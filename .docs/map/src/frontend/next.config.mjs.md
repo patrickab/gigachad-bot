@@ -7,18 +7,24 @@ A build writes plain files to `out/`, which the browser deployment and the deskt
 Consumes:
 - `NEXT_PUBLIC_BASE_PATH`, the path a factory preview is served under
 - The PDF worker, its WebAssembly decoders and the connection-routing WebAssembly file in `node_modules`
+- The development backend's address in deploy/addresses.json, outside the frontend folder: a hosted build must include files outside its root directory
+- In the development phase only: the machine's tailnet from scripts/machine-settings.sh, which needs bun
 
 Provides:
 - A static export in `out/`
 - The PDF worker, `pdfjs-wasm` and `libavoid.wasm` copied into `public/` each time Next loads this config
+- `process.env.LOCAL_BACKEND_API_BASE`, inlined into the app's code in builds and development
 
 Invariants:
 - A library fix goes into the one `turbopack` block, which serves builds and development alike
 - The PDF worker is resolved from react-pdf, so its version matches the one react-pdf uses
+- A build never asks the machine settings: the hosted one has no bun
 
 Facts:
+- Without a tailnet in the machine file no other origin may load dev assets; a refused machine file ends the start of `next dev`
+- The config asks the machine settings itself because a factory preview starts Next without run-frontend.sh
 - Static export refuses server features such as rewrites, route handlers and cookies, in development too
-- Turbopack's root is the frontend folder
+- Turbopack's root is the frontend folder, so app code cannot import deploy/addresses.json itself
 - The runtime files are copied here instead of in an npm script because a factory preview starts Next directly
 - Development renders the app in the browser only, through a separate entry component, so the app is compiled once instead of twice
 - The React compiler runs inside Turbopack in builds and development, in place of some 20 Node helper processes

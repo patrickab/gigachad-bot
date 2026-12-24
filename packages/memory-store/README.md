@@ -149,7 +149,7 @@ What agents find when they search a repository for problems, each finding judged
   - `findingProposal` checks one proposed finding from unknown data
   - `addFindings` adds proposals in one write, all or none, and skips those the exploration already holds (same title, kind, file and line)
   - `readFindings` answers all findings in the order added
-  - `settleFindings` applies each verdict on its own and answers the refused ones with the reason; a finding already settled stays as it is
+  - `settleFindings` applies each verdict on its own and answers the refused ones with the reason; a finding already settled stays as it is, except a duplicate whose original is rejected (`isJudgementDue`)
 - Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its rank and which finding it duplicates
 - The report shows confirmed findings in full, by rank and area, and rejected ones in one line each; proposed and duplicate ones only count
 - `boundary` on a finding of kind `structure` names the folders between which a line is to be drawn, at least two, in any order

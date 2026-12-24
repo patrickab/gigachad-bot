@@ -35,13 +35,18 @@ export const CORE_METHODS = {
   stop: "service.stop",
 } as const;
 
-/** The session methods (`sessionMethods.ts`); their inputs and outputs are the `Engine` operations' of the same name. */
+/**
+ * The session methods (`sessionMethods.ts`); their inputs and outputs are the `Engine` operations' of the same name,
+ * besides `currentCursor`, which no `Engine` operation offers.
+ */
 export const SESSION_METHODS = {
   harnesses: "pi.harnesses",
   createSession: "sessions.create",
   getSession: "sessions.get",
   list: "sessions.list",
   transcript: "sessions.transcript",
+  /** Answers the `Cursor` of now in the events of the session `{ id }`. */
+  currentCursor: "sessions.currentCursor",
 } as const;
 
 export type ServiceInfo = {

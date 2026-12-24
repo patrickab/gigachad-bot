@@ -5,13 +5,13 @@ Changes a wave or one of its tasks after it was declared, and passes notes betwe
 The supervisor, orchestrator and coders use it to correct a plan in flight instead of cancelling and declaring anew. Changes are stored as events in the wave's log; the coder of a running task is sent the changed parts. The wave's scheduler also fetches a task's final spec here right before it launches it.
 
 Consumes:
-- The wave's log and its lock, under which every change is checked again and appended
+- The wave's log and its lock, under which a wave's or pending task's change is checked against the state and appended; a started task's body is appended there without another state check
 - A check of specification ids handed in by the caller, because the plan area lies above this one
 
 Provides:
-- A pending task can change whole; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
+- A pending task's title, body, order, model and review setting can change, not its files or role; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
 - A changed goal sends a started wave back to its orchestrator before it is reviewed
-- A handover from one coder to another task: added to its text while pending, sent as a message while it runs, told to the supervisor once it ended
+- A handover from one coder to another task: added to its text while pending, sent as a message once it started (refused while it merges or, unless it waits for an answer, while its wave is not building), told to the supervisor once it ended
 
 Invariants:
 - Every refusal of a started task's change comes before the message to its coder: a coder that was told must find the change stored

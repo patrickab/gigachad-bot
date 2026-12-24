@@ -74,10 +74,10 @@ A launch first queues for a folder, in `pi-slots.ts` or `reading-folders.ts`, wh
 | [`refreshSlotPackages`](pool/pi-slots-folder.ts.md#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:84-91` |
 | [`AgentRun`](pool/pi-slot-host.ts.md#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` |
 | [`Assignment`](pool/pi-slot-host.ts.md#interface-Assignment) | interface | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:28-37` |
-| [`CoreRequest`](pool/core-budget.ts.md#interface-CoreRequest) | type | ×2 | ×2 | A browser is never booked. | `packages/agent-factory/src/pool/core-budget.ts:48` |
+| [`CoreRequest`](pool/core-budget.ts.md#interface-CoreRequest) | type | ×2 | ×2 | A browser is never booked. | `packages/agent-factory/src/pool/core-budget.ts:45` |
 | [`SlotWait`](pool/pi-slot-host.ts.md#interface-SlotWait) | interface | ×2 | ×3 | When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role. | `packages/agent-factory/src/pool/pi-slot-host.ts:322-326` |
 | [`acquireSlot`](pool/pi-slots.ts.md#interface-acquireSlot) | function | ×2 | ×2 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:160-162` |
-| [`isWaitingForCores`](pool/core-budget.ts.md#interface-isWaitingForCores) | function | ×2 | ×2 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. | `packages/agent-factory/src/pool/core-budget.ts:327-331` |
+| [`isWaitingForCores`](pool/core-budget.ts.md#interface-isWaitingForCores) | function | ×2 | ×2 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. | `packages/agent-factory/src/pool/core-budget.ts:324-328` |
 | [`recordLaunch`](pool/pi-slot-host.ts.md#interface-recordLaunch) | function | ×2 | ×2 | Records the `launch` fact of `assignment` (awaited: call it before `startAgent`) and the slot wait before it; the… | `packages/agent-factory/src/pool/pi-slot-host.ts:368-402` |
 | [`startAgent`](pool/pi-slot-host.ts.md#interface-startAgent) | function | ×2 | ×2 | Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed. | `packages/agent-factory/src/pool/pi-slot-host.ts:138-148` |
 | [`AGENT_BROWSER`](pool/app-claims.ts.md#interface-AGENT_BROWSER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/app-claims.ts:25` |
@@ -93,8 +93,8 @@ A launch first queues for a folder, in `pi-slots.ts` or `reading-folders.ts`, wh
 | [`pinSlot`](pool/pi-slots.ts.md#interface-pinSlot) | function | ×1 | ×1 | Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the… | `packages/agent-factory/src/pool/pi-slots.ts:175-191` |
 | [`pool`](pool/pool.ts.md#interface-pool) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pool.ts:83-152` |
 | [`releaseApps`](pool/app-claims.ts.md#interface-releaseApps) | function | ×1 | ×1 | Frees what `folder` has, a claim still running included, and closes its browser; false when it has nothing. After a… | `packages/agent-factory/src/pool/app-claims.ts:111-122` |
-| [`runBooked`](pool/core-budget.ts.md#interface-runBooked) | function | ×1 | ×1 | Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. | `packages/agent-factory/src/pool/core-budget.ts:260-281` |
-| [`runBookedAttached`](pool/core-budget.ts.md#interface-runBookedAttached) | function | ×1 | ×1 | `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's… | `packages/agent-factory/src/pool/core-budget.ts:284-309` |
+| [`runBooked`](pool/core-budget.ts.md#interface-runBooked) | function | ×1 | ×1 | Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. | `packages/agent-factory/src/pool/core-budget.ts:257-278` |
+| [`runBookedAttached`](pool/core-budget.ts.md#interface-runBookedAttached) | function | ×1 | ×1 | `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's… | `packages/agent-factory/src/pool/core-budget.ts:281-306` |
 | [`runInBorrowedFolder`](pool/borrowed-folder.ts.md#interface-runInBorrowedFolder) | function | ×1 | ×1 | Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative… | `packages/agent-factory/src/pool/borrowed-folder.ts:34-46` |
 | [`serveApp`](pool/app-claims.ts.md#interface-serveApp) | function | ×1 | ×1 | Gives `folder` a warm `app` (or brings the one it has) to its current files. The folder keeps one app at a time. | `packages/agent-factory/src/pool/app-claims.ts:82-97` |
 | [`unpinSlot`](pool/pi-slots.ts.md#interface-unpinSlot) | function | ×1 | ×2 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:200-203` |
@@ -171,7 +171,7 @@ export interface AgentRun
 export interface Assignment
 ```
 
-**`CoreRequest`** · `packages/agent-factory/src/pool/core-budget.ts:48` · type · ×2 files · ×2 uses
+**`CoreRequest`** · `packages/agent-factory/src/pool/core-budget.ts:45` · type · ×2 files · ×2 uses
 
 ```ts
 export type CoreRequest
@@ -198,7 +198,7 @@ A lease on a slot of `repo` whose folder is at exactly `checkout`, once this own
 to take while free. `saveDeadHolderWork` runs on every slot whose holder died, also on one evicted for this lease.
 `dependencies`: the links the folder's `.deps/` holds (absent: none).
 
-**`isWaitingForCores`** · `packages/agent-factory/src/pool/core-budget.ts:327-331` · function · ×2 files · ×2 uses
+**`isWaitingForCores`** · `packages/agent-factory/src/pool/core-budget.ts:324-328` · function · ×2 files · ×2 uses
 
 ```ts
 export async function isWaitingForCores(pids: readonly number[]): Promise<boolean>
@@ -330,7 +330,7 @@ export async function releaseApps(exec: Exec, folder: string): Promise<boolean>
 
 Frees what `folder` has, a claim still running included, and closes its browser; false when it has nothing. After a failure the folder has nothing either: the pool takes the app back by itself.
 
-**`runBooked`** · `packages/agent-factory/src/pool/core-budget.ts:260-281` · function · ×1 files · ×1 uses
+**`runBooked`** · `packages/agent-factory/src/pool/core-budget.ts:257-278` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<CommandResult & { usage: MachineUsage }>
@@ -338,7 +338,7 @@ export async function runBooked(argv: string[], request: CoreRequest, options: B
 
 Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command.
 
-**`runBookedAttached`** · `packages/agent-factory/src/pool/core-budget.ts:284-309` · function · ×1 files · ×1 uses
+**`runBookedAttached`** · `packages/agent-factory/src/pool/core-budget.ts:281-306` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runBookedAttached(argv: string[], request: CoreRequest, folder?: string): Promise<number>

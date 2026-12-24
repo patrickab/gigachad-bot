@@ -12,9 +12,11 @@ Provides:
 - A runner whose running commands can all be cancelled at once, with a cleanup path that a cancel neither stops nor prevents
 - One place to record timeouts that end a step
 - A caller may name what to spawn in place of the command (`spawnAs`), which measured commands use to enter a control group
+- The names of the variables that mark a booked command, which the core budget in `pool/` sets
 
 Invariants:
 - A command started here does not inherit the runners' private variables or a sandbox's variables, nor does a runner through its inherited environment
+- A command keeps the mark of the booked command it is started in, else it would wait for cores its parent holds; a detached runner loses it, because it outlives that command
 - Exit code null means killed by a signal or not started: callers check it together with `killed`
 - `spawnAs` is called only when a process is really started, and what it names must exec the command, else signals miss it
 
@@ -22,6 +24,7 @@ State:
 - Per process: where timeouts are recorded, by default nowhere
 
 Facts:
+- The booking's variable names live here and not in the core budget, because this directory may not import `pool/`
 - `pi.exec` is avoided because it reports a killed command as exit 0 and kills only the direct child
 - Stdout is empty unless the caller asks for a number of characters; otherwise only the last 64,000 characters of mixed output are kept
 - A command that leaves a daemon holding its pipes counts as ended one second after its exit
@@ -108,22 +111,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×52 | ×242 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:175` |
-| [`Exec`](#interface-Exec) | type | ×14 | ×83 |  | `packages/agent-factory/src/base/run.ts:71` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×8 | ×19 |  | `packages/agent-factory/src/base/run.ts:55-69` |
-| [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:177-207` |
-| [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:76-78` |
-| [`inheritableEnv`](#interface-inheritableEnv) | function | ×2 | ×2 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:32-37` |
-| [`isSandboxCall`](#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:27-29` |
-| [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:85-88` |
-| [`CommandOptions`](#interface-CommandOptions) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/run.ts:44-53` |
-| [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:80-82` |
-| [`SANDBOX_ENV`](#interface-SANDBOX_ENV) | constant | ×0 | ×0 | Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. | `packages/agent-factory/src/base/run.ts:24` |
-| [`commandEnv`](#interface-commandEnv) | function | ×0 | ×0 | The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`. | `packages/agent-factory/src/base/run.ts:40-42` |
+| [`runCommand`](#interface-runCommand) | constant | ×52 | ×242 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
+| [`Exec`](#interface-Exec) | type | ×14 | ×84 |  | `packages/agent-factory/src/base/run.ts:83` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×8 | ×19 |  | `packages/agent-factory/src/base/run.ts:67-81` |
+| [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:189-219` |
+| [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:88-90` |
+| [`isSandboxCall`](#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:33-35` |
+| [`runnerEnv`](#interface-runnerEnv) | function | ×2 | ×2 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. | `packages/agent-factory/src/base/run.ts:46-49` |
+| [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:97-100` |
+| [`CommandOptions`](#interface-CommandOptions) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/run.ts:56-65` |
+| [`SLOT_HELD_ENV`](#interface-SLOT_HELD_ENV) | constant | ×1 | ×2 |  | `packages/agent-factory/src/base/run.ts:27` |
+| [`TEST_JOBS_ENV`](#interface-TEST_JOBS_ENV) | constant | ×1 | ×1 | Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own. | `packages/agent-factory/src/base/run.ts:26` |
+| [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:92-94` |
+| [`SANDBOX_ENV`](#interface-SANDBOX_ENV) | constant | ×0 | ×0 | Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. | `packages/agent-factory/src/base/run.ts:30` |
+| [`commandEnv`](#interface-commandEnv) | function | ×0 | ×0 | The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`. | `packages/agent-factory/src/base/run.ts:52-54` |
+| [`inheritableEnv`](#interface-inheritableEnv) | function | ×0 | ×0 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:38-43` |
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:175` · constant · ×52 files · ×242 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×52 files · ×242 uses
 
 ```ts
 export const runCommand: Exec
@@ -133,7 +139,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:71` · type · ×14 files · ×83 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:83` · type · ×14 files · ×84 uses
 
 ```ts
 export type Exec
@@ -141,7 +147,7 @@ export type Exec
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:55-69` · interface · ×8 files · ×19 uses
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:67-81` · interface · ×8 files · ×19 uses
 
 ```ts
 export interface CommandResult
@@ -149,7 +155,7 @@ export interface CommandResult
 
 <a id="interface-CommandRunner"></a>
 
-**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:177-207` · class · ×3 files · ×4 uses
+**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:189-219` · class · ×3 files · ×4 uses
 
 ```ts
 export class CommandRunner
@@ -157,7 +163,7 @@ export class CommandRunner
 
 <a id="interface-recordTimeoutsIn"></a>
 
-**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:76-78` · function · ×3 files · ×4 uses
+**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:88-90` · function · ×3 files · ×4 uses
 
 ```ts
 export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
@@ -165,19 +171,9 @@ export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
 
 Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner).
 
-<a id="interface-inheritableEnv"></a>
-
-**`inheritableEnv`** · `packages/agent-factory/src/base/run.ts:32-37` · function · ×2 files · ×2 uses
-
-```ts
-export function inheritableEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
-```
-
-`env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables.
-
 <a id="interface-isSandboxCall"></a>
 
-**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:27-29` · function · ×2 files · ×2 uses
+**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:33-35` · function · ×2 files · ×2 uses
 
 ```ts
 export function isSandboxCall(): boolean
@@ -185,9 +181,19 @@ export function isSandboxCall(): boolean
 
 Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call.
 
+<a id="interface-runnerEnv"></a>
+
+**`runnerEnv`** · `packages/agent-factory/src/base/run.ts:46-49` · function · ×2 files · ×2 uses
+
+```ts
+export function runnerEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
+```
+
+The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in.
+
 <a id="interface-timedOut"></a>
 
-**`timedOut`** · `packages/agent-factory/src/base/run.ts:85-88` · function · ×2 files · ×3 uses
+**`timedOut`** · `packages/agent-factory/src/base/run.ts:97-100` · function · ×2 files · ×3 uses
 
 ```ts
 export function timedOut(what: string, ms: number): string
@@ -197,15 +203,33 @@ Records that `what` ran into its limit `ms`; answers it as text for the step's e
 
 <a id="interface-CommandOptions"></a>
 
-**`CommandOptions`** · `packages/agent-factory/src/base/run.ts:44-53` · interface · ×1 files · ×3 uses
+**`CommandOptions`** · `packages/agent-factory/src/base/run.ts:56-65` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface CommandOptions
 ```
 
+<a id="interface-SLOT_HELD_ENV"></a>
+
+**`SLOT_HELD_ENV`** · `packages/agent-factory/src/base/run.ts:27` · constant · ×1 files · ×2 uses
+
+```ts
+export const SLOT_HELD_ENV
+```
+
+<a id="interface-TEST_JOBS_ENV"></a>
+
+**`TEST_JOBS_ENV`** · `packages/agent-factory/src/base/run.ts:26` · constant · ×1 files · ×1 uses
+
+```ts
+export const TEST_JOBS_ENV
+```
+
+Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own.
+
 <a id="interface-timeoutText"></a>
 
-**`timeoutText`** · `packages/agent-factory/src/base/run.ts:80-82` · function · ×1 files · ×1 uses
+**`timeoutText`** · `packages/agent-factory/src/base/run.ts:92-94` · function · ×1 files · ×1 uses
 
 ```ts
 export function timeoutText({ what, ms }: Timeout): string
@@ -213,7 +237,7 @@ export function timeoutText({ what, ms }: Timeout): string
 
 <a id="interface-SANDBOX_ENV"></a>
 
-**`SANDBOX_ENV`** · `packages/agent-factory/src/base/run.ts:24` · constant · ×0 files · ×0 uses
+**`SANDBOX_ENV`** · `packages/agent-factory/src/base/run.ts:30` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SANDBOX_ENV
@@ -223,10 +247,20 @@ Set by a sandbox that calls the factory: the comma-separated names of the variab
 
 <a id="interface-commandEnv"></a>
 
-**`commandEnv`** · `packages/agent-factory/src/base/run.ts:40-42` · function · ×0 files · ×0 uses
+**`commandEnv`** · `packages/agent-factory/src/base/run.ts:52-54` · function · ×0 files · ×0 uses
 
 ```ts
 export function commandEnv(base: Record<string, string | undefined>, extra: Record<string, string> = {}): Record<string, string | undefined>
 ```
 
 The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`.
+
+<a id="interface-inheritableEnv"></a>
+
+**`inheritableEnv`** · `packages/agent-factory/src/base/run.ts:38-43` · function · ×0 files · ×0 uses
+
+```ts
+export function inheritableEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
+```
+
+`env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables.

@@ -14,13 +14,13 @@ Provides:
 - The automatic retry on a green target tip, noted to the supervisor unless it ended blocked again
 
 Invariants:
-- The stage moves only if the wave is still blocked when the change is written
+- The stage moves on only if the wave is still blocked when the change is written; a sync conflict records `blocked` at any stage but a final one
 - The automatic retry needs the tip's first passing proof to have ended after the block, so each tip gives at most one
 
 Facts:
 - A conflict while syncing the target blocks the wave and ends the retry; it is an answer, not an error
 - A wave blocked before it started is queued again; one with a goal but no finished orchestration orchestrates; unfinished tasks or a stack mean building; else it is reviewed
-- An interrupted wave keeps its logged stage: only the runner is woken
+- An interrupted wave keeps its logged stage: its interrupted tasks are retried and the runner is woken
 - A wave its review rejected cannot be retried: it needs new tasks or a ruling
 - The automatic retry does not find out whose failure it was: a wave failing by its own fault blocks again and waits for the next tip
 

@@ -7,7 +7,7 @@ A workspace is a worktree an agent outside the factory works in; this is how its
 Consumes:
 - The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `changelog`, `hooks.after_land`
 - The commit message stored in the record; without one the thread that did the work is asked outside its conversation, else the committer agent writes it from the diff in a reading folder
-- The changelog entry stored in the record by the workspace's agent
+- The changelog entry the workspace's agent wrote, stored in the record by its host
 
 Provides:
 - `lastLand` in the record: the landed commit, or a refusal with reason (empty, conflict, gates, moved, failed) and a hint for the caller
@@ -16,10 +16,10 @@ Provides:
 
 Invariants:
 - At most one merge per landing: the intent is written before the target moves, and a resumed job whose target holds that commit only finishes the landing
-- An error after the target holds the commit is no refusal: the record stays `landing` so that a resume finishes it
+- An error thrown after the target holds the commit is no refusal: the record stays `landing` so that a resume finishes it; an error inside the merge step, which answers it as `failed`, is recorded as a refusal even then
 - The state `landing` is written under the job's lock, so no reader takes a fresh landing for an interrupted one
 - The emptiness and conflict-marker checks run before the repairing checks and again on the tree they leave
-- A landing starts only while no agent's turn runs in the worktree, else it fails as `busy` with the record unchanged; check and state change share one hold of the record's lock
+- A landing starts only while no session holds a turn lock of the workspace, else it fails as `busy` with the record unchanged; an agent that announces no turns is not seen. Check and state change share one hold of the record's lock
 
 State:
 - `workspace-lands/` in the factory home holds per workspace the job's lock, log, merge intent and the committer's session

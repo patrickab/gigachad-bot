@@ -9,7 +9,7 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { primaryCheckout } from "../base/git.ts";
-import { inheritableEnv, runCommand } from "../base/run.ts";
+import { runCommand, runnerEnv } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
 import { errorText, ifMissing } from "../base/util.ts";
@@ -25,7 +25,7 @@ export async function pokeDependents(cwd: string, target: string, env: RunnerEnv
     if (bun === null) throw new Error("bun is not on PATH");
     const logs = join(factoryHome(), "target-syncs");
     await mkdir(logs, { recursive: true });
-    await spawnDetached([bun, RUNNER_PATH, repo, target], inheritableEnv(env), join(logs, "runner.log"), import.meta.dirname);
+    await spawnDetached([bun, RUNNER_PATH, repo, target], runnerEnv(env), join(logs, "runner.log"), import.meta.dirname);
   } catch (error) {
     console.error(`factory: the worktrees on ${target} were not synced: ${errorText(error)}`);
   }

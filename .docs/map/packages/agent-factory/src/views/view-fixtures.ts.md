@@ -2,7 +2,7 @@
 
 Ready-made example data for the factory's tests, and the sample answers that guard its published answer format.
 
-Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer per published action. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
+Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer for each of six published actions. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
 
 Consumes:
 - The factory's own pure builders (tree, agents table, brainstorm and work graphs, insights), so samples match real answers
@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Default views with overridable fields for tests
-- One sample per published action: wave list, brainstorm, plan, insights, one workspace, workspace list
+- One sample each of the wave list, brainstorm, plan, insights, one workspace and the workspace list; `map.agentView`, whose answer types are published too, has none
 - The rule that regenerates the shape file
 
 Invariants:

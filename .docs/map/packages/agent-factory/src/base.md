@@ -85,7 +85,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×85 | ×301 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×62 | ×140 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×50 | ×234 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:175` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×50 | ×234 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
 | [`git`](base/git.ts.md#interface-git) | function | ×40 | ×190 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:26-33` |
 | [`short`](base/util.ts.md#interface-short) | function | ×39 | ×180 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:116-118` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×32 | ×75 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:20` |
@@ -101,7 +101,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`recordRunFact`](base/run-facts.ts.md#interface-recordRunFact) | function | ×12 | ×15 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:251-257` |
 | [`resolveSettings`](base/settings.ts.md#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:375-386` |
 | [`unlockFile`](base/lock.ts.md#interface-unlockFile) | re-export | ×12 | ×17 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`Exec`](base/run.ts.md#interface-Exec) | type | ×11 | ×48 |  | `packages/agent-factory/src/base/run.ts:71` |
+| [`Exec`](base/run.ts.md#interface-Exec) | type | ×11 | ×49 |  | `packages/agent-factory/src/base/run.ts:83` |
 | [`loadTaskFiles`](base/config.ts.md#interface-loadTaskFiles) | function | ×11 | ×15 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:226-236` |
 | [`plural`](base/util.ts.md#interface-plural) | function | ×11 | ×47 |  | `packages/agent-factory/src/base/util.ts:102-104` |
 | [`primaryCheckout`](base/git.ts.md#interface-primaryCheckout) | function | ×11 | ×17 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:94-97` |
@@ -115,10 +115,11 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`addUsage`](base/util.ts.md#interface-addUsage) | function | ×8 | ×10 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:138` |
 | [`lockFile`](base/lock.ts.md#interface-lockFile) | re-export | ×8 | ×8 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`nulList`](base/git.ts.md#interface-nulList) | function | ×8 | ×14 |  | `packages/agent-factory/src/base/git.ts:52-54` |
-| [`CommandResult`](base/run.ts.md#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:55-69` |
+| [`CommandResult`](base/run.ts.md#interface-CommandResult) | interface | ×7 | ×17 |  | `packages/agent-factory/src/base/run.ts:67-81` |
 | [`JobKind`](base/job.ts.md#interface-JobKind) | interface | ×7 | ×7 | A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record. | `packages/agent-factory/src/base/job.ts:16-31` |
 | [`NO_USAGE`](base/util.ts.md#interface-NO_USAGE) | constant | ×7 | ×11 |  | `packages/agent-factory/src/base/util.ts:135` |
 | [`mergeTrees`](base/git.ts.md#interface-mergeTrees) | function | ×7 | ×10 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base`: the tree and the conflicting paths. | `packages/agent-factory/src/base/git.ts:84-89` |
+| [`readJob`](base/job.ts.md#interface-readJob) | function | ×7 | ×8 |  | `packages/agent-factory/src/base/job.ts:68-73` |
 | [`roleTier`](base/settings.ts.md#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:390-396` |
 | [`runJob`](base/job.ts.md#interface-runJob) | function | ×7 | ×7 | The runner process's main: `run` writes the kind's end, then the lock is given up and the process exits. | `packages/agent-factory/src/base/job.ts:90-100` |
 | [`snapshotCommit`](base/git.ts.md#interface-snapshotCommit) | function | ×7 | ×7 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:132-136` |
@@ -128,7 +129,6 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`currentFactoryRoot`](base/settings.ts.md#interface-currentFactoryRoot) | function | ×6 | ×8 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/settings.ts:277-282` |
 | [`dollars`](base/util.ts.md#interface-dollars) | function | ×6 | ×30 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:126-128` |
 | [`onPath`](base/spawn.ts.md#interface-onPath) | function | ×6 | ×8 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:23-25` |
-| [`readJob`](base/job.ts.md#interface-readJob) | function | ×6 | ×7 |  | `packages/agent-factory/src/base/job.ts:68-73` |
 | [`snapshotTree`](base/git.ts.md#interface-snapshotTree) | function | ×6 | ×9 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a… | `packages/agent-factory/src/base/git.ts:112-129` |
 | [`taskBase`](base/git.ts.md#interface-taskBase) | function | ×6 | ×12 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:183-185` |
 | [`treeDiff`](base/git.ts.md#interface-treeDiff) | function | ×6 | ×6 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:245-257` |
@@ -153,7 +153,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`registeredRepos`](base/settings.ts.md#interface-registeredRepos) | function | ×4 | ×7 | The registered repositories, sorted. | `packages/agent-factory/src/base/settings.ts:333-338` |
 | [`removeWorktree`](base/git.ts.md#interface-removeWorktree) | function | ×4 | ×6 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:361-369` |
 | [`stackBase`](base/git.ts.md#interface-stackBase) | function | ×4 | ×6 | The stack commit the task started on (`baseSha`): set while HEAD still descends from it and it is not on the target,… | `packages/agent-factory/src/base/git.ts:169-177` |
-| [`CommandRunner`](base/run.ts.md#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:177-207` |
+| [`CommandRunner`](base/run.ts.md#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:189-219` |
 | [`GateFact`](base/run-facts.ts.md#interface-GateFact) | type | ×3 | ×13 |  | `packages/agent-factory/src/base/run-facts.ts:57-64` |
 | [`WAVE_TIERS`](base/settings.ts.md#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks. | `packages/agent-factory/src/base/settings.ts:34` |
 | [`abortLeftoverRebase`](base/git.ts.md#interface-abortLeftoverRebase) | function | ×3 | ×4 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:230-233` |
@@ -165,12 +165,12 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`lockRunner`](base/lock.ts.md#interface-lockRunner) | function | ×3 | ×3 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:32-36` |
 | [`moveSession`](base/session-move.ts.md#interface-moveSession) | function | ×3 | ×3 | Points the session's folder at `slotDir`. Its file (null before its first run) is rewritten, atomically, only where it… | `packages/agent-factory/src/base/session-move.ts:29-40` |
 | [`quantile`](base/util.ts.md#interface-quantile) | function | ×3 | ×6 | The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. | `packages/agent-factory/src/base/util.ts:83-89` |
-| [`recordTimeoutsIn`](base/run.ts.md#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:76-78` |
+| [`recordTimeoutsIn`](base/run.ts.md#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:88-90` |
 | [`releasesDir`](base/settings.ts.md#interface-releasesDir) | function | ×3 | ×16 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/settings.ts:261-263` |
 | [`requireModels`](base/models.ts.md#interface-requireModels) | function | ×3 | ×4 | Refuses (`refused`, one sentence) when the list is empty or a given model is not on it, naming it by its key (a role or… | `packages/agent-factory/src/base/models.ts:51-59` |
 | [`sessionFolder`](base/session-move.ts.md#interface-sessionFolder) | constant | ×3 | ×4 | The folder the session works in: its header's cwd. | `packages/agent-factory/src/base/session-move.ts:14` |
 | [`settingsSchema`](base/settings.ts.md#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:82-84` |
-| [`startRunner`](base/lock.ts.md#interface-startRunner) | function | ×3 | ×4 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of `env`… | `packages/agent-factory/src/base/lock.ts:60-75` |
+| [`startRunner`](base/lock.ts.md#interface-startRunner) | function | ×3 | ×4 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:60-75` |
 | [`wavesDir`](base/settings.ts.md#interface-wavesDir) | function | ×3 | ×16 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/settings.ts:304-306` |
 | [`worktreePath`](base/git.ts.md#interface-worktreePath) | function | ×3 | ×3 | Where a worktree named `name` of `repo` lies when `agent-worktree` does not choose. | `packages/agent-factory/src/base/git.ts:377-379` |
 | [`AgentReading`](base/run-facts.ts.md#interface-AgentReading) | type | ×2 | ×2 | What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it. | `packages/agent-factory/src/base/run-facts.ts:49` |
@@ -190,7 +190,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`factoryPackageDir`](base/git.ts.md#interface-factoryPackageDir) | function | ×2 | ×4 | The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named… | `packages/agent-factory/src/base/git.ts:63-78` |
 | [`hookTimeoutMs`](base/config.ts.md#interface-hookTimeoutMs) | function | ×2 | ×3 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:78-80` |
 | [`initDraft`](base/draft.ts.md#interface-initDraft) | function | ×2 | ×2 | `source` is the script the gates come from, empty when the template is left as it is. | `packages/agent-factory/src/base/draft.ts:12-19` |
-| [`isSandboxCall`](base/run.ts.md#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:27-29` |
+| [`isSandboxCall`](base/run.ts.md#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:33-35` |
 | [`jobsOf`](base/job.ts.md#interface-jobsOf) | function | ×2 | ×2 | The jobs Pi session `origin` started; a job whose record does not read is skipped. | `packages/agent-factory/src/base/job.ts:76-79` |
 | [`lastSlotDir`](base/session-move.ts.md#interface-lastSlotDir) | constant | ×2 | ×3 | The slot folder the session ran in last, null before its first run. | `packages/agent-factory/src/base/session-move.ts:17` |
 | [`linkedCommit`](base/settings.ts.md#interface-linkedCommit) | function | ×2 | ×6 | The commit the link `name` (`current`, `previous`) points at, null without one. | `packages/agent-factory/src/base/settings.ts:269-271` |
@@ -233,9 +233,11 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`RELEASE_NAME`](base/release-users.ts.md#interface-RELEASE_NAME) | constant | ×1 | ×1 | The folder name of a release: its full commit. | `packages/agent-factory/src/base/release-users.ts:16` |
 | [`ResolvedSettings`](base/settings.ts.md#interface-ResolvedSettings) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/settings.ts:75` |
 | [`ReviewPreview`](base/config.ts.md#interface-ReviewPreview) | interface | ×1 | ×4 |  | `packages/agent-factory/src/base/config.ts:65-70` |
+| [`SLOT_HELD_ENV`](base/run.ts.md#interface-SLOT_HELD_ENV) | constant | ×1 | ×2 |  | `packages/agent-factory/src/base/run.ts:27` |
 | [`SpanKind`](base/run-facts.ts.md#interface-SpanKind) | type | ×1 | ×1 | agent: launch to exit; slot_wait: before a launch; review_wait: a round before its reviewer; answer_wait: on a… | `packages/agent-factory/src/base/run-facts.ts:29` |
 | [`StoreSeed`](base/store-test-kit.ts.md#interface-StoreSeed) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:10` |
 | [`TASK_TIERS`](base/settings.ts.md#interface-TASK_TIERS) | constant | ×1 | ×1 | The tiers a `tasks.start` task may name, by its role. | `packages/agent-factory/src/base/settings.ts:36` |
+| [`TEST_JOBS_ENV`](base/run.ts.md#interface-TEST_JOBS_ENV) | constant | ×1 | ×1 | Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own. | `packages/agent-factory/src/base/run.ts:26` |
 | [`TaskFiles`](base/config.ts.md#interface-TaskFiles) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/config.ts:216-220` |
 | [`WAVE_RUNNER_ENTRY`](base/settings.ts.md#interface-WAVE_RUNNER_ENTRY) | constant | ×1 | ×1 | The entry of a wave's runner below its factory root. | `packages/agent-factory/src/base/settings.ts:291` |
 | [`addAllArgs`](base/git.ts.md#interface-addAllArgs) | function | ×1 | ×1 | `git add -A` arguments that leave out untracked nested repositories: one without a commit makes `add` fail, one with a… | `packages/agent-factory/src/base/git.ts:103-106` |
@@ -254,7 +256,6 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`errorLine`](base/util.ts.md#interface-errorLine) | function | ×1 | ×1 | The line of a failed command's output that states its error (of several the first: a cause follows its error), else its… | `packages/agent-factory/src/base/util.ts:71-75` |
 | [`fileStamp`](base/util.ts.md#interface-fileStamp) | function | ×1 | ×4 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
 | [`handLockFile`](base/lock.ts.md#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:39-42` |
-| [`inheritableEnv`](base/run.ts.md#interface-inheritableEnv) | function | ×1 | ×1 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:32-37` |
 | [`linkTarget`](base/settings.ts.md#interface-linkTarget) | constant | ×1 | ×3 | What the link `name` (`current`, `previous`) points at, relative to the releases folder: `&lt;commit>` or… | `packages/agent-factory/src/base/settings.ts:266` |
 | [`linkedDependencies`](base/dependency-checkouts.ts.md#interface-linkedDependencies) | function | ×1 | ×1 | What `linkDependencies` linked into `&lt;dir>/.deps/`, read back from the links; undefined when it holds none. | `packages/agent-factory/src/base/dependency-checkouts.ts:41-48` |
 | [`loadDefaults`](base/settings.ts.md#interface-loadDefaults) | function | ×1 | ×1 | The factory's default tiers and roles: every tier and role named. | `packages/agent-factory/src/base/settings.ts:98-108` |
@@ -272,6 +273,7 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`removeUntracked`](base/git.ts.md#interface-removeUntracked) | function | ×1 | ×1 | Deletes the untracked files of `root` that are not ignored. Never `-x`: ignored files (caches, deps) stay. | `packages/agent-factory/src/base/git.ts:225-227` |
 | [`runCliChild`](base/release-call.ts.md#interface-runCliChild) | function | ×1 | ×2 | Runs `&lt;action> - &lt;mode>` of the CLI at `root` with `params` on stdin and answers the JSON object it prints; a CLI that… | `packages/agent-factory/src/base/release-call.ts:29-52` |
 | [`runMeasured`](base/machine-usage.ts.md#interface-runMeasured) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:65-100` |
+| [`runnerEnv`](base/run.ts.md#interface-runnerEnv) | function | ×1 | ×1 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. | `packages/agent-factory/src/base/run.ts:46-49` |
 | [`saveModels`](base/models.ts.md#interface-saveModels) | function | ×1 | ×1 | Checks each id (`provider/model`, else `invalid`), drops repeats (first one kept), writes atomically. | `packages/agent-factory/src/base/models.ts:43-45` |
 | [`sliceControlGroup`](base/control-group.ts.md#interface-sliceControlGroup) | function | ×1 | ×2 | The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name. | `packages/agent-factory/src/base/control-group.ts:66-70` |
 | [`spawnDetached`](base/spawn.ts.md#interface-spawnDetached) | function | ×1 | ×1 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:188-200` |
@@ -280,8 +282,8 @@ Long work runs in a runner, a background process that outlives its caller. The s
 | [`sweepReleaseUsers`](base/release-users.ts.md#interface-sweepReleaseUsers) | function | ×1 | ×1 | The releases a living process marked, after deleting every mark of a dead one. | `packages/agent-factory/src/base/release-users.ts:46-52` |
 | [`targetMoved`](base/git.ts.md#interface-targetMoved) | function | ×1 | ×3 | Whether the target branch holds commits the task branch does not build on yet. | `packages/agent-factory/src/base/git.ts:188-190` |
 | [`taskGit`](base/git.ts.md#interface-taskGit) | function | ×1 | ×1 | The task's git identity. Throws when `cwd` is not the root of a linked git worktree on a branch with at least one… | `packages/agent-factory/src/base/git.ts:143-154` |
-| [`timedOut`](base/run.ts.md#interface-timedOut) | function | ×1 | ×2 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:85-88` |
-| [`timeoutText`](base/run.ts.md#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:80-82` |
+| [`timedOut`](base/run.ts.md#interface-timedOut) | function | ×1 | ×2 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:97-100` |
+| [`timeoutText`](base/run.ts.md#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:92-94` |
 | [`toolFailureLog`](base/run-facts.ts.md#interface-toolFailureLog) | function | ×1 | ×1 | The tool failures of the plan store `store`, or with null of the factory home. | `packages/agent-factory/src/base/run-facts.ts:152-154` |
 | [`trackMemoryPeak`](base/control-group.ts.md#interface-trackMemoryPeak) | function | ×1 | ×2 | Follows the group's memory peak from now on; `end` answers it in bytes, once, and must be called. A write to… | `packages/agent-factory/src/base/control-group.ts:121-149` |
 | [`unitsInGroup`](base/control-group.ts.md#interface-unitsInGroup) | function | ×1 | ×1 | The names of the units directly inside a group, null when it does not exist. systemd removes an empty slice: with the… | `packages/agent-factory/src/base/control-group.ts:182-189` |
@@ -302,7 +304,7 @@ One sentence with a code (`core.ts` names them).
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:175` · constant · ×50 files · ×234 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×50 files · ×234 uses
 
 ```ts
 export const runCommand: Exec
@@ -404,7 +406,7 @@ merge per name over `defaults.yaml`.
 
 **`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×12 files · ×17 uses
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:71` · type · ×11 files · ×48 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:83` · type · ×11 files · ×49 uses
 
 ```ts
 export type Exec
@@ -490,7 +492,7 @@ export function addUsage(a: Usage, b: Usage | null): Usage
 export function nulList(text: string): string[]
 ```
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:55-69` · interface · ×7 files · ×17 uses
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:67-81` · interface · ×7 files · ×17 uses
 
 ```ts
 export interface CommandResult
@@ -517,6 +519,12 @@ export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: st
 ```
 
 `git merge-tree --write-tree` of `theirs` onto `ours` from `base`: the tree and the conflicting paths.
+
+**`readJob`** · `packages/agent-factory/src/base/job.ts:68-73` · function · ×7 files · ×8 uses
+
+```ts
+export async function readJob<R>(kind: JobKind<R>, id: string): Promise<Job<R>>
+```
 
 **`roleTier`** · `packages/agent-factory/src/base/settings.ts:390-396` · function · ×7 files · ×7 uses
 
@@ -602,12 +610,6 @@ export function onPath(binary: string): string | null
 ```
 
 `Bun.which` reads the PATH the process started with unless it is given the current one.
-
-**`readJob`** · `packages/agent-factory/src/base/job.ts:68-73` · function · ×6 files · ×7 uses
-
-```ts
-export async function readJob<R>(kind: JobKind<R>, id: string): Promise<Job<R>>
-```
 
 **`snapshotTree`** · `packages/agent-factory/src/base/git.ts:112-129` · function · ×6 files · ×9 uses
 
@@ -790,7 +792,7 @@ export async function stackBase(exec: Exec, root: string, task: TaskBaseInput, h
 The stack commit the task started on (`baseSha`): set while HEAD still descends from it and it is not on the target,
 i.e. it holds predecessors' changes that are not the task's. Null otherwise, also once rebased off it or pruned.
 
-**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:177-207` · class · ×3 files · ×4 uses
+**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:189-219` · class · ×3 files · ×4 uses
 
 ```ts
 export class CommandRunner
@@ -882,7 +884,7 @@ export function quantile(sorted: readonly number[], share: number): number | nul
 
 The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none.
 
-**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:76-78` · function · ×3 files · ×4 uses
+**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:88-90` · function · ×3 files · ×4 uses
 
 ```ts
 export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
@@ -929,7 +931,7 @@ The settings `scope` takes, each optional, no other key: an action's param and t
 export async function startRunner(runner: RunnerStart): Promise<void>
 ```
 
-Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of
+Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of
 `env` plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
 releases the lock and throws.
 
@@ -1085,7 +1087,7 @@ export function initDraft(root: string): { text: string; source: string }
 
 `source` is the script the gates come from, empty when the template is left as it is.
 
-**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:27-29` · function · ×2 files · ×2 uses
+**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:33-35` · function · ×2 files · ×2 uses
 
 ```ts
 export function isSandboxCall(): boolean
@@ -1409,6 +1411,12 @@ export type ResolvedSettings
 export interface ReviewPreview
 ```
 
+**`SLOT_HELD_ENV`** · `packages/agent-factory/src/base/run.ts:27` · constant · ×1 files · ×2 uses
+
+```ts
+export const SLOT_HELD_ENV
+```
+
 **`SpanKind`** · `packages/agent-factory/src/base/run-facts.ts:29` · type · ×1 files · ×1 uses
 
 ```ts
@@ -1430,6 +1438,14 @@ export const TASK_TIERS: Record<TaskRole, readonly Tier[]>
 ```
 
 The tiers a `tasks.start` task may name, by its role.
+
+**`TEST_JOBS_ENV`** · `packages/agent-factory/src/base/run.ts:26` · constant · ×1 files · ×1 uses
+
+```ts
+export const TEST_JOBS_ENV
+```
+
+Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own.
 
 **`TaskFiles`** · `packages/agent-factory/src/base/config.ts:216-220` · interface · ×1 files · ×3 uses
 
@@ -1576,14 +1592,6 @@ export async function handLockFile(path: string, pid: number): Promise<void>
 
 Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it.
 
-**`inheritableEnv`** · `packages/agent-factory/src/base/run.ts:32-37` · function · ×1 files · ×1 uses
-
-```ts
-export function inheritableEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
-```
-
-`env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables.
-
 **`linkTarget`** · `packages/agent-factory/src/base/settings.ts:266` · constant · ×1 files · ×3 uses
 
 ```ts
@@ -1719,6 +1727,14 @@ that cannot run or prints none is `failed`, naming its release and the cause. An
 export async function runMeasured(argv: string[], options: MeasuredOptions): Promise<CommandResult & { usage: MachineUsage }>
 ```
 
+**`runnerEnv`** · `packages/agent-factory/src/base/run.ts:46-49` · function · ×1 files · ×1 uses
+
+```ts
+export function runnerEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
+```
+
+The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in.
+
 **`saveModels`** · `packages/agent-factory/src/base/models.ts:43-45` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1784,7 +1800,7 @@ The task's git identity. Throws when `cwd` is not the root of a linked git workt
 commit, or the branch it merges into (`target`, `settings.branch`) does not exist. A task never runs in the
 repository's main checkout: that tree is the user's.
 
-**`timedOut`** · `packages/agent-factory/src/base/run.ts:85-88` · function · ×1 files · ×2 uses
+**`timedOut`** · `packages/agent-factory/src/base/run.ts:97-100` · function · ×1 files · ×2 uses
 
 ```ts
 export function timedOut(what: string, ms: number): string
@@ -1792,7 +1808,7 @@ export function timedOut(what: string, ms: number): string
 
 Records that `what` ran into its limit `ms`; answers it as text for the step's error.
 
-**`timeoutText`** · `packages/agent-factory/src/base/run.ts:80-82` · function · ×1 files · ×1 uses
+**`timeoutText`** · `packages/agent-factory/src/base/run.ts:92-94` · function · ×1 files · ×1 uses
 
 ```ts
 export function timeoutText({ what, ms }: Timeout): string

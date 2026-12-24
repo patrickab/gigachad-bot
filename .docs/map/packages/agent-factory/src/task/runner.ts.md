@@ -11,14 +11,14 @@ Consumes:
 - Environment `FACTORY_TASK_WAVE` (wave to wake) and `FACTORY_TASK_LOCK` (lock to release)
 
 Provides:
-- Exit code 0 for a completed run, 1 for a refused or lost one, 2 for wrong arguments
+- Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came while it waited for a slot, 1 for a refused or lost one, 2 for wrong arguments
 - Run facts and an agent record for every launch
 - Messages in the inbox reach the coder as follow-ups, each at most once
 
 Invariants:
-- The task's work is committed on its branch before the slot's lease is released
+- Committing the task's work on its branch is tried before the slot's lease is released; protected paths are left out, and a failure or a git operation in progress, such as an open rebase, is only logged and the slot is released all the same
 - The inbox offset is stored before the lines are sent, so no line goes out twice
-- The run ends only when the agent is idle, no inbox line is unsent and the task rests after having left its earlier rest
+- Unless it was stopped, lost or refused, or its `/factory` command reported an error, the run ends only when the agent is idle, no inbox line is unsent and the task rests, after a message, a retry or a verdict only once it left its earlier rest
 
 State:
 - Run progress is in memory; the lasting state is the session log and the inbox with its offset file
@@ -30,7 +30,7 @@ Facts:
 - A line that arrives after the run closed is the sender's to deliver with a new runner
 - A merged or cancelled wave is not woken: its cancel would otherwise start a new wave runner after stopping the old one
 - Interactive dialogs of the agent are always answered as cancelled
-- Changed contracts of the task are appended to its next message; a failed check is only logged
+- Changed contracts of the task are appended to its next message, or on Pi sent as a follow-up of their own when a coder run begins; a failed check is only logged
 
 ## Directory
 

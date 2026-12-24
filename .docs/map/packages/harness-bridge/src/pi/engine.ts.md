@@ -2,7 +2,7 @@
 
 The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service.
 
-Consumers of harness-bridge drive any coding agent through one `Engine` contract; this is the version for Pi. It holds no session state itself: sessions, turns and files belong to the service. Only run hooks, the handoff request and a few corrections to event streams are handled on this side of the connection.
+Consumers of harness-bridge drive any coding agent through one `Engine` contract; this is the version for Pi. It holds no session state itself: sessions, turns and files belong to the service. Run hooks, the handoff request, the check and conversion of messages and a few corrections to event streams are handled on this side of the connection.
 
 Consumes:
 - An open client connection to the Pi service
@@ -19,10 +19,10 @@ Invariants:
 Facts:
 - A handoff has no service method: it is a side question (`btw`) with a schema and, unless the caller gives one, a default request to hand off the work
 - An operation an older, still busy service lacks rejects `outdated`, raised by the client
-- A read-only move calls a service method of its own, so a service that does not know read-only rejects `outdated` instead of moving the session writable
-- The deletion end of a session stream is made here because the wire protocol has no frame that ends one subscription
+- A read-only move calls a service method of its own, so for a service that does not know read-only and cannot be replaced now the client rejects `outdated` instead of the session being moved writable
+- The deletion end of a session stream is made here because the service has no frame that ends one subscription without an error
 - A session check that fails for another reason than `not_found` is ignored: the event iteration reports a lost connection itself
-- Capabilities come from this code, not from the running service, so an older service can lack a declared one
+- The engine's own `capabilities` come from this code, not from the running service, so an older service can lack a declared one
 - Messages and side questions join their text parts with line breaks and pass images apart, so the order of text and images is lost
 - A message without text and images is refused here, before the service is asked
 - Closing the engine ends this connection's run hooks; the service and its sessions keep running

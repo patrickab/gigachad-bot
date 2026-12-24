@@ -5,7 +5,7 @@ Watches the agent factory's state on disk and notifies listeners when it changes
 The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists on each notice. Reading the factory writes files as well, so changes no view shows are filtered out: they would make each read cause the next.
 
 Consumes:
-- The factory's state folder ~/.pi/agent/factory and the memory store ~/.pi/memory_store, including the wave folders its symlinks lead to
+- The factory's state folder in Pi's agent folder and the memory store, looked up at every scan unless the watch was given its own, including the wave folders its symlinks lead to
 - The factory's file names: they alone tell a runner's lock, another lock, a derived file and a session transcript apart
 - The watchfiles library for file system events
 

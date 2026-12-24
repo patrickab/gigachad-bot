@@ -2,13 +2,13 @@
 
 Cleans paths and long ids out of text shown to agents and words factory errors with a way out.
 
-Every text an agent reads from the factory passes through here, so it holds no machine paths or full ids. A failed factory call reaches the agent as one line that names the error and the next action to try.
+The text of factory tool answers, notices and failed factory calls passes through here, which shortens full ids and drops most machine paths; a path under a home stays readable as `~/…`, and `repos.*` answers and the file a notice points to keep their paths. A failed factory call reaches the agent as one line that names the error and the next action to try.
 
 Consumes:
 - Factory error codes (`invalid`, `not_found`, `busy`, `refused`) and the wording of error messages: both choose the suggested next action
 
 Provides:
-- Scrubbed text: a home directory becomes `~`, any other absolute path `<path>`, a uuid its first 8 characters
+- Scrubbed text: a home directory becomes `~`, any other absolute path of two or more parts `<path>` unless the caller keeps paths, a uuid its first 8 characters
 - One-line errors in the form `code: message · next: way out`; a thrown value that is no factory error reads as `failed`
 
 Invariants:
@@ -16,7 +16,7 @@ Invariants:
 
 Facts:
 - The way out of `not_found` and `refused` is picked by matching words in the message (repository, branch, model, wave), so rewording an error elsewhere can change the hint
-- With `keepPaths` only the home directory and uuids are replaced: repository paths are the handles an agent passes back
+- With `keepPaths` only the home directory and uuids are replaced; a repository path under a home then reads `~/…`, which the actions' `repo` param does not expand
 - A refusal whose detail carries `force: true` tells the agent to repeat the call with force
 
 ## Directory

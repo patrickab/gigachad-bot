@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/views/cards.ts`
 
-Builds the card of every factory event and the text, one-liner and short notice an agent reads from it.
+Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them.
 
 A card is the structured summary of a task, wave, scout, workspace, gate proof, release, insight or decision. Building it here once means the terminal and the chat bot only render it, and the agent reads the same content as text. Notices to the supervising session are made here too, cut to what it needs to act on.
 
@@ -22,11 +22,11 @@ Invariants:
 
 Facts:
 - A card's cost is in cents while every other cost is in dollars: convert at the boundary
-- Row labels are a contract: the brief, the one-line notice and the details pointer pick rows by label (`why`, `gates failed`, `failing`, `error`, `log`, `report`, `open points`, `next`), so renaming a label silently drops it
+- Row labels are a contract: the brief, the one-line notice and the details pointer pick rows by label (`why`, `interrupted tasks`, `gates failed`, `failing`, `error`, `log`, `report`, `open points`, `plan`, `next`), so renaming a label silently drops it
 - A blocked task's notice puts its log row before the last row, relying on `next` being last
 - The first two lines of a failure excerpt are the failure's cause: the notifier groups blocked tasks by them
-- A brief with `withText` keeps a question whole and so exceeds three lines
-- The insights text shows only the top items of each list; the full answer keeps all of them
+- A brief with `withText` keeps a question whole and so can exceed three lines
+- The insights text cuts its lists of outliers, tools, gate steps, provider errors, commands and discarded work to the top or latest items, while roles, waves, landed plans and specifications are listed whole; the full answer keeps all of them
 
 ## Directory
 

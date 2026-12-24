@@ -959,7 +959,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 1. **Notes, overviews and their checks** as above; the checking scouts also report what the source showed them about the code
 2. **Workflows**: one scout lists the workflows that matter most, at most 20, then one scout per workflow follows it through all modules
 3. **Decoupling**: scouts examine groups of neighbouring folders, starting from import cycles, imports past a folder's entry file, imports between folders and files that change together in git
-4. **Judges**: fresh scouts try to refute each proposed finding and confirm it, reject it or mark it as a duplicate, up to ten findings each
+4. **Judges**: fresh scouts try to refute each proposed finding and confirm it, reject it or mark it as a duplicate, up to ten findings each; a duplicate whose original is rejected is judged anew
 5. **Render and report**: stdout ends with the exploration's report, also after a single pass
 
 | Run | Command |

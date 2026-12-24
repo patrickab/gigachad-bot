@@ -25,14 +25,11 @@ import type { CommandUse, CoreBooking, MachineUsage } from "../answers.ts";
 import { BROWSER_SLICE, sliceControlGroup, unitsInGroup } from "../base/control-group.ts";
 import { procAlive, procStart, withLock } from "../base/lock.ts";
 import { commandName, runMeasured, type MeasuredOptions } from "../base/machine-usage.ts";
-import { runCommand, type CommandResult, type Exec } from "../base/run.ts";
+import { runCommand, SLOT_HELD_ENV, TEST_JOBS_ENV, type CommandResult, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { CORES_PER_BROWSER, MAX_BROWSER_CORES } from "../base/spawn.ts";
 import { ifMissing, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
-
-export const TEST_JOBS_ENV = "FACTORY_TEST_JOBS";
-export const SLOT_HELD_ENV = "FACTORY_SLOT_HELD";
 
 /** How long a waiter may be overtaken: from then on nothing younger starts where that would delay it. */
 export const OVERTAKING_LIMIT_MS = 10 * 60_000;

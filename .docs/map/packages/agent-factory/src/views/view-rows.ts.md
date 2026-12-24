@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/views/view-rows.ts`
 
-Turns the factory's state into the tree of work (now, plans, history) and the agents table every surface shows.
+Turns the factory's state into the work tree (now, plans, history) and agents table of the wave listing and Pi panel.
 
-One view model keeps the wave listing and the Pi panel in agreement about what runs, what waits for a ruling and what it cost. It yields nested rows with raw numbers; formatting, widths and which rows are open are left to the surface.
+One view model keeps the wave listing and the Pi panel in agreement about what runs, what waits for a ruling and what it cost. It yields nested rows with raw numbers, each with whether it is open by default; formatting, widths and what the user opens or closes are left to the surface.
 
 Consumes:
 - The assembled tree input: looks of waves, kept records of ended waves, plans with identities, agents outside waves, open workspaces, brainstorm
@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - The factory tree with its header numbers and the list of what is unknown
-- The agents table: rows of one time window, their sums, and the session's totals
+- The agents table: every agent of the looked waves and, of the plans' agents and those outside waves, the ones active or started in one time window, with their sums and the session's totals
 - The types that state which fields of a looked and of an ended wave the tree reads
 
 Invariants:
@@ -19,18 +19,18 @@ Invariants:
 - Row ids start with their group, because one wave can stand both in `now` and under its plan
 - Every plan store in the input must have an identity; a missing one throws
 - A brainstorm look is never changed in place: its row is kept per look object, so a change would not show
-- A wave field the tree newly reads is added to the wave's input type first; the input's assembly then fails to compile until it sends the field
+- A wave field the tree newly reads is added to the wave's input type first; the input's assembly then fails to compile until it sends the field, unless the field is optional
 
 State:
 - The brainstorm's row per look object, in a module-level WeakMap: gone with the look
 
 Facts:
-- The brainstorm's row holds a row per path to each record, so it is far larger than the record count; it is built once per look because it does not depend on the current time
+- The brainstorm's row holds a row per path to each record, so it can be far larger than the record count; it is built once per look because it does not depend on the current time
 - A row's `context` holds the agent's output tokens over all its calls, not its context size; the agents table's own rows carry the real context
 - Running coders, documenters, scouts and architects have their time advanced from the read to `now`, so a surface can redraw without reading again
 - A plan is one brainstorm plan over all its stores; it is open while a wave is not final, an agent works, or no wave was declared
 - A finished task outside a wave is sorted in history by its start, not its end
-- Rows that need the supervisor come first in `now` and `plans`
+- Rows that need the supervisor come first in `now` and, after the brainstorm's row, in `plans`
 - Workspace cost shows on its row only and is not in the header's cost
 - A plan's specification count leaves cancelled waves out; delivered means served by a merged wave
 

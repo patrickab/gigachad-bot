@@ -4,32 +4,42 @@
  * every answer read it here.
  * - A plan has started once its record names a store; a dependency is fulfilled once every store of it recorded a
  *   landing, also when a later wave reopened it
+ * - A leftover store (never landed, without a wave and without a specification of the plan, e.g. after its last one
+ *   moved to another plan) is not waited for once another store landed: the landing (`plan-stage.ts`) skips it too
+ * - A store still to land whose repository folder is gone makes the plan stuck, whatever else of the plan runs: no
+ *   work can make it land. Any other obstacle counts only while no wave is open and no architect is at work
  * - A failed landing counts only while no wave of the plan ended after it: a later end lands the plan again, as in
  *   `landFinishedPlan` (`plan-stage.ts`)
  * - A specification without any wave does not make a plan stuck: its wave is declared once another repository's
  *   architect or landing is through. A store without waves whose latest architect turn failed does: only the
  *   plan's next approval run (`startApprovedPlan`) begins a new one
+ * - An architect is at work while its runner lives, and from being asked for until its first turn begins; a failed turn
+ *   or one whose runner died is not
  * - Links form no loop (`plan-links.ts` refuses one), which the walk along them relies on
  * Reads the plan stores (`plan-state.ts`), their architect turns (`architect.ts`) and what refuses a start
  * (`plan-startable.ts`); writes nothing.
  */
+import { existsSync } from "node:fs";
 import type { Item } from "memory-store";
 import type { BrainstormLook, PlanState, WorkLink, WorkState } from "../answers.ts";
+import { readJob } from "../base/job.ts";
 import { FactoryError } from "../base/util.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { readArchitectLog } from "./architect.ts";
+import { architectJob, readArchitectLog } from "./architect.ts";
 import type { Brainstorm } from "./brainstorm.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
 import { planLinksOf, type PlanLink } from "./plan-links.ts";
-import { approvedSpecifications, requireStartable } from "./plan-startable.ts";
+import { approvedSpecifications, requireStartable, storeOf } from "./plan-startable.ts";
 import { readPlanState } from "./plan-state.ts";
-import { isLandedWith, lastEndedWave } from "./plan-store.ts";
+import { isLandedWith, lastEndedWave, specificationRepo } from "./plan-store.ts";
 
 /** `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. */
 export type PlanStanding = { state: WorkState; why: string | null; after: WorkLink[]; isStarted: boolean };
 type Judgement = Pick<PlanStanding, "state" | "why">;
 type WavesOfStore = ReadonlyMap<string, WaveFile[]>;
+/** A plan with the stores its record names and its specifications in every repository. */
+type PlanParts = { planName: string; stores: readonly string[]; specifications: readonly Item[] };
 
 const storesOf = (plan: Item) => plan.factory_plans as string[];
 
@@ -39,14 +49,44 @@ export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, 
   return new Map(await Promise.all([...stores].map(async (store) => [store, await listWaves({ plan: store })] as const)));
 }
 
-/** A plan's status from its `stores`, each with its waves in `wavesOfStore`. */
-export async function planStatusOf(stores: readonly string[], wavesOfStore: WavesOfStore): Promise<PlanStatus> {
+/** The stores the plan's specifications belong to; a repository that is gone counts by its recorded path. */
+async function specificationStores(brainstorm: Brainstorm, { planName, specifications }: PlanParts): Promise<Set<string>> {
+  const recordedRepo = (item: Item) => String(item.repo) || brainstorm.repo;
+  const repos = await Promise.all(specifications.map((item) => specificationRepo(brainstorm, item).catch(() => recordedRepo(item))));
+  return new Set(repos.map((repo) => storeOf(repo, planName)));
+}
+
+/** The plan's stores that never landed and have neither a wave nor a specification of it: nothing will land them. */
+async function leftoverStores(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<Set<string>> {
+  const storesWithoutWaves = plan.stores.filter((store) => wavesOfStore.get(store)!.length === 0);
+  const states = await Promise.all(storesWithoutWaves.map(readPlanState));
+  const candidates = storesWithoutWaves.filter((_, index) => states[index]?.landed == null);
+  // Resolving the repositories runs git per specification.
+  if (candidates.length === 0) return new Set();
+  const specified = await specificationStores(brainstorm, plan);
+  return new Set(candidates.filter((store) => !specified.has(store)));
+}
+
+/** Whether a store of the plan landed and each other one did too or is a leftover. */
+function isLandedAsWhole(stores: readonly string[], landed: ReadonlySet<string>, leftovers: ReadonlySet<string>): boolean {
+  return landed.size > 0 && stores.every((store) => landed.has(store) || leftovers.has(store));
+}
+
+/** The `stores` that landed and were not reopened by a later wave. */
+async function landedStores(stores: readonly string[], wavesOfStore: WavesOfStore): Promise<Set<string>> {
+  const states = await Promise.all(stores.map(readPlanState));
+  return new Set(stores.filter((store, index) => isLandedWith(states[index], wavesOfStore.get(store)!)));
+}
+
+/** The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. */
+export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<PlanStatus> {
+  const { stores } = plan;
   if (stores.length === 0) return "planned";
-  const isStoreLanded = await Promise.all(stores.map(async (store) => isLandedWith(await readPlanState(store), wavesOfStore.get(store)!)));
-  if (isStoreLanded.every(Boolean)) return "landed";
-  const isStoreAbandoned = (store: string, index: number) => {
+  const landed = await landedStores(stores, wavesOfStore);
+  if (isLandedAsWhole(stores, landed, await leftoverStores(brainstorm, plan, wavesOfStore))) return "landed";
+  const isStoreAbandoned = (store: string) => {
     const waves = wavesOfStore.get(store)!;
-    return !isStoreLanded[index] && waves.length > 0 && waves.every((wave) => wave.fold.stage === "cancelled");
+    return !landed.has(store) && waves.length > 0 && waves.every((wave) => wave.fold.stage === "cancelled");
   };
   return stores.every(isStoreAbandoned) ? "cancelled" : "building";
 }
@@ -71,16 +111,35 @@ async function architectFailure(store: string): Promise<string | null> {
   return latestEvent?.kind === "end" && latestEvent.state === "failed" ? latestEvent.error : null;
 }
 
+/** Whether the store's architect has a living runner, or `isAskedFor` and has not begun its first turn. */
+async function isArchitectAtWork(store: string, isAskedFor: boolean): Promise<boolean> {
+  const { state, record: events } = await readJob(architectJob, store);
+  const isBeforeFirstTurn = !events.some((event) => event.kind === "turn");
+  return state === "running" || (isAskedFor && isBeforeFirstTurn);
+}
+
 /** Why a started plan that is neither landed nor cancelled cannot land by itself; null while it can. */
-async function landingObstacle(stores: readonly string[], wavesOfStore: WavesOfStore, specificationIds: readonly string[]): Promise<string | null> {
+async function landingObstacle(brainstorm: Brainstorm, plan: PlanParts, isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<string | null> {
+  const { stores } = plan;
+  const leftovers = await leftoverStores(brainstorm, plan, wavesOfStore);
+  const landed = await landedStores(stores, wavesOfStore);
+  const storesToLand = stores.filter((store) => !landed.has(store) && !leftovers.has(store));
+  const statesToLand = await Promise.all(storesToLand.map(readPlanState));
+  const unreachable = statesToLand.find((state) => state !== null && !existsSync(state.repo));
+  if (unreachable) return `${unreachable.plan} cannot land: its repository ${unreachable.repo} no longer exists`;
+
   const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
   const isWaveOpen = waves.some((wave) => !waveFinal(wave.fold.stage));
   if (isWaveOpen) return null;
-  const failure = standingLandingFailure(await Promise.all(stores.map(readPlanState)), waves);
+  // The approval starts no architect for a leftover store.
+  const architectsAtWork = await Promise.all(stores.map((store) => isArchitectAtWork(store, isArchitectAskedFor && !leftovers.has(store))));
+  if (architectsAtWork.some(Boolean)) return null;
+
+  const failure = standingLandingFailure(statesToLand, waves);
   if (failure) return `its landing failed: ${failure.reason}`;
-  const unmergedIds = unmergedSpecifications(waves, specificationIds);
+  const unmergedIds = unmergedSpecifications(waves, plan.specifications.map((item) => item.id));
   if (unmergedIds.length > 0) return `no wave of it is open, but ${unmergedIds.join(", ")} has no merged wave`;
-  const storesWithoutWaves = stores.filter((store) => wavesOfStore.get(store)!.length === 0);
+  const storesWithoutWaves = storesToLand.filter((store) => wavesOfStore.get(store)!.length === 0);
   const architectErrors = await Promise.all(storesWithoutWaves.map(architectFailure));
   const architectError = architectErrors.find((error) => error !== null);
   return architectError === undefined ? null : `its architect failed: ${architectError}`;
@@ -114,9 +173,17 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
     return standing;
   };
 
+  const partsOf = (plan: Item): PlanParts => {
+    const planName = String(plan.plan_name);
+    const specifications = look.logs.specification.items.filter((item) => item.plan_name === planName);
+    return { planName, stores: storesOf(plan), specifications };
+  };
+
   const hasLanded = async (plan: Item): Promise<boolean> => {
-    const states = await Promise.all(storesOf(plan).map(readPlanState));
-    return states.length > 0 && states.every((state) => state !== null && state.landed !== null);
+    const parts = partsOf(plan);
+    const states = await Promise.all(parts.stores.map(readPlanState));
+    const landed = new Set(parts.stores.filter((_, index) => states[index]?.landed != null));
+    return isLandedAsWhole(parts.stores, landed, await leftoverStores(brainstorm, parts, wavesOfStore));
   };
 
   const judgePlan = async (plan: Item): Promise<PlanStanding> => {
@@ -129,12 +196,11 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
   };
 
   const judgeStarted = async (plan: Item): Promise<Judgement> => {
-    const stores = storesOf(plan);
-    const status = await planStatusOf(stores, wavesOfStore);
+    const parts = partsOf(plan);
+    const status = await planStatusOf(brainstorm, parts, wavesOfStore);
     if (status === "landed") return { state: "done", why: null };
     if (status === "cancelled") return { state: "cancelled", why: null };
-    const specifications = look.logs.specification.items.filter((item) => item.plan_name === plan.plan_name);
-    const obstacle = await landingObstacle(stores, wavesOfStore, specifications.map((item) => item.id));
+    const obstacle = await landingObstacle(brainstorm, parts, plan.architect === "yes", wavesOfStore);
     return { state: obstacle === null ? "running" : "stuck", why: obstacle };
   };
 

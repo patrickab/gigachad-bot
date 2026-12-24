@@ -7,8 +7,8 @@ Consumes:
 
 Provides:
 - A file's full note page: state with its reason, content hash, note, imports and importers
-- The note's text alone, without anything about its state, so a directory page can indent it under its own state line
-- The one definition of the state markers (? unexplored, ! stale, ~ check, none for current) shared by the module map and the pages
+- The note's text alone, without anything about its state, for a file's rendered page and the pass that checks notes
+- The one definition of the state markers (? unexplored, ! stale, ~ check, none for current) shared by the module map and the views
 
 Invariants:
 - Pure: no file access

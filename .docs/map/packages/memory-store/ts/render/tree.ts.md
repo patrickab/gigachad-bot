@@ -2,7 +2,7 @@
 
 Renders a tree of paths as nested bullets with a one-line description each.
 
-The repository map's module map and index are printed through it, so that every such tree has the same form. Callers put markers and counts into the texts themselves.
+The repository map's module map text and index are printed through it, so that these trees have the same form; the tree on the rendered `module-map.md` page is drawn by the map's own page renderer. Callers put markers and counts into the texts themselves.
 
 Consumes:
 - Nodes with unique paths, already in the order to show

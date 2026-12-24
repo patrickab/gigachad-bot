@@ -21,6 +21,12 @@ test("a command (a gate, a hook) never inherits the runner's task-session and lo
   expect(commandEnv({ FACTORY_TASK_SESSION: "1", PATH: "/bin" })).toEqual({ PATH: "/bin", GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" });
 });
 
+test("a command started inside a booked command sees the booking, so it does not wait for its parent's cores", async () => {
+  Object.assign(process.env, { FACTORY_SLOT_HELD: "1", FACTORY_TEST_JOBS: "4" });
+  const result = await runCommand(["sh", "-c", 'echo "$FACTORY_SLOT_HELD $FACTORY_TEST_JOBS"'], { cwd: "/", maxStdoutChars: 1000 });
+  expect(result.stdout.trim()).toBe("1 4");
+});
+
 describe("CommandRunner", () => {
   test("cancel kills the whole process group, a member that ignores SIGTERM too, and never reports exit 0", async () => {
     const own = new CommandRunner();

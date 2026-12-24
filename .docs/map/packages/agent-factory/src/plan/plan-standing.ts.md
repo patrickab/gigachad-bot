@@ -34,6 +34,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm-graph.ts`](brainstorm-graph.ts.md)
@@ -58,14 +59,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanStanding`](#interface-PlanStanding) | type | ×4 | ×5 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:30` |
-| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:105-161` |
-| [`planStoreWaves`](#interface-planStoreWaves) | function | ×4 | ×4 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:37-40` |
-| [`planStatusOf`](#interface-planStatusOf) | function | ×1 | ×1 | A plan's status from its `stores`, each with its waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:43-52` |
+| [`PlanStanding`](#interface-PlanStanding) | type | ×4 | ×5 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:38` |
+| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:164-227` |
+| [`planStoreWaves`](#interface-planStoreWaves) | function | ×4 | ×4 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:47-50` |
+| [`planStatusOf`](#interface-planStatusOf) | function | ×1 | ×1 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:82-92` |
 
 <a id="interface-PlanStanding"></a>
 
-**`PlanStanding`** · `packages/agent-factory/src/plan/plan-standing.ts:30` · type · ×4 files · ×5 uses
+**`PlanStanding`** · `packages/agent-factory/src/plan/plan-standing.ts:38` · type · ×4 files · ×5 uses
 
 ```ts
 export type PlanStanding
@@ -75,7 +76,7 @@ export type PlanStanding
 
 <a id="interface-planStandings"></a>
 
-**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:105-161` · function · ×4 files · ×4 uses
+**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:164-227` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>>
@@ -86,7 +87,7 @@ every store the records name (`planStoreWaves`).
 
 <a id="interface-planStoreWaves"></a>
 
-**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:37-40` · function · ×4 files · ×4 uses
+**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:47-50` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>>
@@ -96,10 +97,10 @@ The waves of every store the plan records of `look` name, whatever their age or 
 
 <a id="interface-planStatusOf"></a>
 
-**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:43-52` · function · ×1 files · ×1 uses
+**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:82-92` · function · ×1 files · ×1 uses
 
 ```ts
-export async function planStatusOf(stores: readonly string[], wavesOfStore: WavesOfStore): Promise<PlanStatus>
+export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<PlanStatus>
 ```
 
-A plan's status from its `stores`, each with its waves in `wavesOfStore`.
+The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`.

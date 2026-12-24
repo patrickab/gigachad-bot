@@ -93,13 +93,13 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       ├── 0036_thread_workspace_review_rounds.sql  Counts the reviews an agent started on its own, so a review and fix loop always returns to the user.
 │       ├── 0037_thread_workspace_merge_call_off.sql  Unused column for a merge the user called off before the thread's agent was told of it.
 │       └── 0038_thread_workspace_worktree_request.sql  Database step that stores a read-only agent's pending request for a worktree of its own to make changes in.
-├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
+├── deploy/                                       Runs the app in production: its system services, their launch scripts, addresses and access over the private network.
 │   ├── gigachad-bot-genai-host.service           Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools.
 │   ├── gigachad-bot-pi-engine.service            Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run.
 │   ├── gigachad-bot-preview-gate.service         Systemd user unit that keeps the identity gate running through which Tailnet users open factory previews.
 │   ├── gigachad-bot.service                      Systemd user unit that keeps the production backend running and points it at production's genai-host.
-│   ├── install-systemd-service.sh                Installs and enables the production systemd user units from a production worktree, without starting them.
-│   ├── lib.sh                                    Shared shell helpers for the launcher, deploy and check scripts: processes, dependencies, secrets, databases.
+│   ├── install-systemd-service.sh                Installs and enables the production system services, or on request the development one, without starting them.
+│   ├── lib.sh                                    Shared shell helpers for the launcher, deploy and check scripts: processes, dependencies, secrets, addresses.
 │   ├── load-env.sh                               Loads gigachad's environment file into the script that sources it, without overriding variables already set.
 │   ├── run-production-genai-host.sh              Launcher of production's genai-host: loads secrets and the environment file, then starts the common launcher.
 │   └── tailscale-serve.sh                        Opens a local port to the private Tailnet over HTTPS, for the backend or the preview gate.
@@ -348,19 +348,19 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── tasks.ts                      Stores the factory's list of tasks, one JSON record per task, and each task's lock.
 │   │   │   │   ├── thread-task.ts                Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge.
 │   │   │   │   ├── tool-outbox.ts                Hands a thread coder's notes and questions to the task runner through a file, and checks both.
-│   │   │   │   └── worktree-sync.ts              Merges a moved target branch into a running coder's worktree and blocks its writes outside that worktree.
+│   │   │   │   └── worktree-sync.ts              Merges a moved target branch into a running coder's worktree and refuses its file tools' writes outside that worktree.
 │   │   │   ├── test-preload.ts                   Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind.
 │   │   │   ├── views/                            Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table.
 │   │   │   │   ├── agent-view.ts                 Cleans paths and long ids out of text shown to agents and words factory errors with a way out.
 │   │   │   │   ├── brainstorm-answer.ts          Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks.
-│   │   │   │   ├── cards.ts                      Builds the card of every factory event and the text, one-liner and short notice an agent reads from it.
+│   │   │   │   ├── cards.ts                      Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them.
 │   │   │   │   ├── plan-answer.ts                Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost.
 │   │   │   │   ├── plan-card.ts                  Builds the short card that tells the supervisor a plan has landed on its target branch.
 │   │   │   │   ├── session-widget.ts             Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling.
 │   │   │   │   ├── task-detail.ts                Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect.
 │   │   │   │   ├── tree-input.ts                 Gathers from the factory's state everything the work tree and agents table show, and what notifications judge.
 │   │   │   │   ├── view-fixtures.ts              Ready-made example data for the factory's tests, and the sample answers that guard its published answer format.
-│   │   │   │   ├── view-rows.ts                  Turns the factory's state into the tree of work (now, plans, history) and the agents table every surface shows.
+│   │   │   │   ├── view-rows.ts                  Turns the factory's state into the work tree (now, plans, history) and agents table of the wave listing and Pi panel.
 │   │   │   │   └── wave-answers.ts               Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in.
 │   │   │   ├── wave/                             Runs waves: groups of coding tasks that share one branch and are planned, built, reviewed and landed together.
 │   │   │   │   ├── contracts.ts                  Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change.
@@ -383,7 +383,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── wave-proof-gate.ts            Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks
 │   │   │   │   ├── wave-queue.ts                 Runs the queue of waves that wait for other waves: when each may start, on which commit, and why one never can
 │   │   │   │   ├── wave-record.ts                Defines a wave's event log and how its current state is computed from it, with the rules of each stage.
-│   │   │   │   ├── wave-remove.ts                Deletes a wave's record and tasks, and its branch only when no unmerged work can be lost
+│   │   │   │   ├── wave-remove.ts                Removes a wave and its tasks, and its branch only when no unmerged work can be lost; its log stays on disk
 │   │   │   │   ├── wave-retry.ts                 Restarts a blocked or interrupted wave at the right stage, by request or once its target branch passes checks again
 │   │   │   │   ├── wave-review.ts                Takes a built wave through its final checks and review and lands it on the target branch as one commit
 │   │   │   │   ├── wave-runner.ts                The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide.
@@ -398,8 +398,8 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   └── wave-wait.ts                  Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention.
 │   │   │   └── workspace/                        Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it.
 │   │   │       ├── runner-test-kit.ts            Test helper that runs the factory's background processes inside the test process, so tests need not boot them.
-│   │   │       ├── sync-dependents.ts            Brings every plan, wave and workspace that lands on a branch up to that branch after it moved.
-│   │   │       ├── target-moved-runner.ts        Background process started when a target branch moved; syncs everything that lands on that branch.
+│   │   │       ├── sync-dependents.ts            Brings the plans, waves and workspaces that land on a branch up to that branch after it moved.
+│   │   │       ├── target-moved-runner.ts        Background process started when a target branch moved; syncs the plans, waves and workspaces that land on it.
 │   │   │       ├── workspace-full-run.ts         Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
 │   │   │       ├── workspace-land-runner.ts      Background process that lands one workspace on its target branch and then follows the full checks to their end.
 │   │   │       ├── workspace-land.ts             Lands a workspace's work on its target branch: checks, commit message, merge, push and release.
@@ -449,7 +449,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── contextBreakdown.ts           Conformance tests for how a session's used context tokens are split into prompt, tools, skills and conversation.
 │   │   │   │   ├── contextEdits.ts               Conformance tests for transcript entries recording that a harness folded or pruned its context.
 │   │   │   │   ├── contextUsage.ts               Conformance tests for how many context tokens a session uses, read on demand and announced live.
-│   │   │   │   ├── definitions.ts                Conformance tests that a session's harness starts with exactly the agent definition it was created from.
+│   │   │   │   ├── definitions.ts                Conformance tests that a session's harness starts with the agent definition it was created from.
 │   │   │   │   ├── dialogs.ts                    Conformance tests for questions a harness extension asks the user: asking, answering, cancelling, replaying.
 │   │   │   │   ├── events.ts                     Conformance tests for the live event stream: order, resuming from a cursor, and ending cleanly.
 │   │   │   │   ├── harnesses.ts                  Conformance tests for the engine's list of available harnesses, their models and capabilities.
@@ -459,7 +459,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── notices.ts                    Conformance tests that a warning, error or info notice from a harness shows as a notice in the transcript.
 │   │   │   │   ├── pendingMessages.ts            Conformance tests for messages waiting to be read: queued follow-ups and steers sent into a running turn.
 │   │   │   │   ├── removeTurn.ts                 Conformance tests for removing a turn, and every later one, from a session.
-│   │   │   │   ├── runHooks.ts                   Conformance tests for callbacks on a run: at its end, on token usage and before each tool call.
+│   │   │   │   ├── runHooks.ts                   Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write.
 │   │   │   │   ├── sessionDeletion.ts            Conformance tests for deleting a session while a turn runs, and what must survive the deletion.
 │   │   │   │   ├── sessionListing.ts             Conformance tests for finding sessions: listing, paging, filtering, archiving, pinning and searching.
 │   │   │   │   ├── setAgent.ts                   Conformance tests for replacing the agent definition of an existing session.
@@ -482,7 +482,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   │   │   │   ├── definition.ts                 Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs.
 │   │   │   │   ├── engine.ts                     The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service.
 │   │   │   │   ├── files.ts                      File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files.
-│   │   │   │   ├── ids.ts                        The only place that encodes and decodes the Pi engine's ids for turns, checkpoints, transcript items and images.
+│   │   │   │   ├── ids.ts                        Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items.
 │   │   │   │   ├── index.ts                      Public entry of the Pi engine: checks the given directories and connects a program to the Pi service.
 │   │   │   │   ├── launch.ts                     Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
 │   │   │   │   ├── marks.ts                      Stores which Pi sessions are archived or pinned, in one file of the service's state dir.
@@ -586,7 +586,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
 │       │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
 │       │   │   ├── index.ts                      Entry of the append-only log part of memory-store.
-│       │   │   └── records.ts                    Append-only logs of typed records: every change is kept as a line and the current state is replayed from it.
+│       │   │   └── records.ts                    Append-only logs of typed records: changes are kept as lines and the current state is replayed from them.
 │       │   ├── plugin-kit.ts                     The only door through which the repository map, user memory, changelog and exploration may use the memory-store core.
 │       │   ├── render/                           Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync.
 │       │   │   ├── sync.ts                       Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
@@ -677,7 +677,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │       │   │   │   ├── pages.ts                  Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file.
 │       │   │   │   └── render.ts                 Writes a repository's map as markdown files into an output directory, by default the repository's `.docs`.
 │       │   │   ├── store.ts                      Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely.
-│       │   │   ├── types.ts                      Shared data shapes of directory pages and overviews, and the error type the whole repository map throws.
+│       │   │   ├── types.ts                      Shared data shapes of directory pages and overviews, and the repository map's own error type with its codes.
 │       │   │   ├── views/                        Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
 │       │   │   │   ├── render.ts                 Turns the repository index and the map's directory and file views into compact markdown for agents and people.
 │       │   │   │   ├── types.ts                  Defines the data shapes of the map's index and of directory and file views at each detail level.
@@ -742,7 +742,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 │   ├── workbench-notebook.role.md                Role of the chat beside a notebook: a coding thread with the notebook instructions added.
 │   └── workbench-pdf.role.md                     Role of the chat beside a PDF document: a coding thread with the PDF instructions added.
 ├── run-backend.sh                                Starts the backend together with its database, architecture, Jupyter and plugin services, for dev or production.
-├── run-frontend.sh                               Starts the web frontend's development server on port 2999 after installing its dependencies.
+├── run-frontend.sh                               Starts the web frontend's development server after installing its dependencies.
 ├── run-genai-host.sh                             Starts genai-host, the service through which the backend reaches models, usage data and agent threads.
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
@@ -1830,7 +1830,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 - [`deploy/gigachad-bot-pi-engine.service`](map/deploy/gigachad-bot-pi-engine.service.md) — Pi engine service
 - [`deploy/gigachad-bot-preview-gate.service`](map/deploy/gigachad-bot-preview-gate.service.md) — Production preview gate service
 - [`deploy/gigachad-bot.service`](map/deploy/gigachad-bot.service.md) — Production backend service
-- [`deploy/install-systemd-service.sh`](map/deploy/install-systemd-service.sh.md) — Production service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
+- [`deploy/install-systemd-service.sh`](map/deploy/install-systemd-service.sh.md) — Service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
 - [`deploy/tailscale-serve.sh`](map/deploy/tailscale-serve.sh.md) — Tailnet access setup, run by hand for production and by run-backend.sh --tailscale in development
 - [`factory/gates.sh`](map/factory/gates.sh.md) — Checks and tests, run by hand and by the factory
 - [`factory/preview.sh`](map/factory/preview.sh.md) — Review preview of a wave, called by the factory
@@ -1856,7 +1856,7 @@ One command, `run.sh`, starts the development stack; production runs the same pa
 - [`packages/agent-factory/src/wave/gates-prove.ts`](map/packages/agent-factory/src/wave/gates-prove.ts.md) — Background process that runs one gate proof, started with the proof's id
 - [`packages/agent-factory/src/wave/release-promotion.ts`](map/packages/agent-factory/src/wave/release-promotion.ts.md) — Background process that runs one promotion of the factory release
 - [`packages/agent-factory/src/wave/wave-runner.ts`](map/packages/agent-factory/src/wave/wave-runner.ts.md) — The wave runner process: `bun wave-runner.ts <wave id>`, spawned detached by a poke of the wave
-- [`packages/agent-factory/src/workspace/target-moved-runner.ts`](map/packages/agent-factory/src/workspace/target-moved-runner.ts.md) — Detached process that syncs all dependents of a moved target branch
+- [`packages/agent-factory/src/workspace/target-moved-runner.ts`](map/packages/agent-factory/src/workspace/target-moved-runner.ts.md) — Detached process that syncs the dependents of a moved target branch
 - [`packages/agent-factory/src/workspace/workspace-land-runner.ts`](map/packages/agent-factory/src/workspace/workspace-land-runner.ts.md) — Detached process of one workspace landing
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](map/packages/agent-factory/src/workspace/workspace-review-runner.ts.md) — Detached process of one workspace review
 - [`packages/completion-bridge/src/conformance/index.ts`](map/packages/completion-bridge/src/conformance/index.ts.md) — Package entry `completion-bridge/conformance`: the suite an adapter's tests run

@@ -36,7 +36,7 @@ A program connects through `index.ts`; the client starts the service if none run
 | [`definition.ts`](pi/definition.ts.md)               | Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs. |
 | [`engine.ts`](pi/engine.ts.md)                       | The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service. |
 | [`files.ts`](pi/files.ts.md)                         | File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files. |
-| [`ids.ts`](pi/ids.ts.md)                             | The only place that encodes and decodes the Pi engine's ids for turns, checkpoints, transcript items and images. |
+| [`ids.ts`](pi/ids.ts.md)                             | Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items. |
 | [`index.ts`](pi/index.ts.md)                         | Public entry of the Pi engine: checks the given directories and connects a program to the Pi service. |
 | [`launch.ts`](pi/launch.ts.md)                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
 | [`marks.ts`](pi/marks.ts.md)                         | Stores which Pi sessions are archived or pinned, in one file of the service's state dir. |

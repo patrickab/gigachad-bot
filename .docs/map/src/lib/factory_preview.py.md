@@ -8,7 +8,8 @@ A preview lets the owner or a reviewer open a task's version of the app in the b
 Consumes:
 - The preview section of factory.yaml in the exported code; unknown keys are ignored
 - GIGACHAD_PREVIEW_DATABASE_URL, else the backend's own database, whose server holds every preview's database
-- GIGACHAD_PREVIEW_URL, where the browser reaches the preview gate
+- GIGACHAD_PREVIEW_URL, where the browser reaches the preview gate; unset or empty, the machine settings' name and tailnet give the address, without a tailnet it is the gate's loopback address
+- The preview port range and the gate's ports from deploy/addresses.json
 - Linux /proc for telling whether a recorded process still runs
 
 Provides:
@@ -22,14 +23,19 @@ Invariants:
 - Nothing runs in or writes to the task's worktree, which the factory may hand to another task
 - Starts and stops hold one file lock across all backend workers, so no two take the same port
 - A process group is signalled only when boot and process start time do not show a reused process id
-- Preview processes get only PATH, HOME, USER, LANG, the small pool sizes and the configured variables, never the rest of the backend's environment
+- Preview processes get only PATH, HOME, USER, LANG, PI_CODING_AGENT_DIR, XDG_STATE_HOME, the small pool sizes and the configured variables, never the rest of the backend's environment
+- A PI_CODING_AGENT_DIR that is an agent session's private folder (<agent folder>/harness-bridge/launch/<id>/agent) reaches a preview as <agent folder>; the private one has no engine, packages or sessions
 - State keys starting with review- and live- are reserved for review and workspace previews
 
 State:
 - One directory per preview under the state directory's factory-previews: state.json, logs, checkout and data
 - A PostgreSQL database gigachad_preview_<key> per preview when the configuration asks for one
+- Per worker, the last reading of the machine's gate address or its error, reused for 30 seconds
 
 Facts:
+- Reading the machine settings starts a subprocess, so polls share one reading, failures included: a corrected machine file acts on the gate URL up to 30 seconds later
+- With GIGACHAD_PREVIEW_URL unset and unreadable machine settings, a task start fails before anything runs and polls of a running preview raise PreviewError
+- A review preview has a gate of its own and never needs the shared gate's address, so unreadable machine settings do not fail it
 - The pool limit does not bound a preview's connections: the backend's LISTEN connections are opened outside the pool
 - The configuration's env can override the pool sizes; the pool sizes are not named in FACTORY_SANDBOX_ENV
 - Previews outlive a backend reload, but not a stop or restart of the backend service: they get a session of their own and no systemd scope, so they stay in the service's cgroup

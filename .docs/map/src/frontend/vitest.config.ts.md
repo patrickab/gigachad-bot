@@ -4,9 +4,11 @@ Configures the frontend's unit tests: simulated browser, shared setup file, time
 
 Consumes:
 - `vitest.setup.ts`, run before every test file
+- The development backend's address in deploy/addresses.json
 
 Provides:
 - Test runs in jsdom with Vitest's functions available as globals
+- `process.env.LOCAL_BACKEND_API_BASE` for the tests, which next.config.mjs inlines in the app
 
 Invariants:
 - The aliases match the paths in `tsconfig.json`, except framer-motion's, which only picks another build of the library

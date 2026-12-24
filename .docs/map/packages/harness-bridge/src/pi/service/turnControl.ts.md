@@ -8,6 +8,7 @@ Consumes:
 - The shared session state, which runs the turns and tells when one ends
 - The engine extension's ask for steers right before each next model call, during which Pi waits for the answer
 - Pi's queue updates, which show when the steers handed over were read
+- Pi's answer to emptying its queue, which lists the user texts it dropped
 
 Provides:
 - Sending in all three ways, waiting for a turn's result, and interrupting
@@ -28,6 +29,8 @@ State:
 
 Facts:
 - Pi may take a steer only after its turn was interrupted, when an extension's input handler is slow: the queue is then emptied again, or the run it started is aborted
+- A later turn's steer dropped by that second emptying is held again only when Pi lists its text as dropped: one Pi has read or still prepares would reach the agent twice
+- A dropped steer whose text an extension rewrote or Pi expanded is not recognised in that list and is lost
 - Held steers go to Pi merged into one prompt; a slash command, a skill block or a message with an output schema goes alone
 - Steers a turn left unread start the next turn, before any follow-up
 - A steer sent to an idle session starts a turn; a plain send during a running turn is refused, not queued
@@ -68,19 +71,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnControl`](#interface-TurnControl) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:137-397` |
-| [`PendingInput`](#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:77` |
-| [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:68-74` |
-| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:54-62` |
-| [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:64` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:124` |
-| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` is the engine's extension asking for the held steers, not a dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:400-402` |
-| [`piImagesOf`](#interface-piImagesOf) | function | ×1 | ×1 | Pi takes images as base64. | `packages/harness-bridge/src/pi/service/turnControl.ts:133-135` |
-| [`Delivery`](#interface-Delivery) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:66` |
+| [`TurnControl`](#interface-TurnControl) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:147-429` |
+| [`PendingInput`](#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:84` |
+| [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:75-81` |
+| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:61-69` |
+| [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:71` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:134` |
+| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` is the engine's extension asking for the held steers, not a dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:432-434` |
+| [`piImagesOf`](#interface-piImagesOf) | function | ×1 | ×1 | Pi takes images as base64. | `packages/harness-bridge/src/pi/service/turnControl.ts:143-145` |
+| [`Delivery`](#interface-Delivery) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:73` |
 
 <a id="interface-TurnControl"></a>
 
-**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:137-397` · class · ×3 files · ×4 uses
+**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:147-429` · class · ×3 files · ×4 uses
 
 ```ts
 export class TurnControl
@@ -88,7 +91,7 @@ export class TurnControl
 
 <a id="interface-PendingInput"></a>
 
-**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:77` · type · ×1 files · ×2 uses
+**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:84` · type · ×1 files · ×2 uses
 
 ```ts
 export type PendingInput
@@ -98,7 +101,7 @@ export type PendingInput
 
 <a id="interface-SendInput"></a>
 
-**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:68-74` · type · ×1 files · ×1 uses
+**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:75-81` · type · ×1 files · ×1 uses
 
 ```ts
 export type SendInput
@@ -106,7 +109,7 @@ export type SendInput
 
 <a id="interface-TURN_CONTROL_METHODS"></a>
 
-**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:54-62` · constant · ×1 files · ×7 uses
+**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:61-69` · constant · ×1 files · ×7 uses
 
 ```ts
 export const TURN_CONTROL_METHODS
@@ -118,7 +121,7 @@ supported first); `outputSchema` goes to Pi inside the prompt (`../structuredOut
 
 <a id="interface-WireImage"></a>
 
-**`WireImage`** · `packages/harness-bridge/src/pi/service/turnControl.ts:64` · type · ×1 files · ×1 uses
+**`WireImage`** · `packages/harness-bridge/src/pi/service/turnControl.ts:71` · type · ×1 files · ×1 uses
 
 ```ts
 export type WireImage
@@ -126,11 +129,11 @@ export type WireImage
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:124` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:134` · unknown · ×1 files · ×1 uses
 
 <a id="interface-isSteerOpening"></a>
 
-**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:400-402` · function · ×1 files · ×1 uses
+**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:432-434` · function · ×1 files · ×1 uses
 
 ```ts
 export function isSteerOpening(event: PiRecord): boolean
@@ -140,7 +143,7 @@ Whether `event` is the engine's extension asking for the held steers, not a dial
 
 <a id="interface-piImagesOf"></a>
 
-**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:133-135` · function · ×1 files · ×1 uses
+**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:143-145` · function · ×1 files · ×1 uses
 
 ```ts
 export function piImagesOf(images: WireImage[]): PiImageBlock[]
@@ -150,7 +153,7 @@ Pi takes images as base64.
 
 <a id="interface-Delivery"></a>
 
-**`Delivery`** · `packages/harness-bridge/src/pi/service/turnControl.ts:66` · type · ×0 files · ×0 uses
+**`Delivery`** · `packages/harness-bridge/src/pi/service/turnControl.ts:73` · type · ×0 files · ×0 uses
 
 ```ts
 export type Delivery

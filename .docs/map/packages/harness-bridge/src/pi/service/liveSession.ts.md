@@ -7,7 +7,7 @@ While a session's Pi process lives, this object keeps the parsed conversation in
 Consumes:
 - Pi's RPC event stream and its answers to commands; events are taken strictly one after another
 - The session file, stored setup and stored tool gate, read at every start
-- The engine's own Pi extension, which writes turn markers, records of handled or refused turns, and rewind records
+- The engine's own Pi extension, which writes turn markers, records of handled turns, and rewind records; a refused turn it only closes, without a record
 
 Provides:
 - Turn start, end and item events whose items equal the ones later read from the file, ids included
@@ -75,8 +75,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×12 | ×41 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:143-580` |
+| [`LiveSession`](#interface-LiveSession) | class | ×12 | ×43 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:143-580` |
 | [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×13 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:98` |
+| [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. | `packages/harness-bridge/src/pi/service/liveSession.ts:95` |
 | [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:107-112` |
 | [`piPromptCommand`](#interface-piPromptCommand) | function | ×1 | ×1 | Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field. | `packages/harness-bridge/src/pi/service/liveSession.ts:101-104` |
 | [`PREVIEW_INTERVAL_MS`](#interface-PREVIEW_INTERVAL_MS) | constant | ×0 | ×0 | The shortest time between two previews of a streaming message that only change items already announced. | `packages/harness-bridge/src/pi/service/liveSession.ts:125` |
@@ -84,7 +85,7 @@ Facts:
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:143-580` · class · ×12 files · ×41 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:143-580` · class · ×12 files · ×43 uses
 
 ```ts
 export class LiveSession
@@ -99,6 +100,16 @@ export type TurnPrompt
 ```
 
 What a user message gives Pi: its text and its images.
+
+<a id="interface-PromptDisposition"></a>
+
+**`PromptDisposition`** · `packages/harness-bridge/src/pi/service/liveSession.ts:95` · type · ×1 files · ×2 uses
+
+```ts
+export type PromptDisposition
+```
+
+What Pi did with a prompt (`data.disposition` of its response): `handled` started no run.
 
 <a id="interface-TurnListener"></a>
 

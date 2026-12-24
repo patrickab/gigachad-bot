@@ -1,10 +1,10 @@
 # `deploy`
 
-Runs the app in production: its system services, their launch scripts and access over the private network.
+Runs the app in production: its system services, their launch scripts, addresses and access over the private network.
 
-Production runs from a git worktree of its own on the same machine as development, so its services use other ports and another tool state. Some shell helpers here also serve the development launchers and the checks.
+Production runs from a git worktree of its own on the same machine as development, so its services use other ports and another tool state. `addresses.json` defines the ports and loopback addresses of both. Some shell helpers here also serve the development launchers and the checks, and one unit runs the development stack.
 
-The install script copies and enables the systemd units (service definitions) but starts nothing. Once started, the Pi engine, in which all agent threads run, comes up first, then genai-host, the service for models and agent tools, then the backend. The engine has a unit of its own and is shared with development, so running agent turns survive a redeploy of the other services. Secrets are loaded by the launch scripts and never stand in a unit file. Tailscale Serve then opens the backend, and the gate in front of factory previews, to the user's private network.
+The install script copies and enables the production systemd units (service definitions) but starts nothing; the development unit is installed only on request, so a production host does not get it. Once started, the Pi engine, in which all agent threads run, comes up first, then genai-host, the service for models and agent tools, then the backend. The engine has a unit of its own and is shared with development, so running agent turns survive a redeploy of the other services. Secrets are loaded by the launch scripts and never stand in a unit file. Tailscale Serve then opens the backend, and the gate in front of factory previews, to the user's private network.
 
 ## Boundaries
 
@@ -13,9 +13,9 @@ The install script copies and enables the systemd units (service definitions) bu
 
 ## Where to change
 
-- Add a production service: `deploy/install-systemd-service.sh`, `deploy/lib.sh`
+- Add a production service: `deploy/addresses.json`, `deploy/install-systemd-service.sh`, `deploy/lib.sh`
 - Change which services a changed file causes to be redeployed: `deploy/lib.sh`
-- Move production's genai-host to another port: `deploy/gigachad-bot-genai-host.service`, `deploy/gigachad-bot.service`, `deploy/lib.sh`
+- Move production's genai-host to another port: `deploy/addresses.json`, `deploy/gigachad-bot-genai-host.service`, `deploy/gigachad-bot.service`, `deploy/lib.sh`
 - Change the programs that agents and factory runners find in production: `deploy/gigachad-bot-genai-host.service`, `deploy/gigachad-bot-pi-engine.service`, `deploy/gigachad-bot.service`
 
 ## Parent
@@ -30,8 +30,8 @@ The install script copies and enables the systemd units (service definitions) bu
 | [`gigachad-bot-pi-engine.service`](deploy/gigachad-bot-pi-engine.service.md)       | Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run. |
 | [`gigachad-bot-preview-gate.service`](deploy/gigachad-bot-preview-gate.service.md) | Systemd user unit that keeps the identity gate running through which Tailnet users open factory previews. |
 | [`gigachad-bot.service`](deploy/gigachad-bot.service.md)                           | Systemd user unit that keeps the production backend running and points it at production's genai-host. |
-| [`install-systemd-service.sh`](deploy/install-systemd-service.sh.md)               | Installs and enables the production systemd user units from a production worktree, without starting them. |
-| [`lib.sh`](deploy/lib.sh.md)                                                       | Shared shell helpers for the launcher, deploy and check scripts: processes, dependencies, secrets, databases. |
+| [`install-systemd-service.sh`](deploy/install-systemd-service.sh.md)               | Installs and enables the production system services, or on request the development one, without starting them. |
+| [`lib.sh`](deploy/lib.sh.md)                                                       | Shared shell helpers for the launcher, deploy and check scripts: processes, dependencies, secrets, addresses. |
 | [`load-env.sh`](deploy/load-env.sh.md)                                             | Loads gigachad's environment file into the script that sources it, without overriding variables already set. |
 | [`run-production-genai-host.sh`](deploy/run-production-genai-host.sh.md)           | Launcher of production's genai-host: loads secrets and the environment file, then starts the common launcher. |
 | [`tailscale-serve.sh`](deploy/tailscale-serve.sh.md)                               | Opens a local port to the private Tailnet over HTTPS, for the backend or the preview gate. |
@@ -42,5 +42,5 @@ The install script copies and enables the systemd units (service definitions) bu
 - [`deploy/gigachad-bot-pi-engine.service`](deploy/gigachad-bot-pi-engine.service.md) — Pi engine service
 - [`deploy/gigachad-bot-preview-gate.service`](deploy/gigachad-bot-preview-gate.service.md) — Production preview gate service
 - [`deploy/gigachad-bot.service`](deploy/gigachad-bot.service.md) — Production backend service
-- [`deploy/install-systemd-service.sh`](deploy/install-systemd-service.sh.md) — Production service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
+- [`deploy/install-systemd-service.sh`](deploy/install-systemd-service.sh.md) — Service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
 - [`deploy/tailscale-serve.sh`](deploy/tailscale-serve.sh.md) — Tailnet access setup, run by hand for production and by run-backend.sh --tailscale in development

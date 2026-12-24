@@ -55,7 +55,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`tasks.ts`](task/tasks.ts.md)                   | Stores the factory's list of tasks, one JSON record per task, and each task's lock. |
 | [`thread-task.ts`](task/thread-task.ts.md)       | Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge. |
 | [`tool-outbox.ts`](task/tool-outbox.ts.md)       | Hands a thread coder's notes and questions to the task runner through a file, and checks both. |
-| [`worktree-sync.ts`](task/worktree-sync.ts.md)   | Merges a moved target branch into a running coder's worktree and blocks its writes outside that worktree. |
+| [`worktree-sync.ts`](task/worktree-sync.ts.md)   | Merges a moved target branch into a running coder's worktree and refuses its file tools' writes outside that worktree. |
 
 ## Entry points
 

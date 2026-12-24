@@ -24,6 +24,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/checks/types.ts`](../checks/types.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/populate.ts`](../cli/populate.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](../explore/judge-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](../explore/recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](../explore/types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](../explore/workflow-pass.ts.md)
@@ -40,7 +41,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutRun`](#interface-ScoutRun) | interface | ×9 | ×29 | One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars:… | `packages/memory-store/ts/repo_map/populate/types.ts:37-43` |
+| [`ScoutRun`](#interface-ScoutRun) | interface | ×10 | ×30 | One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars:… | `packages/memory-store/ts/repo_map/populate/types.ts:37-43` |
 | [`SizedFile`](#interface-SizedFile) | interface | ×5 | ×15 | A file of the map with its Repomix token count; path repository-relative POSIX. | `packages/memory-store/ts/repo_map/populate/types.ts:9-12` |
 | [`Group`](#interface-Group) | interface | ×4 | ×8 | index 1-based in run order; parts: the labels of its parts in tree order; files in tree order; tokens: their sum. | `packages/memory-store/ts/repo_map/populate/types.ts:22-27` |
 | [`GroupOutcome`](#interface-GroupOutcome) | interface | ×3 | ×3 | written: the group's files no longer unexplored or stale; missed: those that still are; scoutRuns: first run, then the… | `packages/memory-store/ts/repo_map/populate/types.ts:46-51` |
@@ -50,7 +51,7 @@ Facts:
 
 <a id="interface-ScoutRun"></a>
 
-**`ScoutRun`** · `packages/memory-store/ts/repo_map/populate/types.ts:37-43` · interface · ×9 files · ×29 uses
+**`ScoutRun`** · `packages/memory-store/ts/repo_map/populate/types.ts:37-43` · interface · ×10 files · ×30 uses
 
 ```ts
 export interface ScoutRun

@@ -14,7 +14,7 @@ Provides:
 - On such a conflict the colliding paths on stdout, NUL-separated, and a readable reason on stderr
 
 Invariants:
-- Nothing has moved after any refusal, and the checkout holds its uncommitted changes as before
+- After either of the two special exit codes the branch is where it was, and the checkout holds its uncommitted changes as before; a git command that fails after the fast-forward ends the script without that guarantee
 - The branch moves to exactly the commit id given; the name given beside it only labels the reflog, since a branch of that name may hold newer, ungated commits
 - Git's own output goes to stderr, because the caller parses stdout
 

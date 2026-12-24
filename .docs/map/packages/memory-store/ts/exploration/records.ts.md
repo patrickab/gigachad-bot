@@ -40,7 +40,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Exploration`](#interface-Exploration) | type | ×2 | ×3 |  | `packages/memory-store/ts/exploration/records.ts:106` |
-| [`Finding`](#interface-Finding) | type | ×2 | ×18 |  | `packages/memory-store/ts/exploration/records.ts:107` |
+| [`Finding`](#interface-Finding) | type | ×2 | ×20 |  | `packages/memory-store/ts/exploration/records.ts:107` |
 | [`RANKS`](#interface-RANKS) | constant | ×2 | ×3 | From the highest impact to the lowest, the order of the report. | `packages/memory-store/ts/exploration/records.ts:16` |
 | [`STATUSES`](#interface-STATUSES) | constant | ×2 | ×1 |  | `packages/memory-store/ts/exploration/records.ts:17` |
 | [`EXPLORATION_RECORD`](#interface-EXPLORATION_RECORD) | constant | ×1 | ×5 |  | `packages/memory-store/ts/exploration/records.ts:94-98` |
@@ -57,7 +57,7 @@ export type Exploration
 
 <a id="interface-Finding"></a>
 
-**`Finding`** · `packages/memory-store/ts/exploration/records.ts:107` · type · ×2 files · ×18 uses
+**`Finding`** · `packages/memory-store/ts/exploration/records.ts:107` · type · ×2 files · ×20 uses
 
 ```ts
 export type Finding

@@ -22,7 +22,7 @@ Invariants:
 - Pure: no I/O and no process state
 - A change to the fold or its shape must raise the fold version in wave-store.ts
 - An event of an unknown kind throws; a new kind needs a case in the fold even when it changes nothing
-- Once a wave's review began nothing may reach its branch until it builds or orchestrates again
+- Once a wave's review began no task merge and no target sync may reach its branch until it builds or orchestrates again; the runner's own rebase still moves it
 
 Facts:
 - Untold messages, contract changes and syncs are tracked by counts, so their order in the log must not change; handoffs are tracked by task key

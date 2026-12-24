@@ -75,7 +75,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×9 | ×20 |  | `packages/agent-factory/src/plan/brainstorm.ts:274-289` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×9 | ×24 |  | `packages/agent-factory/src/plan/brainstorm.ts:274-289` |
 | [`findBrainstorm`](#interface-findBrainstorm) | function | ×5 | ×5 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:353-355` |
 | [`lookBrainstorm`](#interface-lookBrainstorm) | function | ×5 | ×5 | Every log of the brainstorm as the user sees it. | `packages/agent-factory/src/plan/brainstorm.ts:406-410` |
 | [`openBrainstorm`](#interface-openBrainstorm) | function | ×3 | ×5 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:347-350` |
@@ -96,7 +96,7 @@ Facts:
 
 <a id="interface-Brainstorm"></a>
 
-**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:274-289` · type · ×9 files · ×20 uses
+**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:274-289` · type · ×9 files · ×24 uses
 
 ```ts
 export type Brainstorm

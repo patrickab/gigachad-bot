@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Seeded facts with predictable ids, counted from the newest as `f0`
-- A reading of a store's active facts, documents, descriptions and declared directories
+- A reading of a store's active facts with their latest update times, documents and declared directories
 
 Invariants:
 - It must follow memory-store's file format by hand; a format change there needs one here
@@ -17,6 +17,7 @@ Invariants:
 Facts:
 - A test sets `MEMORY_STORE_ROOT` to the folder it passes as root, else the code under test looks elsewhere
 - Seeding overwrites the named entries and keeps every other file but the marker, which it rewrites with the declared directories alone: a brainstorm mark in it is lost
+- Seeded memories have an empty description, so writing back what was read drops the descriptions the code under test stored
 - Reading leaves out retired facts, memories without active facts and nested stores
 
 ## Directory

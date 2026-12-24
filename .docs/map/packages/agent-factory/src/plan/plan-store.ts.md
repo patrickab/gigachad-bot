@@ -92,6 +92,7 @@ Facts:
 | [`createPlanStore`](#interface-createPlanStore) | function | ×2 | ×2 | The plan store `&lt;basename(repo)>/&lt;planName>` with its central branch `planName` off the branch checked out in `repo`,… | `packages/agent-factory/src/plan/plan-store.ts:147-168` |
 | [`planNamesByStore`](#interface-planNamesByStore) | function | ×2 | ×2 | The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. | `packages/agent-factory/src/plan/plan-store.ts:29-35` |
 | [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×2 | ×3 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:121-125` |
+| [`specificationRepo`](#interface-specificationRepo) | function | ×2 | ×2 | The primary checkout of a specification item's repository; its `""` names the brainstorm's own. | `packages/agent-factory/src/plan/plan-store.ts:47-52` |
 | [`syncCentral`](#interface-syncCentral) | function | ×2 | ×4 | `syncPlanBranch` of any branch and its source that answers the move `CHECKOUT_RESET_EXIT` ended (`resetMove`, branch… | `packages/agent-factory/src/plan/plan-store.ts:197-214` |
 | [`tipOf`](#interface-tipOf) | function | ×2 | ×6 | The commit `branch` of the plan's repository points at. | `packages/agent-factory/src/plan/plan-store.ts:282-284` |
 | [`waveRetryBase`](#interface-waveRetryBase) | function | ×2 | ×2 | The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync… | `packages/agent-factory/src/plan/plan-store.ts:248-253` |
@@ -102,7 +103,6 @@ Facts:
 | [`planStoresInLandingOrder`](#interface-planStoresInLandingOrder) | function | ×1 | ×1 | Every store of the plan `state` belongs to, in landing order: by each store's first specification in a topological… | `packages/agent-factory/src/plan/plan-store.ts:89-98` |
 | [`primaryRepo`](#interface-primaryRepo) | function | ×1 | ×2 | The primary checkout of the repository the absolute path `repo` is in. | `packages/agent-factory/src/plan/plan-store.ts:55-57` |
 | [`removeLeftoverBranch`](#interface-removeLeftoverBranch) | function | ×1 | ×1 | Removes `branch` and its worktree, the rest of a creation that was cut off; refused when it holds commits `base` lacks. | `packages/agent-factory/src/plan/plan-store.ts:135-141` |
-| [`specificationRepo`](#interface-specificationRepo) | function | ×1 | ×1 | The primary checkout of a specification item's repository; its `""` names the brainstorm's own. | `packages/agent-factory/src/plan/plan-store.ts:47-52` |
 | [`syncConflictText`](#interface-syncConflictText) | function | ×1 | ×2 | Why a sync's conflict stops its caller, and the merge that resolves it. | `packages/agent-factory/src/plan/plan-store.ts:217-219` |
 | [`syncMoveError`](#interface-syncMoveError) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-store.ts:189-191` |
 | [`PlanStoreShare`](#interface-PlanStoreShare) | type | ×0 | ×0 | One store of a plan and the ids of the plan's specifications in its repository. | `packages/agent-factory/src/plan/plan-store.ts:81` |
@@ -201,6 +201,16 @@ export function specificationMarkdown(specification: PlanSpecification): string
 What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,
 Requirements and Constraints as bullets, each only with entries.
 - The approval compares an open wave's goal with this render: any change of it changes every open wave's goal
+
+<a id="interface-specificationRepo"></a>
+
+**`specificationRepo`** · `packages/agent-factory/src/plan/plan-store.ts:47-52` · function · ×2 files · ×2 uses
+
+```ts
+export async function specificationRepo(brainstorm: Brainstorm, item: Item): Promise<string>
+```
+
+The primary checkout of a specification item's repository; its `""` names the brainstorm's own.
 
 <a id="interface-syncCentral"></a>
 
@@ -306,16 +316,6 @@ export async function removeLeftoverBranch(repo: string, branch: string, base: s
 ```
 
 Removes `branch` and its worktree, the rest of a creation that was cut off; refused when it holds commits `base` lacks.
-
-<a id="interface-specificationRepo"></a>
-
-**`specificationRepo`** · `packages/agent-factory/src/plan/plan-store.ts:47-52` · function · ×1 files · ×1 uses
-
-```ts
-export async function specificationRepo(brainstorm: Brainstorm, item: Item): Promise<string>
-```
-
-The primary checkout of a specification item's repository; its `""` names the brainstorm's own.
 
 <a id="interface-syncConflictText"></a>
 

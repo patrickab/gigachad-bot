@@ -2,10 +2,10 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReviewPreview } from "../base/config.ts";
-import { runCommand, type Exec } from "../base/run.ts";
+import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import { isUiCheckDue, recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewRequest } from "./review-preview.ts";
+import { isUiCheckDue, recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewDeps, type WavePreviewRequest } from "./review-preview.ts";
 
 useCoreFixture();
 const server = Bun.serve({ port: 0, fetch: () => new Response("preview") });
@@ -28,15 +28,41 @@ function previewRepo(startBody: string, readyTimeoutSeconds = 60): PreviewRepo {
   return { repo, commit, logs, declaration };
 }
 
-/** The real command runner, with agent-browser (a CLI the factory does not own) faked: its closed sessions. */
-function execWithFakeBrowser(): { exec: Exec; closedSessions: string[] } {
+/** The deps of a review nobody cancels: real commands, with agent-browser (a CLI the factory does not own) faked: its closed sessions. */
+function depsWithFakeBrowser(): { deps: WavePreviewDeps; closedSessions: string[] } {
   const closedSessions: string[] = [];
   const exec: Exec = async (argv, options) => {
     if (argv[0] !== "agent-browser") return runCommand(argv, options);
     closedSessions.push(argv[argv.indexOf("--session") + 1]!);
     return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "", pipesLeftOpen: false };
   };
-  return { exec, closedSessions };
+  return { deps: { exec, cleanup: exec, cancelled: () => false, log }, closedSessions };
+}
+
+/** Puts an `agent-browser` first on PATH whose close ends only once the preview's stop has run, then logs its arguments. */
+function fakeBrowserClosingAfterStop(logs: string): void {
+  const bin = join(caseDir, "bin");
+  mkdirSync(bin);
+  const script = `#!/bin/sh
+for _ in $(seq 100); do
+  [ -s ${join(logs, "stop.log")} ] && echo "$*" >> ${join(logs, "browser.log")} && exit 0
+  sleep 0.05
+done
+exit 1
+`;
+  writeFileSync(join(bin, "agent-browser"), script, { mode: 0o755 });
+  process.env.PATH = `${bin}:${process.env.PATH}`;
+}
+
+/** Deps on a real `CommandRunner` as the wave runner's; `ownersAtCleanup`: the borrowed folder and its owner as each clean-up command ended. */
+function cancellableDeps(runner: CommandRunner): { deps: WavePreviewDeps; ownersAtCleanup: unknown[] } {
+  const ownersAtCleanup: unknown[] = [];
+  const cleanup: Exec = async (argv, options) => {
+    const result = await runner.cleanup(argv, options);
+    ownersAtCleanup.push(...(await lookPiSlots()).slots.map(({ slot, owner }) => [slot.dir, owner]));
+    return result;
+  };
+  return { deps: { exec: runner.run, cleanup, cancelled: () => runner.cancelled, log }, ownersAtCleanup };
 }
 
 function request({ repo, commit, declaration }: PreviewRepo, changed: string[]): WavePreviewRequest {
@@ -61,8 +87,8 @@ describe("isUiCheckDue", () => {
 describe("withWavePreview", () => {
   test("a change outside the user-visible globs runs no preview and leases no pi-slot", async () => {
     const source = previewRepo(`echo ${server.url.href}`);
-    const { exec } = execWithFakeBrowser();
-    const preview = await withWavePreview(request(source, ["src/backend/api.ts"]), { exec, log }, async (state) => state);
+    const { deps } = depsWithFakeBrowser();
+    const preview = await withWavePreview(request(source, ["src/backend/api.ts"]), deps, async (state) => state);
     expect(preview).toBeNull();
     expect(existsSync(join(source.logs, "start.log"))).toBe(false);
     expect(existsSync(join(source.logs, "stop.log"))).toBe(false);
@@ -71,9 +97,9 @@ describe("withWavePreview", () => {
 
   test("a ready preview hands its URL; the browser closes and stop runs after the review; both get the wave's id as FACTORY_TASK_ID", async () => {
     const source = previewRepo(`echo "starting"\necho ${server.url.href}`);
-    const { exec, closedSessions } = execWithFakeBrowser();
+    const { deps, closedSessions } = depsWithFakeBrowser();
     let isStoppedDuringReview = true;
-    const preview = await withWavePreview(request(source, ["src/frontend/list.tsx"]), { exec, log }, async (state) => {
+    const preview = await withWavePreview(request(source, ["src/frontend/list.tsx"]), deps, async (state) => {
       isStoppedDuringReview = existsSync(join(source.logs, "stop.log"));
       return state;
     });
@@ -88,9 +114,9 @@ describe("withWavePreview", () => {
 
   test("start and stop run in a pi-slot folder borrowed at the reviewed commit, free again after a review that throws", async () => {
     const source = previewRepo(`echo ${server.url.href}`);
-    const { exec } = execWithFakeBrowser();
+    const { deps } = depsWithFakeBrowser();
     let slotsDuringReview: unknown = null;
-    const review = withWavePreview(request(source, ["src/frontend/list.tsx"]), { exec, log }, async () => {
+    const review = withWavePreview(request(source, ["src/frontend/list.tsx"]), deps, async () => {
       slotsDuringReview = (await lookPiSlots()).slots.map(({ slot, owner }) => [slot.dir, owner]);
       throw new Error("the review broke");
     });
@@ -109,8 +135,8 @@ describe("withWavePreview", () => {
   for (const { name, startBody, readyTimeoutSeconds, tail } of notReadyCases) {
     test(`${name} still runs stop and records not_checked checks carrying its output tail`, async () => {
       const source = previewRepo(startBody, readyTimeoutSeconds);
-      const { exec } = execWithFakeBrowser();
-      const preview = await withWavePreview(request(source, ["src/frontend/list.tsx"]), { exec, log }, async (state) => state);
+      const { deps } = depsWithFakeBrowser();
+      const preview = await withWavePreview(request(source, ["src/frontend/list.tsx"]), deps, async (state) => state);
       expect(preview?.isReady).toBe(false);
       expect(readLog(source, "stop.log")[0]).toBe("wave-full-id");
       const checks = recordedUiChecks(preview as PreviewState, ["the list shows every task"], []);
@@ -120,4 +146,54 @@ describe("withWavePreview", () => {
       expect(checks?.[0]?.detail).toContain(tail);
     });
   }
+
+  describe("a cancel of the wave's command runner", () => {
+    /** Runs `source`'s preview around `review` while something cancels `runner`: both clean-up commands ended in the still leased folder. */
+    async function expectCleanedUp(source: PreviewRepo, runner: CommandRunner, review: () => Promise<void>): Promise<void> {
+      fakeBrowserClosingAfterStop(source.logs);
+      const { deps, ownersAtCleanup } = cancellableDeps(runner);
+      await withWavePreview(request(source, ["src/frontend/list.tsx"]), deps, review);
+      const [{ slot, owner }] = (await lookPiSlots()).slots as [Awaited<ReturnType<typeof lookPiSlots>>["slots"][number]];
+      const held = [slot.dir, { kind: "wave", id: "wave-full-id" }];
+      expect(ownersAtCleanup).toEqual([held, held]);
+      expect(owner).toBeNull();
+      expect(readLog(source, "stop.log")).toEqual(["wave-full-id", slot.dir, source.commit]);
+      expect(readLog(source, "browser.log")).toEqual(["--session review-wave-full-id-2 close"]);
+    }
+
+    test("during the review: the browser is closed and stop has run before the folder is free, stop not waiting for the browser", async () => {
+      const runner = new CommandRunner();
+      await expectCleanedUp(previewRepo(`echo ${server.url.href}`), runner, async () => runner.cancel());
+    });
+
+    test("during start: start is killed, no review runs, and the same clean-up follows", async () => {
+      const source = previewRepo("sleep 60");
+      const runner = new CommandRunner();
+      let isReviewed = false;
+      const cancelOnceStarted = (async () => {
+        while (!existsSync(join(source.logs, "start.log"))) await Bun.sleep(20);
+        runner.cancel();
+      })();
+      await expectCleanedUp(source, runner, async () => void (isReviewed = true));
+      await cancelOnceStarted;
+      expect(isReviewed).toBe(false);
+    });
+
+    test("while the preview's URL does not answer: the wait ends and the same clean-up follows", async () => {
+      const runner = new CommandRunner();
+      const silentServer = Bun.serve({
+        port: 0,
+        idleTimeout: 60,
+        fetch: () => {
+          runner.cancel();
+          return new Promise<Response>(() => undefined);
+        },
+      });
+      try {
+        await expectCleanedUp(previewRepo(`echo ${silentServer.url.href}`), runner, async () => undefined);
+      } finally {
+        await silentServer.stop(true);
+      }
+    });
+  });
 });

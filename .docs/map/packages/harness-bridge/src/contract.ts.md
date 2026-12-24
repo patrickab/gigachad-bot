@@ -2,12 +2,12 @@
 
 Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
 
-The one description of what an agent engine does, so gigachad-bot and agent-factory never depend on a specific agent program. Engines implement it, consumers compile against it, and the conformance suite tests what its comments promise. What not every harness (agent program) can do is a named capability that callers check first.
+The one description of what an agent engine does, so gigachad-bot and agent-factory call an engine without knowing how its agent program works; to connect, both still name the Pi engine. Engines implement it, consumers compile against it, and the conformance suite tests a large part of what its comments promise, but not `moveSession`, `takeBackPending`, `steerPending` or the live events. What not every harness (agent program) can do is a named capability that callers can check first.
 
 Provides:
-- The meaning and guarantees of each engine operation, written in the doc comments the conformance suite asserts
+- The meaning and guarantees of each engine operation, written in doc comments that the conformance suite asserts in part
 - One error type for every rejected operation, with a code and, where it applies, the missing capability, the refused definition field or the conflict reason
-- The settings a role may hand to Pi, and the only rules for which paths of Pi's agent dir may be linked or copied into a thread
+- The settings a role may hand to Pi, and the shared rules for which paths of Pi's agent dir may be linked or copied into a thread; the Pi engine adds refusals of its own
 
 Invariants:
 - An operation whose capability the harness lacks rejects `unsupported` before any other validation
@@ -30,10 +30,10 @@ Facts:
 - While the agent still writes a tool call, the item's `input` can lack fields or hold cut-off ones
 - A tool call's `name` is the harness's own, so an MCP tool's name carries the harness's prefix
 - The frontend keeps a hand-written copy of the event and item types, which no type check compares with this file
-- The code `outdated` means the running service is too old for the operation and is replaced once idle, so the call can be repeated
+- The code `outdated` means the running service is too old for the operation; a client that may replace the service does so once it is idle, one connected with `runningServiceOnly` does not, and the call can then be repeated
 - `moveSession` without `readOnly` makes a read-only session writable again
 - The Pi settings type and its path validators are the accepted exception to the rule that nothing engine-specific appears here
-- Of the names inside the agent dir, linked entries refuse only a top-level `settings.json`; copied files also refuse the auth, model and MCP files the harness owns
+- Of the names inside the agent dir, the validators here refuse for linked entries only a top-level `settings.json` and for copied files also the auth, model and MCP files; the Pi engine refuses both kinds at or under each of these names and `bin`
 - The reserved file names are refused only at the top level of the agent dir, not in a subdirectory
 - Rewinding restores workspace files by default, so on a harness without `fileRestore` a call must pass `restoreFiles: false`
 - Ids are branded strings: one made from a plain string needs a cast

@@ -18,7 +18,7 @@ Provides:
 
 Invariants:
 - Runner liveness is read before the session state; the other way round a task that just finished looks interrupted
-- Once a wave left `building`, its tasks take no more work except the answer to an open question
+- While a task's wave is not `building`, its retry and message actions are refused, except the answer to an open question
 - A done task cannot be removed while its wave still counts on it, else tasks waiting for it never start
 - A session with engine threads that is not final is never answered from a stored summary: it grows without its file changing
 
@@ -30,8 +30,8 @@ Facts:
 - Any change of the summary's shape, or of what another reader adds to it, needs a new `SNAPSHOT_VERSION`, else old disk caches are answered as current
 - A summary answered from the disk cache is not put into the in-memory one
 - The answer to the commit message ask is not counted as the coder's last message
-- The handoff is the text after the last line labelled `Handoff`; its time stays that of the first report
-- A null usage means unknown, not zero
+- The handoff is the text after the last line labelled `Handoff`; its time stays that of the first report, until a report with an empty handoff clears both
+- In the task view a null usage means unknown, not zero; in a session summary it means that no model call was recorded
 - The wave is handed in by the caller because this tier must not read it itself
 
 ## Directory

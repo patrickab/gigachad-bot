@@ -6,7 +6,8 @@ Completions through OMP need a broker that holds the credentials and a gateway t
 
 Consumes:
 - The `omp` binary on `PATH` and its credential store `agent/agent.db` under `PI_CONFIG_DIR` (default `~/.omp`)
-- `GENAI_HOST_OMP_GATEWAY` (`0` switches OMP off) and the bind addresses `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND`
+- The two services' addresses from the caller; `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND` win over them
+- `GENAI_HOST_OMP_GATEWAY`: `0` switches OMP off
 
 Provides:
 - The gateway's bearer token once both services answer

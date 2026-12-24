@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - Start of a detached runner that owns the lock afterwards; on failure the lock is released and the error thrown
+- A runner started from inside a booked command inherits nothing of that booking, so it books cores for its own commands
 - The rule whether a runner is alive: the locked pid runs with the runner's id among its arguments
 
 Invariants:
@@ -94,7 +95,7 @@ Facts:
 | [`lockFile`](#interface-lockFile) | re-export | ×11 | ×11 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×11 | ×16 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockRunner`](#interface-lockRunner) | function | ×5 | ×5 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:32-36` |
-| [`startRunner`](#interface-startRunner) | function | ×5 | ×6 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of `env`… | `packages/agent-factory/src/base/lock.ts:60-75` |
+| [`startRunner`](#interface-startRunner) | function | ×5 | ×6 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:60-75` |
 | [`procStart`](#interface-procStart) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`procAlive`](#interface-procAlive) | function | ×3 | ×3 | Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats. | `packages/agent-factory/src/base/lock.ts:27-29` |
 | [`handLockFile`](#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:39-42` |
@@ -134,7 +135,7 @@ The runner holding the lock file `path`: its pid when that process runs with `id
 export async function startRunner(runner: RunnerStart): Promise<void>
 ```
 
-Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `inheritableEnv` of
+Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of
 `env` plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
 releases the lock and throws.
 

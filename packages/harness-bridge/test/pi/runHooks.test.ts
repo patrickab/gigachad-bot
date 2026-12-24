@@ -1,7 +1,8 @@
 // Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: onRunEnd
 // once per run end with its result and final text and its continue honoured, onUsage once per turn's usage update,
 // never an empty context once the open message reported usage, attachHooks taking over on a second connection, hooks
-// that throw, and hooks that survive their service being replaced, also many times without an event in between. The
+// that throw, and hooks that survive their service being replaced, also many times without an event in between and with
+// a run ending before the hook is back. The
 // `stop` of both hooks is the conformance kit's (`src/conformance/runHooks.ts`). No process is left after the
 // services stop.
 import { afterAll, expect, test } from "bun:test";
@@ -338,7 +339,6 @@ async function loseServices(engine: Engine, session: SessionId, stateDir: string
     await hookReachedService(engine, session, stateDir);
     await stopService(stateDir);
   }
-  // A hook that has seen no event yet misses a run that ends before it reaches the service again.
   await hookReachedService(engine, session, stateDir);
 }
 
@@ -360,6 +360,48 @@ test.each<["onRunEnd" | "beforeTool"]>([["onRunEnd"], ["beforeTool"]])(
     await calls.untilCount(1);
     expect((await engine.awaitTurn(turn)).status).toBe("completed");
     expect(calls.entries).toEqual([hookName]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** An engine whose service calls, those of its hooks included, wait from `hold` until `release`. */
+async function engineWithHeldCalls(directories: Directories) {
+  const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
+  let released = Promise.resolve();
+  let release = (): void => {};
+  const holding = Object.assign(Object.create(client) as ServiceClient, {
+    call: async <Output>(method: string, input?: unknown): Promise<Output> => {
+      await released;
+      return client.call<Output>(method, input);
+    },
+  });
+  const engine = new PiEngine(holding);
+  openEngines.push(engine);
+  const hold = (): void => {
+    released = new Promise((resolve) => (release = resolve));
+  };
+  return { engine, hold, release: () => release() };
+}
+
+test(
+  "onRunEnd reports a run that ended while the connection was lost before the hook saw any event",
+  async () => {
+    const directories = await newDirectories();
+    const { engine, hold, release } = await engineWithHeldCalls(directories);
+    const { runEnds, onRunEnd } = recordingRunEnds();
+    const session = await newSession(engine, { onRunEnd });
+
+    hold();
+    await stopService(directories.stateDir);
+    const other = await connect(directories);
+    const missed = await send(other, session, fakePiPrompt(reply("ended unseen")));
+    await other.awaitTurn(missed);
+    release();
+
+    expect((await runEnds.untilCount(1))[0]).toMatchObject({ session, turn: missed, finalText: "ended unseen" });
+    const next = await send(other, session, fakePiPrompt(reply("ended seen")));
+    await runEnds.until((runEnd) => runEnd.turn === next);
+    expect(runEnds.entries.map((runEnd) => runEnd.turn)).toEqual([missed, next]);
   },
   TURN_TIMEOUT_MS,
 );

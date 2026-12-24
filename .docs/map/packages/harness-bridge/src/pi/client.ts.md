@@ -2,11 +2,11 @@
 
 Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
 
-Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client, which starts the service when none runs and swaps an outdated one for a new one as soon as it is idle. A client can also be told to use only a service that another process starts.
+Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client, which starts the service when none runs and, when it connects or calls a method the service lacks, swaps an outdated idle one for a new one. A client can also be told to use only a service that another process starts.
 
 Consumes:
 - The service's frame protocol, socket path and entry script
-- The list of methods a current service must answer, including those of extra modules named in the launch
+- The list of methods a current service must answer, including those of extra operation groups named in the launch
 
 Provides:
 - Method calls whose failures arrive as the service's own `EngineError`
@@ -18,7 +18,7 @@ Invariants:
 - A busy older service is used as it is; calls to a method it lacks reject `outdated` until it runs no turn
 - A client with `runningServiceOnly` starts and replaces no service, also at a reconnect: it waits for one, then fails `unavailable`, and uses an older one as it is
 - A service serving another agent dir is refused `invalid_input`
-- A start settles only once the spawned process serves or is gone, else a start race loser could take over the socket later
+- A start settles only once the spawned process serves, is gone or is still alive 15 s after its SIGTERM; settling earlier would let a start race loser take over the socket later
 - An iteration its consumer left is done at once and drops the events that had already arrived; one that ends otherwise yields them first
 
 State:

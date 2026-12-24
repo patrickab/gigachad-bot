@@ -6,6 +6,7 @@ The data layer knows nothing about the browser or the desktop app. This file sup
 
 Consumes:
 - The build-time API base setting, which can be a path for factory previews
+- The local dev backend's address, which next.config.mjs inlines as `process.env.LOCAL_BACKEND_API_BASE` and vitest.config.ts sets for tests
 - The server address the user chose in the desktop app
 
 Provides:

@@ -6,6 +6,7 @@ genai-host shares this one completion backend between its HTTP routes, the check
 
 Consumes:
 - The completion-bridge package, whose routing decides per request between the two adapters
+- The addresses of OMP's broker and gateway in deploy/addresses.json, handed to the package, which holds none itself
 
 Provides:
 - One shared bridge instance for completions, model catalogue and provider quota

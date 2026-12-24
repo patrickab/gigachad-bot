@@ -2,7 +2,7 @@
 
 Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows.
 
-Pi reads MCP servers only from its agent dir (the folder holding its login, models and settings), so a session that must load exactly its definition needs one of its own. The directory is rebuilt from scratch each time a session with an agent definition gets its Pi process launched. It shares the user's login and model catalogue through links and writes everything else fresh.
+A session's MCP servers reach Pi through `mcp.json` in its agent dir (the folder holding its login, models and settings), so a session that must load exactly its definition needs one of its own. The directory is rebuilt from scratch each time a session with an agent definition gets its Pi process launched. It shares the user's login, model catalogue, managed binaries and the listed entries through links and writes everything else fresh.
 
 Consumes:
 - An agent definition already validated by the resolver, which refuses entries and files at names this build places itself
@@ -20,8 +20,8 @@ Facts:
 - What a session writes into its agent dir outside linked entries is lost at the next start
 - Pi expands `${VAR}` and runs `!command` in MCP env and header values; each `$` and `!` is prefixed with `$` to stay literal
 - Listed entries missing from the user's agent dir are skipped silently; an entry under another listed one gets no link of its own
-- A user `settings.json` that is no JSON object fails the build, but only when the definition lists settings keys
-- Without listed settings keys the session gets no `settings.json` at all
+- A user `settings.json` that is no JSON object fails the build, but only when the definition has a `settingsKeys` list, also an empty one
+- Without a `settingsKeys` list the session gets no `settings.json` at all; an empty list gives one without keys
 
 ## Directory
 

@@ -6,12 +6,12 @@ Entry: Backend with its helper services
 The backend needs these helpers to answer its routes, so they live and die together: when the architecture, Jupyter or plugin service ends, the script stops the rest and fails, and in production systemd brings them all back. When the backend itself ends, also by a crash, the script exits with 0, which systemd does not restart. run.sh uses it for development, the gigachad-bot.service unit for production.
 
 Consumes:
-- deploy/lib.sh for ports, secrets, waiting and stopping process trees, and deploy/load-env.sh for settings
+- deploy/lib.sh for addresses, secrets, waiting and stopping process trees, and deploy/load-env.sh for settings
 - The database password of the profile from ~/.secrets or the environment
 - compose.yaml for the PostgreSQL container
 
 Provides:
-- The backend on 127.0.0.1:8001 in development and 8002 with `--prod`
+- The backend and its C4 service on the addresses deploy/addresses.json gives the development or, with `--prod`, the production profile
 - Unix sockets for the Jupyter and plugin services in ~/.local/share/gigachad-bot/run, in a folder only this user can enter
 - Optional Tailnet HTTPS access in development with `--tailscale`
 

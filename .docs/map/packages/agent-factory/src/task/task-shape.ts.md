@@ -2,7 +2,7 @@
 
 Defines, validates and renders what a task asks for: one text, or change, contracts and tests.
 
-Architects, orchestrators and supervisors all write tasks, and coders, reviewers and views all read them. This file is the one definition of a task's body, so every writer is checked the same way and every reader sees the same text.
+Architects, orchestrators and supervisors all write tasks, and coders, reviewers and views all read them. This file is the one definition of a task's body, so the tasks agents write for a wave are checked the same way and their text is rendered by one function.
 
 Consumes:
 - Raw task objects from actions and tools
@@ -20,7 +20,7 @@ Invariants:
 
 Facts:
 - The schema alone does not enforce the rules across fields; a writer that skips `checkTaskBody` can store an invalid task
-- An `acceptance` test's file is removed before the merge, a `lasting` one stays in the repository
+- An `acceptance` test's file is removed when the wave lands, if the wave added it; it stays through the task's own merge into the wave's branch. A `lasting` one stays in the repository
 
 ## Directory
 

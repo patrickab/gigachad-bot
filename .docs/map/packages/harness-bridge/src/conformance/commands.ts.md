@@ -14,7 +14,7 @@ Invariants:
 
 Facts:
 - A turnless command may answer null or a turn that completes: an engine cannot always tell beforehand
-- The allowed command sources are listed by hand here, so a new source in the contract fails the listing test until it is added
+- The allowed command sources are listed by hand here, so a listed command with a source new to the contract fails the listing test until that source is added
 
 ## Directory
 

@@ -2,12 +2,7 @@
 
 Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync.
 
-The user memory's topic pages and the repository map's pages are both generated files that must follow their source. These helpers give them one tree format and one way of bringing a folder in line: changed pages are written, leftovers removed and unchanged ones left untouched. The two helpers work independently of each other. A sync that fails halfway is repaired by running it again.
-
-## Boundaries
-
-- The tree's output format must stay byte for byte, because the repository map renders through it
-- A sync without a list of owned paths treats every file in the target folder as its own and deletes those that are no page
+The tree helper gives the repository map's trees and the user memory's topic lists one line format. The sync brings a folder in line with a set of generated pages, as the repository map's `.docs` pages need: changed pages are written, leftovers removed and unchanged ones left untouched. The two helpers work independently of each other. A sync that fails halfway is repaired by running it again.
 
 ## Parent
 

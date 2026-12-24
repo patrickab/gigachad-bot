@@ -3,21 +3,21 @@
 The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide.
 Entry: The wave runner process: `bun wave-runner.ts <wave id>`, spawned detached by a poke of the wave
 
-A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge. It also starts waves queued behind this one, keeps the target branch synced into the wave, and lands the finished plan.
+A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge. It also pokes the waves that come after this one, whose own runners start them, merges its repository target, once green, into the plan and wave branches still being built on it, and lands the finished plan.
 
 Consumes:
 - The wave's log, which decides the next step; the poke marker only wakes the loop
 - The wave's lock, taken here or handed over by the poke that spawned the process (waited for up to 10 s)
-- The plan, stats, Pi and action areas above wave/: as the process's composition root it hands their functions to the stage modules, which lie below them
+- The plan, stats, Pi and action areas above wave/: as the process's composition root it calls their functions itself or hands them to the stage modules, which lie below them
 
 Provides:
 - One runner per wave: it holds the wave's lock while it drives and exits 0 when another process holds it
-- A wave blocked by gates is retried once its repository target or its own target is proven green
+- A wave blocked by gates is retried once the first passing gate proof of its repository target's or its own target's tip ended after the block
 - A wave stacked on a cancelled wave is cancelled, its work first, so a runner dying in between repeats the step
 - Limits its steps ran into are recorded as timeout events in the wave's log
 
 Invariants:
-- A stopping runner records no stage change, so the next runner repeats that step from its start: every step must be repeatable
+- A stopping runner records no stage change of an orchestrate, build, review or merge step except a landed merge, so the next runner repeats that step from its start: every step must be repeatable
 - The poke marker is cleared before the log is read and checked again after the lock is released, else a poke in between is lost
 - The runner does not rest while a background job (orchestrator turn, task review) runs, and awaits those jobs before it exits
 - Dependents are poked after the wave's merge event is written: that event is what makes the landed commit count as green without a proof
@@ -26,7 +26,7 @@ State:
 - Nothing of its own on disk: progress lives in the wave's log; the stopping flag, command runner and jobs live in wave-process.ts
 
 Facts:
-- A step that throws is logged and tried again after the next poke or poll; only a removed wave ends the process
+- A step that throws is logged and tried again after the next poke or poll; only a not-found error, taken for a removed wave, ends the process
 - A failed target sync, green-target retry or plan report is only logged and never stops the wave's own step
 - While the final review runs, the log is polled every 250 ms and the running commands are killed once the wave leaves the reviewing stage
 - The orchestrator's changelog entry is written at the start of the merging stage, before the merge itself

@@ -9,14 +9,14 @@ Consumes:
 
 Provides:
 - Proof that replacing items by id over the item events yields the transcript's items
-- Proof that a cursor resumes only its own scope kind, also on another connection
+- Proof that a session's cursor resumes on another connection, and that a cursor of the other scope kind rejects `invalid_input`
 - Proof that a first turn announces the harness's own session id in both scopes
 - Proof that closing the engine ends an open iteration instead of failing it
 
 Invariants:
 - Item events carry whole items, never deltas
-- A stream opened without a cursor yields nothing from before the call
-- Each stored event of a session has a cursor of its own; a live event repeats the cursor of the stored event before it
+- A stream opened without a cursor yields no stored event from before the call; live values standing at that moment do come first
+- Each stored event of a session has a cursor of its own; a live event carries the cursor of the last stored event, which with the Pi engine may be another session's
 
 Facts:
 - Never count item updates: an engine may merge streamed updates of one item, also on a resume

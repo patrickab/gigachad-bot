@@ -113,6 +113,11 @@ export class EventLog {
     for (const event of [...(this.liveEvents.get(session)?.values() ?? [])]) this.publish(session, endOf(event));
   }
 
+  /** The cursor of now: resuming from it delivers exactly the scope's events appended after this call. */
+  currentCursor(scope: EventScope): Cursor {
+    return this.cursorAt(this.lastSequence, scope);
+  }
+
   /**
    * Delivers the scope's events after `from` (none without it), then every new one as it is appended, until the
    * returned function ends the subscription. Throws `invalid_input` / `cursor_expired` for a cursor it cannot resume.
@@ -120,7 +125,9 @@ export class EventLog {
   subscribe(scope: EventScope, from: Cursor | undefined, deliver: (event: EngineEvent) => void): () => void {
     if (from !== undefined) {
       const after = this.sequenceToResume(scope, from);
-      for (const record of this.readRecords(scope)) {
+      // A cursor of now is common, and reading a long session's file blocks the service
+      const records = after === this.lastSequence ? [] : this.readRecords(scope);
+      for (const record of records) {
         if (record.sequence > after) deliver(this.withCursor(record, scope));
       }
     }
@@ -166,11 +173,15 @@ export class EventLog {
   }
 
   private withCursor(record: EventRecord, scope: EventScope): EngineEvent {
+    return { ...record.event, cursor: this.cursorAt(record.sequence, scope) } as EngineEvent;
+  }
+
+  private cursorAt(sequence: number, scope: EventScope): Cursor {
     const cursor: DecodedCursor =
       "session" in scope
-        ? { scope: "session", log: this.logId, session: scope.session, sequence: record.sequence }
-        : { scope: "all", log: this.logId, sequence: record.sequence };
-    return { ...record.event, cursor: JSON.stringify(cursor) as Cursor } as EngineEvent;
+        ? { scope: "session", log: this.logId, session: scope.session, sequence }
+        : { scope: "all", log: this.logId, sequence };
+    return JSON.stringify(cursor) as Cursor;
   }
 
   private appendLine(file: string, line: string): void {

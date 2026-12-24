@@ -16,7 +16,7 @@ Invariants:
 - No engine code is exported here; the Pi extras and the lookup of Pi's agent dir are the accepted exception
 
 Facts:
-- The contract, role, skill and most place modules are passed on whole, so any new export in them becomes public API at once
+- The contract, role and skill modules and two place modules (the place types and the lookup of Pi's agent dir) are passed on whole, so any new export in them becomes public API at once
 - Only the place resolver and the committed-file helpers are exported by name: a new export in those files stays internal until it is added here
 - Modules inside the package import their types from this entry too, by the package's own name
 

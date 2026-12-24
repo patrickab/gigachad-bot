@@ -187,6 +187,28 @@ test("a verdict on a finding that has one already changes nothing and is not ref
   expect(await findingsFile()).toBe(before);
 });
 
+test("a duplicate of a rejected finding takes a new verdict, one of a confirmed finding stays as it is", async () => {
+  await addAll([1, 2, 3, 4].map((line) => proposalOf({ line })));
+  const ofRejected: FindingVerdict = { id: "finding-3", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-1" };
+  await settleAll([
+    ofRejected,
+    { id: "finding-4", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-2" },
+    { id: "finding-1", status: "rejected", status_reason: "guarded" },
+    { id: "finding-2", status: "confirmed", status_reason: "reproduced" },
+  ]);
+  const before = await findingsFile();
+  expect(await settleAll([ofRejected, { id: "finding-4", status: "confirmed", status_reason: "seen" }])).toEqual([]);
+  expect(await findingsFile()).toBe(before);
+
+  expect(await settleAll([{ id: "finding-3", status: "confirmed", status_reason: "seen" }])).toEqual([]);
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([
+    { status: "rejected" },
+    { status: "confirmed" },
+    { status: "confirmed", status_reason: "seen", duplicate_of: "" },
+    { status: "duplicate", duplicate_of: "finding-2" },
+  ]);
+});
+
 test("list narrows by rank, kind, area and status", async () => {
   await add();
   await add({ rank: "critical", kind: "security", area: "login" });

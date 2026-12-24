@@ -6,7 +6,7 @@ Entry: Package entry `completion-bridge/omp`: creates the OMP adapter
 OMP sends subscription requests as its own client, which Pi's SDK alone does not, so Anthropic models go through it when it is installed. The adapter starts OMP's services on the first call, forwards the request to the local gateway and hands back its answer.
 
 Consumes:
-- The gateway's OpenAI-compatible endpoint on loopback, with the bearer token the services provide
+- The gateway's OpenAI-compatible endpoint at its configured address, on loopback unless `GENAI_HOST_OMP_GATEWAY_BIND` names another host, with the bearer token the services provide
 
 Provides:
 - A completion adapter, or nothing when OMP or its credential store is missing or it is switched off

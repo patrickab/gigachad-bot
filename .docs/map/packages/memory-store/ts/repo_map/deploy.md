@@ -2,12 +2,12 @@
 
 Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
 
-This systemd user service runs the map viewer from the main checkout and restarts it when it fails. The viewer listens on loopback only; Tailscale Serve, a reverse proxy, makes it reachable from the private network. The install steps are in the package README.
+This systemd user service runs the map viewer from the main checkout and restarts it when it fails. The viewer listens on loopback only; Tailscale Serve, a reverse proxy, makes it reachable from the private network. The service starts a script that looks up the machine's host name in that network and has the viewer answer it; without one the viewer answers loopback names only. The install steps are in the package README.
 
 ## Boundaries
 
 - The port must match the Tailscale Serve target and stay outside 4321-4341, the range of viewers started by hand
-- The host name of the private network belongs in the user's environment file, never in this directory
+- The host name of the private network comes from the machine file or the user's environment file, never from this directory
 
 ## Parent
 

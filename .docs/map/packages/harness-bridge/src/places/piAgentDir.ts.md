@@ -9,7 +9,9 @@ Provides:
 - The configured folder, else `~/.pi/agent`; an empty variable counts as unset
 
 Facts:
-- The configured value is returned as written: a leading `~` is not expanded and the folder's existence is not checked
+- A leading `~` or `~/` is expanded to the home directory, as Pi does; `~name` is returned as written
+- Unlike Pi's own `getAgentDir`, a `file://` value is returned as written
+- The folder's existence is not checked
 
 ## Directory
 

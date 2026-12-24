@@ -2,14 +2,14 @@
 
 Conformance tests that operations a harness does not support are refused as unsupported, naming the capability.
 
-What a harness (the coding agent behind an engine) does support is checked by the suite of that feature; this one covers the negative side. It holds the table saying which engine operations each capability gates.
+What a harness (the coding agent behind an engine) does support is checked by the suites of the features, except `images` and `liveProgress`, which no suite of the kit covers; this one covers the negative side. It holds the table saying which engine operations each capability gates.
 
 Consumes:
 - The capabilities the engine lists for the subject's harness, not the engine's own set
 
 Provides:
 - Proof that every operation in the table rejects `unsupported` with the missing capability's name
-- The reference table from capability to the operations it gates
+- The reference table from capability to the operations it gates, without `takeBackPending` and `steerPending`, which act on pending steers and follow-ups
 
 Invariants:
 - The table is typed over every capability, so a new capability does not compile until it has an entry

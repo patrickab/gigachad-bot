@@ -1,8 +1,8 @@
 # `packages/harness-bridge/src/conformance/definitions.ts`
 
-Conformance tests that a session's harness starts with exactly the agent definition it was created from.
+Conformance tests that a session's harness starts with the agent definition it was created from.
 
-An agent definition is the system prompt, tools, MCP servers, skills and context files of a session. Each part gets a unique marker that the harness must report back. The marked definition and its checks are shared with the suite that replaces a session's definition.
+An agent definition is the system prompt, tools, MCP servers, skills and context files of a session. Each part but the tools gets a unique marker that the harness must report back; tools are checked by the harness's names for them. The marked definition and its checks are shared with the suite that replaces a session's definition.
 
 Consumes:
 - The subject's `loadedDefinition` scenario: one assistant message holding what the harness process was started with, as JSON

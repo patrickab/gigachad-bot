@@ -18,7 +18,7 @@ Invariants:
 
 Facts:
 - A cancelled task of a watched wave needs no attention, since the wave goes on without it
-- A queued wave that can still start keeps the wait going
+- A queued wave that can still start keeps the wait going, unless it counts as interrupted because no runner is left to poke it
 - A workspace only holds the wait while it is landing or reviewing; it never counts as needing attention
 - An id no task has is tried as a gate proof's before it is reported as not found
 - An aborted wait throws, while a timeout answers normally
